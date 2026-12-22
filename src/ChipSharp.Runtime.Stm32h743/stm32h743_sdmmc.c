@@ -16,11 +16,12 @@
 // master of the AXI bus in the D1 domain, which reaches the AXI SRAM and the flash but not the DTCM (2.1.6, Table 3),
 // where a ChipSharp program's variables and stack are; and the call waits for the block anyway. So a block can be
 // anywhere, at any address, and no cache is in the way (the D-cache is off, too: stm32h743_runtime.c). The FIFO cannot run
-// over or empty when an interrupt holds the CPU up: HWFC_EN stops SDMMC_CK meanwhile (55.8), which may only be used
+// over or empty when an interrupt holds the CPU up: HWFC_EN stops SDMMC_CK meanwhile (55.7), which may only be used
 // without the delay block's clock (as here).
 //
 // The errata (ES0392 Rev 16): 2.8.3, a transfer error of the IDMA, which is not used; 2.8.4, transfers started by DTEN,
-// which RM0433 forbids for SD cards anyway (55.5.4): here CMDTRANS starts the data path with the command.
+// which RM0433 forbids for SD cards anyway (55.5.4): here CMDTRANS starts the data path with the command; 2.8.6, a wrong
+// end bit of an answer or a block read is not seen, which does no harm, as their CRCs are.
 //
 // A write counts as done with DATAEND, which the data path sets only when the card has said that the CRC was right and
 // then let go of data 0 (55.5.4, the Busy state, then Wait_S with DATACOUNT 0); the pin is looked at once more. After any
