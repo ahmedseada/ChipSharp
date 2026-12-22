@@ -5,13 +5,14 @@
 `tools/rp2040-sim/run.mjs` puts simulated devices on the buses (`tools/rp2040-sim/devices`; `devices/catalog.mjs` is
 what `tools/avr-sim/run.mjs` shares of them, for the Uno's and the Nano's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
 has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3: `chipsim ch32v003 Name.bin
---i2c 0:0x27=lcd1602 --spi 0=74hc595@PC4`), and prints what the buses do with the pin changes:
+--i2c 0:0x27=lcd1602 --spi 0=74hc595@PC4`, and for the AVR chips: `chipsim atmega328p Name.hex --i2c 0:39=lcd1602 --spi
+0=74hc595@D10`), and prints what the buses do with the pin changes:
 
 | Option | Device |
 |---|---|
 | `--i2c 0:0x68=mpu6050` | An MPU-6050 at 0x68 on I2C0: `WHO_AM_I` 0x68, asleep until woken, a still board's measurements |
 | `--i2c 0:0x76=bmp280` | A BMP280 with the datasheet's example calibration and readings (25.08 °C) |
-| `--i2c 0:0x0D=qmc5883l`, `0:0x1E=hmc5883l` | A compass in a still field, a heading of 323.1 degrees; `@overflow` for a field beyond its range (`devices/compasses.mjs`). These and the rows below, down to the MPR121's, are not in chipsim |
+| `--i2c 0:0x0D=qmc5883l`, `0:0x1E=hmc5883l` | A compass in a still field, a heading of 323.1 degrees; `@overflow` for a field beyond its range (`devices/compasses.mjs`) |
 | `--i2c 0:0x53=adxl345`, `0:0x40=ina226`, `0:0x36=max17048` | A tilted accelerometer, a power monitor with its datasheet's example (20 mV at 11.98 V; `@overflow`) and a LiPo gauge at 87.5 % (`devices/motion-power.mjs`) |
 | `--i2c 0:0x44=sht4x`, `0:0x77=bmp180`, `0:0x18=mcp9808`, `0:0x48=lm75` | Temperature sensors, each ready only after its conversion time: 25.00 °C and 45 %, the BMP180's datasheet example (15.0 °C, 69964 Pa), 25.25 °C, and 23.125 °C (`lm75@half`: a 9-bit chip, 23.0 °C with its undefined bits set) (`devices/temperature.mjs`) |
 | `--i2c 0:0x29=vl53l0x@150`, `vl53l0x@none` | A distance sensor with something at 150 mm (291 unless given), or nothing within reach (`devices/optical.mjs`) |
@@ -19,29 +20,33 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 0:0x57=max30102@72` | A pulse sensor with a finger on it, its heart at 72 a minute (30 to 240) |
 | `--i2c 0:0x51=pcf8563@2026-12-22T18:00:00`, `pcf8563@halted` | A real-time clock, as the DS1307 below, with its alarm; `halted` is a new one, whose time is not to be trusted (`devices/io-parts.mjs`) |
 | `--i2c 0:0x5A=mpr121@9`, `0:0x20=pcf8575@32768`, `0:0x60=mcp4725` | A touch controller with pads 0 and 3 touched (the number's bits; `@overcurrent`: stopped by its fault), an I/O expander with P17 held low, and a DAC: `MCP4725 0x60 output 1241 of 4096` |
-| `--i2c 0:0x62=scd4x`, `0:0x58=sgp30`, `0:0x53=ens160` | Air sensors, each with its datasheet's waits (`devices/air.mjs`): 500 ppm, 25 °C and 37 % every 5 s (`scd4x@fast`: every 0.1 s; `@badcrc`: every second one with a wrong CRC); 125 ppb after 15 s (`sgp30@badcrc`); an ENS160 that warms up, or `@warm`, `@new`, `@invalid`, `@nomisr`, `@noise`. These and the rows below, down to the MH-Z19's, are not in chipsim |
+| `--i2c 0:0x62=scd4x`, `0:0x58=sgp30`, `0:0x53=ens160` | Air sensors, each with its datasheet's waits (`devices/air.mjs`): 500 ppm, 25 °C and 37 % every 5 s (`scd4x@fast`: every 0.1 s; `@badcrc`: every second one with a wrong CRC); 125 ppb after 15 s (`sgp30@badcrc`); an ENS160 that warms up, or `@warm`, `@new`, `@invalid`, `@nomisr`, `@noise` |
 | `--i2c 0:0x5A=mlx90614`, `0:0x10=veml7700@1658`, `0:0x53=ltr390@200:550` | An infrared thermometer at 28.75 °C (`@badpec`, `@flag`: its error flag), and light sensors in a light of so many lux and a UV index of 5.5 (`devices/light-heat.mjs`) |
 | `--i2c 0:0x68=mpu9250`, `0:0x28=bno055` | A motion sensor with its magnetometer on its auxiliary bus (`@6500`: without one; `@overflow`: a magnet close by), and an orientation sensor at a heading of 123.4 degrees (`@running` since before the program, `@failed` its own test, `@reset`: its power dips after 1.5 s) (`devices/motion-fusion.mjs`) |
 | `--i2c 0:0x24=pn532`, `--spi 0=pn532@17` | An NFC reader with an NTAG213 that has a link and a text (`devices/pn532.mjs`); `pn532@none` (on SPI `pn532@17=none`), `classic`, `bank`, `long`, `blank`, `evil`, `records`, `badsum`, `mute`: other cards, wrong lengths and checksums, a chip that never answers |
-| `--serial 1=pms5003`, `--serial 1=mhz19` | A dust sensor and a CO2 sensor on UART1 (`devices/air-serial.mjs`): `@settled` on for long, `@noise` wrong checksums and stray bytes, `@silent`, and `pms5003@asleep` |
+| `--serial 1=pms5003`, `--serial 1=mhz19` | A dust sensor and a CO2 sensor on UART1 (`devices/air-serial.mjs`): `@settled` on for long, `@noise` wrong checksums and stray bytes, `@silent`, and `pms5003@asleep`. Not in chipsim, which has no `--serial` |
 | `--i2c 1:0x50=stuck` | A device that holds the clock low once addressed: the transfer gives up |
 | `--spi 0=74hc595@17` | A 74HC595 on SPI0, its latch on GPIO 17: its outputs reported like pins (`SPI0 74HC595 Q3 high`) |
 | `--spi 0=loopback`, `--spi 1=loopback@13` | RX wired to TX: every byte comes back (with a pin: only while it is low) |
 | `--i2c 1:0x27=lcd1602`, `--i2c 0:0x3f=lcd2004` | A 16x2 (20x4) character LCD on a PCF8574 backpack: an HD44780 in 4- and 8-bit mode with its instructions, its DDRAM and its busy times, printing what it shows (below) |
 | `--i2c 1:0x68=ds1307`, `ds1307@2026-11-27T18:00:00`, `ds1307@halted` | A DS1307 real-time clock: its registers, RAM and clock-halt bit, counting with the simulated time from the PC's local time, from a date, or halted as a new one is; a write of the time prints `DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running` |
-| `--i2c 0:0x48=ads1115` | An ADS1115 16-bit analog-to-digital converter (`devices/ads1115.mjs`): its four registers, single-shot and continuous conversions at the data rate's time (8 to 860 a second), the six ranges, single and differential inputs; its inputs' voltages from `--adc` (below). Not in chipsim |
-| `--spi 0=mcp4822@17` | An MCP4822 two-channel 12-bit DAC with its chip select on GPIO 17 (`devices/mcp4822.mjs`): each write a line, `SPI0 MCP4822 A: code 2048, gain 2x, on: 2.048 V` or `SPI0 MCP4822 B: code 0, gain 1x, shut down`. Not in chipsim |
-| `--spi 0=max6675@17=25.75,open@700ms`, `--spi 0=max31855@17=-0.25/25.0625,gnd@500ms` | A thermocouple converter with its chip select on GPIO 17 (`devices/thermocouples.mjs`), its temperature from a list, each from its time on; `open`, and on the MAX31855 `gnd` and `vcc`, for a thermocouple that is open or shorted, and the chip's own temperature after a `/`: each read a line, `SPI0 MAX31855 read fffc1910: -0.25 C, the chip 25.0625 C`. Not in chipsim |
-| `--spi 0=xpt2046@17,22=1200/3000/400@50ms,up@300ms` | An XPT2046 touch controller with its chip select on GPIO 17 and its PENIRQ on GPIO 22, which may be left out (`devices/xpt2046.mjs`): its panel pressed at X 1200, Y 3000 (0 to 4095 each) through a contact of 400 ohms, or `up`, each from its time on. Each select a line, its measurements in order. Not in chipsim |
-| `--spi 0=pcd8544@17,20,21=screen.png` | The Nokia 5110's 84x48 LCD with its chip select on GPIO 17, D/C on 20 and RES on 21 (`devices/pcd8544.mjs`): what the display does a line, `SPI0 PCD8544 normal, VLCD 6.42 V, bias 1/8, TC 0`, and the picture it holds at the end in a PNG file, when one is named. Not in chipsim |
-| `--spi 0=ssd1680-213@17,20,21,22=paper.png` | A 2.13-inch e-paper panel behind an SSD1680 with its chip select on GPIO 17, D/C on 20, RES on 21 and BUSY on 22 (`devices/ssd1680.mjs`; `ssd1680-290` the 2.9-inch one): BUSY high for 2 s a refresh, what is sent meanwhile lost and said, and what the panel shows in a PNG file at each refresh, when one is named. Not in chipsim |
-| `--spi 0=gc9a01@17,20,21=dial.png` | A round 240x240 colour TFT behind a GC9A01 with its chip select on GPIO 17, D/C on 20 and its reset on 21, which may be left out (`devices/gc9a01.mjs`): its set-up a line, with the registers that are not in the datasheet counted, and its picture at the end in a PNG file, when one is named. Not in chipsim |
-| `--i2c 0:0x70=ht16k33@digits`, `@matrix`, `@rows`, `-k0:1` | A Holtek HT16K33 LED driver with key scan (`devices/ht16k33.mjs`): its state a line (`HT16K33 0x70 on, 16/16, blink off`), and its memory when it changes, as a 4-digit backpack shows it (`HT16K33 0x70 "12:34"`), as an 8x8 matrix backpack does (8 rows of `#` and `.`), or as COM lines of 16 bits; `-k<line>:<key>` holds a key from the start, which the key memory reports once. Not in chipsim |
-| `--i2c 0:0x3c=ssd1309=screen.png`, `--i2c 0:0x3d=ssd1327=grey.png` | A 128x64 OLED behind an SSD1309 and a 128x128 greyscale one behind an SSD1327 (`devices/oleds.mjs`), the file optional: the state a line (`SSD1309 0x3c on, contrast 127`), each row of text read back with ChipSharp's font once the panel settles (`SSD1309 0x3c row 2: \|up 5                 \|`; `SSD1327 0x3d row 13 (grey 15): ...`), a command outside the chip's table refused and said once (the SSD1306's charge pump on an SSD1309), and the picture in a PNG file at the end. The only `--i2c` devices that take a file, after a second `=`. Not in chipsim |
-| `--spi 0=apa102` | A chain of APA102 or SK9822 LEDs on SPI0's clock and TX (`devices/apa102.mjs`): each frame found in the bus's bytes, its LEDs' colours and brightness a line when they change (`SPI0 APA102 30 LEDs: ff0000/4 ...`), and once a start frame or an end too short. Also in `tools/avr-sim/run.mjs`. Not in chipsim |
-| `--spi 0=st7796@17,20,21=screen.png`, `--spi 0=ili9488@17,20,21=screen.png` | A 320x480 colour TFT behind an ST7796S or an ILI9488 with its chip select on GPIO 17, D/C on 20 and its reset on 21, which may be left out (`devices/large-tft.mjs`): its set-up a line, what comes too soon after a reset lost and said, pixels in a form the chip does not take over SPI too, and its picture at the end in a PNG file, turned as the program turned it. `st7796-ips`, `ili9488-ips`: a panel that wants inverting; `st7796-mirrored`: Waveshare's. Not in chipsim |
-| `--spi 0=sx1262@17,21,20=868100000`, `--spi 1=sx1262@3,2,15,20=433500000,12,125,tcxo1700` | An SX1262 LoRa radio with its chip select on GPIO 17, BUSY on 21 and its reset on 20 (and DIO1 on a fourth pin), and a second radio in the air on that frequency, which sends each packet back, at spreading factor 7 and 125 kHz unless said (`devices/sx1262.mjs`): BUSY is high while it works, and a command that comes then is lost and said. `tcxo1700`: a module whose TCXO wants 1.7 V of DIO3, without which it has no clock. Not in chipsim |
-| `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written. Not in chipsim |
+| `--i2c 0:0x48=ads1115` | An ADS1115 16-bit analog-to-digital converter (`devices/ads1115.mjs`): its four registers, single-shot and continuous conversions at the data rate's time (8 to 860 a second), the six ranges, single and differential inputs; its inputs' voltages from `--adc` (below) |
+| `--spi 0=mcp4822@17` | An MCP4822 two-channel 12-bit DAC with its chip select on GPIO 17 (`devices/mcp4822.mjs`): each write a line, `SPI0 MCP4822 A: code 2048, gain 2x, on: 2.048 V` or `SPI0 MCP4822 B: code 0, gain 1x, shut down` |
+| `--spi 0=max6675@17=25.75,open@700ms`, `--spi 0=max31855@17=-0.25/25.0625,gnd@500ms` | A thermocouple converter with its chip select on GPIO 17 (`devices/thermocouples.mjs`), its temperature from a list, each from its time on; `open`, and on the MAX31855 `gnd` and `vcc`, for a thermocouple that is open or shorted, and the chip's own temperature after a `/`: each read a line, `SPI0 MAX31855 read fffc1910: -0.25 C, the chip 25.0625 C` |
+| `--spi 0=xpt2046@17,22=1200/3000/400@50ms,up@300ms` | An XPT2046 touch controller with its chip select on GPIO 17 and its PENIRQ on GPIO 22, which may be left out (`devices/xpt2046.mjs`): its panel pressed at X 1200, Y 3000 (0 to 4095 each) through a contact of 400 ohms, or `up`, each from its time on. Each select a line, its measurements in order |
+| `--spi 0=pcd8544@17,20,21=screen.png` | The Nokia 5110's 84x48 LCD with its chip select on GPIO 17, D/C on 20 and RES on 21 (`devices/pcd8544.mjs`): what the display does a line, `SPI0 PCD8544 normal, VLCD 6.42 V, bias 1/8, TC 0`, and the picture it holds at the end in a PNG file, when one is named |
+| `--spi 0=ssd1680-213@17,20,21,22=paper.png` | A 2.13-inch e-paper panel behind an SSD1680 with its chip select on GPIO 17, D/C on 20, RES on 21 and BUSY on 22 (`devices/ssd1680.mjs`; `ssd1680-290` the 2.9-inch one): BUSY high for 2 s a refresh, what is sent meanwhile lost and said, and what the panel shows in a PNG file at each refresh, when one is named |
+| `--spi 0=gc9a01@17,20,21=dial.png` | A round 240x240 colour TFT behind a GC9A01 with its chip select on GPIO 17, D/C on 20 and its reset on 21, which may be left out (`devices/gc9a01.mjs`): its set-up a line, with the registers that are not in the datasheet counted, and its picture at the end in a PNG file, when one is named |
+| `--i2c 0:0x70=ht16k33@digits`, `@matrix`, `@rows`, `-k0:1` | A Holtek HT16K33 LED driver with key scan (`devices/ht16k33.mjs`): its state a line (`HT16K33 0x70 on, 16/16, blink off`), and its memory when it changes, as a 4-digit backpack shows it (`HT16K33 0x70 "12:34"`), as an 8x8 matrix backpack does (8 rows of `#` and `.`), or as COM lines of 16 bits; `-k<line>:<key>` holds a key from the start, which the key memory reports once |
+| `--i2c 0:0x3c=ssd1309=screen.png`, `--i2c 0:0x3d=ssd1327=grey.png` | A 128x64 OLED behind an SSD1309 and a 128x128 greyscale one behind an SSD1327 (`devices/oleds.mjs`), the file optional: the state a line (`SSD1309 0x3c on, contrast 127`), each row of text read back with ChipSharp's font once the panel settles (`SSD1309 0x3c row 2: \|up 5                 \|`; `SSD1327 0x3d row 13 (grey 15): ...`), a command outside the chip's table refused and said once (the SSD1306's charge pump on an SSD1309), and the picture in a PNG file at the end. The only `--i2c` devices that take a file, after a second `=` |
+| `--spi 0=apa102` | A chain of APA102 or SK9822 LEDs on SPI0's clock and TX (`devices/apa102.mjs`): each frame found in the bus's bytes, its LEDs' colours and brightness a line when they change (`SPI0 APA102 30 LEDs: ff0000/4 ...`), and once a start frame or an end too short. Also in `tools/avr-sim/run.mjs` |
+| `--spi 0=st7796@17,20,21=screen.png`, `--spi 0=ili9488@17,20,21=screen.png` | A 320x480 colour TFT behind an ST7796S or an ILI9488 with its chip select on GPIO 17, D/C on 20 and its reset on 21, which may be left out (`devices/large-tft.mjs`): its set-up a line, what comes too soon after a reset lost and said, pixels in a form the chip does not take over SPI too, and its picture at the end in a PNG file, turned as the program turned it. `st7796-ips`, `ili9488-ips`: a panel that wants inverting; `st7796-mirrored`: Waveshare's |
+| `--spi 0=sx1262@17,21,20=868100000`, `--spi 1=sx1262@3,2,15,20=433500000,12,125,tcxo1700` | An SX1262 LoRa radio with its chip select on GPIO 17, BUSY on 21 and its reset on 20 (and DIO1 on a fourth pin), and a second radio in the air on that frequency, which sends each packet back, at spreading factor 7 and 125 kHz unless said (`devices/sx1262.mjs`): BUSY is high while it works, and a command that comes then is lost and said. `tcxo1700`: a module whose TCXO wants 1.7 V of DIO3, without which it has no clock |
+| `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written |
+
+Every `--i2c` and `--spi` row is in chipsim too, with the same names, options and lines
+(`src/ChipSharp.Simulators/Devices/DeviceCatalog.cs` and `SpiParts.cs` list them), on each of its chips that has the bus,
+but not yet `chipsim rp2040`, whose devices come later (`chipsim --help`). The `--serial` rows are not in chipsim.
 
 An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
 chip's analog pins: `--adc 0x48:A0=1.25V`, or `--adc 0x48:A1=0.6V@100ms` from a time on (printed then, `input: ADS1115
@@ -51,7 +56,8 @@ The converter prints a line when a write changes what it converts, `ADS1115 0x48
 second, single-shot`, and one for a start while a conversion is under way (which, as the datasheet says, does nothing).
 The MCP4822 changes its outputs when its chip select goes high (/LDAC tied low): a select of fewer than 16 bits is
 ignored, and one of more takes the first 16, each with a line. Both run in `tools/avr-sim/run.mjs` too (`--i2c
-0:0x48=ads1115 --adc 0x48:A0=1.25V`, `--spi 0=mcp4822@D9`), and in `tools/rp2350-sim/run.mjs`.
+0:0x48=ads1115 --adc 0x48:A0=1.25V`, `--spi 0=mcp4822@D9`), in `tools/rp2350-sim/run.mjs`, and in chipsim (`chipsim
+atmega328p Name.hex --i2c 0:72=ads1115 --adc 72:A0=1.25V`, `--spi 0=mcp4822@D9`).
 
 An address without a device does not answer. Each I2C transfer is a line, `I2C0 0x68 write 3b, read 20 00 f0 ...`
 (a comma for a repeated start) or `I2C0 0x50 write: no answer`; each new clock a line too, `I2C0 100000 Hz`,
@@ -185,9 +191,10 @@ after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` te
 | `--serial 1=hc12@6`, `@6c21`, `@6none` | An HC-12 433 MHz radio module with its SET pin on GPIO 6 (`devices/hc12.mjs`): command mode 40 ms after SET falls, each command and its answer a line (`UART1 HC-12 AT+C001: OK+C001`), the settings when SET rises; in the air a second module on channel 1, FU3, 9600 baud (`c21`: on channel 21; `none`: no other module) that sends back each packet it hears (`UART1 HC-12 sent "..."`, `heard "..."`). A byte at another speed than the module's, a command too soon after SET falls or command mode too soon after it rose is said once. In `tools/avr-sim/run.mjs` (`--serial 0=hc12@6`) it has no SET pin: transparent mode only |
 
 `tools/avr-sim/run.mjs` has `--serial` too, for the Uno's one port: `--serial 0=espat`, with the same devices. The console's text
-goes to the device there, as on the board.
+goes to the device there, as on the board. chipsim has no `--serial`, on the AVR chips or any other (`chipsim atmega328p
+--help`, `chipsim --help`).
 
-Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` too: `--spi 0=mcp2515@17=8,500000` is
+Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` and chipsim too: `--spi 0=mcp2515@17=8,500000` is
 an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
 shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
 in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
@@ -221,7 +228,8 @@ module, so it proves the program and the driver against those documents, no more
 ## An Ethernet chip whose sockets are the PC's
 
 `--spi 0=w5500@17` (`,20` for a reset pin) puts a W5500 on the bus in the Pico's, the RP2350's and the Uno's simulator
-(`devices/w5500.mjs`). The program's sockets are real sockets of the PC (`devices/pc-sockets.mjs`), so it talks to servers and
+(`devices/w5500.mjs`), and in chipsim (`src/ChipSharp.Simulators/Devices/W5500.cs` and `PcSockets.cs`: `chipsim
+atmega328p Name.hex --spi 0=w5500@D10`). The program's sockets are real sockets of the PC (`devices/pc-sockets.mjs`), so it talks to servers and
 clients that run there. The network has the numbers of Espressif's QEMU:
 
 | Address | What it is |
@@ -276,6 +284,8 @@ printed where a simulator has the UART:
   `TXC` together a character after each write, so bytes went with a gap and a driver-enable pin dropped between them)
   and each run is printed once its last stop bit has gone. A break is D1's own lines (`D1 low`, `D1 high`): the
   runtime gives the pin to the port while the transmitter is off. `--break @10ms` puts a 0 with `FE` in the receiver.
+  chipsim's ATmega328P and ATmega32U4 do the same, with the same options and lines (`chipsim atmega328p Name.hex
+  --uart-timing --break @100ms` prints `input: USART0 break` and `USART0 sent 1 byte: 00, ...` as run.mjs does).
 - chipsim: the ESP32's, ESP32-S3's, C3's and ESP8266's UARTs (`EspUart`) and the C5's and C6's (`Esp32c5Uart`) print a
   frame format other than 8N1 when a byte goes out in it, and each break `CONF0`'s `TXD_INV` makes, with its length; the
   ESP32's two stop bits (one, and `RS485_CONF`'s `DL1_EN`) count in a frame's time. The CH32V003's USART1 and the
@@ -283,7 +293,8 @@ printed where a simulator has the UART:
   timed by their formats and their `TC` comes after the last stop bit, so a driver-enable pin's fall is the runtime's
   interrupt's, as on the chip.
 
-None of them computes or checks a parity bit, and only rp2040-sim, rp2350-sim and avr-sim put a break in a receiver.
+None of them computes or checks a parity bit, and only rp2040-sim, rp2350-sim, avr-sim and chipsim's ATmega328P and
+ATmega32U4 put a break in a receiver.
 The STM32s and the nRF52840 run in Renode, the tests' simulator for them, which models none of this: their line
 control builds, and is checked on a board.
 
@@ -406,7 +417,10 @@ keeps its flash):
 - **Espressif's QEMU** (the ESP32, S3, C3, C6): the chips' own ROMs on QEMU's flash (`-drive file=flash.bin,if=mtd`),
   which QEMU writes back to the file. Make the file the board's flash size, with the image at its offset. The
   conformance suite boots a program that uses Storage from that flash, not from its .elf.
-- **avr8js** (the Uno, Nano, Pro Micro, ATtiny85): its EEPROM model; `--eeprom-file <file>` keeps it.
+- **avr8js** (the Uno, Nano, Pro Micro, ATtiny85): its EEPROM model; `--eeprom-file <file>` keeps it. The same in
+  chipsim's AVR chips (`src/ChipSharp.Simulators/Avr/AvrEeprom.cs`, ported from it), with the same option.
+  `chipsim atmega328p` and `atmega32u4` also take `--flash-file <file>`, which writes the 32 KB of flash at the end of
+  the run, for what a bootloader wrote (`--boot`, [below](#the-avr-chips-in-chipsim)).
 - **chipsim** (the STM8S103, the CH32V003): the STM8S103's data EEPROM; the CH32V003's fast page erase and programming
   and its half-word standard programming. `--flash-file <file>` keeps them.
 - **Renode**: the STM32F411's and the STM32H743's own flash controllers (Renode's models); for the Blue Pill and the
@@ -414,7 +428,7 @@ keeps its flash):
 
 ## Signals on pins
 
-For the [pulse counters](pulse-counter.md), chipsim, `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive
+For the [pulse counters](pulse-counter.md), chipsim (not its AVR chips, nor `chipsim rp2040` yet), `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive
 signals on a chip's pins from outside (the RP2 harnesses take GPIO numbers: `--wave 20=100000`, `--loop 20,21=2000000`):
 
 | Option | What it does |
@@ -435,7 +449,9 @@ next edge costs a run little. A `--loop` prints:
 `--pin <pin>=<device>` puts a device on a pin, in `tools/rp2040-sim/run.mjs`, `tools/rp2350-sim/run.mjs` and
 `tools/avr-sim/run.mjs` (`tools/rp2040-sim/devices/ws2812-pin.mjs`; on the AVRs the pin by its name, `--pin
 D6=ws2812`, `--pin PB1=ws2812` with `--chip attiny85`), and in chipsim's ESP32, ESP32-S3, C3, C5 and C6, with the pin
-named `GPIO8` (`src/ChipSharp.Simulators/Devices/Ws2812Pin.cs`): it watches the pin's edges with their simulated
+named `GPIO8`, and its ATmega328P, ATmega32U4 and ATtiny85, with the pin named as in run.mjs (`chipsim atmega328p
+Name.hex --pin D6=ws2812`, `chipsim attiny85 Name.hex --pin PB1=ws2812`)
+(`src/ChipSharp.Simulators/Devices/Ws2812Pin.cs`): it watches the pin's edges with their simulated
 times, and the pin's highs and lows go to it instead of being printed. The devices are chains of LEDs on a [bit
 stream](bitstream.md), which a program drives with `Bitstream` or `Ws2812Pin` on PIO, on the ESP chips' RMT, or on an
 AVR's loop counted in cycles:
@@ -445,8 +461,8 @@ AVR's loop counted in cycles:
 | `--pin 16=ws2812` | WS2812B LEDs, 24 bits each (green, red, blue), held to the WS2812B-V5's table and the SK6812's |
 | `--pin 4=ws2812-classic` | The earlier WS2812B's, held to its table (a 1's low 600 ns at most) |
 | `--pin 3=sk6812rgbw` | SK6812RGBW LEDs, 32 bits each (red, green, blue, white) |
-| `--lcd 12,11,5,4,3,2=lcd1602` | In the three `run.mjs` (not `--chip attiny85`, not chipsim): a 16x2 (`lcd2004`: 20x4) character LCD with no backpack, its RS, E and D4 to D7 on those pins and RW on GND ([LcdPins](../components/lcd.md#without-a-backpack-lcdpins)); a seventh pin lights the backlight when high. It prints its rows as the LCD on a backpack does, as `LCD pins`, and once for each kind a pulse shorter than the HD44780's bus timing at 2.7 to 4.5 V: `LCD pins E high 125 ns: PWEH is at least 450 ns` (`tools/rp2040-sim/devices/lcd-pins.mjs`) |
-| `--tm1638 10,11,12=0,1@500ms,0@600ms` | In `tools/rp2040-sim/run.mjs` and `tools/avr-sim/run.mjs` (`--tm1638 D2,D3,D4`; not chipsim): a TM1638 LED and key board (the LED&KEY board) with STB on GPIO 10, CLK on 11 and DIO on 12 (`tools/rp2040-sim/devices/tm1638.mjs`), its buttons pressed as a number (bit 0 S1 to bit 7 S8) from each time on. It decodes the three pins (DIO open drain both ways, the chip answering key reads on it), prints its digits, LEDs and brightness when they change (`TM1638 \|   -1250\| LEDs *....... brightness 4`) and each key read that found a key, and once a CLK pulse shorter than 400 ns or a key read less than 1 us after its instruction |
+| `--lcd 12,11,5,4,3,2=lcd1602` | In the three `run.mjs` (not `--chip attiny85`) and in chipsim (not `chipsim attiny85`, nor `chipsim rp2040` yet; `chipsim atmega328p Name.hex --lcd D12,D11,D5,D4,D3,D2=lcd1602`): a 16x2 (`lcd2004`: 20x4) character LCD with no backpack, its RS, E and D4 to D7 on those pins and RW on GND ([LcdPins](../components/lcd.md#without-a-backpack-lcdpins)); a seventh pin lights the backlight when high. It prints its rows as the LCD on a backpack does, as `LCD pins`, and once for each kind a pulse shorter than the HD44780's bus timing at 2.7 to 4.5 V: `LCD pins E high 125 ns: PWEH is at least 450 ns` (`tools/rp2040-sim/devices/lcd-pins.mjs`) |
+| `--tm1638 10,11,12=0,1@500ms,0@600ms` | In `tools/rp2040-sim/run.mjs` and `tools/avr-sim/run.mjs` (`--tm1638 D2,D3,D4`), and in chipsim: `chipsim atmega328p` and `atmega32u4` (`--tm1638 D2,D3,D4`) and the chips of `chipsim --help`'s first line (`--tm1638 PD2,PD3,PD4` on the STM8S103), not `chipsim attiny85` nor `chipsim rp2040` (`src/ChipSharp.Simulators/Devices/Tm1638.cs`): a TM1638 LED and key board (the LED&KEY board) with STB on GPIO 10, CLK on 11 and DIO on 12 (`tools/rp2040-sim/devices/tm1638.mjs`), its buttons pressed as a number (bit 0 S1 to bit 7 S8) from each time on. It decodes the three pins (DIO open drain both ways, the chip answering key reads on it), prints its digits, LEDs and brightness when they change (`TM1638 \|   -1250\| LEDs *....... brightness 4`) and each key read that found a key, and once a CLK pulse shorter than 400 ns or a key read less than 1 us after its instruction |
 
 A bit is read by its high, as the LED does (longer than the middle between the longest 0 and the shortest 1: a 1); a
 low longer than the table's reset ends the frame, and the colours of the LEDs, the first first, are a line. With each
@@ -479,3 +495,46 @@ clk_sys through each divider, an instruction's delay after it (after its stall w
 send. rp2350js (at its pinned commit) steps its own state machines with their dividers and delays; while one has bits to
 send, `tools/rp2350-sim/run.mjs` has it step one cycle at a time, so that each edge has its cycle's time, and keeps it
 stepping while the core sleeps. A PIO at rest (stalled on an empty TX FIFO) costs a run nothing.
+
+## The AVR chips in chipsim
+
+chipsim runs the AVR boards' programs as `tools/avr-sim/run.mjs` runs them on avr8js, in .NET
+(`src/ChipSharp.Simulators/Avr`: avr8js 0.21.1's CPU and peripherals ported to C#, and run.mjs's chips, see
+[The AVR simulator in chipsim](../contributing/chipsim-avr.md)). It takes run.mjs's option names and prints run.mjs's
+lines, cycle for cycle: each of the 354 runs of run.mjs the tests made (`tests/scenarios/avr`) prints the same in
+chipsim. The tests still run `tools/avr-sim`, which stays.
+
+| Command | What it runs |
+|---|---|
+| `chipsim atmega328p Name.hex --ms 2000` | An ATmega328P: the Uno, the Nano, and the chip on its own (`--clock 8000000` for `atmega328p-bare`) |
+| `chipsim atmega32u4 Name.hex --ms 2000` | The Pro Micro's ATmega32U4, with its USB port and a PC's USB host on it (`--usb-send`, `--usb-touch`, ...) |
+| `chipsim attiny85 Name.hex --ms 2000` | An ATtiny85 on its own at 8 MHz, or the Digispark at 16.5 MHz (`--board digispark`) |
+| `chipsim atmega328p Name.hex --chip attiny85 ...` | The same as `chipsim attiny85`: the run is handed over, as run.mjs hands it to `attiny85.mjs` |
+
+`chipsim atmega328p --help` and `chipsim attiny85 --help` list the options. run.mjs's `--serial` is not in chipsim yet;
+the ATtiny85 has no `--lcd` and no `--tm1638`, in run.mjs or in chipsim. `examples/uno-blink`, built for the Uno, in its
+output folder:
+
+```
+> chipsim atmega328p UnoBlink.hex --ms 1600
+booting UnoBlink.hex (1194 bytes of flash), running 1600 ms of simulated time
+[     0.016 ms] D13 low
+[     0.021 ms] D13 high
+[   500.036 ms] D13 low
+[  1000.051 ms] D13 high
+[  1500.066 ms] D13 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed
+```
+
+run.mjs prints the same lines for the same `.hex` and options.
+
+chipsim adds what run.mjs does not have: a board's real bootloader, so that ChipSharp's flasher can be tried against it
+([avr-serial](../tools/avr-serial.md#what-has-been-tried)). `--boot <bootloader.hex>` puts the bootloader in the boot
+section and starts the chip there; a program given too is what the flash holds already, and the rest of the flash is
+erased. With it the chip writes its own flash (SPM), moves its interrupt vectors (IVSEL), holds two received bytes, and
+goes on after a watchdog reset and an external one (`--reset`). `--serial-tcp <port>` serves the serial port (the
+ATmega32U4's USB port) on 127.0.0.1: a connection resets an ATmega328P, as opening an Uno's port does, and
+`--serial-touch` has it touch the ATmega32U4's port at 1200 baud first. While it serves the port, the simulated time
+keeps to the PC's. `--serial-record` keeps what came on the port, `--serial-replay` plays it back, and `--flash-file`
+writes the flash at the end (`chipsim atmega328p --help`). `tests/scenarios/avr-boot` holds four flashes through
+Optiboot, ATmegaBOOT and Caterina, played back from their recorded sessions (its `README.md`).

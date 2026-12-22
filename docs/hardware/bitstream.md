@@ -342,5 +342,6 @@ loop drives. In tools/avr-sim, whose WS2812 chains watch a pin's edges at the cy
 RP simulators' device: [Pins in the simulator](simulator.md#pins-in-the-simulator); `AvrBitstreamSimulatorTests`): on
 the Uno, the ATmega328P at 8 MHz, the Pro Micro and the ATtiny85, a `V5` chain and a `Classic` one on three ports, on
 the Digispark both timings through `Bitstream` itself, each frame's colours as set and every bit one width, inside the
-tables; each message; and `examples/uno-ws2812-ring` (`UnoExampleTests`). No logic analyser has looked at a chip's pin
-yet.
+tables; each message; and `examples/uno-ws2812-ring` (`UnoExampleTests`). chipsim's AVR chips print the same for each
+of those runs (`chipsim atmega328p Name.hex --pin D6=ws2812`, `chipsim attiny85 Name.hex --pin PB1=ws2812`;
+`tests/scenarios/avr`). No logic analyser has looked at a chip's pin yet.

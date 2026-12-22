@@ -62,6 +62,10 @@ shows avrdude's last lines; the Nano then likely has the old bootloader, and `-t
 too. The program is the same either way: the bootloader decides only avrdude's speed, and both leave it 30 KB. The
 console is the program's own, 115200 baud with either.
 
+chipsim runs both bootloaders, the real ones from Arduino's AVR core, and `chipsharp flash` writes through them over a
+TCP port: `chipsim atmega328p --boot ATmegaBOOT_168_atmega328.hex --serial-tcp 5702 --ms 13000`, then `chipsharp flash
+NanoBlink.hex -t nano-old-bootloader --port socket://127.0.0.1:5702` ([avr-serial](../tools/avr-serial.md#in-chipsim-by-hand)).
+
 ## Examples for the Nano
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t nano` in their folders, or flashed with
@@ -85,6 +89,8 @@ the serial example's first line: a test compares them, and checks that each READ
 and its program name the same pins. The tests build each as its README says, check the size it gives, and run it in
 avr8js with its README's command (`node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\<Name>.hex ...`): the
 pins and their times, the button, the console, the servo's pulses, the LCD's text, A6 and A7 set with `--adc A6=...`.
+chipsim runs the same commands with the same lines: `chipsim atmega328p chipsharp-output\nano\<Name>.hex ...` ([The AVR
+chips in chipsim](../hardware/simulator.md#the-avr-chips-in-chipsim)).
 The circuits are wired directly (Wokwi needs no resistors); a real LED or segment needs a resistor of 220 ohm in series.
 
 The owner's two-lane traffic light with an LCD as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP32 and the

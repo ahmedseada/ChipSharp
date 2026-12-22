@@ -20,6 +20,7 @@ dotnet build -c Release
 chipsharp build bin\Release\net10.0\Attiny85Blink.dll -t attiny85                 # chipsharp-output\attiny85\Attiny85Blink.hex
 chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --port COM5     # avrdude through the Uno as ISP on COM5
 chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --programmer usbasp   # or through a USBASP, no port
+chipsim attiny85 chipsharp-output\attiny85\Attiny85Blink.hex --ms 2000           # or run it in the simulator
 
 cd ..\digispark-blink
 dotnet build -c Release
@@ -55,8 +56,9 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 
 ## Setting up for the ATtiny85
 
-From ChipSharp 0.2.0, `chipsharp setup -t attiny85` installs Zig and avrdude, `-t digispark` Zig (and micronucleus with
-`--with-fallback`, for `--flasher micronucleus`), and with `--with-emulators` Node.js for both:
+From ChipSharp 0.2.0, `chipsharp setup -t attiny85` installs Zig (and avrdude with `--with-fallback`), `-t digispark`
+Zig (and micronucleus with `--with-fallback`, for `--flasher micronucleus`), and with `--with-emulators` Arduino's AVR
+core for both (whose bootloaders chipsim's bootloader scenarios run; chipsim itself needs nothing more):
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
@@ -214,8 +216,9 @@ always take the chip back (to write it again as an `attiny85`, or to update micr
 
 - **Build.** `chipsharp build -t attiny85` or `-t digispark` writes the `.hex` and prints its flash and RAM against 8 KB
   (5.9 KB on the Digispark) and 512 bytes.
-- **In the simulator.** `node tools\avr-sim\run.mjs <Name>.hex --chip attiny85 [--board digispark] --ms 2000` runs it with
-  the chip's model ([below](#the-attiny85-in-the-simulator)): its pins, Timer0 and Timer1, INT0 and PCINT0, the ADC, the
+- **In the simulator.** `chipsim attiny85 <Name>.hex [--board digispark] --ms 2000` (or `node tools\avr-sim\run.mjs
+  <Name>.hex --chip attiny85 [--board digispark] --ms 2000`, which the tests run for now, with the same lines) runs it
+  with the chip's model ([below](#the-attiny85-in-the-simulator)): its pins, Timer0 and Timer1, INT0 and PCINT0, the ADC, the
   USI with the simulator's I2C and SPI devices, the watchdog, and the console read from its pin as text, its bits
   timed. Options: `--input PB2=low@200ms`, `--adc PB4=2.5V`, `--adc temp=30C`, `--i2c 0:104=ds1307`,
   `--spi 0=loopback@PB4`, `--console <pin>[@<baud>]`, `--clock <hertz>`.
@@ -331,7 +334,11 @@ flashed with `chipsharp flash`; each has a `README.md` with its wiring, and the 
 
 `node tools\avr-sim\run.mjs <Name>.hex --chip attiny85 [--board digispark] --ms 2000` runs the image in avr8js with the
 ATtiny85's model (`tools/avr-sim/attiny85.mjs`, which run.mjs hands `--chip attiny85` to; the Uno's, the Nano's and the
-Pro Micro's runs print what they did), from the datasheet (Atmel-2586Q):
+Pro Micro's runs print what they did), from the datasheet (Atmel-2586Q). `chipsim attiny85 <Name>.hex [--board
+digispark] --ms 2000` runs the same model in .NET (`src/ChipSharp.Simulators/Avr/Attiny85Chip.cs`, with its Timer1, USI
+and console, ported from attiny85.mjs on chipsim's port of avr8js), with the same options and lines: each of the 20 runs
+of the ATtiny85 the tests made prints the same in chipsim (`tests/scenarios/avr`). `chipsim atmega328p <Name>.hex
+--chip attiny85 ...` hands the run to it, as run.mjs does. The table holds for both:
 
 | Part | The model |
 |---|---|
@@ -345,7 +352,23 @@ Pro Micro's runs print what they did), from the datasheet (Atmel-2586Q):
 | The watchdog, the clock prescaler | avr8js's, on WDTCR and CLKPR; a watchdog reset stops the run |
 | The console | the board's pin (PB3, or P0 with `--board digispark`; `--console <pin>[@<baud>]`, `--console none`) read as a USB-UART adapter's RX would, each byte decoded at its bits' middles: `CONSOLE: count 1` lines, the first byte's bit width as measured (`CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)`), and an error (exit code 3) for a byte more than 2% off the speed, an edge more than 5% of a bit off its place, a framing error or a short stop bit; `--usart0 <file>` keeps its bytes |
 
-The examples' READMEs give each one's command; `Attiny85SimulatorTests` and `Attiny85ExampleTests` run them.
+The examples' READMEs give each one's command; `Attiny85SimulatorTests` and `Attiny85ExampleTests` run them, in
+tools/avr-sim for now. `examples/digispark-serial`, in its output folder, `chipsim attiny85 DigisparkSerial.hex --board
+digispark --ms 2100`:
+
+```
+booting DigisparkSerial.hex (5045 bytes of flash), running 2100 ms of simulated time on an ATtiny85 at 16.5 MHz (digispark)
+[     0.041 ms] PB1 low
+[     0.667 ms] CONSOLE 115385 baud, 8N1 on PB0 (bit 8.667 us = 143.00 cycles, 0.2% fast)
+[     4.860 ms] CONSOLE: ChipSharp on a Digispark: a count every second
+[     6.855 ms] CONSOLE: count 0, up 4 ms
+[     6.863 ms] PB1 high
+[  1009.282 ms] CONSOLE: count 1, up 1006 ms
+[  1009.290 ms] PB1 low
+[  2011.702 ms] CONSOLE: count 2, up 2009 ms
+[  2011.710 ms] PB1 high
+[  2100.000 ms] stopped: 2100 ms of simulated time have passed
+```
 
 ## The ATtiny85 limits
 
@@ -363,4 +386,4 @@ or the build before the program runs, unless the row says otherwise.
 | The console's pin | the console's once the program writes to it; not checked for `Pin` or `Bitstream` |
 | Bit streams | at 8 MHz up (the chip's `"bitstream.clockHz"`: a board file at a slower clock is refused by `check`), from bytes in RAM; interrupts off while the bits go, the clock losing a round past some 68 LEDs (34 on the Digispark) |
 | Timer0's PWM, the PLL's clock for Timer1, the 2.56 V reference, EEPROM, sleep | not used |
-| **Not yet tried on a real chip** | everything: the boards and chips are on order; it has run in the model of tools/avr-sim only |
+| **Not yet tried on a real chip** | everything: the boards and chips are on order; it has run in the simulators only, the model of tools/avr-sim and chipsim's port of it |
