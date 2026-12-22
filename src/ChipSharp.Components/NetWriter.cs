@@ -3,8 +3,8 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// What <see cref="HttpClient{TNet}"/> checks of the text a program gives it before any of it is sent, and the time a call
-/// has left.
+/// What <see cref="HttpClient{TNet}"/> and <see cref="Sntp"/> check of the text a program gives them before any of it is
+/// sent, and the time a call has left.
 /// </summary>
 internal static class NetText
 {
