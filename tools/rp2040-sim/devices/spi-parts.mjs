@@ -14,6 +14,12 @@
 //                                                  it shows, written at each refresh
 //     --spi <bus>=gc9a01@<cs>,<dc>[,<reset>][=<file.png>]   a round 240x240 colour TFT (gc9a01.mjs), and a file for its
 //                                                  picture at the end of the run
+//     --spi <bus>=ili9488@<cs>,<dc>[,<reset>][=<file.png>]   a 320x480 colour TFT (large-tft.mjs), three bytes a pixel, and a
+//                                                  file for its picture at the end of the run (ili9488-ips: an IPS panel)
+//     --spi <bus>=st7796@<cs>,<dc>[,<reset>][=<file.png>]   the same behind an ST7796S, two bytes a pixel (st7796-ips: an IPS
+//                                                  panel; st7796-mirrored: one whose columns run the other way too)
+//     --spi <bus>=sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<spreading factor>,<kHz>][,tcxo<millivolts>]   a LoRa radio
+//                                                  and a second one in the air (sx1262.mjs): each packet a line
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -21,15 +27,17 @@
 
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
 import { Gc9a01 } from './gc9a01.mjs';
+import { LargeTft } from './large-tft.mjs';
 import { Pcd8544 } from './pcd8544.mjs';
 import { parseTimeline } from './timeline.mjs';
 import { Ssd1680 } from './ssd1680.mjs';
+import { parseSx1262, Sx1262 } from './sx1262.mjs';
 import { parseTouch, Xpt2046 } from './xpt2046.mjs';
 
 // Each part: its pins after '@' in order (one that ends with '?' may be left out), what its value may be (parse gives
-// null for one that is not valid; none: a file's name), how the usage shows it, and what makes it: with the option's pins
-// by name, the value's changes [{ at (ns), value }], the simulation ({ clock, report, watchLatch, pins }), and the file
-// (null for none).
+// null for one that is not valid; none: a file's name, or words of the part's own that valid takes), how the usage shows it,
+// and what makes it: with the option's pins by name, the value's changes [{ at (ns), value }], the simulation ({ clock,
+// report, watchLatch, pins }), and the file or the words (null for none).
 const PARTS = {
   max6675: {
     pins: ['cs'], parse: parseMax6675, initial: '25', usage: 'max6675@<cs>[=<celsius|open>[@<ms>ms],...]',
@@ -50,6 +58,17 @@ const PARTS = {
   gc9a01: {
     pins: ['cs', 'dc', 'reset?'], usage: 'gc9a01@<cs>,<dc>[,<reset>][=<file.png>]',
     make: (pins, changes, sim, file) => selected(sim, pins.cs, new Gc9a01(pins, file, sim.report, sim)),
+  },
+  ...Object.fromEntries([['ili9488', 'ILI9488', {}], ['ili9488-ips', 'ILI9488', { inverted: true }], ['st7796', 'ST7796', {}],
+    ['st7796-ips', 'ST7796', { inverted: true }], ['st7796-mirrored', 'ST7796', { inverted: true, mirrored: true }]].map(([name, chip, glass]) => [name, {
+    pins: ['cs', 'dc', 'reset?'], usage: `${name}@<cs>,<dc>[,<reset>][=<file.png>]`,
+    make: (pins, changes, sim, file) => selected(sim, pins.cs,
+      new LargeTft(chip, { inverted: false, mirrored: false, ...glass }, pins, file, sim.clock, sim.report, sim)),
+  }])),
+  sx1262: {
+    pins: ['cs', 'busy', 'reset?', 'dio1?'], valid: (words) => parseSx1262(words) !== null,
+    usage: 'sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]',
+    make: (pins, changes, sim, words) => selected(sim, pins.cs, new Sx1262(pins, parseSx1262(words), sim.clock, sim.report, sim)),
   },
   ...Object.fromEntries([['ssd1680-213', [122, 250]], ['ssd1680-290', [128, 296]]].map(([name, size]) => [name, {
     pins: ['cs', 'dc', 'reset', 'busy'], usage: `${name}@<cs>,<dc>,<reset>,<busy>[=<file.png>]`,
@@ -78,7 +97,7 @@ export function parseSpiPart(value, buses, pinOf) {
   const needed = part.pins.filter((name) => !name.endsWith('?')).length;
   const changes = part.parse === undefined ? [] : parseTimeline(match[4] ?? part.initial, part.parse);
   if (!buses.includes(Number(match[1])) || pins.length < needed || pins.length > part.pins.length || pins.includes(null) ||
-      changes === null) {
+      changes === null || (part.valid !== undefined && !part.valid(match[4]))) {
     return { error: `--spi takes for a ${match[2]} <bus>=${part.usage}, not '${value}'.` };
   }
 
