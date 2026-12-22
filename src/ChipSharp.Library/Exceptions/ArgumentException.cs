@@ -153,7 +153,7 @@ public class ArgumentOutOfRangeException : ArgumentException
             }
 
             var value = "Actual value was " + _actualValue.ToString() + ".";
-            return message + "\r\n" + value;
+            return message + LineEndText.NewLine + value;
         }
     }
 }
