@@ -33,8 +33,8 @@ internal sealed partial record Unsupported
     public static Unsupported WifiRadioNotPlanned(string target, string radio) => Rule(
         $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which ChipSharp does not " +
         "drive",
-        "Wifi runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses it " +
-        "is built with ESP-IDF, and on the PC (-t host, the PC's own connection). On this board, an ESP-01S or another " +
+        $"Wifi runs on the ESP32 boards ({EspIdfBoards}), where a program that uses it is built with ESP-IDF, and on the " +
+        "PC (-t host, the PC's own connection). On this board, an ESP-01S or another " +
         "ESP-AT modem on the serial port has Wifi's four members: ChipSharp.Components.EspAt (or EspAtCore, an IWifi). " +
         ModemOnConsolePort);
 
