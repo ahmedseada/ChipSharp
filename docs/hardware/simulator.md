@@ -526,7 +526,7 @@ booting UnoBlink.hex (1194 bytes of flash), running 1600 ms of simulated time
 [  1600.000 ms] stopped: 1600 ms of simulated time have passed
 ```
 
-`node tools/avr-sim/run.mjs UnoBlink.hex --ms 1600` prints the same lines.
+run.mjs prints the same lines for the same `.hex` and options.
 
 chipsim adds what run.mjs does not have: a board's real bootloader, so that ChipSharp's flasher can be tried against it
 ([avr-serial](../tools/avr-serial.md#what-has-been-tried)). `--boot <bootloader.hex>` puts the bootloader in the boot
