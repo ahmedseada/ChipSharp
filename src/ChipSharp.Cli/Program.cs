@@ -63,6 +63,9 @@
 //          --quiet-warnings       with build and check: leave out the warnings on pins the board allows with a caveat
 //                                 (its file's "pinWarnings": a strapping pin, a microSD slot's line), which are written
 //                                 to standard error
+//          --quiet-hints          with check: leave out the hints (a number the program passes that ChipSharp has a
+//                                 name for: an I2C part's address, a colour, a Bluetooth company or UUID), which are
+//                                 written to standard error
 //          --details              with check: every place ChipSharp cannot compile on a line of its own, not by
 //                                 feature, and every library method it can call, with its parameters; every note too
 //          --method <name>        with il and tir: only the methods with this display name, e.g. Program.Main
@@ -108,6 +111,7 @@ try
     var noCache = TakeFlag(rest, "--no-cache");
     var quietNotes = TakeFlag(rest, "--quiet-notes");
     var quietWarnings = TakeFlag(rest, "--quiet-warnings");
+    var quietHints = TakeFlag(rest, "--quiet-hints");
     var port = TakeOption(rest, "--port");
     var programmer = TakeOption(rest, "--programmer");
     var engine = TakeOption(rest, "--engine");
@@ -440,6 +444,11 @@ try
                     : analysis.WarningGroups.Select(group => group.Line));
             }
 
+            if (!quietHints)
+            {
+                WriteHints(details ? analysis.Hints.Select(hint => hint.Line) : analysis.HintGroups.Select(group => group.Line));
+            }
+
             return 0;
         }
 
@@ -454,6 +463,7 @@ try
                                   [--programmer usbasp] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes] [--quiet-warnings]
+                                  [--quiet-hints]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
@@ -490,6 +500,8 @@ try
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })
                   --quiet-warnings        build, check: leave out the warnings on pins the board allows with a caveat
                                           (its file's "pinWarnings": a strapping pin, a microSD slot's line)
+                  --quiet-hints           check: leave out the hints on numbers ChipSharp has a name for (an I2C
+                                          part's address, a colour, a Bluetooth company or UUID)
                   --details               check: list every place ChipSharp cannot compile, not one line per C#
                                           feature, and every library method it can call; every note too
                   --method <name>         tir, il: only the methods with this display name, e.g. Program.Main
@@ -619,6 +631,17 @@ static void WriteWarnings(IEnumerable<string> warnings)
     foreach (var warning in warnings)
     {
         Console.Error.WriteLine($"warning: {warning}");
+    }
+}
+
+// Writes check's hints to standard error, after the warnings: "hint: " and the hint, one a line: a number the program
+// passes that ChipSharp has a name for (an I2C part's address, a colour, a Bluetooth company or UUID). Hints do not stop
+// anything, and build does not write them.
+static void WriteHints(IEnumerable<string> hints)
+{
+    foreach (var hint in hints)
+    {
+        Console.Error.WriteLine($"hint: {hint}");
     }
 }
 
