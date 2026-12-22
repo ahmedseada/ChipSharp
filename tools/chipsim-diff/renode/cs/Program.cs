@@ -12,7 +12,8 @@ namespace RenodeDiff;
 /// <item><c>run [names] [--renode FILE] [--jobs N] [--keep] [--coarse]</c>: each steps file (all of steps/, or those
 /// named) through Renode and through the port, compared line by line; a line a run, a total, exit 0 when no run differs
 /// (--coarse: the framework runs with the port's alarms rounded to 62.5 ns).</item>
-/// <item><c>port STEPS OUT [--renode FILE] [--coarse]</c>: the C# side alone.</item>
+/// <item><c>port STEPS OUT [RENODELOG] [--renode FILE] [--coarse]</c>: the C# side alone (a replayed steps file's from
+/// Renode's log).</item>
 /// <item><c>script STEPS RESC LOG</c>: the Renode script alone (Renode writes LOG; a cfg steps file writes its platform
 /// beside RESC).</item>
 /// <item><c>compare STEPS RENODE PORT</c>: compares two outputs.</item>
@@ -48,7 +49,7 @@ internal static class Program
     {
         Console.WriteLine("""
             renodediff run [names] [--renode FILE] [--jobs N] [--keep] [--coarse]   each differential in Renode and the port, compared
-            renodediff port STEPS OUT [--renode FILE] [--coarse]           the C# side of one steps file
+            renodediff port STEPS OUT [RENODELOG] [--renode FILE] [--coarse]   the C# side of one steps file (a replay: of Renode's log)
             renodediff script STEPS RESC LOG                               the Renode script of one steps file
             renodediff compare STEPS RENODE PORT                           compares Renode's output with the port's
             renodediff list                                                the steps files
@@ -77,8 +78,14 @@ internal static class Program
     private static string Name(string root, string file) =>
         Path.ChangeExtension(Path.GetRelativePath(Path.Combine(root, "steps"), file), null).Replace('\\', '/');
 
-    private static bool IsMonitor(string stepsFile) =>
-        File.ReadLines(stepsFile).Select(l => l.Trim()).First(l => l.Length > 0 && !l.StartsWith('#')).StartsWith("cfg ", StringComparison.Ordinal);
+    private static string Kind(string stepsFile) =>
+        File.ReadLines(stepsFile).Select(l => l.Trim()).First(l => l.Length > 0 && !l.StartsWith('#')).Split(' ')[0];
+
+    // a framework run (cfg ...): the monitor's output, step by step
+    private static bool IsMonitor(string stepsFile) => Kind(stepsFile) == "cfg";
+
+    // a replayed run (replay BOARD): the port replays Renode's log
+    private static bool IsReplay(string stepsFile) => Kind(stepsFile) == "replay";
 
     private static int List(Options options)
     {
@@ -97,7 +104,7 @@ internal static class Program
         var root = ToolRoot();
         File.WriteAllText(resc, IsMonitor(steps)
             ? MonitorRun.Script(steps, Path.ChangeExtension(resc, ".repl"), root)
-            : TraceRun.Script(steps, log, root));
+            : IsReplay(steps) ? TraceRun.ReplayScript(steps, log, root) : TraceRun.Script(steps, log, root));
         return 0;
     }
 
@@ -108,6 +115,10 @@ internal static class Program
         if (IsMonitor(steps))
         {
             File.WriteAllText(output, MonitorRun.Run(steps, options.Coarse));
+        }
+        else if (IsReplay(steps))
+        {
+            TraceRun.Replay(steps, Path.GetFullPath(options.Positional(2)), output, RenodeFolder(options), root);
         }
         else
         {
@@ -258,6 +269,7 @@ internal static class Program
             Directory.CreateDirectory(folder);
             var steps = files[i];
             var monitor = IsMonitor(steps);
+            var replay = IsReplay(steps);
             var resc = Path.Combine(folder, "renode.resc");
             var renodeLog = Path.Combine(folder, "renode.log");
             var renodeOut = Path.Combine(folder, "renode.out");
@@ -265,13 +277,17 @@ internal static class Program
             File.Delete(renodeLog);
             File.WriteAllText(resc, monitor
                 ? MonitorRun.Script(steps, Path.Combine(folder, "platform.repl"), root)
-                : TraceRun.Script(steps, renodeLog, root));
+                : replay ? TraceRun.ReplayScript(steps, renodeLog, root) : TraceRun.Script(steps, renodeLog, root));
             RunRenode(renode, config, resc, renodeOut, hideLog: monitor);
             try
             {
                 if (monitor)
                 {
                     File.WriteAllText(portLog, MonitorRun.Run(steps, options.Coarse));
+                }
+                else if (replay)
+                {
+                    TraceRun.Replay(steps, renodeLog, portLog, renodeFolder, root);
                 }
                 else
                 {

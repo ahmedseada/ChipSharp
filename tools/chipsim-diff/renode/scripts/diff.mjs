@@ -4,7 +4,7 @@
 //
 //   node tools/chipsim-diff/renode/scripts/diff.mjs [names] [--jobs N] [--keep] [--renode <file>] [--coarse]
 //
-// names: steps files under steps/ without .steps (models/timer_f1), or a folder (models, framework); none: all.
+// names: steps files under steps/ without .steps (models/timer_f1), or a folder (models, replay, framework); none: all.
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

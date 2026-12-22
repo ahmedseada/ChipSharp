@@ -15,7 +15,11 @@ using ChipSharp.Simulators.Renode.Peripherals.Miscellaneous;
 using ChipSharp.Simulators.Renode.Peripherals.MTD;
 using ChipSharp.Simulators.Renode.Peripherals.SPI;
 using ChipSharp.Simulators.Renode.Peripherals.Timers;
+using ChipSharp.Simulators.Renode.Peripherals.Memory;
 using ChipSharp.Simulators.Renode.Peripherals.UART;
+using ChipSharp.Simulators.Renode.Peripherals.USB;
+using ChipSharp.Simulators.Renode.Core.USB;
+using ChipSharp.Simulators.Stm32.Peripherals;
 
 namespace RenodeDiff;
 
@@ -23,33 +27,39 @@ namespace RenodeDiff;
 /// The model differentials (a steps file that starts with <c>board</c>): the models of a board as Renode's platform and
 /// ChipSharp's overlay make them, driven through the bus and their lines, every step and every change of a watched line
 /// logged with its time in nanoseconds. <see cref="Script"/> writes the Renode side (renode/recorder.py does the
-/// logging there); <see cref="Run"/> is the C# side over the port.
+/// logging there); <see cref="Run"/> is the C# side over the port. The replayed differentials (a steps file that starts
+/// with <c>replay</c>, the USB ones and W7's other two) run their steps in Renode only, where renode/usbdriver.py drives
+/// the USB core as ChipSharp's runtime does, reading registers and choosing what to write from what it reads; the C#
+/// side then replays Renode's log (<see cref="Replay"/>: its runs, its writes, the reads it made, the host terminal's
+/// registration and bytes), and what the models answer (the reads' values, the watched lines, the host's bytes) is the
+/// port's own.
 /// </summary>
-internal sealed class TraceRun
+internal sealed class TraceRun : IStm32F103FlashBus
 {
     private readonly StreamWriter _log;
     private readonly HarnessChip _chip = new();
     private readonly Machine _machine;
     private readonly Dictionary<string, object> _models = [];
     private readonly List<object> _order = [];
-    private long _runStart;
-    private long? _runEnd;
 
     private TraceRun(string board, StreamWriter log, string renodeFolder, string toolRoot)
     {
         _log = log;
         _machine = new Machine(_chip);
         _machine.ResetRequested += OnMachineReset;
-        if (board == "bluepill")
+        switch (board)
         {
+        case "bluepill":
             BluePill();
-        }
-        else if (board == "blackpill")
-        {
+            break;
+        case "blackpill":
             BlackPill();
-        }
-        else
-        {
+            break;
+        case "blackpill-usb":
+            BlackPill();
+            BlackPillUsb();
+            break;
+        default:
             throw new InvalidDataException("unknown board " + board);
         }
 
@@ -58,8 +68,12 @@ internal sealed class TraceRun
 
     /// <summary>The platform file of a board: ChipSharp's overlay of tests/scenarios/armv7m, over Renode's own.</summary>
     public static string MachineFile(string toolRoot, string board) =>
-        Path.GetFullPath(Path.Combine(toolRoot, "..", "..", "..", "tests", "scenarios", "armv7m", "machines",
-            board == "bluepill" ? "bluepill.repl" : "blackpill-f411.repl"));
+        Path.GetFullPath(Path.Combine(toolRoot, "..", "..", "..", "tests", "scenarios", "armv7m", "machines", board switch
+        {
+            "bluepill" => "bluepill.repl",
+            "blackpill-usb" => "blackpill-f411-usb.repl",
+            _ => "blackpill-f411.repl",
+        }));
 
     /// <summary>The steps' lines, comments and blank lines left out.</summary>
     public static List<string[]> Steps(string file) =>
@@ -162,6 +176,207 @@ internal sealed class TraceRun
         return string.Join("\n", res) + "\n";
     }
 
+    /// <summary>
+    /// The Renode script of a replayed steps file (first line <c>replay BOARD</c>): renode/replay.py logs, and on
+    /// blackpill-usb renode/usbdriver.py drives the USB core. Steps: run, w/wb/wh/wq and r/rb/rh/rq (32, 8, 16, 64 bits),
+    /// register (the USB host terminal on the core), startup, connect, disconnect, isr (usbdriver.py's), call NAME (one of
+    /// its helpers), poll N (N quanta, each followed by an interrupt pass), rx and rxs TERMINAL TEXT (bytes typed into a
+    /// terminal), say NAME (the console's greeting or line), reset MODEL.
+    /// </summary>
+    public static string ReplayScript(string stepsFile, string logFile, string toolRoot)
+    {
+        var steps = Steps(stepsFile);
+        var board = steps[0][1];
+        var renodeFiles = Path.Combine(toolRoot, "renode");
+        var res = new List<string>
+        {
+            $"mach create \"{board}\"",
+            $"machine LoadPlatformDescription @{MachineFile(toolRoot, board)}",
+            "logLevel 3",
+            "sysbus WriteDoubleWord 0x08000000 0x20001000",
+            "sysbus WriteDoubleWord 0x08000004 0x08000009",
+            "sysbus WriteDoubleWord 0x08000008 0xE7FDBF30",
+            "cpu VectorTableOffset 0x08000000",
+            $"python \"LOGFILE = r'{logFile}'\"",
+            $"include @{Path.Combine(renodeFiles, "replay.py")}",
+        };
+        if (board == "blackpill-usb")
+        {
+            res.Add($"include @{Path.Combine(renodeFiles, "usbdriver.py")}");
+        }
+
+        res.Add($"python \"chip_setup('{board}')\"");
+        res.Add("emulation SetAdvanceImmediately true");
+        void Run(long ns)
+        {
+            res.Add($"python \"run_mark({ns})\"");
+            res.Add($"emulation RunFor \"{ns / 1000000000}.{ns % 1000000000:D9}5\"");
+            res.Add("python \"at()\"");
+        }
+
+        foreach (var l in steps.Skip(1))
+        {
+            switch (l[0])
+            {
+            case "run":
+                Run(long.Parse(l[1], CultureInfo.InvariantCulture));
+                break;
+            case "w" or "wb" or "wh" or "wq":
+                res.Add($"python \"{l[0]}({l[1]}, {l[2]})\"");
+                break;
+            case "r" or "rb" or "rh" or "rq":
+                res.Add($"python \"{l[0]}({l[1]})\"");
+                break;
+            case "register":
+                res.Add("python \"chip_emit('register')\"");
+                res.Add("usb_uart Register usb 0");
+                break;
+            case "startup" or "connect" or "disconnect" or "isr":
+                res.Add($"python \"{l[0]}()\"");
+                break;
+            case "call":
+                res.Add($"python \"chip_emit('call {l[1]}')\"");
+                res.Add($"python \"{l[1]}()\"");
+                break;
+            case "poll":
+                for (var i = 0; i < int.Parse(l[1], CultureInfo.InvariantCulture); i++)
+                {
+                    Run(100000);
+                    res.Add("python \"isr()\"");
+                }
+
+                break;
+            case "rx":
+                res.Add($"python \"rx('{l[1]}', {l[2]})\"");
+                break;
+            case "rxs":
+                foreach (var c in string.Join(' ', l.Skip(2)).Replace("\\r", "\r", StringComparison.Ordinal))
+                {
+                    res.Add($"python \"rx('{l[1]}', {(int)c})\"");
+                }
+
+                break;
+            case "say":
+                res.Add($"python \"chip_emit('say {l[1]}')\"");
+                res.Add($"python \"say('{l[1]}')\"");
+                break;
+            case "reset":
+                res.Add($"python \"reset('{l[1]}')\"");
+                break;
+            default:
+                throw new InvalidDataException("unknown step " + l[0]);
+            }
+        }
+
+        res.Add("python \"done()\"");
+        res.Add("quit");
+        return string.Join("\n", res) + "\n";
+    }
+
+    /// <summary>
+    /// Replays <paramref name="renodeLog"/> (a replayed run's, written by renode/replay.py) on the port, the log in
+    /// <paramref name="logFile"/>: its runs, writes, reads, the host terminal's registration and the bytes typed, the
+    /// values and the lines' changes the port's own.
+    /// </summary>
+    public static void Replay(string stepsFile, string renodeLog, string logFile, string renodeFolder, string toolRoot)
+    {
+        var board = Steps(stepsFile)[0][1];
+        using var log = new StreamWriter(logFile, false, new UTF8Encoding(false)) { NewLine = "\n" };
+        var run = new TraceRun(board, log, renodeFolder, toolRoot);
+        // the WFI loop the script writes in the flash
+        run._machine.Bus.WriteDoubleWord(0x08000000, 0x20001000);
+        run._machine.Bus.WriteDoubleWord(0x08000004, 0x08000009);
+        run._machine.Bus.WriteDoubleWord(0x08000008, 0xE7FDBF30);
+        if (board == "blackpill-usb")
+        {
+            // replay.py's chip_setup: the core's interrupt line, and the bytes the host terminal receives
+            run.Watch("usb.IRQ", ((DesignWare_USB_OTG)run._models["usb"]).IRQ);
+            ((USB_UART)run._models["usb_uart"]).CharReceived += b => run.Emit($"tx usb_uart {b}");
+        }
+
+        foreach (var line in File.Exists(renodeLog) ? File.ReadAllLines(renodeLog) : [])
+        {
+            run.ReplayLine(line.Split(' '));
+        }
+    }
+
+    private void ReplayLine(string[] step)
+    {
+        if (step.Length < 2)
+        {
+            return;
+        }
+
+        var bus = _machine.Bus;
+        int Width(string op) => op[^1] switch { 'b' => 1, 'h' => 2, 'q' => 8, _ => 4 };
+        string Hex(ulong value, int width) => "0x" + value.ToString("x" + (2 * width), CultureInfo.InvariantCulture);
+        switch (step[1])
+        {
+        case "run":
+        {
+            var ns = long.Parse(step[2], CultureInfo.InvariantCulture);
+            Emit($"run {ns}");
+            RunFor(ns);
+            Emit("at");
+            break;
+        }
+        case "w" or "wb" or "wh" or "wq":
+        {
+            var width = Width(step[1]);
+            var (address, value) = (Number(step[2]), Number(step[3]));
+            Emit($"{step[1]} 0x{address:x8} {Hex(value, width)}");
+            Try(() =>
+            {
+                switch (width)
+                {
+                case 1: bus.WriteByte(address, (byte)value); break;
+                case 2: bus.WriteWord(address, (ushort)value); break;
+                case 4: bus.WriteDoubleWord(address, (uint)value); break;
+                default: bus.WriteQuadWord(address, value); break;
+                }
+            });
+            break;
+        }
+        case "r" or "rb" or "rh" or "rq":
+        {
+            var width = Width(step[1]);
+            var address = Number(step[2]);
+            ulong value = 0;
+            Try(() => value = width switch
+            {
+                1 => bus.ReadByte(address),
+                2 => bus.ReadWord(address),
+                4 => bus.ReadDoubleWord(address),
+                _ => bus.ReadQuadWord(address),
+            });
+            Emit($"{step[1]} 0x{address:x8} {Hex(value, width)}");
+            break;
+        }
+        case "register":
+            Emit("register");
+            ((USB_UART)_models["usb_uart"]).Register((DesignWare_USB_OTG)_models["usb"], 0);
+            break;
+        case "rx":
+            Emit($"rx {step[2]} {step[3]}");
+            ((IUART)_models[step[2]]).WriteChar((byte)Number(step[3]));
+            break;
+        case "reset":
+            Emit($"reset {step[2]}");
+            Try(() => ((IPeripheral)_models[step[2]]).Reset());
+            break;
+        case "isr":
+            Emit($"isr {(((DesignWare_USB_OTG)_models["usb"]).IRQ.IsSet ? 1 : 0)}");
+            break;
+        case "send" or "say" or "call":
+            Emit(string.Join(' ', step.Skip(1)));
+            break;
+        case "s" or "g" or "tx" or "at" or "err" or "mreset":
+            break;
+        default:
+            throw new InvalidDataException("unknown line " + string.Join(' ', step));
+        }
+    }
+
     // device NAME i2c PARENT ADDRESS [FIRST] or device NAME spi PARENT [FIRST]
     private static (ulong Address, ulong First) DeviceArguments(string[] l) => l[2] == "i2c"
         ? (Number(l[4]), l.Length > 5 ? Number(l[5]) : 0xA0)
@@ -243,30 +458,25 @@ internal sealed class TraceRun
         }
     }
 
-    // Renode's quantum, its default (100 microseconds of virtual time): neither the overlay nor the script sets it
-    private const long Quantum = 100000;
-
     // A model's RequestReset (the IWDG's): Renode resets the machine in its nearest synced state
-    // (LocalTimeSource.ExecuteInNearestSyncedState), which inside a RunFor is the next quantum boundary counted from
-    // the RunFor's start, or its end, and between RunFor steps (the machine paused) at once (read from Renode 1.17.1:
-    // tools/chipsim-diff/renode/steps/models/iwdg_f4.steps)
-    private void OnMachineReset()
-    {
-        if (_runEnd is not long end)
-        {
-            ResetMachine();
-            return;
-        }
+    // (Machine.RequestReset, LocalTimeSource.ExecuteInNearestSyncedState): inside a RunFor, the end of the quantum the
+    // request falls in, counted from the RunFor's start, or the RunFor's end (read from Renode 1.17.1:
+    // steps/models/iwdg_f4.steps). Here W7's SyncedStateTimeSource (USBTimeSources), whose sync points a run makes.
+    private void OnMachineReset() =>
+        USBTimeSources.Of(_machine).Master.ExecuteInNearestSyncedState(_ => ResetMachine());
 
-        var boundary = Math.Min(end, _runStart + (Now - _runStart + Quantum - 1) / Quantum * Quantum);
-        if (boundary == Now)
+    // Renode's RunFor: the CPU's quanta (100 microseconds, Renode's default, which neither the overlay nor the script
+    // changes) from the run's start, each ending in a sync point, the last at the run's end
+    private void RunFor(long nanoseconds)
+    {
+        var end = Now + nanoseconds;
+        var quantum = (long)USBTimeSources.Quantum.Ticks;
+        do
         {
-            ResetMachine();
+            _chip.AdvanceBy(Math.Min(end, Now + quantum) - Now);
+            USBTimeSources.Of(_machine).SyncPoint();
         }
-        else
-        {
-            _chip.Schedule(boundary - Now, ResetMachine);
-        }
+        while (Now < end);
     }
 
     // Renode resets every peripheral of the machine and then raises MachineReset (Machine.Reset); here the board's
@@ -340,6 +550,22 @@ internal sealed class TraceRun
         {
             Add(tag.Name, tag, address);
         }
+
+        // the overlay's flash interface (its Python peripheral), as ChipSharp's own model of it (W7's)
+        Add("flashController", new Stm32F103FlashInterface(this), 0x40022000);
+    }
+
+    // the system bus's double-word write, which the STM32F103's flash interface erases a page through
+    void IStm32F103FlashBus.WriteDoubleWord(ulong address, uint value) => _machine.Bus.WriteDoubleWord(address, value);
+
+    // machines/blackpill-f411-usb.repl: Renode's DWC2 core where the STM32F411's OTG_FS is, and its USB host terminal
+    // (registered on it by a step, as the run's monitor does: usb_uart Register usb 0)
+    private void BlackPillUsb()
+    {
+        Add("usb", new DesignWare_USB_OTG(_machine), 0x50000000);
+        var host = new USB_UART(_machine);
+        _models["usb_uart"] = host;
+        _order.Add(host);
     }
 
     // platforms/cpus/stm32f412.repl over stm32f4.repl, with ChipSharp's overlay (machines/blackpill-f411.repl)
@@ -405,7 +631,7 @@ internal sealed class TraceRun
         Add("usart6", new STM32_UART(m), 0x40011400, 0x400);
         Add("spi5i2s5", new STM32SPI(m, STM32Series.F4), 0x40015000);
         Add("i2cfmp1", new STM32F7_I2C(m), 0x40006000);
-        Add("syscfg", new SparseMemory(0x400), 0x40013800);
+        Add("syscfg", new ArrayMemory(0x400), 0x40013800);
     }
 
     private static ulong Number(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
@@ -440,14 +666,9 @@ internal sealed class TraceRun
         switch (step[0])
         {
         case "run":
-        {
-            var ns = long.Parse(step[1], CultureInfo.InvariantCulture);
-            (_runStart, _runEnd) = (Now, Now + ns);
-            _chip.AdvanceBy(ns);
-            _runEnd = null;
+            RunFor(long.Parse(step[1], CultureInfo.InvariantCulture));
             Emit("at");
             break;
-        }
         case "w":
         {
             var (address, value) = (Number(step[1]), (uint)Number(step[2]));
