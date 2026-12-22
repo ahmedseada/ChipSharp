@@ -165,14 +165,15 @@ static fields and the stack, and has all of SRAM2's 192 KB for them.
 ## Examples for the ESP32-CAM
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32-cam` in its folder, or flashed with
-`chipsharp flash ... -t esp32-cam`. Its README has the commands and a `chipsim esp32` command, which its test runs as
-written.
+`chipsharp flash ... -t esp32-cam`. Each README has the commands; the blink's has a `chipsim esp32` command too, which its
+test runs as written.
 
 | Example | What it does | IRAM (code), DRAM |
 |---|---|---|
 | `esp32cam-blink` | Blinks the board's red LED (GPIO 33, lit when low) with a delay loop. Nothing to wire | 3.8 KB, 568 bytes |
+| `esp32cam-i2s-probe` | Checks that the I2S clock, which audio and the camera need, runs and at the right speed, and prints `PASSED` or which check failed. Nothing to wire; no card in the slot. The first thing to run on a new board | 12.0 KB, 23.6 KB |
 
-How it is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
+How the blink is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
 
 - **In chipsim's `esp32`**: GPIO 33 low at the start, high at once, then a change every 500 ms.
 - **In Espressif's QEMU**: the ROM boots `Esp32CamBlink.rom.bin` from flash, and the program starts. QEMU models no

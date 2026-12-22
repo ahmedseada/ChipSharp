@@ -114,7 +114,8 @@ The I2S peripherals in their standard mode, set up as ESP-IDF sets them, MCLK 25
 clock divided by N + b/a, SCK MCLK over 4 (32-bit slots) or 8 (16-bit). Both ways on one bus, the receiving side takes
 the sending side's SCK and WS inside the chip (ESP-IDF's full duplex). On the classic ESP32 the 160 MHz clock needs the
 BBPLL, which the ROM may leave off when it starts a program flashed at 0x1000: the first `Open` starts it at 320 MHz,
-as ESP-IDF's start-up does; the CPU stays on the crystal.
+as ESP-IDF's start-up does; the CPU stays on the crystal. No ChipSharp program has done that on a real board yet:
+`examples/esp32cam-i2s-probe` shows whether it works, with no parts, by counting the samples that arrive in a second.
 
 ## In the simulator
 

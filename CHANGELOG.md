@@ -352,6 +352,10 @@
   Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
   reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
   volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
+- `esp32cam-i2s-probe` (new example): checks on the ESP32-CAM, with no parts, that the I2S clock runs and at the right
+  speed, and prints `PASSED` or which check failed. The ESP32's I2S audio takes that clock from the chip's PLL, which
+  ChipSharp starts itself and which no ChipSharp program has started on a real board yet. Not yet tried on a real board;
+  in Espressif's QEMU, which has no I2S, it says so and goes on.
 - `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
   with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
   Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
