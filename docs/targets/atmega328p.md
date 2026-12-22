@@ -51,7 +51,8 @@ flash 1.2 KB of 32 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
 
 ## Setting up for the ATmega328P
 
-`chipsharp setup -t atmega328p-bare` installs Zig and avrdude, as for the Uno, and names the drivers below:
+`chipsharp setup -t atmega328p-bare` installs Zig (and avrdude with `--with-fallback`), as for the Uno, and names the
+drivers below:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
@@ -239,9 +240,22 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 
 ## The ATmega328P in the simulator
 
-`node tools\avr-sim\run.mjs <Name>.hex --ms 2000` runs the 16 MHz board's image as it runs the Uno's ([Arduino
-Uno](uno.md)). The 8 MHz board's runs with `--clock 8000000`: the same model at 8 MHz (avr8js's timers, USART, TWI, SPI
-and ADC take the clock), so that its timing, its console's speed and its PWM frequencies are those of the chip at 8 MHz.
+`chipsim atmega328p <Name>.hex --ms 2000` runs the 16 MHz board's image as it runs the Uno's ([Arduino
+Uno](uno.md)), and so does `node tools\avr-sim\run.mjs <Name>.hex --ms 2000`, which the tests run for now, with the same
+lines ([The AVR chips in chipsim](../hardware/simulator.md#the-avr-chips-in-chipsim)). The 8 MHz board's runs with
+`--clock 8000000`: the same model at 8 MHz (avr8js's timers, USART, TWI, SPI and ADC take the clock, and chipsim's port
+of them), so that its timing, its console's speed and its PWM frequencies are those of the chip at 8 MHz.
+`examples/uno-serial` built for `atmega328p-bare`, `chipsim atmega328p UnoSerial.hex --clock 8000000 --ms 2000`:
+
+```
+booting UnoSerial.hex (5117 bytes of flash), running 2000 ms of simulated time
+[     0.216 ms] USART0 baud 111111
+[     8.593 ms] USART0: ChipSharp on an Arduino Uno: a count every second; type, and it comes back
+[     9.531 ms] USART0: count 0
+[  1013.130 ms] USART0: count 1
+[  2000.000 ms] stopped: 2000 ms of simulated time have passed
+```
+
 Not the internal oscillator's own error, nor the fuses: the simulator starts the chip at the clock it is given.
 
 ## The ATmega328P limits
