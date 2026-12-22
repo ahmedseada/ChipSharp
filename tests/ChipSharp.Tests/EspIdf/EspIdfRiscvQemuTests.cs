@@ -21,8 +21,9 @@ namespace ChipSharp.Tests.EspIdf;
 /// (TCP, UDP, a refused port); Storage, Settings and StorageBlocks across a restart; the peripherals QEMU has (the serial
 /// port both ways) and those it has not (I2C, SPI, PWM, the ADC, the RMT, the C6's pulse counters: they return in time
 /// and say what they say with no device); ConsolePort's bytes. QEMU's C6 and C5 UARTs raise no receive timeout, so input
-/// there comes in 16 bytes at a time; QEMU's LEDC does not keep a pin's output signal, so PWM's Duty is not run. What
-/// needs no tool is EspIdfRiscvRuntimeTests'.
+/// there comes in 16 bytes at a time; QEMU sends it at a count of instructions (-icount), so the programs open their port
+/// before the join and the input comes during it; QEMU's LEDC does not keep a pin's output signal, so PWM's Duty is not
+/// run. What needs no tool is EspIdfRiscvRuntimeTests'.
 /// </summary>
 public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
 {
@@ -97,7 +98,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
         Assert.Equal(["wifi True True 10.0.2.15", "ticks True", "held True after True", "string 299", "caught", "free True",
             "disconnected False", "done"], Program(run, "wifi "));
-        Assert.Equal("espidf-riscv", build.Target.Runtime);
+        Assert.IsType<ChipSharp.Toolchain.EspIdf.EspIdfSizes>(build.Memory.EspIdf);
     }
 
     [EspIdfTheory]
@@ -159,7 +160,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
 
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
         Assert.Equal(["wifi True 10.0.2.15", "connect True None", "write 5", "read 5 HELLO", $"remote {tcpPort}",
-            "udp True send 5", $"receive 5 olleh from 10.0.2.2 {udpPort}", "refused -1 Refused", "done"], Program(run, "wifi "));
+            "udp True send True", $"receive 5 olleh from 10.0.2.2 {udpPort}", "refused -1 Refused", "done"], Program(run, "wifi "));
     }
 
     /// <summary>E3's StoreProbe (EspIdfStorageE3QemuTests): Storage, a write across a sector, Settings, StorageBlocks.</summary>
@@ -264,15 +265,21 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
 
             static void Main()
             {
-                Console.WriteLine("wifi " + Wifi.Connect("MyNetwork", "password", 10_000));
+                // the port first, so that the input QEMU sends during the join (QemuSend) finds it open
                 Uart.Open(0, {{EspIdfRiscv.Uart0(chip).Tx}}, {{EspIdfRiscv.Uart0(chip).Rx}}, 115200);
                 Uart.Watch(0);
+                Console.WriteLine("wifi " + Wifi.Connect("MyNetwork", "password", 10_000));
                 foreach (var c in "uart0 says\n")
                 {
                     Uart.WriteByte(0, (byte)c);
                 }
 
-                Timing.DelayMilliseconds(3000);
+                // the input, 16 bytes, came during the join
+                for (var wait = 0; wait < 1000 && Uart.Available(0) < 16; wait++)
+                {
+                    Timing.DelayMilliseconds(10);
+                }
+
                 var n = Uart.Available(0);
                 Console.Write("available " + n + " event " + (events > 0) + " got ");
                 for (var i = 0; i < n; i++)
@@ -294,15 +301,15 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
                 Adc.Input(1);
                 var reading = Adc.Read(1);
                 var celsius = Adc.Temperature();
-                Console.WriteLine("adc " + (reading >= 0 && reading < Adc.FullScale) + " temperature " + (celsius > -50 && celsius < 150)
+                Console.WriteLine("adc " + (reading >= 0 && reading < 4096) + " temperature " + (celsius > -50 && celsius < 150)
                     + " in time " + (watch.ElapsedMilliseconds < 300));
-                var leds = new Ws2812Pin({{EspIdfRiscv.Led(chip)}}, 4);
-                leds.SetPixel(0, 255, 0, 0);
+                var leds = new Ws2812Pin({{EspIdfRiscv.Led(chip)}}, new byte[12]);
+                leds.Set(0, 255, 0, 0);
                 leds.Show();
                 Console.WriteLine("ws2812 in time " + (watch.ElapsedMilliseconds < 400));
                 {{pulses}}
                 Console.WriteLine("done");
-                Uart.Open(3, 1, 2, 9600);
+                Uart.Open(Uart.Available(0) + 3, 1, 2, 9600);   // 3: a port the chip has not, which check cannot see
             }
         }
         """;
@@ -320,7 +327,8 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
         // 16 bytes: QEMU's C6 and C5 UARTs interrupt at the FIFO's threshold only (no receive timeout in their models)
         var input = "0123456789abcdef"u8.ToArray();
 
-        var run = await EspQemu.RunAsync(EspIdfRiscv.Options(build, chip) with { Sends = [new QemuSend(0, input, 1500)] });
+        // at 300 ms of QEMU's instruction count (-icount), during the join
+        var run = await EspQemu.RunAsync(EspIdfRiscv.Options(build, chip) with { Sends = [new QemuSend(0, input, 300)] });
         output.WriteLine(run.ToString());
 
         var name = chip switch { "esp32c3" => "ESP32-C3", "esp32c6" => "ESP32-C6", _ => "ESP32-C5" };
@@ -341,20 +349,21 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]
+    [InlineData("esp32c5")]
     public async Task ConsolePort_writes_the_programs_bytes_as_they_are_on_UART0_and_reads_what_comes(string chip)
     {
         const string Source = """
             using System;
             using ChipSharp.Hardware;
 
+            ConsolePort.Open();   // first, so that the input QEMU sends during the join finds it open
             var connected = Wifi.Connect("MyNetwork", "password", 10_000);
-            ConsolePort.Open();
             ConsolePort.Write("port "u8);
             ConsolePort.WriteByte(connected ? (byte)'1' : (byte)'0');
             ConsolePort.WriteByte(10);
             Span<byte> got = stackalloc byte[32];
             var n = 0;
-            for (var i = 0; i < 300 && n < 16; i++)
+            for (var i = 0; i < 1000 && n < 16; i++)
             {
                 n += ConsolePort.Read(got[n..]);
                 Timing.DelayMilliseconds(10);
@@ -369,7 +378,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
 
         var run = await EspQemu.RunAsync(EspIdfRiscv.Options(build, chip) with
         {
-            Sends = [new QemuSend(0, "ABCDEFGHIJKLMNOP"u8.ToArray(), 1500)],
+            Sends = [new QemuSend(0, "ABCDEFGHIJKLMNOP"u8.ToArray(), 300)],
         });
         output.WriteLine(run.ToString());
 

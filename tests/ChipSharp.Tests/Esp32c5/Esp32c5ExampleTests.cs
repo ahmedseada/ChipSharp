@@ -488,7 +488,8 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
 
     private static string[] Examples() =>
     [
-        .. Directory.GetDirectories(Repository.Examples, "esp32c5-*").Select(folder => Path.GetFileName(folder)).Order(),
+        .. Directory.GetDirectories(Repository.Examples, "esp32c5-*").Select(folder => Path.GetFileName(folder))
+            .Where(name => !EspIdfRiscvExampleTests.Examples.Contains(name)).Order(),
     ];
 
     private static string[] ProjectReferences(string project) =>
