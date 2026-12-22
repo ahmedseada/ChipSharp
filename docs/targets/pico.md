@@ -18,7 +18,7 @@ cd examples\pico-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\PicoBlink.dll -t pico      # chipsharp-output\pico\PicoBlink.uf2
 chipsharp flash bin\Release\net10.0\PicoBlink.dll -t pico      # builds, then copies the .uf2 to the RPI-RP2 drive
-node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoBlink.uf2 --ms 3000   # or run it in the simulator
+chipsim rp2040 chipsharp-output\pico\PicoBlink.uf2 --ms 3000   # or run it in the simulator
 ```
 
 `chipsharp build` prints what the program takes; for the README's `Hello`:
@@ -62,17 +62,18 @@ From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) 
 | LLVM (clang and ld.lld) | The `llvm` code generator's toolchain; where ChipSharp finds it is in the README's [What you need](../../README.md#what-you-need) |
 | Nothing to flash with | `chipsharp flash` copies the `.uf2` to the Pico's `RPI-RP2` drive (or the one `--port E:\` gives) |
 | A 3.3 V USB-to-serial adapter | For the console: its RX to GPIO 0, GND to GND, at 115200 baud |
-| [Node.js](https://nodejs.org) 18 or later | Only for the simulator: `cd tools\rp2040-sim; npm ci`, once |
+| The simulator | chipsim needs nothing more: it is built with ChipSharp (`src\ChipSharp.Simulators`). `tools\rp2040-sim`, rp2040js in Node.js, which chipsim is checked against and new scenarios are recorded from: [Node.js](https://nodejs.org) 18 or later, and once `cd tools\rp2040-sim; npm ci` |
 
 ## Build, simulate and flash
 
 - **Build.** `chipsharp build -t pico` writes `chipsharp-output\pico\<Name>.uf2` and prints what the program takes of
   the flash and the RAM ([The same program, on a Pico](../../README.md#the-same-program-on-a-pico)).
-- **In the simulator.** `node tools\rp2040-sim\run.mjs <Name>.uf2 --ms 3000` runs it in rp2040js; the README's
+- **In the simulator.** `chipsim rp2040 <Name>.uf2 --ms 3000` runs it in chipsim, rp2040js ported to .NET ([The RP2040
+  and RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)); the README's
   [Run it](../../README.md#run-it) has what it prints and its options for the pins and the serial ports, and
   [Hardware in the simulators](../hardware/simulator.md) its devices on the buses (`--i2c`, `--spi`), its serial ports,
-  analog inputs and PWM. `chipsim rp2040 <Name>.uf2 --ms 3000` runs it the same way without Node.js, with the same
-  options and lines ([The RP2040 and RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)).
+  analog inputs and PWM. `node tools\rp2040-sim\run.mjs <Name>.uf2 --ms 3000` runs it in rp2040js itself, in Node.js,
+  with the same options and lines: the reference chipsim is checked against and new scenarios are recorded from.
 - **In Wokwi.** A Raspberry Pi Pico project, an example's `diagram.json` and the `.uf2`: the README's
   [Run it](../../README.md#run-it).
 - **On a board.** `chipsharp flash <Name>.dll -t pico` builds the program and copies the `.uf2` to the `RPI-RP2` drive

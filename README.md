@@ -198,7 +198,7 @@ Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use
 |---|---|
 | [.NET 10 SDK](https://dot.net) | Building ChipSharp and your programs |
 | [LLVM](https://github.com/llvm/llvm-project/releases) (clang and ld.lld; `winget install LLVM.LLVM`) | Turning the program into native code. ChipSharp finds it in `C:\Program Files\LLVM\bin` or on the PATH, or set `CHIPSHARP_LLVM_BIN` to its `bin` folder |
-| [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the AVR boards', which their tests run for now; chipsim runs the same programs without Node.js), `cd tools\rp2350-sim; npm ci` (the RP2350-Zero's; it also needs git) |
+| [Node.js](https://nodejs.org) 18 or later (optional) | Not to build, simulate or test: chipsim, built with ChipSharp, runs the Pico's, the RP2350 boards' and the AVR boards' programs, the tests' too. Only for the Node.js simulators chipsim is checked against, which stay as the reference new scenarios are recorded from, run by hand, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\rp2350-sim; npm ci` (the RP2350-Zero's; it also needs git), `cd tools\avr-sim; npm ci` (the AVR boards') |
 | [Zig](https://ziglang.org/download/) 0.17 or later | Only for the AVR boards (the Uno, the Nano, the Pro Micro, the ATtiny85): its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](docs/targets/uno.md#setting-up-for-the-uno)) |
 | avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | With 0.1.0, to flash a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`); a build from source flashes the AVR boards with its own flasher, [avr-serial](docs/tools/avr-serial.md), and runs avrdude only with `--flasher avrdude` ([Build, simulate and flash](docs/targets/uno.md#build-simulate-and-flash)) |
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the Xtensa chips (the ESP32, the ESP32-S3, the ESP8266): LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)) |
@@ -311,17 +311,21 @@ chipsharp build bin\Release\net10.0\PicoBlink.dll -t pico      # chipsharp-outpu
 
 ### Run it
 
-- **In the simulator** (rp2040js, in Node.js), which prints every pin change and every line written to UART0, with the
-  simulated time:
+- **In the simulator** (chipsim, ChipSharp's own simulator, in .NET, which a build from source has:
+  `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), which prints every pin change and every line written to
+  UART0, with the simulated time:
 
   ```powershell
-  node tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoBlink.uf2 --ms 3000
+  chipsim rp2040 chipsharp-output\pico\PicoBlink.uf2 --ms 3000
   ```
 
   - `--input 22=high@2500ms` drives an input pin from outside (a button pressed at 2.5 s).
   - `--uart0 file.bin` saves what UART0 sent.
   - `--send` and `--adc` type into a serial port and turn a knob (see
     [Hardware](docs/hardware/simulator.md#serial-ports-analog-inputs-and-pwm-in-the-simulator)).
+  - `node tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoBlink.uf2 --ms 3000` prints the same, in rp2040js, the
+    Node.js simulator chipsim's RP2040 is ported from and checked against ([The RP2040 and RP2350 in
+    chipsim](docs/hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)).
 - **In Wokwi** ([wokwi.com](https://wokwi.com), in the browser): start a new Raspberry Pi Pico project, replace its
   `diagram.json` with the example's (the traffic lights have one: the Pico, LEDs, displays, the button, and UART0 on the
   serial monitor), press F1 and pick "Upload Firmware and Start Simulation...", then choose the `.uf2`.
