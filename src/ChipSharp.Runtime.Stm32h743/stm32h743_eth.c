@@ -389,6 +389,38 @@ chipsharp_i32 chipsharp_eth_receive(chipsharp_u8 *frame, chipsharp_i32 capacity)
     }
 }
 
+// lwIP's random numbers (chipsharp_lwip_arch.h's LWIP_RAND: DHCP's transaction IDs, TCP's initial sequence numbers, the
+// local ports, DNS's IDs and source ports) from the chip's true random number generator (RM0433 36): its kernel clock the
+// HSI48 (RCC_D2CCIP2R's RNGSEL 00, its reset value), on at the first; each value once DRDY says it is new. A seed or
+// clock error (SECS, CECS) is answered as RM0433 36.3.7 says, RNGEN off and on again, and the value then waited for; if
+// none comes in a millisecond, the time's microseconds stand in (lwIP keeps working, its numbers then guessable)
+chipsharp_u32 chipsharp_lwip_random(void)
+{
+    static unsigned char on;
+    if (!on)
+    {
+        RCC_CR |= RCC_CR_RC48ON_MASK;
+        wait_for(&RCC_CR, RCC_CR_RC48RDY_MASK, RCC_CR_RC48RDY_MASK, 1000u);
+        RCC_AHB2ENR |= RCC_AHB2ENR_RNGEN_MASK;
+        (void)RCC_AHB2ENR;
+        RNG_CR = RNG_CR_RNGEN_MASK;
+        on = 1;
+    }
+
+    if ((RNG_SR & (RNG_SR_SECS_MASK | RNG_SR_CECS_MASK)) != 0)
+    {
+        RNG_CR = 0;
+        RNG_CR = RNG_CR_RNGEN_MASK;
+    }
+
+    if (!wait_for(&RNG_SR, RNG_SR_DRDY_MASK, RNG_SR_DRDY_MASK, 1000u))
+    {
+        return (chipsharp_u32)armv7m_microseconds();
+    }
+
+    return RNG_DR;
+}
+
 chipsharp_u32 chipsharp_eth_milliseconds(void)
 {
     return (chipsharp_u32)(armv7m_microseconds() / 1000u);

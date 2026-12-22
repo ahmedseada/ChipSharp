@@ -84,7 +84,7 @@ public static partial class LwipSources
 
     /// <summary>
     /// lwIP's files for the build from <paramref name="folder"/> (<see cref="Find"/>'s): its headers (src/include's lwip/
-    /// and netif/, but its apps' and PPP's) and <see cref="Sources"/>, each by its flat name, its includes rewritten.
+    /// and netif/, but its apps') and <see cref="Sources"/>, each by its flat name, its includes rewritten.
     /// </summary>
     public static IReadOnlyList<GeneratedFile> Read(string folder)
     {
@@ -95,7 +95,8 @@ public static partial class LwipSources
         var known = headers.ToHashSet(StringComparer.Ordinal);
         return
         [
-            .. headers.Select(path => new GeneratedFile(FlatName(path), Rewrite(File.ReadAllText(Path.Combine(include, path)), known))),
+            .. headers.Select(path => new GeneratedFile(FlatName(path),
+                Rewrite(File.ReadAllText(Path.Combine(include, path)), known, FolderOf(path)))),
             .. Sources.Select(path => new GeneratedFile(FlatName("src/" + path),
                 Rewrite(File.ReadAllText(Path.Combine(src, path)), known))),
         ];
@@ -103,7 +104,8 @@ public static partial class LwipSources
 
     /// <summary>
     /// lwIP's headers the build has, by their paths under src/include ("lwip/opt.h", "lwip/priv/tcp_priv.h",
-    /// "netif/ethernet.h"): lwip/ and its folders but apps/, and netif/'s own (not PPP's).
+    /// "netif/ethernet.h"): lwip/ and its folders but apps/, and netif/ and its folders (core/init.c includes
+    /// netif/ppp/ppp_opts.h whatever PPP_SUPPORT says).
     /// </summary>
     public static IReadOnlyList<string> Headers(string folder)
     {
@@ -112,7 +114,7 @@ public static partial class LwipSources
         return
         [
             .. Directory.GetFiles(Path.Combine(include, "lwip"), "*.h", SearchOption.AllDirectories)
-                .Concat(Directory.GetFiles(Path.Combine(include, "netif"), "*.h", SearchOption.TopDirectoryOnly))
+                .Concat(Directory.GetFiles(Path.Combine(include, "netif"), "*.h", SearchOption.AllDirectories))
                 .Select(path => Path.GetRelativePath(include, path).Replace('\\', '/'))
                 .Where(path => !path.StartsWith("lwip/apps/", StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal),
@@ -132,22 +134,52 @@ public static partial class LwipSources
     /// <summary>
     /// <paramref name="text"/> with each <c>#include "path"</c> of a header in <paramref name="known"/> (lwIP's, by their
     /// path under src/include) naming its flat name, lwIP's arch/cc.h naming <see cref="ArchHeader"/>, and each
-    /// <c>#include &lt;string.h&gt;</c> and the like (<see cref="LibcHeaders"/>) naming <see cref="LibcHeader"/>.
+    /// <c>#include &lt;string.h&gt;</c> and the like (<see cref="LibcHeaders"/>) naming <see cref="LibcHeader"/>. A quoted
+    /// path is looked for first beside the including file, in <paramref name="folder"/> (its folder under src/include:
+    /// lwip/ip6_addr.h's <c>#include "def.h"</c> is lwip/def.h), then as a path under src/include, as a C compiler looks.
     /// </summary>
-    public static string Rewrite(string text, IReadOnlySet<string> known)
+    public static string Rewrite(string text, IReadOnlySet<string> known, string folder = "")
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(known);
+        ArgumentNullException.ThrowIfNull(folder);
         text = QuotedInclude().Replace(text, match =>
         {
             var path = match.Groups["path"].Value;
+            var beside = Normal(folder.Length == 0 ? path : folder + "/" + path);
             return path == "arch/cc.h" ? $"{match.Groups["head"].Value}\"{ArchHeader}\""
+                : folder.Length > 0 && known.Contains(beside) ? $"{match.Groups["head"].Value}\"{FlatName(beside)}\""
                 : known.Contains(path) ? $"{match.Groups["head"].Value}\"{FlatName(path)}\""
                 : match.Value;
         });
         return AngleInclude().Replace(text, match => LibcHeaders.Contains(match.Groups["path"].Value)
             ? $"{match.Groups["head"].Value}\"{LibcHeader}\""
             : match.Value);
+    }
+
+    /// <summary>A header's folder under src/include ("lwip/priv/tcp_priv.h": "lwip/priv").</summary>
+    private static string FolderOf(string path) => path.LastIndexOf('/') is var cut and > 0 ? path[..cut] : "";
+
+    /// <summary>A path with its "." and ".." parts taken out ("lwip/priv/../def.h": "lwip/def.h").</summary>
+    private static string Normal(string path)
+    {
+        var parts = new List<string>();
+        foreach (var part in path.Split('/'))
+        {
+            if (part == "..")
+            {
+                if (parts.Count > 0)
+                {
+                    parts.RemoveAt(parts.Count - 1);
+                }
+            }
+            else if (part is not ("." or ""))
+            {
+                parts.Add(part);
+            }
+        }
+
+        return string.Join('/', parts);
     }
 
     [GeneratedRegex(@"#define LWIP_VERSION_MAJOR\s+2\b[\s\S]*#define LWIP_VERSION_MINOR\s+1\b")]

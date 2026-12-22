@@ -102,9 +102,25 @@ public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposab
     {
         Target = "nucleo-h743zi2",
         Overlay = RenodeMachine.H743.Overlay.Replace("hseFrequency: 25000000", "hseFrequency: 8000000", StringComparison.Ordinal)
-            + "\n\nusart3:\n    frequency: 100000000\n",
+            + "\n\nusart3:\n    frequency: 100000000\n" + Phy,
         Uarts = [new(0, "usart3", 0x4000480C, 100_000_000)],
     };
+
+    /// <summary>
+    /// The board's PHY on the MAC's MDIO (Renode's EthernetPhysicalLayer at address 0, as its own test of this MAC
+    /// attaches one): the LAN8742A's ID (PHYID1 0x0007, PHYID2 0xC130: SMSC's), its BMSR with the link up and the
+    /// autonegotiation done (bits 2 and 5) and its abilities (100 and 10 Mbit/s, full and half duplex: bits 11-14), and both
+    /// ends offering 100 Mbit/s full duplex (ANAR and ANLPAR 0x01E1): the driver sets the MAC to it.
+    /// </summary>
+    private const string Phy = """
+
+        phy: Network.EthernetPhysicalLayer @ ethernet 0
+            Id1: 0x0007
+            Id2: 0xC130
+            BasicStatus: 0x782D
+            AutoNegotiationAdvertisement: 0x01E1
+            AutoNegotiationLinkPartnerBasePageAbility: 0x01E1
+        """;
 
     [RenodeFact]
     public async Task The_Nucleo_writes_its_console_on_USART3_and_keeps_time_at_400_MHz_from_its_bypass_clock()
@@ -138,5 +154,124 @@ public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposab
 
         Assert.Equal("hello from the Nucleo\r\nthe delay took 250 ms\r\nLD1 on\r\n", run.Text());
         Assert.Contains(run.Events, e => e.Kind == "baud" && e.Number == 0 && e.Value == "115207");
+    }
+
+    /// <summary>
+    /// Two Nucleos on Renode's switch (<c>emulation CreateSwitch</c>, each MAC <c>connector Connect</c>ed to it), each with
+    /// a fixed address (no DHCP server on the switch): the server's program listens and echoes, and answers a datagram;
+    /// the client's connects, writes, reads the echo back, sends a datagram and reads the answer, then closes. Every frame
+    /// goes through the boards' ETH, its DMA's descriptors and the PHY's link, lwIP's ARP, IP, TCP and UDP, and ChipSharp's
+    /// Net over the port.
+    /// </summary>
+    [RenodeFact]
+    public async Task Two_Nucleos_on_a_switch_talk_TCP_and_UDP_over_their_Ethernet_ports()
+    {
+        var folder = Path.Combine(_scratch, "switch");
+        var server = BuildFor("nucleo-h743zi2", Path.Combine(folder, "server"), "Server", """
+            using System;
+            using ChipSharp.Hardware;
+
+            Span<byte> buffer = stackalloc byte[16];
+            Console.WriteLine("server " + Ethernet.Connect(new IpAddress(10, 0, 0, 1), new IpAddress(255, 255, 255, 0),
+                new IpAddress(10, 0, 0, 254), IpAddress.None, 5000) + " " + Ethernet.Address);
+            var listener = Net.Listen(7000);
+            var udp = Net.OpenUdp(7001);
+            var client = Net.Accept(listener, 20_000);
+            Console.WriteLine("accepted " + client + " from " + Net.Remote(client).Address);
+            var got = Net.Read(client, buffer, 5000);
+            Net.Write(client, buffer[..got], 5000);
+            var datagram = Net.Receive(udp, buffer, out var from, 10_000);
+            Net.Send(udp, from, buffer[..datagram]);
+            Console.WriteLine("echoed " + got + " and " + datagram);
+            while (Net.IsConnected(client) && Net.Read(client, buffer, 5000) > 0) { }
+            Console.WriteLine("client closed " + Net.Error);
+            """);
+        var client = BuildFor("nucleo-h743zi2", Path.Combine(folder, "client"), "Client", """
+            using System;
+            using ChipSharp.Hardware;
+
+            Span<byte> buffer = stackalloc byte[16];
+            Console.WriteLine("client " + Ethernet.Connect(new IpAddress(10, 0, 0, 2), new IpAddress(255, 255, 255, 0),
+                new IpAddress(10, 0, 0, 254), IpAddress.None, 5000) + " " + Ethernet.Address);
+            Timing.DelayMilliseconds(200);
+            var socket = Net.Connect(new IpAddress(10, 0, 0, 1), 7000, 10_000);
+            Console.WriteLine("connect " + socket + " " + Net.Error + " " + Net.Write(socket, "hello"u8, 5000));
+            var read = Net.Read(socket, buffer, 5000);
+            Console.WriteLine("read " + read + " " + (char)buffer[0] + (char)buffer[4]);
+            var udp = Net.OpenUdp(0);
+            Net.Send(udp, new IpEndPoint(new IpAddress(10, 0, 0, 1), 7001), "ping"u8);
+            var answer = Net.Receive(udp, buffer, out var from, 5000);
+            Console.WriteLine("udp " + answer + " from " + from);
+            Net.Close(socket);
+            Console.WriteLine("closed");
+            """);
+
+        var terminal = FreePort();
+        using var clientConsole = new System.Net.Sockets.TcpClient();
+        var options = new RenodeOptions(Nucleo, server, 8000)
+        {
+            Commands =
+            [
+                "emulation CreateSwitch \"switch\"",
+                "connector Connect sysbus.ethernet switch",
+                "mach create \"client\"",
+                $"machine LoadPlatformDescription @{Path.Combine(folder, "renode", "nucleo-h743zi2.repl").Replace('\\', '/')}",
+                $"sysbus LoadELF @{client.Replace('\\', '/')}",
+                "cpu VectorTableOffset 0x08000000",
+                "connector Connect sysbus.ethernet switch",
+                $"emulation CreateServerSocketTerminal {terminal} \"clientterm\" false",
+                "connector Connect sysbus.usart3 clientterm",
+                "mach set \"nucleo-h743zi2\"",
+            ],
+        };
+        var reading = Task.Run(async () =>
+        {
+            for (var i = 0; i < 100 && !clientConsole.Connected; i++)
+            {
+                try
+                {
+                    await clientConsole.ConnectAsync(System.Net.IPAddress.Loopback, terminal);
+                }
+                catch (System.Net.Sockets.SocketException)
+                {
+                    await Task.Delay(200);
+                }
+            }
+
+            using var bytes = new MemoryStream();
+            await clientConsole.GetStream().CopyToAsync(bytes);
+            return System.Text.Encoding.UTF8.GetString(bytes.ToArray());
+        });
+
+        var run = await RenodeRun.RunAsync(options, Path.Combine(folder, "renode"));
+        var clientText = await reading.WaitAsync(TimeSpan.FromSeconds(30));
+        output.WriteLine(run.Text());
+        output.WriteLine(clientText);
+
+        Assert.Equal("server True 10.0.0.1\r\naccepted 2 from 10.0.0.2\r\nechoed 5 and 4\r\nclient closed Closed\r\n", run.Text());
+        Assert.Equal("client True 10.0.0.2\r\nconnect 0 None 5\r\nread 5 ho\r\nudp 4 from 10.0.0.1:7001\r\nclosed\r\n", clientText);
+    }
+
+    /// <summary>Compiles <paramref name="source"/> and builds it for <paramref name="board"/>: the ELF's path.</summary>
+    private static string BuildFor(string board, string folder, string name, string source)
+    {
+        Directory.CreateDirectory(folder);
+        var dll = Path.Combine(folder, name + ".dll");
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
+        return ChipSharpBuilder.Build(dll, new BuildOptions
+        {
+            Target = board,
+            TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
+            OutputFolder = Path.Combine(folder, "out"),
+        }).OutputPath;
+    }
+
+    private static int FreePort()
+    {
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return port;
     }
 }
