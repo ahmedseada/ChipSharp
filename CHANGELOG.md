@@ -652,6 +652,24 @@
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
   before, byte for byte.
+- `EspAt` networks (new): an ESP-AT Wi-Fi modem on any board's serial port has `Net`'s members, so an Uno or a Pico opens TCP
+  connections, serves clients, sends and receives datagrams and looks up names, over the modem's own IP stack.
+  `EspAtNet` (new) is it as an `INetwork`, for `HttpClient`, `MqttClient` and `Sntp`, and `EspAtCore` is one too. The modem
+  keeps what it receives until the program asks for it, so nothing has to hold more than one `Read`: ESP-AT 2.1 and
+  later, or the ESP8266's AT 1.7; an older one still joins, and says `NotSupported`. Every length the modem gives is
+  taken as untrusted, a lost byte ends a connection rather than leave a gap, and every wait ends. A TCP client takes
+  7.3 KB of flash and 80 bytes of RAM over the join on the Uno; a program that only joins has nothing of it. Run on the
+  simulated Pico and Uno against real servers on the PC; not yet tried with a module
+  (docs/components/radio-parts.md).
+- `EspAt.Connect` refuses a network name or password with a control character: a line end in one would have ended the
+  command, and the rest been the modem's next one. And on a port the console shares (the Uno's, the CH32V003's: port 0) a
+  join no longer takes the modem's `ERROR` to the program's own text for its answer: it sends `AT` and waits for `OK`
+  first. The two make a program that only joins 256 bytes larger on the Uno.
+- New example `pico-espat-web`: an ESP-01S on a Pico reads a page and serves one. Its network's name and password are two
+  empty constants, and it says so until they are filled in.
+- The simulators have the modem (new): `--serial 1=espat` in `tools/rp2040-sim`, whose connections are the PC's own sockets, to
+  127.0.0.1 alone unless asked for more. `tools/avr-sim` has `--serial` for the Uno's port, with the same devices; such a run
+  takes an interrupt one instruction after they are allowed again, as the chip does (docs/hardware/simulator.md).
 - HTTP, MQTT and SNTP clients (new), in plain C# over any network part (`INetwork`), with no heap. `HttpClient`:
   HTTP/1.1, `Get`, `Post` and `Send` to one server, the header lines and the body handed out as they come, chunked
   bodies too. `MqttClient`: MQTT 3.1.1 with QoS 0 and 1, a user and password, a will, `Publish`, `Subscribe`,

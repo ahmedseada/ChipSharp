@@ -175,12 +175,42 @@ after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` te
 |---|---|
 | `--serial 1=dfplayer`, `@boot`, `@nocard`, `@silent` | A DFPlayer Mini (`devices/dfplayer.mjs`): on for long, starting with the board, without a card, or never answering |
 | `--serial 1=tmc2209`, `@1` to `@3`, `@noisy`, `@deaf` | A TMC2209's one-wire port and registers (`devices/tmc2209.mjs`), at address 0 or another, with each third answer spoilt or each third write lost |
+| `--serial 1=espat`, `@3.3`, `@1.7`, `@example.com=127.0.0.1:8080`, `@silent`, `@restart=1500`, `@any`; several with commas | An ESP-AT Wi-Fi modem (`devices/espat.mjs`), its connections the PC's own sockets: [below](#a-wi-fi-modem-with-real-connections) |
 | `--serial 1=modbus`, `@8n1`, `@echo`, `@echoless`, `@junk`, `@wrong`, `@cut`, `@other`, `@fast`, `@slow`, `@noise` | A Modbus RTU unit, number 17 (`devices/modbus-unit.mjs` says what each does); with `--uart-timing`, so that `Uart.WaitSent` waits |
+
+`tools/avr-sim/run.mjs` has `--serial` too, for the Uno's one port: `--serial 0=espat`, with the same devices. The console's text
+goes to the device there, as on the board.
 
 Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` too: `--spi 0=mcp2515@17=8,500000` is
 an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
 shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
 in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
+
+### A Wi-Fi modem with real connections
+
+`--serial 1=espat` is a module with Espressif's AT firmware, for `EspAt` and `EspAtNet`
+([Wi-Fi modem](../components/radio-parts.md#wi-fi-modem-esp-at)). A connection the simulated program makes is a connection of
+the PC, so it can be tried against a real server that runs there:
+
+```
+node tools/rp2040-sim/run.mjs PicoEspAtWeb.uf2 --ms 60000 --serial 1=espat@example.com=127.0.0.1:8080
+node tools/avr-sim/run.mjs UnoWeb.hex --ms 20000 --serial 0=espat@1.7,web.test=127.0.0.1:8080
+```
+
+- **It connects to `127.0.0.1` alone, the PC itself**, and sends datagrams there alone. With `any` it reaches other addresses
+  too, and knows the names the PC knows: only for a program you trust with your network. A server in the program
+  (`AT+CIPSERVER`) listens on `127.0.0.1` always, on the program's port. A UDP socket is on `127.0.0.1` too, except with `any` and a peer
+  elsewhere: it is then open on every network the PC is on, so that answers arrive.
+- `example.com=127.0.0.1:8080` lets a name stand for a server on the PC; without a port, on the port the program asks for. The
+  name gets an address of its own, `203.0.113.1` and up. A name that is not given is not found.
+- `3.3`, `2.2` (the one without an option), `1.7` and `1.6` choose the firmware whose commands and answers it has;
+  `silent` never answers; `restart=1500` starts again at 1.5 s.
+- Any network can be joined with any password, but the network `none` (reason 3) and the password `wrong` (reason 2).
+- While something is open, the simulated time does not run ahead of the PC's, so a timeout is as long as on a board.
+
+It prints what its network does: `UART1 ESP-AT joins lab`, `link 4: connected to 127.0.0.1:8080`, `link 0: a client from
+127.0.0.1:50123`, `link 4: ended by the other side, 1353 bytes received`. It is written from Espressif's documents, not from a
+module, so it proves the program and the driver against those documents, no more.
 
 ## Serial line control in the simulators
 
