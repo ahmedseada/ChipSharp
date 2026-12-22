@@ -4,6 +4,12 @@
 
 **The chipsharp command**
 
+- `chipsharp check -t` and `chipsharp build` warn of an array of a constant size, or a `stackalloc`, that goes on the stack
+  and is bigger than the stack the target reserves (`"link.stack"`, in an ESP-IDF app `"espIdf.stack"`), alone or with the
+  others of its method: `an array of 32 KB (byte[32768]) on the stack, more than the 16 KB of stack the target 'esp32-cam'
+  reserves`, with its places and what to do. On a chip without a heap, whose stack has all the RAM the static fields leave,
+  only when the array and the reserve do not both fit in that. A warning does not fail the build and changes no image;
+  `--quiet-warnings` leaves it out (docs/language/memory.md, Arrays on the stack).
 - Licences: the TFT's and the SSD1306's set-up tables, which are Adafruit's values (Adafruit_ILI9341, Adafruit's ST7735
   and ST7789 library, Adafruit_SSD1306), now live in `TftSettings.cs` and `Ssd1306Settings.cs` with Adafruit's author and
   license lines, the upstream files and commits named, and THIRD-PARTY-NOTICES.txt has them as entries 16 to 18. No
