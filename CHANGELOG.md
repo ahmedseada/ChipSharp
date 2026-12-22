@@ -1376,6 +1376,10 @@
 - The STM32 boards' USB console docs: bytes the PC does not take are dropped after about 100 ms, up to about 230 ms on
   the STM32F103 and F411 and about 130 ms on the H743, as the wait ends at the next SysTick interrupt; they said 100 ms
   (docs/targets/bluepill.md, blackpill.md, h743.md).
+- `Ina219.Open` writes the calibration before the configuration and waits for the first measurement (CNVR, about
+  1.1 ms, 10 ms at most), as `Ina226.Open` does since pack A: a `Read` right after it gave 0 mA and 0 mW, worked out
+  with the chip's calibration of 0 from power-up, and said true. Only programs that use `Ina219` change (212 to
+  820 bytes more, with the wait) (docs/components/i2c-sensors.md).
 
 **ChipSharp.Components: serial and bus parts**
 
