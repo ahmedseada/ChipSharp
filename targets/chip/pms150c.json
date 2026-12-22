@@ -131,5 +131,29 @@
     // variables and stack together need more than 64 bytes runs on with its stack in thin air: try it in chipsim
     // (chipsim pms150c <image> --stack) before burning a chip
     "stack": "36"
+  },
+  // the chip as a programmer meets it in its socket, for ChipSharp's own client of the Easy PDK programmer's protocol
+  // (src/ChipSharp.Flasher.EasyPdkProg/EasyPdkClientFlasher.cs; the protocol is easypdkprog 1.3's, which the owner's
+  // PdkSharp programmer speaks). Every fact is free-pdk's easy-pdk-programmer-software 1.3, fpdkicdata.c (the PMS150C's entry, line 100)
+  "programming": {
+    "ic": "PMS150C",
+    // the programming algorithm, the 12-bit id, the bits of an address and of a word, the words
+    "type": "OTP1_2",
+    "id": "0xa16",
+    "addressBits": 12,
+    "dataBits": 13,
+    "words": 1024,
+    // the words never written, blank-checked or verified (exclude_code_start, exclude_code_end)
+    "exclude": ["0x3f6", "0x400"],
+    // VDD and VPP in volts: the pair that enters programming mode and sends a command's key, then the operation's
+    // (vdd_cmd_read, vpp_cmd_read, vdd_read_hv, vpp_read_hv; the same for write)
+    "read": { "command": [3.0, 5.0], "operation": [3.0, 5.0] },
+    "write": { "command": [4.3, 8.0], "operation": [5.8, 10.5] },
+    // a write block: words at once, groups of pulses, pulses a group (write_block_size, write_block_clock_groups,
+    // write_block_clocks_per_group)
+    "block": { "words": 2, "groups": 1, "pulses": 8 },
+    // the VDD it may run at in the programmer's socket, for chipsharp start: the PMS150C datasheet V1.13 (April 24,
+    // 2026), 4.1, VDD Operating Voltage 2.0 to 5.5 V; 4.2: above it, 'it may lead to a permanent damage of IC'
+    "run": { "minVdd": 2.0, "maxVdd": 5.5 }
   }
 }

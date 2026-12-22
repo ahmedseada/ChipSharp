@@ -176,6 +176,9 @@
     // position (15 - p) is the program word's bit at position (15 - digit p) (scramble_code_block_length 32,
     // scramble_code_block_repeat 64, scramble_code_shuffle_bits "0123f5b78da6c9e4"). It swaps bits 0 and 11, 2 and 6, 4
     // and 9 of words 0-31, 64-95, ...: the same moves undo it, and a blank word stays blank
-    "scramble": { "length": 32, "period": 64, "bits": "0123f5b78da6c9e4" }
+    "scramble": { "length": 32, "period": 64, "bits": "0123f5b78da6c9e4" },
+    // the VDD it may run at in the programmer's socket, for chipsharp start: the PMS150G datasheet PDK-DS-
+    // PMS150G-EN-V012, 1.5: VDD 1.8 to 5.5 V (docs/targets/pms150g.md); its write's 6.5 V is for the write alone
+    "run": { "minVdd": 1.8, "maxVdd": 5.5 }
   }
 }

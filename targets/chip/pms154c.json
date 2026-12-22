@@ -126,5 +126,31 @@
     // every pin. TM2's output pins are PWM outputs only while the timer event is off (it runs on TM2)
     "pwm": [3, 10, 12, 13, 14, 15],
     "pinEvent": [0, 8]            // Pin.Watch, WatchRising and WatchFalling: PA0 and PB0
+  },
+  // the chip as a programmer meets it in its socket, for ChipSharp's own client of the Easy PDK programmer's protocol
+  // (src/ChipSharp.Flasher.EasyPdkProg/EasyPdkClientFlasher.cs; the protocol is easypdkprog 1.3's, which the owner's
+  // PdkSharp programmer speaks). Every fact is free-pdk's easy-pdk-programmer-software 1.3, fpdkicdata.c (the PMS154B (PMS154C its variant)'s entry, line 147)
+  "programming": {
+    "ic": "PMS154C",
+    // the programming algorithm, the 12-bit id, the bits of an address and of a word, the words
+    "type": "OTP1_2",
+    "id": "0xe06",
+    "addressBits": 12,
+    "dataBits": 14,
+    "words": 2048,
+    // the words never written, blank-checked or verified (exclude_code_start, exclude_code_end)
+    "exclude": ["0x7e8", "0x800"],
+    // word 0 left out of the blank check and the verify (exclude_code_first_instr): the system's (the chip's file, memory)
+    "excludeFirst": true,
+    // VDD and VPP in volts: the pair that enters programming mode and sends a command's key, then the operation's
+    // (vdd_cmd_read, vpp_cmd_read, vdd_read_hv, vpp_read_hv; the same for write)
+    "read": { "command": [3.0, 5.0], "operation": [3.0, 5.0] },
+    "write": { "command": [4.3, 8.0], "operation": [5.8, 11.0] },
+    // a write block: words at once, groups of pulses, pulses a group (write_block_size, write_block_clock_groups,
+    // write_block_clocks_per_group)
+    "block": { "words": 2, "groups": 1, "pulses": 8 },
+    // the VDD it may run at in the programmer's socket, for chipsharp start: the PMS154C datasheet V1.07 (Sep. 10,
+    // 2024), VDD Operating Voltage 1.8 to 5.5 V
+    "run": { "minVdd": 1.8, "maxVdd": 5.5 }
   }
 }

@@ -128,5 +128,34 @@
     // every pin. TM2's output pins are PWM outputs only while the timer event is off (it runs on TM2)
     "pwm": [3, 10, 12, 13, 14, 15],
     "pinEvent": [0, 8]            // Pin.Watch, WatchRising and WatchFalling: PA0 and PB0
+  },
+  // the chip as a programmer meets it in its socket, for ChipSharp's own client of the Easy PDK programmer's protocol
+  // (src/ChipSharp.Flasher.EasyPdkProg/EasyPdkClientFlasher.cs; the protocol is easypdkprog 1.3's, which the owner's
+  // PdkSharp programmer speaks). Every fact is free-pdk's easy-pdk-programmer-software 1.3, fpdkicdata.c (the PFS172's entry, line 223)
+  // The PFS122 is written as a PFS172, as the board's "easypdkprog" says (easypdkprog 1.3 has no PFS122; its
+  // development branch names the PFS122 under the PFS172's entry), its id assumed the PFS172's: not checked on a real
+  // chip yet
+  "programming": {
+    "ic": "PFS172",
+    // the programming algorithm, the 12-bit id, the bits of an address and of a word, the words
+    "type": "FLASH_2",
+    "id": "0xca6",
+    "addressBits": 13,
+    "dataBits": 14,
+    "words": 2048,
+    // the words never written, blank-checked or verified (exclude_code_start, exclude_code_end): the factory's
+    "exclude": ["0x7e0", "0x7f0"],
+    // VDD and VPP in volts: the pair that enters programming mode and sends a command's key, then the operation's
+    // (vdd_cmd_read, vpp_cmd_read, vdd_read_hv, vpp_read_hv; the same for write and erase)
+    "read": { "command": [2.5, 5.5], "operation": [2.5, 0.0] },
+    "write": { "command": [2.5, 5.5], "operation": [5.3, 0.0] },
+    // the erase, before every write: its voltages and its clocks (erase_clocks)
+    "erase": { "command": [2.5, 5.5], "operation": [5.3, 0.0], "clocks": 14 },
+    // a write block: words at once, groups of pulses, pulses a group (write_block_size, write_block_clock_groups,
+    // write_block_clocks_per_group)
+    "block": { "words": 4, "groups": 1, "pulses": 4 },
+    // the VDD it may run at in the programmer's socket, for chipsharp start: the PFS122 datasheet V0.05 (Nov. 30,
+    // 2026), VDD Operating Voltage 1.8 to 5.5 V
+    "run": { "minVdd": 1.8, "maxVdd": 5.5 }
   }
 }
