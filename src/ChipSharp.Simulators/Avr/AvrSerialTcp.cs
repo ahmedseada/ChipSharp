@@ -193,15 +193,37 @@ public sealed class AvrSerialTcp : IDisposable
         }
 
         Flush();
-        var ahead = (_cpu.Cycles - _anchorCycles) * 1000.0 / _clockHz - (_clock.Elapsed.TotalMilliseconds - _anchorMilliseconds);
+        var ahead = Ahead();
         if (ahead > 0)
         {
-            _signal.WaitOne(TimeSpan.FromMilliseconds(Math.Min(ahead, 1000)));
+            // a segment that comes ends a wait early (the event is set): wait on, so that the simulated time never runs
+            // ahead of the PC's however often the client sends
+            while (ahead > 0 && !_closing)
+            {
+                _signal.WaitOne(TimeSpan.FromMilliseconds(Math.Min(ahead, 1000)));
+                ahead = Ahead();
+            }
         }
         else if (ahead < -50)
         {
             _anchorCycles = _cpu.Cycles;
             _anchorMilliseconds = _clock.Elapsed.TotalMilliseconds;
+        }
+    }
+
+    // How far the simulated time is ahead of the PC's since the anchor, in milliseconds.
+    private double Ahead() =>
+        (_cpu.Cycles - _anchorCycles) * 1000.0 / _clockHz - (_clock.Elapsed.TotalMilliseconds - _anchorMilliseconds);
+
+    // Wakes the run's thread; a thread that comes after Dispose has nothing to wake.
+    private void Wake()
+    {
+        try
+        {
+            _signal.Set();
+        }
+        catch (ObjectDisposedException)
+        {
         }
     }
 
@@ -276,7 +298,12 @@ public sealed class AvrSerialTcp : IDisposable
         {
             client.Send(bytes);
         }
-        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        catch (SocketException)
+        {
+            // the client has gone, or stopped reading for SendTimeout: let it go; its close comes through the reader
+            client.Dispose();
+        }
+        catch (ObjectDisposedException)
         {
             // the client has gone: its close comes through the reader
         }
@@ -304,9 +331,10 @@ public sealed class AvrSerialTcp : IDisposable
             }
 
             socket.NoDelay = true;
+            socket.SendTimeout = 5000; // a client that stops reading is let go, not waited for
             _client = socket;
             _events.Enqueue(new SessionEvent(Kind.Connect, null, 0));
-            _signal.Set();
+            Wake();
             new Thread(() => Receive(socket)) { IsBackground = true, Name = "chipsim serial tcp client" }.Start();
         }
     }
@@ -332,16 +360,18 @@ public sealed class AvrSerialTcp : IDisposable
             }
 
             _events.Enqueue(new SessionEvent(Kind.Data, buffer[..count], 0));
-            _signal.Set();
+            Wake();
+        }
+
+        // the close queued before the slot is freed: a client that connects next comes after it, in order
+        if (!_closing)
+        {
+            _events.Enqueue(new SessionEvent(Kind.Close, null, 0));
+            Wake();
         }
 
         _client = null;
         socket.Dispose();
-        if (!_closing)
-        {
-            _events.Enqueue(new SessionEvent(Kind.Close, null, 0));
-            _signal.Set();
-        }
     }
 
     private static string Bytes(int count) => string.Create(CultureInfo.InvariantCulture, $"{count} byte{(count == 1 ? "" : "s")}");
