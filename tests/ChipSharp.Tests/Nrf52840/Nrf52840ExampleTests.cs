@@ -30,8 +30,10 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
     {
         Assert.Equal(
             [
-                "nrf52840-ble-beacon", "nrf52840-blink", "nrf52840-button", "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial",
-                "nrf52840-servo", "nrf52840-timer-blink", "nrf52840-traffic-light", "nrf52840-usb-serial",
+                // the GATT peripheral's LED (Bluetooth LE step 4) and BleSerial's echo (step 6) beside step 3's beacon
+                "nrf52840-ble-beacon", "nrf52840-ble-led", "nrf52840-ble-serial", "nrf52840-blink", "nrf52840-button",
+                "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial", "nrf52840-servo", "nrf52840-timer-blink",
+                "nrf52840-traffic-light", "nrf52840-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -74,12 +76,16 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
             StringComparison.Ordinal)));
         Assert.InRange(built.Single(e => e.Name == "nrf52840-blink").Flash, 1024, 4 * 1024);
 
-        // the beacon is linked for the SoftDevice: its RAM is the 244 KB above it (the chip's "ble.ramStart", 0x20003000),
-        // every other example's the 256 KB less the MBR's 8 bytes, as before
-        Assert.All(built, example => Assert.EndsWith(example.Name == "nrf52840-ble-beacon"
+        // the Bluetooth LE examples are linked for the SoftDevice: their RAM is the 244 KB above it (the chip's
+        // "ble.ramStart", 0x20003000), every other example's the 256 KB less the MBR's 8 bytes, as before
+        string[] ble = ["nrf52840-ble-beacon", "nrf52840-ble-led", "nrf52840-ble-serial"];
+        Assert.All(built, example => Assert.EndsWith(ble.Contains(example.Name)
             ? " of 244 KB (stack 8 KB reserved)"
             : " of 256.0 KB (stack 8 KB reserved)", example.Size, StringComparison.Ordinal));
+        // the beacon 12.0 KB since step 4 (the SWI2 handler and advertising's connectable path: 11.0 KB before); the LED's
+        // GATT peripheral 20.3 KB with 1.9 KB of RAM (step 4's measures)
         Assert.InRange(built.Single(e => e.Name == "nrf52840-ble-beacon").Flash, 6 * 1024, 16 * 1024);
+        Assert.InRange(built.Single(e => e.Name == "nrf52840-ble-led").Flash, 16 * 1024, 24 * 1024);
     }
 
     /// <summary>
