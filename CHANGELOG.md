@@ -1348,8 +1348,8 @@
   avr-serial wrote, read back and started a program through Optiboot, ATmegaBOOT and Caterina
   (`tests/scenarios/avr-boot`; docs/tools/avr-serial.md). Caterina's binary is in the repository (LUFA's licence,
   entry 25); Optiboot and ATmegaBOOT, GPL-2.0-or-later, are not: setup/tools.json has Arduino's AVR core 1.8.8 for them
-  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), which becomes the AVR boards' emulator tool in
-  place of Node.js once the tests move from `tools/avr-sim` to chipsim.
+  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), the AVR boards' emulator tool in place of
+  Node.js: the AVR tests run chipsim, in process, and the recorded scenarios run as tests.
 - chipsim's shared device layer has every part of `tools/rp2040-sim/devices`' catalog (new on chipsim): the sensors of
   packs A and D, the PN532, the W5500 with the PC's sockets, the ST7796 and ILI9488 TFTs, the SX1262, the HT16K33, the
   SSD1309 and SSD1327 OLEDs, the APA102, and `--tm1638`, each checked against its .mjs step by step

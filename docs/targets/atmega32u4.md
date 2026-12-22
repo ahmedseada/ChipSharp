@@ -49,7 +49,7 @@ flash 3.3 KB of 28 KB (11.9%), RAM 30 bytes of 2.5 KB (stack 512 bytes reserved)
 ## Setting up for the ATmega32U4
 
 From ChipSharp 0.2.0, `chipsharp setup -t promicro` installs Zig (and avrdude with `--with-fallback`), and with
-`--with-emulators` Node.js, for `tools/avr-sim`, which the tests run (chipsim needs no tool):
+`--with-emulators` Arduino's AVR core, whose bootloaders chipsim's bootloader scenarios run:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
