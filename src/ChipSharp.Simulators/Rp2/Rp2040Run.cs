@@ -4,7 +4,9 @@
 // --send, --send-file, --uart0, --flash-file, --ms, the main loop, its stop reasons and exit codes. Of uart-line.mjs, what every run does (a frame format other than 8N1, a break sent) and --break, as the
 // UARTs' lines need them. And (W6e P2) its devices, on chipsim's shared ones through Rp2Chip: --i2c and --spi
 // (devices/buses.mjs: Rp2Buses), --adc (rp2040js's ADC: GPIO26 to GPIO29, the temperature sensor; an ADS1115's inputs),
-// --padauk, --pin, --lcd, --wave and --loop. Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
+// --padauk, --pin, --lcd, --wave and --loop. And (W6e P2) the USB port: the USB host (usb-host.mjs and usb-classes.mjs: UsbHost and
+// UsbClasses, whose options they parse) on rp2040js's USB controller, attached and finished as run.mjs does it, with every --usb-*
+// option and --no-usb-host. Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
 // parts that are a later phase's are marked "// later: <phase>"; a run that asks for one of those stops with a message
 // (exit code 2) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
 //
@@ -101,33 +103,19 @@ public static partial class Rp2040Run
 
     private const string SERIAL_USAGE = "[--serial <uart>=<dfplayer|tmc2209|modbus|pms5003|mhz19|espat>[@<option>]]..."; // devices/serial-devices.mjs's
 
-    // usb-classes.mjs's CLASS_USAGE, usb-host.mjs's USB_USAGE
-    private const string CLASS_USAGE = "[--usb-lights <0-31>@<milliseconds>ms]... [--usb-midi <hex>@<milliseconds>ms]... " +
-        "[--usb-scsi <hex>[:in:<bytes>|:out:<hex>*<times>|:file:<path>]@<milliseconds>ms]... " +
-        "[--usb-disk-read <file>@<milliseconds>ms]... [--usb-disk-raw <hex>@<milliseconds>ms]... " +
-        "[--usb-disk-reset 1@<milliseconds>ms]... [--usb-control <hex>[:<hex>]@<milliseconds>ms]...";
-
-    private const string USB_USAGE = "[--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] " +
-        "[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-pause <milliseconds>[-<milliseconds>]] " +
-        "[--usb-touch <milliseconds>] [--no-usb-host] " + CLASS_USAGE;
-
     private const string UART_LINE_USAGE = "[--uart-timing] [--break <uart>[@<milliseconds>ms]]..."; // uart-line.mjs's
 
     private const string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
         "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + BUS_USAGE + " " + PIN_USAGE + " " + LCD_USAGE + " " + I2S_USAGE + " " +
         WAVE_USAGE + " " + PADAUK_USAGE + " " + SERIAL_USAGE + " " +
         "[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] " +
-        "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + USB_USAGE + " " + UART_LINE_USAGE;
+        "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + UsbHost.USB_USAGE + " " + UART_LINE_USAGE;
 
-    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS, uart-line.mjs's UART_LINE_OPTIONS,
-    // usb-host.mjs's USB_OPTIONS with usb-classes.mjs's CLASS_OPTIONS)
+    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS, uart-line.mjs's UART_LINE_OPTIONS;
+    // usb-host.mjs's USB_OPTIONS are UsbHost's)
     private static readonly string[] PROFILE_OPTIONS = ["--profile", "--profile-from", "--profile-waits"];
     private static readonly string[] SERIAL_ANALOG_OPTIONS = ["--send", "--send-file", "--adc"];
     private static readonly string[] UART_LINE_OPTIONS = ["--uart-timing", "--break"];
-    private static readonly string[] CLASS_OPTIONS = ["--usb-lights", "--usb-midi", "--usb-scsi", "--usb-disk-read", "--usb-disk-raw",
-        "--usb-disk-reset", "--usb-control"];
-    private static readonly string[] USB_OPTIONS = ["--usb-send", "--usb-file", "--usb-open", "--usb-port", "--usb-pause", "--usb-touch",
-        "--no-usb-host", .. CLASS_OPTIONS];
 
     // ---- the devices the options name (their modules' tables, for the parsing) ----------------------------------------
     // devices/catalog.mjs's I2C_DEVICES, in its order
@@ -343,26 +331,6 @@ public static partial class Rp2040Run
 
     private sealed record BreakOption(int Port, double At);
 
-    private sealed record UsbPort(double Baud, bool Dtr, double At);
-
-    private sealed class UsbOptions
-    {
-        public bool Host { get; set; } = true;
-
-        public double? Open { get; set; }
-
-        public List<SendOption> Sends { get; } = [];
-
-        public List<UsbPort> Ports { get; } = [];
-
-        public (double From, double? To)? Pause { get; set; }
-
-        public string? File { get; set; }
-
-        // usb-classes.mjs's actions: the option and its parsed value, for the USB host's classes (a later phase's)
-        public List<(double At, string Option, object? Value)> Actions { get; } = [];
-    }
-
     private sealed class Options
     {
         public string? Image { get; set; }
@@ -399,7 +367,7 @@ public static partial class Rp2040Run
 
         public JsonDocument? ProfileWaits { get; set; }
 
-        public UsbOptions Usb { get; } = new();
+        public UsbOptions Usb { get; } = new(); // usb-host.mjs's usbOptions()
 
         public bool UartTiming { get; set; }
 
@@ -490,9 +458,9 @@ public static partial class Rp2040Run
                         throw Usage(error);
                     }
                 }
-                else if (USB_OPTIONS.Contains(arg))
+                else if (UsbHost.USB_OPTIONS.Contains(arg))
                 {
-                    var error = ParseUsbOption(arg, arg == "--no-usb-host" ? null : Next(), options);
+                    var error = UsbHost.ParseUsbOption(arg, arg == "--no-usb-host" ? null : Next(), options.Usb, Unescape, Escaped);
                     if (error is not null)
                     {
                         throw Usage(error);
@@ -1184,167 +1152,6 @@ public static partial class Rp2040Run
             return null;
         }
 
-        // usb-host.mjs's parseUsbOption: null, or why it is wrong
-        private string? ParseUsbOption(string arg, string? value, Options options)
-        {
-            var usb = options.Usb;
-            if (arg == "--no-usb-host")
-            {
-                usb.Host = false;
-                return null;
-            }
-
-            if (value is null)
-            {
-                return $"{arg} needs a value.";
-            }
-
-            if (CLASS_OPTIONS.Contains(arg))
-            {
-                return ParseClassOption(arg, value, usb);
-            }
-
-            if (arg == "--usb-send")
-            {
-                var match = UsbSendPattern().Match(value);
-                var bytes = Unescape(match.Groups[1].Value);
-                usb.Sends.Add(new SendOption(0, bytes, match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0, $"\"{Escaped(bytes)}\""));
-            }
-            else if (arg == "--usb-file")
-            {
-                usb.File = value;
-            }
-            else if (arg == "--usb-pause")
-            {
-                var match = UsbPausePattern().Match(value);
-                if (!match.Success)
-                {
-                    return $"--usb-pause takes a time in milliseconds, or two, e.g. 300-900, not '{value}'.";
-                }
-
-                usb.Pause = (JsNumber(match.Groups[1].Value), match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : null);
-            }
-            else if (arg is "--usb-open" or "--usb-touch")
-            {
-                var at = JsNumber(value.EndsWith("ms", StringComparison.Ordinal) ? value[..^2] : value);
-                if (!double.IsFinite(at) || at < 0)
-                {
-                    return $"{arg} takes a time in milliseconds, not '{value}'.";
-                }
-
-                if (arg == "--usb-open")
-                {
-                    usb.Open = at;
-                }
-                else
-                {
-                    usb.Ports.Add(new UsbPort(1200, true, at));
-                    usb.Ports.Add(new UsbPort(1200, false, at + 1));
-                }
-            }
-            else
-            {
-                var match = UsbPortPattern().Match(value);
-                if (!match.Success)
-                {
-                    return $"--usb-port takes a speed, DTR on or off and a time, e.g. 1200:off@500ms, not '{value}'.";
-                }
-
-                usb.Ports.Add(new UsbPort(JsNumber(match.Groups[1].Value), match.Groups[2].Value == "on", JsNumber(match.Groups[3].Value)));
-            }
-
-            return null;
-        }
-
-        // usb-classes.mjs's parseHex: the bytes of pairs of hex digits (spaces between allowed), or null
-        private static byte[]? ParseHex(string text) =>
-            HexBytesPattern().IsMatch(text) ? Convert.FromHexString(JsSpacePattern().Replace(text, "")) : null;
-
-        // usb-classes.mjs's parseClassOption: null, or why it is wrong
-        private static string? ParseClassOption(string arg, string value, UsbOptions usb)
-        {
-            var match = ClassPattern().Match(value);
-            if (!match.Success)
-            {
-                return $"{arg} needs its time, e.g. ...@500ms, not '{value}'.";
-            }
-
-            var text = match.Groups[1].Value;
-            var at = JsNumber(match.Groups[2].Value);
-            if (arg == "--usb-lights")
-            {
-                var lights = JsNumber(text);
-                if (!IsInteger(lights) || lights < 0 || lights > 31)
-                {
-                    return $"--usb-lights takes a number from 0 to 31, not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, lights));
-                return null;
-            }
-
-            if (arg == "--usb-midi")
-            {
-                var bytes = ParseHex(text);
-                if (bytes is null)
-                {
-                    return $"--usb-midi takes bytes in hex, e.g. \"09 90 3c 64\", not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, bytes));
-                return null;
-            }
-
-            if (arg is "--usb-disk-read" or "--usb-disk-reset")
-            {
-                usb.Actions.Add((at, arg, text));
-                return null;
-            }
-
-            if (arg == "--usb-disk-raw")
-            {
-                var bytes = ParseHex(text);
-                if (bytes is null)
-                {
-                    return $"--usb-disk-raw takes bytes in hex, not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, bytes));
-                return null;
-            }
-
-            if (arg == "--usb-scsi")
-            {
-                var scsi = ScsiPattern().Match(text);
-                var command = ParseHex(scsi.Success ? scsi.Groups[1].Value : "x");
-                var kind = scsi.Success && scsi.Groups[2].Success ? scsi.Groups[2].Value : null;
-                var rest = scsi.Success && scsi.Groups[3].Success ? scsi.Groups[3].Value : null;
-                var repeat = ScsiRepeatPattern().Match(rest ?? "");
-                // (a file that cannot be read is an uncaught exception in Node, a crash of the harness: here a usage error)
-                byte[]? output = kind == "file" ? File.ReadAllBytes(rest!) : kind == "out" ? ParseHex(repeat.Success ? repeat.Groups[1].Value : "") : null;
-                if (command is null || command.Length < 1 || command.Length > 16 || (kind == "out" && output is null) ||
-                    (kind == "in" && !DigitsPattern().IsMatch(rest ?? "")))
-                {
-                    return "--usb-scsi takes a command of 1 to 16 bytes in hex, then \":in:<bytes>\", \":out:<hex>*<times>\" or \":file:<path>\", " +
-                        $"not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, (command, kind, rest, output)));
-                return null;
-            }
-
-            var split = text.Split(':');
-            var setup = ParseHex(split[0]);
-            var data = split.Length > 1 ? ParseHex(split[1]) : null;
-            if (setup?.Length != 8 || (split.Length > 1 && data is null))
-            {
-                return $"--usb-control takes the 8 bytes of a SETUP packet in hex, and the data after a ':', not '{text}'.";
-            }
-
-            usb.Actions.Add((at, arg, (setup, data)));
-            return null;
-        }
-
         // ---- the image -------------------------------------------------------------------------------------------------
 
         // Writes every block's payload into flash; returns how many blocks there were.
@@ -1571,14 +1378,11 @@ public static partial class Rp2040Run
         // The first option of a later phase's part that the run asks for, or null.
         private static string? LaterOption(Options options)
         {
-            // later: P2 (usb-host.mjs); later: P3 (devices/i2s.mjs, profile.mjs, devices/serial-devices.mjs, uart-line.mjs's
-            // --uart-timing)
+            // later: P3 (devices/i2s.mjs, profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing)
             return options.I2s.Count > 0 ? "--i2s"
                 : options.Serial.Count > 0 ? "--serial"
                 : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
                 : options.UartTiming ? "--uart-timing"
-                : options.Usb.Sends.Count > 0 || options.Usb.File is not null || options.Usb.Open is not null || options.Usb.Ports.Count > 0 ||
-                  options.Usb.Pause is not null || options.Usb.Actions.Count > 0 ? "the USB host's options"
                 : null;
         }
 
@@ -1782,8 +1586,15 @@ public static partial class Rp2040Run
             };
             mcu.Uart[0].OnBaudRateChange = baud => Log($"{Milliseconds(clock.Nanos)} UART0 baud {JsText.Number(baud)}");
 
-            // later: P2 (usb-host.mjs): the USB host on the USB controller, which a program whose console is the USB port meets
-            // once its pull-up is on
+            // the USB host on the USB controller (usb-host.mjs: UsbHost): a program whose console is the USB port meets it once its
+            // pull-up is on; any other never does
+            var usbHost = new UsbHost(new UsbHostIo(
+                mcu.UsbCtrl,
+                mcu.UsbDPRAM,
+                () => clock.Nanos,
+                clock.CreateAlarm,
+                (endpoint, bytes) => mcu.UsbCtrl.EndpointReadDone(endpoint, [.. bytes.Select(value => unchecked((byte)value))]),
+                text => Log($"{Milliseconds(clock.Nanos)} {text}")), options.Usb);
 
             // a Padauk chip in a programmer's socket (--padauk: devices/padauk-socket.mjs, the shared PadaukSocket): the pins it
             // drives are driven as an --input drives them; its supplies' measurements on the ADC are set as each conversion starts
@@ -1942,8 +1753,28 @@ public static partial class Rp2040Run
                 }
             }
 
-            // later: P2 (usb-host.mjs): what the USB controller had already sent when the run stopped, the host's last line, its
-            // console's bytes (--usb-file) and its errors (exit code 3)
+            // what the USB controller had already sent when the run stopped (the model hands an IN packet to the host 10
+            // microseconds after the program makes it AVAILABLE), for a program whose USB port is attached
+            if (usbHost.Attached)
+            {
+                var settled = clock.Nanos + 100e3;
+                while (clock.NextAlarm is not null && clock.Nanos + clock.NanosToNextAlarm <= settled)
+                {
+                    clock.Tick(clock.NanosToNextAlarm);
+                }
+            }
+
+            usbHost.Finish();
+            if (options.Usb.File is not null)
+            {
+                File.WriteAllBytes(options.Usb.File, [.. usbHost.ConsoleBytes]);
+            }
+
+            if (usbHost.Errors > 0 && exitCode == 0)
+            {
+                exitCode = 3;
+            }
+
             // what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
             finishBuses();
             finishPins();
@@ -2364,31 +2195,4 @@ public static partial class Rp2040Run
 
     [GeneratedRegex(@"^([01])(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex BreakPattern();
-
-    [GeneratedRegex(@"^([\s\S]*?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UsbSendPattern();
-
-    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UsbPausePattern();
-
-    [GeneratedRegex(@"^([0-9]+):(on|off)@([0-9]+(?:\.[0-9]+)?)ms\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UsbPortPattern();
-
-    [GeneratedRegex(@"^([\s\S]*)@([0-9]+(?:\.[0-9]+)?)ms\z", RegexOptions.CultureInvariant)]
-    private static partial Regex ClassPattern();
-
-    [GeneratedRegex(@"^([^:]*)(?::(in|out|file):([\s\S]*))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex ScsiPattern();
-
-    [GeneratedRegex(@"^([^*]*)(?:\*([0-9]+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex ScsiRepeatPattern();
-
-    // JavaScript's \s: WhiteSpace and LineTerminator
-    private const string JsSpace = @"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]";
-
-    [GeneratedRegex(@"^(?:[0-9a-fA-F]{2}" + JsSpace + @"*)*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex HexBytesPattern();
-
-    [GeneratedRegex(JsSpace, RegexOptions.CultureInvariant)]
-    private static partial Regex JsSpacePattern();
 }
