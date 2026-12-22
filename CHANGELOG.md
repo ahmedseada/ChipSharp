@@ -1019,6 +1019,51 @@
   programs print addresses in decimal ("No LCD answers at address 39: check its wiring."). The docs' and the XML docs'
   snippets use the names, the helpers, `params` calls and the ready-made buffers. Memory maps, fuse bytes, USB ids and
   what the tools print keep the form those have.
+**ChipSharp.Hardware: Wi-Fi's gaps**
+
+- `Memory` (new): `Memory.HeapFree` and `Memory.HeapSize`, the bytes of the heap's free blocks and the bytes it has for
+  objects, and `Memory.SystemFree`, in an ESP-IDF build the internal RAM ESP-IDF's own heap has left
+  (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)`: what Wi-Fi and lwIP take from), 0 elsewhere.
+  Numbers read at once, no object made; a program that reads one has a heap, as with `GC.GetTotalMemory`, and a
+  target without a heap refuses them. Every target with a heap, ESP-IDF builds included; checked on the PC, the Pico
+  and the ESP32-S3 freestanding and as an ESP-IDF app in QEMU (docs/language/memory.md, "How much is free").
+- `Console.KeyAvailable` (new): true when the console's input waits, so `Console.Read` returns at once; it never waits,
+  makes no object and may be read in an interrupt handler. Every chip whose console reads has it (each runtime's
+  `ChipSharp_Runtime_ConsoleKeyAvailable`, a new function of the hardware contract's "console's input"), on UART and
+  USB consoles, and an ESP-IDF build; a target whose console does not read refuses it. The STM8S103's is compiled only
+  into a program that reads it (`chipsharp_console_key.h`), as SDCC links a runtime file whole; every other program is
+  built as before, byte for byte. Checked in the simulators of the Pico (UART0, USB), the RP2350 and the Uno, and in
+  QEMU on the ESP32, the S3 and the S3's ESP-IDF build (docs/hardware/uart.md, "Is a key waiting?").
+
+**Small fixes**
+
+- ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
+  that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
+  again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the
+  objects: `objects\objects.rsp` lists them for the linker (`-Wl,@`, in the same place on the link line) and the link
+  depends on `objects\objects.stamp`, their hash. The app's code and data are the same as before; ESP-IDF's image
+  holds its ELF's SHA-256, which a change of the glue's sources changes (docs/targets/esp-idf.md, "What the build
+  does").
+- `Spi.Open` with an RX pin the chip does not have, fixed: on the ESP32-C3, C5, C6 and S3 (and in the S3's ESP-IDF
+  build) it stopped the program saying `GPIO 22 is not a TX pin: ... (Parameter 'tx')`; it now names the RX pin, `GPIO
+  22 is not an RX pin: SPI2 can use GPIO0 to GPIO21 and GPIO26 to GPIO48, or -1 for none. (Parameter 'rx')`. Only the
+  images of programs that call `Spi` on those chips change.
+- `Timing.DelayMilliseconds`, `DelayMicroseconds` and `Delay(TimeSpan)` on the PC (`host`, `host-c`, `host-vm`), fixed:
+  such a program passed `chipsharp check` and then failed to link (`undefined symbol:
+  ChipSharp_Runtime_DelayMilliseconds`); the PC's runtime now waits at least the time given, by the performance counter
+  (Windows' `Sleep` for all but the last 16 ms). `Pin`'s calls and `Registers.Read` and `Write`, which failed to link
+  the same way, are refused by the check on the PC, which has neither (`ChipSharp.Hardware.Pin needs a chip's pins, and
+  the target 'host' has none`) (docs/hardware/index.md, "On the PC").
+- `chipsharp check` and `build` no longer note "a date or time written as text" where a program writes an `IpAddress`
+  (`Console.WriteLine(Wifi.Address)`, `$"{address}"`, `ToString`, `TryFormat`): its dotted form is the same with every
+  culture in .NET, so it has no note. Dates and times keep theirs.
+- An interrupt handler may print with `Console.WriteLine(x)` and `Console.WriteLine("{0}", x)` a number, bool, char,
+  enum, date or `IpAddress` (`Console.WriteLine(Wifi.Address)`, as docs/hardware/wifi.md says): `chipsharp check`
+  refused their box as an object, though the print makes none (the value waits in a slot; no heap). The check now also
+  finds what a handler's text does make, which the runtime stopped while the check let it through: kept text (`var s =
+  $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
+  `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
+  (docs/language/interrupts.md).
 
 ## 0.2.0 (2026-12-06)
 

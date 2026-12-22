@@ -32,7 +32,8 @@
       // DLL -> the functions the program calls in it; the toolchain makes an import library from this list
       // (VirtualAlloc: the heap's memory, taken once at the start by a program that makes objects;
       // SetThreadStackGuarantee and AddVectoredExceptionHandler: a stack overflow ends the program as .NET ends it;
-      // the clock, DateTime.Now and Stopwatch; Sleep and VirtualFree: Wifi.Connect's wait and its list of adapters;
+      // the clock, DateTime.Now and Stopwatch; Sleep: Timing.Delay's and Wifi.Connect's waits; VirtualFree: Wifi's list
+      // of adapters;
       // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting;
       // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE stand-in's script and trace.
       // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses

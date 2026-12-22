@@ -10,6 +10,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <list type="bullet">
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
 /// <item>the capability "pulseIn" (true when the chip's runtime times pulses): Pin.PulseIn is a problem on a target without (the PFS154's, the PC);</item>
+/// <item>a PC (no "memory" and no "interrupts": host, host-c, host-vm) has no pins and no registers: Pin.Output, Input,
+/// Write, Toggle, Read, Low and Release and Registers.Read and Write are problems there;</item>
 /// <item>the capability "uartControl" (true when the chip's runtime has Uart.Close and Uart.DetectBaud): either is a problem on a target with serial ports but without it;</item>
 /// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
 /// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
@@ -18,9 +20,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// gives its pin to Bitstream (<see cref="PartPins"/>), it does not list (the ESP32-CAM's camera's pins, a board's USB
 /// pins), where a target lists them;</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
-/// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
-/// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
-/// without a temperature sensor ("adcTemperature": false, the CH32V003) is one too;</item>
+/// outputs) and "consoleInput" (true when the console reads too, Console.KeyAvailable with it): a call of a class the
+/// target has none of is a problem, and so is Console.ReadLine, which makes a string, on a target without a heap;
+/// Adc.Temperature on a chip without a temperature sensor ("adcTemperature": false, the CH32V003) is one too;</item>
 /// <item>"pinFunctions", the pins each can use ("uart1.tx": [4, 8, 20, 24], "adc": [26, 27, 28, 29], "pwm": [...]; and
 /// "pin", the pins Pin.Output, Input, Write, Toggle and Read can use on a board that keeps some pins for itself (the
 /// ESP32-C5-DevKitC's strapping, flash and USB pins), and "pinEvent", the pins Pin.Watch and its kin can watch on a chip
@@ -51,6 +53,7 @@ internal static class SerialAnalogRules
     private const string PulseCounter = "ChipSharp.Hardware.PulseCounter";
     private const string Bitstream = "ChipSharp.Hardware.Bitstream";
     private const string PinType = "ChipSharp.Hardware.Pin";
+    private const string Registers = "ChipSharp.Hardware.Registers";
     private const int PullDown = 2; // ChipSharp.Hardware.Pull.Down
 
     /// <summary>
@@ -256,6 +259,9 @@ internal static class SerialAnalogRules
                     : callee.Name == "ReadLine" && !target.HasHeap ? Unsupported.ReadLineWithoutHeap(target.Name)
                     : null;
 
+            case "System.Console" when callee.Name == "get_KeyAvailable" && callee.ParameterTypes.Count == 0:
+                return !target.HasCapability("consoleInput") ? Unsupported.NoConsoleKeys(target.Name) : null;
+
             case Uart:
                 var ports = Count(target, "uart");
                 if (ports == 0)
@@ -324,7 +330,8 @@ internal static class SerialAnalogRules
 
             case PinType when callee.Name is "Output" or "Input" or "Write" or "Toggle" or "Read" or "Low" or "Release"
                 && callee.ParameterTypes.Count >= 1:
-                return PinProblem(target, "pin", constant(0), "a pin a program uses")
+                return IsPc(target) ? Unsupported.NoPins(target.Name)
+                    : PinProblem(target, "pin", constant(0), "a pin a program uses")
                     ?? (callee.Name == "Input" && callee.ParameterTypes.Count == 2 && constant(1) == PullDown
                         && !target.HasCapability("pullDown") ? Unsupported.NoPullDown(target.Name) : null);
 
@@ -332,10 +339,21 @@ internal static class SerialAnalogRules
                 && callee.ParameterTypes.Count == 1:
                 return PinProblem(target, "pinEvent", constant(0), "watched (the pin event)");
 
+            case Registers when callee.Name is "Read" or "Write" && IsPc(target):
+                return Unsupported.NoRegisters(target.Name);
+
             default:
                 return null;
         }
     }
+
+    /// <summary>
+    /// True for a PC (host, host-c, host-vm): a target with neither a chip's memory map ("memory") nor interrupts. Its
+    /// runtime (src/ChipSharp.Runtime.Windows) has no pins and no registers to drive, so Pin's and Registers' calls are
+    /// problems there, as a handler is (<see cref="Unsupported.NoInterrupts"/>), and not a link that fails.
+    /// </summary>
+    private static bool IsPc(TargetDescription target) =>
+        target.Memory.Count == 0 && ChipSharp.Frontend.Interrupts.ForTarget(target).Count == 0;
 
     /// <summary>
     /// The problem with <paramref name="pin"/> as <paramref name="role"/> ("UART1's TX", "an analog input"), when it is

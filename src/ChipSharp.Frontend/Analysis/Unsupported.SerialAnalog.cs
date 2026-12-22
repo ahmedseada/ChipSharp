@@ -35,6 +35,12 @@ internal sealed partial record Unsupported
         "On a chip the console reads a serial port (on the Pico, UART0's RX: GPIO 1, at 115200 baud): build the " +
         "program for one, e.g. with -t pico.");
 
+    /// <summary>Console.KeyAvailable on a target whose console does not read.</summary>
+    public static Unsupported NoConsoleKeys(string target) => Rule(
+        $"Console.KeyAvailable needs a console that reads, and the target '{target}' has none",
+        "On a chip the console reads a serial port (on the Pico, UART0's RX: GPIO 1, at 115200 baud): build the " +
+        "program for one, e.g. with -t pico.");
+
     /// <summary>Console.ReadLine, which returns a new string, on a target without a heap.</summary>
     public static Unsupported ReadLineWithoutHeap(string target) => Rule(
         $"Console.ReadLine makes a string, which needs a heap, and the target '{target}' has no heap",
@@ -62,6 +68,16 @@ internal sealed partial record Unsupported
     public static Unsupported NoPullDown(string target) => Rule(
         $"Pin.Input(pin, Pull.Down) needs a pull-down, and the target '{target}' has none (\"pullDown\": false)",
         "Use Pull.Up with a button to ground (every chip has a pull-up), or wire a resistor from the pin to ground.");
+
+    /// <summary>Pin.Output, Input, Write, Toggle, Read, Low or Release on a PC (host, host-c, host-vm), which has no pins.</summary>
+    public static Unsupported NoPins(string target) => Rule(
+        $"ChipSharp.Hardware.Pin needs a chip's pins, and the target '{target}' has none",
+        "Pins are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.");
+
+    /// <summary>Registers.Read or Registers.Write on a PC (host, host-c, host-vm), which has no chip's registers.</summary>
+    public static Unsupported NoRegisters(string target) => Rule(
+        $"ChipSharp.Hardware.Registers needs a chip's registers, and the target '{target}' has none",
+        "Registers are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.");
 
     /// <summary>Pin.PulseIn on a target whose runtime does not time pulses (no "pulseIn": true: the PFS154, the PC).</summary>
     public static Unsupported NoPulseIn(string target) => Rule(

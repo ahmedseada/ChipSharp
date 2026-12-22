@@ -50,7 +50,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [What C# compiles today](language/what-compiles.md): on every chip, on the small chips, on a chip with a heap, stack buffers, and when `chipsharp check` says no
 - [Known differences from .NET and gaps](language/differences-and-gaps.md): where a program behaves differently, what does not compile yet, what does not fit, each chip's gaps
-- [Memory](language/memory.md)
+- [Memory](language/memory.md): the heap and its collector, and how much is free (Memory.HeapFree, HeapSize, SystemFree)
 - [Interrupts](language/interrupts.md)
 - [Date and time](language/date-and-time.md)
 
@@ -61,7 +61,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2S audio](hardware/i2s.md): digital audio from microphones and to amplifiers, the chip the bus's controller, with DMA (the RP2040's and the RP2350's PIO, the ESP32's and the ESP32-S3's I2S)
 - [Names, not numbers](hardware/names.md): I2C register values and SPI bytes with no buffer, Bits, every I2C part's address by name, colours (Color, Rgb, Hsv), Bluetooth's assigned numbers (BleCompany, BleService, BleCharacteristic), named flags, and check's hints, the bytes themselves (params), pictures drawn as text (Picture.Row)
 - [Interrupts off, open-drain lines and pulses](hardware/interrupts-open-drain-pulses.md)
-- [Serial ports (UART)](hardware/uart.md)
+- [Serial ports (UART)](hardware/uart.md): the serial ports and the console's input (Console.Read, ReadLine, KeyAvailable)
 - [The console's port](hardware/console-port.md): the console's own port as raw bytes, for a binary link with a PC, with no runtime text on it
 - [Analog inputs (ADC)](hardware/adc.md)
 - [PWM outputs](hardware/pwm.md)

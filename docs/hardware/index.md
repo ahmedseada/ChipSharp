@@ -47,4 +47,11 @@ Every chip's file says `"ble": false` (the PC runs them on its stand-in, and the
 Bluetooth LE, and the target 'uno' has no Bluetooth radio`, or, on the ESP32s and the Pico W, that
 ChipSharp does not drive their radio yet.
 
+**On the PC** (`host`, `host-c`, `host-vm`), `Timing.DelayMilliseconds`, `DelayMicroseconds` and `Delay(TimeSpan)` wait
+as on a chip, at least the time given and microseconds more (by the performance counter: Windows' `Sleep` for all but
+the last 16 ms of a long one, so it uses no processor time then), and 0 or less returns at once. A PC has no pins and
+no chip's registers: `chipsharp check -t host` refuses `Pin`'s `Output`, `Input`, `Write`, `Toggle`, `Read`, `Low` and
+`Release` and `Registers.Read` and `Write` (`ChipSharp.Hardware.Pin needs a chip's pins, and the target 'host' has
+none`), as it refuses interrupt handlers there (before, such a program passed the check and failed to link).
+
 See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).

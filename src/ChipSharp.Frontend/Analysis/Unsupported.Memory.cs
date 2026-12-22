@@ -10,6 +10,11 @@ internal sealed partial record Unsupported
     public static readonly Unsupported GcMethods = Heap("System.GC's methods (GC.Collect, GC.GetTotalMemory, GC.KeepAlive)",
         true, "Without a heap there is no garbage to collect and no object to keep alive: leave them out.");
 
+    /// <summary>A read of ChipSharp.Hardware's Memory.HeapFree, HeapSize or SystemFree: on a target without a heap, there is none to measure.</summary>
+    public static readonly Unsupported MemoryMembers = Heap("ChipSharp.Hardware.Memory (HeapFree, HeapSize, SystemFree)",
+        false, "Without a heap there is none to measure: chipsharp build reports the RAM the program's variables and " +
+        "its stack take.");
+
     /// <summary>
     /// A rule: an interrupt handler, or a method it calls (a delegate it invokes too), stores a reference other than
     /// null in a static field, a field of an object, an element of an array or through a ref (<see cref="HandlerStores"/>).

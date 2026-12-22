@@ -212,6 +212,9 @@ public static class HardwareContract
         new("chipsharp_console_write", Void, [new("bytes", HardwareType.Text), new("count", HardwareType.Count)],
             "The console", "console", null, HardwareFunctionKind.Hook, true, false),
         Wait("The console's input", "consoleInput", "ConsoleRead", $"{ChipRuntime}.ConsoleRead", I32),
+        // Console.KeyAvailable: whether input waits, not waiting itself; the native code's only (see Interpreter)
+        Call("The console's input", "consoleInput", "ConsoleKeyAvailable", $"{ChipRuntime}.ConsoleKeyAvailable", I32)
+            with { Interpreter = false },
 
         // ChipSharp.Hardware.ConsolePort (ChipSharp.Library's ChipRuntime.ConsolePort...): the console's port as raw
         // bytes, on every chip with a console; Flush waits; the native code's only (see Interpreter)

@@ -28,7 +28,7 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 | One `static void` method without parameters per event, and one for every event the program starts | The chip calls it with nothing to pass, and an event without a handler would stop the chip |
 | A static field shared with `Main` is `volatile`, and an `int`, `uint`, `bool`, ... (not a `long`, a `double` or a struct) | Otherwise `Main` may keep a copy and never see the change, or see half of it |
 | A handler does not wait (`Timing.Delay...`, `Console.Read`, `Console.ReadLine`, `Pin.PulseIn`) | The interrupt that ends the wait cannot come while a handler runs; a pulse's wait holds every other event back |
-| A handler makes no object (`new`, a box, text, a lambda, `+=` on an event) | The heap may be in the middle of an allocation or a collection |
+| A handler makes no object (`new`, a box, text, a lambda, `+=` on an event); printing numbers, bools, chars, enums, dates and `IpAddress`es makes none: `Console.WriteLine($"{count} at {Wifi.Address}")`, `Console.WriteLine(x)` and `Console.WriteLine("{0}", x)` write them straight to the console, their box never made | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
 The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes. A chip

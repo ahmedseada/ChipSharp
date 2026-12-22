@@ -205,7 +205,8 @@ public sealed class CCodeGenerator : ICodeGenerator
         text.Append(functions);
         // a program that catches exceptions: the runtime's part for that (see CatchRuntime); one that owns the console's
         // port, or drives PWM or DAC outputs: the sign of it (see ConsolePortRuntime, OutputsOffRuntime); one that closes a
-        // serial port or finds its speed: that part (see UartControlRuntime)
+        // serial port or finds its speed: that part (see UartControlRuntime); one that reads Console.KeyAvailable: the sign
+        // of it, for SDCC's chips (see ConsoleKeyRuntime)
         return new GeneratedCode(
             [
                 new GeneratedFile(FileName(module.Name), text.ToString()),
@@ -213,6 +214,7 @@ public sealed class CCodeGenerator : ICodeGenerator
                 .. ConsolePortRuntime.UsedBy(module) ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
                 .. OutputsOffRuntime.UsedBy(module) ? OutputsOffRuntime.Files : Array.Empty<GeneratedFile>(),
                 .. UartControlRuntime.UsedBy(module) ? UartControlRuntime.Files : Array.Empty<GeneratedFile>(),
+                .. ConsoleKeyRuntime.UsedBy(module) ? ConsoleKeyRuntime.Files : Array.Empty<GeneratedFile>(),
             ]);
     }
 

@@ -76,7 +76,12 @@ Another version of ESP-IDF is refused, saying which it found and which ChipSharp
    `sdkconfig.defaults` and `partitions.csv`.
 3. **ESP-IDF builds it**: CMake configures it once, as `idf.py` would, then Ninja compiles ESP-IDF and links everything
    with GCC. A second program with the same configuration is only linked again: 2.9 s measured, the first build of a
-   configuration 60 s (QEMU's network) to 103 s (the chip's radio) on the owner's PC.
+   configuration 60 s (QEMU's network) to 103 s (the chip's radio) on the owner's PC. The component's `CMakeLists.txt`
+   is the same for every program of a configuration: the objects are listed for the linker in
+   `objects\objects.rsp` (read with `-Wl,@`, where the component's libraries are on the link line), and the link
+   depends on `objects\objects.stamp`, their hash. So a program with other runtime files (one that makes objects after
+   one that makes none, which leaves `chipsharp_heap.c` out) is only linked again too: 10-26 s measured for such
+   switches on a busy PC, where CMake configured the folder again for each before, 26-55 s.
 4. **The images** are written into `chipsharp-output\<board>`.
 
 The projects are kept in `%LOCALAPPDATA%\ChipSharp\idf\<key>` (or `CHIPSHARP_ESP_IDF_BUILDS`), one folder of about
@@ -471,6 +476,9 @@ code and the MEMW after its stores, `CONFIG_SPIRAM_CACHE_WORKAROUND`, with the C
 151.6 KB of 304.5 KB instead of 203.7 KB.
 
 A freestanding program on the same board is 4-29 KB.
+
+While it runs, `Memory.SystemFree` (ChipSharp.Hardware) gives the internal RAM ESP-IDF's own heap has left, which Wi-Fi
+and lwIP take from, and `Memory.HeapFree` and `Memory.HeapSize` the program's 64 KB heap ([How much is free](../language/memory.md#how-much-is-free-memory)).
 
 ## The classic ESP32 (`esp32-devkitc`, `esp32-cam`)
 
