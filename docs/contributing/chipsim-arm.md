@@ -115,11 +115,12 @@ and the overlay's (on the Blue Pill TIM1 to TIM4 and USART1 at 72 MHz, the other
 TIM1 to TIM5 and USART1 at 96 MHz).
 
 A model's timer catches up with the chip's time only when it is used: a register read that does not touch the timer
-(SysTick's CSR) does not, so a COUNTFLAG or a scheduled action can be seen one step late if the chip's steps are
-coarser than Renode's. The ARMv7-M chips therefore keep time in the core's instructions (10 ns each, as Renode's 100
-MIPS), or call `ChipClockSource.Synchronize()` before each model access; the framework's differential at a 16 MHz
-chip's 62.5 ns steps showed 8 to 14 such one-step slips, none at 10 ns (tools/chipsim-diff/renode, its `--coarse` option). SimulatedChip's own alarms round to 62.5 ns and at least one step (SimulatedChip.cs,
-Schedule), so the ARMv7-M chips give their own nanoseconds and alarms at 10 ns.
+(SysTick's CSR) does not, so a COUNTFLAG or a scheduled action can be seen one step late if the chip's steps are coarser
+than Renode's. The ARMv7-M chips therefore keep time in the core's instructions (10 ns each, as Renode's 100 MIPS), or
+call `ChipClockSource.Synchronize()` before each model access; the framework's differential at a 16 MHz chip's 62.5 ns
+steps showed 8 to 14 such one-step slips, none at 10 ns (tools/chipsim-diff/renode, its `--coarse` option).
+SimulatedChip's own alarms round to 62.5 ns and at least one step (SimulatedChip.cs, Schedule), so the ARMv7-M chips
+give their own nanoseconds and alarms at 10 ns.
 
 Also kept from Renode's framework: `ScheduleAction` with a delay of 0 runs at once, and its action is given the time
 it was scheduled, not the time it runs.
