@@ -11,6 +11,7 @@ using ChipSharp.Image.Hex;
 using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Pdk14;
 using ChipSharp.Simulators;
+using ChipSharp.Simulators.Pdk14;
 using ChipSharp.Targets;
 using ChipSharp.Tests.CBackend;
 using ChipSharp.Tests.Conformance;
@@ -227,7 +228,7 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
             Pin.Write(4, true);
             """, "Start", board: board);
 
-        Assert.Equal(StartUp(Targets.Load(board)), StartUpWords(program));
+        Assert.Equal(StartUp(Targets.Load(board)), StartUpWords(program, Targets.Load(board)));
     }
 
     [Theory]
@@ -245,11 +246,18 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
                 CultureInfo.InvariantCulture));
         var registers = Entries(target, "ioRegisters");
         var sources = Entries(target, "interruptSources");
+        // then the core's, from the arch's "pdk" (PDK_CORE picks the PDK13's forms of the assembly; the I/O space and the
+        // bits above it bound Registers' tables), and each pin's PWM output code (PadaukCoreTests holds them to the chips' data)
+        var ioSpace = int.Parse(target.Setting("pdk.ioSpace")!, CultureInfo.InvariantCulture);
         Assert.Equal(
             [
                 .. registers.Select(entry => ("IO_" + entry.Key.ToUpperInvariant(), Number(entry.Value))),
                 .. sources.Select(entry => ("INT_" + entry.Key.ToUpperInvariant(), entry.Value.GetValue<int>())),
                 ("PADAUK_HAS_TM3", registers.Any(entry => entry.Key == "tm3c") ? 1 : 0),
+                ("PDK_CORE", int.Parse(target.Setting("pdk.core")!, CultureInfo.InvariantCulture)),
+                ("PADAUK_IO_SPACE", ioSpace),
+                ("PADAUK_IO_MASK", 0x100 - ioSpace),
+                .. PadaukRuntime.PwmPinCodes(target).Select((code, pin) => ($"PADAUK_PWM_{pin}", code)),
             ],
             equates.Select(pair => (pair.Key, pair.Value)));
         Assert.All(PadaukRuntime.IoRegistersUsed, name => Assert.Contains("IO_" + name.ToUpperInvariant(), equates.Keys));
@@ -262,16 +270,26 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
         var target = Targets.Load(board);
         var tm3 = target.Setting("ioRegisters.tm3c") is not null;
 
-        // padauk_pin.s's table of pins (no PA1, PA2), the same on every chip; the pin event on PA0 and PB0, INTEN and
-        // INTRQ bits 0 and 1 (padauk_pin_event.s); PWM on TM2's pins, and TM3's on a chip with it (padauk_pwm.s)
+        // padauk_pin.s's table of pins (no PA1, PA2), the same on every chip; port B whole on a chip with it (none at all
+        // on one without: the PMS150C); the pin event on PA0 and, with port B, PB0, INTEN and INTRQ bits 0 and 1
+        // (padauk_pin_event.s); PWM on the pins whose timer output the chip's data gives (padauk_pwm.s, PadaukCoreTests)
         Assert.Subset(new HashSet<int> { 0, 3, 4, 5, 6, 7 }, Numbers(target.Settings["ports"]!["A"]!["pins"]).ToHashSet());
-        Assert.Subset(new HashSet<int> { 0, 1, 2, 3, 4, 5, 6, 7 }, Numbers(target.Settings["ports"]!["B"]!["pins"]).ToHashSet());
-        Assert.Equal([0, 8], Numbers(target.Settings["pinFunctions"]!["pinEvent"]));
-        Assert.Equal(("0", "1"), (target.Setting("interruptSources.pa0"), target.Setting("interruptSources.pb0")));
+        if (PadaukRuntime.HasPortB(target))
+        {
+            Assert.Subset(new HashSet<int> { 0, 1, 2, 3, 4, 5, 6, 7 }, Numbers(target.Settings["ports"]!["B"]!["pins"]).ToHashSet());
+            Assert.Equal([0, 8], Numbers(target.Settings["pinFunctions"]!["pinEvent"]));
+            Assert.Equal(("0", "1"), (target.Setting("interruptSources.pa0"), target.Setting("interruptSources.pb0")));
+        }
+        else
+        {
+            Assert.Equal([0], Numbers(target.Settings["pinFunctions"]!["pinEvent"]));
+            Assert.Equal(("0", null), (target.Setting("interruptSources.pa0"), target.Setting("interruptSources.pb0")));
+        }
+
         Assert.Equal(("0", "6"), (target.Setting("interrupts.pin.irq"), target.Setting("interrupts.timer.irq")));
         Assert.Equal(target.Setting("interruptSources.tm2"), target.Setting("interrupts.timer.irq"));
-        Assert.Subset(tm3 ? new HashSet<int> { 3, 10, 12, 13, 14, 15 } : [3, 10, 12],
-            Numbers(target.Settings["pinFunctions"]!["pwm"]).ToHashSet());
+        var codes = PadaukRuntime.PwmPinCodes(target);
+        Assert.Equal(Numbers(target.Settings["pinFunctions"]!["pwm"]).Order(), Enumerable.Range(0, 16).Where(pin => codes[pin] != 0));
         Assert.Equal(tm3 ? "2" : "1", target.Capabilities["pwm"]);
         // the IHRC every PDK14 chip has, its dividers the runtime's; pull-highs only (no Pull.Down yet)
         Assert.Equal(PadaukRuntime.IhrcHertz.ToString(CultureInfo.InvariantCulture), target.Setting("clocks.ihrcHz"));
@@ -300,8 +318,14 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
             var found = raw.Matches(text).Select(match => match.Value.Trim()).ToList();
             if (name is "padauk_register_read.s" or "padauk_register_write.s")
             {
-                // the I/O space by its addresses: a mov.io for each of the 64, FLAG's (0x00) aside
-                Assert.Equal(63, found.Count);
+                // the I/O space by its addresses, FLAG's (0x00) aside, as far as the largest core's (the PDK15's 128; the
+                // smaller cores' tables stop at their PADAUK_IO_SPACE): read's one table, a mov.io for each of 0x01-0x7f;
+                // write's PDK13 and PDK14 table (0x01-0x3f) and the PDK15's two halves (0x40-0x7f, then 0x01-0x3f), as
+                // pcadd reaches 255 words and a register takes 3
+                var addresses = found.Select(text => Convert.ToInt32(RawAddress().Match(text).Groups[1].Value, 16))
+                    .Order().ToList();
+                var once = Enumerable.Range(1, 0x7f);
+                Assert.Equal(name == "padauk_register_read.s" ? once : once.Concat(Enumerable.Range(1, 0x3f)).Order(), addresses);
                 continue;
             }
 
@@ -568,35 +592,43 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
     /// </summary>
     private static List<ushort> StartUp(TargetDescription target)
     {
+        // in the target's core's codes (PDK13, PDK14, PDK15: the simulator's tables), so a new core's boards take it as data
+        var core = Core(target);
         var (hertz, _, mode) = PadaukRuntime.SystemClock(target);
         List<ushort> words = [];
         if (PadaukRuntime.FactoryIhrcTrim(target) is { } trim)
         {
-            words.AddRange([(ushort)(0x3800 | trim), (ushort)(0x0180 | PadaukRuntime.IoRegister(target, "ihrcr"))]);
+            words.AddRange([core.Encode(PdkOp.Call, trim), core.Encode(PdkOp.MovIoA, PadaukRuntime.IoRegister(target, "ihrcr"))]);
         }
 
-        words.AddRange([(ushort)(0x2f00 | mode), 0x0183, .. EasyPdkProgFlasher.IhrcCalibrationMarker((uint)hertz, 5000)]);
+        words.AddRange([core.Encode(PdkOp.MovAK, mode), core.Encode(PdkOp.MovIoA, PadaukRuntime.IoRegister(target, "clkmd")),
+            .. EasyPdkProgFlasher.IhrcCalibrationMarker((uint)hertz, 5000, PdkWords.Of(target))]);
         if (PadaukRuntime.CodeOptions(target) is var (address, value))
         {
-            words.AddRange([(ushort)(0x2f00 | value), (ushort)(0x0180 | address)]);
+            words.AddRange([core.Encode(PdkOp.MovAK, value), core.Encode(PdkOp.MovIoA, address)]);
         }
 
-        words.Add(0x0200); // ret 0
+        words.Add(core.Encode(PdkOp.RetK, 0)); // ret 0
         return words;
     }
 
     /// <summary>The words of <paramref name="program"/>'s __sdcc_external_startup, which SDCC's start-up calls first, to its ret.</summary>
-    private static List<ushort> StartUpWords(LinkedProgram program)
+    private static List<ushort> StartUpWords(LinkedProgram program, TargetDescription? target = null)
     {
+        var ret = Core(target ?? Targets.Load("pfs154-bare")).Encode(PdkOp.RetK, 0);
         var start = (uint)program.Symbols["___sdcc_external_startup"] / 2;
         List<ushort> words = [];
-        for (var word = start; words.Count == 0 || words[^1] != 0x0200; word++)
+        for (var word = start; words.Count == 0 || words[^1] != ret; word++)
         {
             words.Add(program.Word(word));
         }
 
         return words;
     }
+
+    /// <summary>The simulator's core of <paramref name="target"/>'s arch ("pdk.core"): its instructions' codes.</summary>
+    private static PdkCore Core(TargetDescription target) =>
+        PdkCore.All.Single(core => core.Number == PadaukRuntime.Core(target).Number);
 
     /// <summary>The shipped targets, and <paramref name="boards"/> (name, JSON) beside them, in the scratch folder.</summary>
     private TargetLoader Variant(params (string Name, string Json)[] boards)
@@ -631,6 +663,10 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
     /// <summary>An equate of padauk_io.inc: "    IO_PA = 0x10".</summary>
     [GeneratedRegex(@"^    ([A-Z_0-9]+) = (0x[0-9a-f]+|\d+)$", RegexOptions.Multiline)]
     private static partial Regex IncludeLine();
+
+    /// <summary>The address of a raw mov.io: "mov.io a, 0x05", "mov.io 0x45, a".</summary>
+    [GeneratedRegex(@"0x([0-9a-f]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex RawAddress();
 
     /// <summary>
     /// C# with ChipSharp.Hardware built for <paramref name="board"/> (of <paramref name="targets"/>, the shipped ones by
