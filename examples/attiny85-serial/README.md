@@ -35,7 +35,7 @@ chipsharp build bin\Release\net10.0\Attiny85Serial.dll -t attiny85
 chipsharp flash bin\Release\net10.0\Attiny85Serial.dll -t attiny85 --port COM5
 ```
 
-It takes **5.2 KB** of the ATtiny85's 8 KB of flash and **70 bytes** of its 512 bytes of RAM (`build` says `flash 5.2 KB of 8 KB (65.3%), RAM 70 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` runs avrdude through the Uno as ISP, as `examples/attiny85-blink` says.
+It takes **5.2 KB** of the ATtiny85's 8 KB of flash and **70 bytes** of its 512 bytes of RAM (`build` says `flash 5.2 KB of 8 KB (65.3%), RAM 70 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says.
 
 ## Simulate
 

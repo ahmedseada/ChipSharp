@@ -35,7 +35,7 @@ chipsharp build bin\Release\net10.0\ProMicroSerial.dll -t promicro
 chipsharp flash bin\Release\net10.0\ProMicroSerial.dll -t promicro
 ```
 
-It takes **7.4 KB** of the Pro Micro's 28 KB of flash and **88 bytes** of its 2.5 KB of RAM (`build` says `flash 7.4 KB of 28 KB (26.6%), RAM 88 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through this very port (opened at 1200 baud and closed) and uploads with avrdude on the port the bootloader comes up as, as `examples/promicro-blink` says; close the terminal first, as avrdude needs the bootloader's port and the reset needs the program's. When no port answers (the first upload, or a program that stopped answering USB), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
+It takes **7.4 KB** of the Pro Micro's 28 KB of flash and **88 bytes** of its 2.5 KB of RAM (`build` says `flash 7.4 KB of 28 KB (26.6%), RAM 88 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through this very port (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial) on the port the bootloader comes up as, as `examples/promicro-blink` says; close the terminal first, as the flasher needs the bootloader's port and the reset needs the program's. When no port answers (the first upload, or a program that stopped answering USB), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
 
 ## Simulate
 

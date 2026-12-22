@@ -37,7 +37,7 @@ chipsharp flash bin\Release\net10.0\UnoWs2812Ring.dll -t uno
 It takes **5.6 KB** of the Uno's 31.5 KB of flash and **78 bytes** of its 2 KB of RAM (`build` says `flash 5.6 KB of
 31.5 KB (17.7%), RAM 78 bytes of 2 KB (stack 512 bytes reserved)`): the colours' 48 bytes are on the stack, and 60 bytes
 of RAM are the bit streams' table (each pin's loop and reset). `flash` uploads `UnoWs2812Ring.hex` through the Uno's USB
-port with avrdude, to optiboot at 115200 baud, as `examples/uno-blink` says. The same program builds for `-t nano`
+port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as docs/targets/uno.md says. The same program builds for `-t nano`
 (5.6 KB), and for a Pro Micro (`-t promicro`, 7.9 KB) as it is.
 
 ## In the simulator

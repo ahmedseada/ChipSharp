@@ -25,7 +25,7 @@ chipsharp build bin\Release\net10.0\ProMicroButton.dll -t promicro
 chipsharp flash bin\Release\net10.0\ProMicroButton.dll -t promicro
 ```
 
-It takes **3.6 KB** of the Pro Micro's 28 KB of flash and **41 bytes** of its 2.5 KB of RAM (`build` says `flash 3.6 KB of 28 KB (13.0%), RAM 41 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through its USB console (opened at 1200 baud and closed) and uploads with avrdude on the port the bootloader comes up as, as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
+It takes **3.6 KB** of the Pro Micro's 28 KB of flash and **41 bytes** of its 2.5 KB of RAM (`build` says `flash 3.6 KB of 28 KB (13.0%), RAM 41 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial) on the port the bootloader comes up as, as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
 
 ## Simulate
 

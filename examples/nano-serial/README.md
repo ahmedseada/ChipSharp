@@ -18,7 +18,7 @@ It is `examples/uno-serial`'s program, line for line, but for the board's name i
 |---|---|
 | the board's USB port | the PC, for the console (USART0 through the USB serial chip, **115200 baud**) |
 
-The Arduino IDE's serial monitor, or any terminal at 115200 baud, shows the count and sends what is typed. The console's speed is the program's: it is 115200 baud whichever bootloader the Nano has (the bootloader's speed is only avrdude's, for the upload).
+The Arduino IDE's serial monitor, or any terminal at 115200 baud, shows the count and sends what is typed. The console's speed is the program's: it is 115200 baud whichever bootloader the Nano has (the bootloader's speed is only the upload's).
 
 ## Build, flash, simulate
 
@@ -30,13 +30,13 @@ chipsharp build bin\Release\net10.0\NanoSerial.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoSerial.dll -t nano
 ```
 
-It takes **5.0 KB** of the Nano's 30 KB of flash and **134 bytes** of its 2 KB of RAM, the receive buffer's 64 bytes among them (`build` says `flash 5.0 KB of 30 KB (16.6%), RAM 134 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoSerial.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **5.0 KB** of the Nano's 30 KB of flash and **134 bytes** of its 2 KB of RAM, the receive buffer's 64 bytes among them (`build` says `flash 5.0 KB of 30 KB (16.6%), RAM 134 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoSerial.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoSerial.dll -t nano-old-bootloader
 ```
 
-Close the serial monitor before flashing: avrdude needs the port. Without a board, with a line typed at 1.3 s:
+Close the serial monitor before flashing: `flash` needs the port. Without a board, with a line typed at 1.3 s:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoSerial.hex --ms 2500 --send "hi Nano\r\n@1300ms"
