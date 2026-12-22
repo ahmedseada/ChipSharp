@@ -25,6 +25,12 @@ namespace ChipSharp.Simulators.Devices;
 ///                                              bank, long, blank, evil, records, badsum or mute
 /// --spi &lt;bus&gt;=w5500@&lt;cs&gt;[,&lt;reset&gt;][=&lt;word&gt;,...]   an Ethernet chip whose sockets are sockets of the PC (W5500.cs),
 ///                                              with its words: 80:8080,lease:20,unplug@2000ms,...
+/// --spi &lt;bus&gt;=ili9488@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   a 320x480 colour TFT (LargeTft.cs), three bytes a pixel,
+///                                              and a file for its picture at the end of the run (ili9488-ips: an IPS panel)
+/// --spi &lt;bus&gt;=st7796@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   the same behind an ST7796S, two bytes a pixel (st7796-ips:
+///                                              an IPS panel; st7796-mirrored: one whose columns run the other way too)
+/// --spi &lt;bus&gt;=sx1262@&lt;cs&gt;,&lt;busy&gt;[,&lt;reset&gt;[,&lt;dio1&gt;]]=&lt;hertz&gt;[,&lt;spreading factor&gt;,&lt;kHz&gt;][,tcxo&lt;millivolts&gt;]   a
+///                                              LoRa radio and a second one in the air (Sx1262.cs): each packet a line
 /// </code>
 /// A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 /// datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -56,6 +62,13 @@ public static partial class SpiParts
         ["w5500"] = new(["cs", "reset?"], null, "",
             "w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]",
             words => W5500.ParseWords(words) is not null, Quiet: true),
+        ["ili9488"] = Tft("ili9488"),
+        ["ili9488-ips"] = Tft("ili9488-ips"),
+        ["st7796"] = Tft("st7796"),
+        ["st7796-ips"] = Tft("st7796-ips"),
+        ["st7796-mirrored"] = Tft("st7796-mirrored"),
+        ["sx1262"] = new(["cs", "busy", "reset?", "dio1?"], null, "",
+            "sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]", words => Sx1262.ParseOther(words) is not null),
         ["ssd1680-213"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
         ["ssd1680-290"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
     };
@@ -137,6 +150,11 @@ public static partial class SpiParts
             "gc9a01" => new Gc9a01(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
             "pn532" => new Pn532OnSpi(chip, bus.Report, Timeline.Parse(values, Pn532Card)![0].Value),
             "w5500" => new W5500(W5500.ParseWords(option.File)!, Role("reset"), chip, bus.Report),
+            "ili9488" or "ili9488-ips" => new LargeTft("ILI9488", option.Device == "ili9488-ips", false, Role("dc")!.Value, Role("reset"),
+                option.File, chip, bus.Report),
+            "st7796" or "st7796-ips" or "st7796-mirrored" => new LargeTft("ST7796", option.Device != "st7796", option.Device == "st7796-mirrored",
+                Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
+            "sx1262" => new Sx1262(Sx1262.ParseOther(option.File)!, Role("busy")!.Value, Role("reset"), Role("dio1"), chip, bus.Report),
             _ => new Ssd1680(option.Device == "ssd1680-213" ? (122, 250) : (128, 296), Role("dc")!.Value, Role("reset")!.Value,
                 Role("busy")!.Value, option.File, chip, bus.Report),
         };
@@ -148,6 +166,9 @@ public static partial class SpiParts
             cs.Port.Quiet |= (byte)(1 << cs.Bit);
         }
     }
+
+    // A 320x480 TFT (LargeTft.cs): its pins and its usage, as spi-parts.mjs makes the five.
+    private static Part Tft(string name) => new(["cs", "dc", "reset?"], null, "", $"{name}@<cs>,<dc>[,<reset>][=<file.png>]");
 
     // A card the PN532 on SPI may be held to (spi-parts.mjs's parse for it: ntag or one of PN532_OPTIONS); null for another.
     private static string? Pn532Card(string text) => text == "ntag" || Pn532.Options.Contains(text) ? text : null;
