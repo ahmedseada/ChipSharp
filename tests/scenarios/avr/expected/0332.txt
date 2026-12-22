@@ -1,0 +1,4 @@
+booting {program} (5104 bytes of flash), running 1000 ms of simulated time
+[     0.045 ms] USART0 baud 117647
+[    14.308 ms] USART0: Unhandled exception. System.ArgumentException: Pin 20 is not a PWM pin: on the Arduino Nano they are pins 3, 5, 6, 9 and 11 (D3, D5, D6, D9, D11). (Parameter 'pin')
+[    14.393 ms] stopped: the program hit a breakpoint (break) at pc 0x05b4, e.g. a division by zero

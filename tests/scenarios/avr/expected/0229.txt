@@ -1,0 +1,77 @@
+booting {program} (8991 bytes of flash), running 700 ms of simulated time
+[     0.093 ms] A4 input pull-up
+[     0.093 ms] A5 input pull-up
+[     0.159 ms] I2C0 400000 Hz
+[     0.230 ms] I2C0 0x48 write 01, read 85 83
+[     0.380 ms] USART0 baud 117647
+[     1.505 ms] USART0: ADS1115 open
+[     1.565 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 128 a second, single-shot
+[     1.573 ms] I2C0 0x48 write 01 c3 83
+[    10.687 ms] I2C0 0x48 write 01, read c3 83
+[    10.798 ms] I2C0 0x48 write 00, read 27 10
+[    10.878 ms] I2C0 0x48 write 01 c3 83
+[    19.992 ms] I2C0 0x48 write 01, read c3 83
+[    20.103 ms] I2C0 0x48 write 00, read 27 10
+[    20.170 ms] ADS1115 0x48 AIN1 against GND, +-4.096 V, 860 a second, single-shot
+[    20.179 ms] I2C0 0x48 write 01 d3 e3
+[    21.568 ms] I2C0 0x48 write 01, read d3 e3
+[    21.678 ms] I2C0 0x48 write 00, read 12 c0
+[    21.747 ms] ADS1115 0x48 AIN0 against AIN1, +-4.096 V, 128 a second, single-shot
+[    21.756 ms] I2C0 0x48 write 01 83 83
+[    30.870 ms] I2C0 0x48 write 01, read 83 83
+[    30.980 ms] I2C0 0x48 write 00, read 14 50
+[    31.052 ms] ADS1115 0x48 AIN3 against GND, +-4.096 V, 128 a second, single-shot
+[    31.060 ms] I2C0 0x48 write 01 f3 83
+[    40.174 ms] I2C0 0x48 write 01, read f3 83
+[    40.284 ms] I2C0 0x48 write 00, read 67 20
+[    46.304 ms] USART0: A0 10000 = 1250 mV; A1 at 860/s 600 mV; A0-A1 5200; A3 26400
+[   146.374 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 128 a second, single-shot
+[   146.383 ms] I2C0 0x48 write 01 c3 83
+[   150.000 ms] input: ADS1115 0x48 A0 2.000 V
+[   155.497 ms] I2C0 0x48 write 01, read c3 83
+[   155.607 ms] I2C0 0x48 write 00, read 3e 80
+[   155.688 ms] I2C0 0x48 write 01 c3 83
+[   164.802 ms] I2C0 0x48 write 01, read c3 83
+[   164.912 ms] I2C0 0x48 write 00, read 3e 80
+[   164.980 ms] ADS1115 0x48 AIN1 against GND, +-4.096 V, 860 a second, single-shot
+[   164.988 ms] I2C0 0x48 write 01 d3 e3
+[   166.377 ms] I2C0 0x48 write 01, read d3 e3
+[   166.487 ms] I2C0 0x48 write 00, read 12 c0
+[   166.556 ms] ADS1115 0x48 AIN0 against AIN1, +-4.096 V, 128 a second, single-shot
+[   166.565 ms] I2C0 0x48 write 01 83 83
+[   175.679 ms] I2C0 0x48 write 01, read 83 83
+[   175.789 ms] I2C0 0x48 write 00, read 2b c0
+[   175.861 ms] ADS1115 0x48 AIN3 against GND, +-4.096 V, 128 a second, single-shot
+[   175.870 ms] I2C0 0x48 write 01 f3 83
+[   184.984 ms] I2C0 0x48 write 01, read f3 83
+[   185.094 ms] I2C0 0x48 write 00, read 67 20
+[   191.239 ms] USART0: A0 16000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
+[   291.309 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 128 a second, single-shot
+[   291.318 ms] I2C0 0x48 write 01 c3 83
+[   300.432 ms] I2C0 0x48 write 01, read c3 83
+[   300.542 ms] I2C0 0x48 write 00, read 3e 80
+[   300.622 ms] I2C0 0x48 write 01 c3 83
+[   309.737 ms] I2C0 0x48 write 01, read c3 83
+[   309.847 ms] I2C0 0x48 write 00, read 3e 80
+[   309.915 ms] ADS1115 0x48 AIN1 against GND, +-4.096 V, 860 a second, single-shot
+[   309.923 ms] I2C0 0x48 write 01 d3 e3
+[   311.312 ms] I2C0 0x48 write 01, read d3 e3
+[   311.422 ms] I2C0 0x48 write 00, read 12 c0
+[   311.491 ms] ADS1115 0x48 AIN0 against AIN1, +-4.096 V, 128 a second, single-shot
+[   311.500 ms] I2C0 0x48 write 01 83 83
+[   320.614 ms] I2C0 0x48 write 01, read 83 83
+[   320.724 ms] I2C0 0x48 write 00, read 2b c0
+[   320.796 ms] ADS1115 0x48 AIN3 against GND, +-4.096 V, 128 a second, single-shot
+[   320.805 ms] I2C0 0x48 write 01 f3 83
+[   329.918 ms] I2C0 0x48 write 01, read f3 83
+[   330.029 ms] I2C0 0x48 write 00, read 67 20
+[   336.174 ms] USART0: A0 16000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
+[   436.285 ms] I2C0 0x48 write 01, read f3 83
+[   436.357 ms] ADS1115 0x48 AIN2 against GND, +-0.256 V, 128 a second, single-shot
+[   436.365 ms] I2C0 0x48 write 01 eb 83
+[   445.479 ms] I2C0 0x48 write 01, read eb 83
+[   445.590 ms] I2C0 0x48 write 00, read 7f ff
+[   449.380 ms] USART0: A2 at +-0.256 V: 32767, at 6144: 6144
+[   449.417 ms] I2C0 0x49 write: no answer
+[   450.978 ms] USART0: nothing at 0x49
+[   451.064 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

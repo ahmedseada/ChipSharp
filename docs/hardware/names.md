@@ -108,6 +108,13 @@ level of an address pin, or the chip on a backpack. Each overload that takes a n
 | `Pca9685` | A0 to A5 low | `new Pca9685(bus, AddressPins.A5)` |
 | `At24c` | A0 to A2 low | `new At24c(bus, AddressPins.A0 \| AddressPins.A1 \| AddressPins.A2, size: 4096)` (a DS3231 module's AT24C32) |
 | `I2cMux` | A0 to A2 low | `new I2cMux(bus, AddressPins.A1)` |
+| `Adxl345` | ALT ADDRESS (SDO) low | `Adxl345Address.AltLow`, `Adxl345Address.AltHigh` |
+| `Sht4x` | the "AD1B" parts | `Sht4xAddress.Ad1b`, `.Bd1b`, `.Cd1b`: the order code printed in its part number |
+| `Mpr121` | ADDR to GND | `Mpr121Address.Gnd`, `.Vdd`, `.Sda`, `.Scl`: what ADDR is wired to |
+| `Ina226` | A0 and A1 to GND | `new Ina226(bus, a0: Ina219Pin.Vs, a1: Ina219Pin.Gnd)`, as the `Ina219` |
+| `Lm75`, `Mcp9808`, `Pcf8575` | A0 to A2 low | `new Lm75(bus, AddressPins.A0)`, and the others the same |
+| `Mcp4725` | an MCP4725A0, A0 low | `new Mcp4725(bus, AddressPins.A0)`; the others by `Mcp4725Chip.Mcp4725A1`, `A2`, `A3` after the pins |
+| `Qmc5883l`, `Hmc5883l`, `Bmp180`, `Vl53l0x`, `Tcs34725`, `Apds9960`, `Max30102`, `Max17048`, `Pcf8563` | their one address | nothing to choose |
 | `Ds1307`, `Ds3231`, `Aht20`, `As5600` | their one address | nothing to choose |
 
 `AddressPins` names the address pins wired high (to VCC), combined with `|`; a pin not named is low (to GND), and

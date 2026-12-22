@@ -61,7 +61,8 @@ public sealed class Stm8FlashFlasher : IFlasher
 
     private static string UnixAdvice =>
         "stm8flash writes a program into an STM8 chip through an ST-LINK V2 (a clone will do), wired to the board's SWIM " +
-        "header. chipsharp setup -t stm8s103-board installs it (the sduino core's build; it needs the system's " +
+        "header, when chipsharp flash --flasher stm8flash runs it. chipsharp setup -t stm8s103-board --with-fallback " +
+        "installs it (the sduino core's build; it needs the system's " +
         "libusb-1.0); or build it from https://github.com/vdudouyt/stm8flash, or take the one the sduino core for the " +
         "Arduino IDE installs (https://github.com/tenbaht/sduino: ~/.arduino15/packages/sduino/tools/STM8Tools), which " +
         $"ChipSharp finds there; or set {Stm8FlashVariable} to it, or put its folder on the PATH. On Linux the ST-LINK " +

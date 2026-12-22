@@ -1,0 +1,22 @@
+booting {program} (6719 bytes of flash), running 1000 ms of simulated time
+[     0.084 ms] USART0 baud 117647
+[     0.089 ms] D9 low
+[     0.124 ms] D10 input pull-up
+[     0.124 ms] D10 high
+[     0.125 ms] D11 low
+[     0.125 ms] D13 low
+[     0.139 ms] SPI0 mode 0, 1000000 Hz
+[     0.873 ms] USART0: 12 A5 FF
+[     0.915 ms] SPI0 mode 1, 2000000 Hz
+[     1.650 ms] USART0: 12 A5 FF
+[     1.693 ms] SPI0 mode 2, 2000000 Hz
+[     2.428 ms] USART0: 12 A5 FF
+[     2.466 ms] SPI0 mode 3, 4000000 Hz
+[     3.206 ms] USART0: 12 A5 FF
+[     3.984 ms] USART0: 00 00 00
+[     4.761 ms] USART0: 12 A5 FF
+[     5.539 ms] USART0: 01 02 03
+[     5.548 ms] D9 high
+[     5.604 ms] SPI0 mode 0, 125000 Hz
+[     6.505 ms] USART0: 00 00 00
+[     6.591 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

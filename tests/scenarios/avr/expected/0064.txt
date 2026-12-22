@@ -1,0 +1,24 @@
+booting {program} (3639 bytes of flash), running 160 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.039 ms] PB1 low
+[     0.043 ms] PB2 low
+[     0.102 ms] PB2 high
+[    10.123 ms] PB1 high
+[    20.123 ms] PB1 low
+[    25.135 ms] PB2 low
+[    25.486 ms] PB2 high
+[    30.123 ms] PB1 high
+[    40.123 ms] PB1 low
+[    50.123 ms] PB1 high
+[    60.123 ms] PB1 low
+[    70.123 ms] PB1 high
+[    80.123 ms] PB1 low
+[    90.123 ms] PB1 high
+[   100.123 ms] PB1 low
+[   110.123 ms] PB1 high
+[   120.123 ms] PB1 low
+[   126.187 ms] CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)
+[   126.585 ms] CONSOLE: 100
+[   130.123 ms] PB1 high
+[   140.123 ms] PB1 low
+[   150.123 ms] PB1 high
+[   160.000 ms] stopped: 160 ms of simulated time have passed

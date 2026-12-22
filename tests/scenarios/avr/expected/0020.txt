@@ -1,0 +1,9 @@
+booting {program} (5102 bytes of flash), running 2500 ms of simulated time
+[     0.108 ms] USART0 baud 117647
+[     7.347 ms] USART0: ChipSharp on an Arduino Nano: a count every second; type, and it comes back
+[     8.124 ms] USART0: count 0
+[  1010.245 ms] USART0: count 1
+[  1300.000 ms] input: USART0 "hi Nano\r\n"
+[  1301.346 ms] USART0: hi Nano
+[  2013.073 ms] USART0: count 2
+[  2500.000 ms] stopped: 2500 ms of simulated time have passed

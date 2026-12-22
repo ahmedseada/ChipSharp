@@ -1,0 +1,9 @@
+booting {program} (5433 bytes of flash), running 1000 ms of simulated time
+[     0.593 ms] USART0 baud 117647
+[     5.174 ms] USART0: ChipSharp on an Arduino Nano: the knobs on A6 and A7
+[     8.919 ms] USART0: A6 204 (996 mV), A7 819 (3999 mV)
+[   400.000 ms] input: A6 2.500 V (512)
+[   414.402 ms] USART0: A6 512 (2500 mV), A7 819 (3999 mV)
+[   700.000 ms] input: A7 0.000 V (0)
+[   718.777 ms] USART0: A6 512 (2500 mV), A7 0 (0 mV)
+[  1000.000 ms] stopped: 1000 ms of simulated time have passed

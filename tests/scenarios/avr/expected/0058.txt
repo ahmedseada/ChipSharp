@@ -1,0 +1,10 @@
+booting {program} (2132 bytes of flash), running 120000 ms of simulated time
+[     0.157 ms] USART0 baud 117647
+[     0.505 ms] USART0: 341
+[     1.249 ms] USART0: 32667
+[     1.738 ms] USART0: 104
+[     2.227 ms] USART0: 201
+[     2.717 ms] USART0: 310
+[     3.337 ms] USART0: 8553
+[     3.595 ms] USART0: 2
+[     3.681 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

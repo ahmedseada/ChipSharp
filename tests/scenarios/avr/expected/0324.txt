@@ -1,0 +1,4 @@
+booting {program} (1523 bytes of flash), running 200 ms of simulated time
+[     0.041 ms] USART0 baud 117647
+[     0.380 ms] USART0: ok (no line ending)
+[     0.380 ms] stopped: the program hit a breakpoint (break) at pc 0x017a, e.g. a division by zero

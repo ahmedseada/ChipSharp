@@ -91,10 +91,10 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Audio parts](components/audio.md): INMP441 I2S microphone, MAX98357A I2S amplifier
 - [LCD, on an I2C backpack or straight on six pins](components/lcd.md)
 - [7-segment display](components/seven-segment.md): one digit on its own pins, and 2 to 8 digits lit one at a time (SevenSegmentDigits)
-- [Real-time clock (DS1307)](components/ds1307.md)
+- [Real-time clocks (DS1307, PCF8563)](components/ds1307.md)
 - [Real-time clock on three pins (DS1302)](components/ds1302.md)
-- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600
-- [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685
+- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600, and QMC5883L and HMC5883L compasses, ADXL345, SHT4x, BMP180, MCP9808, LM75, VL53L0X, TCS34725, APDS-9960, MAX30102 (not a medical device), INA226, MAX17048
+- [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685, PCF8575, MPR121, MCP4725
 - [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
 - [Camera](components/camera.md): the OV2640, JPEG pictures of up to 400 x 296
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
@@ -114,6 +114,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [esp-rom: ChipSharp's own ESP flasher](tools/esp-rom.md): the Espressif boards written over the ROM's serial protocol by ChipSharp itself, without esptool (which stays registered)
 - [avr-serial: ChipSharp's own AVR flasher](tools/avr-serial.md): the Uno, Nano and Pro Micro bootloaders (STK500, AVR109) and ArduinoISP, written by ChipSharp itself, without avrdude (which stays registered)
 - [easypdk-client: ChipSharp's own Padauk flasher](tools/easypdk-client.md): every Padauk chip written, calibrated and run (chipsharp start) through the PdkSharp programmer by ChipSharp itself, without easypdkprog (which stays registered)
+- ChipSharp's own USB flashers, each with its outside tool as `--flasher <tool>`: stlink (the STM32 boards; probe-rs), cmsis-dap (the STM32 boards through a CMSIS-DAP v2 probe, by `--flasher cmsis-dap`), stlink-swim (stm8s103-board; stm8flash), wch-link (the CH32V003; wlink), micronucleus-usb (the Digispark; micronucleus), usbasp (`--programmer usbasp` on attiny85 and atmega328p-bare; avrdude): see [the chipsharp command](tools/chipsharp-command.md)
 - [Interpreter mode (experimental)](tools/interpreter-mode.md)
 - [Samples and examples](tools/samples-and-examples.md)
 

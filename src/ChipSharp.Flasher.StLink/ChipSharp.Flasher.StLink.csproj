@@ -12,5 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />
+    <!-- the flasher "cmsis-dap" writes STM32s with the same code (IArmTarget, StmSession, StmFlash, CortexM, FlashImage) -->
+    <InternalsVisibleTo Include="ChipSharp.Flasher.CmsisDap" />
   </ItemGroup>
 </Project>

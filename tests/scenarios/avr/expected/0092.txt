@@ -1,0 +1,8 @@
+booting {program} (1716 bytes of flash), running 100 ms of simulated time
+[     0.017 ms] D6 low
+[     0.023 ms] D7 low
+[     0.034 ms] D2 input pull-up
+[     5.053 ms] D6 high
+[    10.000 ms] input: D2 low
+[    25.071 ms] D6 low
+[    25.075 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

@@ -1,0 +1,4 @@
+booting {program} (2858 bytes of flash), running 100 ms of simulated time
+[     0.080 ms] USART0 baud 117647
+[    13.306 ms] USART0: Unhandled exception. System.ArgumentException: Pin 20 cannot be a bit stream: on the Arduino Uno it is one of pins 0 to 19 (D0 to A5). (Parameter 'pin')
+[    13.392 ms] stopped: the program hit a breakpoint (break) at pc 0x02ec, e.g. a division by zero

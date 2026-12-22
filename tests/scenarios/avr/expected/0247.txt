@@ -1,0 +1,5 @@
+booting {program} (3990 bytes of flash), running 10000 ms of simulated time
+[     0.092 ms] USART0 baud 117647
+[     0.268 ms] USART0: 1
+[    12.955 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: Hour, Minute, and Second parameters describe an un-representable DateTime.
+[    13.041 ms] stopped: the program hit a breakpoint (break) at pc 0x0204, e.g. a division by zero

@@ -1,0 +1,109 @@
+booting {program} (11807 bytes of flash), running 1500 ms of simulated time
+[     0.112 ms] USART0 baud 117647
+[     0.130 ms] D10 input pull-up
+[     0.130 ms] D10 high
+[     0.131 ms] D11 low
+[     0.131 ms] D13 low
+[     0.151 ms] D9 low
+[     0.156 ms] D9 high
+[     0.160 ms] D8 low
+[     0.164 ms] D8 high
+[     0.173 ms] D8 low
+[     1.188 ms] D8 high
+[   121.221 ms] D10 low
+[   121.227 ms] D9 low
+[   121.235 ms] SPI0 mode 0, 8000000 Hz
+[   121.243 ms] D9 high
+[   121.250 ms] D10 high
+[   121.250 ms] SPI0 74HC595 Q0 high
+[   271.286 ms] D10 low
+[   271.291 ms] D9 low
+[   271.308 ms] D9 high
+[   271.315 ms] D10 high
+[   271.315 ms] SPI0 74HC595 Q4 high
+[   281.350 ms] D10 low
+[   281.356 ms] D9 low
+[   281.372 ms] D9 high
+[   281.393 ms] D10 high
+[   281.393 ms] SPI0 74HC595 Q2 high
+[   281.393 ms] SPI0 74HC595 Q6 high
+[   291.429 ms] D10 low
+[   291.435 ms] D9 low
+[   291.451 ms] D9 high
+[   291.472 ms] D10 high
+[   291.472 ms] SPI0 74HC595 Q0 low
+[   291.472 ms] SPI0 74HC595 Q2 low
+[   291.472 ms] SPI0 74HC595 Q3 high
+[   291.472 ms] SPI0 74HC595 Q4 low
+[   291.472 ms] SPI0 74HC595 Q6 low
+[   291.495 ms] D10 low
+[   291.501 ms] D9 low
+[   291.517 ms] D9 high
+[   291.524 ms] D10 high
+[   291.524 ms] SPI0 74HC595 Q0 high
+[   291.524 ms] SPI0 74HC595 Q3 low
+[   291.524 ms] SPI0 74HC595 Q5 high
+[   301.559 ms] D10 low
+[   301.565 ms] D9 low
+[   301.582 ms] D9 high
+[   301.588 ms] D10 high
+[   301.588 ms] SPI0 74HC595 Q1 high
+[   301.588 ms] SPI0 74HC595 Q4 high
+[   301.588 ms] SPI0 74HC595 Q5 low
+[   311.624 ms] D10 low
+[   311.630 ms] D9 low
+[   311.646 ms] D9 high
+[   311.653 ms] D10 high
+[   311.653 ms] SPI0 74HC595 Q1 low
+[   311.653 ms] SPI0 74HC595 Q3 high
+[   311.653 ms] SPI0 74HC595 Q4 low
+[   311.653 ms] SPI0 74HC595 Q5 high
+[   321.685 ms] D10 low
+[   321.691 ms] D9 low
+[   321.707 ms] D9 high
+[   321.729 ms] D10 high
+[   321.729 ms] SPI0 74HC595 Q0 low
+[   321.729 ms] SPI0 74HC595 Q3 low
+[   321.729 ms] SPI0 74HC595 Q5 low
+[   321.729 ms] SPI0 74HC595 Q6 high
+[   321.729 ms] SPI0 74HC595 Q7 high
+[   321.802 ms] D10 low
+[   321.808 ms] D9 low
+[   321.827 ms] D9 high
+[   321.857 ms] D9 low
+[   321.877 ms] D9 high
+[   321.906 ms] D9 low
+[   321.926 ms] D9 high
+[   322.047 ms] D10 high
+[   322.047 ms] SPI0 74HC595 Q2 high
+[   322.047 ms] SPI0 74HC595 Q4 high
+[   322.047 ms] SPI0 74HC595 Q5 high
+[   322.047 ms] SPI0 74HC595 Q6 low
+[   322.047 ms] SPI0 74HC595 Q7 low
+[   322.062 ms] D10 low
+[   322.068 ms] D9 low
+[   322.088 ms] D9 high
+[   322.117 ms] D9 low
+[   322.136 ms] D9 high
+[   322.165 ms] D9 low
+[   322.185 ms] D9 high
+[   322.206 ms] D10 high
+[   322.206 ms] SPI0 74HC595 Q0 high
+[   322.206 ms] SPI0 74HC595 Q1 high
+[   322.206 ms] SPI0 74HC595 Q3 high
+[   322.206 ms] SPI0 74HC595 Q5 low
+[   322.265 ms] D10 low
+[   322.270 ms] D9 low
+[   322.290 ms] D9 high
+[   322.319 ms] D9 low
+[   322.339 ms] D9 high
+[   322.367 ms] D9 low
+[   322.387 ms] D9 high
+[   323.156 ms] D10 high
+[   323.156 ms] SPI0 74HC595 Q0 low
+[   323.156 ms] SPI0 74HC595 Q2 low
+[   323.156 ms] SPI0 74HC595 Q4 low
+[   323.156 ms] SPI0 74HC595 Q5 high
+[   323.156 ms] SPI0 74HC595 Q7 high
+[   323.809 ms] USART0: 240 320
+[   323.895 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

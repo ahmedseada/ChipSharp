@@ -1,0 +1,9 @@
+booting {program} (8476 bytes of flash), running 30 ms of simulated time
+[     1.806 ms] WS2812 D6 bits: 0 is 313/938 ns, 1 is 625/625 ns
+[     1.806 ms] WS2812 D6 ff0000 00ff00 0000ff
+[     2.171 ms] WS2812 D9 bits: 0 is 375/875 ns, 1 is 813/438 ns
+[     2.171 ms] WS2812 D9 010203 aa550f
+[     2.992 ms] WS2812 A0 bits: 0 is 313/938 ns, 1 is 625/625 ns
+[     2.992 ms] WS2812 A0 000000 000000 8001fe
+[     3.493 ms] WS2812 D6 000000 000000 8001fe
+[    30.000 ms] stopped: 30 ms of simulated time have passed

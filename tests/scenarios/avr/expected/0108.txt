@@ -1,0 +1,13 @@
+booting {program} (5583 bytes of flash), running 50 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.146 ms] PB0 input pull-up
+[     0.146 ms] PB2 input pull-up
+[     0.147 ms] PB0 high
+[     0.147 ms] PB2 high
+[     0.299 ms] I2C0 67227 Hz
+[     1.179 ms] I2C0 0x68 write 00, read 00 00 18
+[     1.393 ms] CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)
+[     1.839 ms] CONSOLE: True
+[     2.412 ms] CONSOLE: 24
+[     2.616 ms] I2C0 0x50 read: no answer
+[     3.279 ms] CONSOLE: False
+[     3.296 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

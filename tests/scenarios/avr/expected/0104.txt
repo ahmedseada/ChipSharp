@@ -1,0 +1,11 @@
+booting {program} (4784 bytes of flash), running 40 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.556 ms] PB1 low
+[     1.594 ms] PB4 low
+[     3.556 ms] PB1 PWM 1002.13 Hz, duty 25.04% (249.88 us high)
+[     4.556 ms] PB1 PWM 1000.00 Hz, duty 25.20% (252.00 us high)
+[     4.556 ms] PB4 PWM 1000.00 Hz, duty 30.00% (300.00 us high)
+[    23.560 ms] PB1 low
+[    24.556 ms] PB4 PWM 1004.02 Hz, duty 29.72% (296.00 us high)
+[    25.556 ms] PB4 PWM 1000.00 Hz, duty 30.00% (300.00 us high)
+[    33.625 ms] PB1 high
+[    40.000 ms] stopped: 40 ms of simulated time have passed

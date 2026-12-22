@@ -1,0 +1,14 @@
+booting {program} (6927 bytes of flash), running 200 ms of simulated time
+[     0.038 ms] D10 input pull-up
+[     0.038 ms] D10 high
+[     0.039 ms] D11 low
+[     0.039 ms] D13 low
+[     0.474 ms] SPI0 mode 1, 2000000 Hz
+[     0.474 ms] SPI0 WS2812 at 2000000 Hz a 0 is high 500 ns, low 1500 ns: a WS2812B-V5 wants high 220 to 380 ns, low 580 to 1000 ns
+[     1.036 ms] SPI0 WS2812 ff0000 004000 000000 000040
+[     1.778 ms] SPI0 WS2812 123456 123456 123456 123456
+[     2.518 ms] SPI0 WS2812 000000 000000 000000 000000
+[     2.801 ms] SPI0 WS2812 at 2000000 Hz a 1 is high 1500 ns, low 500 ns: a WS2812B before V5 wants high 650 to 950 ns, low 300 to 600 ns
+[     2.801 ms] SPI0 WS2812 at 2000000 Hz a 0 is high 500 ns, low 1500 ns: a WS2812B before V5 wants high 250 to 550 ns, low 700 to 1000 ns
+[     3.340 ms] SPI0 WS2812 010203 000000 000000 000000
+[     3.377 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

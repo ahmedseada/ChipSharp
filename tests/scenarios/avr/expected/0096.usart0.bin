@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: Pin 4 cannot be UART0's TX: on the Arduino Uno it is pin 1 (D1). (Parameter 'tx')

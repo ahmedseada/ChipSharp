@@ -1,0 +1,154 @@
+booting {program} (13407 bytes of flash), running 500 ms of simulated time
+[     0.105 ms] USART0 baud 117647
+[     0.155 ms] A4 input pull-up
+[     0.155 ms] A5 input pull-up
+[    10.228 ms] I2C0 100000 Hz
+[    10.247 ms] I2C0 0x36 read 00
+[    10.440 ms] I2C0 0x36 write 0b, read 20
+[    10.702 ms] I2C0 0x36 write 0c, read 08 00
+[    11.351 ms] I2C0 0x36 write 0c, read 08 00
+[    12.135 ms] I2C0 0x36 write 0c, read 08 00
+[    12.249 ms] I2C0 0x36 write 01, read 50 00
+[    12.318 ms] I2C0 0x36 write 01 58 00
+[    13.530 ms] I2C0 0x36 write 0e, read 00 00
+[    13.690 ms] USART0: T 4 2048 18000 T 0
+[    13.714 ms] D10 input pull-up
+[    13.714 ms] D10 high
+[    13.715 ms] D11 low
+[    13.715 ms] D13 low
+[    13.739 ms] D10 low
+[    13.750 ms] SPI0 mode 0, 4000000 Hz
+[    13.761 ms] D10 high
+[    13.783 ms] D10 low
+[    13.817 ms] D10 high
+[    14.553 ms] D10 low
+[    14.575 ms] D10 high
+[    14.587 ms] D10 low
+[    14.613 ms] D10 high
+[    14.628 ms] D10 low
+[    14.662 ms] D10 high
+[    14.662 ms] SPI0 W25Q32 erase sector 0x003000
+[    14.678 ms] D10 low
+[    14.704 ms] D10 high
+[    15.723 ms] D10 low
+[    15.749 ms] D10 high
+[    16.768 ms] D10 low
+[    16.794 ms] D10 high
+[    17.814 ms] D10 low
+[    17.839 ms] D10 high
+[    18.859 ms] D10 low
+[    18.884 ms] D10 high
+[    19.904 ms] D10 low
+[    19.930 ms] D10 high
+[    20.949 ms] D10 low
+[    20.975 ms] D10 high
+[    21.995 ms] D10 low
+[    22.020 ms] D10 high
+[    23.040 ms] D10 low
+[    23.066 ms] D10 high
+[    24.085 ms] D10 low
+[    24.111 ms] D10 high
+[    25.130 ms] D10 low
+[    25.156 ms] D10 high
+[    26.176 ms] D10 low
+[    26.201 ms] D10 high
+[    27.221 ms] D10 low
+[    27.247 ms] D10 high
+[    28.266 ms] D10 low
+[    28.292 ms] D10 high
+[    29.311 ms] D10 low
+[    29.337 ms] D10 high
+[    30.357 ms] D10 low
+[    30.382 ms] D10 high
+[    31.402 ms] D10 low
+[    31.427 ms] D10 high
+[    32.447 ms] D10 low
+[    32.473 ms] D10 high
+[    33.493 ms] D10 low
+[    33.519 ms] D10 high
+[    34.538 ms] D10 low
+[    34.564 ms] D10 high
+[    35.584 ms] D10 low
+[    35.610 ms] D10 high
+[    36.629 ms] D10 low
+[    36.655 ms] D10 high
+[    37.675 ms] D10 low
+[    37.701 ms] D10 high
+[    38.720 ms] D10 low
+[    38.746 ms] D10 high
+[    39.766 ms] D10 low
+[    39.792 ms] D10 high
+[    40.811 ms] D10 low
+[    40.837 ms] D10 high
+[    41.857 ms] D10 low
+[    41.883 ms] D10 high
+[    42.902 ms] D10 low
+[    42.928 ms] D10 high
+[    43.948 ms] D10 low
+[    43.974 ms] D10 high
+[    44.993 ms] D10 low
+[    45.019 ms] D10 high
+[    46.039 ms] D10 low
+[    46.065 ms] D10 high
+[    47.084 ms] D10 low
+[    47.110 ms] D10 high
+[    48.130 ms] D10 low
+[    48.156 ms] D10 high
+[    49.175 ms] D10 low
+[    49.201 ms] D10 high
+[    50.221 ms] D10 low
+[    50.247 ms] D10 high
+[    51.266 ms] D10 low
+[    51.292 ms] D10 high
+[    52.312 ms] D10 low
+[    52.338 ms] D10 high
+[    53.357 ms] D10 low
+[    53.383 ms] D10 high
+[    54.403 ms] D10 low
+[    54.429 ms] D10 high
+[    55.448 ms] D10 low
+[    55.474 ms] D10 high
+[    56.494 ms] D10 low
+[    56.520 ms] D10 high
+[    57.539 ms] D10 low
+[    57.565 ms] D10 high
+[    58.585 ms] D10 low
+[    58.611 ms] D10 high
+[    59.630 ms] D10 low
+[    59.656 ms] D10 high
+[    60.676 ms] D10 low
+[    60.702 ms] D10 high
+[    60.838 ms] D10 low
+[    60.859 ms] D10 high
+[    60.871 ms] D10 low
+[    60.897 ms] D10 high
+[    60.911 ms] D10 low
+[    60.979 ms] D10 high
+[    60.979 ms] SPI0 W25Q32 program 0x0030f8, 8 bytes
+[    60.995 ms] D10 low
+[    61.021 ms] D10 high
+[    61.140 ms] D10 low
+[    61.165 ms] D10 high
+[    61.285 ms] D10 low
+[    61.310 ms] D10 high
+[    61.431 ms] D10 low
+[    61.456 ms] D10 high
+[    61.485 ms] D10 low
+[    61.507 ms] D10 high
+[    61.519 ms] D10 low
+[    61.545 ms] D10 high
+[    61.559 ms] D10 low
+[    61.644 ms] D10 high
+[    61.644 ms] SPI0 W25Q32 program 0x003100, 12 bytes
+[    61.660 ms] D10 low
+[    61.685 ms] D10 high
+[    61.806 ms] D10 low
+[    61.831 ms] D10 high
+[    61.951 ms] D10 low
+[    61.976 ms] D10 high
+[    62.097 ms] D10 low
+[    62.123 ms] D10 high
+[    62.254 ms] D10 low
+[    62.373 ms] D10 high
+[    62.568 ms] USART0: T EF4016 TTTT
+[    62.653 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

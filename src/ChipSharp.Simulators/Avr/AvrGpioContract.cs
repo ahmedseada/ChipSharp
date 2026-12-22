@@ -51,4 +51,7 @@ public interface IAvrGpioPort
 
     /// <summary>A timer's output compare unit takes <paramref name="pin"/> over, or lets it go.</summary>
     void TimerOverridePin(int pin, AvrPinOverrideMode mode);
+
+    /// <summary>Checks the port's external interrupts against its pins (after a write of EICRA, EIMSK or EIFR).</summary>
+    void CheckExternalInterrupts();
 }

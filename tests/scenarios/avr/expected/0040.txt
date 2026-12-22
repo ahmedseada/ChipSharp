@@ -1,0 +1,4 @@
+booting {program} (2801 bytes of flash), running 1000 ms of simulated time
+[     0.032 ms] USART0 baud 117647
+[    12.049 ms] USART0: Unhandled exception. System.InvalidOperationException: I2C0 is not open: call I2c.Open(0, 18, 19, frequency) first (SDA on A4, SCL on A5).
+[    12.134 ms] stopped: the program hit a breakpoint (break) at pc 0x02cc, e.g. a division by zero

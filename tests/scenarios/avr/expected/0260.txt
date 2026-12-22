@@ -1,0 +1,5 @@
+booting {program} (2563 bytes of flash), running 10000 ms of simulated time
+[     0.067 ms] USART0 baud 117647
+[     0.243 ms] USART0: 1
+[     6.980 ms] USART0: Unhandled exception. System.ArgumentException: '3' cannot be greater than 2.
+[     7.065 ms] stopped: the program hit a breakpoint (break) at pc 0x0174, e.g. a division by zero

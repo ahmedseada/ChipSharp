@@ -1,0 +1,6 @@
+booting {program} (6282 bytes of flash), running 500 ms of simulated time
+[     0.094 ms] USART0 baud 9615
+[    50.000 ms] input: USART0 "$GPGSV,1,1,00*78\r\n$GNRMC,123519.00,A,4807.03800,N,01131.00000,E,0.022,,291126,,,A*6E\r\n$GPGGA,123519.00,4807.03800,S,01131.00000,W,1,08,0.9,545.4,M,46.9,M,,*66\r\n"
+[   245.474 ms] USART0: T -481173000 -115166666 8 90
+[   270.468 ms] USART0: 123519 291126 54540 2 1
+[   271.509 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

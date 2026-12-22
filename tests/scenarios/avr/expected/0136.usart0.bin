@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: The ATmega328P at 16 MHz makes a bit stream's zeroHigh, oneHigh and period 313, 625 and 1250 ns or 375, 813 and 1250 ns, within 150 ns, and a reset of 0 to 65535000 ns: not 500, 1200, 2500 and 300000. (Parameter 'period')

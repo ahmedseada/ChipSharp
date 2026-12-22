@@ -1,0 +1,12 @@
+booting {program} (6426 bytes of flash), running 120000 ms of simulated time
+[     0.116 ms] USART0 baud 117647
+[     0.724 ms] USART0: Yellow
+[     2.719 ms] USART0: next: Green, then Red
+[     3.668 ms] USART0: Read, Run
+[     4.359 ms] USART0: None 8
+[     7.596 ms] USART0: [   42] [-42  ] [007] [00FF] [beef]
+[     9.258 ms] USART0: xTrue200-165535
+[    14.996 ms] USART0: C and 4294967295 and -9223372036854775808
+[    16.378 ms] USART0: road: one many
+[    16.723 ms] USART0: A1
+[    16.809 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it
