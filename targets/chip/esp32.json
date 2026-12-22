@@ -286,7 +286,7 @@
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids), the S3's: ESP-IDF,
   // its GCC for the Xtensa chips (the one xtensa-esp-elf archive has xtensa-esp32-elf-gcc beside xtensa-esp32s3-elf-gcc:
   // src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs names the compiler after "espIdf.target"), CMake, Ninja and its Python
-  "tools": { "wifi": ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python"] },
+  "tools": { "wifi": ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"] },
   "pinFunctions": {
     // the pins each peripheral can use on the chip: chipsharp check holds the constants a program gives to these (the
     // board narrows them to the pins it leaves a program). UART0's are its IO MUX pins (U0TXD, U0RXD), the console's; the
