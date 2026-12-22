@@ -89,9 +89,10 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 
 Phase 3 also takes what main added to the Node simulators after phase 2 started (merged at d59d05b): pack D's devices
 (air.mjs, light-heat.mjs, motion-fusion.mjs, pn532.mjs, air-serial.mjs: scd4x, sgp30, ens160, mlx90614, veml7700,
-ltr390, mpu9250, bno055, pn532 on I2C and SPI) in the shared catalog; serial-devices.mjs with espat.mjs and
-espat-sockets.mjs (--serial pms5003, mhz19, espat, dfplayer, ...), which phase 1 left out because catalog.mjs did not
-import it; run.mjs's --serial 0=<device>, and with it the chip's interrupt delay (one instruction after SEI or RETI before
+ltr390, mpu9250, bno055, pn532 on I2C and SPI) in the shared catalog (this plan's); run.mjs's --serial 0=<device> on
+the AVR chips, reusing the serial devices chipsharp-Cloud-2 writes once in the shared layer (Devices/Serial*.cs and
+Espat*.cs: serial-devices.mjs's, dfplayer, tmc2209, modbus-unit, pms5003, mhz19, espat; Cloud-2's, not this plan's),
+and with it the chip's interrupt delay (one instruction after SEI or RETI before
 an interrupt, ATmega328P datasheet 6.7), which run.mjs applies only when --serial is given; and the usage text that
 changed with them, so the recorded scenarios that print it are recorded again from run.mjs as main has it.
 
