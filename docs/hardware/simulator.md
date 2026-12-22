@@ -48,7 +48,8 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written |
 
 Every `--i2c` and `--spi` row is in chipsim too, except the rows that say so, with the same names, options and lines
-(`src/ChipSharp.Simulators/Devices/DeviceCatalog.cs` and `SpiParts.cs` list them), on each of its chips that has the bus. The `--serial` rows are in `chipsim rp2040` and on chipsim's AVR chips (`--serial 0=`).
+(`src/ChipSharp.Simulators/Devices/DeviceCatalog.cs` and `SpiParts.cs` list them), on each of its chips that has the bus.
+The `--serial` rows are in `chipsim rp2040` and on chipsim's AVR chips (`--serial 0=`).
 
 An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
 chip's analog pins: `--adc 0x48:A0=1.25V`, or `--adc 0x48:A1=0.6V@100ms` from a time on (printed then, `input: ADS1115
@@ -83,15 +84,15 @@ lost, as on a real one, and is a line too: `LCD 0x27 busy: lost a write 0.912 ms
 
 ## Two boards in the simulator
 
-`tools/rp2040-sim/two-chips.mjs` runs two programs at once, each on a simulated board of its own, with the I2C or SPI
-controller of the first joined to the second's, which its program has made a device ([`I2cTarget`](i2c-target.md),
-[`SpiPeripheral`](spi-peripheral.md)). A `.uf2` runs on an RP2040 or an RP2350, a `.hex` on an Uno; each folder used
-(`tools/rp2040-sim`, `tools/rp2350-sim`, `tools/avr-sim`) needs its own `npm ci`.
+`chipsim two-chips` runs two programs at once, each on a simulated board of its own, with the I2C or SPI controller of
+the first joined to the second's, which its program has made a device ([`I2cTarget`](i2c-target.md),
+[`SpiPeripheral`](spi-peripheral.md)), or a serial port of each on one line. A `.uf2` runs on an RP2040 or an RP2350, a
+`.hex` on an Uno.
 
 ```powershell
-node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.uf2 --i2c 0=0 --ms 200         # the two boards' I2C0
-node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200   # a Pico's SPI0, an Uno's
-node tools/rp2040-sim/two-chips.mjs Sender.uf2 Receiver.hex --uart 1=0 --ms 100          # a Pico's UART1, an Uno's port
+chipsim two-chips Controller.uf2 Device.uf2 --i2c 0=0 --ms 200         # the two boards' I2C0
+chipsim two-chips Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200   # a Pico's SPI0, an Uno's
+chipsim two-chips Sender.uf2 Receiver.hex --uart 1=0 --ms 100          # a Pico's UART1, an Uno's port
 ```
 
 | Option | What it joins |
@@ -107,15 +108,17 @@ node tools/rp2040-sim/two-chips.mjs Sender.uf2 Receiver.hex --uart 1=0 --ms 100 
 | `--late 300` | The second board starts 300 µs after the first |
 | `--ms 200` | How long it runs, in simulated time |
 
-The first board's lines begin with `A:`, the second's with `B:`. The device's side of the buses is in
-`device-mode.mjs` (here and in `tools/avr-sim`), as rp2040js, rp2350js and avr8js have only the controller's; it was
-written from the datasheets, and prints a line where a program does what they forbid. `run.mjs` is as it was.
+The first board's lines begin with `A:`, the second's with `B:`. The device's side of the buses
+(`src/ChipSharp.Simulators/Rp2/DeviceMode.cs` and `Avr/AvrDeviceMode.cs`) is written from the datasheets, as rp2040js,
+rp2350js and avr8js have only the controller's, and prints a line where a program does what they forbid; the serial
+line is `Rp2/UartWire.cs`. The RP2350 boots through Raspberry Pi's boot ROM, found as `chipsim rp2350` finds it ([The
+RP2040 and RP2350 in chipsim](#the-rp2040-and-rp2350-in-chipsim)); `chipsim two-chips --help` lists the options.
 
-`chipsim two-chips` runs the same pairs without Node.js, with the same options, lines and exit codes
-(`src/ChipSharp.Simulators/Rp2/TwoChips.cs`, the line's `UartWire.cs`, the devices' side in `Rp2/DeviceMode.cs` and
-`Avr/AvrDeviceMode.cs`): `chipsim two-chips Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200`. Its RP2350 boots
-through Raspberry Pi's boot ROM, found as `chipsim rp2350` finds it ([The RP2040 and RP2350 in
-chipsim](#the-rp2040-and-rp2350-in-chipsim)); `chipsim two-chips --help` lists the options. The runs it is checked against are in `tests/scenarios/two-chips`.
+`tools/rp2040-sim/two-chips.mjs` is the Node.js original, with the same options, lines and exit codes (its device's
+side in `device-mode.mjs`, here and in `tools/avr-sim`; each folder it uses, `tools/rp2040-sim`, `tools/rp2350-sim` and
+`tools/avr-sim`, needs its own `npm ci`): `node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi
+0=0@17=10 --ms 200`. It is the reference: `tests/scenarios/two-chips` holds the runs recorded from it, which chipsim is
+checked against.
 
 ### Two serial ports on one line
 
@@ -595,10 +598,10 @@ day that the simulators' logger puts in front of its lines.
 | `chipsim rp2350 Name.uf2 --ms 2000` | An RP2350 board's chip (the RP2350-Zero's; the Pico Plus 2's with `--psram`), booted by Raspberry Pi's boot ROM (below), with every option of its run.mjs | `node tools/rp2350-sim/run.mjs Name.uf2 --ms 2000` |
 | `chipsim two-chips Controller.uf2 Device.hex --i2c 0=0 --ms 200` | Two programs at once, wired together ([Two boards in the simulator](#two-boards-in-the-simulator)) | `node tools/rp2040-sim/two-chips.mjs ...` |
 
-The comment at the top of each .mjs file says what each option does, and this page what the devices print. The
-messages are the .mjs files' too, and begin as theirs do, with `run.mjs:` or `two-chips.mjs:`. `chipsim two-chips
---help` prints the usage; `chipsim rp2040` and `chipsim rp2350` have no `--help`, as run.mjs has none: an option they
-do not know, or no image, prints the usage (exit code 2). `examples/pico-blink`, built for the Pico, in its output folder:
+The comment at the top of each .mjs file says what each option does, and this page what the devices print. The messages
+are the .mjs files' too, and begin as theirs do, with `run.mjs:` or `two-chips.mjs:`. `chipsim two-chips --help` prints
+the usage; `chipsim rp2040` and `chipsim rp2350` have no `--help`, as run.mjs has none: an option they do not know, or
+no image, prints the usage (exit code 2). `examples/pico-blink`, built for the Pico, in its output folder:
 
 ```
 > chipsim rp2040 PicoBlink.uf2 --ms 3000
@@ -622,10 +625,11 @@ Raspberry Pi's own boot ROM, as rp2350js does: `bootrom-combined.bin` of the rel
 [pico-bootrom-rp2350](https://github.com/raspberrypi/pico-bootrom-rp2350) (32 KB; BSD-3-Clause, but for two files its
 licence names). rp2350js carries a copy; ChipSharp does not, so chipsim reads it from a file: the one the environment
 variable `CHIPSHARP_RP2350_BOOTROM` names (or `bootrom-combined.bin` in the folder it names), else the one in `chipsharp
-setup`'s tools folder (the tool `rp2350-bootrom` of [Setting up the tools](../tools/setup-tools.md), which a later
-setup downloads). chipsim checks the file by its SHA-256, which is that of rp2350js's copy, so that it runs the bytes
-rp2350js runs. Without the file, or with another, the run stops before it starts and says where it looked and what to
-set (`src/ChipSharp.Simulators/Rp2/Rp2350BootRom.cs`).
+setup`'s tools folder (the tool `rp2350-bootrom` of [Setting up the tools](../tools/setup-tools.md), which the RP2350's
+setup lists once its hash is confirmed against the release; until then, set the variable). chipsim checks the file by
+its SHA-256, which is that of rp2350js's copy, so that it runs the bytes rp2350js runs. Without the file, or with
+another, the run stops before it starts and says where it looked and what to set
+(`src/ChipSharp.Simulators/Rp2/Rp2350BootRom.cs`).
 
 **Exit codes**, as the .mjs files give them:
 
