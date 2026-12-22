@@ -99,6 +99,8 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2040js, DMA | TIMER3's `>>> 36` shifts by 4; transfers take no simulated time; the DREQ counter is not modelled (CHn_DBG_CTDREQ reads 0) | X is bits 31:16; a transfer takes bus cycles, paced by the DREQ counter | RP2040 datasheet 2.5.3, 2.5.7 |
 | rp2040js, PIO | the FIFOs stay 4 deep (FJOIN ignored); CTRL's CLKDIV_RESTART only warns; pins past 31 are dropped, not wrapped; step() steps disabled state machines too (pio.mjs steps only the enabled ones, so run.mjs never shows it) | FJOIN gives 8 deep; the dividers restart; pins wrap modulo 32 | RP2040 datasheet 3.5.3, 3.5.6, 3.7 |
 
+| rp2040js, USB | device mode takes a buffer the moment it is AVAILABLE (BUFF_STATUS then, an IN packet's bytes at the host 10 µs later) and ignores the address, DATA PID, STALL and LAST; clearing BUS_RESET also sets line state J and CONNECTED; USB_MUXING with TO_DIGITAL_PAD but not TO_PHY sets CONNECTED; a double-buffered IN endpoint's buffer 0 sets BUFF_STATUS only with INTERRUPT_PER_BUFF; an endpointReadDone before the last one landed moves that endpoint's alarm, and each firing delivers one buffer | the controller waits for the host's token and answers by the buffer control's PID, STALL and LAST | RP2040 datasheet 4.1.2.5 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
