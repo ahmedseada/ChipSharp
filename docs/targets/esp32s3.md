@@ -234,7 +234,7 @@ board's own WS2812 on GPIO 48 with `Ws2812Pin` on the RMT. Not yet tried on a re
 One example uses Wi-Fi: `esp32s3-wifi` joins a network with `Wifi.Connect` (30 s at most), prints the result, the
 address and how long the join took, then the status every 10 s from the timer event; keys typed on UART0 disconnect
 (`d`), connect again (`c`) and print the status (`s`). It is built as an ESP-IDF app ([ESP-IDF builds](esp-idf.md):
-764.4 KB of its 8128 KB partition, internal RAM 131.8 KB of 349.8 KB), so chipsim does not run it: its test boots it in
+764.4 KB of its 1536 KB partition, internal RAM 131.8 KB of 349.8 KB), so chipsim does not run it: its test boots it in
 Espressif's QEMU over its Ethernet card (10.0.2.15 from QEMU's DHCP, the keys typed on UART0), and its README is the
 owner's checklist for the first join on a real board. Not yet tried on a real board.
 

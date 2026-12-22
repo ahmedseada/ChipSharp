@@ -56,7 +56,7 @@ public sealed partial class Esp32s3ExampleTests
         // the README quotes the build's line; its app's size within 5% of this build's (the runtime grows with wave 2)
         var readme = XtensaExamples.Readme(WifiExample);
         var quoted = SizeLine().Match(readme);
-        Assert.True(quoted.Success, "the README quotes no 'ESP-IDF app ... KB of its 8128 KB partition' line");
+        Assert.True(quoted.Success, "the README quotes no 'ESP-IDF app ... KB of its 1536 KB partition' line");
         var built = double.Parse(match.Groups["app"].Value, CultureInfo.InvariantCulture);
         var said = double.Parse(quoted.Groups["app"].Value, CultureInfo.InvariantCulture);
         Assert.True(Math.Abs(said - built) <= built * 0.05, $"the README says {said} KB, the build {built} KB:\n{size}");
@@ -163,8 +163,9 @@ public sealed partial class Esp32s3ExampleTests
         return IdfLogLine().Replace(all[start..], "");
     }
 
-    // "ESP-IDF app 764.4 KB of its 8128 KB partition (9.4%): code ... in flash, internal RAM ... of 349.8 KB (...)"
-    [GeneratedRegex(@"ESP-IDF app (?<app>\d+(\.\d)?) KB of its 8128 KB partition \(\d+\.\d%\): code \d+(\.\d)? KB and constants \d+(\.\d)? KB in flash, internal RAM \d+(\.\d)? KB of 349\.8 KB \(\d+\.\d%\)")]
+    // "ESP-IDF app 764.4 KB of its 1536 KB partition (49.8%): code ... in flash, internal RAM ... of 349.8 KB (...)": the app's
+    // partition is 1.5 MB since Wi-Fi wave 2's E3 (8128 KB, the rest of the flash, before)
+    [GeneratedRegex(@"ESP-IDF app (?<app>\d+(\.\d)?) KB of its 1536 KB partition \(\d+\.\d%\): code \d+(\.\d)? KB and constants \d+(\.\d)? KB in flash, internal RAM \d+(\.\d)? KB of 349\.8 KB \(\d+\.\d%\)")]
     private static partial Regex SizeLine();
 
     [GeneratedRegex(@"^\[\d+ s\] IsConnected (True|False), Address \d+\.\d+\.\d+\.\d+$")]
