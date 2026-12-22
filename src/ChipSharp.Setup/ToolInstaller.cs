@@ -371,7 +371,10 @@ public sealed class ToolInstaller
         }
     }
 
-    /// <summary>A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out.</summary>
+    /// <summary>
+    /// A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out; on Linux and macOS a
+    /// symbolic link stays one, when what it names is inside the folder (ESP-IDF's zip has a few).
+    /// </summary>
     private static void ExtractZip(string file, string folder, Exclusions skip)
     {
         using var zip = ZipFile.OpenRead(file);
@@ -391,9 +394,34 @@ public sealed class ToolInstaller
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (!OperatingSystem.IsWindows() && IsZipLink(item))
+            {
+                // a symbolic link a zip made on Unix holds (its target is the entry's bytes): a link here too, when what it
+                // names is inside the folder, as a tar's; on Windows it stays the small file of its target's name
+                using var reader = new StreamReader(item.Open());
+                var target = reader.ReadToEnd();
+                if (Path.IsPathRooted(target))
+                {
+                    throw new InvalidDataException($"'{name}' is a link to '{target}', outside the folder it is unpacked into.");
+                }
+
+                Inside(folder, Path.GetRelativePath(folder,
+                    Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, target))).Replace('\\', '/'));
+                File.Delete(path);
+                File.CreateSymbolicLink(path, target);
+                continue;
+            }
+
             item.ExtractToFile(path, overwrite: true);
         }
     }
+
+    /// <summary>
+    /// True for a zip entry that is a symbolic link: the file type link (S_IFLNK) in the Unix mode that the high 16 bits of
+    /// its external attributes hold (a zip made on Unix; one made on Windows has 0 there).
+    /// </summary>
+    private static bool IsZipLink(ZipArchiveEntry item) =>
+        ((item.ExternalAttributes >> 16) & 0xF000) == 0xA000;
 
     /// <summary>
     /// A tar's entries into <paramref name="folder"/>, none outside it, those excluded left out. On Windows a link (hard or
