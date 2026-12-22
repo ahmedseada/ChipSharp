@@ -1,3 +1,5 @@
-True True
-True True True
-True True True
+False False False
+0 0 0 0
+-2147483648 True 4096
+195 179 -2147483648 -2147483648
+False False False

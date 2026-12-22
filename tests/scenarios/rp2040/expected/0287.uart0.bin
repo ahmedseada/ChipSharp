@@ -1,0 +1,15 @@
+i= 0|000|even|False
+i= 1|001|odd|False
+i= 2|004|even|True
+two: 2
+i= 3|009|odd|False
+3 2 1 
+state 10 end
+state 0 off0!
+k =   0
+v=5
+v=-6
+1.5 zero
+x=9 on=True c=5 a=5
+x=9 on=True c=5 a=6
+964True

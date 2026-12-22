@@ -1,2 +1,8 @@
-1
-Unhandled exception. System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
+middle saw inner problem
+again saw wrapped
+wrapped
+System.InvalidOperationException
+inner problem
+inner problem
+inside the catch: second
+rethrown after a nested catch: first

@@ -1,7 +1,8 @@
-booting {program} (21 UF2 blocks), running 100 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.023 ms] GPIO0 input pull-down
-[     0.024 ms] UART0: start
-[     0.098 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 17 shares PWM slice 0 with GPIO 0, which runs at 1000 Hz, and a slice runs at one frequency. Give both the same frequency, stop GPIO 0 first, or use a pin of another slice.
-[     0.100 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a96, e.g. a division by zero
+booting {program} (25 UF2 blocks), running 700 ms of simulated time
+[     0.353 ms] GPIO2 input pull-down
+[     0.875 ms] WS2812 GPIO2 bits: 0 is 288/960 ns, 1 is 624/624 ns
+[     0.875 ms] WS2812 GPIO2 400000 00000a 00000a 00000a 00000a 00000a 00000a 00000a
+[   201.428 ms] WS2812 GPIO2 00000a 400000 00000a 00000a 00000a 00000a 00000a 00000a
+[   401.981 ms] WS2812 GPIO2 00000a 00000a 400000 00000a 00000a 00000a 00000a 00000a
+[   602.534 ms] WS2812 GPIO2 00000a 00000a 00000a 400000 00000a 00000a 00000a 00000a
+[   700.000 ms] stopped: 700 ms of simulated time have passed

@@ -1,30 +1,42 @@
-booting {program} (33 UF2 blocks), running 500 ms of simulated time
+booting {program} (94 UF2 blocks), running 6000 ms of simulated time
 [     0.031 ms] GPIO26 input pull-up
 [     0.031 ms] GPIO27 input pull-up
 [     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x50 read 00
-[     0.043 ms] I2C1 0x50 write 10 41 42 43 44 45 46 47 48
-[     0.045 ms] I2C1 0x50 read 00
-[     0.052 ms] I2C1 0x50 write 18 49 4a 4b 4c 4d 4e 4f 50
-[     0.054 ms] I2C1 0x50 read 00
-[     0.059 ms] I2C1 0x50 write 20 51 52 53 54
-[     0.061 ms] I2C1 0x50 read 00
-[     0.063 ms] UART0 baud 116604
-[     0.063 ms] UART0 baud 115207
-[     0.063 ms] GPIO0 input pull-down
-[     0.066 ms] UART0: True True
-[     0.076 ms] I2C1 0x50 write 10, read 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50 51 52 53 54
-[     0.078 ms] UART0: True
-[     0.108 ms] UART0: ABCDEFGHIJKLMNOPQRST
-[     0.110 ms] I2C1 0x50 write 40 5a
-[     0.112 ms] I2C1 0x50 read 00
-[     0.116 ms] I2C1 0x50 write 40, read 5a
-[     0.128 ms] UART0: True 90 -1 False
-[     0.135 ms] I2C1 0x50 write 00 10 41 42
-[     0.137 ms] I2C1 0x50 read 00
-[     0.139 ms] UART0: True
-[     0.141 ms] I2C1 0x51 read: no answer
-[     0.143 ms] I2C1 0x51 write: no answer
-[     0.145 ms] I2C1 0x51 write: no answer
-[     0.152 ms] UART0: False -1 False
-[     0.152 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.033 ms] I2C1 0x68 write 00
+[     0.036 ms] I2C1 0x68 write 0f, read 00
+[     0.041 ms] I2C1 0x68 write 11, read 00 00
+[     0.042 ms] UART0 baud 116604
+[     0.042 ms] UART0 baud 115207
+[     0.042 ms] GPIO0 input pull-down
+[     0.048 ms] UART0: True False 0
+[     0.053 ms] I2C1 0x68 write 00, read 00 00 18 06 27 11 26
+[     0.413 ms] UART0: 2026-11-27 18:00:00 Friday
+[  2100.419 ms] I2C1 0x68 write 00, read 02 00 18 06 27 11 26
+[  2100.769 ms] UART0: 2026-11-27 18:00:02
+[  2100.772 ms] I2C1 0x68 write 0f 81 00 19 40
+[  2100.776 ms] I2C1 0x68 write 0f, read 81
+[  2100.780 ms] I2C1 0x68 write 11, read 19 40
+[  2100.784 ms] I2C1 0x68 write 11, read 19 40
+[  2100.837 ms] UART0: True 101 25.25
+[  2100.927 ms] DS1307 0x68 set to 2030-12-31 23:59:58 (Tuesday, day 3), running
+[  2100.927 ms] I2C1 0x68 write 00 58 59 23 03 31 12 30
+[  2100.931 ms] I2C1 0x68 write 0f, read 81
+[  2100.933 ms] I2C1 0x68 write 0f 01
+[  2100.935 ms] UART0: True
+[  2100.938 ms] I2C1 0x68 write 0f, read 01
+[  2100.942 ms] I2C1 0x68 write 0f, read 01
+[  2100.946 ms] I2C1 0x68 write 0f, read 01
+[  2100.949 ms] I2C1 0x68 write 0f 00
+[  2100.952 ms] I2C1 0x68 write 0f, read 00
+[  2100.959 ms] UART0: False True False
+[  2100.962 ms] I2C1 0x68 write 07 00 30 06 80
+[  2100.966 ms] I2C1 0x68 write 0e, read 00
+[  2100.968 ms] I2C1 0x68 write 0e 05
+[  2100.972 ms] I2C1 0x68 write 0f, read 00
+[  2100.975 ms] I2C1 0x68 write 0f 00
+[  2100.979 ms] UART0: True False
+[  4600.985 ms] I2C1 0x68 write 00, read 00 00 00 04 01 01 31
+[  4601.330 ms] UART0: 2031-01-01 00:00:00 Wednesday
+[  4601.331 ms] I2C1 0x50 write: no answer
+[  4601.341 ms] UART0: False 0 True False
+[  4601.341 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

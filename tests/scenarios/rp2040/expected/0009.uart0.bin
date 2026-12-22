@@ -1,2 +1,1 @@
-1
-Unhandled exception. System.ArgumentOutOfRangeException: TimeSpan overflowed because the duration is too long.
+No DS1307 running: the clock starts at 2026-11-27 18:00:00

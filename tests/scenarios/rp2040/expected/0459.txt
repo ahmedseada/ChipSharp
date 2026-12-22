@@ -1,13 +1,11 @@
-booting {program} (23 UF2 blocks), running 1000 ms of simulated time
-[     0.033 ms] UART0 baud 116604
-[     0.033 ms] UART0 baud 115207
-[     0.033 ms] GPIO0 input pull-down
-[     0.037 ms] UART0: False
-[   100.000 ms] input: UART0 "ab\xc3\xa9c"
-[   300.043 ms] UART0: 97
-[   300.048 ms] UART0: 98
-[   300.056 ms] UART0: 233
-[   300.061 ms] UART0: 99
-[   300.063 ms] UART0: 4
-[   300.065 ms] UART0: False
-[   300.065 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (60 UF2 blocks), running 120000 ms of simulated time
+[     1.725 ms] UART0 baud 116604
+[     1.725 ms] UART0 baud 115207
+[     1.725 ms] GPIO0 input pull-down
+[     1.745 ms] UART0: array 61, slice 34, last two 23
+[     1.807 ms] UART0: stackalloc 314, table 26
+[     2.051 ms] UART0: packet 258: raw 0x1234, 23.5 degrees at 10000 ms, 256 readings, checksum ok
+[     2.212 ms] UART0: reading: 8 bytes, checksum 42, same as the packet's: True
+[     2.674 ms] UART0: 5A 01 03 34 12 EB 00 0A 28 00 00 AD 
+[     2.709 ms] UART0: time in the reply: 10250 ms
+[     2.710 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

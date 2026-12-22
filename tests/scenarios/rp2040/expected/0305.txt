@@ -1,12 +1,9 @@
-booting {program} (19 UF2 blocks), running 200 ms of simulated time
-[     0.032 ms] GPIO15 input pull-down
-[     2.031 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
-[     3.031 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.01 us high)
-[     4.031 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
-[    23.531 ms] GPIO15 PWM steady high
-[    30.040 ms] UART0 baud 116604
-[    30.040 ms] UART0 baud 115207
-[    30.041 ms] GPIO0 input pull-down
-[    30.053 ms] UART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[    30.055 ms] GPIO15 low
-[    30.055 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000077e, e.g. a division by zero
+booting {program} (32 UF2 blocks), running 4000 ms of simulated time
+[     0.038 ms] flash: erased 4096 bytes at 0x101ff000
+[    30.321 ms] flash: programmed 256 bytes at 0x101ff000
+[    30.834 ms] flash: erased 4096 bytes at 0x101ff000
+[    61.111 ms] UART0 baud 116604
+[    61.111 ms] UART0 baud 115207
+[    61.111 ms] GPIO0 input pull-down
+[    61.117 ms] UART0: storage 8 of 8
+[    61.117 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

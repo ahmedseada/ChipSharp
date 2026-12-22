@@ -1,7 +1,3 @@
-ChipSharp on a Pico. Commands: led on, led off, status
-> LED on
-> LED on, 2 commands
-> you said: hello, Pico
-> LED off
-> LED off, 5 commands
-> 
+knob 0.000 V, LED 0%
+knob 1.650 V, LED 50%
+knob 3.299 V, LED 100%

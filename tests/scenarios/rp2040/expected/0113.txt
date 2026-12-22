@@ -1,15 +1,89 @@
-booting {program} (8 UF2 blocks), running 10000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.024 ms] UART0: 3
-[     0.026 ms] UART0: 1
-[     0.027 ms] UART0: 1
-[     0.029 ms] UART0: 2
-[     0.030 ms] UART0: 2
-[     0.037 ms] UART0: 100
-[     0.038 ms] UART0: 0
-[     0.040 ms] UART0: 3
-[     0.041 ms] UART0: 2
-[     0.042 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (25 UF2 blocks), running 200 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.025 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] SPI0 mode 0, 7812500 Hz
+[     0.027 ms] GPIO17 high
+[     0.027 ms] SPI0 74HC595 Q0 high
+[     0.027 ms] SPI0 74HC595 Q7 high
+[     0.027 ms] GPIO17 low
+[     1.028 ms] GPIO17 high
+[     1.028 ms] SPI0 74HC595 Q3 high
+[     1.029 ms] GPIO17 low
+[     2.029 ms] GPIO17 high
+[     2.029 ms] SPI0 74HC595 Q0 low
+[     2.029 ms] SPI0 74HC595 Q1 high
+[     2.029 ms] SPI0 74HC595 Q2 high
+[     2.029 ms] SPI0 74HC595 Q3 low
+[     2.029 ms] SPI0 74HC595 Q5 high
+[     2.029 ms] SPI0 74HC595 Q6 high
+[     2.029 ms] SPI0 74HC595 Q7 low
+[     2.029 ms] GPIO17 low
+[     3.032 ms] GPIO17 high
+[     3.032 ms] SPI0 74HC595 Q0 high
+[     3.032 ms] SPI0 74HC595 Q1 low
+[     3.032 ms] SPI0 74HC595 Q2 low
+[     3.032 ms] SPI0 74HC595 Q5 low
+[     3.032 ms] SPI0 74HC595 Q6 low
+[     3.032 ms] GPIO17 low
+[     3.034 ms] UART0 baud 116604
+[     3.034 ms] UART0 baud 115207
+[     3.034 ms] GPIO0 input pull-down
+[     3.039 ms] UART0: 66 F001
+[     3.040 ms] GPIO4 input pull-down
+[     3.040 ms] GPIO4 low
+[     3.040 ms] GPIO2 input pull-down
+[     3.040 ms] GPIO2 low
+[     3.040 ms] GPIO3 input pull-down
+[     3.040 ms] GPIO3 low
+[     3.041 ms] GPIO2 high
+[     3.041 ms] GPIO3 high
+[     3.041 ms] GPIO3 low
+[     3.041 ms] GPIO2 low
+[     3.041 ms] GPIO3 high
+[     3.041 ms] GPIO3 low
+[     3.041 ms] GPIO2 high
+[     3.042 ms] GPIO3 high
+[     3.042 ms] GPIO3 low
+[     3.042 ms] GPIO2 low
+[     3.042 ms] GPIO3 high
+[     3.042 ms] GPIO3 low
+[     3.042 ms] GPIO3 high
+[     3.043 ms] GPIO3 low
+[     3.043 ms] GPIO2 high
+[     3.043 ms] GPIO3 high
+[     3.043 ms] GPIO3 low
+[     3.043 ms] GPIO2 low
+[     3.043 ms] GPIO3 high
+[     3.043 ms] GPIO3 low
+[     3.043 ms] GPIO2 high
+[     3.044 ms] GPIO3 high
+[     3.044 ms] GPIO3 low
+[     3.044 ms] GPIO4 high
+[     3.044 ms] GPIO4 low
+[     3.044 ms] GPIO3 high
+[     3.044 ms] GPIO3 low
+[     3.045 ms] GPIO2 low
+[     3.045 ms] GPIO3 high
+[     3.045 ms] GPIO3 low
+[     3.045 ms] GPIO2 high
+[     3.045 ms] GPIO3 high
+[     3.045 ms] GPIO3 low
+[     3.045 ms] GPIO2 low
+[     3.046 ms] GPIO3 high
+[     3.046 ms] GPIO3 low
+[     3.046 ms] GPIO3 high
+[     3.046 ms] GPIO3 low
+[     3.046 ms] GPIO2 high
+[     3.046 ms] GPIO3 high
+[     3.046 ms] GPIO3 low
+[     3.047 ms] GPIO2 low
+[     3.047 ms] GPIO3 high
+[     3.047 ms] GPIO3 low
+[     3.047 ms] GPIO3 high
+[     3.047 ms] GPIO3 low
+[     3.047 ms] GPIO4 high
+[     3.048 ms] GPIO4 low
+[     3.050 ms] UART0: A4
+[     3.050 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,43 +1,12 @@
-5
-6
-15
-11
-12
-112
-226
-5
-40404
-33003
-42
-said
-47
-3000000021
-hey!
-81
-False
+squares: 36 25 16 9 4 1
+rectangle: 4 sides, 3 x 6 = 18, at (5, -1)
+triangle: 3 sides, at (1, 2)
 True
-9
-6
-1
-7
-226
-228
-129
-69
-60
-9
-101
-202
-24
--600
-0.3333333333333333
-Q
-3142
+False
+tree: 10 20 30 35 40 50 60 65 70 80, 10 keys, 4 deep
+100000 nodes made, their sum 250900000
+the squares still sum to 91, the tree still has 10 keys
+True
 36
-answer = 4200000000
-99
-9
-True
-False
-42
-same
+25
+1

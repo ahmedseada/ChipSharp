@@ -1,1 +1,26 @@
-The time from the DS1307: 2026-12-31 23:59:58
+(1, a)
+(1, a)
+t = (1, a), again       (1, a)|
+kept (1, a)
+(5)
+(1, 2.5, c, True, Green, , -7)
+(Lane north, 1/2, )
+((1, 2), (3, (4, 5)), x)
+(1, 2, 3, 4, 5, 6, 7)
+(1, 2, 3, 4, 5, 6, 7, 8)
+(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+(a, b, c, d, e, f, g, h, i)
+cars=3
+(3, three)
+True False False
+three
+False
+ValueTuple`2 System.ValueTuple`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
+True
+4
+pair 3
+color Red r
+int 5
+other text
+1
+True

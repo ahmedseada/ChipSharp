@@ -96,11 +96,11 @@ public sealed class RP2040 : ICoreBus
         ];
         I2c =
         [
-            new UnimplementedPeripheral(this, "I2C0"), // placeholder until i2c.ts is ported: new RPI2C(this, "I2C0", IRQ.I2C0)
-            new UnimplementedPeripheral(this, "I2C1"), // placeholder until i2c.ts is ported: new RPI2C(this, "I2C1", IRQ.I2C1)
+            new RPI2C(this, "I2C0", IRQ.I2C0),
+            new RPI2C(this, "I2C1", IRQ.I2C1),
         ];
         Pwm = new RPPWM(this, "PWM_BASE");
-        Adc = new UnimplementedPeripheral(this, "ADC"); // placeholder until adc.ts is ported: new RPADC(this, "ADC")
+        Adc = new RPADC(this, "ADC");
 
         Gpio = new GPIOPin[30];
         for (var index = 0; index < Gpio.Length; index++)
@@ -127,10 +127,8 @@ public sealed class RP2040 : ICoreBus
         UsbCtrl = new UnimplementedPeripheral(this, "USB"); // placeholder until usb.ts is ported: new RPUSBController(this, "USB")
         Spi =
         [
-            // placeholder until spi.ts is ported: new RPSPI(this, "SPI0", IRQ.SPI0, new(DREQChannel.DREQ_SPI0_RX, DREQChannel.DREQ_SPI0_TX))
-            new UnimplementedPeripheral(this, "SPI0"),
-            // placeholder until spi.ts is ported: new RPSPI(this, "SPI1", IRQ.SPI1, new(DREQChannel.DREQ_SPI1_RX, DREQChannel.DREQ_SPI1_TX))
-            new UnimplementedPeripheral(this, "SPI1"),
+            new RPSPI(this, "SPI0", IRQ.SPI0, new(DREQChannel.DREQ_SPI0_RX, DREQChannel.DREQ_SPI0_TX)),
+            new RPSPI(this, "SPI1", IRQ.SPI1, new(DREQChannel.DREQ_SPI1_RX, DREQChannel.DREQ_SPI1_TX)),
         ];
 
         Logger = new ConsoleLogger(LogLevel.Debug, Console.Out, Console.Error, true);
@@ -217,11 +215,11 @@ public sealed class RP2040 : ICoreBus
 
     public RPUART[] Uart { get; }
 
-    public UnimplementedPeripheral[] I2c { get; } // placeholder until i2c.ts is ported: RPI2C[]
+    public RPI2C[] I2c { get; }
 
     public RPPWM Pwm { get; }
 
-    public UnimplementedPeripheral Adc { get; } // placeholder until adc.ts is ported: RPADC
+    public RPADC Adc { get; }
 
     public GPIOPin[] Gpio { get; }
 
@@ -233,7 +231,7 @@ public sealed class RP2040 : ICoreBus
 
     public UnimplementedPeripheral UsbCtrl { get; } // placeholder until usb.ts is ported: RPUSBController
 
-    public UnimplementedPeripheral[] Spi { get; } // placeholder until spi.ts is ported: RPSPI[]
+    public RPSPI[] Spi { get; }
 
     public ILogger Logger { get; set; }
 

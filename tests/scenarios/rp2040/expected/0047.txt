@@ -1,37 +1,135 @@
-booting {program} (36 UF2 blocks), running 200 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[    10.033 ms] I2C1 399361 Hz
-[    10.033 ms] I2C1 0x36 read 00
-[    10.037 ms] I2C1 0x36 write 0b, read 20
-[    10.040 ms] I2C1 0x36 write 0b, read 20
-[    10.044 ms] I2C1 0x36 write 0c, read 04 00
-[    10.049 ms] I2C1 0x36 write 0e, read 04 00
-[    10.053 ms] I2C1 0x36 write 1b, read 07 d0
-[    10.054 ms] UART0 baud 116604
-[    10.054 ms] UART0 baud 115207
-[    10.054 ms] GPIO0 input pull-down
-[    10.092 ms] UART0: True 4 20 1024 1024 2000
-[    10.095 ms] I2C1 0x36 write 0c, read 04 00
-[    10.099 ms] I2C1 0x36 write 01, read 50 00
-[    10.103 ms] I2C1 0x36 write 03, read 50 00
-[    10.119 ms] UART0: 9000 0 0
-[    10.123 ms] I2C1 0x36 write 0c, read 04 00
-[    10.127 ms] I2C1 0x36 write 01, read 50 00
-[    10.130 ms] I2C1 0x36 write 01 53 9c
-[    11.135 ms] I2C1 0x36 write 01, read 53 9c
-[    11.139 ms] I2C1 0x36 write 0e, read 00 64
-[    11.156 ms] UART0: True 924 100
-[    11.160 ms] I2C1 0x36 write 03, read 50 00
-[    11.163 ms] I2C1 0x36 write 03 5b b8
-[    12.166 ms] I2C1 0x36 write 03, read 5b b8
-[    12.182 ms] UART0: True 3000 False
-[    12.193 ms] GPIO4 input pull-up
-[    12.193 ms] GPIO5 input pull-up
-[    22.195 ms] I2C0 100000 Hz
-[    22.195 ms] I2C0 0x36 read 00
-[    22.199 ms] I2C0 0x36 write 0b, read 00
-[    22.202 ms] I2C0 0x36 write 0b, read 00
-[    22.206 ms] I2C0 0x36 write 1b, read 00 00
-[    22.216 ms] UART0: True 1 00 0
-[    22.217 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (12 UF2 blocks), running 1000 ms of simulated time
+[     0.021 ms] GPIO2 input pull-down
+[     0.021 ms] GPIO2 low
+[     0.021 ms] GPIO3 input pull-down
+[     0.021 ms] GPIO3 low
+[     0.022 ms] GPIO4 input pull-down
+[     0.022 ms] GPIO4 low
+[     0.022 ms] GPIO5 input pull-down
+[     0.022 ms] GPIO5 low
+[     0.022 ms] GPIO6 input pull-down
+[     0.022 ms] GPIO6 low
+[     0.023 ms] GPIO7 input pull-down
+[     0.023 ms] GPIO7 low
+[     0.023 ms] GPIO8 input pull-down
+[     0.023 ms] GPIO8 low
+[    10.025 ms] GPIO8 high
+[    20.026 ms] GPIO2 high
+[    20.026 ms] GPIO3 high
+[    20.026 ms] GPIO4 high
+[    20.027 ms] GPIO5 high
+[    20.027 ms] GPIO6 high
+[    20.027 ms] GPIO7 high
+[    20.027 ms] GPIO8 low
+[    30.028 ms] GPIO2 low
+[    30.028 ms] GPIO5 low
+[    30.029 ms] GPIO6 low
+[    30.029 ms] GPIO7 low
+[    40.030 ms] GPIO2 high
+[    40.030 ms] GPIO4 low
+[    40.030 ms] GPIO5 high
+[    40.030 ms] GPIO6 high
+[    40.031 ms] GPIO8 high
+[    50.032 ms] GPIO4 high
+[    50.032 ms] GPIO6 low
+[    60.033 ms] GPIO2 low
+[    60.033 ms] GPIO5 low
+[    60.034 ms] GPIO7 high
+[    70.035 ms] GPIO2 high
+[    70.035 ms] GPIO3 low
+[    70.035 ms] GPIO5 high
+[    80.036 ms] GPIO6 high
+[    90.037 ms] GPIO3 high
+[    90.037 ms] GPIO5 low
+[    90.037 ms] GPIO6 low
+[    90.037 ms] GPIO7 low
+[    90.037 ms] GPIO8 low
+[   100.039 ms] GPIO5 high
+[   100.039 ms] GPIO6 high
+[   100.039 ms] GPIO7 high
+[   100.039 ms] GPIO8 high
+[   110.041 ms] GPIO6 low
+[   120.041 ms] GPIO2 low
+[   120.042 ms] GPIO3 low
+[   120.042 ms] GPIO4 low
+[   120.042 ms] GPIO5 low
+[   120.042 ms] GPIO7 low
+[   130.044 ms] GPIO2 high
+[   130.044 ms] GPIO3 high
+[   130.044 ms] GPIO4 high
+[   130.044 ms] GPIO5 high
+[   130.044 ms] GPIO6 high
+[   130.045 ms] GPIO7 high
+[   130.045 ms] GPIO8 low
+[   140.046 ms] GPIO2 low
+[   140.047 ms] GPIO5 low
+[   140.047 ms] GPIO6 low
+[   140.047 ms] GPIO7 low
+[   150.048 ms] GPIO2 high
+[   150.049 ms] GPIO4 low
+[   150.049 ms] GPIO5 high
+[   150.049 ms] GPIO6 high
+[   150.050 ms] GPIO8 high
+[   160.050 ms] GPIO4 high
+[   160.051 ms] GPIO6 low
+[   170.052 ms] GPIO2 low
+[   170.053 ms] GPIO5 low
+[   170.053 ms] GPIO7 high
+[   180.055 ms] GPIO2 high
+[   180.055 ms] GPIO3 low
+[   180.055 ms] GPIO5 high
+[   190.058 ms] GPIO6 high
+[   200.060 ms] GPIO3 high
+[   200.060 ms] GPIO5 low
+[   200.060 ms] GPIO6 low
+[   200.061 ms] GPIO7 low
+[   200.061 ms] GPIO8 low
+[   210.062 ms] GPIO5 high
+[   210.062 ms] GPIO6 high
+[   210.062 ms] GPIO7 high
+[   210.062 ms] GPIO8 high
+[   220.064 ms] GPIO6 low
+[   230.065 ms] GPIO5 low
+[   230.066 ms] GPIO6 high
+[   240.067 ms] GPIO2 low
+[   240.068 ms] GPIO3 low
+[   240.068 ms] GPIO5 high
+[   250.069 ms] GPIO2 high
+[   250.069 ms] GPIO4 low
+[   250.070 ms] GPIO8 low
+[   260.071 ms] GPIO2 low
+[   260.072 ms] GPIO3 high
+[   260.072 ms] GPIO4 high
+[   260.072 ms] GPIO7 low
+[   260.073 ms] GPIO8 high
+[   270.073 ms] GPIO2 high
+[   270.073 ms] GPIO3 low
+[   270.073 ms] GPIO4 low
+[   270.074 ms] GPIO7 high
+[   280.076 ms] GPIO5 low
+[   290.077 ms] GPIO3 high
+[   290.077 ms] GPIO4 high
+[   300.079 ms] GPIO2 low
+[   300.080 ms] GPIO3 low
+[   300.080 ms] GPIO5 high
+[   310.081 ms] GPIO2 high
+[   310.081 ms] GPIO4 low
+[   310.082 ms] GPIO8 low
+[   320.083 ms] GPIO2 low
+[   320.084 ms] GPIO3 high
+[   320.084 ms] GPIO4 high
+[   320.084 ms] GPIO7 low
+[   320.085 ms] GPIO8 high
+[   330.085 ms] GPIO2 high
+[   330.085 ms] GPIO3 low
+[   330.085 ms] GPIO4 low
+[   330.086 ms] GPIO7 high
+[   340.088 ms] GPIO5 low
+[   350.089 ms] GPIO2 low
+[   350.090 ms] GPIO6 low
+[   350.090 ms] GPIO7 low
+[   360.092 ms] GPIO5 high
+[   360.093 ms] GPIO8 low
+[   370.093 ms] GPIO5 low
+[   380.097 ms] GPIO8 high
+[   420.101 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

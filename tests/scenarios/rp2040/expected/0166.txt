@@ -1,33 +1,6 @@
-booting {program} (10 UF2 blocks), running 40 ms of simulated time
-[     0.021 ms] GPIO15 input pull-down
-[     0.021 ms] GPIO15 input
-[    10.500 ms] input: GPIO15 high
-[    10.510 ms] input: GPIO15 low
-[    11.500 ms] input: GPIO15 high
-[    11.550 ms] input: GPIO15 low
-[    12.500 ms] input: GPIO15 high
-[    12.600 ms] input: GPIO15 low
-[    13.500 ms] input: GPIO15 high
-[    14.500 ms] input: GPIO15 low
-[    16.000 ms] input: GPIO15 high
-[    21.800 ms] input: GPIO15 low
-[    22.500 ms] input: GPIO15 high
-[    23.000 ms] input: GPIO15 low
-[    23.080 ms] input: GPIO15 high
-[    24.000 ms] input: GPIO15 low
-[    30.000 ms] input: GPIO15 high
-[    30.500 ms] input: GPIO15 low
-[    31.000 ms] input: GPIO15 high
-[    31.070 ms] input: GPIO15 low
-[    31.073 ms] UART0 baud 116604
-[    31.073 ms] UART0 baud 115207
-[    31.073 ms] GPIO0 input pull-down
-[    31.074 ms] UART0: 11
-[    31.078 ms] UART0: 50
-[    31.084 ms] UART0: 101
-[    31.094 ms] UART0: 1001
-[    31.104 ms] UART0: 5801
-[    31.108 ms] UART0: 80
-[    31.110 ms] UART0: 0
-[    31.113 ms] UART0: 69
-[    31.114 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (12 UF2 blocks), running 50 ms of simulated time
+[     0.023 ms] UART0 baud 116604
+[     0.023 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.058 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 5 is not a bit stream: call Bitstream.Open(5, zeroHigh, oneHigh, period, reset) first.
+[     0.059 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100005e0, e.g. a division by zero

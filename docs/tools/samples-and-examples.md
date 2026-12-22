@@ -64,6 +64,8 @@ in its folder. The Pico's:
 | `pico-ethernet-page` | A web page on a wired network, from a W5500 module (`W5500`, SPI0): its address from the router (DHCP), kept renewed, and a page that counts its visits. No heap | 25.7 KB, 100 bytes of RAM |
 | `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 | `pico-espat-web` | The web on a chip with no Wi-Fi: an ESP-01S with Espressif's AT firmware on UART1 (`EspAt`, `EspAtNet`) joins your network, the program reads a page with `HttpClient` and serves one of its own, whose link switches the LED. It says what to fill in until you have. No heap | 23.3 KB, 960 bytes of RAM (2.1 KB with nothing filled in) |
+| `pico-large-tft` | The chip's temperature as large digits and a graph of seven minutes on a 480x320 TFT on SPI0 (`St7796`, or `Ili9488` with one word changed). No heap | 12.0 KB, 28 bytes of RAM |
+| `pico-lora-sx1262` | `pico-lora-button` with an SX1262 (`Sx1262`, SPI1), on the pins of Waveshare's Pico-LoRa-SX1262: the two examples hear each other. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and

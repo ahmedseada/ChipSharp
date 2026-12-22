@@ -1,2 +1,7 @@
-start
-Unhandled exception. System.ArgumentException: GPIO 5 cannot be UART0's RX: on the RP2040 it is GPIO 1, 13, 17 or 29. (Parameter 'rx')
+1
+120
+479001600
+6227020800
+2432902008176640000
+2432902008176640000
+-4249290049419214848

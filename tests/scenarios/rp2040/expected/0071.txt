@@ -1,9 +1,7 @@
-booting {program} (8 UF2 blocks), running 10000 ms of simulated time
-[     0.034 ms] UART0 baud 116604
-[     0.034 ms] UART0 baud 115207
-[     0.034 ms] GPIO0 input pull-down
-[     0.035 ms] UART0: 16000
-[     0.049 ms] UART0: 15005
-[     0.063 ms] UART0: 16000
-[     0.079 ms] UART0: 60000
-[     0.079 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (13 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 2
+[     0.037 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
+[     0.037 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b2c, e.g. a division by zero

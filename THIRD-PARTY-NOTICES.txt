@@ -30,6 +30,10 @@ and license text as well.
  19. STMicroelectronics' VL53L0X API, by way of Pololu's vl53l0x-arduino: the VL53L0X's settings and set-up (BSD-3-Clause;
      MIT)
  20. avr8js: the AVR CPU, its instruction set and its peripherals, ported to C# in chipsim (MIT)
+ 21. rp2040js: the RP2040's Cortex-M0+ core and its peripherals, ported to C# in chipsim (MIT)
+ 22. rp2350js: the RP2350's Cortex-M33 core and its peripherals, ported to C# in chipsim (MIT)
+ 23. Adafruit's ST7796S driver: the ST7796 TFT's settings (MIT)
+ 24. esp_lcd_ili9488: the ILI9488 TFT's settings (MIT)
 
 
 1. LLVM compiler-rt
@@ -796,3 +800,135 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+21. rp2040js: the RP2040's Cortex-M0+ core and its peripherals
+---------------------------------------------------------------
+
+Where: src/ChipSharp.Simulators/Rp2040/ (CortexM0Core.cs, RP2040.cs, Clock.cs, Logging.cs and the peripherals beside
+them), rp2040js's src (github.com/wokwi/rp2040js, tag v1.4.1, commit 8693315df527adce8bf2bc315aeb4a1ca61c02a3, the
+version tools/rp2040-sim's package-lock.json pins) ported to C#, each file naming what it changed
+(docs/contributing/chipsim-rp2.md has the rules). Each file keeps rp2040js's license text. chipsim, the simulator the
+CLI and the tests run, contains them; no program ChipSharp builds does.
+License: MIT (SPDX: MIT).
+
+The MIT License (MIT)
+
+Copyright (c) 2021 Uri Shaked
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+22. rp2350js: the RP2350's Cortex-M33 core and its peripherals
+---------------------------------------------------------------
+
+Where: src/ChipSharp.Simulators/Rp2350/ (being ported, from W6e's third phase on: the Cortex-M33 core with its FPU,
+the chip and its peripherals; not its Hazard3 RISC-V cores), rp2350js's src (github.com/c1570/rp2350js, a fork of rp2040js, commit
+b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins) ported to C#, each file naming
+what it changed, the six fixes setup.mjs applies among them. Each file keeps rp2350js's license text. chipsim contains
+them; no program ChipSharp builds does. The RP2350's boot ROM, which the simulator will run, is not part of ChipSharp:
+chipsharp setup --with-emulators is to download it from Raspberry Pi (BSD-3-Clause), pinned by its SHA-256.
+License: MIT (SPDX: MIT).
+
+The MIT License (MIT)
+
+Copyright (c) 2021-2025 Uri Shaked
+Copyright (c) 2023-2026 github.com/c1570
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+23. Adafruit's ST7796S driver: the ST7796 TFT's settings
+--------------------------------------------------------
+
+Where: src/ChipSharp.Components/St7796Settings.cs, the table Table: the values of st7796s_init in Adafruit's ST77xx library
+(github.com/adafruit/Adafruit-ST7735-Library, commit d568339f957380ceb05dda57f6712c2704a6394f: Adafruit_ST7796S.cpp),
+changed: written as C#; SWRESET, MADCTL, SLPOUT, DISPON, the waits and the count of commands left out. The file keeps the
+notice below. A program that uses St7796 contains them.
+License: MIT (SPDX: MIT), as Adafruit_ST7796S.cpp's header, whole, says:
+
+Adafruit_ST7796S.cpp
+
+MIT License
+
+Copyright (c) 2025 Limor Fried/Ladyada for Adafruit Industries
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+24. esp_lcd_ili9488: the ILI9488 TFT's settings
+-----------------------------------------------
+
+Where: src/ChipSharp.Components/Ili9488Settings.cs, the table Table: the values of ili9488_init_default in the driver
+esp_lcd_ili9488 (github.com/atanisoft/esp_lcd_ili9488, commit a0574bac8e3ba0bd90751d98cfe2615b1dc5e800: esp_lcd_ili9488.c),
+with COLMOD as it is for SPI, changed: written as C#; MADCTL and the end mark left out. The file keeps the notice below. A
+program that uses Ili9488 contains them.
+License: MIT (SPDX: MIT). esp_lcd_ili9488.c says "SPDX-FileCopyrightText: 2022 atanisoft (github.com/atanisoft)" and
+"SPDX-License-Identifier: MIT"; the project's LICENSE is here:
+
+MIT License
+
+Copyright (c) 2022 Mike Dunston
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,27 +1,19 @@
-booting {program} (124 UF2 blocks), running 20000 ms of simulated time
-[     0.128 ms] UART0 baud 116604
-[     0.128 ms] UART0 baud 115207
-[     0.128 ms] GPIO0 input pull-down
-[     0.143 ms] UART0: System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[     0.190 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
-[     0.238 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
-[     0.296 ms] UART0: System.OverflowException: Arithmetic operation resulted in an overflow.
-[     0.362 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
-[     0.431 ms] UART0: System.InvalidCastException: Unable to cast object of type 'Cat' to type 'Dog'.
-[     0.583 ms] UART0: System.FormatException: The input string '12x' was not in a correct format.
-[     1.100 ms] UART0: System.OverflowException: Value was either too large or too small for an Int32.
-[     1.152 ms] UART0: System.Collections.Generic.KeyNotFoundException: The given key '3' was not present in the dictionary.
-[     1.213 ms] UART0: System.ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
-[     1.216 ms] UART0: index
-[     1.345 ms] UART0: System.ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
-[     1.348 ms] UART0: startIndex
-[     1.520 ms] UART0: System.ArgumentOutOfRangeException: length ('-1') must be a non-negative value. (Parameter 'length')
-[     1.523 ms] UART0: Actual value was -1.
-[     1.526 ms] UART0: length
-[     1.590 ms] UART0: System.OverflowException: TimeSpan overflowed because the duration is too long.
-[     1.682 ms] UART0: System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
-[     1.821 ms] UART0: System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 15, inclusive. (Parameter 'digits')
-[     1.887 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
-[     1.975 ms] UART0: System.InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.String'.
-[     1.978 ms] UART0: all caught
-[     1.979 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (31 UF2 blocks), running 500 ms of simulated time
+[     0.031 ms] GPIO26 input pull-up
+[     0.031 ms] GPIO27 input pull-up
+[     0.033 ms] I2C1 399361 Hz
+[     0.034 ms] I2C1 0x48 write 01, read 00 00
+[     0.038 ms] I2C1 0x48 write 01 c3 e3
+[     1.326 ms] I2C1 0x48 write 01, read c3 e3
+[     1.330 ms] I2C1 0x48 write 00, read 00 c3
+[     1.333 ms] I2C1 0x48 write 01 b3 03
+[   138.841 ms] I2C1 0x48 write 01, read b3 03
+[   138.845 ms] I2C1 0x48 write 00, read 00 b3
+[   138.849 ms] I2C1 0x48 write 01 d3 a3
+[   143.257 ms] I2C1 0x48 write 01, read d3 a3
+[   143.261 ms] I2C1 0x48 write 00, read 00 d3
+[   143.262 ms] UART0 baud 116604
+[   143.262 ms] UART0 baud 115207
+[   143.262 ms] GPIO0 input pull-down
+[   143.283 ms] UART0: True 195 179 26
+[   143.283 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

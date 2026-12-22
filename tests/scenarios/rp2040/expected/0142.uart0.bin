@@ -1,3 +1,7 @@
-True True
-True True True
-True True True
+open
+connected
+192.168.1.42
+True
+False
+not connected
+3

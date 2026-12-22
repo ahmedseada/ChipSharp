@@ -1,17 +1,18 @@
-booting {program} (83 UF2 blocks), running 120000 ms of simulated time
-[  1137.074 ms] UART0 baud 116604
-[  1137.074 ms] UART0 baud 115207
-[  1137.074 ms] GPIO0 input pull-down
-[  1137.076 ms] UART0: 335352
-[  1137.216 ms] UART0: Sample { Index = 5500, Unit = mA, Value = 1376 }
-[  1137.292 ms] UART0: Window { Low = 0, High = 6000 }
-[  1137.321 ms] UART0: 0 500 1000 1500 2000 2500 3000 3500 4000 4500 5000 5500 
-[  1137.468 ms] UART0: Sample { Index = 5992, Unit = mA, Value = 1499 }
-[  1137.631 ms] UART0: Sample { Index = 5993, Unit = mA, Value = 1499.25 }
-[  1137.788 ms] UART0: Sample { Index = 5994, Unit = mV, Value = 1499.5 }
-[  1137.958 ms] UART0: Sample { Index = 5995, Unit = mA, Value = 1499.75 }
-[  1138.080 ms] UART0: Sample { Index = 5996, Unit = mA, Value = 1500 }
-[  1138.226 ms] UART0: Sample { Index = 5997, Unit = mV, Value = 1500.25 }
-[  1138.365 ms] UART0: Sample { Index = 5998, Unit = mA, Value = 1500.5 }
-[  1138.516 ms] UART0: Sample { Index = 5999, Unit = mA, Value = 1500.75 }
-[  1138.516 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (89 UF2 blocks), running 120000 ms of simulated time
+[     0.627 ms] UART0 baud 116604
+[     0.627 ms] UART0 baud 115207
+[     0.627 ms] GPIO0 input pull-down
+[     0.643 ms] UART0: 0: RECT 9X1 507 1042
+[    28.259 ms] UART0: 30: RECT 8X9 655 -8887099859292458676
+[    55.714 ms] UART0: 60: RECT 5X1 215 -791760924238876604
+[    83.581 ms] UART0: 90: RECT 9X2 255 -4221077534175871877
+[   111.418 ms] UART0: 120: RECT 9X1 165 7500051899288803603
+[   138.989 ms] UART0: 150: RECT 9X2 405 -7591546845925329743
+[   166.594 ms] UART0: 180: RECT 6X3 548 -9169539744008821702
+[   194.582 ms] UART0: 210: RECT 9X9 657 -5849483183755092563
+[   222.128 ms] UART0: 240: RECT 6X8 755 4611877492032213462
+[   249.596 ms] UART0: 270: RECT 5X8 164 -6875709918584186598
+[   276.031 ms] UART0: 300
+[   276.041 ms] UART0: 3594
+[   276.539 ms] UART0: -6761084227060100574
+[   276.539 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

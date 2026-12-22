@@ -1,19 +1,21 @@
-booting {program} (11 UF2 blocks), running 260 ms of simulated time
-[     0.021 ms] GPIO14 input pull-down
-[     0.021 ms] GPIO14 low
-[     0.021 ms] GPIO15 input pull-down
-[     0.021 ms] GPIO15 input
-[   100.001 ms] GPIO14 high
-[   100.011 ms] GPIO14 low
-[   100.500 ms] input: GPIO15 high
-[   106.327 ms] input: GPIO15 low
-[   106.337 ms] UART0 baud 116604
-[   106.337 ms] UART0 baud 115207
-[   106.337 ms] GPIO0 input pull-down
-[   106.338 ms] UART0: 5827
-[   106.347 ms] UART0: 100
-[   106.361 ms] UART0: 1000
-[   200.001 ms] GPIO14 high
-[   200.010 ms] GPIO14 low
-[   216.012 ms] UART0: 0
-[   216.012 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (43 UF2 blocks), running 1800 ms of simulated time
+[     0.033 ms] UART1 baud 116604
+[     0.033 ms] UART1 baud 115207
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[    10.014 ms] UART1: AT
+[   210.015 ms] UART1: AT
+[   410.015 ms] UART1: AT
+[   610.016 ms] UART1: AT
+[   810.016 ms] UART1: AT
+[  1010.003 ms] UART0 baud 116604
+[  1010.003 ms] UART0 baud 115207
+[  1010.003 ms] GPIO0 input pull-down
+[  1010.005 ms] UART0: no modem
+[  1010.010 ms] UART0: not connected
+[  1010.027 ms] UART0: 0.0.0.0
+[  1010.028 ms] UART0: False
+[  1600.001 ms] UART0: False
+[  1700.005 ms] UART0: not connected
+[  1700.006 ms] UART0: 0
+[  1700.006 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

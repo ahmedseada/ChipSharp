@@ -1,26 +1,96 @@
-booting {program} (35 UF2 blocks), running 700 ms of simulated time
-[     0.030 ms] USB attached, full speed
-[     0.030 ms] GPIO25 input pull-down
-[     0.030 ms] GPIO25 low
-[   100.030 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   300.000 ms] input: USB "\r"
-[   300.027 ms] USB: 
-[   300.076 ms] USB: ChipSharp on a Pico, over USB. Commands: on, off, status
-[   400.000 ms] input: USB "on\r"
-[   400.027 ms] GPIO25 high
-[   400.067 ms] USB: > on
-[   400.067 ms] USB: LED on
-[   500.000 ms] input: USB "status\r"
-[   500.088 ms] USB: > status
-[   500.108 ms] USB: LED on, 2 commands
-[   600.000 ms] input: USB "hello\r\n"
-[   600.088 ms] USB: > hello
-[   600.108 ms] USB: you said: hello
-[   600.108 ms] USB: >  (no line ending)
-[   600.108 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (14 UF2 blocks), running 150 ms of simulated time
+[     0.021 ms] GPIO15 input pull-up
+[   100.004 ms] GPIO15 low
+[   101.103 ms] GPIO15 input pull-up
+[   101.133 ms] input: GPIO15 low
+[   101.213 ms] input: GPIO15 high
+[   101.293 ms] input: GPIO15 low
+[   101.343 ms] input: GPIO15 high
+[   101.370 ms] input: GPIO15 low
+[   101.420 ms] input: GPIO15 high
+[   101.447 ms] input: GPIO15 low
+[   101.497 ms] input: GPIO15 high
+[   101.524 ms] input: GPIO15 low
+[   101.574 ms] input: GPIO15 high
+[   101.601 ms] input: GPIO15 low
+[   101.651 ms] input: GPIO15 high
+[   101.678 ms] input: GPIO15 low
+[   101.728 ms] input: GPIO15 high
+[   101.755 ms] input: GPIO15 low
+[   101.805 ms] input: GPIO15 high
+[   101.832 ms] input: GPIO15 low
+[   101.882 ms] input: GPIO15 high
+[   101.952 ms] input: GPIO15 low
+[   102.002 ms] input: GPIO15 high
+[   102.072 ms] input: GPIO15 low
+[   102.122 ms] input: GPIO15 high
+[   102.192 ms] input: GPIO15 low
+[   102.242 ms] input: GPIO15 high
+[   102.269 ms] input: GPIO15 low
+[   102.319 ms] input: GPIO15 high
+[   102.346 ms] input: GPIO15 low
+[   102.396 ms] input: GPIO15 high
+[   102.423 ms] input: GPIO15 low
+[   102.473 ms] input: GPIO15 high
+[   102.500 ms] input: GPIO15 low
+[   102.550 ms] input: GPIO15 high
+[   102.620 ms] input: GPIO15 low
+[   102.670 ms] input: GPIO15 high
+[   102.697 ms] input: GPIO15 low
+[   102.747 ms] input: GPIO15 high
+[   102.774 ms] input: GPIO15 low
+[   102.824 ms] input: GPIO15 high
+[   102.851 ms] input: GPIO15 low
+[   102.901 ms] input: GPIO15 high
+[   102.928 ms] input: GPIO15 low
+[   102.978 ms] input: GPIO15 high
+[   103.005 ms] input: GPIO15 low
+[   103.055 ms] input: GPIO15 high
+[   103.082 ms] input: GPIO15 low
+[   103.132 ms] input: GPIO15 high
+[   103.159 ms] input: GPIO15 low
+[   103.209 ms] input: GPIO15 high
+[   103.236 ms] input: GPIO15 low
+[   103.286 ms] input: GPIO15 high
+[   103.313 ms] input: GPIO15 low
+[   103.363 ms] input: GPIO15 high
+[   103.433 ms] input: GPIO15 low
+[   103.483 ms] input: GPIO15 high
+[   103.553 ms] input: GPIO15 low
+[   103.603 ms] input: GPIO15 high
+[   103.673 ms] input: GPIO15 low
+[   103.723 ms] input: GPIO15 high
+[   103.750 ms] input: GPIO15 low
+[   103.800 ms] input: GPIO15 high
+[   103.870 ms] input: GPIO15 low
+[   103.920 ms] input: GPIO15 high
+[   103.947 ms] input: GPIO15 low
+[   103.997 ms] input: GPIO15 high
+[   104.067 ms] input: GPIO15 low
+[   104.117 ms] input: GPIO15 high
+[   104.187 ms] input: GPIO15 low
+[   104.237 ms] input: GPIO15 high
+[   104.307 ms] input: GPIO15 low
+[   104.357 ms] input: GPIO15 high
+[   104.384 ms] input: GPIO15 low
+[   104.434 ms] input: GPIO15 high
+[   104.504 ms] input: GPIO15 low
+[   104.554 ms] input: GPIO15 high
+[   104.581 ms] input: GPIO15 low
+[   104.631 ms] input: GPIO15 high
+[   104.701 ms] input: GPIO15 low
+[   104.751 ms] input: GPIO15 high
+[   104.821 ms] input: GPIO15 low
+[   104.871 ms] input: GPIO15 high
+[   104.941 ms] input: GPIO15 low
+[   104.991 ms] input: GPIO15 high
+[   105.061 ms] input: GPIO15 low
+[   105.111 ms] input: GPIO15 high
+[   115.062 ms] GPIO15 low
+[   116.163 ms] GPIO15 input pull-up
+[   116.472 ms] UART0 baud 116604
+[   116.472 ms] UART0 baud 115207
+[   116.472 ms] GPIO0 input pull-down
+[   116.474 ms] UART0: -1000
+[   116.475 ms] UART0: 0
+[   116.475 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

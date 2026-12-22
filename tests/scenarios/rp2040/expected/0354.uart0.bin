@@ -1,15 +1,36 @@
-print scan 2
-scan copy job0 job1 job2 job3 job4 
-scan,copy,job0,job1,job2,job3,job4 True False
-scan;copy;job0;job1;job2;job3;job4;late;
-False True 0
-2 5 7
+0: True True True False True False False False False an apple
+150
+1
+150
+1: True False False False True False False False False a big fruit
+200
+-1
+200
+2: True False True False True False False False False a sour lemon
+3
+90
+3: False False True False True False False False False a name
+9
 0
-delete type b 2
-bold | type b | type a | 
-bold type a True
-bold;type b;type a;
-False True
-9 7 9
-12 12 9
-12
+4: False False False False True False False False False something
+-1
+0
+5: False False False False True True False False False three numbers
+-1
+0
+6: False False False False True False True False True fruits
+-1
+0
+7: False False False False True False True True True fruits
+-1
+0
+8: False False False True False False False False False nothing
+-1
+0
+10
+2
+True
+9
+True
+True
+True False False

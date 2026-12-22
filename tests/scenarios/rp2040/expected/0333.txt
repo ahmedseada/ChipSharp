@@ -1,115 +1,20 @@
-booting {program} (99 UF2 blocks), running 60000 ms of simulated time
-[     0.120 ms] UART0 baud 116604
-[     0.120 ms] UART0 baud 115207
-[     0.120 ms] GPIO0 input pull-down
-[     0.122 ms] UART0: bool True
-[     0.130 ms] UART0: True
-[     0.137 ms] UART0: True
-[     0.139 ms] UART0: 1
-[     0.156 ms] UART0: char q
-[     0.163 ms] UART0: q
-[     0.170 ms] UART0: q
-[     0.195 ms] UART0: 7405681
-[     0.215 ms] UART0: sbyte -5
-[     0.224 ms] UART0: -5
-[     0.233 ms] UART0: -5
-[     0.235 ms] UART0: -5
-[     0.262 ms] UART0: byte 250
-[     0.278 ms] UART0: 250
-[     0.295 ms] UART0: 250
-[     0.302 ms] UART0: 250
-[     0.330 ms] UART0: short -300
-[     0.347 ms] UART0: -300
-[     0.364 ms] UART0: -300
-[     0.372 ms] UART0: -300
-[     0.413 ms] UART0: ushort 60000
-[     0.443 ms] UART0: 60000
-[     0.473 ms] UART0: 60000
-[     0.489 ms] UART0: 60000
-[     0.530 ms] UART0: int -70000
-[     0.562 ms] UART0: -70000
-[     0.593 ms] UART0: -70000
-[     0.609 ms] UART0: -70000
-[     0.688 ms] UART0: uint 4000000000
-[     0.756 ms] UART0: 4000000000
-[     0.824 ms] UART0: 4000000000
-[     0.860 ms] UART0: -294967296
-[     1.005 ms] UART0: long -5000000000
-[     1.138 ms] UART0: -5000000000
-[     1.272 ms] UART0: -5000000000
-[     1.309 ms] UART0: 705032702
-[     1.979 ms] UART0: ulong 18000000000000000000
-[     2.634 ms] UART0: 18000000000000000000
-[     3.290 ms] UART0: 18000000000000000000
-[     3.330 ms] UART0: 1019533473
-[     3.352 ms] UART0: nint -12
-[     3.363 ms] UART0: -12
-[     3.375 ms] UART0: -12
-[     3.397 ms] UART0: nuint 34
-[     3.408 ms] UART0: 34
-[     3.420 ms] UART0: 34
-[     3.424 ms] UART0: 34
-[     3.461 ms] UART0: float 1.5
-[     3.488 ms] UART0: 1.5
-[     3.514 ms] UART0: 1.5
-[     3.555 ms] UART0: 1069547520
-[     3.603 ms] UART0: double -2.25
-[     3.640 ms] UART0: -2.25
-[     3.677 ms] UART0: -2.25
-[     3.717 ms] UART0: -1073610752
-[     3.731 ms] UART0: Color Blue
-[     3.733 ms] UART0: Blue
-[     3.736 ms] UART0: Blue
-[     3.738 ms] UART0: 2
-[     3.752 ms] UART0: Level High
-[     3.755 ms] UART0: High
-[     3.757 ms] UART0: High
-[     3.765 ms] UART0: 200
-[     3.777 ms] UART0: Big Far
-[     3.780 ms] UART0: Far
-[     3.782 ms] UART0: Far
-[     3.790 ms] UART0: 256
-[     3.816 ms] UART0: Access Read, Write
-[     3.830 ms] UART0: Read, Write
-[     3.844 ms] UART0: Read, Write
-[     3.846 ms] UART0: 3
-[     3.866 ms] UART0: Access 8
-[     3.875 ms] UART0: 8
-[     3.885 ms] UART0: 8
-[     3.886 ms] UART0: 8
-[     3.915 ms] UART0: Point 1,2
-[     3.918 ms] UART0: Point
-[     3.921 ms] UART0: Point
-[     3.948 ms] UART0: Pair 34
-[     3.954 ms] UART0: Pair`1[System.Int32]
-[     3.959 ms] UART0: Pair`1[System.Int32]
-[     3.979 ms] UART0: Inner 9
-[     3.983 ms] UART0: Program+Inner
-[     3.987 ms] UART0: Program+Inner
-[     4.001 ms] UART0: string text
-[     4.004 ms] UART0: text
-[     4.006 ms] UART0: text
-[     4.009 ms] UART0: null
-[     4.010 ms] UART0: 
-[     4.012 ms] UART0: -
-[     4.031 ms] UART0: float NaN
-[     4.040 ms] UART0: NaN
-[     4.048 ms] UART0: NaN
-[     4.090 ms] UART0: 2139095040
-[     4.109 ms] UART0: double -0
-[     4.118 ms] UART0: -0
-[     4.126 ms] UART0: -0
-[     4.128 ms] UART0: 0
-[     4.134 ms] UART0: 1
-[     4.136 ms] UART0: Green
-[     4.138 ms] UART0: 1
-[     4.142 ms] UART0: High
-[     4.143 ms] UART0: False
-[     4.145 ms] UART0: False
-[     4.146 ms] UART0: True
-[     4.148 ms] UART0: False
-[     4.150 ms] UART0: 6
-[     4.157 ms] UART0: 5 50
-[     4.162 ms] UART0: False False
-[     4.338 ms] UART0: 42.000000000012
-[     4.339 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (69 UF2 blocks), running 20000 ms of simulated time
+[     0.139 ms] UART0 baud 116604
+[     0.140 ms] UART0 baud 115207
+[     0.140 ms] GPIO0 input pull-down
+[     0.143 ms] UART0: leaving 0
+[     0.149 ms] UART0: leaving 1
+[     0.155 ms] UART0: leaving 2
+[     0.164 ms] UART0: caught at 3: bottom
+[     0.168 ms] UART0: leaving 3
+[     0.172 ms] UART0: leaving 4
+[     0.176 ms] UART0: leaving 5
+[     0.183 ms] UART0: 102
+[     0.190 ms] UART0: inner finally
+[     0.195 ms] UART0: caught a
+[     0.199 ms] UART0: outer finally
+[     0.211 ms] UART0: outer caught in catch
+[     0.214 ms] UART0: try
+[     0.222 ms] UART0: caught in finally
+[     0.233 ms] UART0: caught replaces it
+[     0.234 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

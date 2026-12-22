@@ -1,41 +1,118 @@
-booting {program} (34 UF2 blocks), running 200 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x20 write 0a 00
-[     0.041 ms] I2C1 0x20 write 00 ff ff 00 00 00 00 00 00 00 00 00 00 00 00
-[     0.044 ms] I2C1 0x20 write 14 00 00
-[     0.046 ms] UART0 baud 116604
-[     0.046 ms] UART0 baud 115207
-[     0.046 ms] GPIO0 input pull-down
-[     0.047 ms] UART0: True
-[     0.049 ms] I2C1 0x20 write 00 fe
-[     0.052 ms] I2C1 0x20 write 14 01
-[     0.054 ms] I2C1 0x20 write 0d 01
-[     0.057 ms] I2C1 0x20 write 01 ff
-[     0.065 ms] UART0: True True True False
-[     0.067 ms] I2C1 0x20 write 12 34 02
-[     0.071 ms] I2C1 0x20 write 12, read 34 02
-[     0.075 ms] I2C1 0x20 write 12, read 34
-[     0.079 ms] I2C1 0x20 write 13, read 02
-[     0.082 ms] I2C1 0x20 write 13, read 02
-[     0.093 ms] UART0: 0234 True True False
-[     0.095 ms] I2C1 0x20 write 08 00 00
-[     0.098 ms] I2C1 0x20 write 0a 40
-[     0.101 ms] I2C1 0x20 write 04 00 01
-[     0.106 ms] I2C1 0x20 write 0e, read 00 00 00 00
-[     0.109 ms] I2C1 0x20 write 14 5a a5
-[     0.115 ms] UART0: True 0 True
-[     0.117 ms] I2C1 0x40 write 00 30
-[     0.120 ms] I2C1 0x40 write 01 04
-[     0.122 ms] I2C1 0x40 write fe 79
-[     0.125 ms] I2C1 0x40 write 00 20
-[     0.628 ms] I2C1 0x40 write 00 a0
-[     0.630 ms] UART0: True
-[     0.636 ms] I2C1 0x40 write 06 00 00 33 01
-[     0.640 ms] I2C1 0x40 write 42 00 10 00 00
-[     0.644 ms] I2C1 0x40 write 0a 00 00 00 10
-[     0.653 ms] UART0: True True True False
-[     0.654 ms] I2C1 0x41 write: no answer
-[     0.656 ms] UART0: False
-[     0.657 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (25 UF2 blocks), running 1000 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO17 low
+[     0.027 ms] SPI0 mode 0, 992063 Hz
+[     0.029 ms] GPIO17 high
+[     0.029 ms] GPIO17 low
+[     0.031 ms] GPIO17 high
+[     0.031 ms] SPI0 74HC595 Q0 high
+[     0.031 ms] SPI0 74HC595 Q1 high
+[     0.031 ms] SPI0 74HC595 Q2 high
+[     0.031 ms] GPIO17 low
+[     0.034 ms] GPIO17 high
+[     0.034 ms] SPI0 74HC595 Q0 low
+[     0.034 ms] SPI0 74HC595 Q1 low
+[     0.034 ms] SPI0 74HC595 Q2 low
+[     0.034 ms] GPIO17 low
+[     0.036 ms] GPIO17 high
+[     0.036 ms] SPI0 74HC595 Q0 high
+[     0.036 ms] SPI0 74HC595 Q1 high
+[     0.036 ms] SPI0 74HC595 Q2 high
+[     0.037 ms] GPIO17 low
+[     0.039 ms] GPIO17 high
+[     0.039 ms] SPI0 74HC595 Q0 low
+[     0.039 ms] SPI0 74HC595 Q1 low
+[     0.039 ms] SPI0 74HC595 Q2 low
+[     0.039 ms] GPIO17 low
+[     0.042 ms] GPIO17 high
+[     0.042 ms] GPIO17 low
+[     0.044 ms] GPIO17 high
+[     0.044 ms] GPIO17 low
+[     0.047 ms] GPIO17 high
+[     0.047 ms] GPIO17 low
+[     0.050 ms] GPIO17 high
+[     0.050 ms] GPIO17 low
+[     0.052 ms] GPIO17 high
+[     0.052 ms] GPIO17 low
+[     0.055 ms] GPIO17 high
+[     0.055 ms] GPIO17 low
+[     0.057 ms] GPIO17 high
+[     0.058 ms] GPIO17 low
+[     0.060 ms] GPIO17 high
+[     0.060 ms] SPI0 74HC595 Q0 high
+[     0.060 ms] GPIO17 low
+[     0.063 ms] GPIO17 high
+[     0.063 ms] SPI0 74HC595 Q7 high
+[     0.063 ms] GPIO17 low
+[     0.065 ms] GPIO17 high
+[     0.065 ms] SPI0 74HC595 Q0 low
+[     0.065 ms] SPI0 74HC595 Q7 low
+[     0.066 ms] GPIO17 low
+[     0.070 ms] GPIO17 high
+[     0.070 ms] SPI0 74HC595 Q4 high
+[     0.070 ms] GPIO17 low
+[     0.073 ms] GPIO17 high
+[     0.073 ms] SPI0 74HC595 Q4 low
+[     0.074 ms] GPIO17 low
+[     0.077 ms] GPIO17 high
+[     0.077 ms] SPI0 74HC595 Q4 high
+[     0.077 ms] SPI0 74HC595 Q5 high
+[     0.077 ms] GPIO17 low
+[     0.081 ms] GPIO17 high
+[     0.081 ms] SPI0 74HC595 Q5 low
+[     0.081 ms] GPIO17 low
+[     0.085 ms] GPIO17 high
+[     0.085 ms] GPIO17 low
+[     0.089 ms] GPIO17 high
+[     0.089 ms] GPIO17 low
+[     0.092 ms] GPIO17 high
+[     0.092 ms] SPI0 74HC595 Q3 high
+[     0.092 ms] SPI0 74HC595 Q5 high
+[     0.093 ms] GPIO17 low
+[     0.096 ms] GPIO17 high
+[     0.096 ms] SPI0 74HC595 Q3 low
+[     0.096 ms] SPI0 74HC595 Q4 low
+[     0.096 ms] SPI0 74HC595 Q5 low
+[     0.096 ms] GPIO17 low
+[     0.099 ms] GPIO17 high
+[     0.099 ms] SPI0 74HC595 Q0 high
+[     0.099 ms] SPI0 74HC595 Q2 high
+[     0.099 ms] SPI0 74HC595 Q3 high
+[     0.099 ms] SPI0 74HC595 Q5 high
+[     0.099 ms] SPI0 74HC595 Q6 high
+[     0.099 ms] GPIO17 low
+[     0.102 ms] GPIO17 high
+[     0.102 ms] SPI0 74HC595 Q1 high
+[     0.102 ms] SPI0 74HC595 Q2 low
+[     0.102 ms] SPI0 74HC595 Q3 low
+[     0.102 ms] SPI0 74HC595 Q4 high
+[     0.102 ms] SPI0 74HC595 Q6 low
+[     0.102 ms] GPIO17 low
+[     0.104 ms] GPIO17 high
+[     0.104 ms] SPI0 74HC595 Q1 low
+[     0.104 ms] SPI0 74HC595 Q4 low
+[     0.104 ms] SPI0 74HC595 Q5 low
+[     0.105 ms] GPIO17 low
+[     0.107 ms] GPIO17 high
+[     0.107 ms] SPI0 74HC595 Q0 low
+[     0.107 ms] GPIO17 low
+[     0.110 ms] GPIO17 high
+[     0.110 ms] GPIO17 low
+[     0.113 ms] GPIO17 high
+[     0.113 ms] GPIO17 low
+[     0.116 ms] GPIO17 high
+[     0.116 ms] GPIO17 low
+[     0.119 ms] GPIO17 high
+[     0.119 ms] GPIO17 low
+[     0.121 ms] GPIO17 high
+[     0.121 ms] SPI0 74HC595 Q0 high
+[     0.121 ms] SPI0 74HC595 Q1 high
+[     0.122 ms] UART0 baud 116604
+[     0.123 ms] UART0 baud 115207
+[     0.123 ms] GPIO0 input pull-down
+[     0.124 ms] UART0: 2
+[     0.124 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

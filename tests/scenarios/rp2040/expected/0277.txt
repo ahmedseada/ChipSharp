@@ -1,23 +1,19 @@
-booting {program} (83 UF2 blocks), running 1600 ms of simulated time
-[     0.035 ms] GPIO25 input pull-down
-[     0.036 ms] GPIO25 low
-[     0.037 ms] GPIO17 input pull-down
-[     0.038 ms] GPIO17 low
-[     0.038 ms] GPIO17 high
-[     0.043 ms] GPIO18 input pull-down
-[     0.044 ms] GPIO19 input pull-down
-[     0.044 ms] GPIO16 input pull-down
-[     1.046 ms] SPI0 mode 0, 398089 Hz
-[     1.049 ms] GPIO17 low
-[  1007.864 ms] GPIO17 high
-[  1007.867 ms] UART0 baud 116604
-[  1007.867 ms] UART0 baud 115207
-[  1007.867 ms] GPIO0 input pull-down
-[  1007.874 ms] UART0: No SD card to log on: NoCard
-[  1007.874 ms] GPIO25 high
-[  1107.875 ms] GPIO25 low
-[  1207.874 ms] GPIO25 high
-[  1307.875 ms] GPIO25 low
-[  1407.876 ms] GPIO25 high
-[  1507.877 ms] GPIO25 low
-[  1600.000 ms] stopped: 1600 ms of simulated time have passed
+booting {program} (43 UF2 blocks), running 1000 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.035 ms] I2C1 100000 Hz
+[     0.035 ms] I2C1 0x23 write: no answer
+[     0.037 ms] I2C1 0x76 write: no answer
+[     0.039 ms] I2C1 0x68 write: no answer
+[     0.040 ms] UART0 baud 116604
+[     0.040 ms] UART0 baud 115207
+[     0.041 ms] GPIO0 input pull-down
+[     0.053 ms] UART0: False False False False False False
+[    40.055 ms] I2C1 0x38 read: no answer
+[    40.057 ms] I2C1 0x44 write: no answer
+[    40.068 ms] UART0: False False False False False
+[    40.069 ms] I2C1 0x40 write: no answer
+[    40.071 ms] I2C1 0x48 write: no answer
+[    40.163 ms] UART0: False False False -2147483648 -2147483648
+[    40.165 ms] UART0: done
+[    40.166 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

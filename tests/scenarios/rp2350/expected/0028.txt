@@ -1,6 +1,11 @@
-booting {program} (12 UF2 blocks), running 1100 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002c8
-[     0.251 ms] GPIO15 low
-[   500.252 ms] GPIO15 high
-[  1000.252 ms] GPIO15 low
-[  1100.000 ms] stopped: 1100 ms of simulated time have passed
+booting {program} (25 UF2 blocks), running 3200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x1000032c
+[     0.674 ms] WS2812 GPIO16 bits: 0 is 320/960 ns, 1 is 640/640 ns
+[     0.674 ms] WS2812 GPIO16 200000
+[   501.010 ms] WS2812 GPIO16 202000
+[  1001.346 ms] WS2812 GPIO16 002000
+[  1501.682 ms] WS2812 GPIO16 002020
+[  2002.018 ms] WS2812 GPIO16 000020
+[  2502.354 ms] WS2812 GPIO16 200020
+[  3002.690 ms] WS2812 GPIO16 200000
+[  3200.000 ms] stopped: 3200 ms of simulated time have passed

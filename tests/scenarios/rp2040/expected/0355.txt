@@ -1,7 +1,29 @@
-booting {program} (58 UF2 blocks), running 10000 ms of simulated time
-[     0.073 ms] UART0 baud 116604
-[     0.073 ms] UART0 baud 115207
-[     0.073 ms] GPIO0 input pull-down
-[     0.074 ms] UART0: 1
-[     0.186 ms] UART0: Unhandled exception. System.InvalidOperationException: Collection was modified after the enumerator was instantiated.
-[     0.186 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000295c, e.g. a division by zero
+booting {program} (36 UF2 blocks), running 20000 ms of simulated time
+[     0.068 ms] UART0 baud 116604
+[     0.068 ms] UART0 baud 115207
+[     0.069 ms] GPIO0 input pull-down
+[     0.074 ms] UART0: first 13
+[     0.086 ms] UART0: counter 12 1
+[     0.094 ms] UART0: b 15 5
+[     0.095 ms] UART0: 0
+[     0.097 ms] UART0: 9
+[     0.098 ms] UART0: 3
+[     0.100 ms] UART0: True
+[     0.101 ms] UART0: True
+[     0.102 ms] UART0: True
+[     0.104 ms] UART0: False
+[     0.108 ms] UART0: 12
+[     0.110 ms] UART0: True
+[     0.111 ms] UART0: True
+[     0.112 ms] UART0: False
+[     0.115 ms] UART0: counter
+[     0.117 ms] UART0: True
+[     0.119 ms] UART0: True
+[     0.121 ms] UART0: True
+[     0.122 ms] UART0: b
+[     0.125 ms] UART0: none
+[     0.127 ms] UART0: counter
+[     0.131 ms] UART0: 13
+[     0.133 ms] UART0: True
+[     0.135 ms] UART0: True
+[     0.135 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

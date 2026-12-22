@@ -1,94 +1,569 @@
-booting {program} (14 UF2 blocks), running 150 ms of simulated time
-[     0.021 ms] GPIO15 input pull-up
-[   100.004 ms] GPIO15 low
-[   101.103 ms] GPIO15 input pull-up
-[   101.133 ms] input: GPIO15 low
-[   101.213 ms] input: GPIO15 high
-[   101.293 ms] input: GPIO15 low
-[   101.343 ms] input: GPIO15 high
-[   101.370 ms] input: GPIO15 low
-[   101.420 ms] input: GPIO15 high
-[   101.447 ms] input: GPIO15 low
-[   101.497 ms] input: GPIO15 high
-[   101.524 ms] input: GPIO15 low
-[   101.574 ms] input: GPIO15 high
-[   101.601 ms] input: GPIO15 low
-[   101.651 ms] input: GPIO15 high
-[   101.678 ms] input: GPIO15 low
-[   101.728 ms] input: GPIO15 high
-[   101.755 ms] input: GPIO15 low
-[   101.805 ms] input: GPIO15 high
-[   101.832 ms] input: GPIO15 low
-[   101.882 ms] input: GPIO15 high
-[   101.952 ms] input: GPIO15 low
-[   102.002 ms] input: GPIO15 high
-[   102.072 ms] input: GPIO15 low
-[   102.122 ms] input: GPIO15 high
-[   102.192 ms] input: GPIO15 low
-[   102.242 ms] input: GPIO15 high
-[   102.269 ms] input: GPIO15 low
-[   102.319 ms] input: GPIO15 high
-[   102.346 ms] input: GPIO15 low
-[   102.396 ms] input: GPIO15 high
-[   102.423 ms] input: GPIO15 low
-[   102.473 ms] input: GPIO15 high
-[   102.500 ms] input: GPIO15 low
-[   102.550 ms] input: GPIO15 high
-[   102.620 ms] input: GPIO15 low
-[   102.670 ms] input: GPIO15 high
-[   102.697 ms] input: GPIO15 low
-[   102.747 ms] input: GPIO15 high
-[   102.774 ms] input: GPIO15 low
-[   102.824 ms] input: GPIO15 high
-[   102.851 ms] input: GPIO15 low
-[   102.901 ms] input: GPIO15 high
-[   102.928 ms] input: GPIO15 low
-[   102.978 ms] input: GPIO15 high
-[   103.005 ms] input: GPIO15 low
-[   103.055 ms] input: GPIO15 high
-[   103.082 ms] input: GPIO15 low
-[   103.132 ms] input: GPIO15 high
-[   103.159 ms] input: GPIO15 low
-[   103.209 ms] input: GPIO15 high
-[   103.236 ms] input: GPIO15 low
-[   103.286 ms] input: GPIO15 high
-[   103.313 ms] input: GPIO15 low
-[   103.363 ms] input: GPIO15 high
-[   103.433 ms] input: GPIO15 low
-[   103.483 ms] input: GPIO15 high
-[   103.553 ms] input: GPIO15 low
-[   103.603 ms] input: GPIO15 high
-[   103.673 ms] input: GPIO15 low
-[   103.723 ms] input: GPIO15 high
-[   103.750 ms] input: GPIO15 low
-[   103.800 ms] input: GPIO15 high
-[   103.870 ms] input: GPIO15 low
-[   103.920 ms] input: GPIO15 high
-[   103.947 ms] input: GPIO15 low
-[   103.997 ms] input: GPIO15 high
-[   104.067 ms] input: GPIO15 low
-[   104.117 ms] input: GPIO15 high
-[   104.187 ms] input: GPIO15 low
-[   104.237 ms] input: GPIO15 high
-[   104.307 ms] input: GPIO15 low
-[   104.357 ms] input: GPIO15 high
-[   104.384 ms] input: GPIO15 low
-[   104.434 ms] input: GPIO15 high
-[   104.504 ms] input: GPIO15 low
-[   104.554 ms] input: GPIO15 high
-[   104.581 ms] input: GPIO15 low
-[   104.631 ms] input: GPIO15 high
-[   104.701 ms] input: GPIO15 low
-[   104.751 ms] input: GPIO15 high
-[   104.821 ms] input: GPIO15 low
-[   104.871 ms] input: GPIO15 high
-[   104.941 ms] input: GPIO15 low
-[   104.991 ms] input: GPIO15 high
-[   105.018 ms] input: GPIO15 low
-[   105.025 ms] UART0 baud 116604
-[   105.025 ms] UART0 baud 115207
-[   105.025 ms] GPIO0 input pull-down
-[   105.026 ms] UART0: 235
-[   105.033 ms] UART0: 450
-[   105.068 ms] input: GPIO15 high
-[   105.068 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (81 UF2 blocks), running 2000 ms of simulated time
+[     0.043 ms] GPIO18 input pull-down
+[     0.044 ms] GPIO19 input pull-down
+[     0.044 ms] GPIO16 input pull-down
+[     0.044 ms] GPIO17 input pull-down
+[     0.044 ms] GPIO17 low
+[     0.044 ms] GPIO17 high
+[     0.045 ms] GPIO17 low
+[     0.045 ms] SPI0 mode 0, 7812500 Hz
+[     0.046 ms] GPIO17 high
+[     0.046 ms] GPIO17 low
+[     0.048 ms] GPIO17 high
+[     0.048 ms] GPIO17 low
+[     0.049 ms] GPIO17 high
+[     0.049 ms] GPIO17 low
+[     0.051 ms] GPIO17 high
+[     0.052 ms] UART0 baud 116604
+[     0.052 ms] UART0 baud 115207
+[     0.052 ms] GPIO0 input pull-down
+[     0.053 ms] UART0: True
+[     0.075 ms] GPIO17 low
+[     0.120 ms] GPIO17 high
+[     0.130 ms] GPIO17 low
+[     0.175 ms] GPIO17 high
+[     0.185 ms] GPIO17 low
+[     0.230 ms] GPIO17 high
+[     0.240 ms] GPIO17 low
+[     0.285 ms] GPIO17 high
+[     0.296 ms] UART0: False 2
+[     0.321 ms] GPIO17 low
+[     0.322 ms] GPIO17 high
+[     0.323 ms] GPIO17 low
+[     0.324 ms] GPIO17 high
+[     0.324 ms] GPIO17 low
+[     0.370 ms] GPIO17 high
+[     0.370 ms] SPI0 MB85RS256 write 0x0200, 128 bytes
+[     0.376 ms] GPIO17 low
+[     0.377 ms] GPIO17 high
+[     0.377 ms] GPIO17 low
+[     0.379 ms] GPIO17 high
+[     0.379 ms] GPIO17 low
+[     0.424 ms] GPIO17 high
+[     0.424 ms] SPI0 MB85RS256 write 0x0280, 128 bytes
+[     0.431 ms] GPIO17 low
+[     0.432 ms] GPIO17 high
+[     0.432 ms] GPIO17 low
+[     0.434 ms] GPIO17 high
+[     0.434 ms] GPIO17 low
+[     0.479 ms] GPIO17 high
+[     0.479 ms] SPI0 MB85RS256 write 0x0300, 128 bytes
+[     0.486 ms] GPIO17 low
+[     0.487 ms] GPIO17 high
+[     0.487 ms] GPIO17 low
+[     0.489 ms] GPIO17 high
+[     0.489 ms] GPIO17 low
+[     0.534 ms] GPIO17 high
+[     0.534 ms] SPI0 MB85RS256 write 0x0380, 128 bytes
+[     0.558 ms] GPIO17 low
+[     0.559 ms] GPIO17 high
+[     0.559 ms] GPIO17 low
+[     0.561 ms] GPIO17 high
+[     0.561 ms] GPIO17 low
+[     0.606 ms] GPIO17 high
+[     0.606 ms] SPI0 MB85RS256 write 0x0400, 128 bytes
+[     0.613 ms] GPIO17 low
+[     0.614 ms] GPIO17 high
+[     0.614 ms] GPIO17 low
+[     0.616 ms] GPIO17 high
+[     0.616 ms] GPIO17 low
+[     0.661 ms] GPIO17 high
+[     0.661 ms] SPI0 MB85RS256 write 0x0480, 128 bytes
+[     0.668 ms] GPIO17 low
+[     0.669 ms] GPIO17 high
+[     0.669 ms] GPIO17 low
+[     0.671 ms] GPIO17 high
+[     0.671 ms] GPIO17 low
+[     0.716 ms] GPIO17 high
+[     0.716 ms] SPI0 MB85RS256 write 0x0500, 128 bytes
+[     0.722 ms] GPIO17 low
+[     0.724 ms] GPIO17 high
+[     0.724 ms] GPIO17 low
+[     0.726 ms] GPIO17 high
+[     0.726 ms] GPIO17 low
+[     0.771 ms] GPIO17 high
+[     0.771 ms] SPI0 MB85RS256 write 0x0580, 128 bytes
+[     0.799 ms] GPIO17 low
+[     0.800 ms] GPIO17 high
+[     0.800 ms] GPIO17 low
+[     0.802 ms] GPIO17 high
+[     0.802 ms] GPIO17 low
+[     0.847 ms] GPIO17 high
+[     0.847 ms] SPI0 MB85RS256 write 0x0000, 128 bytes
+[     0.854 ms] GPIO17 low
+[     0.855 ms] GPIO17 high
+[     0.855 ms] GPIO17 low
+[     0.857 ms] GPIO17 high
+[     0.857 ms] GPIO17 low
+[     0.902 ms] GPIO17 high
+[     0.902 ms] SPI0 MB85RS256 write 0x0080, 128 bytes
+[     0.909 ms] GPIO17 low
+[     0.910 ms] GPIO17 high
+[     0.910 ms] GPIO17 low
+[     0.912 ms] GPIO17 high
+[     0.912 ms] GPIO17 low
+[     0.957 ms] GPIO17 high
+[     0.957 ms] SPI0 MB85RS256 write 0x0100, 128 bytes
+[     0.963 ms] GPIO17 low
+[     0.965 ms] GPIO17 high
+[     0.965 ms] GPIO17 low
+[     0.967 ms] GPIO17 high
+[     0.967 ms] GPIO17 low
+[     1.012 ms] GPIO17 high
+[     1.012 ms] SPI0 MB85RS256 write 0x0180, 128 bytes
+[     1.021 ms] GPIO17 low
+[     1.066 ms] GPIO17 high
+[     1.076 ms] GPIO17 low
+[     1.121 ms] GPIO17 high
+[     1.131 ms] GPIO17 low
+[     1.176 ms] GPIO17 high
+[     1.185 ms] GPIO17 low
+[     1.231 ms] GPIO17 high
+[     1.255 ms] UART0: True 12 61 64
+[     1.271 ms] GPIO17 low
+[     1.316 ms] GPIO17 high
+[     1.326 ms] GPIO17 low
+[     1.371 ms] GPIO17 high
+[     1.381 ms] GPIO17 low
+[     1.426 ms] GPIO17 high
+[     1.435 ms] GPIO17 low
+[     1.480 ms] GPIO17 high
+[     1.497 ms] GPIO17 low
+[     1.542 ms] GPIO17 high
+[     1.552 ms] GPIO17 low
+[     1.597 ms] GPIO17 high
+[     1.607 ms] GPIO17 low
+[     1.652 ms] GPIO17 high
+[     1.662 ms] GPIO17 low
+[     1.707 ms] GPIO17 high
+[     1.726 ms] GPIO17 low
+[     1.727 ms] GPIO17 high
+[     1.727 ms] GPIO17 low
+[     1.729 ms] GPIO17 high
+[     1.729 ms] GPIO17 low
+[     1.774 ms] GPIO17 high
+[     1.774 ms] SPI0 MB85RS256 write 0x0200, 128 bytes
+[     1.781 ms] GPIO17 low
+[     1.782 ms] GPIO17 high
+[     1.782 ms] GPIO17 low
+[     1.784 ms] GPIO17 high
+[     1.784 ms] GPIO17 low
+[     1.829 ms] GPIO17 high
+[     1.829 ms] SPI0 MB85RS256 write 0x0280, 128 bytes
+[     1.836 ms] GPIO17 low
+[     1.837 ms] GPIO17 high
+[     1.837 ms] GPIO17 low
+[     1.839 ms] GPIO17 high
+[     1.839 ms] GPIO17 low
+[     1.884 ms] GPIO17 high
+[     1.884 ms] SPI0 MB85RS256 write 0x0300, 128 bytes
+[     1.890 ms] GPIO17 low
+[     1.892 ms] GPIO17 high
+[     1.892 ms] GPIO17 low
+[     1.894 ms] GPIO17 high
+[     1.894 ms] GPIO17 low
+[     1.939 ms] GPIO17 high
+[     1.939 ms] SPI0 MB85RS256 write 0x0380, 128 bytes
+[     1.971 ms] GPIO17 low
+[     1.973 ms] GPIO17 high
+[     1.973 ms] GPIO17 low
+[     1.974 ms] GPIO17 high
+[     1.975 ms] GPIO17 low
+[     2.020 ms] GPIO17 high
+[     2.020 ms] SPI0 MB85RS256 write 0x0600, 128 bytes
+[     2.026 ms] GPIO17 low
+[     2.027 ms] GPIO17 high
+[     2.028 ms] GPIO17 low
+[     2.029 ms] GPIO17 high
+[     2.030 ms] GPIO17 low
+[     2.075 ms] GPIO17 high
+[     2.075 ms] SPI0 MB85RS256 write 0x0680, 128 bytes
+[     2.081 ms] GPIO17 low
+[     2.082 ms] GPIO17 high
+[     2.082 ms] GPIO17 low
+[     2.084 ms] GPIO17 high
+[     2.084 ms] GPIO17 low
+[     2.130 ms] GPIO17 high
+[     2.130 ms] SPI0 MB85RS256 write 0x0700, 128 bytes
+[     2.136 ms] GPIO17 low
+[     2.137 ms] GPIO17 high
+[     2.137 ms] GPIO17 low
+[     2.139 ms] GPIO17 high
+[     2.139 ms] GPIO17 low
+[     2.184 ms] GPIO17 high
+[     2.184 ms] SPI0 MB85RS256 write 0x0780, 128 bytes
+[     2.193 ms] GPIO17 low
+[     2.238 ms] GPIO17 high
+[     2.248 ms] GPIO17 low
+[     2.293 ms] GPIO17 high
+[     2.302 ms] GPIO17 low
+[     2.347 ms] GPIO17 high
+[     2.357 ms] GPIO17 low
+[     2.402 ms] GPIO17 high
+[     2.424 ms] GPIO17 low
+[     2.425 ms] GPIO17 high
+[     2.425 ms] GPIO17 low
+[     2.427 ms] GPIO17 high
+[     2.427 ms] GPIO17 low
+[     2.472 ms] GPIO17 high
+[     2.472 ms] SPI0 MB85RS256 write 0x0400, 128 bytes
+[     2.479 ms] GPIO17 low
+[     2.480 ms] GPIO17 high
+[     2.480 ms] GPIO17 low
+[     2.482 ms] GPIO17 high
+[     2.482 ms] GPIO17 low
+[     2.527 ms] GPIO17 high
+[     2.527 ms] SPI0 MB85RS256 write 0x0480, 128 bytes
+[     2.533 ms] GPIO17 low
+[     2.535 ms] GPIO17 high
+[     2.535 ms] GPIO17 low
+[     2.537 ms] GPIO17 high
+[     2.537 ms] GPIO17 low
+[     2.582 ms] GPIO17 high
+[     2.582 ms] SPI0 MB85RS256 write 0x0500, 128 bytes
+[     2.588 ms] GPIO17 low
+[     2.590 ms] GPIO17 high
+[     2.590 ms] GPIO17 low
+[     2.591 ms] GPIO17 high
+[     2.592 ms] GPIO17 low
+[     2.637 ms] GPIO17 high
+[     2.637 ms] SPI0 MB85RS256 write 0x0580, 128 bytes
+[     2.659 ms] GPIO17 low
+[     2.704 ms] GPIO17 high
+[     2.714 ms] GPIO17 low
+[     2.759 ms] GPIO17 high
+[     2.769 ms] GPIO17 low
+[     2.814 ms] GPIO17 high
+[     2.824 ms] GPIO17 low
+[     2.869 ms] GPIO17 high
+[     2.946 ms] GPIO17 low
+[     2.947 ms] GPIO17 high
+[     2.947 ms] GPIO17 low
+[     2.949 ms] GPIO17 high
+[     2.949 ms] GPIO17 low
+[     2.994 ms] GPIO17 high
+[     2.994 ms] SPI0 MB85RS256 write 0x0600, 128 bytes
+[     3.001 ms] GPIO17 low
+[     3.002 ms] GPIO17 high
+[     3.002 ms] GPIO17 low
+[     3.004 ms] GPIO17 high
+[     3.004 ms] GPIO17 low
+[     3.049 ms] GPIO17 high
+[     3.049 ms] SPI0 MB85RS256 write 0x0680, 128 bytes
+[     3.055 ms] GPIO17 low
+[     3.057 ms] GPIO17 high
+[     3.057 ms] GPIO17 low
+[     3.059 ms] GPIO17 high
+[     3.059 ms] GPIO17 low
+[     3.104 ms] GPIO17 high
+[     3.104 ms] SPI0 MB85RS256 write 0x0700, 128 bytes
+[     3.110 ms] GPIO17 low
+[     3.112 ms] GPIO17 high
+[     3.112 ms] GPIO17 low
+[     3.113 ms] GPIO17 high
+[     3.114 ms] GPIO17 low
+[     3.159 ms] GPIO17 high
+[     3.159 ms] SPI0 MB85RS256 write 0x0780, 128 bytes
+[     3.167 ms] GPIO17 low
+[     3.212 ms] GPIO17 high
+[     3.222 ms] GPIO17 low
+[     3.267 ms] GPIO17 high
+[     3.277 ms] GPIO17 low
+[     3.322 ms] GPIO17 high
+[     3.332 ms] GPIO17 low
+[     3.377 ms] GPIO17 high
+[     3.396 ms] GPIO17 low
+[     3.397 ms] GPIO17 high
+[     3.397 ms] GPIO17 low
+[     3.399 ms] GPIO17 high
+[     3.399 ms] GPIO17 low
+[     3.444 ms] GPIO17 high
+[     3.444 ms] SPI0 MB85RS256 write 0x0200, 128 bytes
+[     3.451 ms] GPIO17 low
+[     3.452 ms] GPIO17 high
+[     3.452 ms] GPIO17 low
+[     3.454 ms] GPIO17 high
+[     3.454 ms] GPIO17 low
+[     3.499 ms] GPIO17 high
+[     3.499 ms] SPI0 MB85RS256 write 0x0280, 128 bytes
+[     3.506 ms] GPIO17 low
+[     3.507 ms] GPIO17 high
+[     3.507 ms] GPIO17 low
+[     3.509 ms] GPIO17 high
+[     3.509 ms] GPIO17 low
+[     3.554 ms] GPIO17 high
+[     3.554 ms] SPI0 MB85RS256 write 0x0300, 128 bytes
+[     3.560 ms] GPIO17 low
+[     3.562 ms] GPIO17 high
+[     3.562 ms] GPIO17 low
+[     3.564 ms] GPIO17 high
+[     3.564 ms] GPIO17 low
+[     3.609 ms] GPIO17 high
+[     3.609 ms] SPI0 MB85RS256 write 0x0380, 128 bytes
+[     4.318 ms] GPIO17 low
+[     4.319 ms] GPIO17 high
+[     4.319 ms] GPIO17 low
+[     4.321 ms] GPIO17 high
+[     4.321 ms] GPIO17 low
+[     4.366 ms] GPIO17 high
+[     4.366 ms] SPI0 MB85RS256 write 0x0800, 128 bytes
+[     4.373 ms] GPIO17 low
+[     4.374 ms] GPIO17 high
+[     4.374 ms] GPIO17 low
+[     4.376 ms] GPIO17 high
+[     4.376 ms] GPIO17 low
+[     4.421 ms] GPIO17 high
+[     4.421 ms] SPI0 MB85RS256 write 0x0880, 128 bytes
+[     4.428 ms] GPIO17 low
+[     4.429 ms] GPIO17 high
+[     4.429 ms] GPIO17 low
+[     4.431 ms] GPIO17 high
+[     4.431 ms] GPIO17 low
+[     4.476 ms] GPIO17 high
+[     4.476 ms] SPI0 MB85RS256 write 0x0900, 128 bytes
+[     4.482 ms] GPIO17 low
+[     4.484 ms] GPIO17 high
+[     4.484 ms] GPIO17 low
+[     4.486 ms] GPIO17 high
+[     4.486 ms] GPIO17 low
+[     4.531 ms] GPIO17 high
+[     4.531 ms] SPI0 MB85RS256 write 0x0980, 128 bytes
+[     4.539 ms] GPIO17 low
+[     4.584 ms] GPIO17 high
+[     4.594 ms] GPIO17 low
+[     4.639 ms] GPIO17 high
+[     4.649 ms] GPIO17 low
+[     4.694 ms] GPIO17 high
+[     4.704 ms] GPIO17 low
+[     4.749 ms] GPIO17 high
+[     4.770 ms] GPIO17 low
+[     4.772 ms] GPIO17 high
+[     4.772 ms] GPIO17 low
+[     4.773 ms] GPIO17 high
+[     4.774 ms] GPIO17 low
+[     4.819 ms] GPIO17 high
+[     4.819 ms] SPI0 MB85RS256 write 0x0200, 128 bytes
+[     4.825 ms] GPIO17 low
+[     4.826 ms] GPIO17 high
+[     4.827 ms] GPIO17 low
+[     4.828 ms] GPIO17 high
+[     4.829 ms] GPIO17 low
+[     4.874 ms] GPIO17 high
+[     4.874 ms] SPI0 MB85RS256 write 0x0280, 128 bytes
+[     4.880 ms] GPIO17 low
+[     4.881 ms] GPIO17 high
+[     4.881 ms] GPIO17 low
+[     4.883 ms] GPIO17 high
+[     4.883 ms] GPIO17 low
+[     4.929 ms] GPIO17 high
+[     4.929 ms] SPI0 MB85RS256 write 0x0300, 128 bytes
+[     4.935 ms] GPIO17 low
+[     4.936 ms] GPIO17 high
+[     4.936 ms] GPIO17 low
+[     4.938 ms] GPIO17 high
+[     4.938 ms] GPIO17 low
+[     4.983 ms] GPIO17 high
+[     4.983 ms] SPI0 MB85RS256 write 0x0380, 128 bytes
+[     5.916 ms] GPIO17 low
+[     5.917 ms] GPIO17 high
+[     5.917 ms] GPIO17 low
+[     5.919 ms] GPIO17 high
+[     5.919 ms] GPIO17 low
+[     5.964 ms] GPIO17 high
+[     5.964 ms] SPI0 MB85RS256 write 0x0a00, 128 bytes
+[     5.971 ms] GPIO17 low
+[     5.972 ms] GPIO17 high
+[     5.972 ms] GPIO17 low
+[     5.974 ms] GPIO17 high
+[     5.974 ms] GPIO17 low
+[     6.019 ms] GPIO17 high
+[     6.019 ms] SPI0 MB85RS256 write 0x0a80, 128 bytes
+[     6.026 ms] GPIO17 low
+[     6.027 ms] GPIO17 high
+[     6.027 ms] GPIO17 low
+[     6.029 ms] GPIO17 high
+[     6.029 ms] GPIO17 low
+[     6.074 ms] GPIO17 high
+[     6.074 ms] SPI0 MB85RS256 write 0x0b00, 128 bytes
+[     6.081 ms] GPIO17 low
+[     6.082 ms] GPIO17 high
+[     6.082 ms] GPIO17 low
+[     6.084 ms] GPIO17 high
+[     6.084 ms] GPIO17 low
+[     6.129 ms] GPIO17 high
+[     6.129 ms] SPI0 MB85RS256 write 0x0b80, 128 bytes
+[     6.137 ms] GPIO17 low
+[     6.182 ms] GPIO17 high
+[     6.192 ms] GPIO17 low
+[     6.237 ms] GPIO17 high
+[     6.247 ms] GPIO17 low
+[     6.292 ms] GPIO17 high
+[     6.302 ms] GPIO17 low
+[     6.347 ms] GPIO17 high
+[     6.368 ms] GPIO17 low
+[     6.370 ms] GPIO17 high
+[     6.370 ms] GPIO17 low
+[     6.371 ms] GPIO17 high
+[     6.372 ms] GPIO17 low
+[     6.417 ms] GPIO17 high
+[     6.417 ms] SPI0 MB85RS256 write 0x0200, 128 bytes
+[     6.423 ms] GPIO17 low
+[     6.424 ms] GPIO17 high
+[     6.425 ms] GPIO17 low
+[     6.426 ms] GPIO17 high
+[     6.427 ms] GPIO17 low
+[     6.472 ms] GPIO17 high
+[     6.472 ms] SPI0 MB85RS256 write 0x0280, 128 bytes
+[     6.478 ms] GPIO17 low
+[     6.479 ms] GPIO17 high
+[     6.480 ms] GPIO17 low
+[     6.481 ms] GPIO17 high
+[     6.481 ms] GPIO17 low
+[     6.527 ms] GPIO17 high
+[     6.527 ms] SPI0 MB85RS256 write 0x0300, 128 bytes
+[     6.533 ms] GPIO17 low
+[     6.534 ms] GPIO17 high
+[     6.534 ms] GPIO17 low
+[     6.536 ms] GPIO17 high
+[     6.536 ms] GPIO17 low
+[     6.581 ms] GPIO17 high
+[     6.581 ms] SPI0 MB85RS256 write 0x0380, 128 bytes
+[     7.377 ms] GPIO17 low
+[     7.378 ms] GPIO17 high
+[     7.379 ms] GPIO17 low
+[     7.380 ms] GPIO17 high
+[     7.381 ms] GPIO17 low
+[     7.426 ms] GPIO17 high
+[     7.426 ms] SPI0 MB85RS256 write 0x0c00, 128 bytes
+[     7.432 ms] GPIO17 low
+[     7.433 ms] GPIO17 high
+[     7.433 ms] GPIO17 low
+[     7.435 ms] GPIO17 high
+[     7.435 ms] GPIO17 low
+[     7.480 ms] GPIO17 high
+[     7.480 ms] SPI0 MB85RS256 write 0x0c80, 128 bytes
+[     7.487 ms] GPIO17 low
+[     7.488 ms] GPIO17 high
+[     7.488 ms] GPIO17 low
+[     7.490 ms] GPIO17 high
+[     7.490 ms] GPIO17 low
+[     7.535 ms] GPIO17 high
+[     7.535 ms] SPI0 MB85RS256 write 0x0d00, 128 bytes
+[     7.542 ms] GPIO17 low
+[     7.543 ms] GPIO17 high
+[     7.543 ms] GPIO17 low
+[     7.545 ms] GPIO17 high
+[     7.545 ms] GPIO17 low
+[     7.590 ms] GPIO17 high
+[     7.590 ms] SPI0 MB85RS256 write 0x0d80, 128 bytes
+[     7.598 ms] GPIO17 low
+[     7.644 ms] GPIO17 high
+[     7.653 ms] GPIO17 low
+[     7.698 ms] GPIO17 high
+[     7.708 ms] GPIO17 low
+[     7.753 ms] GPIO17 high
+[     7.763 ms] GPIO17 low
+[     7.808 ms] GPIO17 high
+[     7.827 ms] GPIO17 low
+[     7.828 ms] GPIO17 high
+[     7.828 ms] GPIO17 low
+[     7.830 ms] GPIO17 high
+[     7.830 ms] GPIO17 low
+[     7.875 ms] GPIO17 high
+[     7.875 ms] SPI0 MB85RS256 write 0x0600, 128 bytes
+[     7.882 ms] GPIO17 low
+[     7.883 ms] GPIO17 high
+[     7.883 ms] GPIO17 low
+[     7.885 ms] GPIO17 high
+[     7.885 ms] GPIO17 low
+[     7.930 ms] GPIO17 high
+[     7.930 ms] SPI0 MB85RS256 write 0x0680, 128 bytes
+[     7.937 ms] GPIO17 low
+[     7.938 ms] GPIO17 high
+[     7.938 ms] GPIO17 low
+[     7.940 ms] GPIO17 high
+[     7.940 ms] GPIO17 low
+[     7.985 ms] GPIO17 high
+[     7.985 ms] SPI0 MB85RS256 write 0x0700, 128 bytes
+[     7.991 ms] GPIO17 low
+[     7.993 ms] GPIO17 high
+[     7.993 ms] GPIO17 low
+[     7.995 ms] GPIO17 high
+[     7.995 ms] GPIO17 low
+[     8.040 ms] GPIO17 high
+[     8.040 ms] SPI0 MB85RS256 write 0x0780, 128 bytes
+[     8.052 ms] UART0: 1500 True
+[     8.062 ms] GPIO17 low
+[     8.107 ms] GPIO17 high
+[     8.117 ms] GPIO17 low
+[     8.162 ms] GPIO17 high
+[     8.172 ms] GPIO17 low
+[     8.217 ms] GPIO17 high
+[     8.226 ms] GPIO17 low
+[     8.271 ms] GPIO17 high
+[     8.295 ms] GPIO17 low
+[     8.340 ms] GPIO17 high
+[     8.350 ms] GPIO17 low
+[     8.395 ms] GPIO17 high
+[     8.405 ms] GPIO17 low
+[     8.450 ms] GPIO17 high
+[     8.460 ms] GPIO17 low
+[     8.505 ms] GPIO17 high
+[     8.527 ms] GPIO17 low
+[     8.573 ms] GPIO17 high
+[     8.582 ms] GPIO17 low
+[     8.627 ms] GPIO17 high
+[     8.637 ms] GPIO17 low
+[     8.682 ms] GPIO17 high
+[     8.692 ms] GPIO17 low
+[     8.737 ms] GPIO17 high
+[     8.759 ms] GPIO17 low
+[     8.804 ms] GPIO17 high
+[     8.814 ms] GPIO17 low
+[     8.859 ms] GPIO17 high
+[     8.869 ms] GPIO17 low
+[     8.914 ms] GPIO17 high
+[     8.924 ms] GPIO17 low
+[     8.969 ms] GPIO17 high
+[     9.630 ms] GPIO17 low
+[     9.675 ms] GPIO17 high
+[     9.685 ms] GPIO17 low
+[     9.730 ms] GPIO17 high
+[     9.739 ms] GPIO17 low
+[     9.784 ms] GPIO17 high
+[     9.794 ms] GPIO17 low
+[     9.839 ms] GPIO17 high
+[     9.854 ms] GPIO17 low
+[     9.899 ms] GPIO17 high
+[     9.909 ms] GPIO17 low
+[     9.954 ms] GPIO17 high
+[     9.964 ms] GPIO17 low
+[    10.009 ms] GPIO17 high
+[    10.019 ms] GPIO17 low
+[    10.064 ms] GPIO17 high
+[    11.065 ms] GPIO17 low
+[    11.110 ms] GPIO17 high
+[    11.120 ms] GPIO17 low
+[    11.165 ms] GPIO17 high
+[    11.175 ms] GPIO17 low
+[    11.220 ms] GPIO17 high
+[    11.230 ms] GPIO17 low
+[    11.275 ms] GPIO17 high
+[    11.290 ms] GPIO17 low
+[    11.335 ms] GPIO17 high
+[    11.345 ms] GPIO17 low
+[    11.390 ms] GPIO17 high
+[    11.399 ms] GPIO17 low
+[    11.444 ms] GPIO17 high
+[    11.454 ms] GPIO17 low
+[    11.499 ms] GPIO17 high
+[    12.558 ms] GPIO17 low
+[    12.603 ms] GPIO17 high
+[    12.613 ms] GPIO17 low
+[    12.658 ms] GPIO17 high
+[    12.668 ms] GPIO17 low
+[    12.713 ms] GPIO17 high
+[    12.722 ms] GPIO17 low
+[    12.768 ms] GPIO17 high
+[    12.845 ms] UART0: 1500 0 57
+[    12.846 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

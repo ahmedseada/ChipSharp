@@ -1,7 +1,11 @@
-int 5, comparable, device, other, comparable
-3 4 -1
-13 0
-True False
-True False True
-True 7 1
-Point/True/True On/True/True Tens/True/True 7/True/True
+filter odd: True
+inner caught 1
+filter odd: False
+filter outer: True
+outer caught 2
+filter odd: True
+inner caught 3
+filter odd: False
+inner four code 4
+filters ran 5 times
+message filter code 9

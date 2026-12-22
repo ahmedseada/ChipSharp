@@ -1,1 +1,1 @@
-Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: its ID read 0xffffff (an APS6404L's is 0x0d, 0x5d, then its size). Is there one, its CS on GPIO47?
+erase True

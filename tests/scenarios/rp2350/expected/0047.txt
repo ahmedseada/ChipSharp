@@ -1,6 +1,13 @@
-booting {program} (38 UF2 blocks), running 4000 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10000760
-[     0.994 ms] UART0 baud 115741
-[     0.994 ms] UART0 baud 115207
-[     0.998 ms] UART0: storage 8 of 8
-[     0.998 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (13 UF2 blocks), running 100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000344
+[     0.251 ms] GPIO12 low
+[     0.252 ms] GPIO13 low
+[     0.252 ms] GPIO14 input pull-up
+[     2.254 ms] GPIO12 high
+[     2.254 ms] GPIO14 input
+[     4.256 ms] GPIO12 low
+[     4.256 ms] GPIO14 input pull-up
+[     6.258 ms] GPIO12 high
+[     6.258 ms] GPIO14 input
+[     8.260 ms] GPIO12 low
+[     8.260 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

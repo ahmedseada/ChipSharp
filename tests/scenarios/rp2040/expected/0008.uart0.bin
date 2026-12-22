@@ -1,9 +1,1 @@
-servo at 0 degrees
-servo at 45 degrees
-servo at 90 degrees
-servo at 135 degrees
-servo at 180 degrees
-servo at 135 degrees
-servo at 90 degrees
-servo at 45 degrees
-servo at 0 degrees
+pads: 0 3, 1000 mV

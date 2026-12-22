@@ -1,7 +1,6 @@
-booting {program} (21 UF2 blocks), running 100 ms of simulated time
-[     0.030 ms] UART0 baud 116604
-[     0.030 ms] UART0 baud 115207
-[     0.030 ms] GPIO0 input pull-down
-[     0.032 ms] UART0: start
-[     0.069 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: UART1 cannot run at 100 baud: the RP2040's UARTs run at 120 to 7812500 baud. (Parameter 'baud')
-[     0.069 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a84, e.g. a division by zero
+booting {program} (18 UF2 blocks), running 50 ms of simulated time
+[     0.071 ms] UART0 baud 116604
+[     0.072 ms] UART0 baud 115207
+[     0.072 ms] GPIO0 input pull-down
+[     0.130 ms] UART0: Unhandled exception. System.ArgumentException: The RP2040's PIO cannot make bits of 3 ns high for 1 or 2 ns: at 125 MHz each part (the 0's high, the rest of the 1's, the 1's low) must be 1 to 16 cycles of a divider of 1 to 65535. (Parameter 'period')
+[     0.130 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100006c0, e.g. a division by zero

@@ -1,7 +1,0 @@
-booting {program} (13 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 3
-[     0.035 ms] UART0: Unhandled exception. System.ArgumentException: Destination is too short. (Parameter 'destination')
-[     0.036 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b24, e.g. a division by zero

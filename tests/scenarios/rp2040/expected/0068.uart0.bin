@@ -1,2 +1,2 @@
-start
-Unhandled exception. System.InvalidOperationException: GPIO 15 is not a PWM output: call Pwm.Output(15, frequency) first.
+1
+Unhandled exception. System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 6, inclusive. (Parameter 'digits')

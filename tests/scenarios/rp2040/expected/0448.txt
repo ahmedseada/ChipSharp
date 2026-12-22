@@ -1,50 +1,19 @@
-booting {program} (67 UF2 blocks), running 60000 ms of simulated time
-[     0.085 ms] UART0 baud 116604
-[     0.085 ms] UART0 baud 115207
-[     0.085 ms] GPIO0 input pull-down
-[     0.100 ms] UART0: a+b+c: abc (3)
-[     0.114 ms] UART0: a+null: a (1)
-[     0.127 ms] UART0: null+b: b (1)
-[     0.133 ms] UART0: a-a: null
-[     0.146 ms] UART0: a-b: a (1)
-[     0.182 ms] UART0: a+b+a-a: ab (2)
-[     0.218 ms] UART0: a+b+c-(b+c): a (1)
-[     0.256 ms] UART0: a+b+c-(a+c): abc (3)
-[     0.277 ms] UART0: a+b-(a+b): null
-[     0.337 ms] UART0: a+b+c+a+b-(a+b): abc (3)
-[     0.376 ms] UART0: (a+b)+(c+a): abca (4)
-[     0.413 ms] UART0: a+b+c-a-b: c (1)
-[     0.450 ms] UART0: a+b-(a+b+c): ab (2)
-[     0.472 ms] UART0: a+b-null: ab (2)
-[     0.507 ms] UART0: chain: ab (2)
-[     0.515 ms] UART0: emptied: null
-[     0.534 ms] UART0: 1
-[     0.535 ms] UART0: 3
-[     0.546 ms] UART0: 121
-[     0.554 ms] UART0: True
-[     0.556 ms] UART0: True
-[     0.558 ms] UART0: False
-[     0.559 ms] UART0: True
-[     0.574 ms] UART0: True
-[     0.589 ms] UART0: False
-[     0.598 ms] UART0: False
-[     0.599 ms] UART0: False
-[     0.600 ms] UART0: True
-[     0.602 ms] UART0: False
-[     0.603 ms] UART0: False
-[     0.605 ms] UART0: False
-[     0.607 ms] UART0: True
-[     0.622 ms] UART0: True
-[     0.636 ms] UART0: System.Action
-[     0.657 ms] UART0: System.Func`1[System.Int32]
-[     0.659 ms] UART0: True
-[     0.661 ms] UART0: True
-[     0.662 ms] UART0: True
-[     0.664 ms] UART0: False
-[     0.666 ms] UART0: True
-[     0.680 ms] UART0: System.Action
-[     0.693 ms] UART0: 2
-[     0.701 ms] UART0: True
-[     0.733 ms] UART0: shows: 555 (3)
-[     0.757 ms] UART0: shows-again: 55 (2)
-[     0.757 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (29 UF2 blocks), running 120000 ms of simulated time
+[     0.326 ms] UART0 baud 116604
+[     0.326 ms] UART0 baud 115207
+[     0.326 ms] GPIO0 input pull-down
+[     0.327 ms] UART0: -1
+[     0.332 ms] UART0: 0
+[     0.336 ms] UART0: 1
+[     0.342 ms] UART0: 9
+[     0.347 ms] UART0: -1
+[     0.352 ms] UART0: 7
+[     0.357 ms] UART0: 1
+[     0.361 ms] UART0: 2
+[     0.366 ms] UART0: 3
+[     0.371 ms] UART0: 4
+[     0.383 ms] UART0: False
+[     0.395 ms] UART0: True
+[     0.404 ms] UART0: True
+[     0.410 ms] UART0: False
+[     0.411 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
