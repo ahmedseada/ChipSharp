@@ -514,6 +514,13 @@ static unsigned int fetch(int index)
         return 0;
     }
 
+#if __has_include("chipsharp_uart_control.h")
+    // while DetectBaud times a character it holds the port's interrupts: what the UART makes of it is not for a handler
+    if (UART_REG(base, INT_ENA) == 0)
+    {
+        return 0;
+    }
+#endif
     unsigned int status = UART_REG(base, STATUS);
 #if defined(CHIPSHARP_UART_BREAKS)
     // a break leaves its 0 in the FIFO, and BRK_DET need not come with it: the FIFO's last byte is the program's only once
