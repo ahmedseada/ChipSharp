@@ -82,26 +82,24 @@ public sealed class RP2040 : ICoreBus
         XoscFreq = 12 * MHz;
         RoscFreq = 6.5 * MHz;
 
-        PllSys = new UnimplementedPeripheral(this, "PLL_SYS_BASE"); // placeholder until pll.ts is ported: new RPPLL(this, "PLL_SYS_BASE")
-        PllUsb = new UnimplementedPeripheral(this, "PLL_USB_BASE"); // placeholder until pll.ts is ported: new RPPLL(this, "PLL_USB_BASE")
-        Clocks = new UnimplementedPeripheral(this, "CLOCKS_BASE"); // placeholder until clocks.ts is ported: new RPClocks(this, "CLOCKS_BASE")
+        PllSys = new RPPLL(this, "PLL_SYS_BASE");
+        PllUsb = new RPPLL(this, "PLL_USB_BASE");
+        Clocks = new RPClocks(this, "CLOCKS_BASE");
 
         Ppb = new RPPPB(this, "PPB");
         Sio = new RPSIO(this);
 
         Uart =
         [
-            // placeholder until uart.ts is ported: new RPUART(this, "UART0", IRQ.UART0, new(DREQChannel.DREQ_UART0_RX, DREQChannel.DREQ_UART0_TX))
-            new UnimplementedPeripheral(this, "UART0"),
-            // placeholder until uart.ts is ported: new RPUART(this, "UART1", IRQ.UART1, new(DREQChannel.DREQ_UART1_RX, DREQChannel.DREQ_UART1_TX))
-            new UnimplementedPeripheral(this, "UART1"),
+            new RPUART(this, "UART0", IRQ.UART0, new(DREQChannel.DREQ_UART0_RX, DREQChannel.DREQ_UART0_TX)),
+            new RPUART(this, "UART1", IRQ.UART1, new(DREQChannel.DREQ_UART1_RX, DREQChannel.DREQ_UART1_TX)),
         ];
         I2c =
         [
             new UnimplementedPeripheral(this, "I2C0"), // placeholder until i2c.ts is ported: new RPI2C(this, "I2C0", IRQ.I2C0)
             new UnimplementedPeripheral(this, "I2C1"), // placeholder until i2c.ts is ported: new RPI2C(this, "I2C1", IRQ.I2C1)
         ];
-        Pwm = new UnimplementedPeripheral(this, "PWM_BASE"); // placeholder until pwm.ts is ported: new RPPWM(this, "PWM_BASE")
+        Pwm = new RPPWM(this, "PWM_BASE");
         Adc = new UnimplementedPeripheral(this, "ADC"); // placeholder until adc.ts is ported: new RPADC(this, "ADC")
 
         Gpio = new GPIOPin[30];
@@ -141,9 +139,9 @@ public sealed class RP2040 : ICoreBus
 
         Peripherals = new Dictionary<int, IPeripheral>
         {
-            [0x18000] = new UnimplementedPeripheral(this, "SSI"), // placeholder until ssi.ts is ported: new RPSSI(this, "SSI")
-            [0x40000] = new UnimplementedPeripheral(this, "SYSINFO_BASE"), // placeholder until sysinfo.ts is ported: new RP2040SysInfo(this, "SYSINFO_BASE")
-            [0x40004] = new UnimplementedPeripheral(this, "SYSCFG"), // placeholder until syscfg.ts is ported: new RP2040SysCfg(this, "SYSCFG")
+            [0x18000] = new RPSSI(this, "SSI"),
+            [0x40000] = new RP2040SysInfo(this, "SYSINFO_BASE"),
+            [0x40004] = new RP2040SysCfg(this, "SYSCFG"),
             [0x40008] = Clocks,
             [0x4000c] = new RPReset(this, "RESETS_BASE"),
             [0x40010] = new RPPSM(this, "PSM_BASE"),
@@ -151,10 +149,10 @@ public sealed class RP2040 : ICoreBus
             [0x40018] = new UnimplementedPeripheral(this, "IO_QSPI_BASE"),
             [0x4001c] = new RPPADS(this, "PADS_BANK0_BASE", IIOBank.Bank0),
             [0x40020] = new RPPADS(this, "PADS_QSPI_BASE", IIOBank.Qspi),
-            [0x40024] = new UnimplementedPeripheral(this, "XOSC_BASE"), // placeholder until xosc.ts is ported: new RPXOSC(this, "XOSC_BASE")
+            [0x40024] = new RPXOSC(this, "XOSC_BASE"),
             [0x40028] = PllSys,
             [0x4002c] = PllUsb,
-            [0x40030] = new UnimplementedPeripheral(this, "BUSCTRL_BASE"), // placeholder until busctrl.ts is ported: new RPBUSCTRL(this, "BUSCTRL_BASE")
+            [0x40030] = new RPBUSCTRL(this, "BUSCTRL_BASE"),
             [0x40034] = Uart[0],
             [0x40038] = Uart[1],
             [0x4003c] = Spi[0],
@@ -164,11 +162,11 @@ public sealed class RP2040 : ICoreBus
             [0x4004c] = Adc,
             [0x40050] = Pwm,
             [0x40054] = new RPTimer(this, "TIMER_BASE"),
-            [0x40058] = new UnimplementedPeripheral(this, "WATCHDOG_BASE"), // placeholder until watchdog.ts is ported: new RPWatchdog(this, "WATCHDOG_BASE")
-            [0x4005c] = new UnimplementedPeripheral(this, "RTC_BASE"), // placeholder until rtc.ts is ported: new RP2040RTC(this, "RTC_BASE")
+            [0x40058] = new RPWatchdog(this, "WATCHDOG_BASE"),
+            [0x4005c] = new RP2040RTC(this, "RTC_BASE"),
             [0x40060] = new UnimplementedPeripheral(this, "ROSC_BASE"),
             [0x40064] = new UnimplementedPeripheral(this, "VREG_AND_CHIP_RESET_BASE"),
-            [0x4006c] = new UnimplementedPeripheral(this, "TBMAN_BASE"), // placeholder until tbman.ts is ported: new RPTBMAN(this, "TBMAN_BASE")
+            [0x4006c] = new RPTBMAN(this, "TBMAN_BASE"),
             [0x50000] = Dma,
             [0x50110] = UsbCtrl,
             [0x50200] = Pio[0],
@@ -207,21 +205,21 @@ public sealed class RP2040 : ICoreBus
     /// <summary>Ring oscillator frequency. Varies with voltage/temperature on real silicon.</summary>
     public double RoscFreq { get; set; }
 
-    public UnimplementedPeripheral PllSys { get; } // placeholder until pll.ts is ported: RPPLL
+    public RPPLL PllSys { get; }
 
-    public UnimplementedPeripheral PllUsb { get; } // placeholder until pll.ts is ported: RPPLL
+    public RPPLL PllUsb { get; }
 
-    public UnimplementedPeripheral Clocks { get; } // placeholder until clocks.ts is ported: RPClocks
+    public RPClocks Clocks { get; }
 
     public RPPPB Ppb { get; }
 
     public RPSIO Sio { get; }
 
-    public UnimplementedPeripheral[] Uart { get; } // placeholder until uart.ts is ported: RPUART[]
+    public RPUART[] Uart { get; }
 
     public UnimplementedPeripheral[] I2c { get; } // placeholder until i2c.ts is ported: RPI2C[]
 
-    public UnimplementedPeripheral Pwm { get; } // placeholder until pwm.ts is ported: RPPWM
+    public RPPWM Pwm { get; }
 
     public UnimplementedPeripheral Adc { get; } // placeholder until adc.ts is ported: RPADC
 
@@ -261,7 +259,7 @@ public sealed class RP2040 : ICoreBus
     public void Reset()
     {
         Core.Reset();
-        // placeholder until pwm.ts is ported: Pwm.Reset();
+        Pwm.Reset();
         Flash.AsSpan().Fill(0xff);
     }
 
@@ -335,8 +333,7 @@ public sealed class RP2040 : ICoreBus
 
     private void UpdateClkSys()
     {
-        // placeholder until clocks.ts is ported: var clkSys = Clocks.SysFreq;
-        var clkSys = 0.0;
+        var clkSys = Clocks.SysFreq;
         // 0 means clk_sys is fed from an unmodelled or unconfigured source: keep the last value
         if (clkSys == 0 || double.IsNaN(clkSys) || clkSys == ClkSys)
         {
@@ -346,11 +343,11 @@ public sealed class RP2040 : ICoreBus
         var oldClkSys = ClkSys;
         ClkSys = clkSys;
         Ppb.SystickTimer.Frequency = clkSys;
-        // placeholder until pwm.ts is ported:
-        // foreach (var channel in Pwm.Channels)
-        // {
-        //     channel.Timer.Frequency = Pwm.ClockFreq;
-        // }
+        foreach (var channel in Pwm.Channels)
+        {
+            channel.Timer.Frequency = Pwm.ClockFreq;
+        }
+
         foreach (var listener in _clockListeners)
         {
             listener(clkSys, oldClkSys);
@@ -359,8 +356,7 @@ public sealed class RP2040 : ICoreBus
 
     private void UpdateClkPeri()
     {
-        // placeholder until clocks.ts is ported: var clkPeri = Clocks.PeriFreq;
-        var clkPeri = 0.0;
+        var clkPeri = Clocks.PeriFreq;
         // 0 means the clock generator is stopped, or the source is one we do not model
         if (clkPeri == 0 || double.IsNaN(clkPeri) || clkPeri == ClkPeri)
         {
@@ -368,11 +364,10 @@ public sealed class RP2040 : ICoreBus
         }
 
         ClkPeri = clkPeri;
-        // placeholder until uart.ts is ported:
-        // foreach (var uart in Uart)
-        // {
-        //     uart.ClkPeriChanged();
-        // }
+        foreach (var uart in Uart)
+        {
+            uart.ClkPeriChanged();
+        }
     }
 
     /// <summary>Registers a listener to be notified whenever clk_sys changes. Returns an unsubscribe function.</summary>

@@ -3,10 +3,10 @@
 // GPIOPin's; ctrl, padValue and the IRQ masks are uint (only bitwise operators read them); the listeners are a Rp2.JsSet
 // (JavaScript's Set: insertion order, and its iteration's rules for a listener added or deleted during the calls), and
 // addListener returns the delete as a Func<bool>; applyOverride's console.error for an override type other than 0 to 3
-// is left out, as its callers give it two bits; the PWM's and the PIOs' parts (their outputs and output enables, the
-// PWM's gpioOnInput, the PIO state machines' pin waits) are placeholders until pwm.ts and pio.ts are ported, each marked
-// with the line to put back. A hook for rp2040-sim's harness: Wired (two-chips.mjs sets gpio.wired on the JavaScript
-// object, for a pin another chip drives).
+// is left out, as its callers give it two bits; the PWM's gpioValue and gpioDirection are JavaScript numbers (doubles),
+// read here through Rp2.Js.ToUint32, as & reads them; the PIOs' parts (their outputs and output enables, the PIO state
+// machines' pin waits) are placeholders until pio.ts is ported, each marked with the line to put back. A hook for
+// rp2040-sim's harness: Wired (two-chips.mjs sets gpio.wired on the JavaScript object, for a pin another chip drives).
 //
 // The MIT License (MIT)
 //
@@ -138,8 +138,7 @@ public sealed class GPIOPin
             switch (FunctionSelect)
             {
                 case FUNCTION_PWM:
-                    // placeholder until pwm.ts is ported: return (rp2040.Pwm.GpioDirection & bitmask) != 0;
-                    return false;
+                    return (Js.ToUint32(rp2040.Pwm.GpioDirection) & bitmask) != 0;
 
                 case FUNCTION_SIO:
                     return (rp2040.Sio.GpioOutputEnable & bitmask) != 0;
@@ -168,8 +167,7 @@ public sealed class GPIOPin
             switch (FunctionSelect)
             {
                 case FUNCTION_PWM:
-                    // placeholder until pwm.ts is ported: return (rp2040.Pwm.GpioValue & bitmask) != 0;
-                    return false;
+                    return (Js.ToUint32(rp2040.Pwm.GpioValue) & bitmask) != 0;
 
                 case FUNCTION_SIO:
                     return (rp2040.Sio.GpioValue & bitmask) != 0;
@@ -267,7 +265,7 @@ public sealed class GPIOPin
 
         if (FunctionSelect == FUNCTION_PWM)
         {
-            // placeholder until pwm.ts is ported: Rp2040.Pwm.GpioOnInput(Index);
+            Rp2040.Pwm.GpioOnInput(Index);
         }
 
         // placeholder until pio.ts is ported:

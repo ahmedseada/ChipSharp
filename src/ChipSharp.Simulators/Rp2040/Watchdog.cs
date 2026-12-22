@@ -1,7 +1,9 @@
 // Ported to C# from wokwi/rp2040js src/peripherals/watchdog.ts at v1.4.1
 // (8693315df527adce8bf2bc315aeb4a1ca61c02a3), changed: C# names and types (see peripheral.ts's port for the values); the
 // scratch registers a uint[8], as the Uint32Array; onWatchdogTrigger, a field holding a function the program's harness
-// may replace, is the property OnWatchdogTrigger. Nothing else.
+// may replace, is the property OnWatchdogTrigger. Nothing else. Kept from rp2040js (docs/contributing/chipsim-rp2.md's
+// kept table): once the timer reaches 0 with the watchdog still enabled (the default handler only warns), the periodic
+// alarm's next delta is 0 cycles, so it fires again at the same instant for ever, and a run hangs there as Node's does.
 //
 // The MIT License (MIT)
 //
@@ -90,6 +92,9 @@ public sealed class RPWatchdog : BasePeripheral
         Timer = new Timer32(rp2040.Clock, TICK_FREQUENCY);
         Timer.Mode = TimerMode.Decrement;
         Timer.Enable = false;
+        // kept from rp2040js: once it has fired with the watchdog still enabled, Timer32PeriodicAlarm reschedules it 0 cycles
+        // on (the counter reads 2^32, and (2^32 + 2^32) >>> 0 is 0), so it fires at the same instant for ever (the silicon
+        // resets the chip, or the handler does)
         Alarm = new Timer32PeriodicAlarm(Timer, () =>
         {
             _reason = TIMER;
