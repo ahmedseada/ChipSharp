@@ -79,6 +79,10 @@ public sealed class RPI2C : BasePeripheral<IRPChip>, Rp2.IRp2I2c
     private const uint IC_TXFLR = 0x74; // I2C Transmit FIFO Level Register
     private const uint IC_RXFLR = 0x78; // I2C Receive FIFO Level Register
     private const uint IC_TX_ABRT_SOURCE = 0x80; // I2C Transmit Abort Source Register
+
+    // kept from rp2350js: IC_SDA_HOLD (0x7c), IC_ENABLE_STATUS (0x9c) and IC_FS_SPKLEN (0xa0) are not modelled: a read
+    // warns and gives 0xffffffff, a write warns (the silicon has all three: RP2350 datasheet 12.2; rp2040js v1.4.1 models
+    // them)
     private const uint IC_COMP_PARAM_1 = 0xf4; // Component Parameter Register 1
     private const uint IC_COMP_VERSION = 0xf8; // I2C Component Version Register
     private const uint IC_COMP_TYPE = 0xfc; // I2C Component Type Register
