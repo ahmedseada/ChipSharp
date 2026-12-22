@@ -169,6 +169,36 @@ span and ChipSharp.Hardware's `Bytes16` and the other buffers keep their element
 build's line, the most its buffers take at one time: `...; stack buffers up to 70 bytes (70 bytes in Program.Main)`,
 with ", more than the 512 bytes of stack reserved" when they do not fit the stack the target keeps.
 
+**Arrays on the stack.** An array of a constant size that stays in its method (`var buffer = new byte[2_000];`) goes on
+the stack, and is zeroed each time it is made; so does a `stackalloc`. `chipsharp check -t <target>` and `chipsharp build`
+warn when it is too big for the stack the target reserves: `"link.stack"`, or in a program that uses `Wifi`, `Ble` or `Net`
+on an ESP32 or ESP32-S3 board (an ESP-IDF app) its task's stack, `"espIdf.stack"`.
+
+```
+warning: an array of 32 KB (byte[32768]) on the stack, more than the 16 KB of stack the target 'esp32-cam' reserves: 1 place in local function Fill (IL_0005). It works only in a program that leaves the stack more RAM. Keep it in a static readonly field, or make it smaller.
+```
+
+- It looks at each array alone, and at all of one method's together. It does not add up the arrays of methods that call
+  each other.
+- The reserve is what every program has. A program that makes no object has more on a chip with a heap: all the RAM its
+  variables leave, on the Pico about 260 KB in place of 8. So has any program whose heap is in a RAM of its own (the
+  ESP32-CAM, the ESP32-S3 N16R8, the STM32H743), but not as an ESP-IDF app. A bigger array works there; the warning comes
+  all the same, because the first object, or `Wifi`, can take that room away, and the program then stops with `Stack
+  overflow.`
+- On a chip without a heap the stack always has all the RAM the static fields leave. There the warning comes only when the
+  array and the reserve do not both fit in that: an array of 1 KB on the Uno gets none.
+
+```
+warning: an array of 1000 bytes (byte[1000]) on the stack, more than the 936 bytes of RAM the target 'uno' has left for it: 1 place in local function Fill (IL_0005). Of its 2 KB, the static fields take 600 bytes and 512 bytes are for the rest of the stack. Make it smaller.
+```
+
+- An array in a static field (`static readonly byte[] Buffer = new byte[32_768];`) is in RAM for good, not on the stack, and
+  a program whose variables do not fit does not build. On a target with a heap, an array that a method returns
+  (`static byte[] Buffer(int size) => new byte[size];`) is on the heap.
+- There is no warning on the PC, for the interpreter (its VM has a stack of its own), nor on the Padauk chips, whose compiler
+  keeps a method's arrays with the variables: the build says when those do not fit.
+- `--quiet-warnings` leaves the warnings out. A big array on the stack also makes the build slow.
+
 **`chipsharp build --verify-heap`** checks the whole heap before and after every collection (block sizes, headers,
 every reference, the marks, the free lists) and stops a program whose heap is corrupted, saying what is wrong and where:
 `Fatal error. The heap is corrupted: a reference into the middle of a block at 0x20008a44 (found before collection 1).`
