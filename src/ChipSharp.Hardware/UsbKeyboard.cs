@@ -11,7 +11,7 @@ namespace ChipSharp.Hardware;
 ///     UsbKeyboard.Type("Hello from ChipSharp\n");     // US layout
 ///     UsbKeyboard.Tap(UsbKey.LeftControl, UsbKey.S);  // Ctrl+S
 ///     while (!Pin.Read(14)) { }                       // let go
-///     Thread.Sleep(50);
+///     Timing.DelayMilliseconds(50);
 /// }
 /// </code>
 /// </summary>

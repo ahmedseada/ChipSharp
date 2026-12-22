@@ -121,6 +121,9 @@
     <Project Path="examples/pico-timer-blink/PicoTimerBlink.csproj" />
     <Project Path="examples/pico-traffic-light/PicoTrafficLight.csproj" />
     <Project Path="examples/pico-traffic-light-m3/PicoTrafficLightM3.csproj" />
+    <Project Path="examples/pico-usb-drive/PicoUsbDrive.csproj" />
+    <Project Path="examples/pico-usb-keyboard/PicoUsbKeyboard.csproj" />
+    <Project Path="examples/pico-usb-midi/PicoUsbMidi.csproj" />
     <Project Path="examples/pico-usb-serial/PicoUsbSerial.csproj" />
     <Project Path="examples/rp2350zero-adc-pwm/Rp2350ZeroAdcPwm.csproj" />
     <Project Path="examples/rp2350zero-blink/Rp2350ZeroBlink.csproj" />

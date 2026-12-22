@@ -77,6 +77,15 @@ console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-op
 `--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
 the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
+The host has a driver for the [USB classes](usb-devices.md) too (`tools/rp2040-sim/usb-classes.mjs`). It reads the
+report descriptor and prints each report by it (`USB keyboard: e1 0b`, `USB mouse: buttons 1, X 5, Y -5, Wheel 0`), and
+at the end what the keyboard typed on the US layout; prints each MIDI message; and checks each status of the drive.
+`--usb-lights 2@300ms` sets the keyboard's lights (Caps Lock), `--usb-midi "09 90 3c 64@300ms"` sends MIDI events,
+`--usb-scsi "28 00 00 00 00 00 00 00 01 00:in:512@300ms"` sends the drive a command (`:out:5a*512` with data, `:file:<path>`
+with a file's), `--usb-disk-read disk.img@500ms` reads the whole disk into a file, `--usb-disk-raw` sends a packet that is
+no command, `--usb-disk-reset 1@600ms` does a Reset Recovery, and `--usb-control "<setup bytes>[:<data>]@300ms"` sends
+any control transfer and prints the answer or `STALL`.
+
 chipsim's USB Serial/JTAG port (the ESP32-S3's, C3's, C5's and C6's console) has a host that takes each packet 50
 microseconds after it is ready, and sends its bytes while the OUT FIFO has room (64 bytes: it waits, as a PC's USB
 does, while the FIFO is full). Its start of frame comes every millisecond: INT_RAW's SOF bit is set by the first frame

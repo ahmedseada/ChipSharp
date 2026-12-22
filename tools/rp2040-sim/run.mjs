@@ -86,6 +86,8 @@
 //     [--usb-open <ms>]                    the port opened at that time, not once the device is configured
 //     [--usb-port <baud>:<on|off>@<ms>ms]  SET_LINE_CODING and SET_CONTROL_LINE_STATE (DTR and RTS) at a time
 //     [--usb-touch <ms>]                   the 1200-baud touch at a time: the port at 1200 baud with DTR on, then off
+//     [--usb-lights, --usb-midi, --usb-scsi, --usb-disk-read, --usb-disk-raw, --usb-disk-reset, --usb-control]
+//                                          what the host does with the USB classes (usb-classes.mjs says each)
 //     [--no-usb-host]                      no host on the USB port
 //
 // The touch reboots the chip into BOOTSEL through the boot ROM's reset_usb_boot ('UB'), which the stand-in ROM has

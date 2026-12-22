@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// (<see cref="StorageBlocks"/>), or memory of the program's own. The PC formats it, or finds the FAT volume that
 /// <see cref="Fat{TDevice}"/> made there, and the program can read the files the PC left.
 /// <code>
-/// var card = new SdCard(bus: 0, cs: 17);
+/// var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);
 /// card.Open();
 /// Span&lt;byte&gt; sector = stackalloc byte[512];
 /// var drive = new UsbDrive&lt;SdCard&gt;(card, sector);

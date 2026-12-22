@@ -70,6 +70,15 @@
 
 **ChipSharp.Hardware**
 
+- USB device classes beside the console (new), on the boards whose console is the chip's own USB port (`pico-usb`,
+  `rp2350-zero-usb`, `bluepill-usb`, `blackpill-f411-usb`, `weact-h743-usb`, `nrf52840-supermini-usb`): `UsbKeyboard`
+  (`Press`, `Tap`, `Type` on the US English layout, the lights), `UsbMouse`, `UsbGamepad`, `UsbMidi` (notes, controls,
+  `TryRead`) and `UsbDisk` (a USB drive whose blocks the program serves). No heap; what the program holds is let go when
+  it ends or fails. `chipsharp check` refuses a target with no such USB port, and on the STM32F411, whose USB has
+  endpoints for one function only, two of them together. The device's ids are pid.codes' test ids: get your own before you
+  give a board away. A program that uses none of them is built as before, byte for byte. Checked in the RP2040's and the
+  RP2350's simulators and in Renode (STM32F411, H743); the Blue Pill and the nRF52840 built only. Not yet tried on a real
+  board (docs/hardware/usb-devices.md; the examples `pico-usb-keyboard`, `pico-usb-midi` and `pico-usb-drive`).
 - Names, not numbers (new): `I2c.ReadByte`, `WriteByte`, `ReadRegisters` and the 16- and 32-bit reads and writes with
   their byte order named (`ReadUInt16BigEndian`, `TryReadInt16LittleEndian`, `WriteUInt32BigEndian`, ...) give and take a
   register's value with no buffer of the program's (-1 or false when the device does not answer); `Spi.WriteByte`,
@@ -241,6 +250,8 @@
 
 **ChipSharp.Components**
 
+- `UsbDrive` (new): any `IBlockDevice` (an SD card, `StorageBlocks`, `MemoryBlocks`, RAM) as a USB drive on the PC,
+  read-only or writable, over `UsbDisk`. The PC reaches the device's blocks and nothing else (docs/hardware/usb-devices.md).
 - Every I2C part takes its address by name (new): `Lcd.Open(bus)` (the usual backpack and a 16x2 by default) and
   `LcdAddress`; `Bme280Address`, `Mpu6050Address`, `Sht31Address`, `Bh1750Address`, `Ads1115Address`, `Ssd1306Address` by
   the level of their address pin; `AddressPins` (`A0` to `A5`, `[Flags]`) for `Pcf8574` (and `Pcf8574Chip`), `Mcp23017`,
@@ -829,6 +840,10 @@
 
 **Simulators**
 
+- The Pico's and the RP2350's simulators' USB host reads the USB classes (new): the reports of a keyboard, a mouse and a
+  gamepad, MIDI both ways, and the drive by the Bulk-Only Transport; `--usb-lights`, `--usb-midi`, `--usb-scsi`,
+  `--usb-disk-read`, `--usb-disk-raw`, `--usb-disk-reset` and `--usb-control` (docs/hardware/simulator.md). In the Pico's,
+  a `switch` compiled to a jump table works in an interrupt handler: rp2040js starts a handler with an odd PC.
 - chipsim's PFS154 is now one PDK14 chip of several to come: `Pdk14Chip` runs what a chip's model says
   (`Pdk14ChipModel`, one file a chip in `src/ChipSharp.Simulators/Pdk14/Models`: the PFS154's first): its program
   memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,

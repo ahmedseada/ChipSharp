@@ -12,7 +12,7 @@ namespace ChipSharp.Hardware;
 ///     UsbMidi.NoteOn(MidiNote.C4);                    // middle C
 ///     while (!Pin.Read(14)) { }                       // it sounds until the button is let go
 ///     UsbMidi.NoteOff(MidiNote.C4);
-///     Thread.Sleep(20);
+///     Timing.DelayMilliseconds(20);
 /// }
 /// </code>
 /// </summary>
