@@ -356,6 +356,11 @@
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
         "SetupTargetToolsTests", "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests", "Ws2812PinProgramTests",
         "Esp32BitstreamTests"] },
+    // the ESP32 boards with an Ethernet port (native Ethernet A): their tests and examples' tests, the boards with a bit
+    // stream and without DAC pins, the contract's sections, flash's messages and the boards with a flasher
+    { "paths": ["targets/board/wt32-eth01.json", "targets/board/olimex-esp32-poe.json"], "tests": ["EspIdfEthernetTests",
+        "EspIdfEthernetExampleTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "SetupTargetToolsTests",
+        "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests", "Ws2812PinProgramTests", "HardwareContractTests"] },
     // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
     // list of the boards with a flasher
     { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
@@ -451,6 +456,8 @@
     { "paths": ["examples/esp32c6-*/**"], "tests": ["Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
+    // the Ethernet boards' examples (native Ethernet A): ESP-IDF apps, their own tests
+    { "paths": ["examples/wt32-eth01-*/**", "examples/olimex-esp32-poe-*/**"], "tests": ["EspIdfEthernetExampleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
     { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },

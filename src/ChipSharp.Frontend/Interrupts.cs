@@ -101,6 +101,9 @@ public static class Interrupts
         // Wi-Fi waits for the network: Connect for its address, up to its timeout, Disconnect until it has left; the
         // radio's (or the PC's) events cannot come while a handler runs (HardwareContract's "Wi-Fi": both not reentrant)
         "ChipSharp.Runtime.WifiConnect", "ChipSharp.Runtime.WifiDisconnect",
+        // Ethernet waits likewise: the Connects for the link (and an address), up to their timeout, Disconnect until the
+        // port has stopped; its driver's events cannot come while a handler runs (HardwareContract's "Ethernet")
+        "ChipSharp.Runtime.EthernetConnect", "ChipSharp.Runtime.EthernetUseAddress", "ChipSharp.Runtime.EthernetDisconnect",
         // the USB classes wait until the PC has taken the change before
         "ChipSharp.Runtime.UsbKeyboardKey", "ChipSharp.Runtime.UsbKeyboardTap", "ChipSharp.Runtime.UsbKeyboardRelease",
         "ChipSharp.Runtime.UsbMouseMove", "ChipSharp.Runtime.UsbMouseButton", "ChipSharp.Runtime.UsbGamepadButton",

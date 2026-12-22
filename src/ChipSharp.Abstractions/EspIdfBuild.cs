@@ -47,6 +47,22 @@ public sealed record EspIdfFeature(string Name, string FunctionPrefix, string Ha
 }
 
 /// <summary>
+/// The Ethernet port of an ESP32 board (<see cref="EspIdfBuild.EthernetOf"/>, the board file's <c>"espIdf.ethernet"</c>):
+/// its PHY chip's name and MDIO address, the management pins, the RMII clock's direction and pin, and the pin the PHY
+/// or its oscillator wants low then high (-1 for none), with how long (0 for ESP-IDF's generic defaults).
+/// </summary>
+public sealed record EspIdfEthernet(string Phy, int PhyAddress, int Mdc, int Mdio, bool ClockOut, int ClockPin,
+    int ResetPin, int ResetLowMilliseconds, int AfterResetMilliseconds)
+{
+    /// <summary>
+    /// Every pin the port takes: the EMAC's data lines (<see cref="EspIdfBuild.RmiiDataPins"/>), MDC, MDIO, the clock's,
+    /// and the reset or enable pin when there is one.
+    /// </summary>
+    public IReadOnlyList<int> Pins =>
+        [.. EspIdfBuild.RmiiDataPins, Mdc, Mdio, ClockPin, .. ResetPin >= 0 ? new[] { ResetPin } : []];
+}
+
+/// <summary>
 /// Which programs are built as ESP-IDF apps: those that reach an <see cref="EspIdfFeature"/> (call Wifi; since Bluetooth LE
 /// step 7 Ble or BleSerial too), on a target whose file has an <c>"espIdf"</c> block (the ESP32-S3's in wave 1, the
 /// ESP32's since wave 2). The owner's decision of 2026-11-29 (the Wi-Fi study's note at its top): no board of its own;
@@ -151,6 +167,18 @@ public static class EspIdfBuild
     };
 
     /// <summary>
+    /// The board's own Ethernet port: ChipSharp.Hardware.Ethernet (the hardware contract's "Ethernet" section), through
+    /// ESP-IDF's esp_eth (native Ethernet A): the ESP32's EMAC and the board's RMII PHY, driven by ESP-IDF's generic IEEE
+    /// 802.3 PHY driver (esp_eth_phy_generic.c: the standard registers alone, which the LAN8720A has), on the board's pins
+    /// (<see cref="EthernetOf"/>); on a test board of the network "openeth", QEMU's OpenCores MAC instead
+    /// (src/ChipSharp.Runtime.EspIdf/espidf_ethernet.c). esp_netif with lwIP's DHCP client and the default event loop, as
+    /// the Wi-Fi glue's openeth network has (ESP-IDF v6.1.1's examples/ethernet/basic). Only on a board whose block names
+    /// its port (<c>"espIdf.ethernet"</c>); the copy for such a program has the capability "ethernet" (<see cref="On"/>).
+    /// Last in <see cref="Features"/>, so that every program without it is built as before.
+    /// </summary>
+    public static EspIdfFeature Ethernet { get; } = new("ethernet", "ChipSharp.Runtime.Ethernet", "ChipSharp.Hardware.Ethernet",
+        ["esp_eth", "esp_netif", "esp_event", "lwip"]);
+
     /// Thread: ChipSharp.Hardware.ThreadNetwork (the hardware contract's "Thread" section), through ESP-IDF's OpenThread on
     /// the chip's IEEE 802.15.4 radio (src/ChipSharp.Runtime.EspIdf/espidf_thread.c, which includes each of these components'
     /// headers: ESP-IDF v6.1.1's components/openthread, vfs for esp_vfs_eventfd.h, esp_coex for the radio shared with Wi-Fi).
@@ -161,9 +189,17 @@ public static class EspIdfBuild
 
     /// <summary>
     /// Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>, <see cref="Net"/>,
-    /// <see cref="AccessPoint"/>, <see cref="EspNow"/> and <see cref="Thread"/>.
+    /// <see cref="AccessPoint"/>, <see cref="EspNow"/>, <see cref="Thread"/> and <see cref="Ethernet"/>.
     /// </summary>
-    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net, AccessPoint, EspNow, Thread];
+    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net, AccessPoint, EspNow, Thread, Ethernet];
+
+    /// <summary>
+    /// The pins the ESP32's EMAC takes for its RMII data lines, whichever the board: TX_EN 21, TXD0 19, TXD1 22, CRS_DV 27,
+    /// RXD0 25, RXD1 26, its IO MUX functions alone (ESP-IDF v6.1.1's components/esp_hal_emac/esp32/emac_periph.c,
+    /// emac_rmii_mii_iomux_*; ESP32 TRM, IO_MUX Pad List). The board's MDC, MDIO, clock and reset pins come on top
+    /// (<see cref="EspIdfEthernet.Pins"/>).
+    /// </summary>
+    public static IReadOnlyList<int> RmiiDataPins { get; } = [19, 21, 22, 25, 26, 27];
 
     /// <summary>
     /// The networks a build's Wi-Fi glue can run on (<c>"espIdf.network"</c>; the generated component defines
@@ -260,6 +296,83 @@ public static class EspIdfBuild
         }
 
         return [.. roles.Select(role => role!.GetValue<string>())];
+    }
+
+    /// <summary>
+    /// The Ethernet port of <paramref name="target"/>'s board (<c>"espIdf.ethernet"</c>: native Ethernet A), what its
+    /// ESP-IDF build drives; null when its block names none (a program that uses Ethernet is refused there):
+    /// <code>
+    /// "ethernet": { "phy": "LAN8720A", "phyAddress": 1, "mdc": 23, "mdio": 18,
+    ///               "clock": { "mode": "in", "pin": 0 }, "enable": 16 }
+    /// "ethernet": { "phy": "LAN8720A", "phyAddress": 0, "mdc": 23, "mdio": 18,
+    ///               "clock": { "mode": "out", "pin": 17 }, "reset": { "pin": 12, "lowMs": 300, "afterMs": 50 } }
+    /// </code>
+    /// The PHY chip's name (for messages and docs; ESP-IDF's generic driver runs any IEEE 802.3 PHY), its MDIO address
+    /// (0 to 31), the management pins, the 50 MHz RMII clock: into GPIO 0 from the board's oscillator ("in"), or out of
+    /// the ESP32 on GPIO 0, 16 or 17 ("out": esp_eth_mac_esp.h's EMAC_CLK_EXT_IN and EMAC_CLK_OUT, emac_periph.c's
+    /// emac_rmii_iomux_clki and _clko), and at most one of "enable" (a pin the board's oscillator or PHY wants high, which
+    /// ESP-IDF's driver takes as the PHY's reset pin: low 10 ms, then high and 500 ms, its generic defaults) and "reset"
+    /// (the PHY's reset pin, with how long it is held low and waited after, from the board's manual).
+    /// </summary>
+    /// <exception cref="ChipSharpException">The block's "ethernet" is not of that shape.</exception>
+    public static EspIdfEthernet? EthernetOf(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Settings[Key]?[Ethernet.Name] is not { } node)
+        {
+            return null;
+        }
+
+        string Where(string key) => $"Target '{target.Name}': '{Key}.{Ethernet.Name}{(key.Length > 0 ? "." + key : "")}'";
+        int Number(JsonNode? parent, string key, string path, int lowest, int highest) =>
+            parent?[key] is JsonValue value && value.TryGetValue(out int number) && number >= lowest && number <= highest
+                ? number
+                : throw new ChipSharpException($"{Where(path)} must be a whole number from {lowest} to {highest}.");
+
+        if (node is not JsonObject ethernet || ethernet["phy"] is not JsonValue phyValue
+            || !phyValue.TryGetValue(out string? phy) || phy.Length == 0)
+        {
+            throw new ChipSharpException($"{Where("")} must name the board's PHY chip (\"phy\") and its pins.");
+        }
+
+        // the management pins drive (MDC) or both (MDIO): GPIO 0-33, the ESP32's pins that can drive (34-39 are inputs)
+        var address = Number(ethernet, "phyAddress", "phyAddress", 0, 31);
+        var mdc = Number(ethernet, "mdc", "mdc", 0, 33);
+        var mdio = Number(ethernet, "mdio", "mdio", 0, 33);
+        var clock = ethernet["clock"] as JsonObject;
+        var mode = clock?["mode"] is JsonValue modeValue && modeValue.TryGetValue(out string? text) ? text : null;
+        var clockPin = Number(clock, "pin", "clock.pin", 0, 33);
+        var clockOut = mode switch
+        {
+            "in" when clockPin == 0 => false,
+            "out" when clockPin is 0 or 16 or 17 => true,
+            _ => throw new ChipSharpException($"{Where("clock")} must be {{ \"mode\": \"in\", \"pin\": 0 }} (the " +
+                "board's oscillator into GPIO 0) or { \"mode\": \"out\", \"pin\": 0, 16 or 17 } (the ESP32's clock out)."),
+        };
+
+        if (ethernet["enable"] is not null && ethernet["reset"] is not null)
+        {
+            throw new ChipSharpException($"{Where("")} has an \"enable\" pin or a \"reset\" pin, not both.");
+        }
+
+        var (resetPin, lowMs, afterMs) = ethernet["enable"] is not null
+            ? (Number(ethernet, "enable", "enable", 0, 33), 0, 0)
+            : ethernet["reset"] is JsonObject reset
+                ? (Number(reset, "pin", "reset.pin", 0, 33), Number(reset, "lowMs", "reset.lowMs", 1, 1000),
+                    Number(reset, "afterMs", "reset.afterMs", 0, 1000))
+                : ethernet["reset"] is null
+                    ? (-1, 0, 0)
+                    : throw new ChipSharpException($"{Where("reset")} must be {{ \"pin\": ..., \"lowMs\": ..., \"afterMs\": ... }}.");
+        var result = new EspIdfEthernet(phy, address, mdc, mdio, clockOut, clockPin, resetPin, lowMs, afterMs);
+        var pins = result.Pins;
+        if (pins.Distinct().Count() != pins.Count)
+        {
+            throw new ChipSharpException($"{Where("")} gives one pin two jobs: the EMAC takes GPIO " +
+                $"{string.Join(", ", RmiiDataPins)} for its data lines, and MDC, MDIO, the clock and the enable or reset pin " +
+                "are one pin each.");
+        }
+
+        return result;
     }
 
     /// <summary>The network of <paramref name="target"/>'s ESP-IDF build (<c>"espIdf.network"</c>): "wifi" unless it says another.</summary>
@@ -380,6 +493,20 @@ public static class EspIdfBuild
         {
             capabilities[Ble.Capability] = true;
             values[Ble.Capability] = "true";
+        }
+
+        // the board's own Ethernet port for a program that reaches it, where the block names it (native Ethernet A); on a
+        // test board of QEMU's OpenCores MAC, Wifi's network is that MAC too, which the two cannot share
+        if (features.Contains(Ethernet) && EthernetOf(target) is not null)
+        {
+            if (features.Contains(Wifi) && string.Equals(NetworkIn(target.Name, block), "openeth", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ChipSharpException($"Target '{target.Name}': Wifi and Ethernet in one program cannot share QEMU's one " +
+                    "OpenCores MAC (\"espIdf.network\": \"openeth\", a test board's): build such a program for the board itself.");
+            }
+
+            capabilities[Ethernet.Capability] = true;
+            values[Ethernet.Capability] = "true";
         }
 
         ulong? heap = null;

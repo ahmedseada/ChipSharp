@@ -111,6 +111,7 @@ public static partial class WholeProgramPass
         forTarget |= EspNowRules.Apply(target, methods, problems);
         forTarget |= ThreadRules.Apply(target, engine, methods, problems);
         forTarget |= ZigbeeRules.Apply(target, engine, methods, problems);
+        forTarget |= EthernetRules.Apply(target, methods, problems);
         forTarget |= EspIdfRules.Apply(target, methods, problems);
         forTarget |= BitstreamRules.Apply(target, methods, problems);
         forTarget |= I2sRules.Apply(target, methods, problems);

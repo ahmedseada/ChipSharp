@@ -81,6 +81,7 @@ public sealed class LibrarySubstituteTests
                 "ChipSharp.Library.Environment for System.Environment",
                 "ChipSharp.Library.EqualityComparer`1 for System.Collections.Generic.EqualityComparer`1",
                 "ChipSharp.Library.EspNow for ChipSharp.Hardware.EspNow",
+                "ChipSharp.Library.Ethernet for ChipSharp.Hardware.Ethernet",
                 "ChipSharp.Library.Exceptions.ApplicationException for System.ApplicationException",
                 "ChipSharp.Library.Exceptions.ArgumentException for System.ArgumentException",
                 "ChipSharp.Library.Exceptions.ArgumentNullException for System.ArgumentNullException",

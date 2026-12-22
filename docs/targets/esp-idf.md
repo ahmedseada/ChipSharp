@@ -687,6 +687,16 @@ Measured with ESP-IDF v6.1.1 on 2026-12-22 (`esp_idf_size`; the internal RAM has
 `Memory.SystemFree` in QEMU, after the join over its Ethernet card: 226,668 bytes on the C3, 367,948 on the C6, 233,956 on
 the C5. With the radio it is the board's to measure.
 
+## Ethernet in the ESP-IDF build
+
+Native Ethernet A: a program that calls `ChipSharp.Hardware.Ethernet` on an ESP32 board with an Ethernet port of its own
+(`-t wt32-eth01`, `-t olimex-esp32-poe`, whose board file names the PHY and its pins in `"espIdf": { "ethernet": ... }`)
+is built as an ESP-IDF app with the feature `ethernet`: the ESP32's EMAC and ESP-IDF's generic IEEE 802.3 PHY driver
+(`src/ChipSharp.Runtime.EspIdf/espidf_ethernet.c`), esp_netif with lwIP's DHCP client, and `Net` over it. A program with
+`Net` and `Ethernet` has no Wi-Fi station; one with `Wifi` too has both interfaces, `Net` over Wi-Fi while it is up.
+`chipsharp build` says `... as the program uses net and ethernet`. Members, boards, sizes and what QEMU runs:
+[Ethernet](../hardware/ethernet.md).
+
 ## Bluetooth LE in the ESP-IDF build
 
 Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards (and since step 8
