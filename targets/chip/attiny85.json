@@ -131,8 +131,10 @@
   "flasher": "avr-serial",
   // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus), and the USBASP's driver on Windows,
   // for --programmer usbasp (a USBasp is USB 16c0:05dc: avrdude.conf's "usbasp" entry, usbvid and usbpid)
+  // chipsharp setup: no tool through ArduinoISP (avr-serial is ChipSharp's own); --with-fallback adds avrdude, which
+  // chipsharp flash --flasher avrdude runs, and --programmer usbasp (a USBASP is avrdude's)
   "tools": {
-    "flash": ["avrdude"],
+    "fallback": ["avrdude"],
     "drivers": ["USBASP for chipsharp flash --programmer usbasp, USB 16c0:05dc: a libusb driver (libusb-win32) with Zadig"]
   },
   "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true },

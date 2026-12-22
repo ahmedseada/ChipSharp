@@ -21,8 +21,10 @@
   "flasher": "avr-serial",
   // chipsharp setup -t uno: avrdude to flash; the USB serial chip's driver is Windows' own on an Arduino-made Uno
   // (its ATmega16U2), a clone's CH340 needs WCH's
+  // chipsharp setup: no tool (avr-serial is ChipSharp's own); --with-fallback adds avrdude, for chipsharp flash
+  // --flasher avrdude
   "tools": {
-    "flash": ["avrdude"],
+    "fallback": ["avrdude"],
     "drivers": ["CH340 USB-serial of a clone, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
   "avrdude": { "programmer": "arduino", "baud": 115200 }

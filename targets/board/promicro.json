@@ -54,6 +54,8 @@
   // that appears (Arduino's upload.use_1200bps_touch and wait_for_upload_port)
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
-  "tools": { "flash": ["avrdude"] },  // chipsharp setup: no driver (Caterina and the console are CDC serial ports)
+  // chipsharp setup: no driver (Caterina and the console are CDC serial ports) and no tool (avr-serial is ChipSharp's
+  // own); --with-fallback adds avrdude, for chipsharp flash --flasher avrdude
+  "tools": { "fallback": ["avrdude"] },
   "avrdude": { "programmer": "avr109", "baud": 57600, "touch1200": true }
 }
