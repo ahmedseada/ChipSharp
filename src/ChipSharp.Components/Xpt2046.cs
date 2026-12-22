@@ -52,7 +52,7 @@ namespace ChipSharp.Components;
 /// <para>
 /// SPI mode 0, at most 2 MHz at 2.7 V (Electrical Characteristics): a display on the same bus is far faster, so give the
 /// two a bus each, or <see cref="Spi.Open"/> the bus again at each one's clock before using it. The chip takes 2.7 to
-/// 5.5 V, and its inputs that of its supply: power it from the board's own logic voltage.
+/// 5.25 V, and its inputs that of its supply: power it from the board's own logic voltage.
 /// </para>
 /// <para>
 /// A readonly struct of 6 bytes, no heap; one made with <c>default</c> has no chip select, and is never touched. A

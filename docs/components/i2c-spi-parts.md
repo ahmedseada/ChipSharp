@@ -292,7 +292,7 @@ each one's clock before using it. On a board with one bus (the Uno) that is the 
 | T_CS | GPIO 13 (`cs`) | D4 (`cs: 4`) |
 | T_IRQ | GPIO 14 (`irq`) | D2 (`irq: 2`), or not wired |
 
-The chip takes 2.7 to 5.5 V, but the display beside it is a 3.3 V part: on the Uno the module needs level shifters. Chips:
+The chip takes 2.7 to 5.25 V, but the display beside it is a 3.3 V part: on the Uno the module needs level shifters. Chips:
 every board with SPI. Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno
 and Pico against a model of the chip's conversions with a panel of two resistor plates (`--spi
 0=xpt2046@17,22=1200/3000/400@50ms,up@300ms`): presses from light to firm in the middle and in two corners, a press too
