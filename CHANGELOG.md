@@ -1399,6 +1399,24 @@
   $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
   `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
   (docs/language/interrupts.md).
+- `chipsharp tir -t <target> --engine interpreter` and `chipsharp check -t <target> --emit bytecode` look at the program
+  for that build, as `build` does; they left the option out (`check --engine` was fixed before): `tir` translated a
+  `catch` for the native code, `check` passed what the bytecode's build then refused. Without `-t` either option is an
+  error that asks for the target, as it means nothing there; `check -t host-bytecode` checks for the interpreter, as its
+  build does. A `catch` refused for the interpreter (`host-vm`, `--engine interpreter`) ends with a command that names
+  the target and the engine (`For every place, run: chipsharp check Catch.dll -t pico --engine interpreter --details`),
+  where it left both out and that command found the program compiles (docs/tools/chipsharp-command.md).
+- `chipsharp setup` stopped with Ctrl+C ends with one line, `stopped: chipsharp setup -t uno was stopped (Ctrl+C); the
+  tools it installed stay, and what was half done is deleted: run it again to finish.`, and the exit code 130, where it
+  ended in an unhandled OperationCanceledException. A pip installing ESP-IDF's Python packages is stopped too: it went
+  on, and the Python it ran from could not be deleted (docs/tools/setup.md).
+- The STM32 boards' USB console docs: bytes the PC does not take are dropped after about 100 ms, up to about 230 ms on
+  the STM32F103 and F411 and about 130 ms on the H743, as the wait ends at the next SysTick interrupt; they said 100 ms
+  (docs/targets/bluepill.md, blackpill.md, h743.md).
+- `Ina219.Open` writes the calibration before the configuration and waits for the first measurement (CNVR, about
+  1.1 ms, 10 ms at most), as `Ina226.Open` does since pack A: a `Read` right after it gave 0 mA and 0 mW, worked out
+  with the chip's calibration of 0 from power-up, and said true. Only programs that use `Ina219` change (212 to
+  820 bytes more, with the wait) (docs/components/i2c-sensors.md).
 
 **ChipSharp.Components: serial and bus parts**
 

@@ -62,13 +62,16 @@ For each tool the board needs, in turn:
    ([How a download is checked](#how-a-download-is-checked)), and setup checks that ChipSharp now finds it.
 
 Then it lists the drivers the board's USB devices need. Run it again at any time: what is there is skipped. Ctrl+C
-stops it, and what was half done is deleted. The exit code is 0 when every tool is there at the end, 1 when one is not.
+stops it: the tools installed by then stay, what was half done is deleted, and it says `stopped: chipsharp setup -t
+uno was stopped (Ctrl+C); ...`. The exit code is 0 when every tool is there at the end, 1 when one is not, 130 after
+Ctrl+C.
 
 Two runs can go at once (two boards' setup in two terminals): each tool is installed by one of them. The other says
 `another chipsharp setup is installing it; waiting for it to finish`, then takes the tool as installed; if the first run
 failed or was stopped, it installs the tool itself.
 
-Only Windows x64 so far: the list has Windows downloads only.
+Windows x64 and Linux x86-64: the list has the tools' downloads for both, but for `7zr`, which Linux does without
+([On Linux](#on-linux) says what differs there). It has none for macOS or an Arm Linux yet.
 
 ## Checking first
 
