@@ -37,7 +37,9 @@ namespace ChipSharp.Runtime.Nrf52840;
 /// check of the SoftDevice (<see cref="BleSourceFileName"/>, <see cref="BleHeaderFileName"/>), and the ARMv7-M base's
 /// configuration under the SoftDevice (VTOR left at the MBR's table, SVCall at its level 4: <see cref="SoftDevice"/>).
 /// Bluetooth LE steps 3 and 4, the beacon and the GATT peripheral (its events in SWI2, the SoftDevice's interrupt for the
-/// program); not yet tried on a real board.</item>
+/// program), and step 5: in such a build the Storage, ADC and USB console files go through the SoftDevice's calls for the
+/// NVMC, TEMP and POWER, which it keeps (each file looks for <see cref="BleHeaderFileName"/>); not yet tried on a real
+/// board.</item>
 /// </list>
 /// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
 /// board, its bootloader and its memory.

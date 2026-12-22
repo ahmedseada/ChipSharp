@@ -20,8 +20,9 @@
 //                           VBUS is there (PS: "Enable USBD only after VBUS has been detected"), its pull-up on D+ only
 //                           once USBD is ready (EVENTCAUSE's READY) and the USB regulator too (OUTPUTRDY, the USBPWRRDY
 //                           event: PS, "USB power-up sequence"), when the PC sees a full-speed device; off again when
-//                           VBUS goes (USBREMOVED). A board that never sees VBUS (on a battery; in Renode, whose POWER
-//                           reads 0) never enables USBD, and the program runs on: every wait below is bounded
+//                           VBUS goes (USBREMOVED). A board that never sees VBUS (on a battery) never enables USBD, and
+//                           the program runs on: every wait below is bounded (in Renode, whose POWER shows VBUS but which
+//                           has no USBD, USBD's READY never comes either)
 //   chipsharp_isr_irq39,    USBD's interrupt and POWER's, and the console's polling (chipsharp_usb_poll), which also wake
 //   chipsharp_isr_irq0      the console's waits: VBUS's changes, a bus reset, a SETUP, endpoint 0's data done, the
 //                           function's endpoints' data (EPDATA)
@@ -95,8 +96,26 @@
 // starts its USB drive and serial port ("with CDC and MSC interfaces"), clears GPREGRET, and restarts the program if USB
 // is not enumerated within 3 s: chipsharp flash finds the drive NICENANO and copies the .uf2, as after a double tap of
 // reset.
+//
+// Beside Bluetooth LE (Bluetooth LE step 5: a program that uses Ble, linked for Nordic's SoftDevice S140 6.1.1, whose
+// build has nrf52840_ble.h): POWER is the SoftDevice's once it is enabled (S140 SoftDevice Specification, "Hardware
+// peripherals": restricted, used through its API; its interrupt, IRQ 0, the SoftDevice's own: nrf_nvic.h's
+// __NRF_NVIC_SD_IRQS_0). Until the program's first use of the radio enables it, this file drives POWER as above; then
+// nrf52840_ble.c's enable hands it over (nrf52840_usb_handover: POWER's USB events and IRQ 0 off, as Adafruit's nRF52
+// Arduino core releases POWER before sd_softdevice_enable), asks the SoftDevice for its USB events
+// (sd_power_usbdetected_enable, _usbremoved_enable, _usbpwrrdy_enable) and passes each on with the USB regulator's status
+// (sd_power_usbregstatus_get) to nrf52840_usb_vbus, which keeps USBD in step with VBUS as power does. GPREGRET's write
+// for the 1200-baud touch goes through sd_power_gpregret_clr and _set meanwhile (nrf52840_ble_gpregret). Once nothing of
+// the SoftDevice's can run (PRIMASK set: the program's end, whose answers to the PC follow it; or the HardFault), this
+// file drives POWER itself again. USBD itself is none of the SoftDevice's peripherals, and its interrupt (IRQ 39) is the
+// program's.
 
 #include "nrf52840_chip.h"
+
+#if __has_include("nrf52840_ble.h")
+// a program that uses Ble: POWER through the SoftDevice once it is enabled
+#include "nrf52840_ble.h"
+#endif
 
 #define REG(address) (*(volatile u32 *)(address))
 
@@ -635,6 +654,68 @@ static void power(void)
     }
 }
 
+#if defined(NRF52840_BLE)
+static u8 by_softdevice;  // POWER is the SoftDevice's: VBUS's changes come as its events (nrf52840_usb_vbus)
+static u8 taken_back;     // and this file's again, once nothing of the SoftDevice's can run: its USB events on
+
+// True while this file drives POWER itself: before the SoftDevice has it, and once nothing of the SoftDevice's can run
+// (PRIMASK set, as at the program's end; or the HardFault, which no interrupt preempts: ARMv7-M ARM B1.5.4, IPSR 3).
+static u32 power_mine(void)
+{
+    u32 primask;
+    u32 ipsr;
+    __asm__ volatile("mrs %0, primask" : "=r"(primask));
+    __asm__ volatile("mrs %0, ipsr" : "=r"(ipsr));
+    return !by_softdevice || (primask & 1u) != 0 || (ipsr & 0x1ffu) == 3u;
+}
+
+// Before sd_softdevice_enable (nrf52840_ble.c's enable): POWER's USB events and IRQ 0 off, nothing of IRQ 0 pending.
+void nrf52840_usb_handover(void)
+{
+    u32 mask = armv7m_mask();
+    REG(POWER_INTENCLR_ADDRESS) = POWER_INTENCLR_USBDETECTED_MASK | POWER_INTENCLR_USBREMOVED_MASK
+        | POWER_INTENCLR_USBPWRRDY_MASK;
+    armv7m_disable_irq(NRF52840_IRQ_CLOCK_POWER);
+    ARMV7M_NVIC_ICPR[NRF52840_IRQ_CLOCK_POWER / 32u] = 1u << (NRF52840_IRQ_CLOCK_POWER % 32u);
+    by_softdevice = 1;
+    armv7m_unmask(mask);
+}
+
+// One of the SoftDevice's USB events (NRF_EVT_POWER_USB_DETECTED, _POWER_READY, _REMOVED), or the look after its enable,
+// with the USB regulator's status (USBREGSTATUS, from sd_power_usbregstatus_get): USBD in step with VBUS, as power does
+// (from SWI2, the SoftDevice's events for the program, or with the runtime's interrupts masked: never beside USBD's
+// interrupt, whose priority is the same).
+void nrf52840_usb_vbus(u32 status)
+{
+    if (!monitoring)
+    {
+        return;
+    }
+
+    if ((status & POWER_USBREGSTATUS_VBUSDETECT_MASK) == 0)
+    {
+        if (enabled)
+        {
+            usb_disable();
+        }
+
+        return;
+    }
+
+    if (!enabled)
+    {
+        usb_enable();
+    }
+
+    if ((status & POWER_USBREGSTATUS_OUTPUTRDY_MASK) != 0 && !connected)
+    {
+        usb_connect();
+    }
+
+    armv7m_wake();
+}
+#endif
+
 // An event's register: 1 when it came, cleared then.
 static u32 came(u32 event)
 {
@@ -657,7 +738,20 @@ static void usb_interrupt(void)
         return;
     }
 
+#if defined(NRF52840_BLE)
+    if (by_softdevice && !taken_back && power_mine())
+    {
+        // the program's end (or a fault): POWER's USB events this file's again, so that they wake the answers' WFI
+        taken_back = 1;
+        REG(POWER_INTENSET_ADDRESS) = POWER_INTENSET_USBDETECTED_MASK | POWER_INTENSET_USBREMOVED_MASK
+            | POWER_INTENSET_USBPWRRDY_MASK;
+    }
+
+    if (power_mine()
+        && (REG(POWER_EVENTS_USBDETECTED_ADDRESS) | REG(POWER_EVENTS_USBREMOVED_ADDRESS) | REG(POWER_EVENTS_USBPWRRDY_ADDRESS)) != 0)
+#else
     if ((REG(POWER_EVENTS_USBDETECTED_ADDRESS) | REG(POWER_EVENTS_USBREMOVED_ADDRESS) | REG(POWER_EVENTS_USBPWRRDY_ADDRESS)) != 0)
+#endif
     {
         power();
     }
@@ -754,6 +848,10 @@ __attribute__((noreturn)) void chipsharp_usb_reboot(void)
     nrf_pause(5000u);
     REG(USBD_USBPULLUP_ADDRESS) = USBD_USBPULLUP_CONNECT_Disabled;
     nrf_pause(5000u);
+#if defined(NRF52840_BLE)
+    // the SoftDevice's GPREGRET while it runs (POWER is its own); this file's once nothing of its can run
+    if (power_mine() || !nrf52840_ble_gpregret(DFU_MAGIC_UF2_RESET))
+#endif
     REG(POWER_GPREGRET_ADDRESS) = DFU_MAGIC_UF2_RESET;
     armv7m_usb_system_reset();
 }

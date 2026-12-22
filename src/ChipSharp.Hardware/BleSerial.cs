@@ -29,10 +29,10 @@ namespace ChipSharp.Hardware;
 /// UART, so read them in time.
 /// </para>
 /// <para>
-/// <b>On the PC only, so far</b>: <c>-t host</c> runs it on the stand-in with a scripted phone. <c>chipsharp check</c>
-/// refuses it on every chip, the nRF52840 SuperMini too, whose radio runs <see cref="Ble"/> (BleSerial comes there in a
-/// later step), saying so for the chips whose radio ChipSharp does not drive yet (docs/hardware/ble.md). Native code
-/// only.
+/// <b>Where it runs</b>: on the PC, <c>-t host</c>, on the stand-in with a scripted phone; on the nRF52840 SuperMini
+/// (<c>-t nrf52840-supermini</c>, and <c>nrf52840-supermini-usb</c>), through Nordic's SoftDevice S140 6.1.1 that its
+/// bootloader keeps (examples/nrf52840-ble-serial). <c>chipsharp check</c> refuses it on every other chip, saying so
+/// for the chips whose radio ChipSharp does not drive yet (docs/hardware/ble.md). Native code only.
 /// </para>
 /// <para>
 /// These methods run in a program built with ChipSharp. On .NET itself they throw
