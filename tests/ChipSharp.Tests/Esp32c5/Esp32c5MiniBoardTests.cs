@@ -40,7 +40,9 @@ public sealed class Esp32c5MiniBoardTests : IDisposable
         Assert.Equal(("esp", "esp-rom", "4MB", "48000000"),
             (board.Image, board.Flasher, board.Setting("esp.flashSize"), board.Setting("clockHz")));
         Assert.Equal(("23", "28"), (board.Pins["LED"], board.Pins["BOOT"]));
-        Assert.Equal(["esptool"], tools.Flash);
+        // ChipSharp's own client of the ROM loader needs no tool; esptool is the fallback (--with-fallback, --flasher esptool)
+        Assert.Empty(tools.Flash);
+        Assert.Equal(["esptool"], tools.Fallback);
         Assert.Empty(tools.Drivers);
         // esptool as for every ESP32-C5: its chip, and the image at 0x2000, where the ROM looks for it
         Assert.Equal(new EsptoolSettings("esp32c5", "0x2000", 460800), EsptoolSettings.Read(board));

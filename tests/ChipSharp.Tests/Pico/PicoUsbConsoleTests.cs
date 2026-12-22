@@ -193,8 +193,10 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
 
         Assert.All(names, name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
+        // (the program has every USB class beside the console, so the device it is the composite one,
+        // chipsharp_usb_class_descriptors.c's, and the console's own descriptors are left out)
         foreach (var symbol in new[] { "chipsharp_isr_irq5", "chipsharp_isr_hardfault", "chipsharp_usb_write", "chipsharp_usb_read",
-                     "chipsharp_rp2_usb_interrupt", "chipsharp_usb_setup", "chipsharp_usb_device", "rp2040_usb_start" })
+                     "chipsharp_rp2_usb_interrupt", "chipsharp_usb_setup", "chipsharp_usb_class_device", "rp2040_usb_start" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }

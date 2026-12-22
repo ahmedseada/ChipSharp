@@ -122,9 +122,11 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
 
         Assert.Equal(devkitc.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
 
-        // chipsharp setup: esptool and the COM port's CH343P alone
+        // chipsharp setup: the COM port's CH343P alone, no tool to flash (esp-rom is ChipSharp's own), esptool the
+        // DevKitC-1's fallback (--with-fallback)
         var tools = TargetTools.Read(board);
-        Assert.Equal(["esptool"], tools.Flash);
+        Assert.Empty(tools.Flash);
+        Assert.Equal(["esptool"], tools.Fallback);
         Assert.Equal([("1A86", "55D3")], tools.Drivers.Select(hint => DriverCheck.UsbIds(hint).Single()));
     }
 

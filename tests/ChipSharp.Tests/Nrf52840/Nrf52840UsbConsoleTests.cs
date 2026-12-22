@@ -183,7 +183,7 @@ public sealed partial class Nrf52840UsbConsoleTests(ITestOutputHelper output) : 
         Assert.Contains("ChipSharp_Runtime_ConsolePortWrite", names);
         foreach (var symbol in new[] { "chipsharp_isr_irq39", "chipsharp_isr_irq0", "chipsharp_isr_hardfault", "nrf52840_usb_start",
                      "nrf52840_usb_before_halt", "chipsharp_usb_write", "chipsharp_usb_read", "chipsharp_usb_setup",
-                     "chipsharp_usb_device", "chipsharp_usb_port_write", "nrf_uarte_finish", "ChipSharp_Runtime_UartOpen" })
+                     "chipsharp_usb_class_device", "chipsharp_usb_port_write", "nrf_uarte_finish", "ChipSharp_Runtime_UartOpen" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }

@@ -256,7 +256,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
             Assert.Throws<ChipSharpException>(() => new Stm32f103Runtime().Can(target)).Message);
         foreach (var symbol in new[] { "chipsharp_isr_irq20", "chipsharp_isr_hardfault", "stm32f103_usb_start",
                      "stm32f103_usb_before_halt", "chipsharp_usb_write", "chipsharp_usb_read", "chipsharp_usb_setup",
-                     "chipsharp_usb_device", "chipsharp_usb_port_write", "chipsharp_isr_irq37" })
+                     "chipsharp_usb_class_device", "chipsharp_usb_port_write", "chipsharp_isr_irq37" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }
