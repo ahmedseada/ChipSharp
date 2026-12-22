@@ -146,6 +146,34 @@ public static class Frame
         }
     }
 
+    /// <summary>
+    /// Draws a picture of <paramref name="rows"/> with its top left at <paramref name="x"/>, <paramref name="y"/>: the
+    /// rows from the top, 8 pixels each, bit 7 the leftmost, which <see cref="ChipSharp.Components.Picture.Row"/> draws
+    /// as text. Each of its pixels is set as the picture has it, on or off, as a char's cell is; what runs off the
+    /// picture's edge is cut.
+    /// <code>
+    /// Frame.Picture(frame, 128, 60, 28,
+    ///     Picture.Row("..####.."),
+    ///     Picture.Row(".#....#."),
+    ///     Picture.Row("#.#..#.#"),
+    ///     Picture.Row("#......#"),
+    ///     Picture.Row("#.#..#.#"),
+    ///     Picture.Row("#..##..#"),
+    ///     Picture.Row(".#....#."),
+    ///     Picture.Row("..####.."));
+    /// </code>
+    /// </summary>
+    public static void Picture(Span<byte> frame, int width, int x, int y, params ReadOnlySpan<byte> rows)
+    {
+        for (var row = 0; row < rows.Length; row++)
+        {
+            for (var column = 0; column < 8; column++)
+            {
+                Pixel(frame, width, x + column, y + row, ((rows[row] << column) & 128) != 0);
+            }
+        }
+    }
+
     /// <summary>One char's cell of 6 by 8 pixels.</summary>
     private static void Char(Span<byte> frame, int width, int x, int y, char character, bool on)
     {
