@@ -1,0 +1,22 @@
+{
+  // Padauk PDK15: the largest Padauk core SDCC builds for (Padauk's SYM_86A and SYM_86B), of the PFS173: 15-bit
+  // instruction words, at most 4K words of program memory, 256 bytes of RAM and 128 I/O registers, one interrupt
+  // vector. Everything pdk14.json says holds (SDCC and the C code generator, the stack growing up from the variables,
+  // the runtimes "pdk14" and "padauk"), with what differs here:
+  //   - sdcc -mpdk15, its assembler sdaspdk15 (SDCC 4.6.0's manual, doc\sdccman.txt, 3.1: "Padauk processors with 15 bit
+  //     wide program memory"). SDCC's pdk15 output has the mnemonics of its pdk14 output, and the Padauk runtime's
+  //     assembly builds unchanged (but Pin.Toggle, below)
+  //   - its widths ("pdk"): the I/O space 0x00-0x7f (mov.io with a 7-bit address: the PFS173's ILRCR, BGTR and ROP are
+  //     at 0x60, 0x63 and 0x67), goto and call to 4K words, the byte instructions to 256 bytes of RAM (free-pdk's PDK15
+  //     instruction set, https://free-pdk.github.io/instruction-sets/PDK15). Registers.Read and Write reach the whole
+  //     I/O space
+  //   - Pin.Toggle reads, changes and writes the port with interrupts off, not with xor io, a: free-pdk's PDK15 table
+  //     marks xor io, a as not there on the PFS173, while the PFS173 datasheet V1.05, 7.4, lists it; until a real chip
+  //     says, the form every chip has
+  "name": "pdk15",
+  "inherits": "pdk14",
+  "pdk": { "core": 15, "ioSpace": 128, "programWords": 4096, "ramBytes": 256 },
+  "sdcc": {
+    "port": "pdk15"           // sdcc -mpdk15; its assembler is sdaspdk15, its linker sdldpdk; "flags" as pdk14's
+  }
+}

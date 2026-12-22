@@ -285,7 +285,7 @@
         "root": "",
         "size": 9949266,
         "exclude": ["$PLUGINSDIR", "uninstall.exe", "non-free"],
-        "note": "An NSIS installer (NSIS-3 Unicode): unpacked with 7-Zip (the tool 7zip), never run; this installer once replaced a user's whole PATH. Left out: the installer's own $PLUGINSDIR and uninstall.exe, and non-free (Microchip's PIC headers and libraries, under a non-free licence; ChipSharp uses the stm8 and pdk14 ports). The URL redirects to a SourceForge mirror, over https. The hash is the one SourceForge shows for the file on SDCC's files page (with its md5 and sha1)."
+        "note": "An NSIS installer (NSIS-3 Unicode): unpacked with 7-Zip (the tool 7zip), never run; this installer once replaced a user's whole PATH. Left out: the installer's own $PLUGINSDIR and uninstall.exe, and non-free (Microchip's PIC headers and libraries, under a non-free licence; ChipSharp uses the stm8, pdk13, pdk14 and pdk15 ports, whose assemblers sdaspdk13, sdaspdk14 and sdaspdk15 are in bin). The URL redirects to a SourceForge mirror, over https. The hash is the one SourceForge shows for the file on SDCC's files page (with its md5 and sha1)."
       },
       "exe": "bin/sdcc.exe",
       "env": "CHIPSHARP_SDCC",

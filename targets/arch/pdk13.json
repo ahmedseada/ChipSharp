@@ -1,0 +1,22 @@
+{
+  // Padauk PDK13: the smallest Padauk core (Padauk's SYM_84B), of the PMS150C and the PMS15A: 13-bit instruction words,
+  // at most 1K words of program memory, 64 bytes of RAM and 32 I/O registers, one interrupt vector. Everything
+  // pdk14.json says holds (SDCC and the C code generator, the stack growing up from the variables, the runtimes "pdk14"
+  // and "padauk"), with what differs here:
+  //   - sdcc -mpdk13, its assembler sdaspdk13 (SDCC 4.6.0's manual, doc\sdccman.txt, 3.1: "Padauk processors with 13 bit
+  //     wide program memory"; "support for Padauk PDK13 ... is under development"). The linker refuses a program past
+  //     the largest PDK13 chip (1024 words, 64 bytes of variables) and still writes its map, so the memory report's
+  //     message says what does not fit
+  //   - no cneqsn and no swapc (free-pdk's PDK13 instruction set, https://free-pdk.github.io/instruction-sets/PDK13):
+  //     the Padauk runtime's assembly takes a PDK13 form of each where it has them (PDK_CORE = 13): ceqsn and a goto
+  //     for a cneqsn (a word more), and the console's bit put on its pin by two skips instead of swapc
+  //   - its widths ("pdk"): the I/O space 0x00-0x1f (mov.io with a 5-bit address), goto and call to 1K words, the byte
+  //     instructions to 64 bytes of RAM. SDCC's assembler cuts a larger I/O address to 5 bits without a word (mov.io
+  //     0x32 becomes 0x12, PAPH), so the runtime refuses a chip file's address past the I/O space
+  "name": "pdk13",
+  "inherits": "pdk14",
+  "pdk": { "core": 13, "ioSpace": 32, "programWords": 1024, "ramBytes": 64 },
+  "sdcc": {
+    "port": "pdk13"           // sdcc -mpdk13; its assembler is sdaspdk13, its linker sdldpdk; "flags" as pdk14's
+  }
+}
