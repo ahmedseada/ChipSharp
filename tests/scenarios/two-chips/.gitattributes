@@ -1,0 +1,7 @@
+# The recorded runs are kept byte for byte: no line-end normalization (the programs are named by the SHA-256 of their
+# bytes: a .hex has CR LF as chipsharp build writes it); the programs are binary. The programs' C# (src/) is as any.
+programs/** -text
+expected/** -text
+scenarios.jsonl -text
+*.uf2 binary
+*.hex binary
