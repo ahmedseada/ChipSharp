@@ -74,9 +74,9 @@ internal sealed record QemuOptions
     public string? SdCard { get; init; }
 
     /// <summary>
-    /// The chip's eFuses (the esp32 machine's nvram.esp32.efuse, from a file given with -drive): null for QEMU's own, all
-    /// zero, which with APB_CTRL_DATE's bit 31 set makes an ESP32 of revision 0 (ESP-IDF's efuse_hal_get_major_chip_version);
-    /// <see cref="Esp32Revision3Efuse"/> for revision 3.
+    /// The chip's eFuses (the esp32 machine's nvram.esp32.efuse and the esp32s3's nvram.esp32s3.efuse, from a file given with
+    /// -drive): null for QEMU's own, all zero, a chip without a MAC, and with APB_CTRL_DATE's bit 31 set an ESP32 of revision
+    /// 0 (ESP-IDF's efuse_hal_get_major_chip_version); <see cref="Esp32Revision3Efuse"/> for revision 3.
     /// </summary>
     public byte[]? Efuse { get; init; }
 

@@ -309,7 +309,7 @@ internal static partial class EspQemu
                 var efuseFile = Path.Combine(folder, "efuse.bin");
                 File.WriteAllBytes(efuseFile, efuse);
                 arguments.AddRange(["-drive", $"file={Option(efuseFile)},if=none,format=raw,id=efuse",
-                    "-global", "driver=nvram.esp32.efuse,property=drive,value=efuse"]);
+                    "-global", $"driver=nvram.{(Machine == QemuMachine.Esp32s3 ? "esp32s3" : "esp32")}.efuse,property=drive,value=efuse"]);
             }
 
             if (options.Nic)
