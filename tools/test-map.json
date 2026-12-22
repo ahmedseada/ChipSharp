@@ -163,6 +163,9 @@
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
         "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests",
         "Esp32DacTests"] },
+    // chipsim's AVR chips: every AVR test runs them (AvrSimulator.RunAsync), and the recorded runs of tests/scenarios
+    { "paths": ["src/ChipSharp.Simulators/Avr/**"], "tests": ["avr", "uno", "nano", "promicro", "attiny85", "digispark", "live:",
+      "AvrScenarioTests", "AvrBootScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
@@ -450,7 +453,13 @@
     { "paths": ["samples/**"], "tests": ["SampleFilesTests"] },
 
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
-    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "nano", "live:", "measurements:"] },
+    // tools/avr-sim: the two-chip runs (tools/rp2040-sim/two-chips.mjs runs its device-mode) and the measurements run it;
+    // the AVR tests run chipsim, which follows it (a change here is recorded into tests/scenarios/avr)
+    { "paths": ["tools/avr-sim/**"], "tests": ["DeviceModeSimulatorTests", "UartLinSimulatorTests", "UartPollingSimulatorTests",
+      "measurements:"] },
+    // the recorded runs chipsim's AVR chips are checked against
+    { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
+    { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },
     { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
     // the USB host both simulators run (on every program: it watches the USB controller's registers)
     { "paths": ["tools/rp2040-sim/usb-host.mjs"], "tests": ["pico", "rp2350", "live:", "measurements:"] },

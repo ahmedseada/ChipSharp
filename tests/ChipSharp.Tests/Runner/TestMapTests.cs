@@ -87,7 +87,9 @@ public sealed class TestMapTests
     [InlineData("targets/board/uno.json", "uno")]
     [InlineData("chips/ch32v003.json", "ch32v003")]
     [InlineData("samples/Square.cs", "\"Square\"")]
-    [InlineData("tools/avr-sim/run.mjs", "avr")]
+    [InlineData("tools/avr-sim/run.mjs", "DeviceModeSimulatorTests")]
+    [InlineData("src/ChipSharp.Simulators/Avr/AtmegaChip.cs", "AvrScenarioTests")]
+    [InlineData("tests/scenarios/avr/scenarios.jsonl", "AvrScenarioTests")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs", "esp32s3-devkitc")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "Esp32s3StrictPeripheralTests")]
     public async Task A_file_runs_the_tests_its_rule_names(string file, string text)
