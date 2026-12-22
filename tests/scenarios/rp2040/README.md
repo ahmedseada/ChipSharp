@@ -45,7 +45,9 @@ native,hybrid`, the test's programs and engines on the Pico).
   Release` (so its libraries are Release builds) and `chipsharp build -t <target>`, the command run from a folder that
   stands in for the example's (`chipsharp-output\<target>\<Name>.uf2` is `{program}`; a picture or disk file named there
   is an `{output:<name>}`). A line with `"script": "two-chips.mjs"` is a run of tools/rp2040-sim/two-chips.mjs, two
-  chips wired together (d007, d015): its `args` start with both programs (here the same one, `{program}` twice). From:
+  chips wired together (d007, d015): its `args` start with both programs (here the same one, `{program}` twice). From these lines as they were at commit b2337ae8,
+  when docs.jsonl was run (W6e's P6 then put `chipsim` commands first on some of them, with run.mjs's kept as the
+  reference; a re-record reads the lines of its own day, and `git show b2337ae8:<file>` shows the ones cited here):
   examples/pico-air-quality/README.md:59, examples/pico-apa102/README.md:37, examples/pico-battery-clock/README.md:46,
   examples/pico-compass/README.md:48, examples/pico-displays/README.md:49, examples/pico-distance-light/README.md:47,
   examples/pico-dmx-sender/README.md:52, examples/pico-environment/README.md:46, examples/pico-espat-web/README.md:40,

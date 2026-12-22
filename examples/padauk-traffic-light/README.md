@@ -83,15 +83,15 @@ run in chipsim; none has been tried on a real chip yet.
 
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
-| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 1422 of 2016 words | 72 of 128 bytes | SOP16, DIP16 | runs in chipsim |
-| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 1424 of 2016 words | 72 of 128 bytes | SOP16 (S16A) | runs in chipsim |
-| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 1424 of 2016 words | 72 of 128 bytes | SOP16 (S16A) | runs in chipsim |
-| [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 1420 of 2024 words | 72 of 128 bytes | SOP16, DIP16 | runs in chipsim |
-| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 1432 of 3008 words | 72 of 256 bytes | SOP16, DIP16, SOP20 | runs in chipsim |
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 1423 of 2016 words | 72 of 128 bytes | SOP16, DIP16 | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 1425 of 2016 words | 72 of 128 bytes | SOP16 (S16A) | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 1425 of 2016 words | 72 of 128 bytes | SOP16 (S16A) | runs in chipsim |
+| [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 1421 of 2024 words | 72 of 128 bytes | SOP16, DIP16 | runs in chipsim |
+| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 1433 of 3008 words | 72 of 256 bytes | SOP16, DIP16, SOP20 | runs in chipsim |
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | fits | 72 + 48 = 120 of 96 bytes, 24 too many | | **does not fit** |
-| [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 1422 of 1254 words, 168 too many | 72 + 48 = 120 of 80 bytes, 40 too many | | **does not fit** |
-| [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | 1363 of 1008 words, 355 too many | 72 + 36 = 108 of 64 bytes, 44 too many | | **does not fit** |
-| [PMS150G](../../docs/targets/pms150g.md) | `pms150g-bare` | 1363 of 1008 words, 355 too many | 72 + 36 = 108 of 64 bytes, 44 too many | | **does not fit** |
+| [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 1423 of 1254 words, 169 too many | 72 + 48 = 120 of 80 bytes, 40 too many | | **does not fit** |
+| [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | 1364 of 1008 words, 356 too many | 72 + 36 = 108 of 64 bytes, 44 too many | | **does not fit** |
+| [PMS150G](../../docs/targets/pms150g.md) | `pms150g-bare` | 1364 of 1008 words, 356 too many | 72 + 36 = 108 of 64 bytes, 44 too many | | **does not fit** |
 
 At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, ...: the chip's page says what the clock changes), it
 takes the same, fits the same five chips and runs the same in chipsim.

@@ -216,7 +216,7 @@ byte the PMS150C's.
 | `padauk-button` | 362 | 12 bytes | PA0 and PA4: the 8-pin packages |
 | `padauk-timer-blink` | 585 | 23 bytes | PA4: every package |
 | `padauk-pwm-fade` | fits | does not fit: 45 bytes + 36 = 81, 17 bytes too many | PA3 |
-| `padauk-traffic-light` | does not fit: 1363 words, 355 too many | does not fit: 72 bytes + 36 = 108, 44 bytes too many | 12 pins, port B for its display |
+| `padauk-traffic-light` | does not fit: 1364 words, 356 too many | does not fit: 72 bytes + 36 = 108, 44 bytes too many | 12 pins, port B for its display |
 | `padauk-hello` (`-t pms150g-bare-8mhz`) | 435 (434 at 2 MHz) | 21 bytes | PA7: the 8-pin packages |
 
 ## The PMS150G in chipsim

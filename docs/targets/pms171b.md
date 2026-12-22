@@ -164,7 +164,7 @@ two more for the code options' write.
 | `padauk-button` | 425 | 12 bytes | PA0 and PA4: S08 or larger |
 | `padauk-timer-blink` | 602 | 23 bytes | PA4: every package |
 | `padauk-pwm-fade` | 868 | 47 bytes | PA3 (TM2's PWM): every package |
-| `padauk-traffic-light` | 1422 | does not fit: 72 bytes + 48 = 120, 24 bytes too many | PA0, PA3, PA4, PA6, PA7, PB1-PB7 |
+| `padauk-traffic-light` | 1423 | does not fit: 72 bytes + 48 = 120, 24 bytes too many | PA0, PA3, PA4, PA6, PA7, PB1-PB7 |
 | `padauk-hello` (`-t pms171b-bare-8mhz`) | 421 | 21 bytes | PA7: S08 or larger (not the S08B) |
 
 The fade fits with 1 byte to spare: it keeps one variable for both of its loops, which saves 6 bytes of RAM. The five
