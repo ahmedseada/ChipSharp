@@ -99,9 +99,10 @@ public sealed partial class SdccToolchain : IToolchain
         var folder = OutputFolder();
         var name = ProgramName(code);
 
-        // the rules that mend SDCC's peephole optimizer on the port, in the build folder (and in the cache's key)
+        // the rules for SDCC's peephole optimizer the program needs on the port, in the build folder (and in the cache's key)
         var extraFlags = Options.ExtraFlags;
-        if (SdccPeepholes.For(settings.Port) is { } rules)
+        var hasFences = code.Files.Any(file => file.Content.Contains(SdccPeepholes.Fence, StringComparison.Ordinal));
+        if (SdccPeepholes.For(settings.Port, hasFences) is { } rules)
         {
             code = new GeneratedCode([.. code.Files, new GeneratedFile(SdccPeepholes.FileName, rules)]);
             extraFlags = [.. extraFlags, "--peep-file", SdccPeepholes.FileName];

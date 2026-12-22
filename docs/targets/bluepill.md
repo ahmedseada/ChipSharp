@@ -273,11 +273,11 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t bluepill` in their
 
 | Example | What it does | Blue Pill |
 |---|---|---|
-| `bluepill-blink` | blinks the board's LED (PC13) | 2.4 KB flash, 52 bytes SRAM |
+| `bluepill-blink` | blinks the board's LED (PC13) | 2.4 KB flash, 60 bytes SRAM |
 | `bluepill-button` | a button on PB12 toggles the LED through the pin event | 4.0 KB, 52 bytes |
-| `bluepill-timer-blink` | the timer event blinks the LED; Main prints the uptime | 12.0 KB, 244 bytes + heap |
-| `bluepill-serial` | a command prompt on the console: on, off, blink, status | 27.5 KB, 1.2 KB + heap |
-| `bluepill-traffic-light` | a traffic light, a pedestrian button, a heartbeat, no heap | 7.0 KB, 72 bytes |
+| `bluepill-timer-blink` | the timer event blinks the LED; Main prints the uptime | 12.0 KB, 256 bytes + heap |
+| `bluepill-serial` | a command prompt on the console: on, off, blink, status | 27.6 KB, 1.2 KB + heap |
+| `bluepill-traffic-light` | a traffic light, a pedestrian button, a heartbeat, no heap | 7.1 KB, 76 bytes |
 | `bluepill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
 | `bluepill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.3 KB, 84 bytes |
 | `bluepill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.8 KB, 276 bytes + heap |
