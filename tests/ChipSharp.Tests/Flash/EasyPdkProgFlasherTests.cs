@@ -78,15 +78,36 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
     [Fact]
     public void A_board_file_names_the_IC_as_easypdkprog_does()
     {
+        // a board of its own (not "pfs173-bare": the PFS173's board ships, and target names are unique)
         var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
-            ("pfs173-bare", """{ "inherits": "pfs154-bare", "easypdkprog": { "ic": "PFS173" } }"""),
+            ("other-ic", """{ "inherits": "pfs154-bare", "easypdkprog": { "ic": "PFS173" } }"""),
             ("no-ic", """{ "inherits": "pfs154-bare", "easypdkprog": { "ic": null } }""")));
 
-        Assert.Equal(new EasyPdkProgSettings("PFS173"), EasyPdkProgSettings.Read(targets.Load("pfs173-bare")));
+        Assert.Equal(new EasyPdkProgSettings("PFS173"), EasyPdkProgSettings.Read(targets.Load("other-ic")));
         Assert.Equal(
             "Target 'no-ic' is flashed with easypdkprog but does not say which IC it is, as easypdkprog names it " +
             "(\"easypdkprog\": { \"ic\": \"PFS154\" }).",
             Assert.Throws<ChipSharpException>(() => EasyPdkProgSettings.Read(targets.Load("no-ic"))).Message);
+    }
+
+    /// <summary>The Padauk chips easypdkprog 1.3 has under another name: the PFS122, which it programs as the PFS172.</summary>
+    private static readonly Dictionary<string, string> OtherIcNames = new(StringComparer.Ordinal) { ["pfs122"] = "PFS172" };
+
+    /// <summary>
+    /// Every shipped Padauk board names its chip as easypdkprog 1.3 does (the chip's name in capitals: PFS154, PMS150C,
+    /// PFS173, ...; <see cref="OtherIcNames"/>), one-time programmable for a PMS chip (its program memory's "otp"), and
+    /// the flasher easypdkprog.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Padauk.PadaukBoards.Boards), MemberType = typeof(Padauk.PadaukBoards))]
+    public void Every_Padauk_board_names_its_chip_as_easypdkprog_does_one_time_programmable_for_a_PMS_chip(string board)
+    {
+        var target = Shipped.Load(board);
+        var chip = Padauk.PadaukBoards.Chip(board);
+
+        Assert.Equal(new EasyPdkProgSettings(OtherIcNames.GetValueOrDefault(chip, chip.ToUpperInvariant()),
+            chip.StartsWith("pms", StringComparison.Ordinal)), EasyPdkProgSettings.Read(target));
+        Assert.Equal("easypdkprog", target.Setting("flasher"));
     }
 
     [Fact]

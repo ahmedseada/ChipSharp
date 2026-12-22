@@ -169,6 +169,8 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".hex", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
+        // the stack the board's file keeps (link.stack): 48 bytes on the PDK14 and PDK15 chips, 36 of the PMS150C's 64
+        Assert.Equal(PadaukBoards.Targets.Load(board).Setting("link.stack"), size.Groups["stack"].Value);
         var built = new BuiltExample(example, board, lines[0], lines[1], Number(size.Groups["words"].Value),
             Number(size.Groups["ram"].Value), Number(size.Groups["ramSize"].Value), Clock(board));
         output.WriteLine(built.ToString());
@@ -430,7 +432,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
         return folder;
     }
 
-    [GeneratedRegex(@"^program (?<words>\d+) words of (?<wordsSize>\d+) words \(\d+\.\d%\), RAM (?<ram>\d+) bytes of (?<ramSize>\d+) bytes \(stack 48 bytes reserved\)$")]
+    [GeneratedRegex(@"^program (?<words>\d+) words of (?<wordsSize>\d+) words \(\d+\.\d%\), RAM (?<ram>\d+) bytes of (?<ramSize>\d+) bytes \(stack (?<stack>\d+) bytes reserved\)$")]
     private static partial Regex MemoryReport();
 
     [GeneratedRegex(@"need (?<need>\d+) words of program memory, (?<over>\d+) words more than the target's (?<total>\d+) words")]

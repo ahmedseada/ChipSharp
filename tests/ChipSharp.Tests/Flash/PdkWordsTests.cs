@@ -13,8 +13,8 @@ namespace ChipSharp.Tests.Flash;
 /// easypdkprog's flasher on the three Padauk cores: the words of each core it reads and writes (<see cref="PdkWords"/>:
 /// a blank word, the calibration marker's <c>and a, #k</c>, the trim's <c>mov a, #k</c> and <c>mov io, a</c>), the
 /// target's core from its arch's "pdk.core", the IHRC calibration's marker in each core's code, and the one-time
-/// programmable check (<see cref="OtpProgram"/>) on 13-bit and 15-bit words, on test boards of the PDK13 and PDK15 (the
-/// PMS150C's and PFS173's, until their boards ship, as <see cref="PadaukScratchChips"/> has them).
+/// programmable check (<see cref="OtpProgram"/>) on 13-bit and 15-bit words, on test boards of the PDK13 and PDK15 beside
+/// the shipped PMS150C's and PFS173's.
 /// </summary>
 public sealed class PdkWordsTests : IDisposable
 {
@@ -52,9 +52,9 @@ public sealed class PdkWordsTests : IDisposable
         var targets = Targets(("pdk-none", """{ "name": "pdk-none", "inherits": "stm8s103-board" }"""),
             ("pdk-16", """{ "name": "pdk-16", "inherits": "pfs154-bare", "pdk": { "core": 16 } }"""));
 
-        Assert.Same(PdkWords.Pdk14, PdkWords.Of(PadaukScratchChips.Targets.Load("pfs154-bare")));
-        Assert.Same(PdkWords.Pdk13, PdkWords.Of(PadaukScratchChips.Targets.Load("pms150c-bare")));
-        Assert.Same(PdkWords.Pdk15, PdkWords.Of(PadaukScratchChips.Targets.Load("pfs173-bare")));
+        Assert.Same(PdkWords.Pdk14, PdkWords.Of(PadaukBoards.Targets.Load("pfs154-bare")));
+        Assert.Same(PdkWords.Pdk13, PdkWords.Of(PadaukBoards.Targets.Load("pms150c-bare")));
+        Assert.Same(PdkWords.Pdk15, PdkWords.Of(PadaukBoards.Targets.Load("pfs173-bare")));
         Assert.Same(PdkWords.Pdk14, PdkWords.Of(targets.Load("pdk-none")));
         Assert.Equal("Target 'pdk-16': its \"pdk.core\" is \"16\"; easypdkprog's Padauk chips have the core 13, 14 or 15 " +
             "(targets/arch/pdk13.json, pdk14.json, pdk15.json).",
@@ -133,13 +133,9 @@ public sealed class PdkWordsTests : IDisposable
             program.Compare(other));
     }
 
-    /// <summary>The shipped targets, the scratch chips, and <paramref name="targets"/> (in targets/test), in the scratch folder.</summary>
-    private TargetLoader Targets(params (string Name, string Json)[] targets)
-    {
-        var folder = TargetFiles.WithShipped(Path.Combine(_scratch, "targets"), targets);
-        PadaukScratchChips.WriteUnshipped(folder);
-        return new TargetLoader(folder);
-    }
+    /// <summary>The shipped targets and <paramref name="targets"/> (in targets/test), in the scratch folder.</summary>
+    private TargetLoader Targets(params (string Name, string Json)[] targets) =>
+        new(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"), targets));
 
     /// <summary>A chip's words as easypdkprog reads a new one: blank but word 0 (the system's, not compared).</summary>
     private static ushort[] Chip(int words, ushort blank)
