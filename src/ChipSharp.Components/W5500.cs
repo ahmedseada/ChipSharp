@@ -5,7 +5,7 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A WIZnet W5500 Ethernet chip on an SPI bus (the small modules with a network socket: WIZ850io, "W5500 Lite" and others):
-/// a wired network for a chip that has none, with TCP connections both ways and UDP, in the W5500's own eight
+/// a wired network for a chip that has none, with TCP connections both ways, UDP and names, in the W5500's own eight
 /// sockets. It is an <see cref="INetwork"/>, with the members of <see cref="Net"/>, so <see cref="HttpClient{TNet}"/>,
 /// <see cref="MqttClient{TNet}"/> and <see cref="Sntp"/> run over it. <see cref="Spi.Open"/> the bus (mode 0, up to
 /// 33 MHz), <see cref="Open"/> the chip with a hardware address of your own, and get it an address:
@@ -61,8 +61,8 @@ namespace ChipSharp.Components;
 /// program with a few bytes to spare. A listener takes one. When a connection comes the W5500 makes the listening socket
 /// the connection itself, so <see cref="Accept"/> gives the connection a new number and has another of the chip's sockets
 /// listen in its place: the listener's number stays good. Between a connection's arrival and the Accept that takes it
-/// nothing listens, and another caller is turned away: call Accept often. The renewal of the
-/// address needs a socket for its time: leave one free.
+/// nothing listens, and another caller is turned away: call Accept often. A look-up needs a socket for its time, and so
+/// does the renewal of the address: leave one free.
 /// </para>
 /// <para>
 /// Where it differs from <see cref="Net"/>: nothing stops the program. A socket that is not open or of the wrong kind is
@@ -83,7 +83,7 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// The facts: WIZnet's "W5500 Datasheet" 1.1.0 and its application notes on TCP and UDP
-/// (https://docs.wiznet.io/Product/Chip/Ethernet/W5500); DHCP from RFC 2131 and 2132. WIZnet's page
+/// (https://docs.wiznet.io/Product/Chip/Ethernet/W5500); DHCP from RFC 2131 and 2132, DNS from RFC 1035 and 5452. WIZnet's page
 /// lists no errata for the W5500. Every wait ends. No heap. Each member talks to the chip, so an interrupt handler calls
 /// none, and no handler may use the same SPI bus while Main does.
 /// </para>
@@ -153,7 +153,7 @@ public readonly struct W5500 : INetwork
     /// <summary>The router's address, e.g. 192.168.1.1; <see cref="IpAddress.None"/> when the network named none.</summary>
     public IpAddress Gateway => _chip.Gateway;
 
-    /// <summary>The network's name server; <see cref="IpAddress.None"/> when there is none.</summary>
+    /// <summary>The server that <see cref="Resolve"/> asks; <see cref="IpAddress.None"/> when there is none.</summary>
     public IpAddress NameServer => _chip.NameServer;
 
     /// <summary>
@@ -164,8 +164,13 @@ public readonly struct W5500 : INetwork
     public void Stir(int value) => _chip.Stir(value);
 
     /// <summary>
-    /// The address of <paramref name="host"/>, a dotted one so far: <see cref="IpAddress.None"/> with
-    /// <see cref="NetError.NotSupported"/> for a name.
+    /// The first IPv4 address of <paramref name="host"/>, as <see cref="Net.Resolve"/>: a dotted address is read as it is, a
+    /// name asked of <see cref="NameServer"/>, again every 2 seconds, for at most <paramref name="timeoutMilliseconds"/>.
+    /// <see cref="IpAddress.None"/> when it has none: <see cref="Error"/> is <see cref="NetError.NotFound"/>,
+    /// <see cref="NetError.Timeout"/>, <see cref="NetError.NoNetwork"/>, <see cref="NetError.NoSocket"/>,
+    /// <see cref="NetError.NotSupported"/> without a name server, or <see cref="NetError.Failed"/> when the server could not
+    /// say or the host cannot be asked for (letters, digits, <c>-</c>, <c>_</c> and dots, 63 characters at most between two).
+    /// Nothing is kept: each call asks again.
     /// </summary>
     public IpAddress Resolve(string host, int timeoutMilliseconds = 10_000) => _chip.Resolve(host, timeoutMilliseconds);
 

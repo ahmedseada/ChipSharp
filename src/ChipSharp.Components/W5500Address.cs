@@ -68,9 +68,11 @@ internal struct W5500Message<TDevice> : INetMessage where TDevice : struct, ISpi
     public void Put(byte value) => _chip.WriteSend(_block, (ushort)(_room + Written++), value);
 }
 
-/// <content>The chip's address, by DHCP or fixed: what the W5500 does not do itself.</content>
+/// <content>The chip's address, by DHCP or fixed, and names: what the W5500 does not do itself.</content>
 public partial struct W5500Core<TDevice>
 {
+    private const byte NamePort = 53;             // RFC 1035, 4.2.1
+    private const int AskAgain = 2_000;           // a question or its answer may be lost: 2 seconds at least (4.2.1)
     private const byte DiscardPort = 9;           // nobody listens there (RFC 863), or drops what comes
     private const uint HomeMask = 0xFFFFFF00;     // 255.255.255.0, when the server names none that is one
 
@@ -158,7 +160,7 @@ public partial struct W5500Core<TDevice>
     public IpAddress Resolve(string host, int timeoutMilliseconds = 10_000)
     {
         _error = NetError.Failed;
-        if (timeoutMilliseconds <= 0 || !NetText.IsHost(host))
+        if (timeoutMilliseconds <= 0 || !DnsMessage.IsName(host))
         {
             return IpAddress.None;
         }
@@ -169,8 +171,64 @@ public partial struct W5500Core<TDevice>
             return address;
         }
 
-        _error = NetError.NotSupported;
-        return IpAddress.None;
+        _error = !IsReady() ? NetError.NoNetwork : NetError.NotSupported;
+        if (_error == NetError.NoNetwork || _nameServer == IpAddress.None)
+        {
+            return IpAddress.None;
+        }
+
+        var socket = OpenUdp();                   // on a port of its own each time, which nobody could foresee
+        if (socket < 0)
+        {
+            return IpAddress.None;
+        }
+
+        var error = Ask(Block(socket), host, timeoutMilliseconds, out var value);
+        Close(socket);
+        _error = error;
+        return new IpAddress(value);
+    }
+
+    /// <summary>
+    /// Asks the name server until it answers or the time is over. Only a datagram from its address and port counts, with this
+    /// question's identifier and the question itself (RFC 5452, 9.1); any other is dropped, and the wait goes on.
+    /// </summary>
+    private NetError Ask(byte block, string host, int timeout, out uint address)
+    {
+        address = 0;
+        var start = Environment.TickCount;
+        var server = new IpEndPoint(_nameServer, NamePort);
+        var identifier = (ushort)_secret.Next();
+        for (var left = timeout; left > 0;)
+        {
+            var question = new W5500Message<TDevice>(_chip, block);
+            DnsMessage.Ask(ref question, identifier, host);
+            Transmit(block, server, question.Written, left);
+            var asked = Environment.TickCount;
+            do
+            {
+                if (Look(block, out var datagram))
+                {
+                    var answer = new W5500Message<TDevice>(_chip, block, datagram.Data, datagram.Length);
+                    var result = datagram.From == server ? DnsMessage.Read(ref answer, identifier, host, out address) : NetError.Timeout;
+                    Drop(block, (ushort)(datagram.Data + datagram.Length));
+                    _secret.Stir();
+                    if (result != NetError.Timeout)
+                    {
+                        return result;
+                    }
+                }
+                else
+                {
+                    _chip.Device.Wait(Nap);
+                }
+
+                left = NetText.Left(start, timeout);
+            }
+            while (left > 0 && NetText.Left(asked, AskAgain) > 0);
+        }
+
+        return NetError.Timeout;
     }
 
     // ---- DHCP (RFC 2131) ------------------------------------------------------------------------------------------------

@@ -4,8 +4,8 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A datagram that is read and one that is written, byte by byte, where they are: in a network chip's own memory, so that a
-/// DHCP message takes no buffer of the program's. <see cref="DhcpMessage"/> is written
-/// over it, so it does for any network part whose address ChipSharp must find itself.
+/// DNS or DHCP message takes no buffer of the program's. <see cref="DnsMessage"/> and <see cref="DhcpMessage"/> are written
+/// over it, so they do for any network part whose address and names ChipSharp must find itself.
 /// </summary>
 internal interface INetMessage
 {
