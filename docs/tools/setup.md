@@ -62,6 +62,10 @@ For each tool the board needs, in turn:
 Then it lists the drivers the board's USB devices need. Run it again at any time: what is there is skipped. Ctrl+C
 stops it, and what was half done is deleted. The exit code is 0 when every tool is there at the end, 1 when one is not.
 
+Two runs can go at once (two boards' setup in two terminals): each tool is installed by one of them. The other says
+`another chipsharp setup is installing it; waiting for it to finish`, then takes the tool as installed; if the first run
+failed or was stopped, it installs the tool itself.
+
 Only Windows x64 so far: the list has Windows downloads only.
 
 ## Checking first
@@ -89,7 +93,7 @@ setup alone.
 - **A newer version** (a newer ChipSharp lists one) goes into a folder of its own next to the old one, and ChipSharp
   takes the newer. Delete the old folder when you like.
 - **While it installs**, a tool's downloads are kept in `.setup` inside the tools folder, and deleted once unpacked or
-  when a step fails.
+  when a step fails. Its `<id>-<version>.lock` there makes another run wait; it goes when the tool is installed.
 - **To remove a tool**, delete its folder; to remove them all, the tools folder. Nothing else on the PC refers to them:
   no PATH entry, no registry key, no uninstaller.
 

@@ -54,7 +54,8 @@
 //          --no-cache             with build: compile everything, not taking what was compiled before from the build
 //                                 cache (%LOCALAPPDATA%\ChipSharp\cache, or $env:CHIPSHARP_CACHE), nor keeping it there
 //          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
-//                                 the VM linked with the chip's runtime); default: the target's "engine", else native
+//                                 the VM linked with the chip's runtime); default: the target's "engine", else native;
+//                                 with check and -t: check the program for a build with that engine
 //          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
 //                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
@@ -415,7 +416,11 @@ try
         case ["check", var path]:
         {
             var checkedFor = target is null ? null : new TargetLoader(folder).Load(target);
-            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor);
+            // for the engine a build of the target would use: the interpreter does not have all of the native code's C#
+            var checkedEngine = checkedFor is null
+                ? null
+                : Engines.Of(new BuildOptions { Target = checkedFor.Name, Engine = engine }, checkedFor);
+            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, checkedEngine);
             if (!analysis.IsSupported)
             {
                 throw new ChipSharpException(details ? analysis.Details : analysis.Summary);
@@ -463,8 +468,8 @@ try
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [--programmer usbasp] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
-                  chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes] [--quiet-warnings]
-                                  [--quiet-hints]
+                  chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
+                                  [--quiet-notes] [--quiet-warnings] [--quiet-hints]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
@@ -495,7 +500,8 @@ try
                   --no-cache              build: compile everything, without the build cache (%LOCALAPPDATA%\ChipSharp\cache,
                                           or set CHIPSHARP_CACHE)
                   --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
-                                          VM); default: the target's "engine", else native
+                                          VM); default: the target's "engine", else native; check, with -t: the
+                                          engine to check the program for
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })

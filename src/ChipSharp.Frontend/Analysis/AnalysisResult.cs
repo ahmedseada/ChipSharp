@@ -45,6 +45,9 @@ public sealed class AnalysisResult
     /// </summary>
     internal string? DetailsTarget { get; init; }
 
+    /// <summary>The engine the details must be asked for too (--engine), when it is not the target's own; null when it is.</summary>
+    internal string? DetailsEngine { get; init; }
+
     /// <summary>Whether the target reads values at any address (see <see cref="IlProgram.UnalignedAccess"/>).</summary>
     internal bool UnalignedAccess { get; init; } = true;
 
@@ -118,7 +121,8 @@ public sealed class AnalysisResult
         Groups.Select(group => group.Line),
         LibraryCalls.Summary,
         $"For every place, run: chipsharp check {Quoted(Assembly.FilePath)}" +
-        $"{(DetailsTarget is null ? "" : $" -t {Quoted(DetailsTarget)}")} --details");
+        $"{(DetailsTarget is null ? "" : $" -t {Quoted(DetailsTarget)}")}" +
+        $"{(DetailsEngine is null ? "" : $" --engine {DetailsEngine}")} --details");
 
     /// <summary>
     /// The heading of <see cref="Summary"/>, then every problem on a line of its own (<see cref="Problem.Line"/>), then

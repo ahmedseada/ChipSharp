@@ -72,14 +72,15 @@ const REQUESTS = {
   9: 'SET_CONFIGURATION', 0x20: 'SET_LINE_CODING', 0x21: 'GET_LINE_CODING', 0x22: 'SET_CONTROL_LINE_STATE',
 };
 
-export const USB_OPTIONS = new Set(['--usb-send', '--usb-file', '--usb-open', '--usb-port', '--usb-touch', '--no-usb-host',
+export const USB_OPTIONS = new Set(['--usb-send', '--usb-file', '--usb-open', '--usb-port', '--usb-pause', '--usb-touch', '--no-usb-host',
   ...CLASS_OPTIONS]);
 
 export const USB_USAGE = '[--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
-  `[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--no-usb-host] ${CLASS_USAGE}`;
+  '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-pause <milliseconds>[-<milliseconds>]] ' +
+  `[--usb-touch <milliseconds>] [--no-usb-host] ${CLASS_USAGE}`;
 
 export function usbOptions() {
-  return { host: true, open: null, sends: [], ports: [], file: null, actions: [] };
+  return { host: true, open: null, sends: [], ports: [], pause: null, file: null, actions: [] };
 }
 
 // One of USB_OPTIONS into options.usb (value: the next argument; unescape and escaped: run.mjs's, as --send's): null, or
@@ -105,6 +106,13 @@ export function parseUsbOption(arg, value, options, unescape, escaped) {
     usb.sends.push({ bytes, at: match[2] === undefined ? 0 : Number(match[2]), label: `"${escaped(bytes)}"` });
   } else if (arg === '--usb-file') {
     usb.file = value;
+  } else if (arg === '--usb-pause') {
+    const match = /^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/.exec(value);
+    if (match === null) {
+      return `--usb-pause takes a time in milliseconds, or two, e.g. 300-900, not '${value}'.`;
+    }
+
+    usb.pause = { from: Number(match[1]), to: match[2] === undefined ? null : Number(match[2]) };
   } else if (arg === '--usb-open' || arg === '--usb-touch') {
     const at = Number(value.replace(/ms$/, ''));
     if (!Number.isFinite(at) || at < 0) {
@@ -156,6 +164,7 @@ export class UsbHost {
     this.outReady = new Map();
     this.open = false;
     this.opened = false;
+    this.paused = false; // --usb-pause: the port is open, and the PC takes nothing
     this.sendQueue = [];
     this.strings = {};
     this.function = null;
@@ -293,7 +302,7 @@ export class UsbHost {
         }
       }
 
-      if ([...this.pendingIn.values()].some((number) => this.open || number !== this.function?.in)) {
+      if ([...this.pendingIn.values()].some((number) => (this.open && !this.paused) || number !== this.function?.in)) {
         this.readNext.schedule(STEP_US * 1e3);
       }
     });
@@ -302,7 +311,7 @@ export class UsbHost {
 
   // Whether the host reads endpoint now: the console's while the port is open, a class's when its driver does.
   reads(endpoint) {
-    return endpoint === this.function?.in ? this.open : this.classes.reads(endpoint);
+    return endpoint === this.function?.in ? this.open && !this.paused : this.classes.reads(endpoint);
   }
 
   readSoon() {
@@ -621,6 +630,21 @@ export class UsbHost {
         this.print(`USB port: ${baud} baud, DTR ${dtr ? 'on' : 'off'}`);
         this.lineCoding(baud, dtr);
       });
+    }
+
+    if (this.options.pause !== null) {
+      const { from, to } = this.options.pause;
+      at(from, () => {
+        this.print('USB port: the PC stops reading it, open as it is');
+        this.paused = true;
+      });
+      if (to !== null) {
+        at(to, () => {
+          this.print('USB port: the PC reads it again');
+          this.paused = false;
+          this.readSoon();
+        });
+      }
     }
 
     for (const { bytes, at: time, label } of this.options.sends) {

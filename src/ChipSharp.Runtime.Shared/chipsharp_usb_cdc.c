@@ -118,6 +118,16 @@ void chipsharp_usb_class_configured(u32 on);
 #define PACKET 64u
 #define SEND_LIMIT 100000u // microseconds the PC may take nothing before the bytes are dropped (atmega32u4_usb.c's)
 
+// The waits SEND_LIMIT ends (chipsharp_usb_write's and chipsharp_usb_flush's) poll on the RP2040, the RP2350 and the
+// nRF52840: a PC that has the port open and takes nothing raises no interrupt there (the start of frame's is off), and
+// neither does the time, a timer that only counts, so a sleep might never end. The STM32s sleep: their time is SysTick's,
+// whose interrupt comes every 131 ms or sooner (armv7m_systick.c).
+#if __has_include("rp2040_usb_console.h") || __has_include("rp2350_usb_console.h") || __has_include("nrf52840_usb_console.h")
+#define WAIT_IN_LIMIT()
+#else
+#define WAIT_IN_LIMIT() chipsharp_usb_wait()
+#endif
+
 static volatile u8 configuration; // SET_CONFIGURATION's value: 0 until the PC has configured the device
 static volatile u8 line_state;    // SET_CONTROL_LINE_STATE's: bit 0 DTR, bit 1 RTS
 // SET_LINE_CODING's 7 bytes (PSTN 1.2 Table 17): the speed, little-endian, stop bits, parity, data bits; 115200 8N1
@@ -457,7 +467,7 @@ void chipsharp_usb_write(const char *bytes, u32 count)
             return;
         }
 
-        chipsharp_usb_wait();
+        WAIT_IN_LIMIT();
     }
 }
 
@@ -492,7 +502,7 @@ void chipsharp_usb_flush(void)
             return;
         }
 
-        chipsharp_usb_wait();
+        WAIT_IN_LIMIT();
     }
 }
 
