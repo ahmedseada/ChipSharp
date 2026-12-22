@@ -237,7 +237,8 @@ public static partial class SpiParts
     /// <summary>Drives a pin from outside, as an --input does (spi-parts.mjs's pins.drive).</summary>
     internal static void Drive((GpioPort Port, int Bit) pin, bool high) => pin.Port.DriveFromOutside(pin.Bit, high);
 
-    [GeneratedRegex(@"^(\d+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(.+))?\z")]
+    // the bus's digits ASCII only, as JavaScript's \d is
+    [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(.+))?\z")]
     private static partial Regex PartPattern();
 
     [GeneratedRegex(@"^[A-Za-z]*\d+\z")]
