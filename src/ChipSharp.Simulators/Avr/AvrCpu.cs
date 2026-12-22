@@ -37,7 +37,15 @@ public delegate byte AvrReadHook(int address);
 
 /// <summary>An interrupt: its vector's word address, its enable bit and its flag bit (avr8js's AVRInterruptConfig).</summary>
 public sealed record AvrInterruptConfig(int Address, int EnableRegister, int EnableMask, int FlagRegister, int FlagMask,
-    bool Constant = false, bool InverseFlag = false);
+    bool Constant = false, bool InverseFlag = false)
+{
+    /// <summary>
+    /// Whether the interrupt stays pending after it is taken. A GPIO port changes it with an external interrupt's sense
+    /// mode, in place, as avr8js mutates its config object (gpio.ts, toggleInterrupt): the pending table holds this same
+    /// object, so Tick reads the value it has when the interrupt fires.
+    /// </summary>
+    public bool Constant { get; set; } = Constant;
+}
 
 /// <summary>
 /// An AVR CPU's state, as avr8js's CPU holds it: the data space (the 32 registers, the I/O registers and the SRAM),
