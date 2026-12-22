@@ -143,7 +143,8 @@ public readonly struct Tft
     }
 
     /// <summary>
-    /// A panel of another chip with these commands, which sets it up itself (<see cref="Gc9a01"/>): only what draws is used
+    /// A panel of another chip with these commands, which sets it up itself (<see cref="Gc9a01"/>, <see cref="St7796"/>,
+    /// <see cref="Ili9488"/>): only what draws is used
     /// of this one, on a screen of <paramref name="width"/> by <paramref name="height"/> pixels from the chip's first.
     /// </summary>
     internal Tft(int bus, int cs, int dc, int width, int height)
@@ -540,7 +541,7 @@ public readonly struct Tft
     /// Chip select low, and the window <paramref name="x0"/> to <paramref name="x1"/>, <paramref name="y0"/> to
     /// <paramref name="y1"/> set: the pixels follow, then chip select goes high.
     /// </summary>
-    private void Start(int x0, int y0, int x1, int y1)
+    internal void Start(int x0, int y0, int x1, int y1)
     {
         Span<byte> bytes = stackalloc byte[WindowLength];
         Put(bytes, 0, ColumnSet, x0 + _dx, x1 + _dx);
@@ -558,6 +559,12 @@ public readonly struct Tft
             }
         }
     }
+
+    /// <summary>Bytes of pixels after <see cref="Start"/>, for a panel that takes them in another form (<see cref="Ili9488"/>).</summary>
+    internal void Send(ReadOnlySpan<byte> pixels) => Spi.Write(_bus, pixels);
+
+    /// <summary>Chip select high, after the pixels.</summary>
+    internal void End() => Pin.Write(_cs - 1, true);
 
     /// <summary>One char's cell at <paramref name="x"/>, <paramref name="y"/>, if all of it is on the screen.</summary>
     private void Char(int x, int y, char character, ushort color, ushort background, int scale)
