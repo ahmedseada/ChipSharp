@@ -37,6 +37,17 @@ public sealed record DeviceAnalogInput(int Address, int Channel, double Volts, d
 ///                                                at its base address
 ///                                      ads1115   a 16-bit analog-to-digital converter (Ads1115.cs), its inputs'
 ///                                                voltages from --adc &lt;address&gt;:A&lt;n&gt;=&lt;volts&gt;V[@&lt;ms&gt;ms]
+///                                      qmc5883l[@overflow], hmc5883l[@overflow]  compasses (Compasses.cs)
+///                                      adxl345   an accelerometer; ina226[@overflow]  a power monitor; max17048  a
+///                                                LiPo fuel gauge (MotionPower.cs)
+///                                      mcp9808, lm75[@half], sht4x, bmp180  temperature (humidity, pressure) sensors
+///                                                (Temperature.cs)
+///                                      tcs34725, apds9960[@up|@down|@left|@right]  colour (and proximity, gesture)
+///                                                sensors; max30102[@&lt;beats a minute&gt;]  a pulse sensor;
+///                                                vl53l0x[@&lt;mm&gt;|@none]  a distance sensor (Optical.cs)
+///                                      pcf8563[@&lt;date&gt;|@halted]  a real-time clock; mcp4725  a 12-bit DAC;
+///                                                mpr121[@&lt;touched electrodes&gt;|@overcurrent]  a touch controller;
+///                                                pcf8575[@&lt;pins held low&gt;]  a 16-bit I/O expander (IoParts.cs)
 /// --spi &lt;bus&gt;=&lt;device&gt;[@&lt;pin&gt;][=&lt;file or values&gt;]   a device on an SPI bus:
 ///                                      74hc595@&lt;latch pin&gt;   a shift register (SpiBus.cs)
 ///                                      loopback[@&lt;chip select pin&gt;]   RX wired to TX; with a pin, only while the
@@ -72,7 +83,27 @@ public static partial class DeviceCatalog
 {
     /// <summary>The I2C devices by the names the option takes, in catalog.mjs's order.</summary>
     public static IReadOnlyList<string> I2cDevices { get; } =
-        ["mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", .. Mb85rc.Sizes.Keys, "ads1115"];
+    [
+        "mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", .. Mb85rc.Sizes.Keys, "ads1115", "qmc5883l",
+        "hmc5883l", "adxl345", "ina226", "max17048", "mcp9808", "lm75", "sht4x", "bmp180", "tcs34725", "apds9960", "max30102",
+        "vl53l0x", "pcf8563", "mcp4725", "mpr121", "pcf8575",
+    ];
+
+    // What the devices of catalog.mjs's I2C_AT_TAKES take after '@', for the message of one that is not valid.
+    private static readonly Dictionary<string, (Func<string, bool> Valid, string Takes)> I2cAtTakes = new(StringComparer.Ordinal)
+    {
+        ["qmc5883l"] = (Compasses.ParseCompass, "overflow"),
+        ["hmc5883l"] = (Compasses.ParseCompass, "overflow"),
+        ["ina226"] = (text => text == "overflow", "overflow"),
+        ["lm75"] = (text => text == "half", "half"),
+        ["apds9960"] = (text => Apds9960.ParseSwipe(text) is not null, "up, down, left or right"),
+        ["max30102"] = (text => Max30102.ParseRate(text) is not null, "a pulse in beats a minute (30 to 240)"),
+        ["vl53l0x"] = (text => Vl53l0x.ParseRange(text) is not null, "a distance in millimetres (0 to 2000) or none"),
+        ["pcf8563"] = (text => Ds1307.ParseStart(text) is not null, "a date from 2000 to 2099 (2026-12-22T18:00:00) or halted"),
+        ["mpr121"] = (text => Mpr121.ParseTouched(text) is not null,
+            "the touched electrodes as a number (0 to 4095: 5 for electrodes 0 and 2) or overcurrent"),
+        ["pcf8575"] = (text => Pcf8575.ParsePins(text) is not null, "the pins held low as a number (0 to 65535: 32768 for P17)"),
+    };
 
     /// <summary>The SPI devices by the names the option takes (but the parts, <see cref="SpiParts"/>), in catalog.mjs's order.</summary>
     public static IReadOnlyList<string> SpiDevices { get; } =
@@ -95,7 +126,12 @@ public static partial class DeviceCatalog
 
         var device = match.Groups[3].Value;
         var at = match.Groups[4].Success ? match.Groups[4].Value : null;
-        if (at is not null && !(device switch
+        if (at is not null && I2cAtTakes.TryGetValue(device, out var takes) && !takes.Valid(at))
+        {
+            throw new UsageException($"--i2c takes after '@' for a {device} {takes.Takes}, not '{value}'.");
+        }
+
+        if (at is not null && !I2cAtTakes.ContainsKey(device) && !(device switch
         {
             "ds1307" => Ds1307.ParseStart(at) is not null,
             "as5600" => As5600.ParseMagnet(at) is not null,
@@ -328,6 +364,57 @@ public static partial class DeviceCatalog
                 break;
             case "ads1115":
                 bus.Add(address, new Ads1115(address, chip, chip.Print, analog));
+                break;
+            case "qmc5883l":
+                bus.Add(address, new Qmc5883l(address, chip, chip.Print, device.At));
+                break;
+            case "hmc5883l":
+                bus.Add(address, new Hmc5883l(address, chip, chip.Print, device.At));
+                break;
+            case "adxl345":
+                bus.Add(address, new Adxl345(address, chip, chip.Print));
+                break;
+            case "ina226":
+                bus.Add(address, new Ina226(address, chip, chip.Print, device.At));
+                break;
+            case "max17048":
+                bus.Add(address, new Max17048(address, chip.Print));
+                break;
+            case "mcp9808":
+                bus.Add(address, new Mcp9808(address, chip, chip.Print));
+                break;
+            case "lm75":
+                bus.Add(address, new Lm75(address, chip.Print, device.At));
+                break;
+            case "sht4x":
+                bus.Add(address, new Sht4x(address, chip, chip.Print));
+                break;
+            case "bmp180":
+                bus.Add(address, new Bmp180(address, chip, chip.Print));
+                break;
+            case "tcs34725":
+                bus.Add(address, new Tcs34725(address, chip, chip.Print));
+                break;
+            case "apds9960":
+                bus.Add(address, new Apds9960(address, chip, chip.Print, device.At));
+                break;
+            case "max30102":
+                bus.Add(address, new Max30102(address, chip, chip.Print, device.At));
+                break;
+            case "vl53l0x":
+                bus.Add(address, new Vl53l0x(address, chip, chip.Print, device.At));
+                break;
+            case "pcf8563":
+                bus.Add(address, new Pcf8563(address, chip, chip.Print, device.At));
+                break;
+            case "mcp4725":
+                bus.Add(address, new Mcp4725(address, chip, chip.Print));
+                break;
+            case "mpr121":
+                bus.Add(address, new Mpr121(address, chip, chip.Print, device.At));
+                break;
+            case "pcf8575":
+                bus.Add(address, new Pcf8575(device.At));
                 break;
             default:
                 // an FRAM answers several addresses (its upper address bits): a view of it at each

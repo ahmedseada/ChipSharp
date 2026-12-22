@@ -500,7 +500,10 @@ public static partial class Simulation
         while that pin is low). An I2C address without a device does not answer. The other devices of the Node.js
         simulators are there too, with the same options and lines (tools/rp2040-sim/devices/catalog.mjs lists them; their
         C# is in src/ChipSharp.Simulators/Devices): --i2c as5600[@<raw angle>|@none|@weak|@strong], mb85rc04 to mb85rc1m
-        (I2C FRAMs), ads1115 (its inputs from --adc 0x48:A0=1.25V[@<ms>ms]); --spi w25q16 to w25q128@<chip select>[=<file>]
+        (I2C FRAMs), ads1115 (its inputs from --adc 0x48:A0=1.25V[@<ms>ms]), qmc5883l and hmc5883l[@overflow] (compasses),
+        adxl345, ina226[@overflow], max17048, mcp9808, lm75[@half], sht4x, bmp180, tcs34725, apds9960[@up|@down|@left|@right],
+        max30102[@<beats a minute>], vl53l0x[@<mm>|@none], pcf8563[@<date>|@halted], mcp4725, mpr121[@<touched
+        electrodes>|@overcurrent], pcf8575[@<pins held low>]; --spi w25q16 to w25q128@<chip select>[=<file>]
         (a NOR flash, its bytes from the file and back to it), ws2812 and sk6812rgbw (LEDs on TX), mcp4822@<chip select>,
         the memories 23k640 to 23lc1024, aps6404, fm25l04, mb85rs16 to mb85rs4m and 25lc010 to 25lc1024 @<chip
         select>[=<file>], sdcard@<chip select>=<disk image>, mcp2515@<chip select>=<8|16>,<bitrate>[,alone|,short],
