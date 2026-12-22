@@ -487,8 +487,9 @@ public static partial class Simulation
         --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says more.
 
         chipsim rp2040 <image.uf2> runs a Raspberry Pi Pico's image as tools/rp2040-sim/run.mjs runs it on rp2040js, with
-        run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break) and run.mjs's lines;
-        its devices, PIO, the USB host, --profile and --uart-timing are not in it yet.
+        run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break, --i2c, --spi, --adc,
+        --pin, --lcd, --wave, --loop, --padauk) and run.mjs's lines; --serial, --i2s, PIO, the USB host, --profile and
+        --uart-timing are not in it yet.
 
         --input drives a pin from outside, as a button or another chip would, e.g. --input PA3=high, or
         --input PA3=low@100ms (the pin changes then, and the change is printed). Give a pin several times to change it

@@ -92,6 +92,10 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2040js, the RTC | its alarm is not modelled | raises its interrupt | RP2040 datasheet 4.8 |
 | rp2040js, PWM | EN always reads 0 (each channel's en has no getter); a B pin's edges are counted only while gpioDirection is 0 (`&&` where `&` was meant) | EN reads back; B counts on its own pin's edges | RP2040 datasheet 4.5 |
 
+| rp2040js, I2C | IC_INTR_MASK has no write case, so the mask stays 0 and the I2C interrupts never fire; an abort clears the abort reasons (bits 8:0) in place of TX_FLUSH_CNT and ORs its count into bits 31:23 | the mask is written; an abort sets the reasons and TX_FLUSH_CNT | RP2040 datasheet 4.3 |
+| rp2040js, the ADC | the round robin masks the channel with CS_AINSEL_SHIFT (12), so AINSEL becomes 0 or 4; writing CS's ERR_STICKY clears FCS's UNDER; reading the FIFO does not check the interrupt again | the round robin walks the channels; ERR_STICKY clears itself | RP2040 datasheet 4.9 |
+| rp2040js, SPI | MasterMode reads MS from SSPCR0, and spiMode swaps modes 2 and 3 (nothing reads either) | MS is SSPCR1's | RP2040 datasheet 4.4 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
