@@ -103,6 +103,13 @@ changed with them, so the recorded scenarios that print it are recorded again fr
 Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
 given to a later worker or to chipsharp-Cloud-2, one owner each.
 
+## PNG files
+
+A device that writes a picture (an e-paper or OLED display's --i2c or --spi file) writes it as a PNG. chipsim's PNG has
+the same header (IHDR) and the same pixels as the Node simulators' picture.mjs writes, but other compressed bytes:
+.NET's deflate is not Node's zlib, and chipsim keeps its Optimal compression. So a scenario, a check or a test compares
+a PNG by its decoded content, the header and every pixel, never by its bytes (the coordinator's ruling).
+
 ## Known differences (phase 2)
 
 - `--wave` and `--loop` on chipsim's other chips now place their edges as tools/rp2040-sim's pin-waves.mjs does: each
