@@ -70,7 +70,8 @@ From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) 
 - **In the simulator.** `node tools\rp2040-sim\run.mjs <Name>.uf2 --ms 3000` runs it in rp2040js; the README's
   [Run it](../../README.md#run-it) has what it prints and its options for the pins and the serial ports, and
   [Hardware in the simulators](../hardware/simulator.md) its devices on the buses (`--i2c`, `--spi`), its serial ports,
-  analog inputs and PWM.
+  analog inputs and PWM. `chipsim rp2040 <Name>.uf2 --ms 3000` runs it the same way without Node.js, with the same
+  options and lines ([The RP2040 and RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)).
 - **In Wokwi.** A Raspberry Pi Pico project, an example's `diagram.json` and the `.uf2`: the README's
   [Run it](../../README.md#run-it).
 - **On a board.** `chipsharp flash <Name>.dll -t pico` builds the program and copies the `.uf2` to the `RPI-RP2` drive
@@ -178,6 +179,9 @@ The Pico's examples (`examples/pico-*`), what each does and what it takes of the
 [Hardware in the simulators](../hardware/simulator.md) for its devices on the buses, serial ports, analog inputs and PWM.
 rp2040js 1.4.1 has one known fault, the overflow flag of `SBCS` (see [Tests](../contributing/tests.md)); how it times
 interrupts and pulses is in [Interrupts off, open-drain lines and pulses](../hardware/interrupts-open-drain-pulses.md).
+`chipsim rp2040` is rp2040js 1.4.1 and run.mjs ported to C#: it keeps that fault and rp2040js's other ways, so that a
+program prints what it prints in Node.js ([The RP2040 and RP2350 simulators in
+chipsim](../contributing/chipsim-rp2.md) lists them).
 
 ## The RP2040 limits
 

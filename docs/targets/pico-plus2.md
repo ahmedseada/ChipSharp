@@ -145,6 +145,9 @@ SRAM keep the static fields (32 KB) and the stack (8 KB, SRAM8 and SRAM9, as on 
 - `--no-psram`: nothing answers on chip select 1.
 - Without either: rp2350js's own PSRAM, unchecked (the RP2350-Zero's programs never touch it).
 
+`chipsim rp2350` takes the same options, `--psram` and `--no-psram` among them, and prints the same lines, without
+Node.js ([The RP2040 and RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)).
+
 How it is checked (`tests/ChipSharp.Tests/Rp2350/Rp2350PsramTests.cs`):
 
 - The board file, the link (the heap's two regions, the 40 KB for the variables and the stack), the runtime's files
