@@ -49,9 +49,9 @@ public sealed class PdkStackMeter
 
     /// <summary>
     /// The line chipsim's --stack prints, for a chip of <paramref name="ramBytes"/> of RAM: "stack: 28 bytes at its
-    /// deepest (SP 0x0c to 0x28), 40 at worst (12 for the interrupt on 0x30, the deepest with interrupts on), 24 of 64
-    /// bytes of RAM left at worst; 125 interrupts", or with no interrupt "stack: 18 bytes at its deepest (SP 0x0a to
-    /// 0x1c), 36 of 64 bytes of RAM left; no interrupt came".
+    /// deepest (SP 0x0c to 0x28), 40 at worst (18 for the interrupt on 0x22, the deepest with interrupts on), 12 of 64
+    /// bytes of RAM left at worst; 3 interrupts" (the button on a PMS150C), or with no interrupt "stack: 18 bytes at its
+    /// deepest (SP 0x0a to 0x1c), 36 of 64 bytes of RAM left; no interrupt came".
     /// </summary>
     public string Describe(int ramBytes) => Start is not { } start
         ? string.Create(CultureInfo.InvariantCulture,

@@ -26,7 +26,7 @@ public sealed record SerialSend(byte[] Bytes, double? AtMilliseconds, string? Po
 /// <summary>What to simulate: the chip, the image, for how long, and what comes from outside.</summary>
 public sealed partial class SimulationOptions
 {
-    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "esp32c6", "esp32c3", "ch32v003", "esp32", "esp32s3", "esp8266".</summary>
+    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "pms150c", "pfs173", "stm8s103", "esp32c5", "esp32c6", "esp32c3", "ch32v003", "esp32", "esp32s3", "esp8266".</summary>
     public required string Chip { get; init; }
 
     /// <summary>
@@ -69,6 +69,9 @@ public sealed partial class SimulationOptions
     /// <summary>The pin a program sends its console's text on, bit by bit (--console: the Padauk chips' PA7), or null.</summary>
     public PinConsoleOption? Console { get; init; }
 
+    /// <summary>--stack: print how deep the program's stack went, at the end of the run (the Padauk chips).</summary>
+    public bool Stack { get; init; }
+
     /// <summary>
     /// The ESP32-C5 program is an ESP image started as ESP-IDF's second-stage bootloader starts an app (--idf-bootloader): the
     /// image must pass the bootloader's checks, and the chip is left as the bootloader leaves it (PLL, watchdog).
@@ -95,6 +98,7 @@ public sealed partial class SimulationOptions
         var pinDevices = new List<PinDevice>();
         PinConsoleOption? console = null;
         var idfBootloader = false;
+        var stack = false;
         string? flashFile = null;
         for (var i = 0; i < arguments.Count; i++)
         {
@@ -112,7 +116,7 @@ public sealed partial class SimulationOptions
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
                 or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"
-                or "--pin" or "--console"))
+                or "--pin" or "--console" or "--stack"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -120,6 +124,12 @@ public sealed partial class SimulationOptions
             if (argument == "--idf-bootloader")
             {
                 idfBootloader = true;
+                continue;
+            }
+
+            if (argument == "--stack")
+            {
+                stack = true;
                 continue;
             }
 
@@ -222,6 +232,7 @@ public sealed partial class SimulationOptions
             Console = console,
             IdfBootloader = idfBootloader,
             FlashFile = flashFile,
+            Stack = stack,
         };
 
         static double? Time(Group group) =>
@@ -368,6 +379,8 @@ public static partial class Simulation
             ["pms154c"] = path => Pdk14Chip.Load(Pdk14Models.Pms154c, path),
             ["pms171b"] = path => Pdk14Chip.Load(Pdk14Models.Pms171b, path),
             ["pms152"] = path => Pdk14Chip.Load(Pdk14Models.Pms152, path),
+            ["pms150c"] = path => Pdk14Chip.Load(Pdk14Models.Pms150c, path),
+            ["pfs173"] = path => Pdk14Chip.Load(Pdk14Models.Pfs173, path),
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
             ["esp32c6"] = Esp32c6Chip.Load,
@@ -380,7 +393,7 @@ public static partial class Simulation
 
     /// <summary>What the command line takes, and what it prints.</summary>
     public const string Usage = """
-        Usage: chipsim <pfs154|pfs172|pfs122|pms154c|pms171b|pms152|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
+        Usage: chipsim <pfs154|pfs172|pfs122|pms154c|pms171b|pms152|pms150c|pfs173|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
@@ -389,13 +402,14 @@ public static partial class Simulation
                                                                    [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
-                                                                   [--console <pin>[@<baud>]]
+                                                                   [--console <pin>[@<baud>]] [--stack]
                                                                    [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
                                                                    [--flash-file <file to keep the chip's flash or EEPROM in>]
                                                                    [--idf-bootloader]
 
         Runs an image on a simulated chip and prints what the program does, each with the simulated time: an Intel HEX
-        image (as SDCC writes it: sdcc -mpdk14, sdcc -mstm8) on a Padauk PFS154 or an STM8S103, an ELF file (as ld.lld
+        image (as SDCC writes it: sdcc -mpdk14, sdcc -mstm8) on a Padauk PFS154 or an STM8S103 (sdcc -mpdk13 on the
+        Padauk PMS150C, a PDK13 chip with no port B; sdcc -mpdk15 on the PFS173, a PDK15 chip), an ELF file (as ld.lld
         writes it for riscv32) or an ESP image on an Espressif ESP32-C5, started as its ROM's loader leaves it (its pins
         GPIO0-GPIO28; UART0, the default serial port, and USB, the USB Serial/JTAG console), ESP32-C6 (GPIO0-GPIO30, the
         same ports; not yet tried on a real board) or ESP32-C3 (GPIO0-GPIO21, the same ports; not yet tried on a real
@@ -452,6 +466,10 @@ public static partial class Simulation
         the Padauk console's first is; that first 'U' is not text, as easypdkprog shows none of it. Each line is printed
         as "CONSOLE: ..."; the pin's own changes are not.
 
+        --stack prints, at the end of a run on a Padauk chip, how deep the program's stack went: from where the program
+        set SP first (SDCC's start-up, the end of its variables) to its deepest, and at worst, the deepest the program
+        went with interrupts on plus the deepest the interrupt went on top, against the chip's RAM.
+
         Output lines:
 
             [    0.123 ms] PA3 high                  a pin changed: low or high when driven, else input or input pull-up
@@ -482,6 +500,9 @@ public static partial class Simulation
                                                      --console's first character's speed, as measured
             [    1.765 ms] CONSOLE: Hello World!     a line --console read (without its line ending); "CONSOLE error:
                                                      ..." a character off the speed or without its stop bit
+            [ 1000.000 ms] stack: 28 bytes at its deepest (SP 0x0c to 0x28), 40 at worst (18 for the interrupt on 0x22,
+                           the deepest with interrupts on), 12 of 64 bytes of RAM left at worst; 3 interrupts
+                                                     --stack's line, before the last
             [ 1000.000 ms] stopped: <why>            the last line
 
         The run stops after the simulated time, or earlier: when the program has finished (it sleeps with nothing left
@@ -525,6 +546,11 @@ public static partial class Simulation
         }
 
         var chip = load(options.Image);
+        if (options.Stack && chip is not Pdk14Chip)
+        {
+            throw new UsageException($"--stack is for the Padauk chips, not the {chip.Name}.");
+        }
+
         if (options.IdfBootloader && chip is Esp32c5Chip started)
         {
             started.StartLikeIdfBootloader();
@@ -620,6 +646,11 @@ public static partial class Simulation
         if (options.FlashFile is { } keep && chip.KeptMemory is { } memory)
         {
             File.WriteAllBytes(keep, memory);
+        }
+
+        if (options.Stack && chip is Pdk14Chip padauk)
+        {
+            chip.Print(padauk.Stack.Describe(padauk.Model.RamBytes));
         }
 
         chip.Print($"stopped: {chip.StopReason ?? string.Create(CultureInfo.InvariantCulture, $"{options.Milliseconds} ms of simulated time have passed")}");
