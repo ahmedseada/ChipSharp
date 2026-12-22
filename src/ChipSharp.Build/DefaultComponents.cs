@@ -179,5 +179,6 @@ public static class DefaultComponents
         .Register(new EsptoolFlasher())             // flasher "esptool": the .bin into an ESP32 board through its USB port
         .Register(new WlinkFlasher())               // flasher "wlink": the .bin into a CH32V003 through a WCH-LinkE's SWIO
         .Register(new MinichlinkFlasher())          // flasher "minichlink": the same, with ch32v003fun's minichlink
+        .Register(new WchLinkFlasher())             // flasher "wch-link": the same, with ChipSharp's own WCH-LinkE client
         .Register(new ProbeRsFlasher());            // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
 }

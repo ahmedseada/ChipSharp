@@ -6,8 +6,8 @@
 //                                    puts the program onto a board with its target's flasher (the Uno: avrdude, through
 //                                    its USB port; the Pico: a copy to its RPI-RP2 drive; the PFS154: easypdkprog, in the
 //                                    Easy PDK programmer; the STM8S103: stm8flash, through an ST-LINK; the CH32V003:
-//                                    wlink, through a WCH-LinkE); a .dll is built first, as build does, an image (.hex,
-//                                    .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
+//                                    ChipSharp's own wch-link, through a WCH-LinkE); a .dll is built first, as build
+//                                    does, an image (.hex, .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
 //                                    the program must run in chipsim (OtpRunCheck), and the chip is read (blank: written;
 //                                    this program already: left as it is; anything else: refused)
 //   chipsharp run <assembly.dll | program.csbc> -t <board> [--live]
@@ -39,15 +39,15 @@
 //                                interrupts (with tir, put the handlers in them)
 //          --port <port>          with flash: where the board is, a serial port (COM5) for avrdude, the boot loader's
 //                                 drive (E:\) for uf2-copy, the programmer's serial port (COM7) for easypdkprog, the
-//                                 ST-LINK's serial number for stm8flash, the WCH-LinkE's index or serial number for
-//                                 wlink (default: the one there is that looks like the board's); with run: the serial
-//                                 port of the board's console
+//                                 ST-LINK's serial number for stm8flash, the WCH-LinkE's serial number for wch-link
+//                                 (its index too for wlink) (default: the one there is that looks like the board's);
+//                                 with run: the serial port of the board's console
 //          --programmer usbasp    with flash: write a chip with no bootloader (an ISP target: attiny85, atmega328p-bare)
 //                                 through a USBASP on USB in place of the target's own ISP programmer (an Uno running
 //                                 ArduinoISP, on a serial port); avrdude -c usbasp, with no --port
-//          --flasher <name>       with flash: another registered flasher in place of the one the target names, such as
-//                                 minichlink for the CH32V003 (whose target names wlink), or the outside tool one of
-//                                 ChipSharp's own flashers replaced; a name that is none lists those there are
+//          --flasher <name>       with flash: another registered flasher in place of the one the target names: the
+//                                 outside tool one of ChipSharp's own flashers replaced, such as wlink for the CH32V003
+//                                 (whose target names wch-link); a name that is none lists those there are
 //          --live                 with run: upload the program again each time its file changes, until Ctrl+C
 //          --always               with run: upload the program even when the board runs it already
 //          -o, --output <folder>  with build and flash: where to write the program (default: chipsharp-output\<target>)
@@ -493,14 +493,14 @@ try
                                           setup: the board whose tools to install
                   --port <port>           flash: the board's serial port (avrdude: COM5) or boot drive (uf2-copy:
                                           E:\), the programmer's port (easypdkprog: COM7), the ST-LINK's serial
-                                          number (stm8flash), the WCH-LinkE's index or serial number (wlink); by
+                                          number (stm8flash), the WCH-LinkE's serial number (wch-link); by
                                           default the one there is that looks like the board's; run: the serial port
                                           of the board's console
                   --programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,
                                           atmega328p-bare-16mhz) through a USBASP on USB, in place of the target's
                                           own ISP programmer (an Uno running ArduinoISP); no --port
-                  --flasher <name>        flash: another flasher in place of the target's (minichlink for the
-                                          CH32V003, whose target names wlink), or the outside tool its own replaced
+                  --flasher <name>        flash: another flasher in place of the target's: the outside tool its own
+                                          replaced (wlink for the CH32V003, whose target names wch-link)
                   --live                  run: upload the program again each time its file changes (a build wrote
                                           it): the new bytecode runs a moment later, without flashing the firmware
                   --always                run: upload the program even when the board runs it already

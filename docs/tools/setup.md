@@ -48,7 +48,7 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
 | `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
 | `--with-wifi` | Also what a program that uses Wifi builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
-| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
+| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
 | `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
 
@@ -220,7 +220,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb` | LLVM | probe-rs | Renode | 871.1 MB (982.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 860.1 MB (932.7 MB) |
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Nothing | 860.1 MB |
-| `ch32v003-evt`, `ch32v003-core` | LLVM | wlink | Nothing | 860.7 MB |
+| `ch32v003-evt`, `ch32v003-core` | LLVM | Nothing: ChipSharp's own WCH-LinkE client (`--with-fallback`: wlink) | Nothing | 860.1 MB |
 | `host`, `host-c`, `host-vm` | LLVM | Nothing: the program runs on the PC | Nothing | 860.1 MB |
 | `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `d1-mini` | Espressif's LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 435.2 MB (507.9 MB) |
 | `esp32s3-n16r8` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
