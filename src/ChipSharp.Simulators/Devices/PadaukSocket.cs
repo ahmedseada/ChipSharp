@@ -1003,6 +1003,10 @@ public sealed partial class PadaukSocket
     [GeneratedRegex(@"^(.+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z")]
     private static partial Regex SensePattern();
 
+    // an Intel HEX record, as padauk-socket.mjs's intelHex takes one
+    [GeneratedRegex(@"^:([0-9a-fA-F]{2})([0-9a-fA-F]{4})([0-9a-fA-F]{2})([0-9a-fA-F]*)\z")]
+    private static partial Regex HexRecordPattern();
+
     // padauk-socket.mjs's ADS1115 channel: its address, in hex or decimal, and A0 to A3
     [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])\z")]
     private static partial Regex DevicePattern();
@@ -1074,15 +1078,92 @@ public sealed partial class PadaukSocket
     private static int[] ReadWords(string file, int words, int blank)
     {
         var memory = Enumerable.Repeat(blank, words).ToArray();
-        var bytes = IsIntelHex(file)
-            ? IntelHexImage.Load(file, 0, words * 2, 0xFF, $"the socket's {words} words").Bytes
-            : System.IO.File.ReadAllBytes(file);
+        if (IsIntelHex(file))
+        {
+            var (given, length) = IntelHex(System.Text.Encoding.Latin1.GetString(System.IO.File.ReadAllBytes(file)), words * 2);
+            for (var word = 0; word < words && 2 * word + 1 < length; word++)
+            {
+                memory[word] = ((given[2 * word] ?? 0xFF) | ((given[2 * word + 1] ?? 0xFF) << 8)) & blank;
+            }
+
+            return memory;
+        }
+
+        var bytes = System.IO.File.ReadAllBytes(file);
         for (var word = 0; word < words && 2 * word + 1 < bytes.Length; word++)
         {
             memory[word] = (bytes[2 * word] | (bytes[2 * word + 1] << 8)) & blank;
         }
 
         return memory;
+    }
+
+    // padauk-socket.mjs's intelHex: each line that is a record once trimmed (':', its count, address, type and data in
+    // hex) is taken, any other left alone, with no checksum or end record looked at; a record's data is cut to its count
+    // (and to whole bytes, as Buffer.from does); records 00 (data, at the base plus its address) and 04 (the base's upper
+    // 16 bits, JavaScript's 32-bit shift) count, the others not. It gives the bytes below 'keep' the file gives (null for
+    // one it does not, which is blank) and the JavaScript array's length: one past the highest address given.
+    private static (byte?[] Bytes, long Length) IntelHex(string text, int keep)
+    {
+        var bytes = new byte?[keep];
+        var length = 0L;
+        var baseAddress = 0L;
+        foreach (var line in text.Split('\n'))
+        {
+            var record = HexRecordPattern().Match(JsTrim(line));
+            if (!record.Success)
+            {
+                continue;
+            }
+
+            var type = Convert.ToInt32(record.Groups[3].Value, 16);
+            var digits = record.Groups[4].Value;
+            var data = Convert.FromHexString(digits.AsSpan(0, digits.Length & ~1));
+            data = data[..Math.Min(data.Length, Convert.ToInt32(record.Groups[1].Value, 16))];
+            if (type == 0)
+            {
+                var at = baseAddress + Convert.ToInt32(record.Groups[2].Value, 16);
+                for (var i = 0; i < data.Length; i++)
+                {
+                    // an array index of JavaScript's, from 0 to 2^32 - 2 (another address is no index)
+                    if (at + i is >= 0 and < uint.MaxValue)
+                    {
+                        length = Math.Max(length, at + i + 1);
+                        if (at + i < keep)
+                        {
+                            bytes[at + i] = data[i];
+                        }
+                    }
+                }
+            }
+            else if (type == 4)
+            {
+                baseAddress = (((data.Length > 0 ? data[0] : 0) << 8) | (data.Length > 1 ? data[1] : 0)) << 16;
+            }
+        }
+
+        return (bytes, length);
+    }
+
+    // String.prototype.trim: JavaScript's white space and line terminators off both ends
+    private static string JsTrim(string text)
+    {
+        static bool Space(char c) => c is '\t' or '\n' or '\v' or '\f' or '\r' or '\uFEFF' or '\u2028' or '\u2029'
+            || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
+
+        var start = 0;
+        var end = text.Length;
+        while (start < end && Space(text[start]))
+        {
+            start++;
+        }
+
+        while (end > start && Space(text[end - 1]))
+        {
+            end--;
+        }
+
+        return text[start..end];
     }
 
     private static bool IsIntelHex(string file) =>
