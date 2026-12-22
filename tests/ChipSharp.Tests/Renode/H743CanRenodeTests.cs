@@ -17,7 +17,8 @@ public sealed class H743CanRenodeTests(ITestOutputHelper output) : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    private const string Program = """
+    /// <summary>The loopback program (BluePillCanRenodeTests builds it for the Blue Pill, whose Renode has no CAN).</summary>
+    internal const string Program = """
         using System;
         using ChipSharp.Hardware;
 

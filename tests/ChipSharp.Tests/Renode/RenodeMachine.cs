@@ -72,7 +72,7 @@ internal sealed record RenodeMachine(
 {
     /// <summary>
     /// The Blue Pill on Renode's STM32F103 (platforms/cpus/stm32f103.repl: USART1-5, GPIO A-G and AFIO, EXTI, TIM1-14,
-    /// I2C1-2, DMA, the NVIC with SysTick at 72 MHz; no SPI and no ADC, and the RCC only as tags). The overlay makes the
+    /// I2C1-2, DMA, the NVIC with SysTick at 72 MHz; no SPI, no ADC and no CAN, and the RCC only as tags). The overlay makes the
     /// RCC's registers answer as the start-up waits for them (RCC_CR's HSERDY and PLLRDY, which the platform's tag has
     /// already, and RCC_CFGR's SWS = PLL), in place of the platform's init (which would fetch an SVD file over the network
     /// to name the registers it does not model), and the timers count 72 MHz, as TIM1-TIM4 do at the start-up's clocks
@@ -154,6 +154,8 @@ internal sealed record RenodeMachine(
             ["adc"] = "Renode's STM32F103 platform has no ADC: the Blue Pill's ADC1 is built and linked, not run.",
             ["i2c"] = "Renode's STM32F103 has the I2C controller but none of the simulators' shared devices (the MPU-6050), " +
                 "and says nothing of the bus's transfers: the Blue Pill's I2C1 is built and linked, not run against a device.",
+            ["can"] = "Renode's STM32F103 platform has no CAN controller (no bxCAN at 0x40006400; its STM32F4 has STMCAN, its " +
+                "STM32H7 the MCAN): the Blue Pill's CAN is built and linked, not run (BluePillCanRenodeTests).",
         });
 
     /// <summary>
