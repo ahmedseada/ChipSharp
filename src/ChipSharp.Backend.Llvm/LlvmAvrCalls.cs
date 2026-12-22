@@ -113,12 +113,18 @@ internal static class LlvmAvrCalls
     /// <summary>
     /// True when <paramref name="function"/>, on an AVR, is never inlined (LLVM's <c>noinline</c>): it has a loop and more
     /// than <see cref="OutOfLineSize"/> instructions. LLVM inlines a function called once wherever it is, so a program of
-    /// many such functions called from one loop became one function of thousands of instructions with hundreds of
-    /// bytes of spilled values, and LLVM 22's AVR register allocation gets such a function wrong: it copies one byte of
-    /// a register pair and spills the other's stale value as if it held nothing (the machine verifier says "Using an
-    /// undefined physical register" of the spill), and which passes then show it moves with the code
-    /// (stack-slot-coloring, early-machinelicm, machine-sink: NarrowingPrograms.Random(108, 12, ...) and 30 more of
-    /// 56 printed wrong numbers). Each of those functions on its own is right, and the program is mostly smaller so.
+    /// many such functions called from one loop becomes one function of thousands of instructions with hundreds of
+    /// bytes of spilled values. On an AVR that costs more than the calls it saves:
+    /// <list type="bullet">
+    /// <item>LLVM 22's faults come with such a function. Inlined, 144 of 487 generated programs lost a product in r0, 68 as it
+    /// is. The toolchain's AvrProducts puts them right, but in 4 of the 144 not in place, which takes 10 to 20% more flash.
+    /// Inlined and with machine-sink on (targets/arch/avr.json), one program got an <c>ldi r5, 3</c>, which the chip does not
+    /// have, and did not build.</item>
+    /// <item>Stack. In a recursion, what the function spills is in the frame of every call: one that goes 59 calls deep with
+    /// 917 bytes of stack stops at 24 with "Stack overflow." when a function it calls at its end is inlined.</item>
+    /// <item>Flash. A variable past Y+63 takes five instructions to reach: programs of many large functions grow by 2% on
+    /// average, up to 17%. Those of small ones shrink, the AVR examples and samples by 0.4%.</item>
+    /// </list>
     /// </summary>
     public static bool StaysOutOfLine(TirFunction function)
     {

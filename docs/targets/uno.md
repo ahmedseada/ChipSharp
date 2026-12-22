@@ -261,27 +261,31 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   samples' code takes 5% less flash, loops of counters and small numbers up to half less (ForLoops: 310 bytes instead
   of 588).
 - **What LLVM 22 gets wrong on an AVR**, and is kept from: a copy of LLVM's own from flash (a loop over a table made
-  into `memcpy`, which would read RAM), so `memcpy` and `memmove` are no builtins in the program; a call that passes
+  into `memcpy`, which would read RAM), so `memcpy` and `memmove` are no builtins in the program; and a call that passes
   arguments on the stack from a function without a frame pointer, which sets the stack up through r31:r30 while it may
-  hold a value, so such a function gets one (a byte of stack); and, in a function of thousands of instructions with
-  hundreds of bytes spilled, its register allocation may spill a stale byte of a register pair (the machine verifier
-  says "Using an undefined physical register"): so a function with a loop and more than 100 instructions is never
-  inlined on an AVR (LLVM would merge every function called once into its caller), and the target turns LLVM's
-  machine-sink pass off (`-mllvm -disable-machine-sink` in `avr.json`), where it showed in one such function too. LLVM
-  itself is not changed. Each of these has a test on the Uno.
+  hold a value, so such a function gets one (a byte of stack). LLVM itself is not changed. Each of these has a test on the
+  Uno.
+- **A large method stays a method of its own** when it has a loop (more than 100 of the compiler's instructions). LLVM would
+  write the code of one called from one place into its caller, and many such methods would become one with hundreds of
+  bytes of variables on the stack. That takes stack: a recursion that goes 59 calls deep in 917 bytes stopped at 24 so. It
+  takes flash, up to 17% more in programs of large methods, as what is more than 63 bytes away takes five instructions to
+  reach (the examples and samples would be 0.4% smaller). And it brings out the first of the two faults below, twice as
+  often in generated programs. LLVM's machine-sink pass is off (`-disable-machine-sink` in `targets/arch/avr.json`) for the
+  last reason too.
 - **Two faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
   such a program again):
   - *A lost product.* The AVR leaves the result of a multiplication in the register r0, and LLVM may let it stay there until
     it is needed; but a variable more than 63 bytes into the method's stack is read through r0 too. A method with many
     variables or a struct on the stack, some 64 bytes of them, that multiplies small numbers could then go on with a wrong
-    one (in 4 of 36 made-up methods with 20 to 34 `int`s). It shows only in the finished assembly, so `chipsharp build`
-    reads the assembly of every file and puts such a place right with instructions that keep the product: 4 bytes, or 8
-    where the product itself is stored that far. A program without one, all the examples and samples, is the same to the
-    byte. The first build takes some 1.5 seconds longer, one with the build cache 0.15.
-    What cannot be put right that way (no program so far) is compiled without the part of LLVM that does it, its register
-    coalescer, and the build says so in a note, as the file is then some 10 to 20% bigger. `"lostProducts"` in
-    `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still needs it: it does while a
-    program prints right numbers without that and wrong ones with it.
+    one (in 4 of 36 made-up methods with 20 to 34 `int`s, and in one of seven generated programs of large methods with
+    loops). It shows only in the finished assembly, so `chipsharp build` reads the assembly of every file and puts such a
+    place right with instructions that keep the product: 4 bytes, or 8 where the product itself is stored that far. A
+    program without one, all the examples and samples, is the same to the byte. The first build takes some 1.5 seconds
+    longer, one with the build cache 0.15.
+    What cannot be put right that way (none of some 500 generated programs) is compiled without the part of LLVM that mostly
+    does it, its register coalescer, and looked through again. The build says so in a note, as the file is then some 10 to
+    20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still
+    needs it: it does while a program prints right numbers without that and wrong ones with it.
   - *Big structs and many arguments.* When a call passes more than 63 bytes of arguments on the stack, LLVM puts single bytes
     in the wrong place, so a `Bytes128` or a `Gps` passed by value could arrive with wrong bytes. So on an AVR a struct of 32
     bytes or more is copied with `memcpy` and passed and returned by its address, as a copy of the caller's (a third of the

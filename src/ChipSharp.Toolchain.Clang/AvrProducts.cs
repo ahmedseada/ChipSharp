@@ -21,9 +21,17 @@ namespace ChipSharp.Toolchain.Clang;
 /// (<c>std Y+62, r0</c>, which stores the flags) gets it through r24, 8 bytes. A source without that is compiled as ever.
 /// </para>
 /// <para>
-/// What this cannot put right is compiled without the coalescer (<see cref="WithoutCoalescer"/>), and the build says so
-/// (<see cref="Note"/>). To see whether a later LLVM still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang"
-/// (<see cref="ModeOf"/>), and then the programs of its tests must print what .NET prints.
+/// The more a function keeps in its frame, the likelier it is, so the code generator keeps large functions apart
+/// (LlvmAvrCalls.StaysOutOfLine) and the target turns the machine-sink pass off: 68 of 487 generated programs lose one so, 194
+/// without the two. In November 2026, when both were made, the fault was laid to the register allocation, as LLVM's machine
+/// verifier says "Using an undefined physical register" of spills in such functions. That is no fault: one byte of the pair
+/// holds nothing, is stored with the other and is never read (54 of them in 29 programs, written as garbage, changed nothing).
+/// </para>
+/// <para>
+/// What this cannot put right (seen: LLVM shared the end of an access between two ways that lead there) is compiled without
+/// the coalescer (<see cref="WithoutCoalescer"/>), and the build says so (<see cref="Note"/>). To see whether a later LLVM
+/// still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang" (<see cref="ModeOf"/>), and then the programs of
+/// its tests must print what .NET prints.
 /// </para>
 /// </summary>
 internal static partial class AvrProducts
