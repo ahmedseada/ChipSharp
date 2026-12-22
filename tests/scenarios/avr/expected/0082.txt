@@ -1,0 +1,15 @@
+booting {program} (5263 bytes of flash), running 500 ms of simulated time
+[     0.019 ms] D10 input pull-up
+[     0.024 ms] D10 high
+[     0.054 ms] D11 low
+[     0.054 ms] D13 low
+[     0.064 ms] D10 low
+[     0.072 ms] SPI0 mode 0, 1000000 Hz
+[     0.173 ms] D10 high
+[     0.173 ms] SPI0 23LC1024 write 0x000005, 2 bytes
+[     0.179 ms] D10 low
+[     0.361 ms] USART0 baud 117647
+[     0.624 ms] USART0: 42
+[     1.005 ms] USART0: 43
+[     1.015 ms] D10 high
+[     1.091 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

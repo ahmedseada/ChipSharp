@@ -95,6 +95,33 @@ public sealed class ChipsimPadaukSocketTests
     }
 
     /// <summary>
+    /// The PMS150G in the socket (wave 3): OTP1_2 with its id 0x639 (a probe reads it as 0x18e40: two 16-bit words of
+    /// 13-bit words, 6 bits up), 13-bit words, 1K of them, the words from 0x3F5 left alone, its write at VDD 6.6 V (a write
+    /// at 6.0 V is not taken: within 5 % or 0.2 V of it), and its words scrambled on the lines: bits 0 and 11, 2 and 6, 4
+    /// and 9 swapped in words 0-31 of each 64, which a write's word and a read's undo (the socket keeps the program's words,
+    /// what file= holds).
+    /// </summary>
+    [Fact]
+    public void The_PMS150G_is_in_the_socket_with_its_id_its_write_at_6_6_V_and_its_words_scrambled_on_the_lines()
+    {
+        var chip = PadaukSocket.Chips["pms150g"];
+
+        Assert.Equal(("PMS150G", 0x639, "OTP1_2", 13, 1024, 0x3F5), (chip.Name, chip.Id, chip.Kind, chip.DataBits, chip.Words, chip.ExcludedStart));
+        Assert.Equal((6.6, 6.5), chip.Volts["write"]);
+        Assert.Equal((2.0, 2.0), chip.Volts["read"]);
+        Assert.Equal(0x18E40, chip.Id << (2 * (16 - chip.DataBits)));
+        var scramble = chip.Scramble!;
+        Assert.Equal((32, 64), (scramble.Length, scramble.Period));
+        Assert.Equal(0x0800, scramble.ToChip(0, 0x0001));
+        Assert.Equal(0x0041, scramble.ToChip(31, 0x0804));
+        Assert.Equal(0x0804, scramble.ToChip(32, 0x0804));        // words 32-63 as they are
+        Assert.Equal(0x0041, scramble.ToChip(64, 0x0804));        // and moved again from 64
+        Assert.Equal(0x1FFF, scramble.ToChip(5, 0x1FFF));         // a blank word stays blank
+        Assert.All(Enumerable.Range(0, 0x2000), word => Assert.Equal(word, scramble.FromChip(7, scramble.ToChip(7, word))));
+        Assert.All(PadaukSocket.Chips.Values.Where(other => other.Name != "PMS150G"), other => Assert.Null(other.Scramble));
+    }
+
+    /// <summary>
     /// Every Padauk chip ChipSharp has a board for is a chip the socket has, a flash chip for a PFS and an OTP chip for a PMS,
     /// with its core's word (13, 14 or 15 bits), the program's words below the ones easypdkprog leaves alone, and the
     /// factory's IHRC trim, where the board calls one, among the factory's words the socket's chip holds.

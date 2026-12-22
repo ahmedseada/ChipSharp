@@ -121,9 +121,9 @@ public static partial class WholeProgramPass
         forTarget |= BleRules.Apply(target, engine, methods, problems);
         forTarget |= UsbClassRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);
-        // a catch this build does not compile (the interpreter's, or on a target without a heap) is a problem of the target
-        // and the engine: the details' command names both, as a check without them compiles the catch
-        forTarget |= target is not null && !catches && methods.Any(ExceptionFrames.HasCatch);
+        // a catch the build does not compile (the interpreter's: ExceptionFrames.Compiles) is the target's and the
+        // engine's problem too: the command the summary ends with must name them, or it finds the program compiles
+        forTarget |= target is not null && !ExceptionFrames.Compiles(target, engine) && methods.Any(ExceptionFrames.HasCatch);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);
         problems.AddRange(interruptProblems);
         return new AnalysisResult(assembly, methods, problems)
@@ -137,7 +137,7 @@ public static partial class WholeProgramPass
             Narrowing = TargetNarrowing.For(target),
             LineEnd = lineEnd,
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
-            Warnings = PinWarnings.Find(target, methods),
+            Warnings = [.. PinWarnings.Find(target, methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
             Hints = NameHints.Find(assembly, methods),
             Catches = catches,
             Failures = failures,

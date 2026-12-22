@@ -93,6 +93,12 @@ board's reset button held while the flash starts. When it fails, the message say
 driver, the ST-LINK's firmware, two ST-LINKs, the wires or the board's power (with the voltage the ST-LINK reads), the
 wrong chip, a read-protected or write-protected flash, a byte that reads back wrong.
 
+**Other probes.** A CMSIS-DAP v2 probe (a Raspberry Pi Debug Probe or debugprobe 2.2.0 or later, a WCH-LinkE in its Arm
+mode, a DAPLink with v2 firmware) writes the board too with ChipSharp's own client: `chipsharp flash ... --flasher
+cmsis-dap` (it reads the same settings; a probe with CMSIS-DAP v1 alone, and a J-Link, take `--flasher probe-rs`). On
+Windows its v2 interface gets WinUSB by itself; on Linux it needs a udev rule (the message gives the line). Not yet
+tried on a real probe: proven against a model of the probe and the chips.
+
 **Clones.** Many Blue Pills carry a clone of the STM32F103C8: a CKS32F103C8 answers SWD with the core ID 0x2BA01477
 (ST's is 0x1BA01477). ChipSharp's own flasher takes either as an STM32F1 and writes its flash the STM32's way; probe-rs
 writes a CKS32 as an STM32F103C8, and a GigaDevice GD32F103C8 must be written as one, with
@@ -154,7 +160,8 @@ chipsharp flash bin\Release\net10.0\BluePillUsbSerial.dll -t bluepill-usb
   enumerates it.
 - **Open the port with DTR.** What the program writes before a terminal has opened the port (DTR or RTS on: PuTTY and
   the Arduino IDE's serial monitor do; a .NET `SerialPort` needs `DtrEnable = true`) is dropped, as on the Pico and the
-  Pro Micro; so is what the PC does not take within 100 ms, until it takes some again. Any speed will do but 1200.
+  Pro Micro; so is what the PC does not take within about 100 ms (up to about 230 ms on the STM32F103 and F411: the
+  wait ends at the SysTick interrupt after it), until it takes some again. Any speed will do but 1200.
 - **The 1200-baud touch restarts the program.** A terminal that opens the port at 1200 baud and closes it makes the
   chip leave the bus (the USB peripheral off, PA12 low for 10 ms) and reset (SYSRESETREQ): the program starts again and
   the port comes back. The F103 has no USB boot loader, and the ST-LINK needs no touch to flash.

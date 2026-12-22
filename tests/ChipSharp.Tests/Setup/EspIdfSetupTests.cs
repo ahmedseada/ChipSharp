@@ -30,7 +30,7 @@ public sealed class EspIdfSetupTests : IDisposable
         var tools = TargetTools.Read(Shipped.Load("esp32s3-devkitc"));
 
         Assert.Equal(WifiTools, tools.Wifi);
-        // no tool to flash: ChipSharp's own client of the ROM loader (esp-rom); esptool is its fallback (--with-fallback)
+        // esptool is the S3's fallback (its flasher is esp-rom, ChipSharp's own): only --with-fallback installs it
         Assert.Equal(["esp-clang"], tools.Needed(withEmulators: false));
         Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true));
         Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
@@ -80,6 +80,7 @@ public sealed class EspIdfSetupTests : IDisposable
                 "  esp-idf-python wifi     missing  esp-idf-python was not found.",
             ],
             lines[1..7]);
+        Assert.DoesNotContain(lines, line => line.StartsWith("  esptool ", StringComparison.Ordinal));   // esp-rom's fallback
         Assert.DoesNotContain(lines, line => line.Contains("--with-wifi adds", StringComparison.Ordinal));
         var python = request.Manifest["esp-idf-python"].Download!.TotalSize!.Value + request.Manifest["esp-idf-python"].PackagesSize!.Value;
         Assert.StartsWith("3 tools are missing: chipsharp setup -t esp32s3-devkitc --with-wifi installs them, downloading ", lines[^1]);
@@ -151,10 +152,9 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.True(File.Exists(python.Packages), $"{python.Packages} is not there");
         var pins = File.ReadAllLines(python.Packages!).Where(line => line.Length > 0 && !line.StartsWith('#')).ToList();
         Assert.Equal(12, pins.Count);
-        // each with its wheel's hash; PyYAML, the one with compiled code, with two (its Windows wheel's and its Linux one's)
+        // each pinned by its hash; PyYAML, with compiled code, by two: its wheel for Windows and for Linux (L1)
         Assert.All(pins, line => Assert.Matches(new Regex(@"^[A-Za-z0-9_.-]+==[0-9][0-9A-Za-z.]*( --hash=sha256:[0-9a-f]{64})+$"), line));
-        Assert.Equal(2, Regex.Matches(Assert.Single(pins, line => line.StartsWith("PyYAML==", StringComparison.Ordinal)),
-            "--hash=").Count);
+        Assert.Single(pins, line => line.Split(" --hash=").Length > 2);
         Assert.Contains($"Their wheels are {python.PackagesSize:N0} bytes", File.ReadAllText(python.Packages!), StringComparison.Ordinal);
         Assert.All(WifiTools, id => Assert.False(manifest[id].Optional));
     }

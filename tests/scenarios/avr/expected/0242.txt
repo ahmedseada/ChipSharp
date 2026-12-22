@@ -1,0 +1,4 @@
+booting {program} (2149 bytes of flash), running 1000 ms of simulated time
+[     0.047 ms] USART0 baud 117647
+[    11.285 ms] USART0: Unhandled exception. System.ArgumentException: Pin 4 cannot be UART0's TX: on the Arduino Nano it is pin 1 (D1). (Parameter 'tx')
+[    11.371 ms] stopped: the program hit a breakpoint (break) at pc 0x0332, e.g. a division by zero

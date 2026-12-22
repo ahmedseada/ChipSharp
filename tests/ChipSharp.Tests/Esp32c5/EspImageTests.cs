@@ -74,7 +74,7 @@ public sealed class EspImageTests : IDisposable
     {
         var board = Shipped.Load("esp32c5-devkitc");
 
-        Assert.Equal(("esp", "esp-rom"), (board.Image, board.Flasher));
+        Assert.Equal(("esp", "esp-rom"), (board.Image, board.Flasher));   // esptool: --flasher esptool
         Assert.Equal("23", board.Setting("esp.chipId"));
         Assert.Equal("0x2000", board.Setting("esptool.offset"));
         Assert.Equal("bin", DefaultComponents.ImageExtension("esp"));

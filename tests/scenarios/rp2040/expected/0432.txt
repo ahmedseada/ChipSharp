@@ -1,0 +1,44 @@
+booting {program} (216 UF2 blocks), running 120000 ms of simulated time
+[     2.344 ms] UART0 baud 116604
+[     2.344 ms] UART0 baud 115207
+[     2.344 ms] GPIO0 input pull-down
+[     2.365 ms] UART0: Projectile at 20 m/s:
+[     3.084 ms] UART0:   15 degrees: 20.39 m in 1.055 s, 1.37 m high, 19.3 m/s across
+[     3.824 ms] UART0:   30 degrees: 35.31 m in 2.039 s, 5.1 m high, 17.3 m/s across
+[     4.630 ms] UART0:   45 degrees: 40.77 m in 2.883 s, 10.19 m high, 14.1 m/s across
+[     5.411 ms] UART0:   60 degrees: 35.31 m in 3.531 s, 15.29 m high, 10 m/s across
+[     6.201 ms] UART0:   75 degrees: 20.39 m in 3.939 s, 19.02 m high, 5.2 m/s across
+[     6.491 ms] UART0:   to land 30 m away, aim at 23.7 or 66.3 degrees
+[     6.636 ms] UART0: Pendulum of 0.75 m: a swing takes 1.7373 s
+[     6.729 ms] UART0:   after  0 swings: 10 degrees
+[     6.917 ms] UART0:   after  5 swings: 6.477 degrees
+[     7.103 ms] UART0:   after 10 swings: 4.195 degrees
+[     7.286 ms] UART0:   after 15 swings: 2.717 degrees
+[     7.463 ms] UART0:   after 20 swings: 1.76 degrees
+[     7.611 ms] UART0:   the swing halves every 13.86 s
+[     7.618 ms] UART0: Thermistor:
+[     8.197 ms] UART0:   ADC   20: 199 Ohm, 125 C (display 125 to 125, 257 F)
+[     8.791 ms] UART0:   ADC  180: 2135 Ohm, 68.9 C (display 68 to 69, 156 F)
+[     9.383 ms] UART0:   ADC  300: 4149 Ohm, 48.7 C (display 48 to 49, 119 F)
+[     9.937 ms] UART0:   ADC  512: 10020 Ohm, 24.6 C (display 24 to 25, 76 F)
+[    10.488 ms] UART0:   ADC  700: 21672 Ohm, 5.8 C (display 5 to 6, 42 F)
+[    11.032 ms] UART0:   ADC  900: 73171 Ohm, -20.4 C (display -21 to -20, -4 F)
+[    11.591 ms] UART0:   ADC 1010: 776923 Ohm, -40 C (display -40 to -40, -40 F)
+[    11.601 ms] UART0: Sound levels:
+[    11.674 ms] UART0:   2E-05 Pa: 0 dB, safe
+[    11.881 ms] UART0:   0.002 Pa: 40 dB, safe
+[    12.110 ms] UART0:   0.0632 Pa: 70 dB, safe
+[    12.335 ms] UART0:   1 Pa: 94 dB, harmful
+[    12.552 ms] UART0:   20 Pa: 120 dB, harmful
+[    12.840 ms] UART0:   2.5 dB shown: 2 (to even), 3 (away from zero), 2 (toward zero), 2.5 (down to a tenth), 2.5 (up to a tenth)
+[    13.128 ms] UART0:   3.5 dB shown: 4 (to even), 4 (away from zero), 3 (toward zero), 3.5 (down to a tenth), 3.5 (up to a tenth)
+[    13.409 ms] UART0:   -2.5 dB shown: -2 (to even), -3 (away from zero), -2 (toward zero), -2.5 (down to a tenth), -2.5 (up to a tenth)
+[    13.756 ms] UART0:   72.25 dB shown: 72 (to even), 72 (away from zero), 72 (toward zero), 72.2 (down to a tenth), 72.3 (up to a tenth)
+[    13.765 ms] UART0: Headings:
+[    13.874 ms] UART0:   (30, 0): 0 degrees, 30 uT
+[    14.108 ms] UART0:   (21.2, 21.2): 45 degrees, 29.98 uT
+[    14.234 ms] UART0:   (0, 30): 90 degrees, 30 uT
+[    14.484 ms] UART0:   (-18.4, 23.7): 127.8 degrees, 30 uT
+[    14.676 ms] UART0:   (-30, -0.5): 181 degrees, 30 uT
+[    14.944 ms] UART0:   (5.5, -29.1): 280.7 degrees, 29.62 uT
+[    14.948 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

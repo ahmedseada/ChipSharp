@@ -55,11 +55,11 @@ public sealed class Mpu6050 : RegisterDevice
         var rotationRange = (Registers[GyroConfig] >> 3) & 3;       // 250, 500, 1000 or 2000 degrees/s
         for (var axis = 0; axis < 3; axis++)
         {
-            SetBigEndian(measured, 2 * axis, (int)Math.Round(Acceleration[axis] * 16384 / (1 << accelerationRange)));
-            SetBigEndian(measured, 8 + 2 * axis, (int)Math.Round(Rotation[axis] * 131 / (1 << rotationRange)));
+            SetBigEndian(measured, 2 * axis, (int)JsText.Round(Acceleration[axis] * 16384 / (1 << accelerationRange)));
+            SetBigEndian(measured, 8 + 2 * axis, (int)JsText.Round(Rotation[axis] * 131 / (1 << rotationRange)));
         }
 
-        SetBigEndian(measured, 6, (int)Math.Round((Temperature - 36.53) * 340));
+        SetBigEndian(measured, 6, (int)JsText.Round((Temperature - 36.53) * 340));
         return measured[register - AccelXoutH];
     }
 }

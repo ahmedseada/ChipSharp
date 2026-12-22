@@ -1,0 +1,52 @@
+booting {program} (119 UF2 blocks), running 60000 ms of simulated time
+[     0.074 ms] UART0 baud 116604
+[     0.074 ms] UART0 baud 115207
+[     0.074 ms] GPIO0 input pull-down
+[     0.075 ms] UART0: True
+[     0.079 ms] UART0: False
+[     0.083 ms] UART0: 8
+[     0.084 ms] UART0: 2
+[     0.088 ms] UART0: 0
+[     0.090 ms] UART0: 4
+[     0.115 ms] UART0: 4: 8 6 2 4
+[     0.126 ms] UART0: 0:
+[     0.169 ms] UART0: 8: 5 8 3 6 7 2 9 4
+[     0.178 ms] UART0: 0:
+[     0.180 ms] UART0: 1
+[     0.182 ms] UART0: 3
+[     0.184 ms] UART0: -1
+[     0.186 ms] UART0: -1
+[     0.188 ms] UART0: 7
+[     0.189 ms] UART0: 3
+[     0.191 ms] UART0: 3
+[     0.193 ms] UART0: -1
+[     0.197 ms] UART0: True
+[     0.199 ms] UART0: False
+[     0.205 ms] UART0: 44
+[     0.247 ms] UART0: 8: 25 64 9 36 49 4 81 16
+[     0.315 ms] UART0: 4.5
+[     0.338 ms] UART0: 4
+[     0.341 ms] UART0: 22
+[     0.374 ms] UART0: 8: 9 8 7 6 5 4 3 2
+[     0.382 ms] UART0: 0
+[     0.390 ms] UART0: 0
+[     0.399 ms] UART0: 1
+[     0.420 ms] UART0: 5033
+[     0.645 ms] UART0: 30341987607545
+[     1.133 ms] UART0: 645275633496374366
+[     1.627 ms] UART0: 1556959037336202106
+[     2.345 ms] UART0: 8918173602061229072
+[     4.279 ms] UART0: -6785346305792197940
+[     4.314 ms] UART0: apple,banana,fig,kiwi,pear
+[     4.344 ms] UART0: fig,kiwi,pear,apple,banana
+[     4.352 ms] UART0: banana
+[     4.374 ms] UART0: 2
+[     4.446 ms] UART0: FIG|KIWI|PEAR|APPLE|BANANA
+[     4.450 ms] UART0: 1
+[     4.471 ms] UART0: 1123
+[     4.475 ms] UART0: 2
+[     4.478 ms] UART0: True
+[     4.497 ms] UART0: 2
+[     4.506 ms] UART0: 3
+[     4.509 ms] UART0: True
+[     4.510 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

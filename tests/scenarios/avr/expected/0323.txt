@@ -1,0 +1,48 @@
+booting {program} (8648 bytes of flash), running 800 ms of simulated time
+[     0.098 ms] A4 input pull-up
+[     0.098 ms] A5 input pull-up
+[     0.160 ms] I2C0 100000 Hz
+[     0.178 ms] I2C0 0x27 write 08
+[     5.169 ms] LCD 0x27 backlight on
+[     5.169 ms] LCD 0x27 display off
+[    50.255 ms] I2C0 0x27 write 38 3c 38
+[    54.884 ms] I2C0 0x27 write 38 3c 38
+[    55.113 ms] I2C0 0x27 write 38 3c 38
+[    55.237 ms] I2C0 0x27 write 28 2c 28
+[    55.379 ms] I2C0 0x27 write 28 2c 28 8c 88
+[    55.521 ms] I2C0 0x27 write 08 0c 08 8c 88
+[    55.662 ms] I2C0 0x27 write 08 0c 08 1c 18
+[    57.815 ms] I2C0 0x27 write 08 0c 08 6c 68
+[    57.956 ms] I2C0 0x27 write 08 0c 08 cc c8
+[    58.105 ms] I2C0 0x27 write 48 4c 48 0c 08
+[    58.248 ms] I2C0 0x27 write 09 0d 09 ad a9
+[    58.390 ms] I2C0 0x27 write 19 1d 19 fd f9
+[    58.533 ms] I2C0 0x27 write 19 1d 19 fd f9
+[    58.677 ms] I2C0 0x27 write 09 0d 09 ed e9
+[    58.819 ms] I2C0 0x27 write 09 0d 09 4d 49
+[    58.962 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    59.106 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    59.248 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    59.396 ms] I2C0 0x27 write 48 4c 48 8c 88
+[    59.538 ms] I2C0 0x27 write 19 1d 19 fd f9
+[    59.681 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    59.822 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    59.964 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    60.106 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    60.247 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    60.389 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    60.532 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    60.683 ms] I2C0 0x27 write 88 8c 88 0c 08
+[    60.833 ms] I2C0 0x27 write 49 4d 49 9d 99
+[    60.984 ms] I2C0 0x27 write 88 8c 88 2c 28
+[    61.126 ms] I2C0 0x27 write 09 0d 09 0d 09
+[    61.275 ms] I2C0 0x27 write 88 8c 88 4c 48
+[    61.427 ms] I2C0 0x27 write 49 4d 49 3d 39
+[    61.577 ms] I2C0 0x27 write 29 2d 29 3d 39
+[    61.727 ms] I2C0 0x27 write c8 cc c8 fc f8
+[    61.868 ms] I2C0 0x27 write 09 0d 09 1d 19
+[    61.991 ms] USART0 baud 117647
+[    62.427 ms] USART0: done
+[    62.512 ms] LCD 0x27: |I ▯ C#          |
+[    62.512 ms] LCD 0x27: |               ▯|
+[    62.512 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

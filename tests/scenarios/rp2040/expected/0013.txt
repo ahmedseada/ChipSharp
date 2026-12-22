@@ -1,0 +1,19 @@
+booting {program} (13 UF2 blocks), running 10000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.029 ms] UART0: road : 1 (north)
+[     0.035 ms] UART0:     green 10
+[     0.043 ms] UART0: road : 2 (east)
+[     0.050 ms] UART0:     green 20
+[     0.058 ms] UART0: road : 3 (south)
+[     0.064 ms] UART0:     green 30
+[     0.073 ms] UART0: road : 4 (unknown)
+[     0.079 ms] UART0:     green 40
+[     0.083 ms] UART0:     no name
+[     0.084 ms] UART0: True
+[     0.086 ms] UART0: False
+[     0.087 ms] UART0: True
+[     0.088 ms] UART0: False
+[     0.099 ms] UART0: lane : 2 interrupted, move to lane 3
+[     0.099 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

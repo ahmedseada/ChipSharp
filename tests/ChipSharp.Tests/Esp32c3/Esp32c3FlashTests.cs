@@ -27,7 +27,7 @@ public sealed class Esp32c3FlashTests : IDisposable
     }
 
     [Fact]
-    public void The_C6_is_flashed_by_esptool_at_0x0()
+    public void The_C3_is_flashed_by_esptool_at_0x0()
     {
         var board = Shipped.Load("esp32c3-supermini");
 

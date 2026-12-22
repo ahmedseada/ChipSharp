@@ -1,0 +1,506 @@
+booting {program} (13338 bytes of flash), running 16000 ms of simulated time
+[     0.076 ms] A0 low
+[     0.079 ms] A1 low
+[     0.083 ms] A2 low
+[     0.091 ms] A0 high
+[     0.154 ms] A4 input pull-up
+[     0.154 ms] A5 input pull-up
+[     0.215 ms] I2C0 100000 Hz
+[     0.233 ms] I2C0 0x27 write 08
+[     5.225 ms] LCD 0x27 backlight on
+[     5.225 ms] LCD 0x27 display off
+[    50.310 ms] I2C0 0x27 write 38 3c 38
+[    54.938 ms] I2C0 0x27 write 38 3c 38
+[    55.167 ms] I2C0 0x27 write 38 3c 38
+[    55.290 ms] I2C0 0x27 write 28 2c 28
+[    55.431 ms] I2C0 0x27 write 28 2c 28 8c 88
+[    55.573 ms] I2C0 0x27 write 08 0c 08 8c 88
+[    55.714 ms] I2C0 0x27 write 08 0c 08 1c 18
+[    57.864 ms] I2C0 0x27 write 08 0c 08 6c 68
+[    58.006 ms] I2C0 0x27 write 08 0c 08 cc c8
+[    58.076 ms] D3 low
+[    58.081 ms] D4 low
+[    58.087 ms] D7 low
+[    58.091 ms] D8 low
+[    58.095 ms] D9 low
+[    58.100 ms] D11 low
+[    58.104 ms] D10 low
+[    58.111 ms] D13 low
+[    58.151 ms] D2 input pull-up
+[    58.260 ms] USART0 baud 117647
+[    59.040 ms] USART0: road : 1
+[    59.130 ms] I2C0 0x27 write 88 8c 88 0c 08
+[    59.281 ms] I2C0 0x27 write 59 5d 59 2d 29
+[    59.433 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    59.584 ms] I2C0 0x27 write 69 6d 69 1d 19
+[    59.737 ms] I2C0 0x27 write 69 6d 69 4d 49
+[    59.888 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.041 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.192 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.344 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.496 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.648 ms] I2C0 0x27 write 79 7d 79 4d 49
+[    60.800 ms] I2C0 0x27 write 79 7d 79 5d 59
+[    60.952 ms] I2C0 0x27 write 79 7d 79 2d 29
+[    61.103 ms] I2C0 0x27 write 69 6d 69 ed e9
+[    61.256 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    61.407 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    61.560 ms] I2C0 0x27 write 79 7d 79 3d 39
+[    61.771 ms] I2C0 0x27 write 88 8c 88 5c 58
+[    61.915 ms] I2C0 0x27 write 39 3d 39 1d 19
+[    62.127 ms] I2C0 0x27 write 88 8c 88 ec e8
+[    62.271 ms] I2C0 0x27 write 39 3d 39 8d 89
+[    62.354 ms] A0 low
+[    62.364 ms] A2 high
+[    62.450 ms] I2C0 0x27 write c8 cc c8 0c 08
+[    62.600 ms] I2C0 0x27 write 69 6d 69 7d 79
+[    62.752 ms] I2C0 0x27 write 79 7d 79 2d 29
+[    62.903 ms] I2C0 0x27 write 69 6d 69 5d 59
+[    63.055 ms] I2C0 0x27 write 69 6d 69 5d 59
+[    63.207 ms] I2C0 0x27 write 69 6d 69 ed e9
+[    63.350 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    63.493 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    63.636 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    63.780 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    63.924 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.067 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.210 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.354 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.498 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.641 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.785 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    64.996 ms] I2C0 0x27 write c8 cc c8 ec e8
+[    65.141 ms] I2C0 0x27 write 39 3d 39 4d 49
+[    65.287 ms] I2C0 0x27 write c8 cc c8 fc f8
+[    65.429 ms] I2C0 0x27 write 79 7d 79 3d 39
+[    66.593 ms] USART0:     green 4
+[    66.631 ms] D3 high
+[    66.639 ms] D4 high
+[    66.648 ms] D7 high
+[    66.655 ms] D8 high
+[    66.661 ms] D9 high
+[    66.669 ms] D11 high
+[    66.676 ms] D10 high
+[    66.821 ms] I2C0 0x27 write c8 cc c8 ec e8
+[    66.964 ms] I2C0 0x27 write 39 3d 39 4d 49
+[    67.177 ms] I2C0 0x27 write 88 8c 88 ec e8
+[    67.321 ms] I2C0 0x27 write 39 3d 39 8d 89
+[    72.313 ms] LCD 0x27: |Road 1   turn 8s|
+[    72.313 ms] LCD 0x27: |green         4s|
+[   558.149 ms] D13 high
+[  1058.149 ms] D13 low
+[  1069.560 ms] USART0:     green 3
+[  1069.599 ms] D8 low
+[  1069.606 ms] D9 low
+[  1069.613 ms] D11 low
+[  1069.620 ms] D10 low
+[  1069.765 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  1069.909 ms] I2C0 0x27 write 39 3d 39 3d 39
+[  1070.121 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  1070.266 ms] I2C0 0x27 write 39 3d 39 7d 79
+[  1075.257 ms] LCD 0x27: |Road 1   turn 7s|
+[  1075.257 ms] LCD 0x27: |green         3s|
+[  1558.149 ms] D13 high
+[  2058.149 ms] D13 low
+[  2072.493 ms] USART0:     green 2
+[  2072.516 ms] D4 low
+[  2072.532 ms] D8 high
+[  2072.539 ms] D9 high
+[  2072.546 ms] D11 high
+[  2072.553 ms] D10 high
+[  2072.698 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  2072.841 ms] I2C0 0x27 write 39 3d 39 2d 29
+[  2073.052 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  2073.196 ms] I2C0 0x27 write 39 3d 39 6d 69
+[  2078.187 ms] LCD 0x27: |Road 1   turn 6s|
+[  2078.187 ms] LCD 0x27: |green         2s|
+[  2500.000 ms] input: D2 low
+[  2507.210 ms] USART0: lane : 1 interrupted, move to lane 2
+[  2507.241 ms] A1 high
+[  2507.246 ms] A2 low
+[  2507.332 ms] I2C0 0x27 write c8 cc c8 0c 08
+[  2507.485 ms] I2C0 0x27 write 79 7d 79 9d 99
+[  2507.636 ms] I2C0 0x27 write 69 6d 69 5d 59
+[  2507.787 ms] I2C0 0x27 write 69 6d 69 cd c9
+[  2507.939 ms] I2C0 0x27 write 69 6d 69 cd c9
+[  2508.091 ms] I2C0 0x27 write 69 6d 69 fd f9
+[  2508.243 ms] I2C0 0x27 write 79 7d 79 7d 79
+[  2508.387 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2508.531 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2508.675 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2508.818 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2508.962 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2509.105 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2509.248 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2509.392 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2509.535 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2509.679 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  2509.891 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  2510.036 ms] I2C0 0x27 write 39 3d 39 1d 19
+[  2510.183 ms] I2C0 0x27 write c8 cc c8 fc f8
+[  2510.324 ms] I2C0 0x27 write 79 7d 79 3d 39
+[  2511.574 ms] USART0:     yellow 1
+[  2511.590 ms] D3 low
+[  2511.598 ms] D4 high
+[  2511.613 ms] D8 low
+[  2511.620 ms] D9 low
+[  2511.779 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  2511.923 ms] I2C0 0x27 write 39 3d 39 1d 19
+[  2512.134 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  2512.277 ms] I2C0 0x27 write 39 3d 39 4d 49
+[  2517.269 ms] LCD 0x27: |Road 1   turn 4s|
+[  2517.269 ms] LCD 0x27: |yellow        1s|
+[  2558.149 ms] D13 high
+[  2700.000 ms] input: D2 high
+[  3058.149 ms] D13 low
+[  3513.396 ms] A0 high
+[  3513.401 ms] A1 low
+[  3513.492 ms] I2C0 0x27 write c8 cc c8 0c 08
+[  3513.643 ms] I2C0 0x27 write 79 7d 79 2d 29
+[  3513.795 ms] I2C0 0x27 write 69 6d 69 5d 59
+[  3513.946 ms] I2C0 0x27 write 69 6d 69 4d 49
+[  3514.091 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3514.235 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3514.378 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3514.521 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3514.665 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3514.809 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3514.952 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3515.096 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3515.239 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3515.382 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3515.526 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3515.669 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3515.813 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  3516.025 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  3516.170 ms] I2C0 0x27 write 39 3d 39 2d 29
+[  3516.317 ms] I2C0 0x27 write c8 cc c8 fc f8
+[  3516.458 ms] I2C0 0x27 write 79 7d 79 3d 39
+[  3517.449 ms] USART0:     red 2
+[  3517.464 ms] D3 high
+[  3517.488 ms] D8 high
+[  3517.502 ms] D11 low
+[  3517.654 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  3517.798 ms] I2C0 0x27 write 39 3d 39 2d 29
+[  3518.010 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  3518.155 ms] I2C0 0x27 write 39 3d 39 3d 39
+[  3523.146 ms] LCD 0x27: |Road 1   turn 3s|
+[  3523.146 ms] LCD 0x27: |red           2s|
+[  3558.149 ms] D13 high
+[  4058.149 ms] D13 low
+[  4520.199 ms] USART0:     red 1
+[  4520.231 ms] D7 low
+[  4520.244 ms] D9 high
+[  4520.404 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  4520.547 ms] I2C0 0x27 write 39 3d 39 1d 19
+[  4520.758 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  4520.902 ms] I2C0 0x27 write 39 3d 39 2d 29
+[  4525.893 ms] LCD 0x27: |Road 1   turn 2s|
+[  4525.893 ms] LCD 0x27: |red           1s|
+[  4558.149 ms] D13 high
+[  5058.149 ms] D13 low
+[  5522.017 ms] D3 low
+[  5522.034 ms] D7 high
+[  5522.041 ms] D8 low
+[  5522.048 ms] D9 low
+[  5522.062 ms] D10 low
+[  5522.146 ms] I2C0 0x27 write c8 cc c8 0c 08
+[  5522.298 ms] I2C0 0x27 write 79 7d 79 3d 39
+[  5522.449 ms] I2C0 0x27 write 79 7d 79 7d 79
+[  5522.601 ms] I2C0 0x27 write 69 6d 69 9d 99
+[  5522.753 ms] I2C0 0x27 write 79 7d 79 4d 49
+[  5522.905 ms] I2C0 0x27 write 69 6d 69 3d 39
+[  5523.056 ms] I2C0 0x27 write 69 6d 69 8d 89
+[  5523.209 ms] I2C0 0x27 write 69 6d 69 9d 99
+[  5523.360 ms] I2C0 0x27 write 69 6d 69 ed e9
+[  5523.513 ms] I2C0 0x27 write 69 6d 69 7d 79
+[  5523.656 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5523.799 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5523.942 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5524.086 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5524.230 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5524.373 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5524.517 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  5524.728 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  5524.872 ms] I2C0 0x27 write 39 3d 39 1d 19
+[  5529.863 ms] LCD 0x27: |Road 1   turn 1s|
+[  5529.863 ms] LCD 0x27: |switching       |
+[  5558.149 ms] D13 high
+[  6058.149 ms] D13 low
+[  6525.818 ms] USART0: road : 2
+[  6525.909 ms] I2C0 0x27 write 88 8c 88 0c 08
+[  6526.060 ms] I2C0 0x27 write 59 5d 59 2d 29
+[  6526.211 ms] I2C0 0x27 write 69 6d 69 fd f9
+[  6526.363 ms] I2C0 0x27 write 69 6d 69 1d 19
+[  6526.515 ms] I2C0 0x27 write 69 6d 69 4d 49
+[  6526.667 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6526.818 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6526.971 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6527.122 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6527.275 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6527.426 ms] I2C0 0x27 write 79 7d 79 4d 49
+[  6527.578 ms] I2C0 0x27 write 79 7d 79 5d 59
+[  6527.730 ms] I2C0 0x27 write 79 7d 79 2d 29
+[  6527.882 ms] I2C0 0x27 write 69 6d 69 ed e9
+[  6528.034 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6528.186 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6528.337 ms] I2C0 0x27 write 79 7d 79 3d 39
+[  6528.550 ms] I2C0 0x27 write 88 8c 88 5c 58
+[  6528.693 ms] I2C0 0x27 write 39 3d 39 2d 29
+[  6528.906 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  6529.049 ms] I2C0 0x27 write 39 3d 39 8d 89
+[  6529.132 ms] A0 low
+[  6529.143 ms] A2 high
+[  6529.228 ms] I2C0 0x27 write c8 cc c8 0c 08
+[  6529.380 ms] I2C0 0x27 write 69 6d 69 7d 79
+[  6529.532 ms] I2C0 0x27 write 79 7d 79 2d 29
+[  6529.683 ms] I2C0 0x27 write 69 6d 69 5d 59
+[  6529.836 ms] I2C0 0x27 write 69 6d 69 5d 59
+[  6529.987 ms] I2C0 0x27 write 69 6d 69 ed e9
+[  6530.132 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6530.276 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6530.419 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6530.562 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6530.706 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6530.850 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6530.993 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6531.137 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6531.280 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6531.423 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6531.567 ms] I2C0 0x27 write 29 2d 29 0d 09
+[  6531.779 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  6531.923 ms] I2C0 0x27 write 39 3d 39 4d 49
+[  6532.069 ms] I2C0 0x27 write c8 cc c8 fc f8
+[  6532.211 ms] I2C0 0x27 write 79 7d 79 3d 39
+[  6533.374 ms] USART0:     green 4
+[  6533.390 ms] D3 high
+[  6533.413 ms] D8 high
+[  6533.420 ms] D9 high
+[  6533.428 ms] D11 high
+[  6533.435 ms] D10 high
+[  6533.579 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  6533.723 ms] I2C0 0x27 write 39 3d 39 4d 49
+[  6533.934 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  6534.077 ms] I2C0 0x27 write 39 3d 39 8d 89
+[  6539.069 ms] LCD 0x27: |Road 2   turn 8s|
+[  6539.069 ms] LCD 0x27: |green         4s|
+[  6558.149 ms] D13 high
+[  7058.149 ms] D13 low
+[  7536.298 ms] USART0:     green 3
+[  7536.337 ms] D8 low
+[  7536.344 ms] D9 low
+[  7536.352 ms] D11 low
+[  7536.359 ms] D10 low
+[  7536.503 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  7536.647 ms] I2C0 0x27 write 39 3d 39 3d 39
+[  7536.859 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  7537.002 ms] I2C0 0x27 write 39 3d 39 7d 79
+[  7541.994 ms] LCD 0x27: |Road 2   turn 7s|
+[  7541.994 ms] LCD 0x27: |green         3s|
+[  7558.149 ms] D13 high
+[  8058.150 ms] D13 low
+[  8539.238 ms] USART0:     green 2
+[  8539.262 ms] D4 low
+[  8539.277 ms] D8 high
+[  8539.284 ms] D9 high
+[  8539.292 ms] D11 high
+[  8539.299 ms] D10 high
+[  8539.443 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  8539.587 ms] I2C0 0x27 write 39 3d 39 2d 29
+[  8539.798 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  8539.941 ms] I2C0 0x27 write 39 3d 39 6d 69
+[  8544.933 ms] LCD 0x27: |Road 2   turn 6s|
+[  8544.933 ms] LCD 0x27: |green         2s|
+[  8558.149 ms] D13 high
+[  9058.149 ms] D13 low
+[  9542.165 ms] USART0:     green 1
+[  9542.210 ms] D9 low
+[  9542.370 ms] I2C0 0x27 write c8 cc c8 ec e8
+[  9542.513 ms] I2C0 0x27 write 39 3d 39 1d 19
+[  9542.726 ms] I2C0 0x27 write 88 8c 88 ec e8
+[  9542.870 ms] I2C0 0x27 write 39 3d 39 5d 59
+[  9547.862 ms] LCD 0x27: |Road 2   turn 5s|
+[  9547.862 ms] LCD 0x27: |green         1s|
+[  9558.149 ms] D13 high
+[ 10058.149 ms] D13 low
+[ 10544.037 ms] A1 high
+[ 10544.042 ms] A2 low
+[ 10544.128 ms] I2C0 0x27 write c8 cc c8 0c 08
+[ 10544.279 ms] I2C0 0x27 write 79 7d 79 9d 99
+[ 10544.430 ms] I2C0 0x27 write 69 6d 69 5d 59
+[ 10544.582 ms] I2C0 0x27 write 69 6d 69 cd c9
+[ 10544.733 ms] I2C0 0x27 write 69 6d 69 cd c9
+[ 10544.886 ms] I2C0 0x27 write 69 6d 69 fd f9
+[ 10545.037 ms] I2C0 0x27 write 79 7d 79 7d 79
+[ 10545.182 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10545.326 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10545.469 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10545.612 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10545.756 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10545.899 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10546.043 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10546.187 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10546.330 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10546.473 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 10546.686 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 10546.830 ms] I2C0 0x27 write 39 3d 39 1d 19
+[ 10546.977 ms] I2C0 0x27 write c8 cc c8 fc f8
+[ 10547.118 ms] I2C0 0x27 write 79 7d 79 3d 39
+[ 10548.369 ms] USART0:     yellow 1
+[ 10548.384 ms] D3 low
+[ 10548.392 ms] D4 high
+[ 10548.408 ms] D8 low
+[ 10548.574 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 10548.717 ms] I2C0 0x27 write 39 3d 39 1d 19
+[ 10548.928 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 10549.072 ms] I2C0 0x27 write 39 3d 39 4d 49
+[ 10554.063 ms] LCD 0x27: |Road 2   turn 4s|
+[ 10554.063 ms] LCD 0x27: |yellow        1s|
+[ 10558.149 ms] D13 high
+[ 11058.149 ms] D13 low
+[ 11550.190 ms] A0 high
+[ 11550.195 ms] A1 low
+[ 11550.287 ms] I2C0 0x27 write c8 cc c8 0c 08
+[ 11550.438 ms] I2C0 0x27 write 79 7d 79 2d 29
+[ 11550.589 ms] I2C0 0x27 write 69 6d 69 5d 59
+[ 11550.741 ms] I2C0 0x27 write 69 6d 69 4d 49
+[ 11550.885 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.029 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.173 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.316 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.460 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.603 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.746 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11551.890 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11552.033 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11552.177 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11552.321 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11552.464 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11552.607 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 11552.820 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 11552.964 ms] I2C0 0x27 write 39 3d 39 2d 29
+[ 11553.111 ms] I2C0 0x27 write c8 cc c8 fc f8
+[ 11553.252 ms] I2C0 0x27 write 79 7d 79 3d 39
+[ 11554.244 ms] USART0:     red 2
+[ 11554.259 ms] D3 high
+[ 11554.282 ms] D8 high
+[ 11554.297 ms] D11 low
+[ 11554.449 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 11554.592 ms] I2C0 0x27 write 39 3d 39 2d 29
+[ 11554.805 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 11554.949 ms] I2C0 0x27 write 39 3d 39 3d 39
+[ 11558.149 ms] D13 high
+[ 11559.941 ms] LCD 0x27: |Road 2   turn 3s|
+[ 11559.941 ms] LCD 0x27: |red           2s|
+[ 12058.149 ms] D13 low
+[ 12556.993 ms] USART0:     red 1
+[ 12557.025 ms] D7 low
+[ 12557.039 ms] D9 high
+[ 12557.198 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 12557.341 ms] I2C0 0x27 write 39 3d 39 1d 19
+[ 12557.552 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 12557.696 ms] I2C0 0x27 write 39 3d 39 2d 29
+[ 12558.149 ms] D13 high
+[ 12562.687 ms] LCD 0x27: |Road 2   turn 2s|
+[ 12562.687 ms] LCD 0x27: |red           1s|
+[ 13058.149 ms] D13 low
+[ 13558.149 ms] D13 high
+[ 13558.816 ms] D3 low
+[ 13558.834 ms] D7 high
+[ 13558.840 ms] D8 low
+[ 13558.847 ms] D9 low
+[ 13558.861 ms] D10 low
+[ 13558.945 ms] I2C0 0x27 write c8 cc c8 0c 08
+[ 13559.097 ms] I2C0 0x27 write 79 7d 79 3d 39
+[ 13559.248 ms] I2C0 0x27 write 79 7d 79 7d 79
+[ 13559.400 ms] I2C0 0x27 write 69 6d 69 9d 99
+[ 13559.551 ms] I2C0 0x27 write 79 7d 79 4d 49
+[ 13559.704 ms] I2C0 0x27 write 69 6d 69 3d 39
+[ 13559.855 ms] I2C0 0x27 write 69 6d 69 8d 89
+[ 13560.008 ms] I2C0 0x27 write 69 6d 69 9d 99
+[ 13560.159 ms] I2C0 0x27 write 69 6d 69 ed e9
+[ 13560.311 ms] I2C0 0x27 write 69 6d 69 7d 79
+[ 13560.455 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13560.598 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13560.742 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13560.886 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13561.029 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13561.173 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13561.316 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 13561.527 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 13561.671 ms] I2C0 0x27 write 39 3d 39 1d 19
+[ 13566.662 ms] LCD 0x27: |Road 2   turn 1s|
+[ 13566.662 ms] LCD 0x27: |switching       |
+[ 14058.149 ms] D13 low
+[ 14558.149 ms] D13 high
+[ 14562.618 ms] USART0: road : 1
+[ 14562.709 ms] I2C0 0x27 write 88 8c 88 0c 08
+[ 14562.860 ms] I2C0 0x27 write 59 5d 59 2d 29
+[ 14563.011 ms] I2C0 0x27 write 69 6d 69 fd f9
+[ 14563.163 ms] I2C0 0x27 write 69 6d 69 1d 19
+[ 14563.315 ms] I2C0 0x27 write 69 6d 69 4d 49
+[ 14563.467 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14563.618 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14563.771 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14563.922 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14564.075 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14564.226 ms] I2C0 0x27 write 79 7d 79 4d 49
+[ 14564.378 ms] I2C0 0x27 write 79 7d 79 5d 59
+[ 14564.530 ms] I2C0 0x27 write 79 7d 79 2d 29
+[ 14564.682 ms] I2C0 0x27 write 69 6d 69 ed e9
+[ 14564.834 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14564.986 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14565.137 ms] I2C0 0x27 write 79 7d 79 3d 39
+[ 14565.350 ms] I2C0 0x27 write 88 8c 88 5c 58
+[ 14565.493 ms] I2C0 0x27 write 39 3d 39 1d 19
+[ 14565.706 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 14565.849 ms] I2C0 0x27 write 39 3d 39 8d 89
+[ 14565.932 ms] A0 low
+[ 14565.943 ms] A2 high
+[ 14566.028 ms] I2C0 0x27 write c8 cc c8 0c 08
+[ 14566.180 ms] I2C0 0x27 write 69 6d 69 7d 79
+[ 14566.332 ms] I2C0 0x27 write 79 7d 79 2d 29
+[ 14566.483 ms] I2C0 0x27 write 69 6d 69 5d 59
+[ 14566.659 ms] I2C0 0x27 write 69 6d 69 5d 59
+[ 14566.810 ms] I2C0 0x27 write 69 6d 69 ed e9
+[ 14566.953 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.096 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.239 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.382 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.526 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.670 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.813 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14567.956 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14568.100 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14568.244 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14568.387 ms] I2C0 0x27 write 29 2d 29 0d 09
+[ 14568.599 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 14568.744 ms] I2C0 0x27 write 39 3d 39 4d 49
+[ 14568.891 ms] I2C0 0x27 write c8 cc c8 fc f8
+[ 14569.032 ms] I2C0 0x27 write 79 7d 79 3d 39
+[ 14570.195 ms] USART0:     green 4
+[ 14570.210 ms] D3 high
+[ 14570.234 ms] D8 high
+[ 14570.241 ms] D9 high
+[ 14570.248 ms] D11 high
+[ 14570.255 ms] D10 high
+[ 14570.400 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 14570.544 ms] I2C0 0x27 write 39 3d 39 4d 49
+[ 14570.756 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 14570.901 ms] I2C0 0x27 write 39 3d 39 8d 89
+[ 14575.892 ms] LCD 0x27: |Road 1   turn 8s|
+[ 14575.892 ms] LCD 0x27: |green         4s|
+[ 15058.149 ms] D13 low
+[ 15558.149 ms] D13 high
+[ 15573.128 ms] USART0:     green 3
+[ 15573.167 ms] D8 low
+[ 15573.174 ms] D9 low
+[ 15573.181 ms] D11 low
+[ 15573.188 ms] D10 low
+[ 15573.333 ms] I2C0 0x27 write c8 cc c8 ec e8
+[ 15573.476 ms] I2C0 0x27 write 39 3d 39 3d 39
+[ 15573.687 ms] I2C0 0x27 write 88 8c 88 ec e8
+[ 15573.831 ms] I2C0 0x27 write 39 3d 39 7d 79
+[ 15578.822 ms] LCD 0x27: |Road 1   turn 7s|
+[ 15578.822 ms] LCD 0x27: |green         3s|
+[ 16000.000 ms] stopped: 16000 ms of simulated time have passed

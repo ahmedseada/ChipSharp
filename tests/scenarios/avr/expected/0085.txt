@@ -1,0 +1,4 @@
+booting {program} (1863 bytes of flash), running 1000 ms of simulated time
+[     0.026 ms] USART0 baud 117647
+[    12.993 ms] USART0: Unhandled exception. System.ArgumentException: Pin 20 is not an analog input: on the Arduino Uno they are pins 14 to 19 (A0 to A5). (Parameter 'pin')
+[    13.079 ms] stopped: the program hit a breakpoint (break) at pc 0x0222, e.g. a division by zero

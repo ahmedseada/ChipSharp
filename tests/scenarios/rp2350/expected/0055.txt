@@ -1,0 +1,6 @@
+booting {program} (18 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002ec
+[     0.256 ms] UART0 baud 115741
+[     0.256 ms] UART0 baud 115207
+[     0.266 ms] UART0: ok (no line ending)
+[     0.266 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000039c, e.g. its failure stop

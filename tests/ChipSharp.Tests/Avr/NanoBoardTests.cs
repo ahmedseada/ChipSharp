@@ -42,7 +42,6 @@ public sealed class NanoBoardTests : IDisposable
         Assert.All(new[] { nano, old }, board =>
         {
             Assert.True(board.IsComplete);
-            // flashed by ChipSharp's own STK500 client (avr-serial), avrdude its fallback (--flasher avrdude)
             Assert.Equal(("llvm", "zig", "atmega328p", "hex", "avr-serial"),
                 (board.Backend, board.Toolchain, board.Runtime, board.Image, board.Flasher));
             Assert.Equal(("16000000", "atmega328p"), (board.Setting("clockHz"), board.Setting("mmcu")));

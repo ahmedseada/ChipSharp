@@ -1,0 +1,126 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace ChipSharp.Simulators.Devices;
+
+/// <summary>
+/// The simulated SPI parts whose --spi options take more than a chip select: values that change with time, or more pins (a
+/// display's DC, an e-paper's BUSY, a touch controller's PENIRQ), as tools/rp2040-sim/devices/spi-parts.mjs has them.
+/// <see cref="DeviceCatalog"/> hands an --spi value to <see cref="Parse"/> first and attaches the device with
+/// <see cref="Attach"/>:
+/// <code>
+/// --spi &lt;bus&gt;=max6675@&lt;cs&gt;[=&lt;temperature&gt;]     a thermocouple converter (Thermocouples.cs): 25.75, or open
+/// --spi &lt;bus&gt;=max31855@&lt;cs&gt;[=&lt;temperature&gt;]    the same: -0.25, or 100.75/25.0625 with the chip's own temperature
+///                                              after the /, or open, gnd or vcc for the thermocouple
+/// --spi &lt;bus&gt;=xpt2046@&lt;cs&gt;[,&lt;irq&gt;][=&lt;touch&gt;]   a resistive touch screen (Xpt2046.cs): pressed at 1200/3000/400
+///                                              (x, y, the contact's ohms), or up
+/// --spi &lt;bus&gt;=pcd8544@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   the Nokia 5110's 84x48 LCD (Pcd8544.cs), and a file for
+///                                              its picture at the end of the run
+/// --spi &lt;bus&gt;=ssd1680-213@&lt;cs&gt;,&lt;dc&gt;,&lt;reset&gt;,&lt;busy&gt;[=&lt;file.png&gt;]   an e-paper panel behind an SSD1680
+///                                              (Ssd1680.cs), the 2.13-inch one (ssd1680-290: the 2.9-inch one), and a
+///                                              file for what it shows, written at each refresh
+/// --spi &lt;bus&gt;=gc9a01@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   a round 240x240 colour TFT (Gc9a01.cs), and a file for its
+///                                              picture at the end of the run
+/// </code>
+/// A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
+/// datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
+/// chip's bus, not that the datasheet was read right. Only a real board shows that.
+/// </summary>
+public static partial class SpiParts
+{
+    /// <summary>Each part: its pins after '@' in order (one that ends with '?' may be left out), whether its value is a timeline (else a file's name), the value it starts from, its usage.</summary>
+    private sealed record Part(string[] Pins, Func<string, bool>? Valid, string Initial, string Usage);
+
+    private static readonly Dictionary<string, Part> Parts = new(StringComparer.Ordinal)
+    {
+        ["max6675"] = new(["cs"], text => Timeline.Parse(text, Max6675.Parse) is not null, "25",
+            "max6675@<cs>[=<celsius|open>[@<ms>ms],...]"),
+        ["max31855"] = new(["cs"], text => Timeline.Parse(text, Max31855.Parse) is not null, "25",
+            "max31855@<cs>[=<celsius|open|gnd|vcc>[/<chip celsius>][@<ms>ms],...]"),
+        ["xpt2046"] = new(["cs", "irq?"], text => Timeline.Parse(text, Xpt2046.ParseTouch) is not null, "up",
+            "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]"),
+        ["pcd8544"] = new(["cs", "dc", "reset?"], null, "", "pcd8544@<cs>,<dc>[,<reset>][=<file.png>]"),
+        ["gc9a01"] = new(["cs", "dc", "reset?"], null, "", "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]"),
+        ["ssd1680-213"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
+        ["ssd1680-290"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
+    };
+
+    /// <summary>The parts' usages, as the option's usage lists them.</summary>
+    public static string Usage { get; } = string.Join('|', Parts.Values.Select(part => part.Usage));
+
+    /// <summary>The parts by the names the option takes.</summary>
+    public static IReadOnlyCollection<string> Names => Parts.Keys;
+
+    public static bool IsPart(string device) => Parts.ContainsKey(device);
+
+    /// <summary>
+    /// What an --spi value names when it is one of these parts: its pins (as the chip names them, the first the chip
+    /// select) and its file or values (in <see cref="BusDevice.File"/>); null when it is another device's; a
+    /// <see cref="UsageException"/> when it is one of them and not valid.
+    /// </summary>
+    public static BusDevice? Parse(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var match = PartPattern().Match(value);
+        if (!match.Success || !Parts.TryGetValue(match.Groups[2].Value, out var part))
+        {
+            return null;
+        }
+
+        var name = match.Groups[2].Value;
+        var pins = (match.Groups[3].Success ? match.Groups[3].Value : "").Split(',')
+            .Select(text => PinPattern().IsMatch(text) ? text.ToUpperInvariant() : null).ToList();
+        var needed = part.Pins.Count(role => !role.EndsWith('?'));
+        var text = match.Groups[4].Success ? match.Groups[4].Value : null;
+        if (!int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) || pins.Count < needed ||
+            pins.Count > part.Pins.Length || pins.Contains(null) || (part.Valid is { } valid && !valid(text ?? part.Initial)))
+        {
+            throw new UsageException($"--spi takes for a {name} <bus>={part.Usage}, not '{value}'.");
+        }
+
+        while (pins.Count < part.Pins.Length)
+        {
+            pins.Add(null);
+        }
+
+        return new BusDevice("spi", bus, name, Pin: pins[0], File: text, Pins: pins);
+    }
+
+    /// <summary>Puts the part an option of <see cref="Parse"/>'s names on the bus, selected by its first pin, told when that pin goes high.</summary>
+    public static void Attach(SimulatedChip chip, SpiBus bus, BusDevice option, Func<string, (GpioPort Port, int Bit)> pin)
+    {
+        ArgumentNullException.ThrowIfNull(chip);
+        ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(option);
+        ArgumentNullException.ThrowIfNull(pin);
+        var part = Parts[option.Device];
+        var pins = (option.Pins ?? [option.Pin]).Select(name => name is null ? ((GpioPort Port, int Bit)?)null : pin(name)).ToList();
+        var cs = pins[0]!.Value;
+        (GpioPort Port, int Bit)? Role(string role) => pins[Array.FindIndex(part.Pins, name => name.TrimEnd('?') == role)];
+        var values = option.File ?? part.Initial;
+        ISpiDevice device = option.Device switch
+        {
+            "max6675" => new Max6675(Timeline.Parse(values, Max6675.Parse)!, chip, bus.Report),
+            "max31855" => new Max31855(Timeline.Parse(values, Max31855.Parse)!, chip, bus.Report),
+            "xpt2046" => new Xpt2046(Timeline.Parse(values, Xpt2046.ParseTouch)!, Role("irq"), chip, bus.Report),
+            "pcd8544" => new Pcd8544(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
+            "gc9a01" => new Gc9a01(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
+            _ => new Ssd1680(option.Device == "ssd1680-213" ? (122, 250) : (128, 296), Role("dc")!.Value, Role("reset")!.Value,
+                Role("busy")!.Value, option.File, chip, bus.Report),
+        };
+        DeviceCatalog.WatchLatch(chip, cs, device.Deselect);
+        bus.Add(device, cs);
+    }
+
+    /// <summary>Whether the program drives a pin high (spi-parts.mjs's pins.level).</summary>
+    internal static bool Level((GpioPort Port, int Bit) pin) => pin.Port.Chip.DrivenHigh(pin.Port, pin.Bit);
+
+    /// <summary>Drives a pin from outside, as an --input does (spi-parts.mjs's pins.drive).</summary>
+    internal static void Drive((GpioPort Port, int Bit) pin, bool high) => pin.Port.DriveFromOutside(pin.Bit, high);
+
+    [GeneratedRegex(@"^(\d+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(.+))?$")]
+    private static partial Regex PartPattern();
+
+    [GeneratedRegex(@"^[A-Za-z]*\d+$")]
+    private static partial Regex PinPattern();
+}

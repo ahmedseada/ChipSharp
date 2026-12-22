@@ -36,7 +36,7 @@ chipsharp setup -t <board>                     installs what the board needs to 
 chipsharp setup -t <board> --check             only says where each tool is, or that it is missing
 chipsharp setup --all                          every board's tools
 chipsharp setup -t <board> --with-emulators    the emulators' tools too
-chipsharp setup -t <board> --with-wifi         what a program that uses Wifi builds with too (the ESP32-S3 boards)
+chipsharp setup -t <board> --with-wifi         what a program that uses Wifi or Ble builds with too (the ESP32 boards)
 chipsharp setup -t <board> --with-fallback     the outside tool the board's own flasher replaced too (--flasher)
 chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 ```
@@ -47,8 +47,8 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `--all` | Every target's tools together |
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
 | `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
-| `--with-wifi` | Also what a program that uses Wifi builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
-| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
+| `--with-wifi` | Also what a program that uses Wifi (or Ble, Bluetooth LE) builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
+| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
 | `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
 
@@ -62,13 +62,16 @@ For each tool the board needs, in turn:
    ([How a download is checked](#how-a-download-is-checked)), and setup checks that ChipSharp now finds it.
 
 Then it lists the drivers the board's USB devices need. Run it again at any time: what is there is skipped. Ctrl+C
-stops it, and what was half done is deleted. The exit code is 0 when every tool is there at the end, 1 when one is not.
+stops it: the tools installed by then stay, what was half done is deleted, and it says `stopped: chipsharp setup -t
+uno was stopped (Ctrl+C); ...`. The exit code is 0 when every tool is there at the end, 1 when one is not, 130 after
+Ctrl+C.
 
 Two runs can go at once (two boards' setup in two terminals): each tool is installed by one of them. The other says
 `another chipsharp setup is installing it; waiting for it to finish`, then takes the tool as installed; if the first run
 failed or was stopped, it installs the tool itself.
 
-Only Windows x64 so far: the list has Windows downloads only.
+Windows x64 and Linux x86-64: the list has the tools' downloads for both, but for `7zr`, which Linux does without
+([On Linux](#on-linux) says what differs there). It has none for macOS or an Arm Linux yet.
 
 ## Checking first
 
@@ -133,7 +136,7 @@ port, or WinUSB through the device's own descriptors) has no such file.
 | CH343P USB-UART (USB `1a86:55d3`) | The USB-C ESP32-S3 N16R8 boards' port marked COM (`esp32s3-n16r8`, `esp32s3-devkitc`) | WCH's driver, from Windows Update |
 | CP2102 / CP2102N USB-UART (USB `10c4:ea60`) | The ESP32-DevKitC (`esp32-devkitc`), the ESP32-S3-DevKitC's port marked UART (`esp32s3-devkitc`); a USB-UART adapter for the console of the ATmega328P on its own (`atmega328p-bare`, `atmega328p-bare-16mhz`) | Silicon Labs' CP210x driver, from Windows Update |
 | PL2303 USB-UART adapter (USB `067b:2303`) | The console of the ATmega328P on its own (`atmega328p-bare`, `atmega328p-bare-16mhz`) | Prolific's driver, from Windows Update |
-| USBASP (USB `16c0:05dc`) | A chip with no bootloader flashed with `--programmer usbasp` (`attiny85`, `atmega328p-bare`, `atmega328p-bare-16mhz`) | libusb-win32 with [Zadig](https://zadig.akeo.ie): Options > List All Devices, USBasp ([The USBASP](../targets/attiny85.md#the-usbasp)) |
+| USBASP (USB `16c0:05dc`) | A chip with no bootloader flashed with `--programmer usbasp` (`attiny85`, `atmega328p-bare`, `atmega328p-bare-16mhz`) | WinUSB with [Zadig](https://zadig.akeo.ie): Options > List All Devices, USBasp, for ChipSharp's own flasher (libusb-win32 only for `--flasher avrdude` with an older avrdude) ([The USBASP](../targets/attiny85.md#the-usbasp)) |
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
 | ST-LINK V2 (USB `0483:3748`) | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
 | WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt`, `ch32v003-core` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
@@ -225,7 +228,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `esp32s3-n16r8`, `d1-mini` | Espressif's LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 435.2 MB (507.9 MB) |
 | `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
 | `digispark` | Zig | Nothing: ChipSharp's own micronucleus client (`--with-fallback`: micronucleus) | Node.js | 95.7 MB (131.8 MB) |
-| `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
+| `stm8s103-board` | SDCC | Nothing: ChipSharp's own ST-LINK client over SWIM (`--with-fallback`: stm8flash) | Nothing | 11.6 MB |
 | `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
 | `pms150g-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol | Nothing | SDCC's size |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
@@ -267,7 +270,8 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 ### What a program that uses Wifi builds with
 
 On the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF app ([A program that uses Wi-Fi: the ESP-IDF
-build](../targets/esp-idf.md)). Its tools are the chip file's `"tools"."wifi"`, installed only with `--with-wifi`
+build](../targets/esp-idf.md)), and so is a program that calls Ble or BleSerial (Bluetooth LE step 7: the same tools,
+nothing more to install). Its tools are the chip file's `"tools"."wifi"`, installed only with `--with-wifi`
 (the coordinator's decision of 2026-12-20: about 0.8 GB to download that a board without a Wi-Fi program does not need):
 809,182,380 bytes, 771.7 MB, for `esp32s3-devkitc` and `esp32s3-n16r8`, about 2.4 GB once unpacked, besides the board's
 own tools above; and each configuration a program is built with keeps a project of about 120 MB. The

@@ -24,8 +24,12 @@ namespace ChipSharp.Simulators.Devices;
 /// display's on/off when they change ("LCD 0x27: |count 12        |", "LCD 0x27 backlight on"). The characters are the
 /// ROM A00's; the eight custom characters show as '▯' and the codes with no glyph as a space.
 /// </para>
+/// <para>
+/// The same HD44780 wired to a chip's pins, with no backpack, is <see cref="LcdOnPins"/>, which sets the backpack's
+/// outputs from the pins' levels.
+/// </para>
 /// </summary>
-public sealed class Lcd : II2cDevice
+public class Lcd : II2cDevice
 {
     private const int Rs = 0x01, Rw = 0x02, E = 0x04, Light = 0x08;
     private const double Ms = 1e6, Us = 1e3; // nanoseconds
@@ -36,15 +40,12 @@ public sealed class Lcd : II2cDevice
 
     private readonly SimulatedChip _chip;
     private readonly Action<string> _log;
-    private readonly string _label;
     private readonly int _columns;
     private readonly int _rows;
     private readonly byte[] _ddram = new byte[0x80];
     private readonly byte[] _cgram = new byte[0x40];
     private readonly DeviceAlarm _settled;
 
-    // the PCF8574's outputs: all high after power-up (quasi-bidirectional pins, pulled up)
-    private int _port = 0xFF;
     private int _address;
     private bool _toCgram;
     private int _shift;
@@ -66,8 +67,15 @@ public sealed class Lcd : II2cDevice
 
     /// <summary>A display of columns x rows characters whose backpack is at address.</summary>
     public Lcd(int address, int columns, int rows, SimulatedChip chip, Action<string> log)
+        : this(string.Create(CultureInfo.InvariantCulture, $"LCD 0x{address:x2}"), columns, rows, chip, log)
     {
-        _label = string.Create(CultureInfo.InvariantCulture, $"LCD 0x{address:x2}");
+    }
+
+    /// <summary>A display of columns x rows characters whose lines start with <paramref name="label"/>.</summary>
+    protected Lcd(string label, int columns, int rows, SimulatedChip chip, Action<string> log)
+    {
+        ArgumentNullException.ThrowIfNull(chip);
+        Label = label;
         _columns = columns;
         _rows = rows;
         _chip = chip;
@@ -78,6 +86,18 @@ public sealed class Lcd : II2cDevice
 
     public string Name => "LCD";
 
+    /// <summary>What its lines start with: "LCD 0x27".</summary>
+    protected string Label { get; }
+
+    /// <summary>The PCF8574's outputs: all high after power-up (quasi-bidirectional pins, pulled up).</summary>
+    protected int Port { get; set; } = 0xFF;
+
+    /// <summary>The chip, whose time the display keeps.</summary>
+    protected SimulatedChip Chip => _chip;
+
+    /// <summary>Prints a line of the display's.</summary>
+    protected void Log(string text) => _log(text);
+
     /// <summary>A start addressed to the backpack: it always answers.</summary>
     public bool Start(bool read) => true;
 
@@ -87,9 +107,9 @@ public sealed class Lcd : II2cDevice
     /// </summary>
     public bool Write(byte value)
     {
-        var before = _port;
-        _port = value;
-        if ((before & E) != 0 && (_port & E) == 0 && (before & Rw) == 0)
+        var before = Port;
+        Port = value;
+        if ((before & E) != 0 && (Port & E) == 0 && (before & Rw) == 0)
         {
             Pulse(before >> 4, (before & Rs) != 0);
         }
@@ -99,7 +119,7 @@ public sealed class Lcd : II2cDevice
     }
 
     /// <summary>A read gives the outputs' levels.</summary>
-    public byte Read() => (byte)_port;
+    public byte Read() => (byte)Port;
 
     public void Stop()
     {
@@ -135,8 +155,7 @@ public sealed class Lcd : II2cDevice
         if (now < _busyUntil)
         {
             var since = (now - (_busyUntil - _busyFor)) / Ms;
-            _log(string.Create(CultureInfo.InvariantCulture,
-                $"{_label} busy: lost a write {since:F3} ms into {_busyWith} ({_busyFor / Ms:F3} ms)"));
+            _log($"{Label} busy: lost a write {JsText.Fixed(since, 3)} ms into {_busyWith} ({JsText.Fixed(_busyFor / Ms, 3)} ms)");
             return;
         }
 
@@ -340,10 +359,10 @@ public sealed class Lcd : II2cDevice
     // Prints what differs from what was printed last: the backlight, the display on or off, and the rows.
     private void Print()
     {
-        var light = (_port & Light) != 0;
+        var light = (Port & Light) != 0;
         if (light != _printedLight)
         {
-            _log($"{_label} backlight {(light ? "on" : "off")}");
+            _log($"{Label} backlight {(light ? "on" : "off")}");
             _printedLight = light;
         }
 
@@ -351,7 +370,7 @@ public sealed class Lcd : II2cDevice
         {
             if (_printedOn != false)
             {
-                _log($"{_label} display off");
+                _log($"{Label} display off");
                 _printedOn = false;
             }
 
@@ -363,7 +382,7 @@ public sealed class Lcd : II2cDevice
         {
             foreach (var row in text.Split('\n'))
             {
-                _log($"{_label}: |{row}|");
+                _log($"{Label}: |{row}|");
             }
 
             _printedOn = true;

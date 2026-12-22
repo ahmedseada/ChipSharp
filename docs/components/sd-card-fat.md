@@ -6,10 +6,10 @@ A card of 64 GB or more comes formatted exFAT: [exFAT](#exfat) reads it.
 
 | | On an SPI bus: [`SdCard`](#sd-card) | On the SD bus: [`SdCardSdio`](#sd-card-on-the-sd-bus) |
 |---|---|---|
-| Boards | Any with an SPI bus, but the STM8S103, which has no room for it | `weact-h743` (its microSD slot), `blackpill-f411-usb`, `esp32s3-devkitc`, `esp32s3-n16r8` |
+| Boards | Any with an SPI bus, but the STM8S103, which has no room for it | `weact-h743` and `esp32-cam` (their microSD slots), `esp32-devkitc`, `blackpill-f411-usb`, `esp32s3-devkitc`, `esp32s3-n16r8` |
 | Pins | 4, and the bus can have other devices | 6, for the card alone |
 | Bits a clock | 1 | 4 |
-| Clock | 4 MHz unless you ask for more, 25 MHz at most | 25 MHz (STM32H743), 24 MHz (STM32F411), 20 MHz (ESP32-S3) |
+| Clock | 4 MHz unless you ask for more, 25 MHz at most | 25 MHz (STM32H743), 24 MHz (STM32F411), 20 MHz (ESP32, ESP32-S3) |
 | CRCs | On request (`crc: true`) | Always, by the hardware |
 | Modules | Any, also the 6-pin ones with a level shifter | A 3.3 V breakout that brings out all four data lines |
 
@@ -143,17 +143,21 @@ example Adafruit's Micro SD SPI or SDIO Card Breakout Board, and keep the wires 
 |---|---|---|---|---|---|---|
 | `weact-h743`, `weact-h743-usb` | PC12 (44) | PD2 (50) | PC8 (40) | PC9 (41) | PC10 (42) | PC11 (43) |
 | `blackpill-f411-usb` | PB15 (31) | PA6 (6) | PB7 (23) | PA8 (8) | PA9 (9) | PB5 (21) |
+| `esp32-cam`, `esp32-devkitc` | GPIO14 | GPIO15 | GPIO2 | GPIO4 | GPIO12 | GPIO13 |
 | `esp32s3-devkitc`, `esp32s3-n16r8` | GPIO12 | GPIO11 | GPIO13 | GPIO14 | GPIO9 | GPIO10 |
 
-- On the WeAct board the slot is wired already: only a card goes in.
+- On the WeAct board and the ESP32-CAM the slot is wired already: only a card goes in. The ESP32-CAM's bright flash LED
+  shares a line with it, and flickers with the data.
 - On the Black Pill the target is `blackpill-f411-usb`: DAT2 can only be PA9, which is the console on `blackpill-f411`.
 - On the ESP32-S3 other pins work too, but not the strapping pins 0, 3, 45 and 46
   ([which, and why](../hardware/sd-bus.md#which-boards-have-it)).
-- On an ESP32 the card goes on an SPI bus. The ESP32-CAM's own slot takes it there:
-  `new SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13)`.
+- **On an ESP32-DevKitC a pull-up on DAT2 keeps the board from starting**, and many breakouts have one. Read
+  [The ESP32's pins](../hardware/sd-bus.md#the-esp32s-pins) first, or put the card on an SPI bus.
+- The ESP32-CAM's slot works on an SPI bus too: `new SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13)`. That needs no
+  PLL, so it is the one to try when the SD bus does not work.
 
 **Pull-ups.** CMD and DAT0 to DAT3 need 10 to 100 kOhm each to 3.3 V; CLK needs none. The WeAct board has them. On a
-breakout without them add 10 kOhm to each, on DAT3 above all: a card that sees DAT3 low when it is reset goes into its
+breakout without them add 10 kOhm to each (not to DAT2 on an ESP32), on DAT3 above all: a card that sees DAT3 low when it is reset goes into its
 SPI mode and does not answer on this bus. `Open` turns the chip's own pull-ups on as well, which is enough on short
 wires.
 
@@ -163,7 +167,7 @@ manual, which the source names fact by fact (`src/ChipSharp.Components/SdCardSdi
 
 **How far it is proven:** not yet tried on a real board or a real card. The driver ran on .NET against a scripted card:
 cards of the three kinds, starts that fail and blocks that fail, each followed by one that works. With `Fat` it ran in
-Renode (STM32H743, STM32F411) and in Espressif's QEMU (ESP32-S3)
+Renode (STM32H743, STM32F411) and in Espressif's QEMU (ESP32, ESP32-S3)
 ([what that shows](../hardware/sd-bus.md#how-far-it-is-proven)). Not there yet: the 50 MHz high-speed mode, several
 blocks in one command, one data line, and the slot's card-detect switch.
 

@@ -17,18 +17,20 @@ internal sealed record FlashUnit(int Bank, int Number, uint Address, uint Size)
 internal sealed class FlashException(string message) : IOException(message);
 
 /// <summary>
-/// The flash controller of an STM32 family, driven through the ST-LINK from the computer (no code runs on the chip): its
-/// pages or sectors (<see cref="Layout"/>), its read-out protection, the unlock, erase, program and lock sequences of its
-/// reference manual, the watchdogs frozen while the core is stopped. A write while the flash is busy stalls the chip's
-/// bus (PM0075 2.3.3; RM0433 4.3.9, once its write queue is full), and the ST-LINK waits for it; when it gives up waiting
-/// (a wait status) the block is read back, and what it did not write is written unit by unit.
+/// The flash controller of an STM32 family, driven through the debug probe (an ST-LINK, a CMSIS-DAP probe:
+/// <see cref="IArmTarget"/>) from the computer (no code runs on the chip): its pages or sectors (<see cref="Layout"/>),
+/// its read-out protection, the unlock, erase, program and lock sequences of its reference manual, the watchdogs frozen
+/// while the core is stopped. A write while the flash is busy stalls the chip's bus (PM0075 2.3.3; RM0433 4.3.9, once
+/// its write queue is full), and the probe waits for it; when it gives up waiting (a wait) the block is read back, and
+/// what it did not write is written unit by unit.
 /// </summary>
-internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryRegion region)
+internal abstract class StmFlash(IArmTarget target, Action<int> sleep, MemoryRegion region)
 {
     /// <summary>The keys that unlock a flash controller (PM0075 2.3.1, RM0383 3.5.1, RM0433 4.5.1).</summary>
     internal const uint Key1 = 0x45670123, Key2 = 0xCDEF89AB;
 
-    protected StLinkClient StLink { get; } = stLink;
+    /// <summary>The chip, through the probe.</summary>
+    protected IArmTarget Target { get; } = target;
 
     /// <summary>The flash, as the target gives it.</summary>
     public MemoryRegion Region { get; } = region;
@@ -66,22 +68,22 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
     /// <summary>Writes <paramref name="block"/> (at most <see cref="BlockSize"/>, in one bank) at <paramref name="address"/>, waits until it is written, and checks the controller's flags.</summary>
     protected abstract void WriteBlock(uint address, ReadOnlySpan<byte> block);
 
-    /// <summary>After a block the ST-LINK gave up on: waits until the controller is idle (and, on an H7, writes out a flash word left half full).</summary>
+    /// <summary>After a block the probe gave up on: waits until the controller is idle (and, on an H7, writes out a flash word left half full).</summary>
     protected abstract void Settle(uint address);
 
     /// <summary>The flash controller for <paramref name="family"/> (<paramref name="device"/> the chip found, for an STM32F1's page size).</summary>
-    public static StmFlash For(StmFamily family, StLinkClient stLink, Action<int> sleep, MemoryRegion region, StmDevice? device) =>
+    public static StmFlash For(StmFamily family, IArmTarget target, Action<int> sleep, MemoryRegion region, StmDevice? device) =>
         family switch
         {
-            StmFamily.Stm32F1 => new Stm32F1Flash(stLink, sleep, region,
+            StmFamily.Stm32F1 => new Stm32F1Flash(target, sleep, region,
                 device is { PageSize: > 0 } known ? known.PageSize : region.Size <= 128 * 1024 ? 1024 : 2048),
-            StmFamily.Stm32F4 => new Stm32F4Flash(stLink, sleep, region),
-            _ => new Stm32H7Flash(stLink, sleep, region),
+            StmFamily.Stm32F4 => new Stm32F4Flash(target, sleep, region),
+            _ => new Stm32H7Flash(target, sleep, region),
         };
 
     /// <summary>
     /// Writes <paramref name="data"/> (a multiple of <see cref="WriteUnit"/>) at <paramref name="address"/> (one too), into
-    /// erased flash, block by block. A block the ST-LINK reports a wait for is read back after the controller settles: each
+    /// erased flash, block by block. A block the probe reports a wait for is read back after the controller settles: each
     /// unit it holds already is left, each still erased is written alone, and one that holds anything else is an error.
     /// </summary>
     public void Write(uint address, ReadOnlySpan<byte> data, CancellationToken cancellationToken)
@@ -95,7 +97,7 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
             {
                 WriteBlock(at, block);
             }
-            catch (StLinkException e) when (e.IsWait)
+            catch (Exception e) when (Target.Failure(e) == ArmFailure.Wait)
             {
                 Recover(at, block);
             }
@@ -117,14 +119,14 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
     /// <summary>Unlocks a controller whose control register <paramref name="control"/> is locked (<paramref name="lockBit"/> set), with the keys written to <paramref name="keys"/>; a key written to an unlocked one would lock it until the next reset (RM0433 4.9.4).</summary>
     protected void Unlock(uint control, uint keys, uint lockBit)
     {
-        if ((StLink.ReadWord(control) & lockBit) == 0)
+        if ((Target.ReadWord(control) & lockBit) == 0)
         {
             return;
         }
 
-        StLink.WriteWord(keys, Key1);
-        StLink.WriteWord(keys, Key2);
-        if ((StLink.ReadWord(control) & lockBit) != 0)
+        Target.WriteWord(keys, Key1);
+        Target.WriteWord(keys, Key2);
+        if ((Target.ReadWord(control) & lockBit) != 0)
         {
             throw new FlashException("its flash controller stayed locked after its keys were written (a wrong key locks it until " +
                 "the chip is reset)");
@@ -136,7 +138,7 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
     {
         for (var waited = 0; ; waited += Math.Max(poll, 1))
         {
-            var value = StLink.ReadWord(status);
+            var value = Target.ReadWord(status);
             if ((value & busy) == 0)
             {
                 return value;
@@ -158,7 +160,7 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
         var start = address & ~3u;
         var end = (address + (uint)block.Length + 3) & ~3u;
         var read = new byte[end - start];
-        StLink.Read(start, read);
+        Target.Read(start, read);
         var unit = WriteUnit;
         for (var offset = 0; offset < block.Length; offset += unit)
         {
@@ -171,7 +173,7 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
 
             if (held.IndexOfAnyExcept((byte)0xFF) >= 0)
             {
-                throw new FlashException($"a write the chip's bus made the ST-LINK give up on was cut short at " +
+                throw new FlashException($"a write the chip's bus made the {Target.ProbeName} give up on was cut short at " +
                     $"{Where(address + (uint)offset)}, which holds neither the program's bytes nor erased ones");
             }
 
@@ -190,8 +192,8 @@ internal abstract class StmFlash(StLinkClient stLink, Action<int> sleep, MemoryR
 /// (3.7). Bank 1 only, the first 512 KB (an XL-density part's bank 2 has registers of its own). A GD32F103 is written the
 /// same way (OpenOCD's stm32f1x driver takes it for an STM32F1).
 /// </summary>
-internal sealed class Stm32F1Flash(StLinkClient stLink, Action<int> sleep, MemoryRegion region, int pageSize)
-    : StmFlash(stLink, sleep, region)
+internal sealed class Stm32F1Flash(IArmTarget target, Action<int> sleep, MemoryRegion region, int pageSize)
+    : StmFlash(target, sleep, region)
 {
     internal const uint Registers = 0x40022000;
     internal const uint Keyr = Registers + 0x04, Sr = Registers + 0x0C, Cr = Registers + 0x10, Ar = Registers + 0x14;
@@ -214,8 +216,8 @@ internal sealed class Stm32F1Flash(StLinkClient stLink, Action<int> sleep, Memor
 
     public override int WriteUnit => 2;
 
-    /// <summary>32 half-words: one 16-bit transfer of the ST-LINK (<see cref="StLinkClient.MaxWrite16"/>).</summary>
-    protected override int BlockSize => StLinkClient.MaxWrite16;
+    /// <summary>32 half-words on an ST-LINK: one of its 16-bit transfers (<see cref="IArmTarget.MaxWrite16"/>).</summary>
+    protected override int BlockSize => Target.MaxWrite16;
 
     /// <summary>A page erase takes 20 to 40 ms (STM32F103x8 datasheet, DS5319, tERASE); a generous half second.</summary>
     protected override int EraseTimeout => 500;
@@ -227,24 +229,24 @@ internal sealed class Stm32F1Flash(StLinkClient stLink, Action<int> sleep, Memor
             .Select(page => new FlashUnit(0, page, (uint)Region.Origin + (uint)(page * PageSize), (uint)PageSize))];
     }
 
-    public override int ProtectionLevel() => (StLink.ReadWord(Obr) & ReadProtected) != 0 ? 1 : 0;
+    public override int ProtectionLevel() => (Target.ReadWord(Obr) & ReadProtected) != 0 ? 1 : 0;
 
-    public override void FreezeWatchdogs() => StLink.WriteWord(DbgmcuCr, StLink.ReadWord(DbgmcuCr) | WatchdogsStop);
+    public override void FreezeWatchdogs() => Target.WriteWord(DbgmcuCr, Target.ReadWord(DbgmcuCr) | WatchdogsStop);
 
     public override void Erase(FlashUnit unit)
     {
         Ready();
-        StLink.WriteWord(Cr, PageErase);
-        StLink.WriteWord(Ar, unit.Address);
-        StLink.WriteWord(Cr, PageErase | Start);
+        Target.WriteWord(Cr, PageErase);
+        Target.WriteWord(Ar, unit.Address);
+        Target.WriteWord(Cr, PageErase | Start);
         var status = WaitIdle(Sr, Busy, EraseTimeout, 2, $"The erase of {Describe(unit)}");
-        StLink.WriteWord(Cr, 0);
+        Target.WriteWord(Cr, 0);
         Check(status, $"the erase of {Describe(unit)}");
     }
 
     public override void Lock()
     {
-        StLink.WriteWord(Cr, LockBit);
+        Target.WriteWord(Cr, LockBit);
         _programming = false;
     }
 
@@ -253,11 +255,11 @@ internal sealed class Stm32F1Flash(StLinkClient stLink, Action<int> sleep, Memor
         if (!_programming)
         {
             Ready();
-            StLink.WriteWord(Cr, Program);
+            Target.WriteWord(Cr, Program);
             _programming = true;
         }
 
-        StLink.Write16(address, block);
+        Target.Write16(address, block);
         Check(WaitIdle(Sr, Busy, 100, 0, $"The write at {Where(address)}"), $"the write at {Where(address)}");
     }
 
@@ -268,7 +270,7 @@ internal sealed class Stm32F1Flash(StLinkClient stLink, Action<int> sleep, Memor
     {
         Unlock(Cr, Keyr, LockBit);
         WaitIdle(Sr, Busy, EraseTimeout, 2, "The operation the flash controller was busy with");
-        StLink.WriteWord(Sr, EndOfOperation | ProgrammingError | WriteProtectionError);
+        Target.WriteWord(Sr, EndOfOperation | ProgrammingError | WriteProtectionError);
     }
 
     private void Check(uint status, string what)
@@ -296,7 +298,7 @@ internal sealed class Stm32F1Flash(StLinkClient stLink, Action<int> sleep, Memor
 /// WRPERR, OPERR and RDERR checked (3.8.4); LOCK set at the end (3.8.5). Read-out protection is FLASH_OPTCR's RDP byte
 /// (3.6.3, 3.8.6: 0xAA level 0, 0xCC level 2, else level 1). The layout is that of every single-bank STM32F4 up to 1 MB.
 /// </summary>
-internal sealed class Stm32F4Flash(StLinkClient stLink, Action<int> sleep, MemoryRegion region) : StmFlash(stLink, sleep, region)
+internal sealed class Stm32F4Flash(IArmTarget target, Action<int> sleep, MemoryRegion region) : StmFlash(target, sleep, region)
 {
     internal const uint Registers = 0x40023C00;
     internal const uint Keyr = Registers + 0x04, Sr = Registers + 0x0C, Cr = Registers + 0x10, Optcr = Registers + 0x14;
@@ -315,7 +317,7 @@ internal sealed class Stm32F4Flash(StLinkClient stLink, Action<int> sleep, Memor
 
     public override int WriteUnit => 4;
 
-    protected override int BlockSize => StLinkClient.MaxTransfer;
+    protected override int BlockSize => Target.MaxTransfer;
 
     /// <summary>A 128 KB sector's erase takes seconds (the datasheet's tERASE128KB, longer the lower the parallelism); a generous 8 s.</summary>
     protected override int EraseTimeout => 8000;
@@ -334,28 +336,28 @@ internal sealed class Stm32F4Flash(StLinkClient stLink, Action<int> sleep, Memor
         return units;
     }
 
-    public override int ProtectionLevel() => ((StLink.ReadWord(Optcr) >> 8) & 0xFF) switch
+    public override int ProtectionLevel() => ((Target.ReadWord(Optcr) >> 8) & 0xFF) switch
     {
         0xAA => 0,
         0xCC => 2,
         _ => 1,
     };
 
-    public override void FreezeWatchdogs() => StLink.WriteWord(DbgmcuApb1Fz, StLink.ReadWord(DbgmcuApb1Fz) | WatchdogsStop);
+    public override void FreezeWatchdogs() => Target.WriteWord(DbgmcuApb1Fz, Target.ReadWord(DbgmcuApb1Fz) | WatchdogsStop);
 
     public override void Erase(FlashUnit unit)
     {
         Ready();
         var select = SectorErase | ((uint)unit.Number << 3) | Word;
-        StLink.WriteWord(Cr, select);
-        StLink.WriteWord(Cr, select | Start);
+        Target.WriteWord(Cr, select);
+        Target.WriteWord(Cr, select | Start);
         var status = WaitIdle(Sr, Busy, EraseTimeout, 20, $"The erase of {Describe(unit)}");
         Check(status, $"the erase of {Describe(unit)}");
     }
 
     public override void Lock()
     {
-        StLink.WriteWord(Cr, LockBit);
+        Target.WriteWord(Cr, LockBit);
         _programming = false;
     }
 
@@ -364,11 +366,11 @@ internal sealed class Stm32F4Flash(StLinkClient stLink, Action<int> sleep, Memor
         if (!_programming)
         {
             Ready();
-            StLink.WriteWord(Cr, Program | Word);
+            Target.WriteWord(Cr, Program | Word);
             _programming = true;
         }
 
-        StLink.Write32(address, block);
+        Target.Write32(address, block);
         Check(WaitIdle(Sr, Busy, 100, 0, $"The write at {Where(address)}"), $"the write at {Where(address)}");
     }
 
@@ -379,7 +381,7 @@ internal sealed class Stm32F4Flash(StLinkClient stLink, Action<int> sleep, Memor
     {
         Unlock(Cr, Keyr, LockBit);
         WaitIdle(Sr, Busy, EraseTimeout, 20, "The operation the flash controller was busy with");
-        StLink.WriteWord(Sr, EndOfOperation | Errors);
+        Target.WriteWord(Sr, EndOfOperation | Errors);
     }
 
     private static void Check(uint status, string what)
@@ -412,7 +414,7 @@ internal sealed class Stm32F4Flash(StLinkClient stLink, Action<int> sleep, Memor
 /// through FLASH_CCR (4.9.6); LOCK set at the end. Read-out protection is FLASH_OPTSR_CUR's RDP byte (4.9.8: 0xAA level 0,
 /// 0xCC level 2, else level 1).
 /// </summary>
-internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, MemoryRegion region) : StmFlash(stLink, sleep, region)
+internal sealed class Stm32H7Flash(IArmTarget target, Action<int> sleep, MemoryRegion region) : StmFlash(target, sleep, region)
 {
     internal const uint Registers = 0x52002000, OptsrCur = Registers + 0x1C;
     internal const uint LockBit = 1u << 0, Program = 1u << 1, SectorErase = 1u << 2, Word = 2u << 4, ForceWrite = 1u << 6;
@@ -466,24 +468,24 @@ internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, Memor
         return units;
     }
 
-    public override int ProtectionLevel() => ((StLink.ReadWord(OptsrCur) >> 8) & 0xFF) switch
+    public override int ProtectionLevel() => ((Target.ReadWord(OptsrCur) >> 8) & 0xFF) switch
     {
         0xAA => 0,
         0xCC => 2,
         _ => 1,
     };
 
-    public override void FreezeWatchdogs() => StLink.WriteWord(DbgmcuApb4Fz1, StLink.ReadWord(DbgmcuApb4Fz1) | WatchdogStop);
+    public override void FreezeWatchdogs() => Target.WriteWord(DbgmcuApb4Fz1, Target.ReadWord(DbgmcuApb4Fz1) | WatchdogStop);
 
     public override void Erase(FlashUnit unit)
     {
         var bank = unit.Bank;
         Ready(bank);
         var select = SectorErase | Word | ((uint)unit.Number << 8);
-        StLink.WriteWord(Cr(bank), select);
-        StLink.WriteWord(Cr(bank), select | Start);
+        Target.WriteWord(Cr(bank), select);
+        Target.WriteWord(Cr(bank), select | Start);
         var status = WaitIdle(Sr(bank), Queued | Busy, EraseTimeout, 20, $"The erase of {Describe(unit)}");
-        StLink.WriteWord(Cr(bank), 0);
+        Target.WriteWord(Cr(bank), 0);
         _programming[bank] = false;
         Check(bank, status, $"the erase of {Describe(unit)}");
     }
@@ -494,7 +496,7 @@ internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, Memor
         {
             if (_used[bank])
             {
-                StLink.WriteWord(Cr(bank), LockBit);
+                Target.WriteWord(Cr(bank), LockBit);
                 _programming[bank] = false;
             }
         }
@@ -506,11 +508,11 @@ internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, Memor
         if (!_programming[bank])
         {
             Ready(bank);
-            StLink.WriteWord(Cr(bank), Program | Word);
+            Target.WriteWord(Cr(bank), Program | Word);
             _programming[bank] = true;
         }
 
-        StLink.Write32(address, block);
+        Target.Write32(address, block);
         var status = WaitIdle(Sr(bank), Queued | Busy, 100, 0, $"The write at {Where(address)}");
         if ((status & BufferNotEmpty) != 0)
         {
@@ -533,7 +535,7 @@ internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, Memor
     /// <summary>A flash word left half full written out (FW: its missing bits stay 1), so that the bank does not wait for the rest.</summary>
     private void Flush(int bank, uint address)
     {
-        StLink.WriteWord(Cr(bank), StLink.ReadWord(Cr(bank)) | ForceWrite);
+        Target.WriteWord(Cr(bank), Target.ReadWord(Cr(bank)) | ForceWrite);
         WaitIdle(Sr(bank), Queued | Busy, 100, 0, $"The write at {Where(address)}");
     }
 
@@ -543,7 +545,7 @@ internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, Memor
         Unlock(Cr(bank), Keyr(bank), LockBit);
         _used[bank] = true;
         WaitIdle(Sr(bank), Queued | Busy, EraseTimeout, 20, "The operation the flash controller was busy with");
-        StLink.WriteWord(Ccr(bank), EndOfProgram | Errors);
+        Target.WriteWord(Ccr(bank), EndOfProgram | Errors);
     }
 
     private void Check(int bank, uint status, string what)
@@ -553,7 +555,7 @@ internal sealed class Stm32H7Flash(StLinkClient stLink, Action<int> sleep, Memor
             return;
         }
 
-        StLink.WriteWord(Ccr(bank), Errors);
+        Target.WriteWord(Ccr(bank), Errors);
         if ((status & WriteProtectionError) != 0)
         {
             throw new FlashException($"{what} was refused: that part of the flash is write-protected (the option bytes' " +

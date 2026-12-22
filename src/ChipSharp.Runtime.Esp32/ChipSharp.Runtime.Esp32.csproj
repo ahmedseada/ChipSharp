@@ -38,6 +38,9 @@
     <!-- a camera's parallel bus on I2S0 (CameraBus), and what a frame is: only in a program that uses it -->
     <EmbeddedResource Include="esp32_camera.h" LogicalName="esp32_camera.h" />
     <EmbeddedResource Include="esp32_camera_frame.h" LogicalName="esp32_camera_frame.h" />
+    <!-- the SD bus on the SD/MMC host's second slot (SdBus), only in a program that uses it, with espressif_sdmmc.h: compiled
+         with the I2S buses, for the PLL's start-up -->
+    <EmbeddedResource Include="esp32_sdmmc.h" LogicalName="esp32_sdmmc.h" />
     <!-- this chip's half of SpiPeripheral, for a program that uses it -->
     <EmbeddedResource Include="esp32_device.h" LogicalName="esp32_device.h" />
     <!-- the heap in the board's PSRAM (the ESP32-CAM's): only for a board whose "link.heap" is the PSRAM's window -->

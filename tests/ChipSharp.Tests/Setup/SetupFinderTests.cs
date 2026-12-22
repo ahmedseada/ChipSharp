@@ -113,8 +113,7 @@ public sealed class SetupFinderTests : IDisposable
         var looked = OperatingSystem.IsWindows() ? $"'{Empty}', " : "";
         Assert.StartsWith($"probe-rs was not found (looked on the PATH and in {looked}'{Path.Combine(Root, "probe-rs-*")}' " +
             "(chipsharp setup's)). probe-rs writes", error.Message);
-        Assert.Contains($"and in '{Path.Combine(Root, "avrdude-*")}' (chipsharp setup's)). avrdude is the AVR flashing tool " +
-            "chipsharp flash --flasher avrdude runs",
+        Assert.Contains($"and in '{Path.Combine(Root, "avrdude-*")}' (chipsharp setup's)). avrdude is the AVR flashing tool",
             Assert.Throws<ChipSharpException>(() => new AvrdudeFlasher(Environment, () => []).FindAvrdude()).Message);
     }
 

@@ -1,0 +1,45 @@
+booting {program} (6191 bytes of flash), running 1000 ms of simulated time
+[     0.092 ms] A4 input pull-up
+[     0.092 ms] A5 input pull-up
+[     0.154 ms] I2C0 400000 Hz
+[     0.172 ms] I2C0 0x27 write 08
+[     5.164 ms] LCD 0x27 backlight on
+[     5.164 ms] LCD 0x27 display off
+[    50.249 ms] I2C0 0x27 write 38 3c 38
+[    54.880 ms] I2C0 0x27 write 38 3c 38
+[    55.110 ms] I2C0 0x27 write 38 3c 38
+[    55.235 ms] I2C0 0x27 write 28 2c 28
+[    55.376 ms] I2C0 0x27 write 28 2c 28 8c 88
+[    55.518 ms] I2C0 0x27 write 08 0c 08 8c 88
+[    55.659 ms] I2C0 0x27 write 08 0c 08 1c 18
+[    57.812 ms] I2C0 0x27 write 08 0c 08 6c 68
+[    57.954 ms] I2C0 0x27 write 08 0c 08 cc c8
+[    58.098 ms] I2C0 0x27 write 88 8c 88 0c 08
+[    58.250 ms] I2C0 0x27 write 49 4d 49 8d 89
+[    58.402 ms] I2C0 0x27 write 69 6d 69 5d 59
+[    58.554 ms] I2C0 0x27 write 69 6d 69 cd c9
+[    58.706 ms] I2C0 0x27 write 69 6d 69 cd c9
+[    58.858 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    59.010 ms] I2C0 0x27 write 29 2d 29 cd c9
+[    59.164 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    59.316 ms] I2C0 0x27 write 59 5d 59 5d 59
+[    59.468 ms] I2C0 0x27 write 69 6d 69 ed e9
+[    59.621 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    59.773 ms] I2C0 0x27 write 29 2d 29 1d 19
+[    59.917 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.061 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.205 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.350 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.494 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.640 ms] I2C0 0x27 write c8 cc c8 0c 08
+[    60.791 ms] I2C0 0x27 write 69 6d 69 3d 39
+[    60.941 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    61.090 ms] I2C0 0x27 write 79 7d 79 5d 59
+[    61.240 ms] I2C0 0x27 write 69 6d 69 ed e9
+[    61.389 ms] I2C0 0x27 write 79 7d 79 4d 49
+[    61.531 ms] I2C0 0x27 write c8 cc c8 6c 68
+[    61.673 ms] I2C0 0x27 write 39 3d 39 4d 49
+[    61.816 ms] I2C0 0x27 write 39 3d 39 2d 29
+[    61.886 ms] LCD 0x27: |Hello, Uno!     |
+[    61.886 ms] LCD 0x27: |count 42        |
+[    61.886 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

@@ -16,8 +16,8 @@ internal sealed partial record Unsupported
     /// <summary>A call of ChipSharp.Hardware.Net on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoNet(string target) => Rule(
         $"ChipSharp.Hardware.Net needs a network, and the target '{target}' has none",
-        "Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets; the ESP32-S3 " +
-        "and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with " +
+        "Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an " +
+        "ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with " +
         $"ESP-IDF. {NetModem}");
 
     /// <summary>
@@ -29,18 +29,18 @@ internal sealed partial record Unsupported
         $"ChipSharp.Hardware.Net needs a network, and the target '{target}' has a radio ({radio}), which ChipSharp does " +
         "not drive yet",
         "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios after them; the " +
-        "Pico W's CYW43439 later. The PC has Net now (-t host, the PC's own sockets), and the ESP32-S3 and ESP32 boards " +
-        $"come next (-t esp32s3-devkitc, -t esp32-devkitc). {NetModem}");
+        "Pico W's CYW43439 later. Net runs now on the PC (-t host, the PC's own sockets) and on the ESP32-S3 and ESP32 " +
+        $"boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. {NetModem}");
 
     /// <summary>
-    /// A call of ChipSharp.Hardware.Net on a target where Wifi runs (the ESP32-S3 and ESP32 boards) but Net does not yet:
-    /// no capability "net", and no ESP-IDF feature for it until networking's piece N2.
+    /// A call of ChipSharp.Hardware.Net on a target where Wifi runs but Net does not: no capability "net", and no ESP-IDF
+    /// build that has it. None so far: the PC and the ESP32-S3 and ESP32 boards have both.
     /// </summary>
     public static Unsupported NetNotYet(string target) => Rule(
         $"ChipSharp.Hardware.Net needs the network's sockets, and ChipSharp has Wifi on the target '{target}' but not " +
         "Net yet",
-        "Net on the ESP32-S3 and ESP32 boards comes next, through ESP-IDF's lwIP in the same ESP-IDF build as Wifi. The " +
-        "PC has it now (-t host, the PC's own sockets) (docs/hardware/net.md).");
+        "Net runs on the PC (-t host, the PC's own sockets) and on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, " +
+        "-t esp32-devkitc) so far (docs/hardware/net.md).");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Net in a build of the PC's target for Linux (host.json's "linux" part, runtime

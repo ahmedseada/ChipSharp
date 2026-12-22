@@ -1,0 +1,13 @@
+booting {program} (20 UF2 blocks), running 400 ms of simulated time
+[     0.021 ms] GPIO15 input pull-down
+[     0.022 ms] GPIO15 low
+[     4.577 ms] GPIO15 PWM 440.00 Hz, duty 49.98% (1135.99 us high)
+[   103.871 ms] GPIO15 PWM 260.44 Hz, duty 75.10% (2883.58 us high)
+[   105.783 ms] GPIO15 PWM 523.00 Hz, duty 50.00% (956.01 us high)
+[   200.053 ms] GPIO15 input pull-down
+[   200.053 ms] GPIO15 low
+[   271.064 ms] GPIO15 PWM 1000.60 Hz, duty 74.98% (749.40 us high)
+[   271.564 ms] GPIO15 PWM 2000.00 Hz, duty 50.00% (250.00 us high)
+[   300.069 ms] GPIO15 input pull-down
+[   300.069 ms] GPIO15 low
+[   330.070 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

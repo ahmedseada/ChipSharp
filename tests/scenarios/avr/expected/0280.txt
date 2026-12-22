@@ -1,0 +1,8 @@
+booting {program} (5969 bytes of flash), running 1000 ms of simulated time
+[     0.086 ms] USART0 baud 117647
+[     0.136 ms] A4 input pull-up
+[     0.136 ms] A5 input pull-up
+[     0.197 ms] I2C0 100000 Hz
+[     0.197 ms] I2C0 0x50 write: the stuck device holds the clock low
+[     3.362 ms] USART0: FF
+[     3.447 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

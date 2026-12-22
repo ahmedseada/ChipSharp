@@ -1,0 +1,55 @@
+booting {program} (3286 bytes of flash), running 130 ms of simulated time
+[     0.018 ms] D11 low
+[   100.032 ms] D11 high
+[   100.041 ms] D11 low
+[   100.048 ms] D11 high
+[   100.057 ms] D11 low
+[   100.066 ms] D11 high
+[   100.076 ms] D11 low
+[   100.084 ms] D11 high
+[   100.094 ms] D11 low
+[   100.103 ms] D11 high
+[   100.112 ms] D11 low
+[   100.121 ms] D11 high
+[   100.130 ms] D11 low
+[   100.139 ms] D11 high
+[   100.148 ms] D11 low
+[   100.157 ms] D11 high
+[   100.167 ms] D11 low
+[   100.175 ms] D11 high
+[   100.185 ms] D11 low
+[   100.193 ms] D11 high
+[   100.203 ms] D11 low
+[   100.212 ms] D11 high
+[   100.221 ms] D11 low
+[   100.230 ms] D11 high
+[   100.239 ms] D11 low
+[   100.248 ms] D11 high
+[   100.257 ms] D11 low
+[   100.266 ms] D11 high
+[   100.276 ms] D11 low
+[   100.284 ms] D11 high
+[   100.294 ms] D11 low
+[   100.303 ms] D11 high
+[   100.312 ms] D11 low
+[   100.321 ms] D11 high
+[   100.330 ms] D11 low
+[   100.339 ms] D11 high
+[   100.348 ms] D11 low
+[   100.357 ms] D11 high
+[   100.367 ms] D11 low
+[   100.375 ms] D11 high
+[   100.385 ms] D11 low
+[   100.394 ms] D11 high
+[   100.403 ms] D11 low
+[   100.412 ms] D11 high
+[   100.421 ms] D11 low
+[   100.430 ms] D11 high
+[   100.439 ms] D11 low
+[   100.448 ms] D11 high
+[   100.458 ms] D11 low
+[   100.466 ms] D11 high
+[   100.476 ms] D11 low
+[   100.502 ms] USART0 baud 117647
+[   100.851 ms] USART0: T 0
+[   100.936 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

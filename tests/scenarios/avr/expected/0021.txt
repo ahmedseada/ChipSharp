@@ -1,0 +1,11 @@
+booting {program} (5045 bytes of flash), running 2100 ms of simulated time on an ATtiny85 at 16.5 MHz (digispark)
+[     0.041 ms] PB1 low
+[     0.667 ms] CONSOLE 115385 baud, 8N1 on PB0 (bit 8.667 us = 143.00 cycles, 0.2% fast)
+[     4.860 ms] CONSOLE: ChipSharp on a Digispark: a count every second
+[     6.855 ms] CONSOLE: count 0, up 4 ms
+[     6.863 ms] PB1 high
+[  1009.282 ms] CONSOLE: count 1, up 1006 ms
+[  1009.290 ms] PB1 low
+[  2011.702 ms] CONSOLE: count 2, up 2009 ms
+[  2011.710 ms] PB1 high
+[  2100.000 ms] stopped: 2100 ms of simulated time have passed

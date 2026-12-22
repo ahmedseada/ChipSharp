@@ -7,7 +7,7 @@
 //                                    STK500 client, through its USB port; the Pico: a copy to its RPI-RP2 drive; the
 //                                    PFS154: ChipSharp's own Easy PDK client, in a PdkSharp or Easy PDK programmer; an ESP32
 //                                    board: ChipSharp's own ROM loader client; the Blue Pill: ChipSharp's own ST-LINK client;
-//                                    the STM8S103: stm8flash, through an ST-LINK; the CH32V003: ChipSharp's own wch-link,
+//                                    the STM8S103: ChipSharp's own stlink-swim, through an ST-LINK; the CH32V003: ChipSharp's own wch-link,
 //                                    through a WCH-LinkE); a .dll is built first, as build does, an image (.hex,
 //                                    .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
 //                                    the program must run in chipsim (OtpRunCheck), and the chip is read (blank: written;
@@ -64,15 +64,15 @@
 //                                 cache (%LOCALAPPDATA%\ChipSharp\cache, or $env:CHIPSHARP_CACHE), nor keeping it there
 //          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
 //                                 the VM linked with the chip's runtime); default: the target's "engine", else native;
-//                                 with check and -t: check the program for a build with that engine
+//                                 with check and tir, and -t: the program for a build with that engine
 //          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
 //                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
 //                                 language settings and ChipSharp's does not; floats on a target that keeps SDCC's
 //                                 own float routines, which are not IEEE 754's), which are written to standard error
 //          --quiet-warnings       with build and check: leave out the warnings on pins the board allows with a caveat
-//                                 (its file's "pinWarnings": a strapping pin, a microSD slot's line), which are written
-//                                 to standard error
+//                                 (its file's "pinWarnings": a strapping pin, a microSD slot's line) and on arrays too
+//                                 big for the stack the target reserves, which are written to standard error
 //          --quiet-hints          with check: leave out the hints (a number the program passes that ChipSharp has a
 //                                 name for: an I2C part's address, a colour, a Bluetooth company or UUID), which are
 //                                 written to standard error
@@ -80,13 +80,14 @@
 //                                 feature, and every library method it can call, with its parameters; every note too
 //          --method <name>        with il and tir: only the methods with this display name, e.g. Program.Main
 //          --emit bytecode        with build: write the program as ChipSharp bytecode for the target (<program>.csbc),
-//                                 the interpreter engine's, instead of the target's program
+//                                 the interpreter engine's, instead of the target's program; with check and tir, and
+//                                 -t: the program for that bytecode, as with --engine interpreter
 //          --all                  with setup: every board's tools
 //          --check                with setup: only say where each tool is, or that it is missing, and the drivers
 //          --with-emulators       with setup: the emulators' tools too (Node.js for the simulators, Espressif's QEMU,
 //                                 Renode)
-//          --with-wifi            with setup: what a program that uses Wifi builds with too, on a board that builds
-//                                 one with ESP-IDF (ESP-IDF, its GCC, CMake, Ninja and a Python: about 0.8 GB)
+//          --with-wifi            with setup: what a program that uses Wifi or Ble builds with too, on a board that
+//                                 builds one with ESP-IDF (ESP-IDF, its GCC, CMake, Ninja and a Python: about 0.8 GB)
 //          --with-fallback        with setup: the outside tools the board's own flasher replaced too (probe-rs where
 //                                 the flasher is stlink), which flash --flasher <tool> runs instead
 //          --tools-dir <folder>   with setup: where the tools go (default: $env:CHIPSHARP_TOOLS, then
@@ -232,6 +233,26 @@ try
         return File.ReadAllBytes(result.OutputPath);
     }
 
+    // check and tir: the engine of the build they look at the program for, found as build finds it (--emit bytecode,
+    // or a target whose backend is the bytecode: the interpreter's; else --engine, else the target's "engine", else
+    // native); null with no target, and then --engine and --emit bytecode are an error: they are a target's build's
+    string? EngineFor(TargetDescription? forTarget, string command)
+    {
+        if (forTarget is null)
+        {
+            var option = emit == BuildEmit.Bytecode ? "--emit bytecode" : engine is null ? null : $"--engine {engine}";
+            return option is null
+                ? null
+                : throw new ChipSharpException($"chipsharp {command} {option} looks at the program for a target's build: " +
+                    "give the target too, with -t (e.g. -t pico).");
+        }
+
+        var named = Engines.Of(new BuildOptions { Target = forTarget.Name, Engine = engine }, forTarget);
+        return emit == BuildEmit.Bytecode || string.Equals(forTarget.Backend, "bytecode", StringComparison.OrdinalIgnoreCase)
+            ? Engines.Interpreter
+            : named;
+    }
+
     switch (rest)
     {
         case ["build", var path]:
@@ -326,7 +347,8 @@ try
 
         case ["tir", var path]:
         {
-            var module = ChipSharpBuilder.Translate(path, target is null ? null : new TargetLoader(folder).Load(target));
+            var translatedFor = target is null ? null : new TargetLoader(folder).Load(target);
+            var module = ChipSharpBuilder.Translate(path, translatedFor, EngineFor(translatedFor, "tir"));
             if (methodName is null)
             {
                 Console.Write(TirPrinter.Print(module));
@@ -431,8 +453,24 @@ try
                 cancel.Cancel();
             };
             using var downloads = new HttpsDownloadSource();
-            return await ChipSharpSetup.InstallAsync(request, new ToolLocator(), new DriverCheck(), downloads, Console.Out,
-                DownloadProgress(), cancel.Token);
+            try
+            {
+                return await ChipSharpSetup.InstallAsync(request, new ToolLocator(), new DriverCheck(), downloads, Console.Out,
+                    DownloadProgress(), cancel.Token);
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                // Ctrl+C: the tool under way has let go of its lock and deleted what it had done (ToolInstaller's finally);
+                // the exit code is a shell's for a program Ctrl+C stopped, 128 + SIGINT
+                if (!Console.IsOutputRedirected)
+                {
+                    Console.Write($"\r{new string(' ', 40)}\r");
+                }
+
+                Console.Error.WriteLine($"stopped: {command} was stopped (Ctrl+C); the tools it installed stay, and what was " +
+                    "half done is deleted: run it again to finish.");
+                return 130;
+            }
         }
 
         case ["--version"]:
@@ -464,10 +502,7 @@ try
         {
             var checkedFor = target is null ? null : new TargetLoader(folder).Load(target);
             // for the engine a build of the target would use: the interpreter does not have all of the native code's C#
-            var checkedEngine = checkedFor is null
-                ? null
-                : Engines.Of(new BuildOptions { Target = checkedFor.Name, Engine = engine }, checkedFor);
-            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, checkedEngine);
+            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, EngineFor(checkedFor, "check"));
             if (!analysis.IsSupported)
             {
                 throw new ChipSharpException(details ? analysis.Details : analysis.Summary);
@@ -517,8 +552,8 @@ try
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp start -t|--target <padauk board> [--port <port>] [--vdd <volts>]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
-                                  [--quiet-notes] [--quiet-warnings] [--quiet-hints]
-                  chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
+                                  [--emit bytecode] [--quiet-notes] [--quiet-warnings] [--quiet-hints]
+                  chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>] [--engine native|interpreter]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
                   chipsharp targets show <name>
@@ -553,25 +588,28 @@ try
                   --no-cache              build: compile everything, without the build cache (%LOCALAPPDATA%\ChipSharp\cache,
                                           or set CHIPSHARP_CACHE)
                   --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
-                                          VM); default: the target's "engine", else native; check, with -t: the
-                                          engine to check the program for
+                                          VM); default: the target's "engine", else native; check, tir, with -t:
+                                          the engine to look at the program for
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })
                   --quiet-warnings        build, check: leave out the warnings on pins the board allows with a caveat
-                                          (its file's "pinWarnings": a strapping pin, a microSD slot's line)
+                                          (its file's "pinWarnings": a strapping pin, a microSD slot's line) and on
+                                          arrays too big for the stack the target reserves
                   --quiet-hints           check: leave out the hints on numbers ChipSharp has a name for (an I2C
                                           part's address, a colour, a Bluetooth company or UUID)
                   --details               check: list every place ChipSharp cannot compile, not one line per C#
                                           feature, and every library method it can call; every note too
                   --method <name>         tir, il: only the methods with this display name, e.g. Program.Main
-                  --emit bytecode         build: write ChipSharp bytecode for the target (<program>.csbc) instead
+                  --emit bytecode         build: write ChipSharp bytecode for the target (<program>.csbc) instead;
+                                          check, tir, with -t: the program for it (as --engine interpreter)
                   --all                   setup: every board's tools
                   --check                 setup: only say where each tool is, or that it is missing (exit code 1),
                                           and the drivers the board needs
                   --with-emulators        setup: the emulators' tools too (Node.js, Espressif's QEMU, Renode)
-                  --with-wifi             setup: what a program that uses Wifi builds with too, on a board that builds
-                                          one with ESP-IDF (the ESP32-S3's): ESP-IDF and its tools, about 0.8 GB
+                  --with-wifi             setup: what a program that uses Wifi or Ble builds with too, on a board that
+                                          builds one with ESP-IDF (the ESP32-S3's, the ESP32's): ESP-IDF and its tools,
+                                          about 0.8 GB
                   --with-fallback         setup: the outside tools the board's own flasher replaced too (esptool
                                           where it is esp-rom), for flash --flasher <tool>
                   --tools-dir <folder>    setup: where the tools go (default: %LOCALAPPDATA%\ChipSharp\tools, or set
@@ -593,10 +631,14 @@ try
                 programmable chip (its target's program memory has "otp": true) is written once, for good, so flash
                 checks first: the program must run in ChipSharp's simulator, then the chip is read: a blank
                 one is written, one that holds this program already is left as it is, any other is refused. flash -t
-                stm8s103-board runs stm8flash (through an ST-LINK V2): from the PATH, D:\Tools\stm8flash, sduino's, or
-                set CHIPSHARP_STM8FLASH. A CH32V003 board's flash runs wlink
-                (through a WCH-LinkE): from the PATH, D:\Tools\wlink, Cargo's bin, or set CHIPSHARP_WLINK (minichlink,
-                for a board file that names it: CHIPSHARP_MINICHLINK).
+                stm8s103-board talks to the ST-LINK itself (stlink-swim); --flasher stm8flash runs stm8flash: from the
+                PATH, D:\Tools\stm8flash, sduino's, or set CHIPSHARP_STM8FLASH. A CH32V003 board's flash talks to the
+                WCH-LinkE itself (wch-link); --flasher wlink runs wlink: from the PATH, D:\Tools\wlink, Cargo's bin, or
+                set CHIPSHARP_WLINK (--flasher minichlink: CHIPSHARP_MINICHLINK). The STM32 boards' flash talks to the
+                ST-LINK itself (stlink; --flasher probe-rs, CHIPSHARP_PROBE_RS), the Digispark's to its bootloader
+                (micronucleus-usb; --flasher micronucleus, CHIPSHARP_MICRONUCLEUS), and a USBASP is ChipSharp's own too
+                (--programmer usbasp; --flasher avrdude). With CHIPSHARP_USB_TRACE=<file> those write every USB transfer
+                to the file.
                 """);
             return 2;
         }
@@ -688,8 +730,8 @@ static void WriteNotes(IEnumerable<string> notes)
     }
 }
 
-// Writes the pins' warnings to standard error, after the notes: "warning: " and the warning, one a line. Warnings do
-// not stop anything.
+// Writes the warnings (the pins', the arrays' on the stack) to standard error, after the notes: "warning: " and the
+// warning, one a line. Warnings do not stop anything.
 static void WriteWarnings(IEnumerable<string> warnings)
 {
     foreach (var warning in warnings)

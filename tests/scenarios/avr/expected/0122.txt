@@ -1,0 +1,4 @@
+booting {program} (6372 bytes of flash), running 1000 ms of simulated time
+[     0.098 ms] USART0 baud 117647
+[    11.509 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: A duty cycle is from 0 (always low) to 1 (always high). (Parameter 'duty')
+[    11.594 ms] stopped: the program hit a breakpoint (break) at pc 0x06a2, e.g. a division by zero

@@ -1,0 +1,20 @@
+booting {program} (104 UF2 blocks), running 800 ms of simulated time
+[     0.313 ms] USB attached, full speed
+[     0.314 ms] GPIO15 input pull-down
+[     0.314 ms] GPIO15 input
+[     0.314 ms] GPIO15 input pull-up
+[   100.313 ms] USB bus reset
+[   120.383 ms] USB SET_ADDRESS 5
+[   122.417 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.553 ms] USB configuration: 3 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.553 ms] USB disk interface 2, bulk IN 0x84 and OUT 0x04 of 64 bytes
+[   122.716 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
+[   122.754 ms] USB SET_CONFIGURATION 1
+[   122.754 ms] USB port opened: 115200 baud, DTR on
+[   122.834 ms] USB disk: "ChipShrp" "USB drive       " "1.00", type 0, removable
+[   300.000 ms] input: GPIO15 low
+[   300.044 ms] USB: the PC has the disk
+[   400.000 ms] input: GPIO15 high
+[   450.046 ms] USB disk 00 00 00 00 00 00: FAILED
+[   511.943 ms] USB disk: 64 blocks read
+[   800.000 ms] stopped: 800 ms of simulated time have passed

@@ -1,0 +1,1 @@
+run.mjs: the boot ROM would not start this image: the CRC of boot2 (the first 252 bytes of flash) is 0xb28e79de, but bytes 252-255 say 0xd58f0b07.

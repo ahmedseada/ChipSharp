@@ -76,7 +76,8 @@ target 'esp32-cam' is for the interpreter").
 | `I2s` | The camera takes I2S bus 0 whole. Bus 1 is free for a microphone or an amplifier; `check` refuses bus 0, and so does the chip when the bus is not a constant |
 | `I2c`, `I2cTarget` | An `Ov2640` keeps one of the two I2C buses for the camera's registers (bus 1, or as told). The other is the program's; `check` refuses the camera's |
 | `Adc` | Works, but starting it disturbs two of the camera's data lines for a moment (ESP32 errata 3.12). In a program with a camera `Adc.Input` starts it, so call that before the first picture. The first `Adc.Input` in the middle of a picture, from an interrupt handler, stops the program with a message |
-| `Pwm`, `Spi`, `Uart`, `PulseCounter`, `Bitstream`, `Storage`, the microSD slot | Nothing in common but the pins. The camera uses no interrupt of the chip's, so it takes none from them |
+| `Pwm`, `Spi`, `Uart`, `PulseCounter`, `Bitstream`, `Storage` | Nothing in common but the pins. The camera uses no interrupt of the chip's, so it takes none from them |
+| `SdBus`, `SdCardSdio` (the microSD slot) | Other pins, and one clock in common, the chip's PLL: whichever opens first starts it, once, so a picture can go on a card |
 | GPIO 0 | The camera's clock. `check` refuses it for anything else in a program with a camera. The MB's IO0 button shorts it to ground: leave it alone while pictures are taken |
 
 ## The ESP32

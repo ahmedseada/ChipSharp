@@ -1,0 +1,7 @@
+booting {program} (32 UF2 blocks), running 1000 ms of simulated time
+[     0.065 ms] UART0 baud 116604
+[     0.065 ms] UART0 baud 115207
+[     0.066 ms] GPIO0 input pull-down
+[     0.066 ms] UART0: 1
+[     0.086 ms] UART0: Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.
+[     0.086 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001c6c, e.g. a division by zero

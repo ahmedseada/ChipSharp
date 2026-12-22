@@ -1,0 +1,44 @@
+open outer1
+open inner1
+middle finally 1
+close inner1
+close outer1
+10
+open outer2
+open inner2
+inner finally 2
+try in a finally
+finally in a finally
+middle finally 2
+close inner2
+close outer2
+20
+open outer3
+open inner3
+body 3
+inner finally 3
+try in a finally
+finally in a finally
+middle finally 3
+close inner3
+after the using 3
+close outer3
+30
+0
+713
+unlock 4
+unlock 3
+unlock 2
+walker disposed at 2
+1
+unlock 2
+unlock 1
+walker disposed at 0
+-3
+step 10
+step 20
+step 30
+steps done at 4
+count 3
+walker disposed at 2
+a null in a using

@@ -1,0 +1,6 @@
+booting {program} (9 UF2 blocks), running 1000 ms of simulated time
+[     0.021 ms] UART0 baud 116604
+[     0.021 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.046 ms] UART0: [  cafÃ©] [cafÃ©  ] [  ð] [æ¥æ¬ ]
+[     0.046 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

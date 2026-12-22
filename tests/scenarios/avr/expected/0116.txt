@@ -1,0 +1,4 @@
+booting {program} (2576 bytes of flash), running 100 ms of simulated time
+[     0.073 ms] USART0 baud 117647
+[    23.410 ms] USART0: Unhandled exception. System.ArgumentException: The ATmega328P at 16 MHz makes a bit stream's zeroHigh, oneHigh and period 313, 625 and 1250 ns or 375, 813 and 1250 ns, within 150 ns, and a reset of 0 to 65535000 ns: not 300, 625, 1250 and 70000000. (Parameter 'period')
+[    23.495 ms] stopped: the program hit a breakpoint (break) at pc 0x02e8, e.g. a division by zero

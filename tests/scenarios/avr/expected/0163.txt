@@ -1,0 +1,11 @@
+booting {program} (6776 bytes of flash), running 1000 ms of simulated time
+[     0.068 ms] D5 low
+[     0.116 ms] D3 low
+[    57.152 ms] D5 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[    57.201 ms] D3 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[   122.432 ms] D5 PWM 30.64 Hz, duty 50.20% (16383.94 us high)
+[   155.072 ms] D5 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[   187.712 ms] D5 PWM 30.64 Hz, duty 50.20% (16384.06 us high)
+[   269.312 ms] D5 PWM steady high
+[   269.361 ms] D3 PWM steady high
+[   400.291 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

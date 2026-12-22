@@ -16,8 +16,9 @@
   // ESP32-S3 datasheet (the pins), and the clones' silkscreen (COM, USB, RGB on 48).
   "name": "esp32s3-n16r8",
   "inherits": "esp32s3-devkitc",
-  // chipsharp setup -t esp32s3-n16r8: no tool to flash (the DevKitC-1's flasher, esp-rom, is ChipSharp's own; its
-  // fallback, esptool, with --with-fallback), and the CH343P's driver (the port marked USB needs none)
+  // chipsharp setup -t esp32s3-n16r8: the CH343P's driver (the port marked USB needs none), and no tool to flash with: the
+  // board's flasher is the DevKitC-1's, esp-rom, ChipSharp's own; --with-fallback adds esptool (the DevKitC-1's
+  // "fallback"), for chipsharp flash --flasher esptool
   "tools": {
     "drivers": [
       "CH343P USB-UART bridge (the port marked COM), USB 1a86:55d3: WCH's driver, which Windows Update installs"

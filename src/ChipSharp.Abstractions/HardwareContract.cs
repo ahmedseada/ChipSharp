@@ -519,7 +519,8 @@ public static class HardwareContract
         // ChipSharp.Hardware.Net (ChipSharp.Library's ChipRuntime.Net...): the network's sockets on the target's own IP
         // stack, TCP both ways, UDP and names; every function waits for the stack or reads its state under the stack's
         // lock, so none is reentrant and a handler calls none; the PC has them ("net": true in host.json: chipsharp_net.c
-        // over Windows' sockets), no chip yet; the native code's only (see Interpreter)
+        // over Windows' sockets), and the ESP32-S3's and ESP32's ESP-IDF builds (over lwIP: EspIdfBuild.Net); the native
+        // code's only (see Interpreter)
         Wait("Networking", "net", "NetResolve", $"{ChipRuntime}.NetResolve", U32, ("host", HardwareType.Bytes),
             ("host_count", I32), ("timeout", I32)) with { Interpreter = false },
         Wait("Networking", "net", "NetConnect", $"{ChipRuntime}.NetConnect", I32, ("address", U32), ("port", I32),
@@ -552,7 +553,7 @@ public static class HardwareContract
         // ChipSharp.Hardware.WifiAccessPoint (ChipSharp.Library's ChipRuntime.AccessPoint...): the Wi-Fi radio as an access
         // point; Start and Stop wait for the radio, the reads read static state; named AccessPoint, not Wifi..., so that
         // the ESP-IDF build's Wifi feature (whose functions are those that start ChipSharp.Runtime.Wifi) does not need
-        // it; no target has them yet (no file says "wifiAccessPoint": true); the native code's only (see Interpreter)
+        // it; the PC has them as a stand-in (host.json says "wifiAccessPoint": true), no chip yet; the native code's only (see Interpreter)
         Wait("Wi-Fi access point", "wifiAccessPoint", "AccessPointStart", $"{ChipRuntime}.AccessPointStart", I32,
             ("name", HardwareType.Bytes), ("name_count", I32), ("password", HardwareType.Bytes), ("password_count", I32),
             ("channel", I32), ("max_stations", I32)) with { Interpreter = false },
@@ -568,7 +569,7 @@ public static class HardwareContract
         // ChipSharp.Hardware.EspNow (ChipSharp.Library's ChipRuntime.EspNow...): messages between ESP32s by MAC address,
         // a MAC as two numbers (its first two bytes, its last four); Start and Stop wait for the radio, Send for the
         // peer's acknowledgement; Receive, Available and the reads take the glue's queue under a spinlock, which a handler
-        // may take; no target has them yet (no file says "espNow": true); the native code's only (see Interpreter)
+        // may take; the PC has them as a stand-in (host.json says "espNow": true), no chip yet; the native code's only (see Interpreter)
         Wait("ESP-NOW", "espNow", "EspNowStart", $"{ChipRuntime}.EspNowStart", I32, ("channel", I32))
             with { Interpreter = false },
         Wait("ESP-NOW", "espNow", "EspNowStop", $"{ChipRuntime}.EspNowStop", Void) with { Interpreter = false },

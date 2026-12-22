@@ -1,0 +1,4 @@
+1
+Unhandled exception. System.InvalidOperationException: outer
+ ---> System.FormatException: inner
+   --- End of inner exception stack trace ---

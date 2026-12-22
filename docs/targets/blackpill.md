@@ -97,6 +97,12 @@ message says what is likely wrong: no ST-LINK, the driver, the ST-LINK's firmwar
 board's power, the wrong chip (an F401 is not taken for the F411), a read-protected or write-protected flash, a byte
 that reads back wrong.
 
+**Other probes.** A CMSIS-DAP v2 probe (a Raspberry Pi Debug Probe or debugprobe 2.2.0 or later, a WCH-LinkE in its Arm
+mode, a DAPLink with v2 firmware) writes the board too with ChipSharp's own client: `chipsharp flash ... --flasher
+cmsis-dap` (it reads the same settings; a probe with CMSIS-DAP v1 alone, and a J-Link, take `--flasher probe-rs`). On
+Windows its v2 interface gets WinUSB by itself; on Linux it needs a udev rule (the message gives the line). Not yet
+tried on a real probe: proven against a model of the probe and the chips.
+
 **Through USB, by hand.** The chip's ROM bootloader takes a program through the USB-C port in DFU mode, with no probe
 (RM0383 2.4: BOOT0 high, BOOT1 low, and an HSE of a whole number of MHz from 4 to 26, as the board's 25 MHz is; ST's
 AN2606): hold the board's BOOT0 button, press and let go of NRST, let go of
@@ -162,8 +168,9 @@ ids **1209:0001** (for testing only), the product name "ChipSharp Black Pill". *
   interrupt or with interrupts masked; 2.12.6: DCFG is never read back).
 - **Output before the port is open is dropped**, as on the Pro Micro: `Console.Write` sends only while the PC has the
   port open (DTR or RTS on; a .NET `SerialPort` needs `DtrEnable = true`). Bytes wait in a 256-byte buffer; when the PC
-  takes nothing for 100 ms they are dropped until it takes some. What the PC sends waits in a 256-byte buffer, and the
-  PC is told to wait (NAK) while it is full, so nothing typed is lost.
+  takes nothing for about 100 ms (up to about 230 ms on the STM32F103 and F411: the wait ends at the SysTick interrupt
+  after it) they are dropped until it takes some. What the PC sends waits in a 256-byte buffer, and the PC is told to
+  wait (NAK) while it is full, so nothing typed is lost.
 - **The 1200-baud touch** (opening the port at 1200 baud and closing it) **restarts the program**: the device leaves the
   bus for 10 ms, then the chip resets (SYSRESETREQ), and the port comes back. The Black Pill is flashed through the
   ST-LINK, which needs no touch; ST's ROM DFU through USB stays a way by hand ([Flashing the Black Pill](#flashing-the-black-pill)).

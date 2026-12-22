@@ -1,0 +1,68 @@
+booting {program} (7165 bytes of flash), running 1000 ms of simulated time
+[     0.081 ms] A4 input pull-up
+[     0.081 ms] A5 input pull-up
+[     0.147 ms] I2C0 100000 Hz
+[     0.165 ms] I2C0 0x27 write 08
+[     5.156 ms] LCD 0x27 backlight on
+[     5.156 ms] LCD 0x27 display off
+[    50.242 ms] I2C0 0x27 write 38 3c 38
+[    54.871 ms] I2C0 0x27 write 38 3c 38
+[    55.101 ms] I2C0 0x27 write 38 3c 38
+[    55.225 ms] I2C0 0x27 write 28 2c 28
+[    55.367 ms] I2C0 0x27 write 28 2c 28 8c 88
+[    55.510 ms] I2C0 0x27 write 08 0c 08 8c 88
+[    55.651 ms] I2C0 0x27 write 08 0c 08 1c 18
+[    57.804 ms] I2C0 0x27 write 08 0c 08 6c 68
+[    57.946 ms] I2C0 0x27 write 08 0c 08 cc c8
+[    58.145 ms] I2C0 0x27 write 88 8c 88 0c 08
+[    58.290 ms] I2C0 0x27 write 49 4d 49 8d 89
+[    58.435 ms] I2C0 0x27 write 69 6d 69 5d 59
+[    58.580 ms] I2C0 0x27 write 69 6d 69 cd c9
+[    58.725 ms] I2C0 0x27 write 69 6d 69 cd c9
+[    58.870 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    59.015 ms] I2C0 0x27 write 29 2d 29 cd c9
+[    59.160 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    59.305 ms] I2C0 0x27 write 59 5d 59 5d 59
+[    59.450 ms] I2C0 0x27 write 69 6d 69 ed e9
+[    59.595 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    59.738 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    59.882 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.027 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.172 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.316 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.461 ms] I2C0 0x27 write 29 2d 29 0d 09
+[    60.634 ms] I2C0 0x27 write c8 cc c8 0c 08
+[    60.779 ms] I2C0 0x27 write 69 6d 69 3d 39
+[    60.925 ms] I2C0 0x27 write 69 6d 69 fd f9
+[    61.071 ms] I2C0 0x27 write 79 7d 79 5d 59
+[    61.216 ms] I2C0 0x27 write 69 6d 69 ed e9
+[    61.360 ms] I2C0 0x27 write 79 7d 79 4d 49
+[    61.507 ms] I2C0 0x27 write 88 8c 88 ac a8
+[    61.650 ms] I2C0 0x27 write 29 2d 29 1d 19
+[    61.818 ms] I2C0 0x27 write c8 cc c8 6c 68
+[    61.963 ms] I2C0 0x27 write 39 3d 39 0d 09
+[    66.955 ms] LCD 0x27: |Hello, Uno!     |
+[    66.955 ms] LCD 0x27: |count 0         |
+[   162.161 ms] I2C0 0x27 write c8 cc c8 6c 68
+[   162.306 ms] I2C0 0x27 write 39 3d 39 2d 29
+[   162.452 ms] I2C0 0x27 write 39 3d 39 5d 59
+[   162.598 ms] I2C0 0x27 write 39 3d 39 0d 09
+[   167.590 ms] LCD 0x27: |Hello, Uno!     |
+[   167.590 ms] LCD 0x27: |count 250       |
+[   262.794 ms] I2C0 0x27 write c8 cc c8 6c 68
+[   262.939 ms] I2C0 0x27 write 39 3d 39 5d 59
+[   263.085 ms] I2C0 0x27 write 39 3d 39 0d 09
+[   263.230 ms] I2C0 0x27 write 39 3d 39 0d 09
+[   268.221 ms] LCD 0x27: |Hello, Uno!     |
+[   268.221 ms] LCD 0x27: |count 500       |
+[   363.428 ms] I2C0 0x27 write c8 cc c8 6c 68
+[   363.573 ms] I2C0 0x27 write 39 3d 39 7d 79
+[   363.719 ms] I2C0 0x27 write 39 3d 39 5d 59
+[   363.863 ms] I2C0 0x27 write 39 3d 39 0d 09
+[   368.855 ms] LCD 0x27: |Hello, Uno!     |
+[   368.855 ms] LCD 0x27: |count 750       |
+[   463.981 ms] I2C0 0x27 write 00
+[   463.994 ms] D13 low
+[   464.025 ms] I2C0 0x3f write: no answer
+[   464.049 ms] LCD 0x27 backlight off
+[   464.049 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

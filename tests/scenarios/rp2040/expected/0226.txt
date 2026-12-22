@@ -1,0 +1,6 @@
+booting {program} (15 UF2 blocks), running 1000 ms of simulated time
+[     0.021 ms] UART0 baud 116604
+[     0.021 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.044 ms] UART0: Unhandled exception. System.InvalidOperationException: I2C1 is not open: call I2c.Open(1, sda, scl, frequency) first.
+[     0.044 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000838, e.g. a division by zero

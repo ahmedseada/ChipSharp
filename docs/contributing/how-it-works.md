@@ -63,7 +63,7 @@ messages. Text is written as UTF-8 on every target.
 Every array is the same value wherever the program holds one: the address of its elements and its length, so one method
 takes arrays on the stack, in flash, in RAM and on the heap alike. `ArrayEscapeAnalysis` follows each array through
 the whole program to decide where it lives (an array on the heap has a header and its length in front of its
-elements); an empty array of each type is one constant object. A span is the same pair, a view of elements that live
+elements), and `StackArrayWarnings` warns of one too big for the target's stack; an empty array of each type is one constant object. A span is the same pair, a view of elements that live
 elsewhere, so it needs no heap; `SpanEscapeAnalysis` keeps a span of a `stackalloc` or of an array on the stack from
 outliving it. `Array.Copy` and the other `System.Array` methods are compiled for each element type
 (`ArrayMethods.cs`); `Sort` and `BinarySearch` are .NET's own introsort and binary search, so equal elements end up

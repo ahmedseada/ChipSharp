@@ -1,0 +1,129 @@
+# The RP2040 and RP2350 simulators in chipsim (W6e, RP2 half)
+
+tools/rp2040-sim and tools/rp2350-sim run a Pico's or an RP2350 board's program in Node.js, on rp2040js and rp2350js.
+This half of W6e moves both into chipsim (src/ChipSharp.Simulators), in C#, so that a run needs no Node.js: the same
+program and options give the same output, line for line and byte for byte. The Node versions stay until the tests use
+chipsim's. The AVR half is [chipsim-avr.md](chipsim-avr.md); both build on chipsim's shared device layer.
+
+## Sources and licences
+
+| Source | What is taken | Licence |
+|---|---|---|
+| [rp2040js](https://github.com/wokwi/rp2040js) at tag v1.4.1 (commit 8693315), the version tools/rp2040-sim's package-lock.json pins (npm's tarball checked by its sha512) | ported to C# in `Rp2040/`: the Cortex-M0+ core, the chip and its peripherals (39 files); not the GDB server, the assemblers or its USB CDC helper | MIT, Copyright (c) 2021 Uri Shaked |
+| [rp2350js](https://github.com/c1570/rp2350js) at commit b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins, with the six fixes setup.mjs applies | ported to C# in `Rp2350/`: the Cortex-M33 core (with its FPU), the chip and its peripherals; not the Hazard3 RISC-V cores, not the save-state code | MIT, Copyright (c) 2021-2025 Uri Shaked, Copyright (c) 2023-2026 github.com/c1570 |
+| tools/rp2040-sim and tools/rp2350-sim (run.mjs, pio.mjs, uart-line.mjs, usb-host.mjs, usb-classes.mjs, device-mode.mjs, two-chips.mjs, psram.mjs, devices/buses.mjs) | ported to C# in `Rp2/` | ChipSharp's own (Apache-2.0) |
+| The RP2350's boot ROM (Raspberry Pi's [pico-bootrom-rp2350](https://github.com/raspberrypi/pico-bootrom-rp2350)) | not in the repository: `chipsharp setup --with-emulators` downloads it, pinned by its SHA-256, as the RP2350 simulator needs it | BSD-3-Clause (its LICENSE.TXT), except two mufplib files it says are licensed separately: setup/tools.json's entry says so |
+
+Each ported file starts with the MIT notice of its source, then "Ported to C# from <repository> <path> at <version>,
+changed: ..." naming every change. THIRD-PARTY-NOTICES.txt has the two (entries 21 and 22). ChipSharp's own code is
+never in a ported file, so that the notices stay true.
+
+## Where things go
+
+- `src/ChipSharp.Simulators/Rp2040/`: rp2040js, ported (one C# file for a TypeScript file, or for a few small ones).
+- `src/ChipSharp.Simulators/Rp2350/`: rp2350js, ported. Its peripherals have moved on from rp2040js's (its usb.ts
+  differs in 883 lines, pio.ts in 546, clocks.ts in 383), so they are ported apart, not shared.
+- `src/ChipSharp.Simulators/Rp2/`: ChipSharp's own: the seams between ported parts (ICoreBus), JavaScript's number
+  operations (Js), the runners (rp2040-sim's and rp2350-sim's run.mjs), the USB host, two chips, the adapter that puts
+  the RP2 chips on chipsim's shared devices.
+- `chipsim rp2040 <image.uf2> [run.mjs's options]`, `chipsim rp2350 ...` and `chipsim two-chips ...` run them, with the
+  options, the output and the exit codes of the .mjs they replace; each is also an `int Run(args, stdout, stderr)` a test
+  can call in its own process.
+- `tests/scenarios/rp2040/`, `rp2350/`, `two-chips/`: the recorded runs (below).
+
+## Rules for every piece
+
+- **Port, do not redesign.** The same names (PascalCase), the same order of operations, the same arithmetic, the same
+  cycle counts, the same order of events: a program runs instruction for instruction as in the Node simulator, and
+  prints the same lines.
+- **Numbers are JavaScript's.** Time is nanoseconds in a double, worked out in the same order as the JavaScript (a
+  product then a quotient is not a quotient then a product); a bitwise operation converts as JavaScript does
+  (`Rp2.Js`: ToInt32, ToUint32, `>>>`, Math.imul, Math.fround, Math.clz32); a typed array wraps as it does (a
+  Uint8Array element takes the low 8 bits); printed numbers go through the shared JsText (toFixed, String(number),
+  Math.round), never .NET's own formats.
+- **NaN's bits.** .NET's `double.NaN` is the negative quiet NaN (its bits fff8...), JavaScript's the positive one
+  (7ff8...): where a port makes a NaN whose bits matter (the M33's FPU, a trace of a register's bits), it makes
+  JavaScript's (`BitConverter.UInt64BitsToDouble(0x7FF8000000000000)`), not `double.NaN`.
+- **Order is kept.** Where JavaScript iterates a Map or a Set, the C# keeps insertion order. The clock's alarms run in
+  rp2040js's order: an alarm scheduled for a time others are already due at runs before them.
+- **Hooks for the harness.** Where run.mjs replaces or wraps a part of the library at run time (PIO's run, the
+  exception entry, peripheral reads and writes, the peripheral map, the PPB, the QMI's PSRAM, the ADC's reads), the port
+  has a hook in that place, listed in the file's "changed:".
+- **No static mutable state**: several chips, and several runs at once in one process, must not share any.
+- **Output.** A runner prints exactly what its .mjs prints, to the same stream; standard error is the same except the
+  wall-clock time ConsoleLogger puts on each line.
+- **The owner's rules**: no new tests and no test suites run to prove a piece (build it, and run it by hand against the
+  recordings); plain words; every fact cites its source; no hex literals in user-facing docs; small what/why commits.
+
+## Where rp2040js and rp2350js differ from the silicon (kept for now)
+
+The port keeps them, so that its output is the Node simulator's; each is marked in the code ("kept from rp2040js:")
+and is to be fixed later as a change of its own, with its own new expected outputs.
+
+| Where | rp2040js or rp2350js does | The silicon does | Source |
+|---|---|---|---|
+| rp2040js, SBCS (the M0+ core) | the overflow flag of a subtract with carry is worked out wrongly for some operands | the ARMv6-M ARM's AddWithCarry | docs/contributing/tests.md |
+| rp2040js, exception entry | starts a handler at its vector's address with bit 0 still set; run.mjs clears it as the handler starts (its exceptionEntry), two-chips.mjs does not, and their ports do the same | the ARMv6-M ARM's ExceptionTaken: bit 0 is the Thumb state, not part of the PC | run.mjs, exceptionEntry |
+| rp2040js, the NVIC | leaves an interrupt pending as its handler starts, for the block to clear; two-chips.mjs clears an I2C or SPI interrupt's pending bit there (its exceptionEntry), run.mjs does not, and their ports do the same | the ARMv6-M ARM B3.4.1: the NVIC clears it as the handler starts | two-chips.mjs, exceptionEntry |
+| rp2350js, the PPB | NVIC_IPR and SysTick at offsets other than the M33's (rp2350-sim's run.mjs moves the accesses to them) | the ARMv8-M ARM's addresses | tools/rp2350-sim/run.mjs |
+| rp2350js, six instructions | SBC and SBCS's carry, VMOV on coprocessor 11, PKHBT and PKHTB, UMAAL: tools/rp2350-sim/setup.mjs fixes them, and the port has its fixes, marked | the ARMv8-M ARM | setup.mjs |
+
+| rp2040js, ASRS and LSRS by a register | with the register's low byte 0, set C from bit 31 | leave C as it was | the ARMv6-M ARM, ASR (register), LSR (register) |
+| rp2040js, LSLS by a register | by 33 to 255, sets C from bit (32 - n) mod 32 of the input | clears C | the ARMv6-M ARM, LSL (register) |
+| rp2040js, RORS | with Rm's low byte 0, sets C from bit 31 | leaves C | the ARMv6-M ARM, ROR (register) |
+| rp2040js, BLX LR | goes to the next instruction (LR is written before Rm is read) | goes to LR's old value | the ARMv6-M ARM, BLX (register) |
+| rp2040js, STM with Rn in the list | does not write back | writes back the base (UNKNOWN when Rn is not the lowest) | the ARMv6-M ARM, STM |
+| rp2040js, SEV | only logs | sets the event register | the ARMv6-M ARM, SEV |
+| rp2040js, MSR and MRS | MSR IPSR (any xPSR write) sets IPSR; MRS xPSR reads the T bit as 1; MRS of SYSm 1, 2, 6, 7 reads 0 with a warning, MSR of SYSm 1, 2 writes nothing | IPSR and EPSR are read-only, EPSR reads 0; those SYSm read and write the flags | the ARMv6-M ARM, MRS, MSR |
+| rp2040js, privilege | nPRIV is never checked, for MSR or CPS | unprivileged code may not change PRIMASK, CONTROL | the ARMv6-M ARM |
+| rp2040js, BKPT and UDF | call onBreak and go on | halt in debug, else a HardFault | the ARMv6-M ARM |
+| rp2040js, an encoding it does not decode | skipped, with two warnings | a HardFault | the ARMv6-M ARM |
+| rp2040js, exception entry and return | cost 0 cycles | entry takes 15 | the Cortex-M0+ Technical Reference Manual |
+| rp2040js, a GPIO pin's first update | calls its listeners with (InputPullDown, Input): lastValue starts as Input, as its field initializer runs before ctrl and padValue are set | no such event | rp2040js gpio-pin.ts |
+| rp2040js, the interpolator | lane 1's result ORs in lane 0's FORCE_MSB | lane 1's own | RP2040 datasheet 2.3.1.6 |
+| rp2040js, the boot ROM | bus writes change it | read-only | RP2040 datasheet 2.6 |
+| rp2040js, an unaligned word read of the boot ROM | gives 0 (undefined), after logger.error when the logger does not throw | a fault | RP2040 datasheet 2.6 |
+
+| rp2040js, CLK_REF_DIV, CLK_ADC_DIV, CLK_RTC_DIV | read their divider from bits 5:4 | bits 9:8 (the integer part) | RP2040 datasheet 2.15.7 |
+| rp2040js, the XOSC | stable at once; its COUNT does not count down | starts up, COUNT counts down | RP2040 datasheet 2.16 |
+| rp2040js, the watchdog | ignores TICK's COUNT and CYCLES; after a timeout with the default handler, its periodic alarm fires again at the same instant for ever (the run hangs, in Node too) | counts down CYCLES; resets the chip | RP2040 datasheet 4.7 |
+| rp2040js, the UART | TX is always empty, and its TX interrupt always raised | the FIFO fills and drains at the baud rate | RP2040 datasheet 4.2 |
+| rp2040js, the SSI and the bus | the SSI always reads ready; the bus performance counters never count | | RP2040 datasheet 2.1.5, 4.10 |
+| rp2040js, the RTC | its alarm is not modelled | raises its interrupt | RP2040 datasheet 4.8 |
+| rp2040js, PWM | EN always reads 0 (each channel's en has no getter); a B pin's edges are counted only while gpioDirection is 0 (`&&` where `&` was meant) | EN reads back; B counts on its own pin's edges | RP2040 datasheet 4.5 |
+
+**One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
+4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
+from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
+silicon, reaches it.
+
+More are added as the pieces find them.
+
+**Not ported:** the RP2350's Hazard3 RISC-V cores. No scenario runs a program on them, and ChipSharp builds the RP2350's
+programs for its Arm cores (targets/chip/rp2350.json).
+
+## How each piece is proven
+
+- **The cores:** a differential trace: the same program run in the Node library and in the C# port, the PC, the cycle
+  count, the registers, the flags, PRIMASK and IPSR, and the clock's nanoseconds (as their bits) compared after every
+  instruction, over millions of instructions of real programs and of random instructions.
+- **The chips:** every recorded scenario run by chipsim and compared with what the Node simulator printed: standard
+  output byte for byte, every file it wrote (the UART's bytes, the USB file, the flash file, the profile), the exit code,
+  and standard error but for the wall-clock time; any difference listed with its reason.
+- **The recordings** (`tests/scenarios/rp2040`, `rp2350`, as `tests/scenarios/avr`): every run the tests make of the Node
+  simulators, recorded once with the real Node simulator, the files of each run replaced by placeholders; a DS1307 that
+  would read the PC's clock is given a fixed date, so that both sides read the same; a run where the Node harness itself
+  failed is kept and marked. Two chips have no test runs: their scenarios are new programs (an I2C target, an SPI
+  peripheral, a UART pair), recorded with the Node simulator first.
+
+## Phases
+
+| Phase | Pieces | Proven by |
+|---|---|---|
+| P0 | This contract; Rp2.Js; the ported clock and logger; ICoreBus; the recordings | the recordings checked against the Node simulator |
+| P1 | rp2040js's core, chip, GPIO, SIO, timer, clocks, UART and the small blocks; rp2040-sim's run.mjs (the first part); `chipsim rp2040` | the core's differential; blink, the samples, the UART scenarios identical |
+| P2 | PIO and DMA; I2C, SPI, ADC, PWM on the shared devices; USB, the USB host and its classes | those scenarios identical |
+| P3 | rp2350js's Cortex-M33 and its FPU; the rest of rp2040-sim (uart-line, the serial wires, I2S, the profile); every RP2040 scenario | the core's differential; the RP2040's differences list |
+| P4 | rp2350js's chip, its peripherals and the boot ROM; rp2350-sim's run.mjs; `chipsim rp2350` | from reset to "booted:" identical; blink, button, UART |
+| P5 | the RP2350's PIO, DMA, PWM, ADC, I2C, SPI, USB and PSRAM; device mode and two chips (the Uno's side from the AVR half) | those scenarios identical |
+| P6 | every scenario of both chips; the differences list; the speed against Node; docs | |

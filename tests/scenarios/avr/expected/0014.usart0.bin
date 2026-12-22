@@ -1,0 +1,3 @@
+knob 0, servo at 0 degrees
+knob 512, servo at 90 degrees
+knob 1023, servo at 180 degrees

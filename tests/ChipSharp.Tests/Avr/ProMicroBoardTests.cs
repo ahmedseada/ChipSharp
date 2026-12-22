@@ -43,7 +43,6 @@ public sealed class ProMicroBoardTests : IDisposable
 
         Assert.Equal(["promicro", "atmega32u4", "avr"], board.InheritanceChain);
         Assert.True(board.IsComplete);
-        // flashed by ChipSharp's own client (avr-serial, avr109 here), avrdude its fallback (--flasher avrdude)
         Assert.Equal(("llvm", "zig", "atmega32u4", "hex", "avr-serial"),
             (board.Backend, board.Toolchain, board.Runtime, board.Image, board.Flasher));
         Assert.Equal(("16000000", "atmega32u4", "43"), (board.Setting("clockHz"), board.Setting("mmcu"), board.Setting("vectors")));

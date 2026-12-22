@@ -1,0 +1,7 @@
+booting {program} (59 UF2 blocks), running 5000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000d78
+[     0.334 ms] UART0 baud 115741
+[     0.334 ms] UART0 baud 115207
+[     0.336 ms] UART0: start
+[     0.385 ms] UART0: Unhandled exception. System.InvalidOperationException: from the catch of first
+[     0.385 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000eec, e.g. its failure stop

@@ -8,8 +8,9 @@ internal sealed partial record Unsupported
 {
     /// <summary>Where ChipSharp's Bluetooth LE runs, and what docs/hardware/ble.md says is coming.</summary>
     private const string BlePlan = "ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), " +
-        "and on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini); the ESP32 " +
-        "family through ESP-IDF comes next (docs/hardware/ble.md).";
+        "on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini), and on the " +
+        "ESP32-S3 and the ESP32 through ESP-IDF's NimBLE, in the ESP-IDF build a program that uses Ble is built with " +
+        "(-t esp32s3-devkitc, -t esp32-devkitc); the ESP32-C3, C5 and C6 come next (docs/hardware/ble.md).";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial (<paramref name="type"/>, its full name) on a target with no
@@ -30,8 +31,8 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial on a target whose radio ChipSharp does not drive yet (the target
-    /// file's <c>"ble": { "radio": ... }</c>, with <c>"ble": false</c> among its capabilities): the nRF52840's, the
-    /// ESP32s', the Pico W's.
+    /// file's <c>"ble": { "radio": ... }</c>, with <c>"ble": false</c> among its capabilities, and no build of its own that
+    /// drives it): the ESP32-C3's, C5's and C6's, the Pico W's.
     /// </summary>
     public static Unsupported BleRadioNotSupported(string type, string target, string radio) => Rule(
         $"{type} needs Bluetooth LE, and the target '{target}' has a radio ({radio}), but ChipSharp does not drive it yet",
@@ -76,6 +77,19 @@ internal sealed partial record Unsupported
         $"{type} needs Nordic's SoftDevice {needed} in the nRF52840's flash, and the target '{target}' " +
         (present is null ? "does not have one" : $"has {present}"),
         SoftDeviceHint(needed));
+
+    /// <summary>
+    /// A characteristic whose constant service UUID (<paramref name="uuid"/>, as the program wrote it) is one of the services
+    /// the radio's stack makes itself (<paramref name="name"/>: "Generic Access"), on a target whose ESP-IDF build names them
+    /// (its block's <c>"ble.stackServices"</c>: ESP-IDF's NimBLE adds 1800 and 1801). A GATT server has one of each.
+    /// </summary>
+    public static Unsupported BleServiceOfTheStack(string uuid, string name, string target) => Rule(
+        $"the service \"{uuid}\" ({name}) is one the radio's stack makes itself on the target '{target}', and a " +
+        "characteristic of the program's cannot be in it",
+        "ESP-IDF's NimBLE adds the Generic Access (1800) and Generic Attribute (1801) services itself, with the name " +
+        "Ble.Start advertises, and a GATT server has one of each (Bluetooth Core v5.4, Vol 3, Part C, 12 and Part G, 7): " +
+        "give the characteristic a service of your own (a 128-bit UUID as text, made with Guid.NewGuid() or uuidgen), or " +
+        "one of BleService's.");
 
     /// <summary>A constant UUID of Ble.Characteristic in neither of its forms.</summary>
     public static Unsupported BadBleUuid(string text) => Rule(

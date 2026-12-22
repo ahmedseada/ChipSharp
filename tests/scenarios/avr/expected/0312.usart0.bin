@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: Pin 7 is not a bit stream: call Bitstream.Open first.

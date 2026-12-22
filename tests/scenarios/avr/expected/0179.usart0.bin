@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: Pin 4 is not the SDA pin of I2C0: on the Arduino Uno it is pin 18 (A4). (Parameter 'sda')

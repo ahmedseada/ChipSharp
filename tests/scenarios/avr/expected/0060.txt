@@ -1,0 +1,23 @@
+booting {program} (5963 bytes of flash), running 100 ms of simulated time
+[     0.056 ms] D10 input pull-up
+[     0.057 ms] D10 high
+[     0.058 ms] D11 low
+[     0.058 ms] D13 low
+[     0.066 ms] D9 low
+[     0.071 ms] D9 high
+[     0.081 ms] D9 low
+[     0.091 ms] SPI0 mode 0, 8000000 Hz
+[     0.103 ms] D9 high
+[     0.103 ms] SPI0 MCP4822 A: code 2048, gain 1x, on: 1.024 V
+[     0.115 ms] D9 low
+[     0.138 ms] D9 high
+[     0.138 ms] SPI0 MCP4822 B: code 3000, gain 2x, on: 3.000 V
+[     0.149 ms] D9 low
+[     0.172 ms] D9 high
+[     0.172 ms] SPI0 MCP4822 A: code 3000, gain 1x, on: 1.500 V
+[     0.183 ms] D9 low
+[     0.205 ms] D9 high
+[     0.205 ms] SPI0 MCP4822 B: code 0, gain 1x, shut down
+[     0.265 ms] USART0 baud 117647
+[     0.700 ms] USART0: done
+[     0.786 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

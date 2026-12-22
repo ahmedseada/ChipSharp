@@ -37,8 +37,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP-IDF v6.1.1's adc_oneshot.rst, "Hardware Limitations": "ADC2 is also used by Wi-Fi" (adc_oneshot_read then fails
 /// with ESP_ERR_TIMEOUT: components/esp_adc/adc_oneshot.c, lines 228-230).</item>
 /// </list>
-/// Written over <see cref="EspIdfBuild.Features"/>, so that the next feature (Bluetooth LE) needs no change here. The
-/// whole-program pass applies it; checked without a target, nothing is built with ESP-IDF.
+/// Written over <see cref="EspIdfBuild.Features"/>, so that the next feature (Bluetooth LE, step 7) needed no change here
+/// but its second class (<see cref="EspIdfFeature.HardwareClasses"/>). The whole-program pass applies it; checked without
+/// a target, nothing is built with ESP-IDF.
 /// </summary>
 internal static class EspIdfRules
 {
@@ -87,7 +88,8 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Bitstream", null, ["bitstream"], true, "bit streams (Ws2812Pin's among them)"),
         new("ChipSharp.Hardware.Storage", null, ["storage"], true, "storage (ESP-IDF has the flash)"),
         new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
-        new("ChipSharp.Hardware.SdBus", null, ["sdBus"], true, "SD bus"),
+        // the SD/MMC host: the freestanding builds of the ESP32 and the ESP32-S3 have it (espressif_sdmmc.h), no ESP-IDF build
+        new("ChipSharp.Hardware.SdBus", null, ["sdBus"], false, "SD bus"),
         // ConsolePort on UART0 (and the S3's USB Serial/JTAG port): src/ChipSharp.Runtime.EspIdf/espidf_console_port.c (E3)
         new("ChipSharp.Hardware.ConsolePort", null, ["console"], true, "console port as bytes"),
         // I2S: the freestanding builds of the ESP32 and the ESP32-S3 have it (esp32_i2s.h, esp32s3_i2s.h); the ESP-IDF
@@ -142,14 +144,11 @@ internal static class EspIdfRules
         }
 
         var own = methods.Where(method => !LibrarySubstitutes.Defines(method)).ToList();
-        var features = Reached(own);
-        if (features.Count == 0)
+        if (Build(target, own) is not var (variant, features, uses))
         {
             return false;
         }
 
-        var variant = EspIdfBuild.On(target, features);
-        var uses = string.Join(" and ", features.Select(feature => feature.HardwareClass[(feature.HardwareClass.LastIndexOf('.') + 1)..]));
         var adc2 = features.Contains(EspIdfBuild.Wifi) && HardwareContract.Has(variant, "adc") ? Adc2Pins(target) : [];
         var kinds = new Dictionary<Kind, Unsupported>();
         var found = false;
@@ -212,8 +211,29 @@ internal static class EspIdfRules
         return found;
     }
 
-    /// <summary>The features whose ChipSharp.Hardware class <paramref name="methods"/> call, in <see cref="EspIdfBuild.Features"/>' order.</summary>
-    private static List<EspIdfFeature> Reached(IReadOnlyList<IlMethod> methods)
+    /// <summary>
+    /// The ESP-IDF build <paramref name="target"/> makes of a program of <paramref name="methods"/>: the target's copy for
+    /// it, the features it reaches, and their classes as messages name them ("Wifi and Ble"); null for a program that is
+    /// not built with ESP-IDF, or a target that has no such build.
+    /// </summary>
+    internal static (TargetDescription Variant, IReadOnlyList<EspIdfFeature> Features, string Uses)? Build(
+        TargetDescription target, IReadOnlyList<IlMethod> methods)
+    {
+        if (!EspIdfBuild.Available(target) || EspIdfBuild.IsOn(target)
+            || Reached(methods.Where(method => !LibrarySubstitutes.Defines(method))) is not { Count: > 0 } features)
+        {
+            return null;
+        }
+
+        return (EspIdfBuild.On(target, features), features,
+            string.Join(" and ", features.Select(feature => feature.HardwareClass[(feature.HardwareClass.LastIndexOf('.') + 1)..])));
+    }
+
+    /// <summary>
+    /// The features whose ChipSharp.Hardware classes <paramref name="methods"/> call (Bluetooth LE's: Ble or BleSerial), in
+    /// <see cref="EspIdfBuild.Features"/>' order.
+    /// </summary>
+    private static List<EspIdfFeature> Reached(IEnumerable<IlMethod> methods)
     {
         var called = new HashSet<string>(StringComparer.Ordinal);
         foreach (var instruction in methods.SelectMany(method => method.Body?.Instructions ?? []))
@@ -228,7 +248,7 @@ internal static class EspIdfRules
             }
         }
 
-        return [.. EspIdfBuild.Features.Where(feature => called.Contains(feature.HardwareClass))];
+        return [.. EspIdfBuild.Features.Where(feature => feature.HardwareClasses.Any(called.Contains))];
     }
 
     /// <summary>

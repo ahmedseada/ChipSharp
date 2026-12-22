@@ -1,0 +1,5 @@
+booting {program} (5119 bytes of flash), running 1000 ms of simulated time
+[     0.061 ms] D5 low
+[     0.107 ms] USART0 baud 117647
+[    19.469 ms] USART0: Unhandled exception. System.InvalidOperationException: Pin 6 shares Timer0 with pin 5, which runs at 1000 Hz, and a timer runs at one frequency. Give both the same frequency, stop pin 5 first, or use a pin of another timer.
+[    19.555 ms] stopped: the program hit a breakpoint (break) at pc 0x05c4, e.g. a division by zero

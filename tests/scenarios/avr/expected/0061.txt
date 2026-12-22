@@ -1,0 +1,21 @@
+booting {program} (4079 bytes of flash), running 200 ms of simulated time
+[     0.018 ms] D2 low
+[     0.023 ms] D3 low
+[     0.028 ms] D4 low
+[     0.034 ms] D5 low
+[     0.040 ms] D6 low
+[     0.046 ms] D7 low
+[     0.050 ms] D8 low
+[     0.057 ms] D2 high
+[     0.063 ms] D3 high
+[     0.069 ms] D4 high
+[     0.099 ms] D10 low
+[     0.129 ms] D11 low
+[     0.129 ms] D13 low
+[     0.141 ms] SPI0 mode 0, 1000000 Hz
+[     0.156 ms] D10 high
+[     0.156 ms] SPI0 74HC595 Q1 high
+[     0.156 ms] SPI0 74HC595 Q2 high
+[     0.156 ms] SPI0 74HC595 Q5 high
+[     0.156 ms] SPI0 74HC595 Q6 high
+[     0.161 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

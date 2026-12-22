@@ -2,14 +2,31 @@ using System.Globalization;
 
 namespace ChipSharp.Simulators.Devices;
 
-/// <summary>A device on an SPI bus: it takes each byte the controller sends, and may send one back.</summary>
+/// <summary>
+/// A device on an SPI bus (tools/rp2040-sim/devices' devices, in C#, for chipsim's chips): it takes each byte the
+/// controller sends, and may send one back. One with a chip select is told when that pin goes high (<see cref="Deselect"/>),
+/// as catalog.mjs's watchLatch tells it: most carry out what was sent then.
+/// </summary>
 public interface ISpiDevice
 {
     /// <summary>The device's name: "74HC595".</summary>
     string Name { get; }
 
-    /// <summary>One byte from the bus in SPI mode 0 to 3; the byte the device sends back at the same time, or null for none.</summary>
-    byte? Transfer(byte value, int mode);
+    /// <summary>
+    /// One byte from the bus in SPI mode 0 to 3, at the bus's clock (hertz); the byte the device sends back at the same
+    /// time, or null for none.
+    /// </summary>
+    byte? Transfer(byte value, int mode, int hertz);
+
+    /// <summary>Its chip select went high: what was sent since it went low is over.</summary>
+    void Deselect()
+    {
+    }
+
+    /// <summary>The run ends: what the device has not printed or written yet (a frame of LEDs, a flash's file).</summary>
+    void Finish()
+    {
+    }
 }
 
 /// <summary>
@@ -50,13 +67,22 @@ public sealed class SpiBus(string name, Action<string> log)
         byte answer = 0;
         foreach (var (device, select) in _devices)
         {
-            if (select is not { } pin || (pin.Port.Levels & (1 << pin.Bit)) == 0)
+            if (select is not { } pin || pin.Port.Chip.DrivenLow(pin.Port, pin.Bit))
             {
-                answer = device.Transfer(value, mode) ?? answer;
+                answer = device.Transfer(value, mode, hertz) ?? answer;
             }
         }
 
         return answer;
+    }
+
+    /// <summary>The run ends: the devices print (and write) what they have not yet.</summary>
+    public void Finish()
+    {
+        foreach (var (device, _) in _devices)
+        {
+            device.Finish();
+        }
     }
 }
 
@@ -77,7 +103,7 @@ public sealed class ShiftRegister(SpiBus bus) : ISpiDevice
     public string Name => "74HC595";
 
     /// <summary>One byte from the bus; nothing comes back (its Q7S, the serial output, is not wired to RX).</summary>
-    public byte? Transfer(byte value, int mode)
+    public byte? Transfer(byte value, int mode, int hertz)
     {
         if (mode is 1 or 2 && !_warned)
         {
@@ -111,5 +137,5 @@ public sealed class Loopback : ISpiDevice
 {
     public string Name => "loopback";
 
-    public byte? Transfer(byte value, int mode) => value;
+    public byte? Transfer(byte value, int mode, int hertz) => value;
 }

@@ -1,0 +1,6 @@
+booting {program} (18 UF2 blocks), running 50 ms of simulated time
+[     0.023 ms] UART0 baud 116604
+[     0.023 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.079 ms] UART0: Unhandled exception. System.ArgumentException: A bit stream's times are 0 < zeroHigh < oneHigh < period <= 1000000 ns and a reset of 0 ns or more: not 625, 300, 1250 and 300000. (Parameter 'period')
+[     0.080 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100006cc, e.g. a division by zero

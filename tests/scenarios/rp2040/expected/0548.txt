@@ -1,0 +1,9 @@
+booting {program} (57 UF2 blocks), running 10000 ms of simulated time
+[     0.076 ms] UART0 baud 116604
+[     0.076 ms] UART0 baud 115207
+[     0.076 ms] GPIO0 input pull-down
+[     0.077 ms] UART0: 1
+[     0.290 ms] UART0: Unhandled exception. System.InvalidOperationException: Failed to compare two elements in the array.
+[     0.300 ms] UART0:  ---> System.ArgumentException: At least one object must implement IComparable.
+[     0.307 ms] UART0:    --- End of inner exception stack trace ---
+[     0.307 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002d38, e.g. a division by zero

@@ -1,0 +1,9 @@
+booting {program} (6041 bytes of flash), running 30 ms of simulated time
+[     0.685 ms] WS2812 D6 bits: 0 is 313/938 ns, 1 is 625/625 ns
+[     0.685 ms] WS2812 D6 ff0000 00ff00 0000ff
+[     1.052 ms] WS2812 D9 bits: 0 is 375/875 ns, 1 is 813/438 ns
+[     1.052 ms] WS2812 D9 010203 aa550f
+[     1.873 ms] WS2812 A0 bits: 0 is 313/938 ns, 1 is 625/625 ns
+[     1.873 ms] WS2812 A0 000000 000000 8001fe
+[     2.380 ms] WS2812 D6 000000 000000 8001fe
+[     2.417 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

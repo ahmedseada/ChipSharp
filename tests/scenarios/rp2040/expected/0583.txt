@@ -1,0 +1,21 @@
+booting {program} (42 UF2 blocks), running 1800 ms of simulated time
+[     0.033 ms] UART1 baud 116604
+[     0.033 ms] UART1 baud 115207
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[    10.014 ms] UART1: AT
+[   210.015 ms] UART1: AT
+[   410.015 ms] UART1: AT
+[   610.016 ms] UART1: AT
+[   810.017 ms] UART1: AT
+[  1010.003 ms] UART0 baud 116604
+[  1010.003 ms] UART0 baud 115207
+[  1010.004 ms] GPIO0 input pull-down
+[  1010.006 ms] UART0: no modem
+[  1010.010 ms] UART0: not connected
+[  1010.027 ms] UART0: 0.0.0.0
+[  1010.028 ms] UART0: False
+[  1600.002 ms] UART0: False
+[  1700.004 ms] UART0: not connected
+[  1700.006 ms] UART0: 0
+[  1700.006 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

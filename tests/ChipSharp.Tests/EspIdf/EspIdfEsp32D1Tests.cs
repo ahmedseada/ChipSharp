@@ -184,7 +184,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         var tools = TargetTools.Read(Shipped.Load(board));
 
         Assert.Equal(WifiTools, tools.Wifi);
-        // no tool to flash (esp-rom is ChipSharp's own): esptool only with --with-fallback
+        // esptool is the boards' fallback (their flasher is esp-rom, ChipSharp's own): --with-fallback's
         Assert.Equal(["esp-clang"], tools.Needed(withEmulators: false));
         Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true));
         Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));

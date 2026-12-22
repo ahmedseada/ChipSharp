@@ -9,7 +9,8 @@ namespace ChipSharp.Tests.Setup;
 
 /// <summary>
 /// chipsharp setup and setup --check: which tools are found (a stand-in locator here), which are installed, what the
-/// lines say and the exit code; the drivers' hints with what Windows' driver packages say (a folder of oem*.inf files
+/// lines say and the exit code (on the Uno with --with-fallback: its own flasher is ChipSharp's, avr-serial, and avrdude
+/// its fallback, the outside tool these install and find); the drivers' hints with what Windows' driver packages say (a folder of oem*.inf files
 /// here); and the real command: its usage errors, an http URL refused, --check through --tools-dir and --manifest.
 /// </summary>
 public sealed class SetupCommandTests : IDisposable
@@ -38,8 +39,25 @@ public sealed class SetupCommandTests : IDisposable
             "Drivers, which chipsharp setup does not install:",
             "  CH340 USB-serial of a clone, USB 1a86:7523: WCH's driver, which Windows Update installs",
             $"    a driver is installed ({Path.Combine(_scratch.Folder, "inf", "oem7.inf")})",
-            $"1 tool is missing: chipsharp setup -t uno --with-fallback installs it, downloading {size} bytes (avrdude {size} bytes).",
+            $"1 tool is missing: chipsharp setup -t uno installs it, downloading {size} bytes (avrdude {size} bytes).",
         ], Lines(output));
+    }
+
+    [Fact]
+    public void Check_without_with_fallback_leaves_the_Unos_avrdude_out_with_a_line_that_says_what_it_adds()
+    {
+        var (request, locator, drivers) = Uno(found: new() { ["zig"] = @"D:\Tools\zig\zig.exe" }, withFallback: false);
+        var output = new StringWriter();
+
+        Assert.Equal(0, ChipSharpSetup.Check(request, locator, drivers, output));
+
+        var lines = Lines(output);
+        Assert.Equal($"Tools for uno (build), the tools folder {_scratch.Root}:", lines[0]);
+        Assert.Equal(@"  zig          build    found    D:\Tools\zig\zig.exe", lines[1]);
+        Assert.Equal("  (--with-fallback adds avrdude: what chipsharp flash --flasher avrdude runs in place of the board's own " +
+            "flasher)", lines[2]);
+        Assert.DoesNotContain(lines, line => line.StartsWith("  avrdude ", StringComparison.Ordinal));
+        Assert.Equal("Every tool uno needs is here.", lines[^1]);
     }
 
     [Fact]
@@ -75,7 +93,7 @@ public sealed class SetupCommandTests : IDisposable
         Assert.StartsWith("  to download: ", lines[2], StringComparison.Ordinal);
         Assert.StartsWith("  avrdude 8.3: downloading https://downloads.test/avrdude.zip", lines[3], StringComparison.Ordinal);
         Assert.Contains($"  avrdude 8.3: installed in {Path.GetDirectoryName(avrdude)}", lines);
-        Assert.Equal("Uno is set up: chipsharp setup -t uno --with-fallback --check says where each tool is.", lines[^1]);
+        Assert.Equal("Uno is set up: chipsharp setup -t uno --check says where each tool is.", lines[^1]);
 
         // a second run downloads nothing
         var again = new StringWriter();
@@ -104,9 +122,8 @@ public sealed class SetupCommandTests : IDisposable
         var (request, locator, drivers) = Uno(found: new());
         var lacking = new SetupRequest
         {
-            What = "uno", Command = "chipsharp setup -t uno --with-fallback", Targets = request.Targets, ToolsRoot = _scratch.Root,
-            WithFallback = true,
-            Manifest = _scratch.Manifest(("zig", SetupScratch.Tool("Zig", "0.17.1", "zig.exe", null))),
+            What = "uno", Command = "chipsharp setup -t uno", Targets = request.Targets, ToolsRoot = _scratch.Root,
+            Manifest = _scratch.Manifest(("zig", SetupScratch.Tool("Zig", "0.17.1", "zig.exe", null))), WithFallback = true,
         };
 
         Assert.Equal($"Target 'uno' needs the tool 'avrdude' (its \"tools\"), which {lacking.Manifest.Source} does not list.",
@@ -192,12 +209,11 @@ public sealed class SetupCommandTests : IDisposable
     }
 
     /// <summary>
-    /// The shipped Uno with a list of zig and avrdude (avrdude a zip served here), the locator finding
-    /// <paramref name="found"/>. The Uno flashes with ChipSharp's own client (avr-serial) and needs no tool to: avrdude is
-    /// its fallback, which --with-fallback sets up (the request's WithFallback).
+    /// The shipped Uno with a list of zig and avrdude (avrdude a zip served here), the locator finding <paramref name="found"/>;
+    /// with --with-fallback unless said, so that avrdude, the Uno's fallback, is one of its tools.
     /// </summary>
     private (SetupRequest Request, FakeLocator Locator, DriverCheck Drivers) Uno(Dictionary<string, string> found,
-        Func<string, string?>? environment = null, bool findsInstalled = true)
+        Func<string, string?>? environment = null, bool findsInstalled = true, bool withFallback = true)
     {
         var avrdude = _scratch.Zip("avrdude.zip", ("avrdude.exe", "avrdude"), ("avrdude.conf", "conf"));
         var manifest = _scratch.Manifest(
@@ -208,8 +224,8 @@ public sealed class SetupCommandTests : IDisposable
         File.WriteAllText(Path.Combine(infs, "oem7.inf"), "USB\\VID_1A86&PID_7523");
         var request = new SetupRequest
         {
-            What = "uno", Command = "chipsharp setup -t uno --with-fallback", Targets = [Shipped.Load("uno")], Manifest = manifest,
-            ToolsRoot = _scratch.Root, Environment = environment ?? (_ => null), WithFallback = true,
+            What = "uno", Command = "chipsharp setup -t uno", Targets = [Shipped.Load("uno")], Manifest = manifest,
+            ToolsRoot = _scratch.Root, Environment = environment ?? (_ => null), WithFallback = withFallback,
         };
         return (request, new FakeLocator(found, findsInstalled ? _scratch.Root : null), new DriverCheck(infs));
     }

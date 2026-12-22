@@ -316,8 +316,7 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
         Assert.Equal(parent.Emulate, tools.Emulate);
         Assert.Equal(parent.Drivers, tools.Drivers);
         Assert.Equal(["llvm"], tools.Build);
-        // no tool to flash: ChipSharp's own ST-LINK client (stlink); probe-rs is the fallback (--with-fallback)
-        Assert.Empty(tools.Flash);
+        Assert.Empty(tools.Flash);                    // stlink, ChipSharp's own
         Assert.Equal(["probe-rs"], tools.Fallback);
         Assert.Equal(["renode"], tools.Emulate);
         Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], tools.Drivers);

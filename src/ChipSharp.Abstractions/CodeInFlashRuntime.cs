@@ -85,6 +85,7 @@ public static class CodeInFlashRuntime
             Pins = target.Pins,
             Capabilities = target.Capabilities,
             HeapSize = target.HeapSize,
+            StackSize = target.StackSize,
             Settings = settings,
             MissingValues = target.MissingValues,
         };

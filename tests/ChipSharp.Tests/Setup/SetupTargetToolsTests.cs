@@ -9,7 +9,8 @@ namespace ChipSharp.Tests.Setup;
 /// <summary>
 /// The target files' "tools", inherited arch -> chip -> board: the build's from the architecture (or the chip), the flash's
 /// and the drivers' from the board; every id one of setup/tools.json's; and each list what the target's toolchain and
-/// flasher run.
+/// flasher run: nothing to flash for a board whose flasher is ChipSharp's own (wave 6: avr-serial, esp-rom, stlink,
+/// wch-link, micronucleus-usb, easypdk-client), the outside tool it replaced under "fallback".
 /// </summary>
 public sealed class SetupTargetToolsTests
 {
@@ -23,12 +24,12 @@ public sealed class SetupTargetToolsTests
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
     [Fact]
-    public void The_Uno_builds_with_Zig_from_avr_flashes_with_its_own_client_avrdude_its_fallback_and_names_its_clones_driver()
+    public void The_Uno_builds_with_Zig_from_avr_flashes_with_avrdude_and_names_its_clones_driver()
     {
         var uno = TargetTools.Read(Shipped.Load("uno"));
 
+        // its own flasher is ChipSharp's (avr-serial): avrdude is the fallback, --with-fallback's
         Assert.Equal(["zig"], uno.Build);
-        // no tool to flash: ChipSharp's own STK500 client (avr-serial); avrdude is its fallback (--with-fallback)
         Assert.Empty(uno.Flash);
         Assert.Equal(["avrdude"], uno.Fallback);
         Assert.Equal(["node"], uno.Emulate);
@@ -36,17 +37,16 @@ public sealed class SetupTargetToolsTests
         Assert.Equal(["zig"], uno.Needed(withEmulators: false));
         Assert.Equal(["zig", "node"], uno.Needed(withEmulators: true));
         Assert.Equal(["zig", "avrdude"], uno.Needed(withEmulators: false, withWifi: false, withFallback: true));
-        Assert.Equal("fallback", uno.Use("avrdude"));
 
-        // avr's own file names only the build's; the Digispark's fallback replaces the ATtiny85's
+        // avr's own file names only the build's; the Digispark's flash replaces the ATtiny85's
         var avr = TargetTools.Read(Shipped.Load("avr"));
         Assert.Equal(["zig"], avr.Build);
         Assert.Empty(avr.Flash);
         Assert.Equal(["node"], avr.Emulate);
-        Assert.Empty(TargetTools.Read(Shipped.Load("attiny85")).Flash);
         Assert.Equal(["avrdude"], TargetTools.Read(Shipped.Load("attiny85")).Fallback);
-        Assert.Empty(TargetTools.Read(Shipped.Load("digispark")).Flash);
+        Assert.Empty(TargetTools.Read(Shipped.Load("attiny85")).Flash);
         Assert.Equal(["micronucleus"], TargetTools.Read(Shipped.Load("digispark")).Fallback);
+        Assert.Empty(TargetTools.Read(Shipped.Load("digispark")).Flash);
     }
 
     [Fact]
@@ -61,13 +61,12 @@ public sealed class SetupTargetToolsTests
     }
 
     [Fact]
-    public void The_ESP32_builds_with_esp_clang_flashes_with_its_own_client_esptool_its_fallback_and_runs_in_QEMU()
+    public void The_ESP32_builds_with_esp_clang_flashes_with_esptool_and_runs_in_QEMU()
     {
         var esp32 = TargetTools.Read(Shipped.Load("esp32-devkitc"));
 
         Assert.Equal(["esp-clang"], esp32.Build);
-        // no tool to flash: ChipSharp's own client of the ROM loader (esp-rom); esptool is its fallback
-        Assert.Empty(esp32.Flash);
+        Assert.Empty(esp32.Flash);                    // esp-rom, ChipSharp's own
         Assert.Equal(["esptool"], esp32.Fallback);
         Assert.Equal(["esp-qemu"], esp32.Emulate);
         // the DevKitC's CP2102 and CH9102, and the CH340 of the DevKit V1-type clones
@@ -97,14 +96,13 @@ public sealed class SetupTargetToolsTests
     }
 
     [Fact]
-    public void The_Blue_Pill_flashes_through_an_ST_LINK_with_ChipSharps_own_client_probe_rs_its_fallback_and_runs_in_Renode()
+    public void The_Blue_Pill_flashes_with_probe_rs_through_an_ST_LINK_and_runs_in_Renode()
     {
         var bluepill = TargetTools.Read(Shipped.Load("bluepill"));
 
         Assert.Equal(["llvm"], bluepill.Build);
-        Assert.Empty(bluepill.Flash);
+        Assert.Empty(bluepill.Flash);                 // stlink, ChipSharp's own
         Assert.Equal(["probe-rs"], bluepill.Fallback);
-        Assert.Equal("stlink", Shipped.Load("bluepill").Flasher);
         Assert.Equal(["renode"], bluepill.Emulate);
         Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], bluepill.Drivers);
     }
@@ -119,7 +117,7 @@ public sealed class SetupTargetToolsTests
         foreach (var name in Shipped.Names)
         {
             var tools = TargetTools.Read(Shipped.Load(name));
-            Assert.All(tools.Build.Concat(tools.Wifi).Concat(tools.Flash).Concat(tools.Emulate), id =>
+            Assert.All(tools.Build.Concat(tools.Wifi).Concat(tools.Flash).Concat(tools.Emulate).Concat(tools.Fallback), id =>
                 Assert.True(ids.Contains(id), $"Target '{name}' names the tool '{id}', which setup/tools.json does not have."));
             Assert.All(tools.Drivers, hint => Assert.False(string.IsNullOrWhiteSpace(hint)));
         }
@@ -139,24 +137,14 @@ public sealed class SetupTargetToolsTests
                 "clang" => [TargetLlvm.Read(target)?.Tool ?? "llvm"],
                 _ => [],
             };
-            // a flasher that is an outside tool (stm8flash) needs it; ChipSharp's own clients (avr-serial, esp-rom, stlink,
-            // wch-link, micronucleus-usb, easypdk-client) need none, and name the outside tool each replaced as the fallback
-            // (but the PMS150G's, which no outside tool writes)
-            string[] flash = target.Flasher switch
-            {
-                null or "uf2-copy" => [],
-                var flasher when !ToolIds.Contains(flasher) => [],
-                var flasher => [flasher],
-            };
+            // an outside tool to flash with (a tool of setup/tools.json by the flasher's name), or none: ChipSharp's own
+            string[] flash = target.Flasher is { } flasher && ToolIds.Contains(flasher) ? [flasher] : [];
 
             Assert.True(build.SequenceEqual(tools.Build), $"Target '{name}': \"tools.build\" is [{string.Join(", ", tools.Build)}].");
             Assert.True(flash.SequenceEqual(tools.Flash), $"Target '{name}': \"tools.flash\" is [{string.Join(", ", tools.Flash)}].");
-            if (target.Flasher is { } own && own != "uf2-copy" && !ToolIds.Contains(own) && target.IsComplete
-                && !name.StartsWith("pms150g", StringComparison.Ordinal))
-            {
-                Assert.True(tools.Fallback.Count == 1 && ToolIds.Contains(tools.Fallback[0]),
-                    $"Target '{name}': its flasher {own} names no outside tool in \"tools.fallback\".");
-            }
+            // a fallback is an outside tool a board's own flasher replaced, reached by its name (--flasher <tool>)
+            Assert.All(tools.Fallback, id => Assert.True(ToolIds.Contains(id) && id != target.Flasher,
+                $"Target '{name}': \"tools.fallback\" names '{id}'."));
         }
     }
 

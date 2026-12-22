@@ -1,0 +1,19 @@
+booting {program} (10000 bytes of flash), running 4000 ms of simulated time
+[     0.086 ms] USART0 baud 117647
+[     0.136 ms] A4 input pull-up
+[     0.136 ms] A5 input pull-up
+[     0.197 ms] I2C0 100000 Hz
+[     0.215 ms] I2C0 0x68 write 00
+[     0.321 ms] I2C0 0x68 write 00, read 80
+[     0.428 ms] USART0: TF
+[     0.583 ms] I2C0 0x68 write 00, read 80 00 00 07 01 01 00
+[     3.173 ms] USART0: 2000-1-1 0:0:0 6
+[     3.265 ms] I2C0 0x68 write 00, read 80
+[     3.379 ms] DS1307 0x68 set to 2026-11-28 23:59:58 (Saturday, day 7), running
+[     3.379 ms] I2C0 0x68 write 00 58 59 23 07 28 11 26
+[     3.481 ms] USART0: T
+[  2503.579 ms] I2C0 0x68 write 00, read 00
+[  2503.688 ms] USART0: T
+[  2503.842 ms] I2C0 0x68 write 00, read 00 00 00 01 29 11 26
+[  2506.670 ms] USART0: 2026-11-29 0:0:0 0
+[  2506.756 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

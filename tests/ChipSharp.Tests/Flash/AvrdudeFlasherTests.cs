@@ -32,7 +32,9 @@ public sealed class AvrdudeFlasherTests : IDisposable
     {
         var uno = Shipped.Load("uno");
 
-        Assert.Equal("avrdude", uno.Flasher);
+        // the Uno's own flasher is ChipSharp's (avr-serial, wave 6); avrdude, its fallback, keeps its settings for
+        // chipsharp flash --flasher avrdude
+        Assert.Equal("avr-serial", uno.Flasher);
         Assert.Equal(Uno, AvrdudeSettings.Read(uno));
         Assert.Equal(
             ["-c", "arduino", "-p", "atmega328p", "-P", "COM5", "-b", "115200", "-D", "-U", @"flash:w:C:\Blink\Blink.hex:i"],
@@ -46,9 +48,8 @@ public sealed class AvrdudeFlasherTests : IDisposable
 
         var registry = DefaultComponents.CreateFlasherRegistry();
         Assert.IsType<AvrdudeFlasher>(registry.Get<IFlasher>("avrdude"));
-        Assert.Equal(["avrdude", "easypdkprog", "esptool", "micronucleus", "minichlink", "probe-rs", "stm8flash", "uf2-copy",
-            "wlink"],
-            registry.Names<IFlasher>());
+        Assert.IsType<AvrSerialFlasher>(registry.Get<IFlasher>("avr-serial"));
+        FlasherRegistry.AssertEachNamesItself(registry);
     }
 
     [Fact]
@@ -203,8 +204,7 @@ public sealed class AvrdudeFlasherTests : IDisposable
         var nano = Shipped.Load("nano");
         var old = Shipped.Load("nano-old-bootloader");
 
-        // the boards' own flasher is ChipSharp's (avr-serial); avrdude, their fallback, with these arguments
-        Assert.Equal(("avr-serial", "avr-serial"), (nano.Flasher, old.Flasher));
+        Assert.Equal(("avr-serial", "avr-serial"), (nano.Flasher, old.Flasher));   // avrdude: their fallback
         // optiboot, as on the Uno; ATmegaBOOT, the old one, at half the speed: both STK500 version 1
         Assert.Equal(
             ["-c", "arduino", "-p", "atmega328p", "-P", "COM9", "-b", "115200", "-D", "-U", @"flash:w:C:\Knob\Knob.hex:i"],

@@ -19,7 +19,13 @@
     "wifi": true,         // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
     // ChipSharp.Hardware.Net: Windows' own sockets (Winsock 2, ws2_32) under the core the chips' stacks will share; a
     // listener on the PC itself (127.0.0.1) unless CHIPSHARP_NET_LISTEN is "any" (docs/hardware/net.md)
-    "net": true
+    "net": true,
+    // ChipSharp.Hardware.WifiAccessPoint: a stand-in that checks the arguments and is up at 127.0.0.1, where the
+    // program's own servers are; the PC makes no network, so nobody joins it (docs/hardware/wifi-access-point.md)
+    "wifiAccessPoint": true,
+    // ChipSharp.Hardware.EspNow: a stand-in with peers that a script plays (CHIPSHARP_ESPNOW_SCRIPT) and a trace of what
+    // the program sent and the peers did (CHIPSHARP_ESPNOW_TRACE); nothing is on the air (docs/hardware/esp-now.md)
+    "espNow": true
   },
   "clang": {
     // passed to clang after --target; -nostdlib: no C runtime, the windows-x64 runtime is all the program needs;
@@ -38,8 +44,8 @@
       // the clock, DateTime.Now and Stopwatch; Sleep: Timing.Delay's and Wifi.Connect's waits; VirtualFree: Wifi's list
       // of adapters;
       // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting;
-      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE stand-in's script and trace, and Net's
-      // CHIPSHARP_NET_LISTEN.
+      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE and ESP-NOW stand-ins' scripts and traces,
+      // and Net's CHIPSHARP_NET_LISTEN.
       // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses
       // is Wifi's, the PC's network adapters and their addresses; ws2_32's are Net's, the sockets and names)
       "kernel32.dll": ["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
@@ -75,7 +81,7 @@
     // no DLLs and no import libraries: the program is linked static, from its entry point (ClangToolchain)
     "link": { "machine": null, "imports": null },
     // ChipSharp.Hardware.Net: not on Linux yet (its twin over the kernel's own sockets comes later), so chipsharp check
-    // refuses it there
-    "capabilities": { "net": false }
+    // refuses it there; nor WifiAccessPoint and EspNow, whose stand-ins the linux-x64 runtime does not have yet
+    "capabilities": { "net": false, "wifiAccessPoint": false, "espNow": false }
   }
 }

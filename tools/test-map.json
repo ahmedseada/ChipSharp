@@ -82,8 +82,6 @@
         "src/ChipSharp.Runtime.Shared/**", "src/ChipSharp.Hardware/**", "src/ChipSharp.Library/**", "src/ChipSharp.Build/**",
         "src/ChipSharp.Targets/**", "src/ChipSharp.Backend.Llvm/**", "src/ChipSharp.Toolchain.Clang/**",
         "src/ChipSharp.Runtime.Windows/**"], "full": true },
-    // the PC's runtime on Linux (host built where chipsharp runs on Linux): the PC's tests and those that name Linux
-    { "paths": ["src/ChipSharp.Runtime.Linux/**"], "tests": ["host:", "linux"] },
 
     // the C code generator and SDCC: the SDCC chips, the PC through C
     { "paths": ["src/ChipSharp.Backend.C/**"], "tests": ["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c", "measurements:"] },
@@ -165,7 +163,7 @@
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
 
     // the parts' drivers (LCD, DS1307, seven segments, ...)
-    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
+    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "PartsPackExampleTests", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
         "FatImageTests", "FatToolTests", "FatLibraryTests", "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests",
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
@@ -186,6 +184,10 @@
     // the chipsharp command's
     { "paths": ["src/ChipSharp.Setup/**", "setup/**"], "tests": ["setup:", "Chipsharp_"] },
 
+    // the PC's runtime on Linux (host and host-c built there: raw system calls, no C library; L1): built on Linux only, so
+    // here the PC targets' tests and the line ends' (LineEnds' "lf" is host.json's Linux part)
+    { "paths": ["src/ChipSharp.Runtime.Linux/**"], "tests": ["host:", "host-c", "targets:", "HostLineEndsTests", "linux"] },
+
     // the live loader's host (chipsharp run --live), and the bytecode the interpreter runs
     { "paths": ["src/ChipSharp.Live/**"], "tests": ["live:"] },
     { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "live:", "build:"] },
@@ -201,8 +203,11 @@
       "tests": ["flash:", "uf2", "Flashing_copies_the_uf2_onto_NICENANO"] },
     { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.ProbeRs/**"], "tests": ["flash:", "ProbeRsFlasherTests", "stm32f103:", "stm32f411:"] },
-    // ChipSharp's own ST-LINK client (the STM32 boards' "stlink"), and the USB layer it, wch-link and micronucleus-usb share
-    { "paths": ["src/ChipSharp.Flasher.StLink/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "setup:"] },
+    // ChipSharp's own ST-LINK client (stlink: the STM32 boards' flasher) and the USB layer the USB flashers share (W6d:
+    // stlink, wch-link, micronucleus-usb): the flash group (the CLI, the boards' flashers, the registry), the boards' tests,
+    // setup's driver check
+    { "paths": ["src/ChipSharp.Flasher.StLink/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "bluepill",
+        "blackpill", "h743", "setup:"] },
     { "paths": ["src/ChipSharp.Flasher.Usb/**"], "tests": ["flash:", "setup:", "ch32v003:", "digispark", "stm32f103:"] },
 
     // the image writers
@@ -341,6 +346,12 @@
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
     { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+    // wave 3's parts examples on the Pico (pack A's I2C parts, pack B's SPI parts, pack C's serial and bus parts): their
+    // builds and runs with the simulated parts their READMEs give
+    { "paths": ["examples/pico-battery-clock/**", "examples/pico-compass/**", "examples/pico-distance-light/**",
+        "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
+        "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
+        "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
     // the WS2812 strip on PIO: its run, and the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the
     // native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",

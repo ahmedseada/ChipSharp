@@ -33,9 +33,7 @@ public sealed class MicronucleusFlasherTests : IDisposable
     {
         var digispark = Shipped.Load("digispark");
 
-        // the board's own flasher is ChipSharp's micronucleus client (micronucleus-usb); the micronucleus tool, its fallback,
-        // waits and runs as here
-        Assert.Equal("micronucleus-usb", digispark.Flasher);
+        Assert.Equal("micronucleus-usb", digispark.Flasher);   // ChipSharp's own (wave 6); micronucleus: --flasher micronucleus
         Assert.Equal(60, MicronucleusFlasher.Timeout(digispark));
         Assert.Equal(["--run", "--timeout", "60", @"C:\Blink\Blink.hex"], MicronucleusFlasher.Arguments(@"C:\Blink\Blink.hex"));
         Assert.Equal(["--run", "--timeout", "20", @"C:\Blink\Blink.hex"], MicronucleusFlasher.Arguments(@"C:\Blink\Blink.hex", 20));

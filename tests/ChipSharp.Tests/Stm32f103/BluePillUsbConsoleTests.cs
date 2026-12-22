@@ -316,8 +316,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         Assert.Equal(bluepill.Emulate, usb.Emulate);
         Assert.Equal(bluepill.Drivers, usb.Drivers);
         Assert.Equal(["llvm"], usb.Build);
-        // no tool to flash: ChipSharp's own ST-LINK client (stlink); probe-rs is the fallback (--with-fallback)
-        Assert.Empty(usb.Flash);
+        Assert.Empty(usb.Flash);                      // stlink, ChipSharp's own
         Assert.Equal(["probe-rs"], usb.Fallback);
         Assert.Equal(["renode"], usb.Emulate);
         Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], usb.Drivers);
@@ -343,11 +342,13 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
             var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
             Assert.Equal($"Tools for bluepill-usb (build{(withEmulators ? ", emulate" : "")}), the tools folder {root}:", lines[0]);
             Assert.Equal(@"  llvm         build    found    C:\Program Files\LLVM\bin\clang.exe", lines[1]);
-            string[] middle = withEmulators
-                ? [@"  renode       emulate  found    D:\Tools\renode\renode.exe", "  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the board's own flasher)"]
-                : ["  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the board's own flasher)",
-                    "  (--with-emulators adds renode: what the repository's simulators and emulators run on)"];
-            Assert.Equal(middle, lines[2..4]);
+            // the tools found, then what --with-fallback (probe-rs, the outside tool stlink replaced) and --with-emulators add
+            const string Fallback = "  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the " +
+                "board's own flasher)";
+            Assert.Equal(withEmulators
+                    ? new[] { @"  renode       emulate  found    D:\Tools\renode\renode.exe", Fallback }
+                    : new[] { Fallback, "  (--with-emulators adds renode: what the repository's simulators and emulators run on)" },
+                lines[2..4]);
             Assert.Equal(
                 [
                     "Drivers, which chipsharp setup does not install:",

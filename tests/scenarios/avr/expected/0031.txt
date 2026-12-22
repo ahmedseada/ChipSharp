@@ -1,0 +1,7 @@
+booting {program} (1194 bytes of flash), running 1600 ms of simulated time
+[     0.016 ms] D13 low
+[     0.021 ms] D13 high
+[   500.036 ms] D13 low
+[  1000.051 ms] D13 high
+[  1500.066 ms] D13 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed

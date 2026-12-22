@@ -46,9 +46,14 @@ internal static class NameHints
         ["Sht31"] = ("Sht31Address", 0x44),
         ["Bh1750"] = ("Bh1750Address", 0x23),
         ["Ssd1306"] = ("Ssd1306Address", 0x3C),
+        ["Ssd1309"] = ("Ssd1306Address", 0x3C),
+        ["Ssd1327"] = ("Ssd1306Address", 0x3C),
         ["Adxl345"] = ("Adxl345Address", 0x53),
         ["Mpr121"] = ("Mpr121Address", 0x5A),
         ["Sht4x"] = ("Sht4xAddress", 0x44),
+        ["Bno055"] = ("Bno055Address", 0x28),
+        ["Ens160"] = ("Ens160Address", 0x52),
+        ["Mpu9250"] = ("Mpu9250Address", 0x68),
     };
 
     /// <summary>
@@ -66,6 +71,7 @@ internal static class NameHints
         ["Mcp4725"] = ("MCP4725A0", 0x60, 1),
         ["Mcp9808"] = ("MCP9808", 0x18, 3),
         ["Pcf8575"] = ("PCF8575", 0x20, 3),
+        ["Ht16k33"] = ("HT16K33", 0x70, 3),
     };
 
     /// <summary>The PCF8574A's first address (<c>Pcf8574Chip.Pcf8574A</c>), which <c>new Pcf8574</c> takes too.</summary>

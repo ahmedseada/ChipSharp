@@ -102,12 +102,14 @@ level of an address pin, or the chip on a backpack. Each overload that takes a n
 | `Bh1750` | ADDR low | `Bh1750Address.AddrLow`, `Bh1750Address.AddrHigh` |
 | `Ads1115` | ADDR to GND | `Ads1115Address.Gnd`, `.Vdd`, `.Sda`, `.Scl`: what ADDR is wired to |
 | `Ssd1306` (SH1106 too) | SA0 low | `Ssd1306Address.Sa0Low`, `Ssd1306Address.Sa0High` |
+| `Ssd1309`, `Ssd1327` | SA0 low | `Ssd1306Address.Sa0Low`, `Ssd1306Address.Sa0High`: the SSD1306's rule, which both have |
 | `Ina219` | A0 and A1 to GND | `new Ina219(bus, a0: Ina219Pin.Vs, a1: Ina219Pin.Gnd)`: each pin to `Gnd`, `Vs`, `Sda` or `Scl` |
 | `Pcf8574` | A0 to A2 low | `new Pcf8574(bus, AddressPins.A0)`; a PCF8574A with `Pcf8574Chip.Pcf8574A` after the pins |
 | `Mcp23017` | A0 to A2 low | `new Mcp23017(bus, AddressPins.A0 \| AddressPins.A1)` |
 | `Pca9685` | A0 to A5 low | `new Pca9685(bus, AddressPins.A5)` |
 | `At24c` | A0 to A2 low | `new At24c(bus, AddressPins.A0 \| AddressPins.A1 \| AddressPins.A2, size: 4096)` (a DS3231 module's AT24C32) |
 | `I2cMux` | A0 to A2 low | `new I2cMux(bus, AddressPins.A1)` |
+| `Ht16k33` | A0 to A2 open | `new Ht16k33(bus, AddressPins.A0)`: the backpack's pads A0 to A2 bridged |
 | `Adxl345` | ALT ADDRESS (SDO) low | `Adxl345Address.AltLow`, `Adxl345Address.AltHigh` |
 | `Sht4x` | the "AD1B" parts | `Sht4xAddress.Ad1b`, `.Bd1b`, `.Cd1b`: the order code printed in its part number |
 | `Mpr121` | ADDR to GND | `Mpr121Address.Gnd`, `.Vdd`, `.Sda`, `.Scl`: what ADDR is wired to |
@@ -115,6 +117,11 @@ level of an address pin, or the chip on a backpack. Each overload that takes a n
 | `Lm75`, `Mcp9808`, `Pcf8575` | A0 to A2 low | `new Lm75(bus, AddressPins.A0)`, and the others the same |
 | `Mcp4725` | an MCP4725A0, A0 low | `new Mcp4725(bus, AddressPins.A0)`; the others by `Mcp4725Chip.Mcp4725A1`, `A2`, `A3` after the pins |
 | `Qmc5883l`, `Hmc5883l`, `Bmp180`, `Vl53l0x`, `Tcs34725`, `Apds9960`, `Max30102`, `Max17048`, `Pcf8563` | their one address | nothing to choose |
+| `Ens160` | ADDR low (most modules have it high) | `Ens160Address.AddrLow`, `Ens160Address.AddrHigh` |
+| `Mpu9250` | AD0 low | `Mpu9250Address.Ad0Low`, `Mpu9250Address.Ad0High` |
+| `Bno055` | COM3 (ADR) low | `Bno055Address.Com3Low`, `Bno055Address.Com3High` |
+| `Mlx90614` | the factory's | a number: the one that was written into it |
+| `Scd4x`, `Sgp30`, `Veml7700`, `Ltr390`, `Pn532` | their one address | nothing to choose |
 | `Ds1307`, `Ds3231`, `Aht20`, `As5600` | their one address | nothing to choose |
 
 `AddressPins` names the address pins wired high (to VCC), combined with `|`; a pin not named is low (to GND), and
@@ -130,8 +137,10 @@ to 255). A name and an `Hsv` become an `Rgb` wherever a part takes one:
 | Part | What takes a colour |
 |---|---|
 | `Ws2812`, `Ws2812Pin` | `Set(index, color)`, `Fill(color)` |
+| `Apa102` (SK9822 too) | `Set(index, color)`, `Fill(color)` |
 | `Tft` | `Fill(color)`, `Rect(x, y, w, h, color)`, `Pixel(x, y, color)`, `Line(x0, y0, x1, y1, color)`, `Write(x, y, text, color, background)` |
 | `Gc9a01` | The same as `Tft` |
+| `Ili9488`, `St7796` | The same as `Tft` |
 
 ```csharp
 for (var i = 0; i < leds.Count; i++)
@@ -205,7 +214,7 @@ a span is the same call as before.
 | Where | Methods that take the bytes themselves |
 |---|---|
 | `ChipSharp.Hardware` | `I2c.Write(bus, address, ...)`, `Spi.Write(bus, ...)`, `Uart.Write(port, ...)`, `ConsolePort.Write(...)`, `BleSerial.Write(...)`, `Bitstream.Write(pin, ...)`, `Storage.Write(offset, ...)`, `ExternalFlash.Write(offset, ...)`, `Ble.Advertise(name, ...)`, `Ble.Advertise(name, company, ...)`, `Ble.Write(characteristic, ...)` |
-| Displays | `LedMatrix.Show(...)`, `Max7219.Show(...)`, `Tm1637.Show(...)`, `Lcd.Character(code, ...)`, `Frame.Picture(frame, width, x, y, ...)` |
+| Displays | `LedMatrix.Show(...)`, `Max7219.Show(...)`, `Tm1637.Show(...)`, `Tm1638.Show(...)`, `Tm1638.Write(address, ...)`, `Ht16k33.Show(...)`, `Lcd.Character(code, ...)`, `Frame.Picture(frame, width, x, y, ...)` |
 | Memories | `Write(address, ...)` of `At24c`, `Eeprom25`, `Sram23`, `Mb85rs`, `Aps6404` and of `IByteMemory`; `W25q.Program(address, ...)`; `StorageArea.Write(offset, ...)`, `ExternalFlashArea.Write(offset, ...)`, `Ds1302.WriteRam(address, ...)`, `Settings.Set(key, ...)` |
 | Other parts | `Hc595.Write(...)`, `I2cDevice.Write(...)` (and `II2cDevice`), `Nrf24.Address(...)`, `Nrf24.Listen(pipe, ...)`, `Nrf24.Send(...)`, `ModuleLink.Write(...)`, `IBlePeripheral` and `BleRadio`'s `Advertise` and `Write` |
 | Checks | `Crc8.Sensirion(...)`, `Crc8.Maxim(...)`, `Rc522.CrcA(...)`, `Rc522.Bcc(...)`, `SdCard.Crc7(...)`, `SdCard.Crc16(...)`: `Crc8.Sensirion(190, 239)` is 146, the SHT3x datasheet's example |
@@ -254,6 +263,7 @@ Frame.Picture(frame, 128, 60, 28, Picture.Row("..####.."), Picture.Row(".#....#.
 | Part | Takes the rows | A row |
 |---|---|---|
 | `LedMatrix`, `Max7219` | `Show(rows)`, `Row(row, bits)` | 8 pixels, bit 7 the leftmost |
+| `Ht16k33` (an 8x8 matrix backpack) | `Show(rows)` | 8 pixels, bit 7 the leftmost |
 | `Lcd` | `Character(code, rows)`, shown with `WriteCharacter(column, row, code)` ([LCD](../components/lcd.md#characters-of-your-own)) | 5 pixels, bit 4 the leftmost |
 | `Frame` (`Ssd1306`'s pictures) | `Picture(frame, width, x, y, rows)` | 8 pixels, bit 7 the leftmost |
 

@@ -31,7 +31,9 @@ public sealed class FlashCliTests : IDisposable
     public async Task Flash_needs_a_board_whose_target_names_a_flasher_and_that_boards_image()
     {
         var hex = Write("Blink.hex", ":00000001FF\r\n");
-        // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order
+        // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order:
+        // each board with ChipSharp's own flasher (wave 6: avr-serial, stlink, wch-link, esp-rom, micronucleus-usb,
+        // easypdk-client) but the Picos' and the nRF52840's drive copy and the STM8S103's stm8flash
         (string Board, string Flasher)[] named =
         [
             ("atmega328p-bare", "avr-serial"), ("atmega328p-bare-16mhz", "avr-serial"), ("attiny85", "avr-serial"),
@@ -188,8 +190,8 @@ public sealed class FlashCliTests : IDisposable
         var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude"), "avrdude");
         var output = Path.Combine(_scratch, "uno");
 
-        var (exitCode, printed, error) = await Run(avrdude, "flash", dll, "-t", "uno", "--port", "COM42", "-o", output,
-            "--no-cache", "--flasher", "avrdude");
+        var (exitCode, printed, error) = await Run(avrdude, "flash", dll, "-t", "uno", "--port", "COM42", "--flasher", "avrdude",
+            "-o", output, "--no-cache");
 
         Assert.Equal("", error);
         Assert.Equal(0, exitCode);
@@ -214,7 +216,7 @@ public sealed class FlashCliTests : IDisposable
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
             new Dictionary<string, string> { [EasyPdkProgFlasher.EasyPdkProgVariable] = easypdkprog.Path },
-            "flash", hex, "-t", "pfs154-bare", "--port", "COM42");
+            "flash", hex, "-t", "pfs154-bare", "--port", "COM42", "--flasher", "easypdkprog");
 
         Assert.Equal("", error);
         Assert.Equal(0, exitCode);
@@ -283,7 +285,7 @@ public sealed class FlashCliTests : IDisposable
         // the write's command line: easypdkprog's one run, stm8flash's first of two (the second reads the flash back)
         foreach (var (board, (name, written), port, memory) in new (string, (string, Func<string?>), string[], string)[]
         {
-            ("pfs154-bare", ("easypdkprog", () => easypdkprog.CommandLine), ["--port", "COM42"], @"^program \d+ words of 2016 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
+            ("pfs154-bare", ("easypdkprog", () => easypdkprog.CommandLine), ["--port", "COM42", "--flasher", "easypdkprog"], @"^program \d+ words of 2016 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
             ("stm8s103-board", ("stm8flash", () => stm8flash.Calls[^2].Arguments), [], @"^flash [\d.]+ (bytes|KB) of 8 KB \(\d+\.\d%\), RAM \d+ bytes of 1 KB"),
         })
         {
@@ -374,7 +376,7 @@ public sealed class FlashCliTests : IDisposable
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
             new Dictionary<string, string> { [EsptoolFlasher.EsptoolVariable] = esptool.Path },
-            "flash", dll, "-t", "esp32c5-devkitc", "--port", "COM42", "-o", output, "--no-cache", "--flasher", "esptool");
+            "flash", dll, "-t", "esp32c5-devkitc", "--port", "COM42", "--flasher", "esptool", "-o", output, "--no-cache");
 
         Assert.True(exitCode == 0, error);
         // two images: the ESP-IDF app (Wokwi, 0x10000) and the ROM-direct one, which is what flash writes at 0x2000

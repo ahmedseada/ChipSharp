@@ -33,17 +33,16 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
     private static TargetDescription Evaluation => Shipped.Load("ch32v003-evt");
 
     [Fact]
-    public void The_board_is_the_chip_flashed_through_a_WCH_LinkE_with_its_button_on_PC0()
+    public void The_board_is_the_chip_flashed_with_wlink_through_a_WCH_LinkE_with_its_button_on_PC0()
     {
         var board = Board;
         var tools = TargetTools.Read(board);
 
         Assert.Equal(["ch32v003-core", "ch32v003", "riscv32e", "riscv32"], board.InheritanceChain);
-        Assert.Equal(("ch32v003", "bin", "wch-link", "CH32V003", "48000000"),
+        Assert.Equal(("ch32v003", "bin", "wch-link", "CH32V003", "48000000"),   // ChipSharp's own (wave 6); wlink its fallback
             (board.Runtime, board.Image, board.Flasher, board.Setting("wlink.chip"), board.Setting("clockHz")));
         Assert.Equal(Evaluation.Memory, board.Memory);
         Assert.Equal("16", board.Pins["BUTTON"]);
-        // ChipSharp's own WCH-Link client needs no tool; wlink is the fallback (--with-fallback, --flasher wlink)
         Assert.Empty(tools.Flash);
         Assert.Equal(["wlink"], tools.Fallback);
         Assert.Equal([("1A86", "8010")], tools.Drivers.Select(hint => DriverCheck.UsbIds(hint).Single()));

@@ -1,0 +1,2 @@
+1
+Unhandled exception. System.InvalidOperationException: An interrupt handler cannot create objects (new ...): the heap may be in the middle of an allocation or a collection when the interrupt comes. Create what the handler needs before, e.g. in a static field.

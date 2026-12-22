@@ -1,0 +1,11 @@
+booting {program} (2074 bytes of flash), running 1000 ms of simulated time
+[     0.021 ms] D13 low
+[    50.000 ms] input: D2 high
+[    50.011 ms] D13 high
+[    80.000 ms] input: D2 low
+[   150.000 ms] input: D2 high
+[   150.011 ms] D13 low
+[   170.000 ms] input: D2 low
+[   250.000 ms] input: D2 high
+[   250.011 ms] D13 high
+[   250.703 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

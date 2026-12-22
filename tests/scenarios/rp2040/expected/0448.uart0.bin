@@ -1,0 +1,45 @@
+a+b+c: abc (3)
+a+null: a (1)
+null+b: b (1)
+a-a: null
+a-b: a (1)
+a+b+a-a: ab (2)
+a+b+c-(b+c): a (1)
+a+b+c-(a+c): abc (3)
+a+b-(a+b): null
+a+b+c+a+b-(a+b): abc (3)
+(a+b)+(c+a): abca (4)
+a+b+c-a-b: c (1)
+a+b-(a+b+c): ab (2)
+a+b-null: ab (2)
+chain: ab (2)
+emptied: null
+1
+3
+121
+True
+True
+False
+True
+True
+False
+False
+False
+True
+False
+False
+False
+True
+True
+System.Action
+System.Func`1[System.Int32]
+True
+True
+True
+False
+True
+System.Action
+2
+True
+shows: 555 (3)
+shows-again: 55 (2)

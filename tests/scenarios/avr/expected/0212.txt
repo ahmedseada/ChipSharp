@@ -1,0 +1,20 @@
+booting {program} (4696 bytes of flash), running 30 ms of simulated time
+[     0.027 ms] D12 low
+[     0.032 ms] D13 low
+[     0.037 ms] A5 low
+[     0.046 ms] A0 input pull-up
+[    10.254 ms] D13 high
+[    10.300 ms] input: A0 low
+[    10.315 ms] A5 high
+[    20.055 ms] D12 high
+[    20.300 ms] input: A0 high
+[    20.534 ms] D12 low
+[    20.549 ms] A5 low
+[    20.572 ms] D13 low
+[    25.036 ms] D12 high
+[    25.211 ms] D12 low
+[    25.217 ms] D12 high
+[    25.223 ms] D12 low
+[    25.278 ms] USART0 baud 117647
+[    25.627 ms] USART0: 2 2
+[    25.713 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

@@ -1,0 +1,12 @@
+booting {program} (6 UF2 blocks), running 100 ms of simulated time
+[     0.021 ms] GPIO12 input pull-down
+[     0.021 ms] GPIO12 low
+[     0.021 ms] GPIO13 input pull-down
+[     0.021 ms] GPIO13 low
+[     0.021 ms] GPIO14 input pull-down
+[     0.022 ms] GPIO14 input
+[     0.022 ms] GPIO14 input pull-up
+[     5.022 ms] GPIO12 high
+[    10.000 ms] input: GPIO14 low
+[    25.022 ms] GPIO12 low
+[    25.022 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

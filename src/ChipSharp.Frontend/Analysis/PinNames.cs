@@ -37,7 +37,7 @@ internal static class PinNames
     /// </summary>
     /// <exception cref="ChipSharpException">"pinUses" is not an object of texts by pin number.</exception>
     public static string? Use(TargetDescription target, int pin) =>
-        PinText(target, "pinUses", "\"26\": \"the camera's SIOD\"", pin);
+        PinText(target, target.Settings["pinUses"], "pinUses", "\"26\": \"the camera's SIOD\"", pin);
 
     /// <summary>
     /// The uses of a pin a "pinWarnings" entry may name in its <c>"except"</c>, the uses the board means the pin for
@@ -79,6 +79,16 @@ internal static class PinNames
         };
     }
 
+    /// <summary>
+    /// What to mind when a program gives <paramref name="pin"/> to the SD bus (SdBus.Open, new SdCardSdio), from the
+    /// target's <c>"sdBus": { "pinWarnings": { "12": "a strapping pin: ..." } }</c>, texts by pin number: what the pin's
+    /// <see cref="Warning"/> says of its other uses is not what matters to a card on it. Null when it says nothing of the pin.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It is not an object of texts by pin number.</exception>
+    public static string? SdBusWarning(TargetDescription target, int pin) =>
+        PinText(target, (target.Settings["sdBus"] as JsonObject)?["pinWarnings"], "sdBus.pinWarnings",
+            "\"12\": \"a strapping pin: ...\"", pin);
+
     /// <summary>A "pinWarnings" entry: null, a text, or an object with a text and the uses it leaves out.</summary>
     private static bool IsWarning(JsonNode? value) => value switch
     {
@@ -94,10 +104,10 @@ internal static class PinNames
 
     private static bool IsPinNumber(string key) => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out _);
 
-    /// <summary>The text the target's "<paramref name="key"/>" gives <paramref name="pin"/>; null when none.</summary>
-    private static string? PinText(TargetDescription target, string key, string example, int pin)
+    /// <summary>The text the target's "<paramref name="key"/>", <paramref name="node"/>, gives <paramref name="pin"/>; null when none.</summary>
+    private static string? PinText(TargetDescription target, JsonNode? node, string key, string example, int pin)
     {
-        if (target.Settings[key] is not { } node)
+        if (node is null)
         {
             return null;
         }
