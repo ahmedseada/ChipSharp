@@ -2,7 +2,7 @@
 // instruction, the FPU's and the coprocessors' among them) run through ExecuteThumb32.Execute, the output compared word
 // by word with rp2350js's. With a second Node run of the same cases (Node's default flags first, then --max-opt=2), a
 // case that matches only the second is counted as TurboFan's (the README says why), not as a difference.
-using ChipSharp.Simulators.Rp2350;
+using ChipSharp.Simulators.CortexM;
 
 namespace M33Diff;
 

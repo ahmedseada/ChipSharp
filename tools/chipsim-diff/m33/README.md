@@ -1,11 +1,11 @@
 # The Cortex-M33 differentials
 
-chipsim's RP2350 (src/ChipSharp.Simulators/Rp2350, ported from rp2350js) checked against rp2350js itself, run under
-Node: the same inputs on both sides, and the state compared after every step. These are the checks that proved the port
-in W6e (P3: the core, its FPU and coprocessors; P4 and P5: the chip;
-[the contract](../../../docs/contributing/chipsim-rp2.md), "How each piece is proven"). Rerun them after any change to
-the core, such as its move to src/ChipSharp.Simulators/Arm/ to share it with the ARMv7-M boards. If every run stays
-identical, the RP2350 still runs instruction for instruction as rp2350js runs it.
+chipsim's RP2350 (src/ChipSharp.Simulators/Rp2350 and its Cortex-M33 core in src/ChipSharp.Simulators/CortexM, ported
+from rp2350js) checked against rp2350js itself, run under Node: the same inputs on both sides, and the state compared
+after every step. These are the checks that proved the port in W6e (P3: the core, its FPU and coprocessors; P4 and P5:
+the chip; [the contract](../../../docs/contributing/chipsim-rp2.md), "How each piece is proven"). Rerun them after any
+change to the core, such as its move to src/ChipSharp.Simulators/CortexM/ to share it with the ARMv7-M boards. If every
+run stays identical, the RP2350 still runs instruction for instruction as rp2350js runs it.
 
 This is a dev tool, run by hand. Its C# runner is not in ChipSharp.slnx, and no test builds or runs it
 (tools/test-map.json maps tools/chipsim-diff to no tests).
@@ -173,8 +173,10 @@ The chip's options, the same on both sides: `--entry` (start at the image's own 
 - scripts/: build.mjs and diff.mjs.
 - out/: the bundle and the runs' files (git-ignored).
 
-The C# runner uses the port's public types (CortexM33Core, M33Registers, RPPPB2350, ExecuteThumb32, ExecuteFpu,
-FpuHelpers, RP2350 and the IM33Chip and IRPChip seams), plus four members by reflection: CortexM33Core's Chip, to put
-the tracing bus between the cores and the chip; RP2350SIO's two FIFOs; and FpuHelpers.JsFround. When the core moves or
-its seams change, change cs/ with it: its usings, these names, and FakeChipBase if IRPChip changes. The Node side and
-the cases stay as they are.
+The C# runner uses the port's public types (CortexM33Core, M33Registers, ExecuteThumb32, ExecuteFpu and FpuHelpers in
+ChipSharp.Simulators.CortexM; RPPPB2350 and RP2350 in ChipSharp.Simulators.Rp2350; and the seams ICortexMChip, which
+the RP2350's IM33Chip extends, and IRPChip), plus four members by reflection: CortexM33Core's Chip, to put the tracing
+bus between the cores and the chip; RP2350SIO's two FIFOs; and FpuHelpers.JsFround. ChipDiff's TracingChip passes every
+member of IM33Chip, ICortexMChip and IRPChip through to the chip. When the core moves or its seams change, change cs/
+with it: its usings, these names, TracingChip, and FakeChipBase if IRPChip changes. The Node side and the cases stay as
+they are.

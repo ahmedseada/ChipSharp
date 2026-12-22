@@ -219,6 +219,10 @@
     // measurements, and the recorded runs of tests/scenarios
     { "paths": ["src/ChipSharp.Simulators/Rp2/**", "src/ChipSharp.Simulators/Rp2040/**", "src/ChipSharp.Simulators/Rp2350/**"],
       "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+    // chipsim's Cortex-M core (rp2350js's Cortex-M33, moved from Rp2350/ in W6g to share it with the ARMv7-M chips):
+    // the RP2350 runs it, so it runs the tests of chipsim's RP2350, as the rule above
+    { "paths": ["src/ChipSharp.Simulators/CortexM/**"],
+      "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
       "Rp2ScenarioTests"] },
 

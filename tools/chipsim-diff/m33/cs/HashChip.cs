@@ -1,5 +1,6 @@
 // The fake chip of the Thumb-32 and the programs' differentials, js/fake-chip.mjs's: RAM at 0x20000000, elsewhere a word
 // made from the address, the SIO's reads made the same way; every write (the SIO's too) and every warning hashed.
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2040;
 using ChipSharp.Simulators.Rp2350;
 

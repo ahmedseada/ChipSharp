@@ -1,0 +1,36 @@
+0.011900 pin 32 input
+0.011900 pin 33 input
+0.011900 pin 34 input
+0.011900 pin 35 input
+0.011900 pin 36 input
+0.011900 pin 37 input
+0.011900 pin 38 input
+0.011900 pin 39 input
+0.011900 pin 40 input analog
+0.011900 pin 41 input analog
+0.011900 pin 42 input analog
+0.011900 pin 43 input analog
+0.011900 pin 44 input analog
+0.011900 pin 45 low
+0.011900 pin 46 input analog
+0.011900 pin 47 input analog
+0.018680 baud 0 115200
+0.043630 pin 0 input
+0.043630 pin 1 input
+0.043630 pin 2 input
+0.043630 pin 3 input
+0.043630 pin 4 input
+0.043630 pin 5 input
+0.043630 pin 6 input
+0.043630 pin 7 input
+0.043630 pin 8 input analog
+0.043630 pin 9 alternate
+0.043630 pin 10 input analog
+0.043630 pin 11 input analog
+0.043630 pin 12 input analog
+0.043630 pin 13 input analog
+0.043630 pin 14 input analog
+0.043630 pin 15 input analog
+0.043740 baud 0 115200
+0.051740 pin 10 input pull-up
+400.884610 pin 45 high

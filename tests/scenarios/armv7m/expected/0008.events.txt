@@ -1,0 +1,41 @@
+0.004790 pin 16 input analog
+0.004790 pin 17 input analog
+0.004790 pin 18 input analog
+0.004790 pin 19 input analog
+0.004790 pin 20 input analog
+0.004790 pin 21 input analog
+0.004790 pin 22 low
+0.004790 pin 23 low
+0.004790 pin 24 input
+0.004790 pin 25 input
+0.004790 pin 26 input
+0.004790 pin 27 input
+0.004790 pin 28 input
+0.004790 pin 29 input
+0.004790 pin 30 input
+0.004790 pin 31 input
+0.008440 pin 23 input
+0.008530 pin 22 input
+0.009000 pin 23 low
+0.009480 pin 22 low
+0.009960 pin 22 input
+0.010440 pin 23 input
+0.010920 pin 22 alternate
+0.010920 pin 23 alternate
+1.514090 baud 0 115200
+1.518050 pin 0 input
+1.518050 pin 1 input
+1.518050 pin 2 input
+1.518050 pin 3 input
+1.518050 pin 4 input
+1.518050 pin 5 input
+1.518050 pin 6 input
+1.518050 pin 7 input
+1.518050 pin 8 input analog
+1.518050 pin 9 alternate
+1.518050 pin 10 input analog
+1.518050 pin 11 input analog
+1.518050 pin 12 input analog
+1.518050 pin 13 input analog
+1.518050 pin 14 input analog
+1.518050 pin 15 input analog

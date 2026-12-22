@@ -1,0 +1,4 @@
+servo at 0 degrees: pulse 1000 us
+servo at 30 degrees: pulse 1166 us
+servo at 60 degrees: pulse 1333 us
+servo at 90 degrees: pulse 1500 us

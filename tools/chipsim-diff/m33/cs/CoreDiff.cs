@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2040;
 using ChipSharp.Simulators.Rp2350;
 using IPeripheral = ChipSharp.Simulators.Rp2350.IPeripheral;
