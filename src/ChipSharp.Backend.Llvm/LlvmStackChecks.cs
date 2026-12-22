@@ -58,7 +58,9 @@ internal enum LlvmStackCheck
 /// stop a program that fits. So such a function stays one, may be inlined, and compares the stack pointer its frame gave it,
 /// which is exact, before it clears its slots (<see cref="LlvmStackCheck.BeforeSlots"/>). Inlined, its copies are in the frame
 /// of the function that calls it, which makes calls of its own before; so that one checks too where it starts, and so on up
-/// to Main. What is written before such a check is what LLVM stores of the arguments, a few bytes at most.
+/// to Main. What is written before such a check is what LLVM stores of the arguments, a few bytes at most. Main itself is not
+/// inlined into chipsharp_entry when the program has a heap: the call that sets the heap up comes before Main's check there,
+/// and would write below a frame that is too big.
 /// </para>
 /// The PC needs none: Windows' guard page stops the program there (see the windows-x64 runtime).
 /// </summary>
@@ -183,6 +185,10 @@ internal static class LlvmStackChecks
 
         return checks;
     }
+
+    /// <summary>True for a check in the function's own frame, before its slots are cleared.</summary>
+    public static bool HasCheckInFrame(LlvmStackCheck check) =>
+        check is LlvmStackCheck.BeforeSlots or LlvmStackCheck.BeforeFrameAndSlots;
 
     /// <summary>
     /// The bytes of the arrays and structs of <paramref name="function"/> that are in its frame: those of

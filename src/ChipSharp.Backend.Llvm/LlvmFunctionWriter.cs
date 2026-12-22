@@ -209,7 +209,7 @@ internal sealed class LlvmFunctionWriter
         }
 
         string? stackOverflow = null;
-        if (StackCheck is LlvmStackCheck.BeforeSlots or LlvmStackCheck.BeforeFrameAndSlots)
+        if (LlvmStackChecks.HasCheckInFrame(StackCheck))
         {
             var slots = Unique("slots");
             stackOverflow = CheckStack(slots);
@@ -265,7 +265,7 @@ internal sealed class LlvmFunctionWriter
         if (stackOverflow is not null)
         {
             _text.Append('\n').Append(stackOverflow).Append(":\n");
-            Line(OverflowJump is { } jump && StackCheck is LlvmStackCheck.BeforeSlots or LlvmStackCheck.BeforeFrameAndSlots
+            Line(OverflowJump is { } jump && LlvmStackChecks.HasCheckInFrame(StackCheck)
                 ? jump
                 : $"call void @{LlvmStackChecks.OverflowSymbol}()");
             Line("unreachable");
@@ -281,7 +281,7 @@ internal sealed class LlvmFunctionWriter
     private string CheckStack(string next)
     {
         var (pointer, low, overflow) = ("%" + Unique("stack.pointer"), "%" + Unique("stack.low"), Unique("stack_overflow"));
-        if (IsAvr && StackCheck is LlvmStackCheck.BeforeSlots or LlvmStackCheck.BeforeFrameAndSlots)
+        if (IsAvr && LlvmStackChecks.HasCheckInFrame(StackCheck))
         {
             WriteCheck(LlvmStackChecks.CheckBothEnds(pointer, low, overflow, next));
             _declarations.Add(LlvmStackChecks.TopDeclaration);

@@ -1484,6 +1484,12 @@
   recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
   program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
   call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- A program that copies, passes or returns structs of 1 KB or more by value builds fast and small, on every chip and the PC:
+  such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
+  of its bytes. One that passes and returns a struct of 4 KB took clang 65 to 77 s and 330 to 590 KB of code on the Pico, the
+  ESP32 and the ESP32-C3; now it takes 0.1 s and about 1 KB. The copies take about half the stack or less, so programs that stopped
+  with `Stack overflow.` run, and one that made Espressif's clang fail builds. What the stack check does not catch in such a
+  program is in docs/language/memory.md. Every other program is the same to the byte.
 - On the STM8S103 an array or a struct on the stack takes its room once, and one too big for the stack stops the program
   with `Stack overflow.`, the static fields as they were. The C for SDCC made the zeros of a `new byte[400]`, a
   `stackalloc` or a struct's `default` in a second copy on the stack, which the stack check did not count: beside 200
