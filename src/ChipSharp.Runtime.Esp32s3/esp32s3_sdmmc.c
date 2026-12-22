@@ -37,7 +37,11 @@
 #define SD_HOST_HZ (S3_XTAL_HZ / 2u)
 #define SD_CARD 0u
 #define SD_CLKDIV(divider) SDHOST_CLKDIV_CLK_DIVIDER0(divider)
-#define SD_DMA_STATUS 0
+// IDINTEN's bits are set for the flags' sake, as on the ESP32: the TRM has IDSTS tell the end of a transfer "if it has already
+// been enabled" (34.9.2, 34.9.3), and ESP-IDF's sdmmc_ll.h enables them. None reaches the CPU: the host's interrupt source goes
+// to none of its lines (esp32s3_chip.h).
+#define SD_DMA_STATUS (SDHOST_IDINTEN_TI_MASK | SDHOST_IDINTEN_RI_MASK | SDHOST_IDINTEN_FBE_MASK | SDHOST_IDINTEN_NI_MASK \
+    | SDHOST_IDINTEN_AI_MASK)
 #define SD_WAIT_COMMAND_DONE 0
 #define SD_TICKS() chipsharp_esp_ticks()
 #define SD_TICKS_PER_MICROSECOND ESP_TICKS_PER_MICROSECOND
