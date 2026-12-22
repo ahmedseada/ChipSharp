@@ -38,8 +38,11 @@ namespace ChipSharp.Runtime.EspIdf;
 /// has them, as the Xtensa runtime's (<see cref="EspIdfXtensaRuntime.Components"/>).</item>
 /// </list>
 /// What the chip files' blocks turn off is not in it (Can, and Uart's line control, as on the Xtensa chips), and chipsharp
-/// check refuses it in a program built with ESP-IDF (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs). Bluetooth LE is not
-/// either (the blocks name no <c>"ble"</c>: Bluetooth LE step 8).
+/// check refuses it in a program built with ESP-IDF (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs). Bluetooth LE
+/// (step 8) is the Xtensa chips' too: for a program that uses Ble or BleSerial, the core every radio shares
+/// (<see cref="EspIdfXtensaRuntime.BleFileName"/>) among <see cref="Startup"/>'s files, its radio layer on NimBLE
+/// (<see cref="EspIdfXtensaRuntime.BleGlueFileName"/>, which stops a program that would wait for NimBLE with its one core's
+/// interrupts off) in <see cref="Glue"/>, and sdkconfig.ble's lines with the coexistence's in <see cref="Sdkconfig"/>.
 /// </summary>
 public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
 {
@@ -78,6 +81,9 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             Source(HardwareContract.HeaderFileName), .. Portable.Select(Source), .. target.HasHeap ? Heap.Select(Source) : [],
             // what the glue cannot see: an object with nothing in it for a program without a sign (ConsolePort's)
             Source(EspIdfXtensaRuntime.ProgramFileName),
+            // Bluetooth LE's core, for a program that uses Ble (Bluetooth LE step 8: the copy's capability "ble"), after
+            // the rest, so that every other program's objects stay as they were
+            .. target.HasCapability("ble") ? new[] { Source(EspIdfXtensaRuntime.BleFileName) } : [],
         ]);
     }
 
@@ -120,6 +126,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             // the network's sockets: in a program that uses Net only, so that every other program is built as before
             .. features.Contains(EspIdfBuild.Net)
                 ? new[] { Source(EspIdfXtensaRuntime.NetCoreFileName), Source(EspIdfXtensaRuntime.NetFileName) } : [],
+            // Bluetooth LE's radio layer on NimBLE, for a program that uses Ble (Bluetooth LE step 8)
+            .. features.Contains(EspIdfBuild.Ble) ? new[] { Source(EspIdfXtensaRuntime.BleGlueFileName) } : [],
             .. peripherals.Length > 0 ? new[] { Source(EspIdfXtensaRuntime.PeripheralsHeaderFileName) } : [],
             .. peripherals.Select(Source),
             .. analog.Length > 0 ? new[] { Source(EspIdfXtensaRuntime.AnalogHeaderFileName) } : [],
@@ -157,6 +165,29 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             // lwIP's options of a program that uses Net, and of no other (its own configured build)
             .. features.Contains(EspIdfBuild.Net) ? Lines(EspIdfXtensaRuntime.NetSdkconfigFileName) : [],
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(EspIdfXtensaRuntime.OpenethFileName) : [],
+            // Bluetooth LE (step 8): NimBLE, the chip's own lines where it has some, and the coexistence with Wi-Fi when
+            // the program has both
+            .. features.Contains(EspIdfBuild.Ble) ? BleLines(target, features) : [],
+        ];
+    }
+
+    /// <summary>
+    /// The Bluetooth LE sdkconfig lines, as the Xtensa runtime's: <see cref="EspIdfXtensaRuntime.BleSdkconfigFileName"/>'s,
+    /// the chip's (<see cref="EspIdfXtensaRuntime.ChipBleSdkconfigFileName"/>; none of the three needs one: their
+    /// controllers take NimBLE's connection count, ESP-IDF v6.1.1's components/bt/controller/esp32c6/Kconfig.in
+    /// BT_LE_MAX_CONNECTIONS "depends on !BT_NIMBLE_ENABLED", and the C3's is the S3's), then
+    /// <see cref="EspIdfXtensaRuntime.BleWifiSdkconfigFileName"/>'s for a program that uses Wi-Fi's radio too, else
+    /// <see cref="EspIdfXtensaRuntime.BleAloneSdkconfigFileName"/>'s.
+    /// </summary>
+    private static IReadOnlyList<string> BleLines(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
+    {
+        var chip = EspIdfXtensaRuntime.ChipBleSdkconfigFileName(target);
+        return
+        [
+            .. Lines(EspIdfXtensaRuntime.BleSdkconfigFileName),
+            .. EmbeddedText.Exists(typeof(EspIdfRiscvRuntime), chip) ? Lines(chip) : [],
+            .. Lines(features.Any(feature => feature.UsesWifiRadio)
+                ? EspIdfXtensaRuntime.BleWifiSdkconfigFileName : EspIdfXtensaRuntime.BleAloneSdkconfigFileName),
         ];
     }
 

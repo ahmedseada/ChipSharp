@@ -400,10 +400,11 @@
     { "paths": ["examples/attiny85-*/**", "examples/digispark-*/**"], "tests": ["Attiny85ExampleTests"] },
     { "paths": ["examples/padauk-*/**"], "tests": ["PadaukExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
-    // the RISC-V chips' Wi-Fi and networking examples (Wi-Fi wave 2's D2): ESP-IDF apps, their own tests, which the chips'
-    // example tests leave out
+    // the RISC-V chips' Wi-Fi, networking and Bluetooth LE examples (Wi-Fi wave 2's D2, Bluetooth LE step 8): ESP-IDF
+    // apps, their own tests, which the chips' example tests leave out
     { "paths": ["examples/esp32c3-wifi/**", "examples/esp32c3-web-get/**", "examples/esp32c6-wifi/**",
-        "examples/esp32c6-web-get/**", "examples/esp32c5-wifi/**", "examples/esp32c5-web-get/**"],
+        "examples/esp32c6-web-get/**", "examples/esp32c5-wifi/**", "examples/esp32c5-web-get/**",
+        "examples/esp32c3-ble-serial/**", "examples/esp32c6-ble-serial/**", "examples/esp32c5-ble-serial/**"],
       "tests": ["EspIdfRiscvExampleTests", "Esp32c3ExampleTests", "Esp32c5ExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
     // the ESP32-C6 SuperMini's own WS2812 on its RMT (before the C6's other examples: the first rule that matches maps a

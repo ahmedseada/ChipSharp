@@ -11,7 +11,9 @@ namespace ChipSharp.Tests.EspIdf;
 
 /// <summary>
 /// The Wi-Fi and networking examples of the RISC-V chips (Wi-Fi wave 2's D2): examples/esp32c3-wifi, esp32c6-wifi,
-/// esp32c5-wifi and their -web-get, the S3's two (esp32s3-wifi, esp32s3-web-get) with each board's LED and console.
+/// esp32c5-wifi and their -web-get, the S3's two (esp32s3-wifi, esp32s3-web-get) with each board's LED and console; and
+/// their Bluetooth LE examples (Bluetooth LE step 8): esp32c3-ble-serial, esp32c6-ble-serial, esp32c5-ble-serial, the
+/// S3's esp32s3-ble-serial with each board's LED and the free memory before and after the radio starts.
 /// Programs that use Wifi, so <c>chipsharp build</c> builds them as ESP-IDF apps, which chipsim cannot run: their READMEs
 /// are the owner's checklists for the first real join (the chips' freestanding example tests leave them out,
 /// <see cref="Examples"/>). Each is built through the real CLI as its README says, its program keeps the placeholder
@@ -22,8 +24,17 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
     /// <summary>The examples, which the chips' own example tests (Esp32c3ExampleTests, ...) leave out.</summary>
     public static IReadOnlyList<string> Examples { get; } =
     [
-        "esp32c3-web-get", "esp32c3-wifi", "esp32c5-web-get", "esp32c5-wifi", "esp32c6-web-get", "esp32c6-wifi",
+        "esp32c3-ble-serial", "esp32c3-web-get", "esp32c3-wifi", "esp32c5-ble-serial", "esp32c5-web-get", "esp32c5-wifi",
+        "esp32c6-ble-serial", "esp32c6-web-get", "esp32c6-wifi",
     ];
+
+    /// <summary>What a build of an example says it uses: wifi, wifi and net, or ble.</summary>
+    private static string Uses(string example) =>
+        example.EndsWith("-wifi", StringComparison.Ordinal) ? "wifi"
+        : example.EndsWith("-ble-serial", StringComparison.Ordinal) ? "ble"
+        : "wifi and net";
+
+    private static bool IsBle(string example) => example.EndsWith("-ble-serial", StringComparison.Ordinal);
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
@@ -46,20 +57,20 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
     {
         Assert.Equal(Examples, Directory.GetDirectories(Repository.Examples, "esp32c*-*")
             .Select(folder => Path.GetFileName(folder)).Where(name => name.EndsWith("-wifi", StringComparison.Ordinal)
-                || name.EndsWith("-web-get", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+                || name.EndsWith("-web-get", StringComparison.Ordinal) || IsBle(name)).Order(StringComparer.Ordinal));
         foreach (var example in Examples)
         {
             var folder = Path.Combine(Repository.Examples, example);
             var readme = File.ReadAllText(Path.Combine(folder, "README.md"));
             var board = Board(example);
-            var uses = example.EndsWith("-wifi", StringComparison.Ordinal) ? "wifi" : "wifi and net";
             foreach (var text in new[]
             {
                 $"chipsharp setup -t {board} --with-wifi", $"chipsharp setup -t {board} --with-wifi --check",
                 $@"chipsharp build bin\Release\net10.0\{Project(example)}.dll -t {board}",
                 $@"chipsharp flash bin\Release\net10.0\{Project(example)}.dll -t {board}",
-                $"{board}: an ESP-IDF 6.1.1 app, as the program uses {uses} (the CPU at 160 MHz)",
-                "never commit", "not yet been tried on a real board", "## If something goes wrong",
+                $"{board}: an ESP-IDF 6.1.1 app, as the program uses {Uses(example)} (the CPU at 160 MHz)",
+                "never commit", "not yet been tried on a real board",
+                IsBle(example) ? "## With a phone: the checklist" : "## If something goes wrong",
             })
             {
                 Assert.Contains(text, readme, StringComparison.Ordinal);
@@ -67,10 +78,18 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
 
             Assert.DoesNotContain("@", readme.Replace("@espressif", "", StringComparison.Ordinal), StringComparison.Ordinal);
             var program = File.ReadAllText(Path.Combine(folder, "Program.cs"));
+            Assert.Contains($"-t {board}", program, StringComparison.Ordinal);
+            if (IsBle(example))
+            {
+                // the radio's memory, which a board measures: ESP-IDF's free memory before and after BleSerial.Open
+                Assert.Equal(2, Regex.Count(program, @"Memory\.SystemFree"));
+                Assert.DoesNotContain("Wifi.", program, StringComparison.Ordinal);
+                continue;
+            }
+
             Assert.Contains("const string Network = \"your-network-name\";", program, StringComparison.Ordinal);
             Assert.Contains("const string Password = \"your-password\";", program, StringComparison.Ordinal);
             Assert.Equal(1, Regex.Count(program, @"Wifi\.Connect\(Network, Password, "));
-            Assert.Contains($"-t {board}", program, StringComparison.Ordinal);
         }
 
         // the bootloader where each chip's ROM looks for it
@@ -104,13 +123,14 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
             Assert.Contains(lines, line => line.EndsWith(Project(example) + image, StringComparison.Ordinal) && File.Exists(line));
         }
 
-        var uses = example.EndsWith("-wifi", StringComparison.Ordinal) ? "wifi" : "wifi and net";
-        Assert.Contains($"{board}: an ESP-IDF 6.1.1 app, as the program uses {uses} (the CPU at 160 MHz)", lines);
+        Assert.Contains($"{board}: an ESP-IDF 6.1.1 app, as the program uses {Uses(example)} (the CPU at 160 MHz)", lines);
         var size = Assert.Single(lines, line => line.StartsWith("ESP-IDF app ", StringComparison.Ordinal));
         output.WriteLine(size);
         var built = double.Parse(SizeLine().Match(size).Groups["app"].Value, CultureInfo.InvariantCulture);
-        var quoted = SizeLine().Match(File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md")));
-        Assert.True(quoted.Success, "the README quotes no 'ESP-IDF app ... KB of its 1536 KB partition' line");
+        var readme = File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md"));
+        // the Wi-Fi examples quote the build's line; the Bluetooth LE ones say "the app **428.2 KB** of its 1536 KB partition"
+        var quoted = IsBle(example) ? BleSizeLine().Match(readme) : SizeLine().Match(readme);
+        Assert.True(quoted.Success, "the README quotes no size of the app in its 1536 KB partition");
         var said = double.Parse(quoted.Groups["app"].Value, CultureInfo.InvariantCulture);
         Assert.True(Math.Abs(said - built) <= built * 0.05, $"the README says {said} KB, the build {built} KB:\n{size}");
     }
@@ -168,6 +188,9 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
     // "ESP-IDF app 807.7 KB of its 1536 KB partition (52.6%): code ..."
     [GeneratedRegex(@"ESP-IDF app (?<app>\d+(\.\d)?) KB of its 1536 KB partition \(\d+\.\d%\): code \d+(\.\d)? KB and constants \d+(\.\d)? KB in flash, internal RAM \d+(\.\d)? KB of \d+(\.\d)? KB \(\d+\.\d%\)")]
     private static partial Regex SizeLine();
+
+    [GeneratedRegex(@"the app \*\*(?<app>\d+(\.\d)?) KB\*\* of its 1536 KB partition")]
+    private static partial Regex BleSizeLine();
 
     [GeneratedRegex(@"(\d+) ms")]
     private static partial Regex Milliseconds();
