@@ -57,7 +57,7 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// How far it is proven: <see cref="MatrixRow"/> and <see cref="Pressed"/> run on .NET too; the whole driver runs on
-/// the simulated Pico with a model of the chip written from the datasheet (tools/rp2040-sim/devices/ht16k33.mjs:
+/// the simulated Pico and Uno with a model of the chip written from the datasheet (tools/rp2040-sim/devices/ht16k33.mjs:
 /// <c>--i2c 0:0x70=ht16k33</c>), which prints its memory as a matrix or as digits and holds keys. It has not been tried
 /// with a real board.
 /// </para>

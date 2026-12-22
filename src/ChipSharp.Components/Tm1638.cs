@@ -58,9 +58,9 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// How far it is proven: the static members run on .NET too (<see cref="Control"/>, <see cref="Buttons(ReadOnlySpan{byte})"/>,
-/// <see cref="Digits(int, bool, Span{byte})"/>); the whole driver runs on the simulated Pico with a model of the chip
-/// written from the datasheet (tools/rp2040-sim/devices/tm1638.mjs: <c>--tm1638 stb,clk,dio</c>), which decodes the pins'
-/// edges and answers the key reads. It has not been tried with a real board.
+/// <see cref="Digits(int, bool, Span{byte})"/>); the whole driver runs on the simulated Pico and Uno with a model of the
+/// chip written from the datasheet (tools/rp2040-sim/devices/tm1638.mjs: <c>--tm1638 stb,clk,dio</c>, in tools/avr-sim
+/// too), which decodes the pins' edges and answers the key reads. It has not been tried with a real board.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin"/> and <see cref="Timing.DelayMicroseconds"/>: ChipSharp compiles what a program calls

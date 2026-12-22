@@ -70,8 +70,8 @@ public readonly struct Ssd1309
     /// <summary>The rows of text, the pages: 8.</summary>
     public const int Rows = 8;
 
-    /// <summary>The bytes of <see cref="Init"/>: the control byte and 22 commands and values.</summary>
-    public const int InitLength = 23;
+    /// <summary>The bytes of <see cref="Init"/>: the control byte and 23 commands and values.</summary>
+    public const int InitLength = 24;
 
     private const byte DisplayOn = 0xAF;
 
