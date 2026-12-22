@@ -1380,6 +1380,11 @@
 
 **The compiler**
 
+- Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
+  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is, or a recursion that passes a struct
+  of 64). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
+  caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
+  go in one block of memory. No example, sample or library method passes one (docs/targets/uno.md).
 - An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
   method with 256 bytes of arrays or more asks for their room before it has them, in a small function of its own. Until
   now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined

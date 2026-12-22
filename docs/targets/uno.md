@@ -257,6 +257,11 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   inlined on an AVR (LLVM would merge every function called once into its caller), and the target turns LLVM's
   machine-sink pass off (`-mllvm -disable-machine-sink` in `avr.json`), where it showed in one such function too. LLVM
   itself is not changed. Each of these has a test on the Uno.
+- **Big structs and many arguments**: LLVM 22.1.8 also puts single bytes in the wrong place when a call passes more than 63
+  bytes of arguments on the stack (its `std` instruction reaches no further), so a `Bytes128` or a `Gps` passed by value
+  could arrive with wrong bytes. So on an AVR a struct of 32 bytes or more is copied with `memcpy` and passed and returned
+  by its address, as a copy of the caller's, and a call with more than 63 bytes of arguments all the same passes them in
+  one block of memory. What the program sees is C#'s: the method has a copy of its own.
 - **Zig**: the clang inside Zig compiles the runtime's C and the program's LLVM IR with `-mcpu=atmega328p
   -mmcu=atmega328p` (both: `-mmcu` alone would be the generic avr2, without `mul`, `jmp` and `movw`), and its ld.lld
   links them with the target's linker script.

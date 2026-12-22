@@ -3,7 +3,7 @@ using ChipSharp.Ir;
 namespace ChipSharp.Backend.Llvm;
 
 /// <summary>
-/// Calls on an AVR that pass arguments on the stack, which LLVM 22 (the one in Zig 0.17) can get wrong: the AVR passes
+/// Calls on an AVR that pass arguments on the stack, which LLVM 22 (the one in Zig 0.17) can get wrong in two ways: the AVR passes
 /// a call's first 18 bytes of arguments in r25 down to r8, each argument rounded up to an even number of bytes, and the
 /// rest on the stack, from the first argument that does not fit on. In a function without a frame pointer, LLVM makes
 /// room for those on the stack right before the call by reading the stack pointer into r31:r30 (Z) and writing it back
@@ -14,11 +14,33 @@ namespace ChipSharp.Backend.Llvm;
 /// frame pointer, Y; LLVM gives an AVR function one when it has a variable on the stack. So a function that makes such a
 /// call gets one of a byte (<see cref="FrameLines"/>), which LLVM keeps for its volatile store; a function it is inlined
 /// into gets it too, with the call.
+/// <para>
+/// The second fault is in LLVM 22.1.8 (Zig 0.17.1), at every optimization level: a call with more than 63 bytes of arguments
+/// on the stack. The caller stores each with STD Y+q, whose q has 6 bits (the AVR Instruction Set Manual, STD: 0 to 63).
+/// LLVM writes a 2-byte store further up in a way that reaches there, but a store of one byte as it is: std Y+65 becomes
+/// Y+1 in the machine code, and the function reads a byte nobody wrote (seen: the last bytes of a struct of 65 bytes and
+/// more; whether it happens hangs on how LLVM pairs the bytes). So such a call passes one argument, the address of a struct
+/// of them all that the caller fills right before it, and the function loads them from there first
+/// (<see cref="TakesBlock(TirType, IReadOnlyList{TirValue}, LlvmTypes)"/>).
+/// </para>
+/// <para>
+/// A third one, of LLVM 22.1.8's register allocator (<see cref="StaysOutOfLine"/> has it too), comes with values of many
+/// registers: a struct of 64 bytes, 64 registers to LLVM on a chip with 32, came out changed in a recursion that passes it
+/// on, and right with -regalloc=basic. So a struct of 32 bytes or more is no value of LLVM's on an AVR, but bytes in
+/// memory (<see cref="LlvmTypes.IsInMemory"/>, <see cref="LlvmMemoryValues"/>), and an argument of 2 bytes, its address.
+/// </para>
+/// <para>
+/// To try a later LLVM without these: TakesBlock false, and LlvmTypes' AvrMemoryValueBytes out of reach; then a program that
+/// passes structs of 40 to 96 bytes by value must print what .NET prints, and its .s have no displacement above 63.
+/// </para>
 /// </summary>
 internal static class LlvmAvrCalls
 {
     /// <summary>The bytes of arguments an AVR call passes in registers, r25 down to r8.</summary>
     public const int RegisterBytes = 18;
+
+    /// <summary>The bytes of arguments a call can pass on the stack: as far as the STD instruction reaches from Y.</summary>
+    private const int StackBytes = 63;
 
     /// <summary>A result of more than 8 bytes is written where a hidden first argument, its address, says.</summary>
     private const int ReturnRegisterBytes = 8;
@@ -27,10 +49,37 @@ internal static class LlvmAvrCalls
     public static bool NeedsFrame(TirFunction function, LlvmTypes types) =>
         function.Blocks.SelectMany(block => block.Instructions).Any(instruction => instruction switch
         {
-            TirCall call => PassesOnStack(call.Type, call.Arguments, types),
-            TirCallIndirect call => PassesOnStack(call.Type, call.Arguments, types),
+            TirCall call => PassesOnStack(call.Type, call.Arguments, types) && !TakesBlock(call.Callee, types),
+            TirCallIndirect call => PassesOnStack(call.Type, call.Arguments, types)
+                && !TakesBlock(call.Type, call.Arguments, types),
             _ => false,
         });
+
+    /// <summary>
+    /// True when <paramref name="function"/> takes its arguments in a struct, by its address. An external function never
+    /// does: the runtime's C has its own convention, and none of its functions takes that many.
+    /// </summary>
+    public static bool TakesBlock(TirFunction function, LlvmTypes types) =>
+        function.Kind == TirFunctionKind.Defined && TakesBlock(function.ReturnType, function.Parameters, types);
+
+    /// <summary>
+    /// True when a function that returns <paramref name="result"/> and takes <paramref name="arguments"/> would take more
+    /// than <see cref="StackBytes"/> of them on the stack. The types alone decide, so a call through an address (a delegate's,
+    /// a virtual or an interface method's), which does not know its function, passes them as the function takes them.
+    /// </summary>
+    public static bool TakesBlock(TirType result, IReadOnlyList<TirValue> arguments, LlvmTypes types)
+    {
+        var (total, onStack) = (HiddenBytes(result, types), 0L);
+        foreach (var argument in arguments)
+        {
+            // from the first argument that does not fit in the registers on, all go on the stack
+            var bytes = ArgumentBytes(argument.Type, types);
+            total += bytes;
+            onStack += total > RegisterBytes ? bytes : 0;
+        }
+
+        return onStack > StackBytes;
+    }
 
     /// <summary>
     /// True when a call that returns <paramref name="result"/> and takes <paramref name="arguments"/> passes some of them
@@ -38,14 +87,22 @@ internal static class LlvmAvrCalls
     /// </summary>
     public static bool PassesOnStack(TirType result, IReadOnlyList<TirValue> arguments, LlvmTypes types)
     {
-        var bytes = result.Kind != TirTypeKind.Void && types.Layout.SizeOf(result) > ReturnRegisterBytes ? 2L : 0L;
+        var bytes = HiddenBytes(result, types);
         foreach (var argument in arguments)
         {
-            bytes += (types.Layout.SizeOf(argument.Type) + 1) / 2 * 2;
+            bytes += ArgumentBytes(argument.Type, types);
         }
 
         return bytes > RegisterBytes;
     }
+
+    /// <summary>The bytes an argument takes: its size rounded up to even, or 2 for the address of a value in memory.</summary>
+    private static long ArgumentBytes(TirType type, LlvmTypes types) =>
+        types.IsInMemory(type) ? 2 : (types.Layout.SizeOf(type) + 1) / 2 * 2;
+
+    /// <summary>The bytes of the hidden first argument of a function that returns <paramref name="result"/>: 2 or none.</summary>
+    private static long HiddenBytes(TirType result, LlvmTypes types) =>
+        result.Kind != TirTypeKind.Void && types.Layout.SizeOf(result) > ReturnRegisterBytes ? 2L : 0L;
 
     /// <summary>
     /// The size, in TIR instructions, above which a function with a loop stays a function of its own on an AVR
