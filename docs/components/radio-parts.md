@@ -72,6 +72,50 @@ Every frame's CRC_A is computed in C# and every answer's checked. A card that do
 timer; `Open` waits about 100 ms. A 3.3 V chip: on the Uno the module needs a level shifter on SCK, MOSI, SDA and RST.
 Chips: every board with SPI; its size on each in the table above.
 
+## NFC reader (PN532)
+
+> **An id is no key.** Any reader can read a card's id, and cards that show an id of one's choosing are cheap: an id must never be the
+> only thing that opens a door, starts a machine or spends money.
+
+`Pn532` (on I2C, at address 36) and `Pn532Spi` (on SPI, up to 5 MHz), structs of 4 and 5 bytes with no heap: NXP's PN532, on modules with
+two small switches for the bus. They read the id of a card or tag of ISO/IEC 14443 A, and the pages and the NDEF message (what a phone
+shows: a link, a text) of a MIFARE Ultralight or NTAG tag.
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
+var reader = new Pn532(bus: 0);                      // or new Pn532Spi(bus: 0, cs: 17)
+Bytes16 id = default;
+Bytes256 message = default;
+if (reader.Open() && reader.ReadUid(id, out var length) && reader.ReadNdef(message, out var size))
+{
+    var at = 0;
+    while (Ndef.Next(message[..size], ref at, out var record)) { /* record.Kind, Start and Length: where it is in message */ }
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Firmware` | Wakes the chip and sets it up; `false` when no PN532 answered. 16 is version 1.6 |
+| `ReadUid(uid, out length)`, `Sak` | Finds and selects a card: its id, 4, 7 or 10 bytes. `Sak`: 0 an Ultralight or NTAG, 8 a MIFARE Classic 1K, 24 a 4K, 32 a bank card or a phone. About 10 ms with a card, 17 without |
+| `Read(page, data)` | 16 bytes, four pages from `page` on. A tag that refuses one must be selected again |
+| `ReadNdef(message, out length)` | The tag's message; `false`, and how much it needs, when the span is too short |
+| `Release()` | Lets the card go and turns the field off |
+| `Ndef.Next(message, ref at, out record)` | One record after another: `NdefKind.Uri` (with `Ndef.UriPrefix(record.UriCode)` before the rest), `Text` or `Other` |
+
+Every frame's length and checksum are checked, and every length a tag gives, against the tag and the span: anybody may have written the
+tag. Show what it says; do not follow it. Left out on purpose: writing, the keys of MIFARE Classic cards (the RC522 above takes a key
+you know), and answering as a card.
+
+| Part, over the program's own calls | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Pn532`, the id | 1652 | 3719 | 1876 | 2048 |
+| `Pn532`, `ReadNdef` and `Ndef` | 4052 | 9029 | 5564 | 3796 |
+| `Pn532Spi`, the id | 2100 | 4369 | 2508 | 2424 |
+
+**Not yet tried on a real module.** Both ran on the simulated Pico and Uno against a model written from NXP's user manual (UM0701-02), with
+tags whose lengths and checksums are right and wrong. [pico-nfc-reader](../../examples/pico-nfc-reader/README.md) has the wiring. The
+serial port of the chip is not supported.
+
 ## 2.4 GHz radio (nRF24L01+)
 
 `Nrf24`, a struct of 5 bytes: an nRF24L01+ (or the older nRF24L01) on SPI with its CSN and CE pins; packets of 1 to 32

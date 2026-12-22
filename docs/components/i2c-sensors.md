@@ -401,3 +401,153 @@ first numbers come about 1 s after the cell is connected.
 new Max17048(bus); Open(); Read(); Sleep(asleep); QuickStart()
 Millivolts, Percent, PercentTenths, ChargeRateTenths (tenths of a percent an hour, below 0 while it empties)
 ```
+
+## Air, light and motion
+
+Eight more sensors, structs as the ones above and used the same way. Those of the air need time before their numbers mean
+something: their `Read` says `false` until then, and `WarmingUp` or `Status` why.
+
+> **The air sensors are hobby sensors, not a safety alarm.** None of them can warn of carbon monoxide, gas or a fire. Do not use
+> one in place of a smoke or CO alarm, and build nothing on one that somebody's health depends on. That goes for the PMS5003 and
+> the MH-Z19, on a [serial port](serial-bus-parts.md#air-sensors-on-a-serial-port), too.
+
+| Part | What it measures | Address | `Open` waits | Numbers to trust |
+|---|---|---|---|---|
+| `Scd4x` | CO2, temperature and humidity (SCD40, SCD41, SCD43) | 98, its only one | 0.54 s | after 5 s, then every 5 s; a few minutes after a start for the CO2 |
+| `Sgp30` | Volatile organic compounds | 88, its only one | 23 ms | 15 s after `Open`, asked every second |
+| `Ens160` | An air-quality index and volatile organic compounds | 82, 83 (`Ens160Address.AddrLow`, `AddrHigh`) | 50 ms at most | 3 minutes after its power; a new one, an hour |
+| `Mlx90614` | The temperature of what it looks at (not a medical thermometer) | 90, or what was written into it | 1 s at most | at once |
+| `Veml7700` | Light, in lux | 16, its only one | 38 ms to 1.05 s, by its time | at once |
+| `Ltr390` | Light, and the ultraviolet index | 83, its only one | nothing; each measurement 0.1 or 0.4 s | at once |
+| `Mpu9250` | Acceleration, rotation and the magnetic field | 104, 105 (`Mpu9250Address.Ad0Low`, `Ad0High`) | 0.3 to 0.7 s | at once |
+| `Bno055` | How it lies in the room: heading, roll, pitch, quaternion | 40, 41 (`Bno055Address.Com3Low`, `Com3High`) | 0.1 to 2 s | once calibrated |
+
+Parts at the same address need a bus each, or an [I2C mux](multiplexers.md): the LTR-390UV, an ENS160 with ADDR high and an
+ADXL345 with SDO low (83), an MPU-9250, an MPU-6050 and a DS1307 (104), a BNO055 with COM3 high, a VL53L0X and a TCS34725
+(41), an MLX90614 and an MPR121 (90).
+
+**How far they are proven:** each was written from its maker's datasheet, and run in the simulated Pico and the simulated Uno
+against a model written from that datasheet, as slow as the datasheet lets it be, with its own examples where it gives any: the
+SCD4x's 500 ppm, 25 °C and 37 %, the MLX90614's 28.75 °C and its PEC, the VEML7700's 5581 counts for 1658 lx. The models and the
+drivers come from the same reading of the same papers, so that says less than a real part would. **None has been tried on a real
+board yet.** All but the SCD4x and the 5 V versions of the MLX90614 are 3.3 V parts (or less, behind a module's regulator): on the
+Uno use level shifters.
+
+What each adds to a program's flash, in bytes, measured as the tables above:
+
+| Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Scd4x` | 848 | 1746 | 992 | 1060 |
+| `Sgp30` | 836 | 1834 | 1060 | 1028 |
+| `Ens160` | 820 | 1747 | 856 | 836 |
+| `Mlx90614` | 416 | 942 | 744 | 492 |
+| `Veml7700` | 284 | 840 | 344 | 320 |
+| `Ltr390` | 632 | 1479 | 872 | 696 |
+| `Mpu9250` | 1852 | 4676 | 2276 | 1804 |
+| `Bno055` | 688 | 2363 | 1028 | 864 |
+
+None has RAM of its own. Examples: `examples/pico-air-quality`, `pico-light-heat` and `pico-orientation`, each with its wiring.
+
+## SCD4x (CO2)
+
+Sensirion's SCD40, SCD41 and SCD43, which measure real CO2: how stale the air of a room is. Outside there is some 420 ppm; from
+1000 on it is time to open a window.
+
+```csharp
+new Scd4x(bus); Open(lowPower = false); Read(); Stop()                       // Read is true once for each measurement
+Ppm, CelsiusHundredths, HumidityHundredths; Celsius, Humidity
+Pressure(pascals); Altitude(meters); TemperatureOffset(hundredths)           // what it corrects by, given again at each start
+SelfCalibration(on); Recalibrate(ppm, out correction)
+```
+
+**Its calibration.** The sensor calibrates itself, and the driver leaves that on: it takes the lowest CO2 of a week for the 400 ppm
+of fresh air. So air the room out for more than 3 minutes at least once a week. Where no fresh air ever comes, turn it off at each
+start, or the readings drift low. `Recalibrate` sets it to a value you know, and changes the sensor for good: only your program
+calls it, and it is refused until the sensor has measured for 3 minutes.
+
+## SGP30 and ENS160 (air quality)
+
+Two sensors of volatile organic compounds: what solvents, paint, cooking and people give off. They do not know one from another,
+and `EquivalentCo2` is what CO2 would go with it, worked out, not measured.
+
+```csharp
+new Sgp30(bus); Open(); Read() (once a second, always); WarmingUp; Tvoc (ppb), EquivalentCo2 (ppm)
+Humidity(celsiusHundredths, humidityHundredths); Baseline(out co2, out tvoc); RestoreBaseline(co2, tvoc)
+
+new Ens160(bus); new Ens160(bus, Ens160Address.AddrHigh); Open(); Read(early = false); Sleep()
+Status (Ok, WarmingUp, FirstHour, Invalid, NoReading); AirQuality (1, the best, to 5), Tvoc, EquivalentCo2; Checked
+Climate(celsiusHundredths, humidityHundredths)
+```
+
+Both read truer once they know the air's temperature and humidity: give them an SHT4x's or an SCD4x's. Neither has a calibration to
+do. The SGP30 learns what clean air is while it runs, and forgets it without power: a program can keep its `Baseline` (in
+[Settings](../hardware/storage.md), once an hour, say) and give it back after `Open`. The ENS160 keeps that itself; a new one needs
+an hour the first time, and again after each power-up until it has once run for 24 hours without a break.
+
+The ENS160 has a checksum for what it sends, whose description in its datasheet has a slip. `Open` finds out whether the chip does
+as the text says, and `Checked` says so; if not, only readings outside the datasheet's ranges are dropped.
+
+## MLX90614 (temperature without touching)
+
+> **Not a medical thermometer.** Neither the driver nor the usual modules are made, tested or approved to take anybody's temperature.
+
+Melexis's MLX90614 (the GY-906 modules) reads the warmth that comes from what it looks at: a cup, a wall, a motor. The common one
+sees a cone of 90 degrees, so at 10 cm its reading is the mean of a circle 20 cm wide. A shiny metal shows the room it mirrors.
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);       // no faster: it is an SMBus part
+new Mlx90614(bus, address = Mlx90614.Address); Open(); Read(); ObjectHundredths, AmbientHundredths; ObjectCelsius, AmbientCelsius
+```
+
+Each reading carries a checksum (the SMBus PEC), which is compared. The chip's address and the emissivity it reckons with are in
+its EEPROM, and the driver writes neither: the datasheet asks not to change the emissivity without Melexis's tools, as the
+factory's calibration goes with it, and an address write that is cut short leaves a chip nobody finds.
+
+## VEML7700 and LTR-390UV (light, ultraviolet)
+
+```csharp
+new Veml7700(bus); Open(gain = Veml7700Gain.Eighth, time = Veml7700Time.Milliseconds100); Read(); Sleep()
+Lux, MilliLux; Saturated; Counts, White           // gains Two, One, Quarter, Eighth; times Milliseconds25 ... Milliseconds800
+
+new Ltr390(bus); Open(gain = Ltr390Gain.Three); ReadLight(); ReadUv()        // One, Three, Six, Nine, Eighteen
+Lux, MilliLux; Saturated; UvIndex, UvIndexHundredths; LightCounts, UvCount
+```
+
+Vishay's VEML7700 goes up to 35000 lx in steps of half a lux with what `Open` sets unless told; for direct sun take
+`Milliseconds25`, for a dark room `Veml7700Gain.Two` and `Milliseconds800` (4 thousandths of a lux). Its readings in bright light
+are corrected as Vishay's application note says.
+
+Lite-On's LTR-390UV measures one thing at a time, light in 0.1 s or ultraviolet in 0.4 s. Its UV index is right to ±1 below 5 and to a
+fifth above, under the open sky: glass keeps the ultraviolet out. Do not decide by it how long to stay in the sun.
+
+## MPU-9250 (acceleration, rotation, magnetic field)
+
+InvenSense's MPU-9250 and MPU-9255: the MPU-6050 with a magnetometer beside it, AKM's AK8963, which it reads by itself, so that two of
+them on one bus do not get in each other's way.
+
+```csharp
+new Mpu9250(bus); new Mpu9250(bus, Mpu9250Address.Ad0High); Open(accelG = 2, gyroDegrees = 250); Read(); Id; HasMagnetometer; MagneticValid
+AccelX..Z, GyroX..Z (raw); MilliG(raw), MilliDegreesPerSecond(raw); CelsiusHundredths
+MilliGaussX, MilliGaussY, MilliGaussZ (along the accelerometer's axes); HeadingTenths
+```
+
+**Many modules sold as MPU-9250 carry an MPU-6500**, which has no magnetometer: `Open` is `true` for one and `HasMagnetometer`
+`false`. The heading is for a sensor held flat, as the QMC5883L's above.
+
+## BNO055 (orientation)
+
+Bosch's BNO055 has the same three sensors and a processor that works out from them how it lies: Bosch's own program, inside the chip.
+
+```csharp
+new Bno055(bus); new Bno055(bus, Bno055Address.Com3High); Open(mode = Bno055Mode.Ndof); Read()      // Imu, Compass, M4g, NdofSlowCalibration
+HeadingTenths, RollTenths, PitchTenths; W, X, Y, Z (the quaternion, 16384 is 1); Celsius
+LinearMilliGX..Z (its own movement), GravityMilliGX..Z; MilliDegreesPerSecondX..Z
+Calibrated; SystemCalibration, GyroCalibration, AccelCalibration, MagnetometerCalibration (0 to 3)
+ReadCalibration(profile), RestoreCalibration(profile)                                               // Bno055.CalibrationLength bytes
+```
+
+It calibrates itself after each power-up while you move it: still for some seconds, slowly onto each of its six sides, then an 8 in
+the air. Until `MagnetometerCalibration` is 3 its heading is not north. A program can keep the result and give it back after the next
+start. `Bno055Mode.Imu` leaves the magnetometer out, for a place full of iron: its heading then starts at 0 wherever it points, and
+drifts. The chip holds the I2C clock while it thinks; should it ever hold it for more than the millisecond ChipSharp waits for a
+byte, that `Read` says `false`.
