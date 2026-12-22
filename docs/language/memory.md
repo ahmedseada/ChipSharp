@@ -161,7 +161,9 @@ safe because of two rules for interrupt handlers (see [Interrupts](interrupts.md
 
 **Stack overflow.** A recursion with no end stops with `Stack overflow.`, as .NET does, on the PC and on a chip. A
 Cortex-M0+ cannot catch it by itself, so on a chip (`"stackCheck": true`) the functions through which the stack can
-grow without end check the stack pointer when they start (four instructions); the others cost nothing.
+grow without end check the stack pointer when they start (four instructions); the others cost nothing. A method with a big
+array on the stack checks before it has the array, so one too big for the stack stops the program with the static fields
+and the heap as they were.
 
 **Stack buffers.** A collection expression as a span (`Span<byte> data = [1, 2, count];`), the arguments of a `params`
 span and ChipSharp.Hardware's `Bytes16` and the other buffers keep their elements on the stack of the method, like a

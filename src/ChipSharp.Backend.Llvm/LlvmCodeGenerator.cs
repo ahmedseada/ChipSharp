@@ -140,7 +140,7 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
         }
 
         var intrinsics = new SortedSet<string>(StringComparer.Ordinal);
-        var stackChecks = LlvmStackChecks.Find(module, target, types.Layout);
+        var stackChecks = LlvmStackChecks.Find(module, target, types);
         var forgetRegisters = LlvmCollectCalls.ForgetRegisters(target);
         var trappingDivisions = LlvmTrappingDivisions.Trap(target);
         var isXtensa = (target.Triple ?? "").StartsWith("xtensa", StringComparison.Ordinal);
@@ -152,7 +152,7 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
             new LlvmFunctionWriter(function, types, symbols, globalSymbols, typeSymbols, text, intrinsics)
             {
                 Flash = flash,
-                ChecksStack = stackChecks.Contains(function),
+                StackCheck = stackChecks.GetValueOrDefault(function),
                 ForgetRegisters = forgetRegisters,
                 TrappingDivisions = trappingDivisions,
                 ClearsNegativeZero = isXtensa,
