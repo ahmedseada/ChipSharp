@@ -29,16 +29,18 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Not on a target yet: this is the API and its check.</b> <c>chipsharp check</c> refuses Net on every target and
-/// says why. Coming, behind these same members: the PC (<c>-t host</c>, the PC's own sockets), then the ESP32-S3 and
-/// ESP32 boards, whose program is built with ESP-IDF and its lwIP stack, as one that uses <see cref="Wifi"/> is; an
-/// ESP-AT modem on any board's serial port (<c>ChipSharp.Components.EspAt</c>) gets the same members. For code written
+/// <b>Where it runs: the PC so far</b> (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows): Windows'
+/// own sockets, with no network to join; a listener is on the PC itself (127.0.0.1) unless the environment variable
+/// <c>CHIPSHARP_NET_LISTEN</c> is <c>any</c>. <c>chipsharp check</c> refuses Net on every other target and says why.
+/// Coming, behind these same members: the ESP32-S3 and ESP32 boards, whose program is built with ESP-IDF and its lwIP
+/// stack, as one that uses <see cref="Wifi"/> is; an ESP-AT modem on any board's serial port
+/// (<c>ChipSharp.Components.EspAt</c>) gets the same members. For code written
 /// once for any network part, <c>ChipSharp.Components.INetwork</c> has these members as instance members: the target's
 /// own stack is <c>NetStack</c> (docs/hardware/net.md).
 /// </para>
 /// <para>
 /// A chip joins its network first (<see cref="Wifi.Connect"/>); before that a call gives <see cref="NetError.NoNetwork"/>.
-/// On the PC the network is the PC's own, always there. Not in it: TLS (HTTPS, MQTTS), IPv6, multicast, raw sockets and
+/// On the PC the network is the PC's own, always there (and its loopback, 127.0.0.1, without one). Not in it: TLS (HTTPS, MQTTS), IPv6, multicast, raw sockets and
 /// socket options; HTTP, MQTT and SNTP clients come in ChipSharp.Components, over <c>INetwork</c>.
 /// </para>
 /// <para>
@@ -63,7 +65,8 @@ public static class Net
     /// <remarks>
     /// A host has 1 to 253 bytes of UTF-8 (RFC 1035, 2.3.4: 255 in the form a name server is sent, so 253 written with
     /// dots): null, an empty one or a longer one stops the program with an <see cref="ArgumentException"/>'s message, and
-    /// so does a timeout of 0 or less. On the PC the name server is Windows', which keeps its own time.
+    /// so does a timeout of 0 or less. On the PC the name server is Windows' (getaddrinfo), which keeps its own time and
+    /// takes plain ASCII names.
     /// </remarks>
     public static IpAddress Resolve(string host, int timeoutMilliseconds = 10_000) => throw ChipOnly.Method("Net.Resolve");
 
@@ -168,7 +171,11 @@ public static class Net
     /// A UDP socket on <paramref name="localPort"/> (0, unless the call says: any free port): its number. -1 with
     /// <see cref="NetError.InUse"/> or <see cref="NetError.NoSocket"/>.
     /// </summary>
-    /// <remarks>A port of 0 to 65535, or the program stops with an <see cref="ArgumentOutOfRangeException"/>'s message.</remarks>
+    /// <remarks>
+    /// On the PC a UDP socket on a port of its own is on the PC itself (127.0.0.1), as a listener is, unless
+    /// <c>CHIPSHARP_NET_LISTEN</c> is <c>any</c>; one on port 0 is on every interface, so that it sends anywhere. A port of
+    /// 0 to 65535, or the program stops with an <see cref="ArgumentOutOfRangeException"/>'s message.
+    /// </remarks>
     public static int OpenUdp(int localPort = 0) => throw ChipOnly.Method("Net.OpenUdp");
 
     /// <summary>

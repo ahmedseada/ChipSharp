@@ -877,8 +877,9 @@ chipsharp_i32 ChipSharp_Runtime_UsbDiskConnected(void) CHIPSHARP_REENTRANT;
 // not negative elsewhere) and a datagram's length (at most 1472); these check a socket's number and kind and stop the
 // program with a message for one that is not open or not of the kind the function takes. Every function waits for the
 // stack or reads its state under the stack's lock, so a handler never calls one; one called while the program holds
-// the interrupts off (Interrupts.Off) stops the program with a message. No target has these yet (no file says
-// "net": true); a program that never uses Net links none of them.
+// the interrupts off (Interrupts.Off) stops the program with a message. chipsharp_net.c, the core every IP stack
+// shares, defines them over a port of each runtime's: the PC has them ("net": true in host.json: Windows' own sockets,
+// chipsharp_net_windows.c); no chip yet. A program that never uses Net links none of them.
 
 // Net.Resolve: the first IPv4 address of the host, host_count bytes of UTF-8: a dotted address ("10.0.2.2") read with no
 // network call, else a name asked of the name server, waiting at most timeout milliseconds; 0 when there is none
@@ -904,15 +905,15 @@ chipsharp_i32 ChipSharp_Runtime_NetAccept(chipsharp_i32 listener, chipsharp_i32 
 chipsharp_i32 ChipSharp_Runtime_NetWrite(chipsharp_i32 socket, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
 
 // Net.Read: the bytes that came on the TCP socket, at most count, into data on, waiting at most timeout milliseconds for
-// the first: how many (above 0); 0 when none came in time (Timeout, also for a timeout of 0, and for count 0); -1 when
-// nothing more will come: the peer closed and every byte it sent was read, or a reset (Closed).
+// the first: how many (above 0); 0 when none came in time (Timeout, also for a timeout of 0; for count 0, None); -1
+// when nothing more will come: the peer closed and every byte it sent was read, or a reset (Closed), and from then on.
 chipsharp_i32 ChipSharp_Runtime_NetRead(chipsharp_i32 socket, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
 
 // Net.Available: the bytes a read gives now without waiting; for a UDP socket, those of every datagram waiting.
 chipsharp_i32 ChipSharp_Runtime_NetAvailable(chipsharp_i32 socket);
 
 // Net.IsConnected: 1 while more may come on the TCP socket (bytes still waiting after the peer closed count); 0 once
-// nothing more will, and for a listener or a UDP socket.
+// nothing more will, and for a listener, a UDP socket or a number that is not open (after Close).
 chipsharp_i32 ChipSharp_Runtime_NetConnected(chipsharp_i32 socket);
 
 // Net.Remote's address: the TCP socket's peer; a UDP socket's sender of the last datagram ChipSharp_Runtime_NetReceive
@@ -922,7 +923,8 @@ chipsharp_u32 ChipSharp_Runtime_NetRemoteAddress(chipsharp_i32 socket);
 // Net.Remote's port, as ChipSharp_Runtime_NetRemoteAddress: 0 for none.
 chipsharp_i32 ChipSharp_Runtime_NetRemotePort(chipsharp_i32 socket);
 
-// Net.OpenUdp: a UDP socket on local_port (0: any free port): its number; -1 (InUse, NoSocket).
+// Net.OpenUdp: a UDP socket on local_port (0: any free port; on the PC one on a port of its own is on 127.0.0.1 unless
+// CHIPSHARP_NET_LISTEN is "any", as a listener is): its number; -1 (InUse, NoSocket).
 chipsharp_i32 ChipSharp_Runtime_NetOpenUdp(chipsharp_i32 local_port);
 
 // Net.Send: one datagram of count bytes from data on (at most 1472) to address:port on the UDP socket: 1 when the stack

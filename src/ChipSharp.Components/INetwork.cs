@@ -47,8 +47,9 @@ namespace ChipSharp.Components;
 /// <see cref="IWifi"/>.
 /// </para>
 /// <para>
-/// To come, behind this interface: the PC's sockets and ESP-IDF's lwIP through <see cref="NetStack"/>, ESP-AT modems
-/// (<c>EspAtNet</c>, and <c>EspAtCore</c> as an INetwork), and the W5500 (docs/hardware/net.md).
+/// Now: the PC's own sockets through <see cref="NetStack"/>. To come, behind this interface: ESP-IDF's lwIP through
+/// <see cref="NetStack"/>, ESP-AT modems (<c>EspAtNet</c>, and <c>EspAtCore</c> as an INetwork), and the W5500
+/// (docs/hardware/net.md).
 /// </para>
 /// </remarks>
 public interface INetwork
@@ -109,7 +110,7 @@ public interface INetwork
 /// <remarks>
 /// A readonly struct with no fields: the target has one stack, <see cref="Net"/>'s, and the struct only reaches it, so it
 /// may be copied and kept by value (an HTTP or MQTT client keeps it so). Where <see cref="Net"/> runs, it runs, and
-/// <c>chipsharp check</c> refuses it where it refuses <see cref="Net"/> (no target runs it yet: docs/hardware/net.md).
+/// <c>chipsharp check</c> refuses it where it refuses <see cref="Net"/> (the PC runs it so far: docs/hardware/net.md).
 /// On .NET itself its members reach ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </remarks>
 public readonly struct NetStack : INetwork
