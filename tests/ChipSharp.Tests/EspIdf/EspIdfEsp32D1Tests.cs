@@ -978,11 +978,12 @@ internal static class EspIdfEsp32
     /// configuration (<see cref="EspIdfBuildTurns"/>).
     /// </summary>
     public static BuildResult Build(string source, string folder, string parent = DevKitC, string network = "openeth",
-        string name = "Program")
+        string name = "Program", IReadOnlyList<string>? libraries = null)
     {
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, name + ".dll");
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], name));
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly, .. libraries ?? []], name));
+        EspIdfTestBuild.CopyBeside(folder, libraries);
         var board = Board(parent, network);
         BuildResult Run() => ChipSharpBuilder.Build(dll, new BuildOptions
         {
