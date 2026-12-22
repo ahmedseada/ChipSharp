@@ -122,7 +122,7 @@ public abstract class AtmegaChip : SimulatedChip
 
     private readonly AtmegaBoard _board;
     private readonly AtmegaOptions _options;
-    private readonly long _clockHz;
+    private readonly double _clockHz;
     private readonly ushort[] _program;
     private readonly bool[] _loaded;
     private readonly int _imageBytes;
@@ -808,7 +808,7 @@ public abstract class AtmegaChip : SimulatedChip
     // A PWM output's period in clock cycles until one is measured, from its timer's registers: TOP + 1 counts (510 phase
     // correct, up and down) of Timer0's or Timer2's divider. Timer1 runs in normal mode as the runtime's clock, and its
     // compare A times D9's edges itself, at any frequency from 1 Hz: a second.
-    private long TimerCycles(int timer)
+    private double TimerCycles(int timer)
     {
         if (timer == 1)
         {

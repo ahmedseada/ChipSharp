@@ -170,7 +170,7 @@ public sealed partial class AtmegaOptions
     public required AtmegaBoard Board { get; init; }
 
     /// <summary>The CPU's clock in hertz: 16 MHz, or --clock's.</summary>
-    public required long ClockHz { get; init; }
+    public required double ClockHz { get; init; }
 
     public required string Image { get; init; }
 
@@ -594,7 +594,7 @@ public sealed partial class AtmegaOptions
         return new AtmegaOptions
         {
             Board = board,
-            ClockHz = (long)clock,
+            ClockHz = clock,
             Image = image ?? boot ?? throw new UsageException("which .hex image?"),
             HasImage = image is not null,
             Boot = boot,

@@ -128,9 +128,8 @@ a PNG by its decoded content, the header and every pixel, never by its bytes (th
   (every one the tests and scenarios use) nothing moves; at another (1234 Hz, 12345 Hz) about one edge in 300 comes a
   tick (62.5 ns) earlier or later than it did. Kept: the coordinator's ruling (a).
 - The MPU-6050 rounds a reading exactly halfway up, as mpu6050.mjs's Math.round does, on every chipsim chip.
-- `--clock`: the ATtiny85 keeps a fraction (8000062.5) as attiny85.mjs does, and so does AvrClock (a double, as avr8js's);
-  the ATmega chips' options still keep whole hertz (AtmegaRun's ClockHz), where run.mjs keeps the fraction. No time stamp
-  at three decimals of a millisecond was seen to change.
+- `--clock` keeps a fraction (16000000.5) on every AVR chip, as run.mjs and attiny85.mjs do: the clock is a double in
+  AvrClock, AvrUsart, AvrTwi, AvrSpi, Usb32u4 and the --boot model, as avr8js's is a JavaScript number.
 - An option value with a newline at its end is read as the .mjs reads it (the newline part of the value, so mostly
   refused), on every chip: the AVR commands' patterns and the Devices/ parsers end in `\z`. The SPI parts' and the AVR's
   --lcd patterns still let `.` take a carriage return or a Unicode line separator, which JavaScript's `.` does not.
@@ -173,7 +172,7 @@ on every system, as Node writes it.
 Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
 guard that makes a shared device's use of SimulatedChip.At fail loudly on the AVR chips (whose loop never runs that
 queue); the SPI frame
-width (above), once its Node change lands; the ATmega's fractional --clock; the tests moved from tools/avr-sim to
+width (above), once its Node change lands; the tests moved from tools/avr-sim to
 chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the
 setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's
 list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the folder of the GPL

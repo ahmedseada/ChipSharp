@@ -37,7 +37,7 @@ public sealed class AvrSerialTcp : IDisposable
     private const string Host = "127.0.0.1";
 
     private readonly AvrCpu _cpu;
-    private readonly long _clockHz;
+    private readonly double _clockHz;
     private readonly Action<string> _print;
     private readonly AvrBoot _boot;
     private readonly AvrUsartFifo? _fifo;
@@ -68,7 +68,7 @@ public sealed class AvrSerialTcp : IDisposable
     /// port <paramref name="port"/> (recorded into <paramref name="record"/>), or <paramref name="replay"/> played back.
     /// Throws <see cref="UsageException"/> when the port cannot be listened on or the file read.
     /// </summary>
-    public AvrSerialTcp(AvrCpu cpu, long clockHz, Action<string> print, AvrBoot boot, AvrUsart usart, AvrUsartFifo fifo,
+    public AvrSerialTcp(AvrCpu cpu, double clockHz, Action<string> print, AvrBoot boot, AvrUsart usart, AvrUsartFifo fifo,
         Usb32u4? usb, bool touch, int? port, string? record, string? replay)
     {
         ArgumentNullException.ThrowIfNull(cpu);
@@ -82,7 +82,7 @@ public sealed class AvrSerialTcp : IDisposable
         _usb = usb;
         _fifo = usb is null ? fifo : null;
         _touch = touch;
-        _pollCycles = clockHz / 1000;
+        _pollCycles = Math.Max(1, (long)(clockHz / 1000));
         _poll = Poll;
         var what = usb is null ? "USART0" : "the USB serial port";
         if (replay is not null)
