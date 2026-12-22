@@ -356,10 +356,15 @@ public static class ChipSharpSetup
                 ("fallback", request.WithFallback && tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase).Any()), ("emulate", request.WithEmulators) }
             .Where(use => use.Item2).Select(use => use.Item1));
 
+    /// <summary>
+    /// Whether <paramref name="path"/> is in <paramref name="folder"/>, or the folder itself, which a tool that is no program is
+    /// found as (ESP-IDF, Espressif's Zigbee stack).
+    /// </summary>
     private static bool Under(string folder, string path)
     {
         var top = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return Path.GetFullPath(path.Split(' ')[0]).StartsWith(top, StringComparison.OrdinalIgnoreCase);
+        return (Path.GetFullPath(path.Split(' ')[0]).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar)
+            .StartsWith(top, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
