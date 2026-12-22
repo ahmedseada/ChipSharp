@@ -17,7 +17,7 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it does, as Sensirion's datasheet ("Datasheet SHT4x", section 4, "Digital Interface Description") has it: its
+/// What it does, as Sensirion's datasheet ("SHT4x", Version 6.4, section 4, "Digital Interface Description") has it: its
 /// commands are one byte, and each answer comes in pairs of bytes, the most significant first, each pair followed by its
 /// CRC, the <see cref="Crc8.Sensirion"/> of the SHT3x (polynomial 0x31, start 0xFF). <see cref="Open"/> resets the sensor
 /// (0x94; then 1 ms, its reset time) and reads its serial number (0x89: two pairs, each with its CRC), to see that a
@@ -92,6 +92,7 @@ public struct Sht4x
     public bool Open()
     {
         _open = false;
+        Timing.DelayMilliseconds(1);           // its power-up time, at most (section 3.1)
         if (!Command(SoftReset))
         {
             return false;
@@ -129,8 +130,12 @@ public struct Sht4x
     /// <see cref="Read"/> does (the temperature then is the heater's, not the air's). True when it did; false before
     /// <see cref="Open"/> or when the sensor does not answer. Waits the heater's 1 s or 0.1 s, and the measurement.
     /// </summary>
-    public bool Heater(Sht4xHeater power) => Measure((byte)power, power is Sht4xHeater.Milliwatts200For100Ms
-        or Sht4xHeater.Milliwatts110For100Ms or Sht4xHeater.Milliwatts20For100Ms ? 111 : 1101);
+    public bool Heater(Sht4xHeater power)
+    {
+        // the pulse, at most 0.11 or 1.1 s (section 3.1), and the measurement's 8.3 ms
+        var brief = power is Sht4xHeater.Milliwatts200For100Ms or Sht4xHeater.Milliwatts110For100Ms or Sht4xHeater.Milliwatts20For100Ms;
+        return Measure((byte)power, brief ? 119 : 1109);
+    }
 
     /// <summary>The sensor's serial number, which <see cref="Open"/> read.</summary>
     public readonly uint Serial => _serial;

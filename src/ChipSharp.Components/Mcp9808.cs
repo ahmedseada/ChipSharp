@@ -20,10 +20,12 @@ namespace ChipSharp.Components;
 /// <para>
 /// What it does, as Microchip's datasheet (DS20005095B) has it, section 5.1 ("Registers"): 16-bit registers, the most
 /// significant byte first. CONFIG at 0x01 (SHDN, bit 8: shut down); the ambient temperature T_A at 0x05 (bits 15 to 13
-/// the alert flags, bit 12 the sign, bits 11 to 0 the temperature in sixteenths of a degree: a 13-bit two's complement); the manufacturer's id at 0x06 (0x0054); the device id and revision at 0x07 (0x04 in the upper byte);
-/// the resolution at 0x08 (bits 1:0: 0.5, 0.25, 0.125 or 0.0625 °C, converting in 30, 65, 130 or 250 ms). <see cref="Open"/> reads the manufacturer's id (anything but 0x0054: false), sets the resolution asked for and
-/// wakes the chip (CONFIG 0: continuous conversion, the alert output off), then waits one conversion; each
-/// <see cref="Read"/> reads T_A.
+/// the alert flags, bit 12 the sign, bits 11 to 0 the temperature in sixteenths of a degree: a 13-bit two's
+/// complement); the manufacturer's id at 0x06 (0x0054); the device id and revision at 0x07 (0x04 in the upper byte);
+/// the resolution at 0x08 (bits 1:0: 0.5, 0.25, 0.125 or 0.0625 °C, converting in 30, 65, 130 or 250 ms, typical times:
+/// the datasheet gives no longest ones). <see cref="Open"/> reads the manufacturer's id (anything but 0x0054: false),
+/// sets the resolution asked for and wakes the chip (CONFIG 0: continuous conversion, the alert output off), then waits
+/// one conversion and a quarter of one; each <see cref="Read"/> reads T_A.
 /// </para>
 /// <para>
 /// <see cref="CelsiusHundredths"/> is the sixteenths × 100 / 16, cut toward 0 (<see cref="ToCelsiusHundredths"/>);
@@ -34,7 +36,7 @@ namespace ChipSharp.Components;
 /// A struct of 6 bytes and no heap: up to eight on a bus. Keep it in a local or a static field that is not
 /// <c>readonly</c>. Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after one that said
 /// false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails leaves the temperature as it was.
-/// <see cref="Open"/> waits one conversion (up to 250 ms), so an interrupt handler cannot call it; <see cref="Read"/>
+/// <see cref="Open"/> waits up to 313 ms, so an interrupt handler cannot call it; <see cref="Read"/>
 /// does not wait.
 /// </para>
 /// <para>
@@ -74,8 +76,8 @@ public struct Mcp9808
 
     /// <summary>
     /// The MCP9808 on <paramref name="bus"/> whose address pins <paramref name="pins"/> names as high, the others low
-    /// (the datasheet's slave address: 0011 A2 A1 A0): <c>new Mcp9808(bus: 0, AddressPins.A0 | AddressPins.A2)</c>. Nothing is sent
-    /// until <see cref="Open"/>.
+    /// (the datasheet's address byte: 0011 A2 A1 A0): <c>new Mcp9808(bus: 0, AddressPins.A0 | AddressPins.A2)</c>.
+    /// Nothing is sent until <see cref="Open"/>.
     /// </summary>
     public Mcp9808(int bus, AddressPins pins)
         : this(bus, Address | ((int)pins & 7))
@@ -98,7 +100,9 @@ public struct Mcp9808
             return false;
         }
 
-        Timing.DelayMilliseconds(ConversionMilliseconds(resolution));
+        // one conversion, and a quarter more: its time is a typical one
+        var conversion = ConversionMilliseconds(resolution);
+        Timing.DelayMilliseconds(conversion + ((conversion + 3) >> 2));
         _open = true;
         return true;
     }
@@ -141,14 +145,17 @@ public struct Mcp9808
 
     /// <summary>
     /// The T_A register's value in sixteenths of a degree: bits 12 to 0 as a 13-bit two's complement, the alert flags
-    /// (bits 15 to 13) dropped. 0x0188 is 392 (24.5 °C); 0x1FF0 is -16 (-1 °C); 0xC188 is 392 too.
+    /// (bits 15 to 13) dropped. 0xC194 is 404 (25.25 °C, the datasheet's figure 5-5); 0x1FF0 is -16 (-1 °C).
     /// </summary>
     public static int ToCelsiusSixteenths(int register) => (short)(register << 3) >> 3;
 
     /// <summary>Sixteenths of a degree in hundredths, cut toward 0: 392 is 2450, 394 is 2462, -16 is -100.</summary>
     public static int ToCelsiusHundredths(int sixteenths) => sixteenths * 25 / 4;
 
-    /// <summary>How long a conversion takes at <paramref name="resolution"/>, in milliseconds, at most (the datasheet's t_CONV): 30, 65, 130 or 250.</summary>
+    /// <summary>
+    /// How long a conversion takes at <paramref name="resolution"/>, in milliseconds (the datasheet's t_CONV, typical): 30,
+    /// 65, 130 or 250.
+    /// </summary>
     public static int ConversionMilliseconds(Mcp9808Resolution resolution) => ((int)resolution & 3) switch
     {
         0 => 30,

@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
 /// var weather = new Bmp180(bus: 0);
-/// if (weather.Open(Bmp180Mode.Standard) &amp;&amp; weather.Read())
+/// if (weather.Open(Bmp180Mode.UltraLowPower) &amp;&amp; weather.Read())
 /// {
 ///     Console.WriteLine($"{weather.CelsiusHundredths} {weather.Pascals}");   // 1500 69964: the datasheet's example
 /// }
@@ -19,8 +19,9 @@ namespace ChipSharp.Components;
 /// What it does, as Bosch's data sheet ("BMP180 Digital pressure sensor", BST-BMP180-DS000-09, revision 2.5) has it:
 /// the chip id at 0xD0 reads 0x55; 22 bytes of calibration from 0xAA to 0xBF, eleven 16-bit words, the most significant
 /// byte first (AC1, AC2, AC3 signed, AC4, AC5, AC6 unsigned, B1, B2, MB, MC, MD signed; section 3.4); the control
-/// register at 0xF4 and the result at 0xF6 to 0xF8 (its memory map). <see cref="Open"/> reads the chip id (anything but
-/// 0x55: false) and the calibration. Each <see cref="Read"/> starts a temperature conversion (0x2E to 0xF4), waits its
+/// register at 0xF4 and the result at 0xF6 to 0xF8 (its memory map). <see cref="Open"/> waits 10 ms (the start-up time
+/// after power-on), reads the chip id (anything but 0x55: false) and the calibration, of which no word may be 0 or
+/// 0xFFFF (section 3.4: false too). Each <see cref="Read"/> starts a temperature conversion (0x2E to 0xF4), waits its
 /// 4.5 ms, reads UT (two bytes), then starts a pressure conversion at the mode's oversampling (0x34 + oss × 64), waits
 /// its time (4.5, 7.5, 13.5 or 25.5 ms: table 8) and reads UP (three bytes, shifted right by 8 - oss).
 /// </para>
@@ -37,8 +38,9 @@ namespace ChipSharp.Components;
 /// A struct of 34 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
 /// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
 /// false, and a <see cref="Read"/> that fails (no answer, or a calibration that gives a division by 0: no BMP180's)
-/// says false and leaves the values as they were. <see cref="Read"/> waits 9 to 30 ms, so an interrupt handler cannot
-/// call it. The BMP180 is a 3.3 V chip (3.6 V at most): on a 5 V board use a module with a regulator and level shifting.
+/// says false and leaves the values as they were. <see cref="Open"/> waits 10 ms and <see cref="Read"/> 10 to 31 ms, so
+/// an interrupt handler cannot call them. The BMP180 is a 3.3 V chip (3.6 V at most): on a 5 V board use a module with
+/// a regulator and level shifting.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.WriteRead"/> and <see cref="Timing"/>. The algorithm and
@@ -87,11 +89,22 @@ public struct Bmp180
     public bool Open(Bmp180Mode mode = Bmp180Mode.Standard)
     {
         _open = false;
+        Timing.DelayMilliseconds(10);          // the start-up time after power-on, at most (table 6)
         Span<byte> bytes = stackalloc byte[22];
         if (!I2cRegisters.Read(_bus, _address, ChipIdRegister, bytes[..1]) || bytes[0] != Bmp180Id
             || !I2cRegisters.Read(_bus, _address, CalibrationStart, bytes))
         {
             return false;
+        }
+
+        // a word of 0 or 0xFFFF is no calibration (section 3.4)
+        for (var i = 0; i < 22; i += 2)
+        {
+            var word = bytes[i] << 8 | bytes[i + 1];
+            if (word is 0 or 0xFFFF)
+            {
+                return false;
+            }
         }
 
         _calibration = new Bmp180Calibration(bytes);
@@ -101,7 +114,7 @@ public struct Bmp180
     }
 
     /// <summary>
-    /// Measures the temperature and then the pressure, in 9 to 30 ms (the mode's). True when it did; false before
+    /// Measures the temperature and then the pressure, in 10 to 31 ms (the mode's). True when it did; false before
     /// <see cref="Open"/> or when the chip does not answer, and then the values stay as they were.
     /// </summary>
     public bool Read()
@@ -196,7 +209,10 @@ public struct Bmp180
         return p + ((x1 + x2 + 3791) >> 4);
     }
 
-    /// <summary>How long a pressure conversion takes in <paramref name="mode"/>, in whole milliseconds, at most (data sheet table 8: 4.5, 7.5, 13.5, 25.5 ms): 5, 8, 14 or 26.</summary>
+    /// <summary>
+    /// How long a pressure conversion takes in <paramref name="mode"/>, in whole milliseconds, at most (data sheet table 8:
+    /// 4.5, 7.5, 13.5, 25.5 ms): 5, 8, 14 or 26.
+    /// </summary>
     public static int WaitMilliseconds(Bmp180Mode mode) => ((int)mode & 3) switch
     {
         0 => 5,
