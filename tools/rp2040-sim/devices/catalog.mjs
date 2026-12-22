@@ -30,6 +30,8 @@
 //                                          them), its bytes from the file and back to it at the end
 //                                          mcp4822@<chip select pin>   a two-channel 12-bit DAC (mcp4822.mjs): each
 //                                          write a line
+//                                          <part>@<pins>[=<values>]   a part with more pins or values that change with
+//                                          time (spi-parts.mjs lists them)
 //                                          sdcard@<chip select pin>=<disk image>   an SD card (sd-card.mjs), its blocks
 //                                          the file's, what the program writes back in it at the end
 //
@@ -48,6 +50,7 @@ import { Mcp4822 } from './mcp4822.mjs';
 import { SdCard, sdCardImageError } from './sd-card.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
+import { isSpiPart, makeSpiPart, parseSpiPart, SPI_PARTS_USAGE } from './spi-parts.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
 import { Ws2812 } from './ws2812.mjs';
 
@@ -87,7 +90,8 @@ const I2C_AT = {
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
   return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>>]...`;
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>>]... ` +
+    `[--spi ${bus}=<${SPI_PARTS_USAGE}>]...`;
 }
 
 // "0 or 1", or "0".
@@ -118,6 +122,11 @@ export function parseI2cOption(value, buses) {
 // given; pinOf(text) is the chip's pin a name or number stands for (null when it has none), example a pin as the chip
 // names it. { error } when the value is not valid.
 export function parseSpiOption(value, buses, pinOf, example) {
+  const part = parseSpiPart(value, buses, pinOf);
+  if (part !== null) {
+    return part;
+  }
+
   const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'mcp4822', 'sdcard',
     ...Object.keys(SPI_MEMORIES)];
   const match = new RegExp(`^(\\d+)=(${names.join('|')})(?:@([A-Za-z]*\\d+))?(?:=(.+))?$`).exec(value);
@@ -164,10 +173,13 @@ export function makeI2cDevices(options, bus, clock, log) {
 // latched), which calls latched when the pin goes high; report prints a line of the bus's (the shift register's
 // outputs, what the flash does, the LEDs' colours); clock is the simulation's (the flash's busy times, the LEDs'
 // reset). The simulator hands each device each byte with the bus's mode and, where it says it, its clock in hertz.
-export function makeSpiDevices(options, bus, report, watchLatch, clock) {
+// pins is how a part reaches other pins of the chip (spi-parts.mjs: a display's DC, a busy or interrupt line).
+export function makeSpiDevices(options, bus, report, watchLatch, clock, pins = null) {
   const devices = [];
   for (const option of options.filter((o) => o.kind === 'spi' && o.bus === bus)) {
-    if (option.device === 'loopback') {
+    if (isSpiPart(option.device)) {
+      devices.push(makeSpiPart(option, { clock, report, watchLatch, pins }));
+    } else if (option.device === 'loopback') {
       devices.push({ device: new Loopback(), select: option.pin });
     } else if (option.device === 'ws2812' || option.device === 'sk6812rgbw') {
       // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time

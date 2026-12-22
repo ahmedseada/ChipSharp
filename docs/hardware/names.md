@@ -124,6 +124,7 @@ to 255). A name and an `Hsv` become an `Rgb` wherever a part takes one:
 |---|---|
 | `Ws2812`, `Ws2812Pin` | `Set(index, color)`, `Fill(color)` |
 | `Tft` | `Fill(color)`, `Rect(x, y, w, h, color)`, `Pixel(x, y, color)`, `Line(x0, y0, x1, y1, color)`, `Write(x, y, text, color, background)` |
+| `Gc9a01` | The same as `Tft` |
 
 ```csharp
 for (var i = 0; i < leds.Count; i++)

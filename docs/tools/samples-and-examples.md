@@ -44,6 +44,9 @@ in its folder. The Pico's:
 | `pico-usb-keyboard` | A USB keyboard: a button on GPIO 15 types a line on the PC (US layout), and nothing before it is pressed. Board `pico-usb`. No heap | 13.2 KB, 656 bytes of RAM |
 | `pico-usb-midi` | A USB MIDI instrument: the button plays middle C, and the PC's notes light the LED. Board `pico-usb`. No heap | 7.9 KB, 768 bytes of RAM |
 | `pico-usb-drive` | A USB drive of 32 KB in the Pico's RAM, which appears once the button is pressed; the program reads the `NOTE.TXT` the PC saved after an eject. Board `pico-usb` | 25.8 KB, 33.2 KB of RAM |
+| `pico-thermocouple` | Two thermocouples once a second, on a MAX31855 (GPIO 17) and a MAX6675 (GPIO 20) on SPI0 with `ChipSharp.Components`' `Max31855` and `Max6675`: the temperatures, the chip's own, and what is wrong with the wires; the LED above 60 °C. No heap | 6.9 KB, 24 bytes of RAM |
+| `pico-touch-paint` | Painting with a finger on an ILI9341 TFT with a touch screen, on SPI0 and SPI1 with `Tft` and `Xpt2046`, after three presses that calibrate it. No heap | 10.8 KB, 24 bytes of RAM |
+| `pico-displays` | Three displays on SPI0 with `Pcd8544`, `Gc9a01` and `Ssd1680`: the Nokia 5110's LCD, a round TFT with a clock's hand, and a 2.13-inch e-paper panel drawn in bands. No heap | 14.6 KB, 28 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and

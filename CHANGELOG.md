@@ -513,6 +513,40 @@
   for a board without a DAC; `chipsharp check`'s message for `Dac` on such a board now names it. Checked on the PC
   against a model of the chip (DS20002249B, Register 5-1); not yet tried on a real board
   (docs/components/i2c-spi-parts.md).
+- `Max6675` and `Max31855` (new): the two thermocouple converters, on SPI with a chip select each. `Max6675`: type K, 0
+  to 1023.75 °C, and an open thermocouple told apart (`IsOpen`); it keeps the chip's 0.22 s between reads, since a read
+  stops the measurement under way. `Max31855`: temperatures below 0 °C too, the chip's own temperature (the cold
+  junction) and what is wrong with the thermocouple by name (`Max31855Faults`: open, shorted to ground, shorted to the
+  supply). Quarters and hundredths of a degree in whole numbers. Checked in the simulated Uno and Pico against models of
+  the chips' datasheets (`--spi 0=max6675@17=25.75`, `--spi 0=max31855@17=-0.25/25`, new); not yet tried on a real
+  board (docs/components/i2c-spi-parts.md).
+- `Xpt2046` (new): the touch controller of the resistive screens on TFT modules, on SPI: where the screen is pressed and
+  how hard (`Read`, `IsTouched`, with or without its T_IRQ pin), the middle one of three measurements each way, and no
+  touch when the finger lifts halfway. The pressure is the contact's resistance by the datasheet's equation 3, so it is
+  the same all over the screen. `TouchCalibration` turns the chip's measure into pixels in whole numbers, for a screen
+  turned any way, and works itself out from three presses (`FromTaps`). Checked in the simulated Uno and Pico against a
+  model of the chip and its panel (`--spi 0=xpt2046@17,22=1200/3000/400`, new); not yet tried on a real board
+  (docs/components/i2c-spi-parts.md).
+- `Pcd8544` (new): the 84x48 LCD of the Nokia 5110, on SPI. Text as `Ssd1306` writes it, with no buffer (14 chars on
+  each of 6 rows), and a picture drawn with `Frame` on 504 bytes of the program's; `Contrast`, `Invert`, `On`. Checked
+  in the simulated Uno and Pico against a model of the chip that writes the picture it holds to a PNG file (`--spi
+  0=pcd8544@17,20,21=screen.png`, new); not yet tried on a real board (docs/components/displays.md).
+- `Ssd1680` (new): black and white e-paper on SPI, the 2.13-inch (122x250) and 2.9-inch (128x296) panels behind an SSD1680.
+  A picture is drawn with `Frame` and shown with `Show`, in any of four rotations; the Pico, the ESP32s and the nRF52840
+  hold a whole one (4000 or 4736 bytes), and the Uno and the CH32V003 draw it in bands of 250 or 296 bytes (`FirstBand`,
+  `Write`, `Refresh`). BUSY is waited for, with an end to every wait; `Start` and `IsBusy` for a program that does not
+  want to; `Sleep`. Whole refreshes only, and no red. Checked in the simulated Uno and Pico against a model of the panel
+  that writes what it shows to a PNG file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`, new): whole and banded pictures the
+  same to the pixel; not yet tried on a real panel (docs/components/displays.md).
+- `Gc9a01` (new): the round 1.28-inch colour TFT of 240x240 pixels, on SPI, with `Tft`'s members and `Tft`'s own drawing
+  code. Its set-up has the panel maker's values, most of them for registers the chip's datasheet does not mention: the
+  table marks which. A struct of its own, so every program that uses `Tft` is built as before, byte for byte. Checked in
+  the simulated Uno and Pico against a model of the documented commands (`--spi 0=gc9a01@17,20,21=dial.png`, new); not yet
+  tried on a real board (docs/components/displays.md).
+- New examples for them, on the Pico: `pico-thermocouple` (a MAX31855 and a MAX6675 read once a second),
+  `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
+  Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
+  before, byte for byte.
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

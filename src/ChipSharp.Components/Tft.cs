@@ -142,6 +142,23 @@ public readonly struct Tft
         Pin.Write(_reset - 1, true);
     }
 
+    /// <summary>
+    /// A panel of another chip with these commands, which sets it up itself (<see cref="Gc9a01"/>): only what draws is used
+    /// of this one, on a screen of <paramref name="width"/> by <paramref name="height"/> pixels from the chip's first.
+    /// </summary>
+    internal Tft(int bus, int cs, int dc, int width, int height)
+    {
+        _bus = (byte)bus;
+        _cs = Stored(cs);
+        _dc = Stored(dc);
+        _width = (ushort)width;
+        _height = (ushort)height;
+        Pin.Write(_cs - 1, true);
+        Pin.Output(_cs - 1);
+        Pin.Write(_dc - 1, true);
+        Pin.Output(_dc - 1);
+    }
+
     /// <summary>The pixels across, as the rotation turns the panel (320 for an ILI9341 in rotation 1).</summary>
     public int Width => _width;
 
@@ -581,7 +598,7 @@ public readonly struct Tft
     private static byte Stored(int pin) => (uint)pin < 255 ? (byte)(pin + 1) : (byte)0;
 
     /// <summary>One command and its parameters, chip select low around them: DC low for the command, high for the rest.</summary>
-    private void Command(byte command, ReadOnlySpan<byte> parameters)
+    internal void Command(byte command, ReadOnlySpan<byte> parameters)
     {
         Span<byte> bytes = stackalloc byte[1];
         bytes[0] = command;

@@ -326,6 +326,218 @@ No RAM of its own; on the Uno a program with text has `string`'s type informatio
 table of the rotations' MADCTL is there too (4 bytes), and on the ESP32 the font and the tables are in DRAM (872
 bytes).
 
+## Nokia 5110 LCD (PCD8544)
+
+The LCD of the Nokia 5110 on a small red or blue board: 84x48 pixels, black on the glass, on SPI with chip select, D/C
+and reset: `Pcd8544` in `ChipSharp.Components`, a readonly struct of 5 bytes. It works as `Ssd1306` does: text needs no
+buffer (14 chars on each of 6 rows), and a picture is drawn with `Frame` on a buffer of the program's, 504 bytes, and
+sent with `Show`:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 4_000_000, mode: 0);     // 4 MHz at most
+var lcd = new Pcd8544(bus: 0, cs: 17, dc: 20, reset: 21);                // (bus, cs, dc, reset, contrast = 56)
+lcd.Open();
+lcd.Line(0, "Hello, 5110");
+lcd.Write(0, 2, 42);
+
+Span<byte> frame = stackalloc byte[Pcd8544.FrameLength];                 // 84 bytes for each 8 rows
+Frame.Rect(frame, Pcd8544.Width, 0, 0, 84, 48, fill: false, on: true);
+Frame.Text(frame, Pcd8544.Width, 10, 20, "Hello");
+lcd.Show(frame);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Resets the display, sets it up (`Pcd8544.Init`), clears it and turns it on |
+| `Write(column, row, text)`, `Line(row, text)`, `Clear()` | Text: columns 0 to 13, rows 0 to 5, cut off at the edge; a string, a span or an int |
+| `Show(frame)`, `Invert(on)`, `On(on)` | A whole picture; white on black; the picture or an empty glass |
+| `Contrast(value)` | The voltage across the glass, 0 to 127: 3.06 V + 0.06 V times it |
+| `Pcd8544.Init(contrast, commands)`, `Pcd8544.Address(x, row, commands)` | The bytes it sends |
+
+**All black, or nothing to see?** That is the contrast. The right voltage depends on the glass, no seller documents it,
+and modules differ: 56 (6.42 V) is this driver's choice. Try five less when the screen is dark all over, five more when
+it is pale.
+
+**The reset pin must be wired**, to a pin or to the board's own reset (`reset: -1`): the chip may be damaged when it is
+not reset after power-up (Philips' datasheet, PCD8544, 1999 Apr 12, section 8.1). The rest is from there too: the
+commands (table 1), the bias of 1/8 for 48 rows (table 4), the memory's layout, which is `Frame`'s (figure 6).
+
+| Module | Pico (3.3 V) | Uno (5 V, through a level shifter) |
+|---|---|---|
+| RST | GPIO 21 (`reset`) | D8 |
+| CE (SCE) | GPIO 17 (`cs`) | D10 |
+| DC | GPIO 20 (`dc`) | D9 |
+| DIN | GPIO 19 (TX) | D11 |
+| CLK | GPIO 18 (SCK) | D13 |
+| VCC | 3V3 | 3.3V |
+| LIGHT (BL) | 3V3 or GND: the seller's page says which, and whether it needs a resistor | the same |
+| GND | GND | GND |
+
+It is a 3.3 V part. On an Uno a picture is a quarter of the RAM and more than the 512 bytes the build keeps for the stack
+(`chipsharp build` says so): use text, which needs none, or a static buffer. Chips: any with SPI and three free pins.
+Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno and Pico against a
+model of the datasheet's commands and memory, which writes the picture it holds to a file (`--spi
+0=pcd8544@17,20,21=screen.png`): the same picture on both, text cut at both edges, numbers, a line and a frame, the
+contrast and the inverse. The model was written from the same datasheet by the same hand as the driver. Not yet tried on a
+real board.
+
+## E-paper (SSD1680)
+
+A black and white e-paper panel on SPI: the 2.13-inch one of 122x250 pixels and the 2.9-inch one of 128x296, behind an
+SSD1680: `Ssd1680` in `ChipSharp.Components`, a readonly struct of 7 bytes. The picture stays without power; a new one
+takes about two seconds, with the panel flashing. It is drawn with `Frame`, black where a pixel is on:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 4_000_000, mode: 0);
+var paper = new Ssd1680(bus: 0, cs: 17, dc: 20, reset: 21, busy: 22, Ssd1680Panel.Size122x250, rotation: 1);
+if (paper.Open())                                    // false when BUSY never goes low: no panel
+{
+    Span<byte> frame = stackalloc byte[4000];        // 250 wide, 16 rows of 8 pixels
+    Frame.Clear(frame);
+    Frame.Text(frame, paper.Width, 10, 20, "Hello, paper");
+    paper.Show(frame);                               // sends it and refreshes the panel
+    paper.Sleep();
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Resets the panel (which wakes it) and sets it up: `true` when BUSY went low |
+| `Width`, `Height` | The screen as the rotation (0 to 3) turns it: 250 and 122 for the 2.13-inch one in rotation 1 or 3 |
+| `Show(frame)`, `Clear()` | A whole picture, or white, sent and refreshed: `true` when the panel finished |
+| `FirstBand`, `Write(top, band)` | A picture sent in bands, for a chip with little RAM (below); shows nothing yet |
+| `Refresh()` | Shows what was sent, and waits for it: about 2 s, 30 s at most |
+| `Start()`, `IsBusy` | The same without waiting, for a program with other things to do |
+| `Sleep()` | The chip's deepest sleep; the picture stays, and only `Open` wakes it |
+| `Ssd1680.Init(panel, commands)`, `Ssd1680.PixelOf(...)` | The bytes it sends to set up, and which pixel of the screen each one of the panel is |
+
+**Which boards have the RAM.** A whole picture is 4000 bytes for the 2.13-inch panel (3904 upright) and 4736 for the
+2.9-inch one:
+
+| Board | A whole picture |
+|---|---|
+| Pico, RP2350-Zero, ESP32 boards, nRF52840, Black Pill, STM32H743, D1 mini | On the stack, as above (8 or 16 KB are the stack's) |
+| Blue Pill (20 KB, 4 KB of them the stack's) | In a static field: `static Picture frame;` of `[InlineArray(4000)] struct Picture { byte _first; }` |
+| Uno, Nano, Pro Micro, CH32V003 (2 to 2.5 KB in all) | Does not fit: in bands |
+
+**In bands**, the program draws the same picture again for every 8 rows, in a buffer of one row of bytes (250 or 296),
+moved up by the band's place; `Frame` leaves out what is not in it:
+
+```csharp
+Span<byte> band = stackalloc byte[250];
+for (var top = paper.FirstBand; top < paper.Height; top += 8)
+{
+    Frame.Clear(band);
+    Frame.Rect(band, paper.Width, 5, 5 - top, 240, 112, fill: false, on: true);
+    Frame.Text(band, paper.Width, 10, 20 - top, "Hello, paper");
+    paper.Write(top, band);
+}
+
+paper.Refresh();
+```
+
+`FirstBand` is 0, but -6 for the 2.13-inch panel in rotation 1: the chip takes whole bytes, and that panel's 122 rows then
+end where a byte does rather than start there. `Write` refuses a band that starts anywhere else. More RAM, fewer bands: a
+buffer of three rows of bytes goes on by 24. The Uno draws and sends such a picture in about 2 s, next to the 2 s of the
+refresh.
+
+**Which panels.** Waveshare's 2.13inch e-Paper V3 and Good Display's GDEY0213B74 (`Size122x250`), Waveshare's 2.9inch
+e-Paper V2 (`Size128x296`), by their specifications. Waveshare's 2.13inch V4 should be the same: its published example
+sends the same commands. Panels of the same sizes with another chip (SSD1675, IL3820, UC8151) need another
+driver: the maker's page says which. One with red on it too shows black and white here, and takes longer. There is no
+partial refresh: every new picture flashes.
+
+**Care**, from Waveshare's specifications: refresh a panel at least once a day, store it white, and send it to sleep
+between pictures.
+
+What it sends is from Solomon Systech's datasheet (SSD1680, Rev 0.14, Jun 2019, figure 9-1 and table 7-1): the reset, the
+software reset, 5 commands, then a window and its bytes, 1 for white, and the refresh by the waveform the panel's maker
+put in the chip. Two things neither that sheet nor the panels' specifications say, and come from the makers' published
+examples: bit 7 of a byte is its leftmost pixel, and the panel's first column is the memory's first once the sources S8
+to S167 are chosen. Should your panel show a picture that is shifted by 8 pixels or mirrored in groups of 8, it is one of
+these.
+
+| Module | Pico (3.3 V) | Uno (5 V, through a level shifter or a module that has one) |
+|---|---|---|
+| VCC, GND | 3V3, GND | 3.3V or 5V as the module says, GND |
+| DIN | GPIO 19 (TX) | D11 |
+| CLK | GPIO 18 (SCK) | D13 |
+| CS | GPIO 17 (`cs`) | D10 |
+| DC | GPIO 20 (`dc`) | D9 |
+| RST | GPIO 21 (`reset`) | D8 |
+| BUSY | GPIO 22 (`busy`) | D2 |
+
+SPI mode 0, at most 20 MHz; a module with a switch for 3- or 4-line SPI goes on 4. Chips: any with SPI and four free
+pins, and 16 KB of flash or more. Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the
+simulated Uno and Pico against a model of the datasheet's commands, memory and BUSY, which writes what the panel shows to
+a file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`): both panels in all four rotations, each whole, in bands of 8 rows
+and of 24, the three pictures the same to the pixel; and no panel at all. The model was written from the same datasheet
+by the same hand as the driver. Not yet tried on a real panel.
+
+## Round colour TFT (GC9A01)
+
+The round 1.28-inch colour modules of 240x240 pixels, behind a GC9A01 (GC9A01A), on SPI with chip select, DC and maybe
+reset: `Gc9a01` in `ChipSharp.Components`, a readonly struct of 14 bytes. It draws as `Tft` does, with `Tft`'s own code
+and members, straight on the panel with no picture in RAM; only its set-up is another:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 20_000_000, mode: 0);
+var dial = new Gc9a01(bus: 0, cs: 17, dc: 20, reset: 21, rotation: 0);
+dial.Open();
+dial.Fill(Color.Black);
+dial.Line(120, 120, 120, 20, Color.Red);                          // a hand from the middle up
+dial.Write(84, 170, "12:30", Color.White, Color.Black, scale: 2);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Reset, set-up, rotation (0 to 3, a quarter turn each), then the panel on: a quarter of a second |
+| `Fill`, `Rect`, `Pixel`, `Line`, `Write` | As [`Tft`](#colour-tft-st7735-st7789-ili9341)'s, with an `Rgb`, a `Color` name or an RGB565 number |
+| `Gc9a01.Width`, `Height` | 240 and 240, in every rotation |
+| `Gc9a01.InitTable`, `MemoryAccessFor(rotation)` | The bytes it sends to set up |
+
+The screen is a circle: the square's corners are in the chip and on no glass. A row `y` pixels above or below the middle
+has about √(120² - y²) pixels to each side of it, so a line of text fits best near the middle.
+
+**Most of the set-up is not documented.** The datasheet ("GC9A01 DataSheet", Rev. 1.0 Preliminary) describes the
+commands that draw, and 12 of the 43 registers the panel's maker sets up. The other 31 are not in it. `InitTable` has the
+values of Zephyr's driver of the chip (Apache-2.0, `Gc9a01Settings.cs` and THIRD-PARTY-NOTICES.txt), each line marked with
+the datasheet's section or as not documented; the example code of Waveshare's 1.28inch LCD Module has the same, Adafruit's
+and Espressif's drivers nearly. Nobody outside the maker can say what they do. A module with another panel may want others.
+
+| Module | Pico (3.3 V) | Uno (5 V) |
+|---|---|---|
+| VCC, GND | 3V3, GND | 5V when the module has a regulator, GND |
+| SCL (CLK) | GPIO 18 (SCK) | D13 |
+| SDA (DIN) | GPIO 19 (TX) | D11 |
+| CS | GPIO 17 (`cs`) | D10 |
+| DC | GPIO 20 (`dc`) | D9 |
+| RST (RES) | GPIO 21 (`reset`) | D8 |
+| BL | 3V3, or a pin | 5V or 3.3V as the module says |
+
+On an Uno the five lines need a level shifter unless the module says that it takes 5 V. Filling the screen is 115,200
+bytes: 46 ms at 20 MHz, 0.12 s at an Uno's 8 MHz. Chips: any with SPI and three free pins. Proven so far: built for the
+Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno and Pico against a model of the documented
+commands and the chip's memory, which writes the picture to a file (`--spi 0=gc9a01@17,20,21=dial.png`): colours, text at
+two scales, a line, a rectangle cut at the edge, in all four rotations, the same picture on both chips. The model cannot
+judge the undocumented values, and was written by the same hand as the driver. Not yet tried on a real board. Every
+program that uses `Tft` is built as before, byte for byte.
+
+### What these three take
+
+What a whole program takes of the flash, in bytes (the bus opened, the display set up and drawn on, an LED; no console;
+the font's 475 bytes in it), and no RAM of the drivers' own; on the ESP32-S3 it is IRAM and DRAM:
+
+| | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Pcd8544`: text, a number, the contrast, inverse, on, cleared | 6937 | 6036 | 10379 | 7416 |
+| `Pcd8544`: a picture of 504 bytes with a line, a rectangle and text | 7774 | 6332 | 10275 | 7864 |
+| `Ssd1680`: a picture in bands of 250 bytes, refreshed, asleep | 11869 | 6684 | 11731 | 8332 |
+| `Gc9a01`: filled, a rectangle, a line, text at two scales, a number | 10755 | 7012 | 11339 | 8732 |
+| the same calls of `Spi`, `Pin` and `Timing` with no display | 4881 | 4452 | 8387 | 5976 |
+
+All three run together in `examples/pico-displays`.
+
 ## Addressable RGB LEDs (WS2812B, SK6812)
 
 A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1 and its N16R8
