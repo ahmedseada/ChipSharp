@@ -49,7 +49,7 @@ chipsharp build bin\Release\net10.0\PicoAirQuality.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoAirQuality.dll -t pico
 ```
 
-It takes 13.4 KB of the Pico's flash and 960 bytes of its RAM (the serial ports' buffers), with no heap.
+It takes 13.6 KB of the Pico's flash and 960 bytes of its RAM (the serial ports' buffers), with no heap.
 
 ## Simulate
 

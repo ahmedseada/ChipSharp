@@ -185,6 +185,16 @@ extern void (*chipsharp_esp32_gpio_handler)(void);
 // buffer (esp32_uart.c sets it); null until then
 extern unsigned int (*chipsharp_esp32_console_input)(void);
 
+// esp32_uart.c: a port's next received byte, or -1, and how many wait, as the receive interrupt has brought them, for the
+// console (not what is still in the FIFO, which Uart.ReadByte and Available take too). A program that does not receive with
+// Uart has no others, and these under Uart's names (chipsharp_uart_console.h says why).
+#if __has_include("chipsharp_uart_console.h")
+#define chipsharp_esp32_uart_received ChipSharp_Runtime_UartReadByte
+#define chipsharp_esp32_uart_waiting ChipSharp_Runtime_UartAvailable
+#endif
+chipsharp_i32 chipsharp_esp32_uart_received(chipsharp_i32 port);
+chipsharp_i32 chipsharp_esp32_uart_waiting(chipsharp_i32 port);
+
 // esp32_runtime.c: the count of TIMG0's timer t, 8 ticks a microsecond, all 64 bits (timer 0 counts from start-up)
 unsigned long long chipsharp_esp32_count(unsigned int timer);
 

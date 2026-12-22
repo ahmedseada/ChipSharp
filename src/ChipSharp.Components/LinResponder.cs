@@ -47,8 +47,9 @@ public enum LinEvent
 /// A responder must have sent its whole response in 1.4 times the response's own time (LIN 2.2A, 2.3.2): 8 bits to spare
 /// with 1 data byte, 36 with 8 (0.4 and 1.9 ms at 19200 baud). In the program's loop that means a loop which comes round
 /// that fast; from the port's event (<c>Uart.Watch</c>, <c>[Interrupt(Event.Uart)]</c>, <c>Update(inHandler: true)</c>)
-/// the program can do what it likes. Some chips' ports hold the header back until the line has been quiet for a while (32
-/// bits on the RP2040), which costs the short responses their time whichever way: docs/components/dmx-lin.md says which.
+/// the program can do what it likes. On some chips that event comes only once the line has been quiet for a while (32 bits
+/// on the RP2040), too late for the short responses; there the timer event polls instead (<c>Timing.EveryMicroseconds(200)</c>,
+/// <c>Update()</c>): docs/components/dmx-lin.md says which.
 /// </para>
 /// <para>
 /// A response that would begin so late that it could run into the next frame is not sent: <see cref="Respond"/> returns
