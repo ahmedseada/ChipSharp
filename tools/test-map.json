@@ -366,7 +366,7 @@
     { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
         "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
         "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lin/**", "examples/pico-lora-sx1262/**",
-        "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
+        "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**", "examples/pico-tft-3wire/**"],
       "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
     // the PC's network example (MQTT over Net)
     { "paths": ["examples/pc-network/**"], "tests": ["host:"] },

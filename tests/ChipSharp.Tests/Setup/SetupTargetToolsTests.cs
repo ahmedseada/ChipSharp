@@ -18,7 +18,8 @@ public sealed class SetupTargetToolsTests
     private static readonly string[] ToolIds =
     [
         "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
-        "easypdkprog", "node", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python",
+        "easypdkprog", "node", "arduino-avr-core", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "cmake", "ninja",
+        "esp-idf-python",
     ];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
