@@ -4,7 +4,7 @@
 `Timing.DelayMilliseconds(500)` in a loop). It is ChipSharp's own hello-world for the Easy PDK programmer and its run
 mode (`easypdkprog start`), as free-pdk's `helloworld_pfs154` is, at the same 8 MHz: each chip's board with `-8mhz`
 (`pfs154-bare-8mhz`, ...). So writing it also checks the programmer's calibration at 8 MHz. The same C# runs on each
-of ChipSharp's six Padauk chips.
+of ChipSharp's eight Padauk chips.
 
 ```
 Connected @115200 baud
@@ -21,13 +21,14 @@ listening a few milliseconds after it powers the chip, is listening when the `U`
 ## Wiring
 
 In the programmer (the Easy PDK programmer, or the owner's PdkSharp): the chip in its socket, nothing else. The
-socket's pin 6 is PA7 of the PFS154's SOP16 and DIP16, which the PMS154C, PMS171B and PMS152 share: an SOP16 goes in
-through an SOP16-to-DIP16 adapter, an SOP8 through an SOP8-to-DIP8 clamshell with its pin 1 at the socket's pin 5. The
+socket's pin 6 is PA7 of the PFS154's SOP16 and DIP16, which the PMS154C, PMS171B, PMS152 and PFS173 share: an SOP16
+goes in through an SOP16-to-DIP16 adapter, an SOP8 through an SOP8-to-DIP8 clamshell with its pin 1 at the socket's
+pin 5 (the PMS150C's DIP8 goes straight in that way). The
 PFS172 and the PFS122 need wires: their programming lines as their pages say, and PA7 (pin 2) to the socket's pin 6.
 
 On its own: VDD and GND, and a USB-UART adapter's RX on PA7, its GND to GND, at the board's speed. At 8 MHz the chip
-needs **VDD 3.5 V or more** on the PFS154, PMS154C and PMS152, 3.0 V on the PFS172, PFS122 and PMS171B (each
-datasheet's 4.1).
+needs **VDD 3.5 V or more** on the PFS154, PMS154C, PMS152 and PFS173, 3.0 V on the PFS172, PFS122, PMS171B and
+PMS150C (each datasheet's 4.1).
 
 | Pin | To |
 |---|---|
@@ -39,10 +40,10 @@ or 3):
 
 | Package | PA7 | VDD | GND |
 |---|---|---|---|
-| PFS154, PMS154C, PMS171B, PMS152: SOP16, DIP16 | 6 | 5 | 12 |
-| PFS154, PMS154C, PMS171B, PMS152: SOP14 | 5 | 4 | 11 |
-| PFS154, PMS154C, PMS171B, PMS152: MSOP10 | 3 | 2 | 9 |
-| PFS154, PMS154C, PMS171B, PMS152: SOP8 | 2 | 1 | 8 |
+| PFS154, PMS154C, PMS171B, PMS152, PFS173: SOP16, DIP16 | 6 | 5 | 12 |
+| PFS154, PMS154C, PMS171B, PMS152, PFS173: SOP14 | 5 | 4 | 11 |
+| PFS154, PMS154C, PMS171B, PMS152, PFS173: MSOP10 | 3 | 2 | 9 |
+| PFS154, PMS154C, PMS171B, PMS152, PFS173: SOP8; PMS150C: SOP8, DIP8 | 2 | 1 | 8 |
 | PFS172, PFS122: SOP16 (S16A) | 2 | 1 | 16 |
 | PFS172, PFS122: SOP14 | 2 | 1 | 14 |
 
@@ -68,12 +69,12 @@ easypdkprog -p COM6 -n PFS154 start
   `easypdkprog -p COM6 -n PFS154 write chipsharp-output\pfs154-bare-8mhz\PadaukHello.hex`.
 - `start` is easypdkprog's run mode: `Running IC (5.00V)... IC started, press [Esc] to stop.`, then `Connected
   @115200 baud` and a `Hello World!` line every half second. Esc stops it: `IC stopped`. `-r 3.5` runs the chip at
-  3.5 V instead of 5.0 V; at 8 MHz no lower on the PFS154, PMS154C and PMS152.
+  3.5 V instead of 5.0 V; at 8 MHz no lower on the PFS154, PMS154C, PMS152 and PFS173.
 - easypdkprog names the PFS122 `PFS172` (`-n PFS172`), as its board file says.
 
-The PMS154C, PMS171B and PMS152 are one-time programmable: a write is for good, and each `flash` needs a new, blank
-chip. `flash` checks first: the program must run in chipsim, then easypdkprog reads the chip, and only a blank one is
-written.
+The PMS154C, PMS171B, PMS152 and PMS150C are one-time programmable: a write is for good, and each `flash` needs a new,
+blank chip. `flash` checks first: the program must run in chipsim, then easypdkprog reads the chip, and only a blank one
+is written.
 
 Without a chip, run it in ChipSharp's simulator (`src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`). Its
 name for each chip is the board's without `-bare`; `--console PA7` reads PA7 as the programmer would:
@@ -88,7 +89,7 @@ World!` at about 500, 1000 and 1500 ms.
 ## On each chip
 
 Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables: each board keeps 48
-bytes more for the stack. Each runs in chipsim; none has been tried on a real chip yet.
+bytes more for the stack (the PMS150C 36). Each runs in chipsim; none has been tried on a real chip yet.
 
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
@@ -98,15 +99,20 @@ bytes more for the stack. Each runs in chipsim; none has been tried on a real ch
 | [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare-8mhz` | 419 of 2024 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare-8mhz` | 421 of 1512 words | 21 of 96 bytes | SOP8 and larger | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare-8mhz` | 421 of 1254 words | 21 of 80 bytes | SOP8 and larger | runs in chipsim |
+| [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare-8mhz` | 435 of 1008 words | 21 of 64 bytes | SOP8, DIP8 | runs in chipsim |
+| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare-8mhz` | 423 of 3008 words | 21 of 256 bytes | SOP8 and larger | runs in chipsim |
 | [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 423 of 2016 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
 | [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 425 of 2016 words | 21 of 128 bytes | SOP14 and SOP16 | runs in chipsim |
 | [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 425 of 2016 words | 21 of 128 bytes | SOP14 and SOP16 | runs in chipsim |
 | [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 421 of 2024 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 423 of 1512 words | 21 of 96 bytes | SOP8 and larger | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 423 of 1254 words | 21 of 80 bytes | SOP8 and larger | runs in chipsim |
+| [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | 434 of 1008 words | 21 of 64 bytes | SOP8, DIP8 | runs in chipsim |
+| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 425 of 3008 words | 21 of 256 bytes | SOP8 and larger | runs in chipsim |
 
-At 2 MHz (the boards without `-8mhz`) the console sends at 57600 baud, and its wait takes 2 words more. Of the
+At 2 MHz (the boards without `-8mhz`) the console sends at 57600 baud, and its wait takes 2 words more (1 word less
+on the PMS150C, whose PDK13 console puts each bit on PA7 with two skips). Of the
 PFS154's 421 words, the console takes about 225 (the bytes on PA7, the `U`, the text's UTF-8) and 12 of the 21 bytes of
 RAM; the text `Hello World!` 20 words (a word a byte, with its length and type); the start-up and the delay the rest (a
 program with the delay alone takes 170 words and 9 bytes). The sizes differ from chip to chip by a few words, as the
-blink's do: the flash chips call the factory's trim of the oscillator, and four chips write their code options.
+blink's do: the flash chips call the factory's trim of the oscillator, and five chips write their code options.
