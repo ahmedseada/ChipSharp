@@ -9,6 +9,9 @@
 //     --serial 1=espat[@3.3|@1.7|@example.com=127.0.0.1:8080|...]
 //                                                  an ESP-AT Wi-Fi modem, its connections the PC's own sockets
 //                                                  (espat.mjs has the options; several with commas)
+//     --serial 1=hc12@<set pin>[c<channel>][none]  an HC-12 433 MHz radio module, its SET on a pin, and another one in the
+//                                                  air on channel 1 (or the one given) that sends back what it hears
+//                                                  (hc12.mjs); none: no other module
 //
 // rp2040js hands a byte on the moment the program writes it; a wire takes its frame's bits' time for it (ten at 8N1,
 // eleven at 8E1). So a SerialWire gives each byte its time on the wire at the port's speed, one after another, and hands
@@ -17,6 +20,7 @@
 import { MhZ19, MHZ19_OPTIONS, Pms5003, PMS5003_OPTIONS } from './air-serial.mjs';
 import { DfPlayer, DFPLAYER_OPTIONS } from './dfplayer.mjs';
 import { ESPAT_USAGE, EspAtModem, parseEspAt } from './espat.mjs';
+import { Hc12, parseHc12 } from './hc12.mjs';
 import { MODBUS_OPTIONS, ModbusUnit } from './modbus-unit.mjs';
 import { Tmc2209, TMC2209_OPTIONS } from './tmc2209.mjs';
 
@@ -27,6 +31,10 @@ const DEVICES = {
   pms5003: { options: PMS5003_OPTIONS, make: (wire, clock, report, option) => new Pms5003(wire, clock, report, option) },
   mhz19: { options: MHZ19_OPTIONS, make: (wire, clock, report, option) => new MhZ19(wire, clock, report, option) },
   espat: { options: ESPAT_USAGE, parse: parseEspAt, make: (wire, clock, report, option) => new EspAtModem(wire, clock, report, option) },
+  hc12: {
+    options: ['<set pin>[c<channel>][none]'], parse: parseHc12,
+    make: (wire, clock, report, option, pins) => new Hc12(wire, clock, report, option, pins),
+  },
 };
 
 export const SERIAL_USAGE = `[--serial <uart>=<${Object.keys(DEVICES).join('|')}>[@<option>]]...`;
@@ -100,12 +108,14 @@ class SerialWire {
 }
 
 // Puts the devices of the options on their UARTs. The device takes the port's bytes; on UART0 the console's lines are
-// still printed too.
-export function startSerialDevices(options, mcu, clock, log) {
+// still printed too. pins: how a device with a pin of its own reaches the chip's pins (the HC-12's SET), from the
+// simulator that runs it: low(pin), whether a pin is low (driven low; let go, a module's pull-up holds it high), and
+// watch(pin, changed), changed(low) at each change; null where the simulator gives none.
+export function startSerialDevices(options, mcu, clock, log, pins = null) {
   for (const { port, device, option } of options) {
     const uart = mcu.uart[port];
     const wire = new SerialWire(uart, clock);
-    wire.device = DEVICES[device].make(wire, clock, (text) => log(`UART${port} ${text}`), option);
+    wire.device = DEVICES[device].make(wire, clock, (text) => log(`UART${port} ${text}`), option, pins);
     const console = port === 0 ? uart.onByte : null;
     uart.onByte = (value) => {
       console?.(value);
