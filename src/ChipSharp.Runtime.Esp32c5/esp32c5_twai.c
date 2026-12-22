@@ -33,8 +33,9 @@
 // receives what it sends; twaifd_ll_set_mode's self_test and loopback); for listen only BMM (bus monitoring), with ROM and
 // ACF too, as ESP-IDF does against the C5's erratum (twaifd_ll_set_mode; github.com/espressif/esp-idf/issues/17461).
 // Then BTR, the interrupts (INT_ENA_SET and INT_MASK_CLR: RBNEI, the receive buffer not empty; DOI, a data overrun), and
-// ENA 1, waiting for the fault confinement's change it makes (INT_STAT's FCSI: twaifd_ll_waiting_state_change), with a
-// time limit.
+// ENA 1, waiting for the fault confinement's change it makes (INT_STAT's FCSI: twaifd_ll_waiting_state_change, once the
+// controller has seen 11 recessive bits), at most as long as Send waits (chipsharp_can.h) and 10 ms more: a bus that
+// stays dominant does not stop Open, and the controller joins it when it can (Can.State says BusOff until then).
 //
 // Receiving: the interrupt (TWAI0 source 50, TWAI1 52, both to CLIC id 23, after the runtime's 16 to 21: esp32c5_chip.h)
 // reads each frame from RX_DATA while RX_STATUS_RX_SETTINGS's RXFRC says one is there: the format word (DLC bits 3-0, RTR
@@ -164,13 +165,13 @@ static void check_pins(chipsharp_i32 bus, chipsharp_i32 tx, chipsharp_i32 rx, in
     }
 }
 
-// Waits until what the mask says of the register is so (a bounded wait); false when it did not come.
-static int wait_for(volatile uint32_t *reg, uint32_t mask)
+// Waits until what the mask says of the register is so, at most microseconds; false when it did not come.
+static int wait_for(volatile uint32_t *reg, uint32_t mask, unsigned int microseconds)
 {
     unsigned long long from = chipsharp_esp_ticks();
     while ((*reg & mask) == 0)
     {
-        if (chipsharp_esp_ticks() - from > (unsigned long long)START_WAIT_US * ESP_TICKS_PER_MICROSECOND)
+        if (chipsharp_esp_ticks() - from > (unsigned long long)microseconds * ESP_TICKS_PER_MICROSECOND)
         {
             return 0;
         }
@@ -295,7 +296,7 @@ void ChipSharp_Runtime_CanOpen(chipsharp_i32 bus, chipsharp_i32 tx, chipsharp_i3
     PCR_CONF(bus) &= ~PCR_TWAI0_CONF_TWAI0_RST_EN_MASK;
     PCR_FUNC_CLK(bus) = (PCR_FUNC_CLK(bus) & ~PCR_TWAI0_FUNC_CLK_CONF_TWAI0_FUNC_CLK_SEL_MASK)
         | PCR_TWAI0_FUNC_CLK_CONF_TWAI0_FUNC_CLK_EN_MASK;
-    if (!wait_for(&PCR_CONF(bus), PCR_TWAI0_CONF_TWAI0_READY_MASK))
+    if (!wait_for(&PCR_CONF(bus), PCR_TWAI0_CONF_TWAI0_READY_MASK, START_WAIT_US))
     {
         chipsharp_hardware_failure("System.InvalidOperationException: CAN bus {0}'s TWAI did not come out of its reset.",
             bus, 0, 0, 0);
@@ -329,11 +330,7 @@ void ChipSharp_Runtime_CanOpen(chipsharp_i32 bus, chipsharp_i32 tx, chipsharp_i3
     tx_pins[bus] = (signed char)tx;
     rx_pins[bus] = (signed char)rx;
     TWAI(bus, MODE_SETTINGS) = settings | MODE_ENA;
-    if (!wait_for(&TWAI(bus, INT_STAT), INT_FCSI))
-    {
-        chipsharp_hardware_failure("System.InvalidOperationException: CAN bus {0}'s TWAI did not start.", bus, 0, 0, 0);
-    }
-
+    (void)wait_for(&TWAI(bus, INT_STAT), INT_FCSI, START_WAIT_US + chipsharp_can_send_wait(&buses[bus]));
     TWAI(bus, INT_STAT) = INT_FCSI;
     buses[bus].open = 1;
     esp_route(TWAI_SOURCE(bus), TWAI_ID);
