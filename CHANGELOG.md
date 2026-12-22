@@ -1458,9 +1458,13 @@
 
 **The compiler**
 
+- Fixed: on the Uno, the Nano and the Pro Micro a multiplication could give a wrong number, without a message, in a method
+  with some 64 bytes of variables or structs on the stack: LLVM 22 keeps the product in r0, which it also uses to read
+  variables far in the frame. `chipsharp build` now looks for that in the assembly of every file it compiles for an AVR and
+  puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
+  built again (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
-  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is, or a recursion that passes a struct
-  of 64). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
+  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
   caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
   go in one block of memory. No example, sample or library method passes one (docs/targets/uno.md).
 - An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
@@ -1472,6 +1476,14 @@
   recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
   with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
   has 64 bytes of arrays or more, and nothing in the others.
+- On the STM8S103 an array or a struct on the stack takes its room once, and one too big for the stack stops the program
+  with `Stack overflow.`, the static fields as they were. The C for SDCC made the zeros of a `new byte[400]`, a
+  `stackalloc` or a struct's `default` in a second copy on the stack, which the stack check did not count: beside 200
+  bytes of static fields, an array of 360 bytes or more wrote over them and the program ran on, and one of 500 ended it
+  with no message. The zeros are now made in place: the largest array there is 624 bytes, not 350, and the program with
+  the 400-byte array takes 1 KB less flash. The check counts a struct copied, returned or passed by value too, and comes
+  before the method has its locals, from 128 bytes of them (it was 256). On a Padauk a method that can call itself makes
+  its zeros in place as well, so a recursion with a struct goes deeper in the same RAM.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
