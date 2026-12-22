@@ -35,6 +35,8 @@
     "console": true,              // Console.Write and Console.WriteLine go to USART0 (D1, 115200 baud)
     "consoleInput": true,         // Console.Read reads USART0 (D0, 115200 baud); ReadLine makes a string, which needs a heap
     "uart": 1,                    // serial ports for Uart: USART0, the console's too
+    "uartLine": true,             // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                                  // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     // analog inputs for Adc: A0-A5, 0 to 1023 against AVcc (5 V), and the temperature sensor. Six in every package; the
     // 32-pin TQFP and QFN have ADC6 and ADC7 too, which a board with one adds (nano.json: 8, A6 and A7)
     "adc": 6,
@@ -59,6 +61,9 @@
   "bitstream": { "clockHz": [8000000, 20000000] },
   // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
   "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
+  // Uart.Open's frame formats (the ATmega328P datasheet, Atmel-42735B, 24.12.4: UCSR0C's UPM0 parity, USBS0
+  // stop bits, UCSZ0 5 to 9 data bits; 9 is not ChipSharp's), all twelve of 7 or 8 data bits
+  "uart": { "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
     // runtime every pin. D10 is no PWM output: its timer output, OC1B, is Timer1's compare B, the timer event's
