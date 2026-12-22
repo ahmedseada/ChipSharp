@@ -136,6 +136,8 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
     // kept from rp2040js: MS is SSPCR1's bit, but this reads it in SSPCR0 (nothing in rp2040js or the harness reads it)
     public bool MasterMode => (Control0 & MS) == 0;
 
+    // kept from rp2040js: with CPOL set, CPHA 0 gives 3 and CPHA 1 gives 2 (the usual numbering is the other way round: mode
+    // 2 is CPOL 1, CPHA 0); nothing in rp2040js or the harness reads it (buses.mjs works the mode out from SSPCR0 itself)
     public int SpiMode
     {
         get
