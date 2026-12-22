@@ -193,8 +193,9 @@ by its SHA-256 as on Windows. What differs:
   part). It has what the Windows one has (the heap, the clock and time zone, Wifi as the PC's network, the Bluetooth LE
   stand-in, a stack overflow's "Stack overflow."), and prints what .NET prints on Linux: lines end with `\n`.
 
-Not yet: `host-vm` (the interpreter's PC target) was not tried on Linux, and text ChipSharp.Library makes with a line in
-it (`StringBuilder.AppendLine`, an exception's `ToString()`) still ends that line with `\r\n`, as on Windows.
+The text ChipSharp.Library makes ends its lines with `\n` there too (`StringBuilder.AppendLine`, `Environment.NewLine`,
+an exception's text): host.json's `"linux"` part says `"lineEnd": "lf"`, which the compiler folds in as it builds, so a
+Windows or chip build is what it was. Not yet: `host-vm` (the interpreter's PC target) was not tried on Linux.
 
 ## What each board needs and downloads
 
