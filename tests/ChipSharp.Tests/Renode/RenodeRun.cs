@@ -25,6 +25,12 @@ internal sealed record RenodeOptions(RenodeMachine Machine, string Elf, double M
     public IReadOnlyList<RenodeSend> Sends { get; init; } = [];
 
     public IReadOnlyList<RenodeVoltage> Voltages { get; init; } = [];
+
+    /// <summary>
+    /// Monitor commands run once the program is loaded and the watches are set, before the time runs: what the board has
+    /// that the platform's description cannot say, such as an SD card from an image file (<c>machine SdCardFromFile</c>).
+    /// </summary>
+    public IReadOnlyList<string> Commands { get; init; } = [];
 }
 
 /// <summary>How a run ended: the program ended (chipsharp_halt), it failed (a fault or the failure stop), or the time ran out.</summary>
@@ -183,6 +189,11 @@ internal static partial class RenodeRun
                 await Do($"{RenodeMachine.UsbTerminal} Register {controller} 0");
             }
 
+            foreach (var command in options.Commands)
+            {
+                await Do(command);
+            }
+
             foreach (var uart in machine.Uarts)
             {
                 var port = FreePort();
@@ -319,7 +330,7 @@ internal static partial class RenodeRun
         answer.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
 
     // a space escaped: the monitor's @path ends at a space (a user's temp folder, C:\Users\First Last\...), not at "\ "
-    private static string Slashes(string path) => Path.GetFullPath(path).Replace('\\', '/').Replace(" ", "\\ ", StringComparison.Ordinal);
+    internal static string Slashes(string path) => Path.GetFullPath(path).Replace('\\', '/').Replace(" ", "\\ ", StringComparison.Ordinal);
 
     private static int FreePort()
     {

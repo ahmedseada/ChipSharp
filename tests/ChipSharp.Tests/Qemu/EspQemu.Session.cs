@@ -312,6 +312,11 @@ internal static partial class EspQemu
                 arguments.AddRange(["-nic", "user,model=open_eth"]);
             }
 
+            if (options.SdCard is { } sdCard)
+            {
+                arguments.AddRange(["-drive", $"if=sd,format=raw,file={Option(Path.GetFullPath(sdCard))}"]);
+            }
+
             if (options.IcountShift is { } shift)
             {
                 arguments.AddRange(["-icount", string.Create(CultureInfo.InvariantCulture, $"shift={shift},align=off,sleep=off")]);
