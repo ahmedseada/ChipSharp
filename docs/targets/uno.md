@@ -231,6 +231,17 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   chips), 128 bytes above the static fields. A program with none of these has no check and is not a byte bigger. The 128
   bytes hold an interrupt and small calls, not the text of a `double`, which takes some 700: a recursion that prints one at
   each level still writes over the static fields before a check finds it out.
+- **How much stack a program has** before that: the RAM, less its static fields, less the 128 bytes. The line `chipsharp
+  build` ends with has the first two. A program that keeps 256 readings in a `static readonly short[]` says
+
+  ```
+  flash 5.0 KB of 31.5 KB (16.0%), RAM 580 bytes of 2 KB (stack 512 bytes reserved)
+  ```
+
+  so its static fields and the runtime's take 580 of the 2048 bytes, and 2048 - 580 - 128 = 1340 are for the methods that
+  run at one time, their arrays, variables and return addresses. In the simulator a `stackalloc` of 1327 bytes in a method
+  of that program works, and one of 1328 stops with `Stack overflow.` The 512 bytes in the line are not the stack's size: they
+  are what the static fields must leave, or the program does not build.
 
 ## How it works on an AVR
 
