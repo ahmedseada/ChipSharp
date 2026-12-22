@@ -276,7 +276,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   reach (the examples and samples would be 0.4% smaller). And it brings out the first of the faults below, twice as
   often in generated programs. LLVM's machine-sink pass is off (`-disable-machine-sink` in `targets/arch/avr.json`) for the
   last reason too.
-- **Five faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
+- **Six faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
   such a program again):
   - *A lost product.* The AVR leaves the result of a multiplication in the register r0, and LLVM may let it stay there until
     it is needed; but a variable more than 63 bytes into the method's stack is read through r0 too. A method with many
@@ -327,6 +327,18 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     LLVM prints the instructions it chooses, and there it shows for certain. `chipsharp build` asks for that print where the
     assembly may have one, takes the program in the form LLVM has optimized it to, and compiles it with the comparisons of
     that method written with 32-bit ones. A program without one is the same to the byte.
+  - *Twice the lower half of a number.* Where only the lower half of a number counts, LLVM takes the upper one for undefined.
+    Shifted left, the lower half still puts its highest bit into the upper one:
+
+    ```csharp
+    int sum = x - ((high << 16) + (a & 0xFFFF) * 2);   // 65536 too much or too little, now and then
+    ```
+
+    LLVM makes room for that bit by adding a register to itself. An undefined register may be another one each time it is read,
+    so it added two different ones, and the bit was lost. It takes a multiplication by 2, 4, 8 and so on, or a shift, of a
+    part of an `int`, a `uint`, a `long` or a `ulong`, and what registers LLVM happens to choose. LLVM's print of its code
+    marks such registers. `chipsharp build` asks for it where the assembly may have one, and writes the instruction it was to
+    be, of the same size. Every version before 0.3.0 has it.
   - *An instruction the chip does not have.* The AVR's instructions with a constant take only the upper half of its 32
     registers. In a method with many variables LLVM may give one a register of the lower half, and then the instruction
     names another register, with no message: r21 for r5. One of 487 generated programs had such a line, where it did no harm;

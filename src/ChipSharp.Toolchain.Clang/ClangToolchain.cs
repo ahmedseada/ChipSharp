@@ -464,10 +464,10 @@ public sealed class ClangToolchain : IToolchain
 
     /// <summary>
     /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's code of it compares wrong
-    /// (<see cref="AvrComparisons"/>), carries an addition wrong (<see cref="AvrCarries"/>), has an instruction the chip has not
-    /// (<see cref="AvrOperands"/>) or loses a product (<see cref="AvrProducts"/>): from the assembly put right, or, where a
-    /// product cannot be or <paramref name="mode"/> says so, without LLVM's register coalescer, that assembly put right too and
-    /// the object marked. False when there is nothing wrong with it: then it is compiled as ever.
+    /// (<see cref="AvrComparisons"/>), shifts an undefined half (<see cref="AvrRotates"/>), carries an addition wrong
+    /// (<see cref="AvrCarries"/>), has an instruction the chip has not (<see cref="AvrOperands"/>) or loses a product
+    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where a product cannot be or <paramref name="mode"/> says
+    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when there is nothing wrong with it: then it is compiled as ever.
     /// </summary>
     private static async Task<bool> MakeFromAssembly(string clang, IReadOnlyList<string> flags, string source, string target,
         string folder, AvrProducts.Mode mode)
@@ -575,17 +575,37 @@ public sealed class ClangToolchain : IToolchain
     }
 
     /// <summary>
-    /// <paramref name="text"/>, the assembly clang makes of <paramref name="source"/>, with its additions
-    /// (<see cref="AvrCarries"/>) and the instructions the chip does not have (<see cref="AvrOperands"/>) put right, and whether
-    /// there were any.
+    /// <paramref name="text"/>, the assembly clang makes of <paramref name="source"/>, with its shifts of an undefined half
+    /// (<see cref="AvrRotates"/>) put right, and whether there were any.
+    /// </summary>
+    private static async Task<(string Text, bool IsChanged)> WithRotates(string clang, IReadOnlyList<string> flags, string source,
+        string text, string folder)
+    {
+        var suspects = AvrRotates.Suspects(text);
+        return suspects.Count == 0 || !AvrRotates.Repair(text, await Print(clang, flags, AvrRotates.Last, suspects, source, folder)
+                .ConfigureAwait(false), out var right, out var method)
+            ? (text, false)
+            : (right ?? throw new ChipSharpException($"LLVM's code for the AVR shifts a number wrong in {method} ('{source}'), a fault of its AVR " +
+                "code generator, and ChipSharp cannot tell where, as LLVM's print of the code is not in the order of its " +
+                "assembly. Twice the lower half of a number, kept in a variable of its own, avoids it."), true);
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, the assembly clang makes of <paramref name="source"/>, with its shifts of an undefined half
+    /// (<see cref="AvrRotates"/>), its additions (<see cref="AvrCarries"/>) and the instructions the chip does not have
+    /// (<see cref="AvrOperands"/>) put right, and whether there were any.
     /// </summary>
     private static async Task<(string Text, bool IsChanged)> PutRight(string clang, IReadOnlyList<string> flags, string source,
         string text, string assembly, string folder)
     {
-        var isChanged = AvrCarries.Repair(text, out var right, out var method);
-        if (isChanged && right is null)
+        (text, var isChanged) = await WithRotates(clang, flags, source, text, folder).ConfigureAwait(false);
+        var isCarriedWrong = AvrCarries.Repair(text, out var right, out var method);
+        isChanged |= isCarriedWrong;
+        if (isCarriedWrong && right is null)
         {
-            text = await WriteAssembly(clang, [.. flags, .. AvrCarries.WithoutTailMerging], source, assembly, folder).ConfigureAwait(false);
+            IReadOnlyList<string> unshared = [.. flags, .. AvrCarries.WithoutTailMerging];
+            text = await WriteAssembly(clang, unshared, source, assembly, folder).ConfigureAwait(false);
+            (text, _) = await WithRotates(clang, unshared, source, text, folder).ConfigureAwait(false);
             right = !AvrCarries.Repair(text, out right, out method) ? text
                 : right ?? throw new ChipSharpException($"LLVM's code for the AVR adds two numbers of 32 or 64 bits with the wrong " +
                     $"carry in {method} ('{source}'), a fault of its AVR code generator that ChipSharp cannot put right here. A " +
