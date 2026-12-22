@@ -12,7 +12,8 @@ internal static class CompassHeading
     /// the arctangent of the smaller part over the larger, 0 to 45 degrees, is 45 t + 15.64 t (1 - t) degrees (t the
     /// ratio, 0 to 1; the rational approximation in Rajan, Wang, Inkol and Joyal, "Efficient approximations for the
     /// arctangent function", IEEE Signal Processing Magazine, 2006, its largest error 0.22 degrees), rounded to a tenth,
-    /// then folded into the right octant. (1200, -900) is 3233 (323.13 degrees). Parts of -32768 to 32767, as the sensors give them.
+    /// then folded into the right octant. (1200, -900) is 3233 (323.13 degrees). Parts of -32768 to 32767, as the sensors
+    /// give them.
     /// </summary>
     public static int Tenths(int x, int y)
     {
@@ -25,7 +26,7 @@ internal static class CompassHeading
 
         var larger = ax > ay ? ax : ay;
         var smaller = ax > ay ? ay : ax;
-        var t = (smaller << 10) / larger;                                  // 0 to 1024 for 0 to 1
+        var t = ((smaller << 10) + larger / 2) / larger;                   // 0 to 1024 for 0 to 1, rounded
         var angle = (450 * t + ((156 * t * (1024 - t)) >> 10) + 512) >> 10;  // 0 to 450 tenths, rounded
         if (ay > ax)
         {

@@ -17,13 +17,15 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it does, as Analog Devices' data sheet ("ADXL345", Rev. E) has it, "Register Map" (table 19) and "Register
+/// What it does, as Analog Devices' data sheet ("ADXL345", Rev. G) has it, "Register Map" (table 19) and "Register
 /// Definitions": DEVID at 0x00 reads 0xE5; BW_RATE at 0x2C (its rate code in bits 3:0, 0x0A 100 Hz, the default);
 /// POWER_CTL at 0x2D (Measure, bit 3: measuring, not standing by); DATA_FORMAT at 0x31 (FULL_RES, bit 3: 4 mg a count
 /// in every range; Range, bits 1:0: ±2, 4, 8 or 16 g); DATAX0 to DATAZ1 at 0x32 to 0x37, each axis 16 bits, signed, the
-/// least significant byte first. <see cref="Open"/> reads DEVID (anything but 0xE5: false), writes DATA_FORMAT (full
-/// resolution, right-justified, the range asked for), BW_RATE 100 Hz and POWER_CTL Measure. Each <see cref="Read"/>
-/// reads the six data bytes in one transfer, as the data sheet asks so that the axes are of one sample.
+/// least significant byte first. <see cref="Open"/> reads DEVID (anything but 0xE5: false), stands the chip by, as the
+/// data sheet asks before it is set up, writes DATA_FORMAT (full resolution, right-justified, the range asked for),
+/// BW_RATE 100 Hz and POWER_CTL Measure, and waits 12 ms for the first sample (its turn-on time at 100 Hz, 11.1 ms:
+/// table 1's note 7), since the data registers read 0 until then. Each <see cref="Read"/> reads the six data bytes in
+/// one transfer, as the data sheet asks so that the axes are of one sample.
 /// </para>
 /// <para>
 /// In full resolution a count is 3.9 mg (256 counts a g, the data sheet's "Scale Factor" at ±2 g, kept in every range),
@@ -32,9 +34,10 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// A struct of 10 bytes and no heap: two at once (0x53 and 0x1D). Keep it in a local or a static field that is not
-/// <c>readonly</c>. Nothing allocates, nothing waits and nothing stops the program: before <see cref="Open"/> (or after
-/// one that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails leaves the values as they
-/// were. Over I2C only: the chip's SPI (CS low) is not driven here.
+/// <c>readonly</c>. Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after one that said
+/// false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails leaves the values as they were.
+/// <see cref="Open"/> waits 12 ms; <see cref="Read"/> does not wait. Over I2C only: the chip's SPI (CS low) is not
+/// driven here.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.WriteRead"/>. <see cref="ToMilliG"/> runs on .NET too.
@@ -48,6 +51,7 @@ public struct Adxl345
     // the registers (data sheet table 19)
     private const int DeviceId = 0x00;
     private const int BandwidthRate = 0x2C;    // then POWER_CTL at 0x2D
+    private const int PowerControl = 0x2D;
     private const int DataFormat = 0x31;
     private const int DataX0 = 0x32;           // X, Y, Z, each least significant byte first
 
@@ -82,9 +86,9 @@ public struct Adxl345
     }
 
     /// <summary>
-    /// Checks DEVID and starts the chip measuring 100 times a second, in full resolution, in <paramref name="range"/>
-    /// (±2 g unless said). True when an ADXL345 answered; false when nothing answers or another chip does, and then
-    /// <see cref="Read"/> says false.
+    /// Checks DEVID, starts the chip measuring 100 times a second, in full resolution, in <paramref name="range"/> (±2 g
+    /// unless said), and waits 12 ms for the first sample. True when an ADXL345 answered; false when nothing answers or
+    /// another chip does, and then <see cref="Read"/> says false.
     /// </summary>
     public bool Open(Adxl345Range range = Adxl345Range.G2)
     {
@@ -100,10 +104,13 @@ public struct Adxl345
         rate[0] = BandwidthRate;
         rate[1] = Rate100Hz;
         rate[2] = Measure;
-        if (!I2cRegisters.Write(_bus, _address, DataFormat, FullResolution | _range) || !I2c.Write(_bus, _address, rate))
+        if (!I2cRegisters.Write(_bus, _address, PowerControl, 0)
+            || !I2cRegisters.Write(_bus, _address, DataFormat, FullResolution | _range) || !I2c.Write(_bus, _address, rate))
         {
             return false;
         }
+
+        Timing.DelayMilliseconds(12);
 
         _open = true;
         return true;
@@ -148,7 +155,10 @@ public struct Adxl345
     /// <summary>The acceleration along Z, in thousandths of a g.</summary>
     public readonly int MilliGZ => ToMilliG(_z);
 
-    /// <summary>A raw output in full resolution in thousandths of a g, × 125 / 32 (3.9 mg a count), cut toward 0: 256 is 1000, -512 is -2000.</summary>
+    /// <summary>
+    /// A raw output in full resolution in thousandths of a g, × 125 / 32 (3.9 mg a count), cut toward 0: 256 is 1000,
+    /// -512 is -2000.
+    /// </summary>
     public static int ToMilliG(int raw) => raw * 125 / 32;
 }
 

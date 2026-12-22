@@ -17,29 +17,31 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it does, as QST's datasheet ("QMC5883L, 3-Axis Magnetic Sensor", Rev. C) has it in its register map ("Register Map", "Register Definition"):
+/// What it does, as QST's datasheet ("QMC5883L Datasheet", document 13-52-04, Rev. A) has it in its section 9, "Register
+/// Map" (table 13) and "Register Definition":
 /// the X, Y and Z outputs at 0x00 to 0x05, each 16 bits, signed, the least significant byte first; the status at 0x06
 /// (DRDY bit 0, OVL bit 1: an axis out of range, DOR bit 2: a measurement skipped); control register 1 at 0x09 (MODE
 /// bits 1:0, 01 continuous; ODR bits 3:2, 11 200 Hz; RNG bits 5:4, 00 ±2 G or 01 ±8 G; OSR bits 7:6, 00 512 samples);
 /// control register 2 at 0x0A (SOFT_RST bit 7); the SET/RESET period at 0x0B, which the datasheet asks to be 0x01; the
 /// chip id at 0x0D. <see cref="Open"/> resets the chip, waits 1 ms, reads the id (<see cref="Id"/>: 0xFF on a QMC5883L;
-/// any answer will do), and writes the SET/RESET period and then control register 1: continuous, 200 Hz, 512 samples,
-/// the range asked for, as the datasheet's example of continuous mode does (0x1D for ±8 G). Each <see cref="Read"/> reads the
-/// six output bytes and the status in one transfer, so the three axes are of one measurement.
+/// any answer will do), writes the SET/RESET period and then control register 1: continuous, 200 Hz, 512 samples, the
+/// range asked for, as the datasheet's example of continuous mode does (section 7.1: 0x1D for ±8 G), and waits for DRDY,
+/// the first measurement, about 5 ms: until then the outputs read 0. Each <see cref="Read"/> reads the six output bytes
+/// and the status in one transfer, so the three axes are of one measurement.
 /// </para>
 /// <para>
-/// Its sensitivity (the datasheet's specifications table, "Field Range" and "Sensitivity"): 12000 counts a gauss at ±2 G, 3000 at ±8 G; <see cref="MilliGaussX"/> and the
-/// others divide by 12 or 3 (1 mG is 0.1 µT; the Earth's field is 250 to 650 mG). <see cref="HeadingTenths"/> is the
-/// angle of the field's X and Y parts, atan2(Y, X), in tenths of a degree, worked out in whole numbers (within 0.3 of a
-/// degree): with the chip flat and no magnet near, the direction of magnetic north from its X axis, before any
-/// calibration of the iron around it or the local declination.
+/// Its sensitivity (the datasheet's specifications table, "Field Range" and "Sensitivity"): 12000 counts a gauss at
+/// ±2 G, 3000 at ±8 G; <see cref="MilliGaussX"/> and the others divide by 12 or 3 (1 mG is 0.1 µT; the Earth's field is
+/// 250 to 650 mG). <see cref="HeadingTenths"/> is the angle of the field's X and Y parts, atan2(Y, X), in tenths of a
+/// degree, worked out in whole numbers (within 0.3 of a degree): with the chip flat and no magnet near, the direction
+/// of magnetic north from its X axis, before any calibration of the iron around it or the local declination.
 /// </para>
 /// <para>
 /// A struct of 12 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>: <see cref="Open"/>
 /// and <see cref="Read"/> change it. Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after
 /// one that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails (no answer, or OVL: a field
-/// beyond the range) says false and leaves the values as they were. <see cref="Open"/> waits 1 ms; <see cref="Read"/>
-/// does not wait (one transfer of 8 bytes, about 0.3 ms at 400 kHz).
+/// beyond the range) says false and leaves the values as they were. <see cref="Open"/> waits 1 ms and then for the first
+/// measurement, 30 ms at most; <see cref="Read"/> does not wait (one transfer of 8 bytes, about 0.3 ms at 400 kHz).
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.WriteRead"/>: ChipSharp compiles what a program calls of it
@@ -53,11 +55,13 @@ public struct Qmc5883l
 
     // the registers (the datasheet's register map)
     private const int OutputX = 0x00;          // X, Y, Z (LSB first), then the status at 0x06
+    private const int Status = 0x06;
     private const int Control1 = 0x09;
     private const int Control2 = 0x0A;
     private const int SetResetPeriod = 0x0B;
     private const int ChipId = 0x0D;
 
+    private const int DataReady = 0x01;        // the status's DRDY
     private const int Overflow = 0x02;         // the status's OVL
     private const int SoftReset = 0x80;        // control register 2's SOFT_RST
     private const int Continuous200Hz = 0x0D;  // control register 1: MODE 01, ODR 11 (200 Hz), OSR 00 (512)
@@ -80,9 +84,9 @@ public struct Qmc5883l
     }
 
     /// <summary>
-    /// Resets the chip and starts it measuring continuously, 200 times a second, in <paramref name="range"/> (±8 G, the
-    /// datasheet's example, unless said). True when it answered; false when nothing answers, and then
-    /// <see cref="Read"/> says false.
+    /// Resets the chip, starts it measuring continuously, 200 times a second, in <paramref name="range"/> (±8 G, the
+    /// datasheet's example, unless said), and waits for its first measurement. True when it is there; false when nothing
+    /// answers or none comes within 30 ms, and then <see cref="Read"/> says false.
     /// </summary>
     public bool Open(Qmc5883lRange range = Qmc5883lRange.Gauss8)
     {
@@ -103,8 +107,24 @@ public struct Qmc5883l
         }
 
         _id = id[0];
-        _open = true;
-        return true;
+
+        // the first measurement: 5 ms at 200 Hz (DRDY, section 6.2.1.1)
+        for (var wait = 0; wait < 30; wait++)
+        {
+            Timing.DelayMilliseconds(1);
+            if (!I2cRegisters.Read(_bus, _address, Status, id))
+            {
+                return false;
+            }
+
+            if ((id[0] & DataReady) != 0)
+            {
+                _open = true;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -26,8 +26,11 @@ namespace ChipSharp.Components;
 /// the status at 0x09; the identification registers at 0x0A to 0x0C, "H43" in ASCII. <see cref="Open"/> reads the
 /// identification (anything else: false), then writes the three configuration registers in one transfer (the pointer
 /// goes up by itself): 8 samples averaged at 15 Hz with no bias (0x70), the gain asked for, continuous mode, as the
-/// datasheet's "Operational Example" does, and waits the 6 ms it gives for the first measurement. Each
-/// <see cref="Read"/> reads the six output bytes in one transfer, so the three axes are of one measurement.
+/// datasheet's "Operational Examples" do. The first measurement after a change of the gain still has the gain before it
+/// (table 9's text), and the first of all comes after two periods of the output rate (table 12), so <see cref="Open"/>
+/// waits three periods, 200 ms: the first <see cref="Read"/> is of the gain asked for. Each <see cref="Read"/> reads the
+/// six output bytes in one transfer, so the three axes are of one measurement (and the chip needs all six read before it
+/// puts in the next).
 /// </para>
 /// <para>
 /// The gains (table 9): ±0.88 G at 1370 counts a gauss, ±1.3 G at 1090 (the chip's default), ±1.9 at 820, ±2.5 at 660,
@@ -40,7 +43,8 @@ namespace ChipSharp.Components;
 /// A struct of 12 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
 /// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
 /// false, and a <see cref="Read"/> that fails (no answer, or an axis at -4096: a field beyond the gain's range) says
-/// false and leaves the values as they were. <see cref="Open"/> waits 6 ms; <see cref="Read"/> does not wait.
+/// false and leaves the values as they were. <see cref="Open"/> waits 200 ms, so an interrupt handler cannot call it;
+/// <see cref="Read"/> does not wait.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.WriteRead"/>. <see cref="ToMilliGauss"/> and
@@ -79,9 +83,9 @@ public struct Hmc5883l
 
     /// <summary>
     /// Checks the chip's identification and starts it measuring continuously, 15 times a second, 8 samples averaged, at
-    /// <paramref name="gain"/> (±1.3 G, the chip's own default, unless said). True when an HMC5883L answered; false when
-    /// nothing answers or another chip does (a QMC5883L does not answer at 0x1E at all), and then <see cref="Read"/>
-    /// says false.
+    /// <paramref name="gain"/> (±1.3 G, the chip's own default, unless said), then waits 200 ms for a measurement at that
+    /// gain. True when an HMC5883L answered; false when nothing answers or another chip does (a QMC5883L does not answer
+    /// at 0x1E at all), and then <see cref="Read"/> says false.
     /// </summary>
     public bool Open(Hmc5883lGain gain = Hmc5883lGain.MilliGauss1300)
     {
@@ -103,7 +107,7 @@ public struct Hmc5883l
             return false;
         }
 
-        Timing.DelayMilliseconds(6);
+        Timing.DelayMilliseconds(200);         // 3 periods at 15 Hz: the second measurement has the gain set above
         _open = true;
         return true;
     }

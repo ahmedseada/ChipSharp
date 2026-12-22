@@ -13,21 +13,24 @@ namespace ChipSharp.Components;
 /// var power = new Ina226(bus: 0);                 // 100 mΩ, up to 800 mA
 /// if (power.Open() &amp;&amp; power.Read())
 /// {
-///     Console.WriteLine($"{power.BusMillivolts} mV {power.Milliamps} mA {power.Milliwatts} mW");   // 12000 mV 250 mA 3000 mW
+///     Console.WriteLine($"{power.BusMillivolts} mV {power.Milliamps} mA {power.Milliwatts} mW"); // 11980 mV 200 mA
+///     2395 mW
 /// }
 /// </code>
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it does, as TI's datasheet (SBOS547A) has it, section 7.6 ("Register Maps"): 16-bit registers, most significant
+/// What it does, as TI's datasheet (SBOS547C) has it, its register maps (section 7): 16-bit registers, most significant
 /// byte first, as the INA219's. The configuration at 0x00 (AVG bits 11:9, the samples averaged, 1 to 1024; VBUSCT bits
 /// 8:6 and VSHCT bits 5:3, each conversion's time, 100 for 1.1 ms; MODE bits 2:0, 111 both continuously; bits 14:12 read
 /// 100); the shunt voltage at 0x01 (signed, 2.5 µV a count); the bus voltage at 0x02 (1.25 mV a count, up to 36 V); the
 /// power at 0x03 (25 current steps a count); the current at 0x04 (signed, a step a count); the calibration at 0x05; the
-/// Mask/Enable register at 0x06 (OVF, bit 2: the power or the current overflowed); the manufacturer's id at 0xFE (0x5449,
-/// "TI"). <see cref="Open"/> reads the manufacturer's id (anything else: false), then writes the configuration (the
-/// averaging asked for, 1.1 ms conversions, both continuously: 0x4127 with no averaging, the chip's reset value) and the
-/// calibration (section 7.5.1: 0.00512 / (the step in A × the shunt in Ω): 1024 for 50 µA and 100 mΩ). Each
+/// Mask/Enable register at 0x06 (OVF, bit 2: the power or the current overflowed; CVRF, bit 3: a measurement is ready);
+/// the manufacturer's id at 0xFE (0x5449, "TI"). <see cref="Open"/> reads the manufacturer's id (anything else: false),
+/// then writes the calibration (section 6.5, equation 1: 0.00512 / (the step in A × the shunt in Ω): 1024 for 50 µA and
+/// 100 mΩ) and the configuration (the averaging asked for, 1.1 ms conversions, both continuously: 0x4127 with no
+/// averaging, the chip's reset value), which starts a measurement, and waits for it: CVRF, about 2.2 ms × the samples
+/// averaged. The calibration goes first because the chip works the current out with it as it measures. Each
 /// <see cref="Read"/> reads the bus and shunt voltages, the current, the power and Mask/Enable.
 /// </para>
 /// <para>
@@ -38,9 +41,11 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// A struct of 18 bytes and no heap: several at once (0x40 to 0x4F; 0x40 is a PCA9685's address too, and 0x48 to 0x4B
-/// the ADS1115's). Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates, nothing waits
-/// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
-/// false, and a <see cref="Read"/> that fails (no answer, or OVF) says false and leaves the values as they were.
+/// the ADS1115's). Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates and nothing stops
+/// the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a
+/// <see cref="Read"/> that fails (no answer, or OVF) says false and leaves the values as they were. <see cref="Open"/>
+/// waits for the first measurement (3 ms with no averaging, some 2.5 s with 1024 samples); <see cref="Read"/> does not
+/// wait.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.WriteRead"/>. <see cref="CurrentLsbMicroamps"/>,
@@ -52,7 +57,7 @@ public struct Ina226
     /// <summary>The address of an INA226 whose A0 and A1 are on GND; up to 0x4F with them on VS, SDA or SCL.</summary>
     public const int Address = 0x40;
 
-    // the registers (datasheet section 7.6, "Register Set Summary")
+    // the registers (datasheet section 7, "Register Set Summary")
     private const int ConfigurationRegister = 0x00;
     private const int ShuntRegister = 0x01;
     private const int BusRegister = 0x02;
@@ -64,6 +69,8 @@ public struct Ina226
 
     private const int TexasInstruments = 0x5449;   // the manufacturer's id: "TI"
     private const int Overflow = 0x04;             // Mask/Enable's OVF
+    private const int ConversionReady = 0x08;      // Mask/Enable's CVRF, which writing the configuration clears
+    private const int LongestWait = 3000;          // ms: 1024 samples of 2 x 1.21 ms at most, and some more
 
     // the configuration: bits 14:12 100, VBUSCT and VSHCT 100 (1.1 ms), MODE 111 (both, continuously); AVG apart
     private const int Fixed = 0x4000 | 0x0100 | 0x0020 | 0x0007;
@@ -97,8 +104,8 @@ public struct Ina226
 
     /// <summary>
     /// The INA226 on <paramref name="bus"/> whose address pins A0 and A1 are wired to <paramref name="a0"/> and
-    /// <paramref name="a1"/> (TI's datasheet, SBOS547A, "Address Pins and Slave Addresses": the same 16
-    /// addresses as the INA219's, so the same <see cref="Ina219Pin"/>), with the shunt, the largest current and the
+    /// <paramref name="a1"/> (TI's datasheet, SBOS547C, its table of address pins and addresses: the same 16 addresses
+    /// as the INA219's, so the same <see cref="Ina219Pin"/>), with the shunt, the largest current and the
     /// averaging of <see cref="Ina226(int, int, int, int, Ina226Averaging)"/>: <c>new Ina226(bus: 0, a0: Ina219Pin.Vs,
     /// a1: Ina219Pin.Gnd)</c>. Nothing is sent until <see cref="Open"/>.
     /// </summary>
@@ -109,15 +116,36 @@ public struct Ina226
     }
 
     /// <summary>
-    /// Checks the manufacturer's id and writes the configuration and the calibration. True when an INA226 took them;
-    /// false when nothing answers or another chip does, and then <see cref="Read"/> says false.
+    /// Checks the manufacturer's id, writes the calibration and the configuration, and waits for the first measurement:
+    /// 3 ms with no averaging, some 2.5 s with 1024 samples. True when an INA226 took them and measured; false when
+    /// nothing answers or another chip does, and then <see cref="Read"/> says false.
     /// </summary>
     public bool Open()
     {
-        _open = I2cRegisters.ReadWord(_bus, _address, ManufacturerRegister, out var id) && id == TexasInstruments
-            && I2cRegisters.WriteWord(_bus, _address, ConfigurationRegister, _configuration)
-            && I2cRegisters.WriteWord(_bus, _address, CalibrationRegister, _calibration);
-        return _open;
+        _open = false;
+        if (!I2cRegisters.ReadWord(_bus, _address, ManufacturerRegister, out var id) || id != TexasInstruments
+            || !I2cRegisters.WriteWord(_bus, _address, CalibrationRegister, _calibration)
+            || !I2cRegisters.WriteWord(_bus, _address, ConfigurationRegister, _configuration))
+        {
+            return false;
+        }
+
+        for (var wait = 0; wait < LongestWait; wait++)
+        {
+            Timing.DelayMilliseconds(1);
+            if (!I2cRegisters.ReadWord(_bus, _address, MaskEnableRegister, out var flags))
+            {
+                return false;
+            }
+
+            if ((flags & ConversionReady) != 0)
+            {
+                _open = true;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -170,8 +198,8 @@ public struct Ina226
     /// <summary>
     /// The calibration register's value for a current's step of <paramref name="currentLsbMicroamps"/> µA (1 to 50000)
     /// and a shunt of <paramref name="shuntMilliohms"/> mΩ (1 to 10000): 0.00512 / (step × shunt) in A and Ω (datasheet
-    /// section 7.5.1), cut off, at most 32767 (bit 15 is not used): 1024 for 50 µA and 100 mΩ, 2560 for 1000 µA
-    /// and 2 mΩ.
+    /// section 6.5, equation 1), cut off, at most 32767 (bit 15 is not used): 1024 for 50 µA and 100 mΩ, 2560 for 1000 µA
+    /// and 2 mΩ (the datasheet's example).
     /// </summary>
     public static int Calibration(int currentLsbMicroamps, int shuntMilliohms)
     {
@@ -185,7 +213,7 @@ public struct Ina226
     /// </summary>
     public static int Configuration(Ina226Averaging averaging) => Fixed | ((int)averaging & 7) << 9;
 
-    /// <summary>The bus voltage register's value in millivolts, 1.25 mV each, cut off: 9600 is 12000.</summary>
+    /// <summary>The bus voltage register's value in millivolts, 1.25 mV each, cut off: 9584 is 11980 (the datasheet's example).</summary>
     public static int ToBusMillivolts(int register) => (register & 0x7FFF) * 5 / 4;
 
     /// <summary>The shunt voltage register's value (16 bits, signed) in microvolts, 2.5 µV each, cut toward 0: 10000 is 25000, -10000 is -25000.</summary>
@@ -199,12 +227,13 @@ public struct Ina226
 
     /// <summary>
     /// The power register's value (16 bits) in milliwatts, for a current's step of <paramref name="currentLsbMicroamps"/>
-    /// µA (the power's is 25 of them), cut off: 2400 at 50 µA is 3000.
+    /// µA (the power's is 25 of them), cut off: 2400 at 50 µA is 3000; 4792 at 1000 µA is 119800 (the datasheet's example).
     /// </summary>
-    public static int ToMilliwatts(int register, int currentLsbMicroamps) => (register & 0xFFFF) * currentLsbMicroamps / 40;
+    public static int ToMilliwatts(int register, int currentLsbMicroamps) =>
+        (int)((uint)(register & 0xFFFF) * (uint)currentLsbMicroamps / 40);
 }
 
-/// <summary>How many samples each INA226 reading averages (TI's datasheet, SBOS547A, the configuration register's AVG bits).</summary>
+/// <summary>How many samples each INA226 reading averages (TI's datasheet, SBOS547C, the configuration register's AVG bits).</summary>
 public enum Ina226Averaging
 {
     /// <summary>No averaging: the chip's default.</summary>
