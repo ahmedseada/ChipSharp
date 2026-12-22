@@ -42,8 +42,24 @@ namespace ChipSharp.Runtime.Atmega328p;
 /// of the target's "interrupts" table.</item>
 /// </list>
 /// </summary>
-public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
+public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime, IDeviceModeRuntime
 {
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget (the TWI as a target); only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "atmega328p_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral (SPI as a peripheral); only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "atmega328p_spi_peripheral.c";
+
+    /// <summary>What SpiPeripheral shares with <see cref="EventsFileName"/>, which looks for this file: port B's interrupt.</summary>
+    public const string SpiPeripheralHeaderFileName = "atmega328p_spi_peripheral.h";
+
+    /// <summary>I2cTarget's file (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) => new([Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(SpiPeripheralHeaderFileName), Source(SpiPeripheralFileName)]);
+
     /// <summary>The live loader's hooks on this chip: the 1 KB EEPROM, two 512-byte slots, the program copied to RAM.</summary>
     public const string LiveHooksFileName = "atmega328p_live.c";
 

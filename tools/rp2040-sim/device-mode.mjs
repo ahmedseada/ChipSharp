@@ -229,7 +229,8 @@ export function targetMode(i2c, warn) {
   };
 }
 
-// The first chip's I2C controller wired to the second's target: its callbacks (rp2040js's), each after its bits' time.
+// The first chip's I2C controller wired to the second's target: its callbacks (rp2040js's), each after its bits' time, and
+// once the target lets go of the clock.
 export function wireI2c(controller, own, target, alarm, bitNanos, log) {
   let transfer = null;
   const ended = () => {
@@ -264,13 +265,13 @@ export function wireI2c(controller, own, target, alarm, bitNanos, log) {
     target.start(restart);
     controller.completeStart();
   }));
-  controller.onConnect = (address, mode) => later(9, () => {
+  controller.onConnect = (address, mode) => later(9, () => whenFree(false, () => {
     const answered = target.address(address, mode === 1);
     transfer = `${transfer === null ? '' : `${transfer}, `}0x${address.toString(16)} ${mode === 1 ? 'read' : 'write'}` +
       `${answered ? '' : ' (no answer)'}`;
     controller.completeConnect(answered);
-  });
-  controller.onWriteByte = (value) => later(9, () => {
+  }));
+  controller.onWriteByte = (value) => whenFree(false, () => later(9, () => {
     const epoch = own.epoch;
     target.write(value, (taken) => {
       if (epoch === own.epoch) {
@@ -278,7 +279,7 @@ export function wireI2c(controller, own, target, alarm, bitNanos, log) {
         controller.completeWrite(taken);
       }
     });
-  });
+  }));
   controller.onReadByte = (more) => {
     const epoch = own.epoch;
     target.read((value) => {
@@ -293,11 +294,11 @@ export function wireI2c(controller, own, target, alarm, bitNanos, log) {
       });
     });
   };
-  controller.onStop = () => later(1, () => {
+  controller.onStop = () => later(1, () => whenFree(false, () => {
     target.stop();
     ended();
     controller.completeStop();
-  });
+  }));
 }
 
 const S = { CR0: 0x00, CR1: 0x04, DR: 0x08, ICR: 0x20 };
@@ -388,14 +389,27 @@ export function peripheralMode(spi, warn) {
   };
 }
 
-// The first chip's SPI controller wired to the second's peripheral.
-export function wireSpi(controller, peripheral, alarm, clkPeri) {
+// A chip's SPI controller as wireSpi takes it: its mode, a bit's time, and the byte's two callbacks.
+export function spiController(spi, clkPeri) {
+  return {
+    mode: () => modeOf(spi),
+    bitNanos: () => (spi.clockDivisor * (1 + ((spi.control0 >> 8) & 0xff)) * 1e9) / clkPeri(),
+    set onTransmit(callback) {
+      spi.onTransmit = callback;
+    },
+    completeTransmit: (value) => spi.completeTransmit(value),
+  };
+}
+
+// The first chip's SPI controller wired to the second's peripheral. The last bit is sampled half a clock before the
+// byte's end, where the next may begin at once: all the time a peripheral with no FIFO has for its next byte.
+export function wireSpi(controller, peripheral, alarm) {
   controller.onTransmit = (value) => {
-    const divisor = controller.clockDivisor * (1 + ((controller.control0 >> 8) & 0xff));
-    const out = peripheral.begin(modeOf(controller));
-    alarm(divisor === 0 ? 0 : (8 * divisor * 1e9) / clkPeri(), () => {
+    const bit = controller.bitNanos();
+    const out = peripheral.begin(controller.mode());
+    alarm(7.5 * bit, () => {
       peripheral.end(value);
-      controller.completeTransmit(out);
+      alarm(0.5 * bit, () => controller.completeTransmit(out));
     });
   };
 }
