@@ -7,7 +7,7 @@ namespace ChipSharp.Components;
 /// (DFRobot's module, Flyron's FN-M16P and the many boards made like it). <see cref="Uart.Open(int, int, int, int)"/> the port at the
 /// module's 9600 baud, make one with the port's number, <see cref="Open"/> it, then play:
 /// <code>
-/// Uart.Open(1, tx: 4, rx: 5, baud: 9600);        // GPIO 4 through 1 kohm to the module's RX, GPIO 5 to its TX
+/// Uart.Open(1, tx: 4, rx: 5, baud: 9600);        // GPIO 4 to the module's RX, GPIO 5 to its TX
 /// var player = new DfPlayer(port: 1);
 /// if (player.Open())                              // waits until the module has read its card
 /// {
@@ -45,7 +45,7 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// The module takes 3.2 to 5 V on VCC; its RX and TX are 3.3 V logic (2., the pin table). From a 5 V board such as the
-/// Uno, and against noise from any other, 1 kohm in series with its RX. Its speaker outputs go to a speaker and never
+/// Uno, 1 kohm in series with its RX (the note under the datasheet's example circuit). Its speaker outputs go to a speaker and never
 /// to GND. On the Uno the one serial port is the console's too, so a program with a player there prints nothing.
 /// </para>
 /// <para>

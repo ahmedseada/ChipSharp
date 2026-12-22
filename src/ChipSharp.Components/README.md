@@ -50,6 +50,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | USB | Any block device (an SD card, the chip's flash, FRAM, RAM) as a USB drive on the PC (`UsbDrive`), on the boards whose console is the chip's own USB port | [USB devices](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/usb-devices.md#a-usb-drive) |
 | Input and motion | A debounced button, a rotary encoder, a keypad, NEC infrared remotes, relays, a buzzer, servos, DC motors (L298N, TB6612FNG, DRV8833, "L298N mini") and stepper motors, step/direction drivers, GPS receivers | [Pin, PWM and serial parts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/pin-pwm-serial-parts.md) |
 | Radio | The RC522 RFID reader, the nRF24L01+ radio, ESP-AT Wi-Fi modems | [Radio parts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/radio-parts.md) |
+| Serial and bus parts | DFPlayer Mini MP3 players, TMC2209 stepper drivers' settings, CAN over SPI (MCP2515), LoRa radios (SX1276, RFM95W), RS485 with Modbus RTU | [Serial and bus parts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/serial-bus-parts.md) |
 | Bluetooth | HM-10 and its clones (BLE), HC-05 and HC-06 (classic), as serial links to a phone | [Bluetooth modules](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/bluetooth-modules.md) |
 
 ## Two kinds of chips

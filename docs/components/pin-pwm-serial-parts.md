@@ -235,7 +235,8 @@ axis.Step(3200, stepsPerSecond: 2000, acceleration: 4000);  // or Move(...) + Up
 
 A ramped move speeds up evenly, holds its speed and slows down to end as it began; a move too short to reach its
 speed turns round half way. `StepDir.A4988Mode(divisor)` and `Drv8825Mode(divisor)` give the microstep pins' levels,
-`StepDir.Microsteps(pin0, pin1, pin2, mode)` sets them. Each step costs the calls and the clock reads (on the Uno some
+`StepDir.Microsteps(pin0, pin1, pin2, mode)` sets them. A TMC2209 has the same two pins, and takes its current and
+microsteps over a serial port: [`Tmc2209`](serial-bus-parts.md#stepper-driver-tmc2209). Each step costs the calls and the clock reads (on the Uno some
 tens of microseconds), so the slow chips stay at a few thousand steps a second. A struct of 28 bytes. Written for every
 chip with two or three pins. Flash (see [What the parts take of the flash](i2c-spi-parts.md#what-the-parts-take-of-the-flash)):
 

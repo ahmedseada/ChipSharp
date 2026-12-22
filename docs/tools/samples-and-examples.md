@@ -44,6 +44,9 @@ in its folder. The Pico's:
 | `pico-usb-keyboard` | A USB keyboard: a button on GPIO 15 types a line on the PC (US layout), and nothing before it is pressed. Board `pico-usb`. No heap | 13.2 KB, 656 bytes of RAM |
 | `pico-usb-midi` | A USB MIDI instrument: the button plays middle C, and the PC's notes light the LED. Board `pico-usb`. No heap | 7.9 KB, 768 bytes of RAM |
 | `pico-usb-drive` | A USB drive of 32 KB in the Pico's RAM, which appears once the button is pressed; the program reads the `NOTE.TXT` the PC saved after an eject. Board `pico-usb` | 25.8 KB, 33.2 KB of RAM |
+| `pico-music-box` | A music box: a button plays a tune on a DFPlayer Mini (`DfPlayer`, UART1) and turns a stepper motor behind a TMC2209 (`Tmc2209`, UART0, with `StepDir`) until it ends. Board `pico-usb`. No heap | 15.8 KB, 1.8 KB of RAM |
+| `pico-modbus-can` | A gateway: once a button has started it, three registers of a Modbus RTU meter on RS485 (`ModbusMaster`, UART1) sent once a second on a CAN bus (`Mcp2515`, SPI0), and a CAN frame switches the meter's relay. No heap | 17.2 KB, 960 bytes of RAM |
+| `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and

@@ -125,6 +125,22 @@ does, while the FIFO is full). Its start of frame comes every millisecond: INT_R
 after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
 ([The console's port](console-port.md)).
 
+## Devices on a serial port, a CAN bus and in the air
+
+`tools/rp2040-sim/run.mjs` puts a device on a UART of the Pico's with `--serial <uart>=<device>[@<option>]`
+(`devices/serial-devices.mjs`): each byte takes its time on the wire, both ways, and the device prints what it takes and does.
+
+| Option | Device |
+|---|---|
+| `--serial 1=dfplayer`, `@boot`, `@nocard`, `@silent` | A DFPlayer Mini (`devices/dfplayer.mjs`): on for long, starting with the board, without a card, or never answering |
+| `--serial 1=tmc2209`, `@1` to `@3`, `@noisy`, `@deaf` | A TMC2209's one-wire port and registers (`devices/tmc2209.mjs`), at address 0 or another, with each third answer spoilt or each third write lost |
+| `--serial 1=modbus`, `@8n1`, `@echo`, `@echoless`, `@junk`, `@wrong`, `@cut`, `@other`, `@fast`, `@slow`, `@noise` | A Modbus RTU unit, number 17 (`devices/modbus-unit.mjs` says what each does); with `--uart-timing`, so that `Uart.WaitSent` waits |
+
+Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` too: `--spi 0=mcp2515@17=8,500000` is
+an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
+shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
+in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
+
 ## Serial line control in the simulators
 
 What `Uart`'s frame formats, breaks, `WaitSent` and driver-enable pin ([Serial ports](uart.md#frame-formats)) do is
