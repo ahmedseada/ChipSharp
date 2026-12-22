@@ -17,7 +17,13 @@
 //     own (emac_periph.c);
 //   - on a test board of the network "openeth" (CHIPSHARP_NET_openeth), QEMU's OpenCores MAC (-nic user,model=open_eth)
 //     with the same generic PHY, as the Wi-Fi glue's openeth network has it, so that the contract runs in QEMU; looked
-//     for first, as there.
+//     for first, as there. Its driver is started once and never stopped: a stop and a start post the driver's own
+//     events instead (ETHERNET_EVENT_STOP, then _START and _CONNECTED, whose handlers, esp_netif's and this file's, do
+//     what they do for the driver's), because QEMU's model goes back to its first receive descriptor when reception
+//     is turned on again (its MODER write with RXEN set) while ESP-IDF's openeth driver keeps its place
+//     (esp_eth_mac_openeth.c's emac_opencores_start enables the MAC alone; the EMAC's emac_esp32_start resets its
+//     descriptor chain): stopped and started, the frames came late or never (this test board's DHCP after a fixed
+//     address had no address in 15 s, "W opencores.emac: RX frame dropped" in the log).
 //
 // What the contract asks (chipsharp_hardware.h; ChipSharp.Hardware's Ethernet.cs), and how:
 //   - Connect starts the driver (esp_eth_start) with lwIP's DHCP client on, and waits for an address
@@ -74,7 +80,7 @@ static esp_netif_t *netif;
 
 static volatile int wanted;   // a Connect gave 1, and no Disconnect or Connect came since
 static volatile int link_up;  // ETHERNET_EVENT_CONNECTED to ETHERNET_EVENT_DISCONNECTED or _STOP
-static volatile int started;  // esp_eth_start to esp_eth_stop
+static volatile int started;  // esp_eth_start to esp_eth_stop (on QEMU's MAC: their events)
 static volatile int fixed;    // the address is the program's, not DHCP's
 static volatile chipsharp_u32 address;
 static int state; // 0: not started; 1: the driver installed; -1: ESP-IDF refused a step, Connect is false
@@ -87,6 +93,8 @@ static int state; // 0: not started; 1: the driver installed; -1: ESP-IDF refuse
 #define OPENETH_MODER DR_REG_EMAC_BASE
 #endif
 #define OPENETH_MODER_DEFAULT 0xa000
+
+static int mac_running; // QEMU's MAC: the driver was started, and is never stopped (the file's first comment says why)
 #endif
 
 /// An address from lwIP's order (ip4_addr_t: the first byte lowest in memory) to the contract's (the first byte in the
@@ -278,7 +286,11 @@ static void leave(void)
 
     started = 0;
     xEventGroupClearBits(events, STOPPED);
+#if CHIPSHARP_NET_openeth
+    if (esp_event_post(ETH_EVENT, ETHERNET_EVENT_STOP, &eth, sizeof eth, portMAX_DELAY) == ESP_OK)
+#else
     if (esp_eth_stop(eth) == ESP_OK)
+#endif
     {
         wait_ticks(STOPPED, ticks_for(LEAVE_MS));
     }
@@ -292,10 +304,30 @@ static void leave(void)
 static int start_and_wait(EventBits_t bits, TickType_t began, uint64_t ticks)
 {
     xEventGroupClearBits(events, GOT_IP | LINK_UP);
+#if CHIPSHARP_NET_openeth
+    if (mac_running)
+    {
+        // the driver's events of a start and of its link, as esp_eth.c posts them (the handle's address as their data)
+        if (!ok("post", esp_event_post(ETH_EVENT, ETHERNET_EVENT_START, &eth, sizeof eth, portMAX_DELAY))
+            || !ok("post", esp_event_post(ETH_EVENT, ETHERNET_EVENT_CONNECTED, &eth, sizeof eth, portMAX_DELAY)))
+        {
+            return 0;
+        }
+    }
+    else if (ok("esp_eth_start", esp_eth_start(eth)))
+    {
+        mac_running = 1;
+    }
+    else
+    {
+        return 0;
+    }
+#else
     if (!ok("esp_eth_start", esp_eth_start(eth)))
     {
         return 0;
     }
+#endif
 
     started = 1;
     TickType_t spent = xTaskGetTickCount() - began; // the port's start and the leave count inside the time

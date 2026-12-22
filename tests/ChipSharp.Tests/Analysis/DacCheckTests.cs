@@ -63,7 +63,7 @@ public sealed class DacCheckTests
     public void Every_board_without_a_DAC_refuses_Dac_at_each_place_that_calls_it_saying_which_chips_have_one()
     {
         var boards = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "targets", "board"), "*.json")
-            .Select(Path.GetFileNameWithoutExtension).Where(name => !WithDac.ContainsKey(name!) && name != "esp32-cam").ToList();
+            .Select(Path.GetFileNameWithoutExtension).Where(name => !WithDac.ContainsKey(name!) && name is not ("esp32-cam" or "wt32-eth01" or "olimex-esp32-poe")).ToList();
         Assert.Contains("pico", boards);
         Assert.Contains("esp32s3-devkitc", boards);
         Assert.Contains("host", boards);
@@ -131,6 +131,25 @@ public sealed class DacCheckTests
             Assert.StartsWith($"a DAC value of {value} (Dac.Write's value) is not a step the target '{name}' makes: 1 place in " +
                 "Program.Main", line);
             Assert.EndsWith($"Its steps are 0 (0 V) to {highest}; Dac.Volts takes volts and gives the nearest step.", line);
+        }
+    }
+
+    [Theory]
+    [InlineData("wt32-eth01")]
+    [InlineData("olimex-esp32-poe")]
+    public void The_Ethernet_boards_have_the_ESP32s_DACs_but_no_pin_for_them_their_PHY_has_both(string board)
+    {
+        var target = Targets.Load(board);
+        Assert.Equal("2", target.Capabilities["dac"]);
+
+        foreach (var pin in new[] { 25, 26 })
+        {
+            var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(EveryCall(pin)), target);
+            Assert.False(analysis.IsSupported);
+            var line = Assert.Single(analysis.Groups).Line;
+            Assert.StartsWith($"GPIO {pin} cannot be a DAC output on the target '{board}'", line);
+            Assert.EndsWith($"GPIO {pin} is the Ethernet PHY's {(pin == 25 ? "RXD0" : "RXD1")}. No pin of the target can be a " +
+                "DAC output.", line);
         }
     }
 
