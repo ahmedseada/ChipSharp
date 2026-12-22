@@ -44,7 +44,7 @@ from the same platform files).
 | `models/timer_f4` | Black Pill | TIM2 and TIM5 (32 bits at 96 MHz) and TIM9: every register, the 32-bit wrap; PWM on PA0 (TIM2 and TIM5 through AF1 and AF2) and PA8 (TIM1, with CC2 to CC4); input capture on PA1 by two timers at once; TIM6 at 50 MHz; TIM9 reset by the RCC's TIM9RST; TIM12's gated mode. |
 | `models/i2c_f1`, `i2c_f4` | both | STM32F1_I2C on I2C1 and I2C2 (Blue Pill) or I2C1 and I2C3 (Black Pill), with two trace devices each: every register by words and half words; FREQ's limits; master writes and reads (SB, ADDR, TRA, TxE, RxNE, BTF and their timing), a single-byte read, reads of three bytes at a time, a repeated START, an address no device has (AF), a write in the wrong state; the event and error interrupt pulses; FREQ changed during a byte; a reset. |
 | `models/fmpi2c_f4` | Black Pill | The F412's FMPI2C (STM32F7_I2C) with a trace device: master writes and reads, AUTOEND, RELOAD and TCR, NACKF, START with STOP, NBYTES changed, PE cleared, DMA receive, a reset. |
-| `models/spi_f4` | Black Pill | STM32SPI on SPI1 and SPI5 with a trace device: every register by words, half words and bytes; exchanges, RXNE, the buffer of four and OVR; the interrupts; DMASend; slave mode, CRC and I2S; SPI2's receive feeding DMA1 stream 3. |
+| `models/spi_f4` | Black Pill | STM32SPI on SPI1 with a trace device, SPI3 and SPI5 without: every register by words, half words and bytes; exchanges, RXNE, the buffer of four and OVR; the interrupts; DMASend; slave mode, CRC and I2S; SPI2's receive feeding DMA1 stream 3. |
 | `models/dma_f4` | Black Pill | STM32DMA: memory to memory (words; bytes to half words with the source fixed), the flags in LISR and HISR and their clears, memory to peripheral (USART2 sending), peripheral to memory waiting for requests, FIFO mode, refused transfers, a reset. |
 | `models/dma_f1` | Blue Pill | STM32G0DMA on DMA1 and DMA2: every register, an access past the last channel, memory to memory, memory to USART1, USART1's receive feeding channel 5, circular mode fed by TIM2's update, refused requests, a reset. |
 | `models/iwdg_f4` | Black Pill | The IWDG: the key, the writes it guards, the count, the reload, the machine's reset (and when Renode does it), the prescaler's reset value. |
@@ -131,7 +131,8 @@ port <steps> <out>` (the port's log), `... renodediff.dll script <steps> <resc> 
 
 ## Writing a steps file
 
-The first line is `board bluepill` or `board blackpill` (a model run) or `cfg kind=nvic cpu=cortex-m3 freq=<Hz>
+Addresses and values are numbers, in hexadecimal with its prefix or in decimal, as the bus sees them. The first line
+is `board bluepill` or `board blackpill` (a model run) or `cfg kind=nvic cpu=cortex-m3 freq=<Hz>
 mask=<mask>` or `cfg kind=probe` (a framework run); `#` starts a comment. A model run's steps:
 
 | Step | Does |

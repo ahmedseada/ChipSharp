@@ -1,5 +1,5 @@
 board blackpill
-watch spi1 spi2 spi5i2s5 dma1
+watch spi1 spi2 spi3 spi5i2s5 dma1
 # SPI1 (0x40013000): the registers after reset, by words, half words and bytes
 r 0x40013000
 r 0x40013004
@@ -153,7 +153,13 @@ r 0x20000104
 r 0x40003808
 w 0x40026008 0x08000000
 r 0x40026000
-# SPI5 (the F412's), with no device; a reset of SPI1
+# SPI3 and SPI5 (the F412's), with no device, SPI3 with RXNEIE; a reset of SPI1
+w 0x40003C04 0x00000040
+w 0x40003C00 0x00000344
+w 0x40003C0C 0x00000042
+r 0x40003C08
+r 0x40003C0C
+r 0x40003C08
 w 0x40015000 0x00000344
 w 0x4001500C 0x00000099
 r 0x40015008
