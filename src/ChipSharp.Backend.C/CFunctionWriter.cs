@@ -28,7 +28,7 @@ namespace ChipSharp.Backend.C;
 /// <c>((struct Program_Node *)t2)-&gt;next</c>, and a load or store of its type reads or writes it; any other address
 /// is a <c>uint8_t *</c>, and a load casts it to the type it reads: <c>*(uint32_t *)t5</c>. A load or store that may
 /// not be aligned copies byte by byte, unless nothing on the target is aligned; a volatile one goes through a
-/// <c>volatile</c> pointer.
+/// <c>volatile</c> pointer, with <see cref="CNeeds.Fence"/> before a write and after a read.
 /// </para>
 /// </summary>
 internal sealed class CFunctionWriter
@@ -457,12 +457,18 @@ internal sealed class CFunctionWriter
 
             case TirPointerLoad load when _live.Contains(load):
                 Define(load, Access(load.Address, load.Type, load.IsVolatile));
+                if (load.IsVolatile)
+                {
+                    Line($"{_needs.Fence()}();");
+                }
+
                 break;
 
             case TirPointerLoad load:
                 if (load.IsVolatile)
                 {
                     Line($"(void){Access(load.Address, load.Type, isVolatile: true)};");
+                    Line($"{_needs.Fence()}();");
                 }
 
                 break;
@@ -480,6 +486,11 @@ internal sealed class CFunctionWriter
                 break;
 
             case TirPointerStore store:
+                if (store.IsVolatile)
+                {
+                    Line($"{_needs.Fence()}();");
+                }
+
                 Line($"{Access(store.Address, store.Value.Type, store.IsVolatile)} = {Value(store.Value).Text};");
                 break;
 
