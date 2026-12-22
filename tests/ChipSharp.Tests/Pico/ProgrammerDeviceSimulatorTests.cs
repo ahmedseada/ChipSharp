@@ -60,6 +60,44 @@ public sealed class ProgrammerDeviceSimulatorTests : IDisposable
         Assert.Equal(["done"], ProgrammerDevices.After(run.Output, "UART0: "));
     }
 
+    /// <summary>
+    /// Selects the MCP4822 does not take as a write (5.1: 16 bits while chip select is low): 1 byte, ignored; 3 bytes, the
+    /// first 16 bits taken; and SPI mode 1, which it says once (it takes modes 0 and 3).
+    /// </summary>
+    [SimulatorFact]
+    public async Task The_simulated_MCP4822_ignores_a_short_select_takes_16_bits_of_a_long_one_and_names_a_wrong_mode()
+    {
+        var uf2 = await ProgrammerDevices.BuildAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 1_000_000, mode: 1);
+            Pin.Output(17);
+            Pin.Write(17, true);
+            Pin.Write(17, false);
+            Spi.Write(0, 48);                       // 1 byte
+            Pin.Write(17, true);
+            Pin.Write(17, false);
+            Spi.Write(0, 48, 0, 255);               // 3 bytes: A, gain 1x, on, code 0
+            Pin.Write(17, true);
+            Pin.Write(17, false);
+            Spi.Write(0, 63, 160);                  // A, gain 1x, on, code 4000
+            Pin.Write(17, true);
+            Console.WriteLine("done");
+            """, "DacSelects", "pico", _scratch);
+
+        var run = await Rp2040Simulator.RunAsync(uf2, 100, "--spi", "0=mcp4822@17");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(
+            [
+                "SPI0 MCP4822 SPI mode 1: the chip takes mode 0 or 3", "SPI0 MCP4822 a select of 1 byte: not 16 bits, ignored",
+                "SPI0 MCP4822 a select of 3 bytes: the first 16 bits taken, the rest ignored", "SPI0 MCP4822 A: code 0, gain 1x, on: 0.000 V",
+                "SPI0 MCP4822 A: code 4000, gain 1x, on: 2.000 V",
+            ],
+            ProgrammerDevices.Mcp4822(run.Output));
+    }
+
     /// <summary>An --adc for an ADS1115 that is no ADS1115's address, input or volts, and an MCP4822 without its pin: exit 2.</summary>
     [SimulatorFact]
     public async Task The_devices_options_not_shaped_so_stop_the_simulator_with_their_usage()
