@@ -112,8 +112,8 @@ through `volatile` fields.
 | RP2350 | the RP2040's | 1, 3 | to 12.5 MHz | the same | the same |
 | ATmega328P (Uno, Nano, on its own) | 0: D13, D12, D11, D10 | 0 to 3 | 125 kHz with the bytes back to back; to 2 MHz with 10 µs between them | half a clock (4 µs at 125 kHz), or the pause between the bytes | 150 µs |
 | STM32F103 (Blue Pill), STM32F411 (Black Pill) | 0: PA5 (5), PA6 (6), PA7 (7), PA4 (4) | 0 to 3 | to 4 MHz; as fast as the chip (18 and 25 MHz) when no transfer is longer than its reply | any: DMA moves the bytes | 10 µs |
-| ESP32 | 0 and 1, each on any of the board's pins | 0 to 3 | to 3.3 MHz, 64 bytes a transfer | any | 50 µs; 120 µs with messages of 64 bytes |
-| ESP32-S3 | 0 and 1, each on any of the board's pins | 0 to 3 | to 40 MHz, 4095 bytes a transfer | any: DMA moves the bytes | 50 µs; 80 µs with messages of 64 bytes |
+| ESP32 | 0 and 1, each on any of the board's pins | 0 to 3 | to 3.3 MHz, 64 bytes a transfer | any | 100 µs; 200 µs with messages of 64 bytes |
+| ESP32-S3 | 0 and 1, each on any of the board's pins | 0 to 3 | to 40 MHz, 4095 bytes a transfer | any: DMA moves the bytes | 60 µs; 100 µs with messages of 64 bytes |
 
 - **The RP2040 and the RP2350 take modes 1 and 3 only.** In modes 0 and 2 their controller takes one byte each time it
   is selected, and most controllers keep the select low for a whole transfer. `chipsharp check` refuses the other two.
@@ -187,6 +187,12 @@ an Uno with an Uno and a Pico as the controller of an Uno. The pauses in the tab
 spare. The STM32s ran in Renode with a script as the controller, and the ESP32 and the ESP32-S3 in ChipSharp's own simulator,
 the same way. The simulators have no device side of their own, so it was written for this from the same datasheets as the
 runtime: it shows that the two agree, not that a chip does the same. **Not yet tried on a real board.**
+
+The pauses of the ESP32 and the ESP32-S3 are counted, not measured. ChipSharp's simulator counts the core's cycles, with an
+estimate of 4 more for each access to a peripheral's register. In it the ESP32 needed 45 µs, and 105 µs with messages of
+64 bytes; the ESP32-S3 30 µs and 60 µs (tried in steps of 5). With 16 more in place of the 4 they needed 60 and 120 µs, and
+40 and 70 µs. The table has at least 1.4 times those. The program's method was short; a longer one, or another handler that
+runs at that moment, comes on top.
 
 The facts are from:
 
