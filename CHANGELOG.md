@@ -648,6 +648,22 @@
   table marks which. A struct of its own, so every program that uses `Tft` is built as before, byte for byte. Checked in
   the simulated Uno and Pico against a model of the documented commands (`--spi 0=gc9a01@17,20,21=dial.png`, new); not yet
   tried on a real board (docs/components/displays.md).
+- `St7796` and `Ili9488` (new): the 3.5- and 4.0-inch colour TFTs of 320x480 pixels, on SPI, with `Tft`'s members, in any of
+  four rotations. The ILI9488 takes no RGB565 over SPI: its driver sends three bytes a pixel, with no picture in RAM and the
+  same colours for the program, which takes one and a half times as long on the same bus. `TftOptions` says how a module's
+  glass is wired (IPS panels are `Inverted`), with the common modules by name in the docs. The set-up tables are Adafruit's
+  and esp_lcd_ili9488's (both MIT; THIRD-PARTY-NOTICES.txt, 21 and 22). `Rgb.FromRgb565` (new). Every program that uses
+  `Tft` or `Gc9a01` is built as before, byte for byte. Checked in the simulated Uno and Pico against a model of the
+  datasheets' commands (`--spi 0=st7796@17,20,21=screen.png`, new); not yet tried on a real board
+  (docs/components/displays.md).
+- `Sx1262` (new): LoRa packets with an SX1262, with `Sx1276`'s members, so a program changes radio with the line that makes
+  it. The module's TCXO voltage and antenna switch are named (`Sx1262Tcxo`, DIO2 or pins of the board), with the common
+  modules in the docs; `Error` says why it did not start. No frequency by default, -9 to 22 dBm within the data sheet's
+  limits, a time-out on every wait, the remedies of the data sheet's chapter 15. Checked in the simulated Uno and Pico
+  against a model of the chip (`--spi 0=sx1262@17,21,20=868100000`, new), with the same program and the same output as an
+  `Sx1276`; not yet tried on a real module (docs/components/serial-bus-parts.md).
+- New examples for the two, on the Pico: `pico-large-tft` (the chip's temperature as large digits and a graph) and
+  `pico-lora-sx1262` (`pico-lora-button` on Waveshare's Pico-LoRa-SX1262).
 - New examples for them, on the Pico: `pico-thermocouple` (a MAX31855 and a MAX6675 read once a second),
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
