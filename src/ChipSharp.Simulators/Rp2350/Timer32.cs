@@ -3,8 +3,8 @@
 // frequency and the times are doubles, as JavaScript's numbers; counter is a uint, as its >>> 0 gives); an AlarmCallback
 // is an Action, and the listeners a List<Action>, called in order; Timer32PeriodicAlarmUpdateListener is the method
 // OnTimerUpdated given as an Action; console.warn writes to the TextWriter the alarm is given; the clock is
-// Rp2040.IClock (rp2350js's SimulationClock keeps alarms in the same list, in the same order, as rp2040js's); no
-// save-state code (transferState). Nothing else.
+// Rp2040.IClock (rp2350js's SimulationClock keeps alarms in the same list, in the same order, as rp2040js's); Math.round
+// is JsText.Round with JavaScript's -0 for a value from -0.5 up to 0; no save-state code (transferState). Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -89,6 +89,9 @@ public sealed class Timer32(string label, IClock clock, double baseFreq)
     // JavaScript's !x for a number: 0 and NaN are falsy
     private static bool Falsy(double value) => value == 0 || double.IsNaN(value);
 
+    // Math.round (ECMA-262): JsText.Round, but -0 for a value from -0.5 up to 0, as JavaScript gives it
+    private static double MathRound(double value) => value < 0 && value >= -0.5 ? double.NegativeZero : JsText.Round(value);
+
     public double RawCounter
     {
         get
@@ -114,7 +117,7 @@ public sealed class Timer32(string label, IClock clock, double baseFreq)
                         ? -ticks
                         : topModulo - ((Math.Floor(ticks) % topModulo) + (ticks - Math.Floor(ticks)))
                     : ticks;
-            var currentValue = JsText.Round(baseValue + delta);
+            var currentValue = MathRound(baseValue + delta);
             if (_topValue != 0xffffffff)
             {
                 currentValue %= topModulo;

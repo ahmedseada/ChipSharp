@@ -7,7 +7,8 @@
 // Action of uint, blTaken the delegate BlTaken; the Errors JavaScript throws are InvalidOperationExceptions with the same
 // text (an address written as JavaScript's toString(16) writes its int32, with a minus sign from 0x80000000 up);
 // deliverFault's switch throws for a value no Fault has (JavaScript would take an exception numbered undefined; nothing
-// sets one); executeThumb16 and executeThumb32 are ExecuteThumb16.Execute and ExecuteThumb32.Execute (C# does not allow a
+// sets one); a read of the NVIC's priorities past their 52 (ExceptionPriority of an IPSR above 67, restored from a
+// stacked xPSR) gives 0, as JavaScript's undefined << 4 does; executeThumb16 and executeThumb32 are ExecuteThumb16.Execute and ExecuteThumb32.Execute (C# does not allow a
 // method named as its class); no save-state code (transferState). Nothing else: the same order of operations, the same
 // cycle counts, the same memory accesses in the same order.
 //
@@ -305,6 +306,9 @@ public sealed class CortexM33Core
             currentPriority = Math.Min(currentPriority, regs.Basepri & 0xe0);
         }
 
+        // kept from rp2350js: the first pending exception, in the order NMI, SVCall, PendSV, SysTick, interrupts, that
+        // beats the current priority is taken, not the one of highest priority; priorities are compared by their top
+        // 3 bits (& 0xe0), where the RP2350's M33 has 4 (16 levels); the silicon takes the highest
         if (st.PendingNMI && ExceptionPriority(EXC_NMI) < currentPriority)
         {
             st.PendingNMI = false;
@@ -394,7 +398,10 @@ public sealed class CortexM33Core
                 {
                     // External IRQ priorities are stored as the top nibble (4-bit) of the
                     // byte; shift to full-byte and mask to the unified &0xE0 scale.
-                    return (st.NvicPriority[excNum - EXC_EXTERNAL] << 4) & 0xe0;
+                    // (An IPSR past the 52 interrupts, restored from a stacked xPSR, reads past the Uint8Array's
+                    // end: undefined, which << makes 0.)
+                    var irq = excNum - EXC_EXTERNAL;
+                    return ((irq < st.NvicPriority.Length ? st.NvicPriority[irq] : 0) << 4) & 0xe0;
                 }
 
                 return 0x100; // unused / reserved
@@ -906,6 +913,8 @@ public sealed class CortexM33Core
                 if (result == -1)
                 {
                     // Should have been caught by isThumb32 — treat as unimplemented.
+                    // kept from rp2350js: an encoding it does not decode throws (an Error); the silicon takes a
+                    // UsageFault (UNDEFINSTR)
                     if (PendingFault == NO_PENDING_FAULT)
                     {
                         throw new InvalidOperationException(

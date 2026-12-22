@@ -451,6 +451,7 @@ public static class ExecuteThumb16
             var affectFault = (opcode & 0x1) != 0; // F (bit 0)
             var affectPrimask = (opcode & 0x2) != 0; // I (bit 1)
             // CPSIE clears the mask (interrupts enabled); CPSID sets it (masked).
+            // kept from rp2350js: CONTROL.nPRIV is not checked; on the silicon unprivileged code's CPS changes nothing
             if (affectPrimask)
             {
                 regs.Primask = enable ? 0 : 1;

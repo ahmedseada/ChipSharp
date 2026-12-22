@@ -183,6 +183,9 @@ public sealed class RPPPB2350 : BasePeripheral<IM33Chip>
     // Offsets are address bits [23:0] (mask 0xffffff) — i.e. the full offset
     // from 0xe0000000, NOT the 12-bit-only offset used by the RP2040 PPB.
     // This keeps DWT (0xe0001000) from aliasing with NVIC (0xe000e100).
+    // kept from rp2350js: NVIC_IPR comes out at 0xe500 (NVIC_BASE plus an offset, 0x400, that already counts from 0xe000)
+    // and SysTick's registers at 0xe020-0xe02c (SYSTICK_BASE plus offsets 0x10-0x1c); the silicon has them at
+    // 0xe400 and 0xe010 (the ARMv8-M ARM). rp2350-sim's run.mjs moves the accesses (its fixSystemRegisters)
     private const uint NVIC_BASE = 0x000e100;
     private const uint SYSTICK_BASE = 0x000e010;
     private const uint SCB_BASE = 0x000ed00;
@@ -365,6 +368,10 @@ public sealed class RPPPB2350 : BasePeripheral<IM33Chip>
 
         if (offset == SCB_ICSR)
         {
+            // kept from rp2350js: VECTPENDING is the lowest-numbered pending exception, enabled or not (PendSV before
+            // SysTick before the interrupts), and ISRPENDING counts disabled interrupts too; the silicon gives the
+            // pending exception of highest priority, and only enabled interrupts. SHPR1 is not modelled (it reads as
+            // an unimplemented register), and RETTOBASE and ISRPREEMPT read 0
             var hasPending =
                 st.NvicPending[0] != 0 || st.NvicPending[1] != 0 || st.PendingPendSV || st.PendingSystick;
             // VECTPENDING: lowest pending vector number (system exception or NVIC).
@@ -891,6 +898,9 @@ public sealed class RPPPB2350 : BasePeripheral<IM33Chip>
 
         if (offset == SYSTICK_BASE + SYST_CVR)
         {
+            // kept from rp2350js: the counter goes on down from 0 through 0xffffff (its top), and RVR is loaded only
+            // when the alarm fires at 0, so after a CVR write (and after the first enable) the first wrap takes 2^24
+            // ticks; the silicon loads RVR at the next tick (the ARMv8-M ARM, SysTick)
             st.SystickTimer.Set(0);
             // ARMv8-M §B3.3: a CVR write of any value also clears COUNTFLAG.
             st.SystickCountFlag = false;
