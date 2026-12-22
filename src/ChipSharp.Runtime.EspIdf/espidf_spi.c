@@ -417,8 +417,8 @@ static void check_bus(chipsharp_i32 bus)
     }
 }
 
-// Role 0 SCK, 1 TX, 2 RX (which may be -1). The message for an RX pin is the TX one, as the freestanding build's
-// (espressif_spi.c's check_pin): the two builds say the same.
+// Role 0 SCK, 1 TX, 2 RX (which may be -1). The messages are the freestanding build's (espressif_spi.c's check_pin):
+// the two builds say the same.
 static void check_pin(chipsharp_i32 bus, chipsharp_i32 pin, int role)
 {
     if (pin >= -1 && pin < SOC_GPIO_PIN_COUNT && (pin >= 0 || role == 2) && (pin < 0 || espidf_is_pin(pin)))
@@ -429,8 +429,11 @@ static void check_pin(chipsharp_i32 bus, chipsharp_i32 pin, int role)
     chipsharp_hardware_failure(role == 0
         ? "System.ArgumentException: GPIO {0} is not an SCK pin: " SPI_NAME(1) " can use " ESPIDF_PINS_TEXT ". "
             "(Parameter 'sck')"
-        : "System.ArgumentException: GPIO {0} is not a TX pin: " SPI_NAME(1) " can use " ESPIDF_PINS_TEXT ". "
-            "(Parameter 'tx')",
+        : role == 1
+        ? "System.ArgumentException: GPIO {0} is not a TX pin: " SPI_NAME(1) " can use " ESPIDF_PINS_TEXT ". "
+            "(Parameter 'tx')"
+        : "System.ArgumentException: GPIO {0} is not an RX pin: " SPI_NAME(1) " can use " ESPIDF_PINS_TEXT
+            ", or -1 for none. (Parameter 'rx')",
         pin, SPI_CONTROLLER(bus), 0, 0);
 }
 

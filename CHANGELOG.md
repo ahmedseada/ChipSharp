@@ -870,6 +870,13 @@
   where a span is wanted. `I2c.Write` and `Spi.Write` take a `params` span: `I2c.Write(bus, address, register, value)`
   sends the bytes themselves (docs/language/what-compiles.md, "Stack buffers").
 
+**Small fixes**
+
+- `Spi.Open` with an RX pin the chip does not have, fixed: on the ESP32-C3, C5, C6 and S3 (and in the S3's ESP-IDF
+  build) it stopped the program saying `GPIO 22 is not a TX pin: ... (Parameter 'tx')`; it now names the RX pin, `GPIO
+  22 is not an RX pin: SPI2 can use GPIO0 to GPIO21 and GPIO26 to GPIO48, or -1 for none. (Parameter 'rx')`. Only the
+  images of programs that call `Spi` on those chips change.
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**
