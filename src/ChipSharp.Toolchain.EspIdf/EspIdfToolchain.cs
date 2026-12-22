@@ -165,7 +165,11 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
             ExtraFlags = _options.ExtraFlags,
             UseCache = _options.UseCache,
         });
-        var objects = clang.CompileOnly(code, target, ["-D" + EspIdfBuild.Define]);
+        // -fno-ident: no .comment in the objects, whose "clang version" text builds of esp-clang write differently (its
+        // Linux build "Espressif clang version"): ESP-IDF's GNU ld keeps every object's .comment in the .elf, whose SHA-256
+        // the app description holds, so the app is then the same from Windows and Linux (a freestanding build's linker
+        // script discards .comment instead)
+        var objects = clang.CompileOnly(code, target, ["-D" + EspIdfBuild.Define, "-fno-ident"]);
         var sources = code.Files.Where(file => Path.GetExtension(file.FileName).ToLowerInvariant() is ".ll" or ".c" or ".s")
             .Select(file => file.FileName).ToList();
         var objectNames = ObjectNames(sources);
