@@ -108,6 +108,25 @@
 
 **ChipSharp.Hardware**
 
+- Wi-Fi and networking on the ESP32-C3, C6 and C5 (new, Wi-Fi wave 2's D2): `Wifi` and `Net` run on
+  `esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini`, through ESP-IDF v6.1.1, as on the S3 and
+  the ESP32: a program that uses them is built as an ESP-IDF app, every other program as before, byte for byte. A new
+  runtime for the RISC-V chips, `espidf-riscv`: the program's task on the one core beside Wi-Fi, the CPU at 160 MHz (the
+  C5 too, not ESP-IDF's 240, whose flash workaround warns at every start), the timer event on SYSTIMER's alarm 1, events
+  on the program's own stack, `Interrupts.Off` on `mstatus.MIE` (it holds Wi-Fi off too on one core: ESP-IDF's interrupt
+  watchdog is off). The C5 joins 2.4 and 5 GHz networks; its bootloader is at `0x2000`. Such a program has the serial port
+  with the uart event, `I2c`, `Spi`, `Pwm`, `Adc` with the temperature sensor, `Bitstream` and `Ws2812Pin`, the C6's
+  `PulseCounter`, `Storage` (with `Settings` and `StorageBlocks`) and `ConsolePort`, with the freestanding builds' pins,
+  limits and messages (the Xtensa runtime's files, with the RISC-V chips' branches); `chipsharp check` refuses `Uart`'s
+  line control and `Can` there, and says "not yet" for the access point and ESP-NOW. `chipsharp setup -t <board>
+  --with-wifi` installs ESP-IDF's GCC for RISC-V (`riscv32-esp-elf` 15.2.0_20251204) and esptool. Proven in Espressif's
+  QEMU on the esp32c3, esp32c6 and esp32c5 machines over its Ethernet card (Wi-Fi, `Net` against servers on the PC,
+  Storage across a restart, the peripherals, `ConsolePort`); not yet on a real board. Six new examples:
+  `esp32c3-wifi`, `esp32c6-wifi`, `esp32c5-wifi` and their `-web-get` (807.8 to 916.3 KB) (docs/targets/esp-idf.md,
+  "The RISC-V chips").
+- `chipsharp setup --check` with `--with-wifi` no longer offers `--with-fallback` for a tool the Wi-Fi list installs
+  already (esptool).
+
 - The Wi-Fi access point and ESP-NOW on the ESP32-S3 and ESP32 (new, networking's N5b): `WifiAccessPoint` and `EspNow`
   run on `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`, through ESP-IDF, alone or beside `Wifi`,
   `Net` and each other, started and stopped in any order; built, not yet tried on a real board. The access point is at

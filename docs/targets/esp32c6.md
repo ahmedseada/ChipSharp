@@ -135,6 +135,26 @@ console's case runs in QEMU too (`esp32c6-supermini+qemu`). The C6's QEMU tests 
 both ways with the uart event, a failure, and the eight examples of the C5 booted by the ROM (not `esp32c6-rgb-led`:
 QEMU has no RMT).
 
+## A program that uses Wi-Fi: the ESP-IDF build
+
+On `esp32c6-supermini`, a program that calls `ChipSharp.Hardware.Wifi` or `Net` is built as an ESP-IDF app (Wi-Fi wave 2, piece
+D2): [the ESP-IDF build](esp-idf.md#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5) says how and what the program has
+there. Every other program is the freestanding build on this page, byte for byte as before. The chip file's `"espIdf"`
+block (`targets/chip/esp32c6.json`) has the ESP32-C6's values, and the runtime is `espidf-riscv`; ESP-IDF's
+GCC for RISC-V comes with `chipsharp setup -t esp32c6-supermini --with-wifi`.
+
+```
+> chipsharp build Esp32c6Wifi.dll -t esp32c6-supermini
+esp32c6-supermini: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
+```
+
+The CPU runs at 160 MHz there, the program's task on the HP core beside Wi-Fi; the console is ESP-IDF's (UART0 and the
+USB-C port, the USB Serial/JTAG); the serial port, I2C, SPI, PWM, the ADC with the temperature sensor, the bit streams,
+the pulse counters, Storage and ConsolePort are the freestanding build's, with its pins, limits and messages. Not there:
+`Uart`'s line control and `Can`, which `chipsharp check` refuses in a Wifi program. The radio joins 2.4 GHz networks
+(Wi-Fi 6). The example: [esp32c6-wifi](../../examples/esp32c6-wifi/README.md), the first real join's checklist; proven
+in QEMU, not yet on a board.
+
 ## Examples for the ESP32-C6
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c6-supermini` in their folders, or flashed with
@@ -185,11 +205,11 @@ What the ESP32-C6 does not do, and what has not been tried on a board. A limit a
 |---|---|
 | **Not yet tried on a real board** | Everything here has run only in chipsim and in Espressif's QEMU: the boot at `0x0`, the watchdog stop, PLIC_MX and `mie`, the USB console, the pins, the buses, the ADC and PWM. The LED's level on GPIO 15 is from the board's sources (medium confidence) |
 | Wokwi | No SuperMini part. The examples' circuits on `board-esp32-c6-devkitc-1` have not been tried |
-| The clock | 40 MHz only: 160 MHz is refused until ESP-IDF's `pmu_init` is done and tried |
+| The clock | 40 MHz only: 160 MHz is refused until ESP-IDF's `pmu_init` is done and tried. A program that uses Wi-Fi runs at 160 MHz, set by ESP-IDF ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)) |
 | The heap | 331 KB. A program that makes no object gets none |
 | The flash | The program runs from SRAM: up to 508.5 KB with the stack, less the heap when there is one; what it loads stays below `0x4087c610`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x4086b910`, or the build fails. A program too big for the SRAM runs its own code from the flash instead and keeps its constants there (one 16 MB window from `0x42000020`, read through the cache; the runtime stays in the SRAM: [Memory](../language/memory.md)). Checked in QEMU from the ROM-direct image (a test board in DOUT mode: QEMU gives the ROM's reads in the C6's DIO mode one byte late); behind ESP-IDF's bootloader by the image's rules only |
 | Pins | GPIO 12 and 13 (USB) are refused. The package has no 10, 11 or 24-30 |
 | The RGB LED | The WS2812 on GPIO 8 takes its colours as a bit stream: `Ws2812Pin` drives it through the RMT, not yet tried on a real board (chipsim's RMT model runs it). `Pin` writes are not colours |
-| Wi-Fi, Bluetooth, 802.15.4 | Not supported |
+| Wi-Fi, Bluetooth, 802.15.4 | Wi-Fi and `Net` through ESP-IDF ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE, Thread and Zigbee not yet |
 | The interpreter, the live loader | Not on the C6: the target has no interpreter engine and no live loader (the interpreter is frozen at the chips it has) |
 | The LP core, deep sleep | Not used |
