@@ -43,6 +43,25 @@ version stays until the tests switch to chipsim. This page is the contract the p
 - **Owner's rules:** no new tests and no test suites run (prove by building and running by hand); plain words; every
   fact cites its source; no hex literals in user-facing docs; Windows behaviour unchanged; small what/why commits.
 
+## Where avr8js differs from the silicon (kept for now)
+
+chipsim's AVR chips keep these behaviours of avr8js, so that a program runs as in tools/avr-sim and the tests move with
+no change. Each differs from the chip; a later piece can fix them on purpose (and change the tests' expected text with
+it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and the datasheets'.
+
+| What | avr8js (and chipsim, for now) | The chip |
+|---|---|---|
+| H (half carry) in ADD, ADC, SUB, SUBI, SBC, SBCI, CP, CPC, CPI, NEG | worked out from bit 0 | the carry (or borrow) out of bit 3 |
+| H in SBIW | set as above | not changed (SBIW changes S, V, N, Z and C only) |
+| V in NEG | never set | set when the result is 128 (the two's complement overflow) |
+| Z in FMULSU | the opposite of the result's zero test | set when the 16-bit product is 0 |
+| Z in SBC, SBCI, CPC | cleared when the difference is -256, though the result byte is 0 | kept when the result byte is 0, cleared otherwise |
+| SLEEP | nothing (one cycle) | the sleep mode SMCR chooses; an interrupt wakes it |
+| SPM, SPM Z+ | nothing (one cycle) | writes the page buffer, erases or writes a flash page (one of ChipSharp's fixes: it will do this) |
+| BREAK | nothing (one cycle; run.mjs stops on it) | the same as a NOP unless on-chip debugging is on (OCDEN or JTAGEN programmed, no lock bits) |
+| An unallocated opcode | nothing (one cycle) | not defined |
+| Flash the .hex leaves empty | 0, a NOP (run.mjs's program memory starts at 0) | an erased word, all ones |
+
 ## How each piece is proven
 
 - **The CPU:** a differential trace: the same .hex run in avr8js (tools/avr-sim's node_modules) and in AvrCpu with
