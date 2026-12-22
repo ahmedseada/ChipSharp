@@ -25,8 +25,9 @@ public sealed record PinConsoleOption(string Pin, int? Baud);
 /// CONSOLE error: ...                               a character whose bits are more than 2% off the speed, whose edges
 ///                                                  are not where its bits are, or without its stop bit
 /// </code>
-/// The pin's own changes are not printed meanwhile (<see cref="GpioPort.Quiet"/>). Each edge is timed at the tick of the
-/// instruction that made it: chipsim's ticks are 62.5 ns, so a speed is measured to about 0.1%.
+/// The pin's own changes are not printed meanwhile (<see cref="GpioPort.Quiet"/>). Each edge is timed at the chip's time
+/// (<see cref="SimulatedChip.Nanoseconds"/>) of the instruction that made it, counted in sixteenths of a microsecond
+/// (62.5 ns, the ticks of chipsim's 16 MHz base clock), the step the reader works in: a speed is measured to about 0.1%.
 /// </summary>
 public static partial class PinConsole
 {
@@ -35,6 +36,9 @@ public static partial class PinConsole
 
     /// <summary>The name its lines and bytes go by.</summary>
     public const string Name = "CONSOLE";
+
+    // The step the reader counts its times in, in nanoseconds (a 16 MHz tick), and those steps a second.
+    private const double StepNanoseconds = 62.5, StepsPerSecond = 16_000_000;
 
     /// <summary>The console a --console value names, e.g. "PA7" or "PA7@115200"; a <see cref="UsageException"/> when it is not valid.</summary>
     public static PinConsoleOption Parse(string value)
@@ -92,12 +96,12 @@ public static partial class PinConsole
         private readonly SimulatedChip _chip;
         private readonly string _pin;
         private readonly int? _baud;
-        private readonly List<(long At, bool High)> _edges = [];
+        private readonly List<(double At, bool High)> _edges = [];
         private bool _line = true;
-        private long? _start;
+        private double? _start;
         private double? _width;
         private bool _first = true;
-        private long? _lastStart;
+        private double? _lastStart;
 
         internal Reader(SimulatedChip chip, string pin, int? baud)
         {
@@ -105,7 +109,7 @@ public static partial class PinConsole
             _pin = pin;
             _baud = baud;
             Text = new SerialMonitor(chip, Name);
-            _width = baud is { } given ? (double)SimulatedChip.TicksPerSecond / given : null;
+            _width = baud is { } given ? StepsPerSecond / given : null;
         }
 
         /// <summary>The text: every byte read but the first 'U', and each line printed as it ends.</summary>
@@ -122,7 +126,7 @@ public static partial class PinConsole
             }
 
             _line = high;
-            var now = _chip.Ticks;
+            var now = Math.Round(_chip.Nanoseconds / StepNanoseconds);
             if (_start is not null)
             {
                 _edges.Add((now, high));
@@ -132,7 +136,7 @@ public static partial class PinConsole
                     // the first character, its speed unknown, its shortest pulse a bit: a rise 9 bits after the start is
                     // its stop bit's, so it has ended once the line is still high half a bit later
                     var edges = _edges.Count;
-                    _chip.At(now + (long)Math.Ceiling(shortest / 2), () =>
+                    _chip.Schedule(Math.Ceiling(shortest / 2) * StepNanoseconds, () =>
                     {
                         if (_edges.Count == edges && _line)
                         {
@@ -160,12 +164,12 @@ public static partial class PinConsole
             _edges.Clear();
             if (_width is { } bit)
             {
-                _chip.At(now + (long)Math.Ceiling(9.6 * bit), Decode);
+                _chip.Schedule(Math.Ceiling(9.6 * bit) * StepNanoseconds, Decode);
             }
         }
 
         /// <summary>The shortest time between two edges of the character so far, its start bit's fall the first.</summary>
-        private double Shortest(long start)
+        private double Shortest(double start)
         {
             var shortest = double.MaxValue;
             var before = start;
@@ -196,7 +200,7 @@ public static partial class PinConsole
                 if (n is >= 1 and <= 9 && n >= span)
                 {
                     span = n;
-                    width = (double)(at - start) / n;
+                    width = (at - start) / n;
                 }
             }
 
@@ -207,13 +211,13 @@ public static partial class PinConsole
             });
             if (_first)
             {
-                var baud = SimulatedChip.TicksPerSecond / width;
+                var baud = StepsPerSecond / width;
                 var against = _baud is { } given
                     ? string.Create(CultureInfo.InvariantCulture,
                         $", {Math.Abs(baud / given - 1) * 100:0.0}% {(baud >= given ? "fast" : "slow")} of {given}")
                     : "";
                 _chip.Print(string.Create(CultureInfo.InvariantCulture,
-                    $"{Name} {baud:0} baud, 8N1 on {_pin} (bit {width * 1e6 / SimulatedChip.TicksPerSecond:0.000} us{against})"));
+                    $"{Name} {baud:0} baud, 8N1 on {_pin} (bit {width * 1e6 / StepsPerSecond:0.000} us{against})"));
                 _width ??= width;
             }
 
@@ -248,7 +252,7 @@ public static partial class PinConsole
 
                 if ((k == 0 && level) || (k == 9 && !level))
                 {
-                    var at = start * 1000.0 / SimulatedChip.TicksPerSecond;
+                    var at = start * 1000.0 / StepsPerSecond;
                     Error(string.Create(CultureInfo.InvariantCulture,
                         $"a framing error at {at:0.000} ms: {(k == 0 ? "the start bit is high" : "no stop bit")}"));
                     return;

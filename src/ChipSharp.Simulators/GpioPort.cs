@@ -23,10 +23,15 @@ public enum PinState
 /// pin's as the simulators take it). Every change of what a pin does is printed ("PA3 high", "PA3 input pull-up",
 /// "GPIO4 input pull-down"), but a pin a timer drives is
 /// measured instead: a line for each PWM period that differs from the one before, as tools/avr-sim does.
+/// <para>
+/// A chip whose GPIO is a model of its own (rp2040js's, avr8js's) gives its pins through <see cref="IExternalPins"/>
+/// instead: the port then has no registers of its own and prints nothing; it is how the devices reach those pins.
+/// </para>
 /// </summary>
 public sealed class GpioPort
 {
     private readonly SimulatedChip _chip;
+    private readonly IExternalPins? _external;
     private readonly PinState[] _states = new PinState[8];
     private readonly PwmMeter?[] _meters = new PwmMeter?[8];
 
@@ -41,6 +46,23 @@ public sealed class GpioPort
         Pins = pins;
         FirstGpio = firstGpio;
     }
+
+    /// <summary>
+    /// A port whose pins are the chip's own model's (<paramref name="external"/>): their levels and states are its, an
+    /// input from outside goes to it (<see cref="DriveFromOutside"/>), and the chip says when a pin changes
+    /// (<see cref="ExternalChanged"/>; <see cref="Update"/> works every level out again, once the model is there).
+    /// Nothing is printed (<see cref="Quiet"/>: every pin): the chip prints its pins' changes itself.
+    /// </summary>
+    public GpioPort(SimulatedChip chip, char letter, byte pins, int? firstGpio, IExternalPins external)
+        : this(chip, letter, pins, firstGpio)
+    {
+        ArgumentNullException.ThrowIfNull(external);
+        _external = external;
+        Quiet = 0xFF;
+    }
+
+    /// <summary>The chip the port is on.</summary>
+    internal SimulatedChip Chip => _chip;
 
     /// <summary>The port's letter: 'A' for PA0-PA7.</summary>
     public char Letter { get; }
@@ -96,11 +118,35 @@ public sealed class GpioPort
         : $"P{Letter}{bit.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>What a pin does now.</summary>
-    public PinState State(int bit) => _states[bit];
+    public PinState State(int bit) => _external?.State(bit) ?? _states[bit];
 
-    /// <summary>Drives a pin from outside, as an --input does.</summary>
+    /// <summary>
+    /// The chip's own model says a pin changed (a port made with <see cref="IExternalPins"/>): the levels are worked out
+    /// again, and the pin's change goes to those who watch it (<see cref="LevelChanged"/>,
+    /// <see cref="SimulatedChip.PinLevelChanged"/>), with its level now.
+    /// </summary>
+    public void ExternalChanged(int bit)
+    {
+        if (_external is null)
+        {
+            throw new InvalidOperationException($"port {Letter} has registers of its own: Update works its pins out.");
+        }
+
+        Levels = ExternalLevels();
+        var high = (Levels & (1 << bit)) != 0;
+        LevelChanged?.Invoke(bit, high);
+        _chip.OnPinLevelChanged(this, bit, high);
+    }
+
+    /// <summary>Drives a pin from outside, as an --input does (the chip's own model's input, on a port made with <see cref="IExternalPins"/>).</summary>
     public void DriveFromOutside(int bit, bool high)
     {
+        if (_external is not null)
+        {
+            _external.Drive(bit, high);
+            return;
+        }
+
         OutsideDriven |= (byte)(1 << bit);
         OutsideLevel = (byte)(high ? OutsideLevel | (1 << bit) : OutsideLevel & ~(1 << bit));
         Update();
@@ -112,6 +158,11 @@ public sealed class GpioPort
     /// </summary>
     public void DriveFromPeripheral(int bit, bool drives, bool high, long periodTicks)
     {
+        if (_external is not null)
+        {
+            throw new InvalidOperationException($"port {Letter}'s pins are the chip's own model's: its peripherals drive them there.");
+        }
+
         var mask = (byte)(1 << bit);
         if (!drives)
         {
@@ -131,7 +182,7 @@ public sealed class GpioPort
         PeripheralLevel = (byte)(high ? PeripheralLevel | mask : PeripheralLevel & ~mask);
         if ((Quiet & mask) == 0)
         {
-            (_meters[bit] ??= new PwmMeter(_chip, PinName(bit))).ExpectedPeriod = Math.Max(periodTicks, 1);
+            (_meters[bit] ??= new PwmMeter(_chip, PinName(bit))).ExpectedPeriod = Math.Max(periodTicks, 1) * TickNanoseconds;
         }
 
         Update();
@@ -140,6 +191,12 @@ public sealed class GpioPort
     /// <summary>Works out every pin's level and state from the registers and what drives them; prints what changed.</summary>
     public void Update()
     {
+        if (_external is not null)
+        {
+            Levels = ExternalLevels();
+            return;
+        }
+
         byte levels = 0;
         for (var bit = 0; bit < 8; bit++)
         {
@@ -196,6 +253,24 @@ public sealed class GpioPort
         }
     }
 
+    // The levels of the pins of a port made with IExternalPins, as its chip's model gives them.
+    private byte ExternalLevels()
+    {
+        byte levels = 0;
+        for (var bit = 0; bit < 8; bit++)
+        {
+            if ((Pins & (1 << bit)) != 0 && _external!.Level(bit))
+            {
+                levels |= (byte)(1 << bit);
+            }
+        }
+
+        return levels;
+    }
+
+    // A tick of the 16 MHz base clock, in nanoseconds: what DriveFromPeripheral's periods count.
+    private const double TickNanoseconds = 1e9 / SimulatedChip.TicksPerSecond;
+
     /// <summary>A pin state as lines print it.</summary>
     public static string Text(PinState state) => state switch
     {
@@ -209,30 +284,32 @@ public sealed class GpioPort
     /// <summary>
     /// A PWM output's edges, measured: a whole period (rising edge to rising edge, high until the falling edge between)
     /// is printed when it differs from the one before ("PB4 PWM 1000.00 Hz, duty 25.00% (250.00 us high)"); no edge for
-    /// 2.5 periods is printed as "PB4 PWM steady low" (or high).
+    /// 2.5 periods (rounded down to a tick of the base clock) is printed as "PB4 PWM steady low" (or high). Its times are
+    /// the chip's nanoseconds, each edge's at the tick it came at.
     /// </summary>
     private sealed class PwmMeter(SimulatedChip chip, string name)
     {
-        private long? _rise;
-        private long? _fall;
-        private long _period;
+        private double? _rise;
+        private double? _fall;
+        private double _period;
         private bool _high;
         private string? _printed;
         private int _version;
 
-        /// <summary>The period the timer's registers give now: 2.5 of it (or of the one measured, the longer) without an edge is steady.</summary>
-        public long ExpectedPeriod { get; set; }
+        /// <summary>The period the timer's registers give now, in nanoseconds: 2.5 of it (or of the one measured, the longer) without an edge is steady.</summary>
+        public double ExpectedPeriod { get; set; }
 
         public void Edge(bool high)
         {
             _high = high;
-            var now = chip.Ticks;
+            // the edge's tick, in nanoseconds (the chip's nanoseconds, a whole number of ticks)
+            var now = Math.Round(chip.Nanoseconds / TickNanoseconds) * TickNanoseconds;
             if (high && _rise is { } rise && _fall is { } fall && fall > rise)
             {
                 _period = now - rise;
-                var hertz = (double)SimulatedChip.TicksPerSecond / _period;
+                var hertz = 1e9 / _period;
                 var duty = 100.0 * (fall - rise) / _period;
-                var microseconds = (fall - rise) * 1e6 / SimulatedChip.TicksPerSecond;
+                var microseconds = (fall - rise) / 1000;
                 Say(string.Create(CultureInfo.InvariantCulture,
                     $"{hertz:F2} Hz, duty {duty:F2}% ({microseconds:F2} us high)"));
             }
@@ -247,7 +324,7 @@ public sealed class GpioPort
             }
 
             var version = ++_version;
-            chip.At(now + (long)(2.5 * Math.Max(_period, ExpectedPeriod)), () =>
+            chip.Schedule(Math.Floor(2.5 * Math.Max(_period, ExpectedPeriod) / TickNanoseconds) * TickNanoseconds, () =>
             {
                 if (version == _version)
                 {
@@ -269,4 +346,21 @@ public sealed class GpioPort
             }
         }
     }
+}
+
+/// <summary>
+/// The pins of a port whose chip has a GPIO model of its own (rp2040js's, avr8js's), for a <see cref="GpioPort"/> made
+/// with it: each pin's level and state as the model has them, and an input from outside into the model (rp2040js's
+/// setInputValue, avr8js's setPin).
+/// </summary>
+public interface IExternalPins
+{
+    /// <summary>The pin's level now: true high.</summary>
+    bool Level(int bit);
+
+    /// <summary>What the pin does now (an output low or high, an input and its pull).</summary>
+    PinState State(int bit);
+
+    /// <summary>Drives the pin from outside, at <paramref name="high"/>, as an --input does.</summary>
+    void Drive(int bit, bool high);
 }

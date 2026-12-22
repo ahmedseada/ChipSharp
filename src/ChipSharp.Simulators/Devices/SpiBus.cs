@@ -67,7 +67,7 @@ public sealed class SpiBus(string name, Action<string> log)
         byte answer = 0;
         foreach (var (device, select) in _devices)
         {
-            if (select is not { } pin || (pin.Port.Levels & (1 << pin.Bit)) == 0)
+            if (select is not { } pin || pin.Port.Chip.DrivenLow(pin.Port, pin.Bit))
             {
                 answer = device.Transfer(value, mode, hertz) ?? answer;
             }

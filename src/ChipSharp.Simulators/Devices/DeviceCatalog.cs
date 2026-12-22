@@ -112,16 +112,31 @@ public static partial class DeviceCatalog
         .. SpiMemories.Names,
     ];
 
-    /// <summary>The device an --i2c value names, e.g. "0:0x68=mpu6050"; a <see cref="UsageException"/> when it is not valid.</summary>
-    public static BusDevice ParseI2c(string value)
+    /// <summary>
+    /// The device an --i2c value names, e.g. "0:0x68=mpu6050"; a <see cref="UsageException"/> when it is not valid. Its bus
+    /// is checked when the devices are attached (<see cref="Attach(SimulatedChip, IReadOnlyList{BusDevice}, IReadOnlyList{AnalogInput}, IReadOnlyList{DeviceAnalogInput}, Func{string, ValueTuple{GpioPort, int}})"/>).
+    /// The messages are chipsim's own (its tests read them); <see cref="ParseI2c(string, IReadOnlyList{int})"/> words them
+    /// as catalog.mjs does.
+    /// </summary>
+    public static BusDevice ParseI2c(string value) => ParseI2c(value, null);
+
+    /// <summary>
+    /// The device an --i2c value names for a chip with the I2C buses <paramref name="buses"/> (e.g. [0, 1]), as
+    /// catalog.mjs's parseI2cOption takes it, with its messages, word for word.
+    /// </summary>
+    public static BusDevice ParseI2c(string value, IReadOnlyList<int>? buses)
     {
         ArgumentNullException.ThrowIfNull(value);
         var match = I2cPattern().Match(value);
         var address = match.Success ? Number(match.Groups[2].Value) : -1;
-        if (!match.Success || address is < 0 or > 0x7F || !I2cDevices.Contains(match.Groups[3].Value))
+        if (!match.Success || address is < 0 or > 0x7F || !I2cDevices.Contains(match.Groups[3].Value) ||
+            (buses is not null && !buses.Contains(BusNumber(match.Groups[1].Value))))
         {
-            throw new UsageException($"--i2c takes a bus, an address from 0 to 0x7f and a device " +
-                $"({string.Join(", ", I2cDevices)}), e.g. 0:0x68=mpu6050, not '{value}'.");
+            throw new UsageException(buses is null
+                ? $"--i2c takes a bus, an address from 0 to 0x7f and a device ({string.Join(", ", I2cDevices)}), e.g. " +
+                  $"0:0x68=mpu6050, not '{value}'."
+                : $"--i2c takes a bus ({BusList(buses)}), an address from 0 to 0x7f and a device " +
+                  $"({string.Join(", ", I2cDevices)}), e.g. {buses[0]}:0x68=mpu6050, not '{value}'.");
         }
 
         var device = match.Groups[3].Value;
@@ -138,9 +153,11 @@ public static partial class DeviceCatalog
             _ => false,
         }))
         {
-            throw new UsageException("--i2c takes a date after '@' only for a ds1307, from 2000 to 2099 " +
-                "(2026-11-27T18:00:00, or halted), and a magnet only for an as5600 (a raw angle from 0 to 4095, none, weak " +
-                $"or strong), not '{value}'.");
+            throw new UsageException(buses is null
+                ? "--i2c takes a date after '@' only for a ds1307, from 2000 to 2099 (2026-11-27T18:00:00, or halted), and a " +
+                  $"magnet only for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '{value}'."
+                : "--i2c takes after '@' a date for a ds1307, from 2000 to 2099 (2026-11-27T18:00:00, or halted), or a magnet " +
+                  $"for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '{value}'.");
         }
 
         return new BusDevice("i2c", int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), device, address, at);
@@ -149,11 +166,21 @@ public static partial class DeviceCatalog
     /// <summary>
     /// The device an --spi value names, e.g. "0=74hc595@PC4" or "0=w25q32@PB2=flash.bin"; a <see cref="UsageException"/>
     /// when it is not valid. Its pins are names as the chip gives them (a chip that has no such pin says so when the
-    /// devices are attached).
+    /// devices are attached). The messages are chipsim's own (its tests read them);
+    /// <see cref="ParseSpi(string, IReadOnlyList{int}, string, Func{string, bool})"/> words them as catalog.mjs does.
     /// </summary>
-    public static BusDevice ParseSpi(string value)
+    public static BusDevice ParseSpi(string value) => ParseSpi(value, null, "PC4", null);
+
+    /// <summary>
+    /// The device an --spi value names for a chip with the SPI buses <paramref name="buses"/>, as catalog.mjs's
+    /// parseSpiOption takes it, with its messages, word for word: <paramref name="example"/> is a pin as the chip names it
+    /// (for the message), <paramref name="isPin"/> whether the chip has a pin of that name (or number), when the chip is
+    /// known (catalog.mjs's pinOf), else null.
+    /// </summary>
+    public static BusDevice ParseSpi(string value, IReadOnlyList<int>? buses, string example, Func<string, bool>? isPin)
     {
         ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(example);
         if (SpiParts.Parse(value) is { } part)
         {
             return part;
@@ -169,18 +196,19 @@ public static partial class DeviceCatalog
         var card = name == "sdcard";
         var controller = name is "mcp2515" or "sx1276";
         if (!match.Success || !SpiDevices.Contains(name) || !int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) ||
+            (buses is not null && !buses.Contains(bus)) || (pin && isPin is not null && !isPin(match.Groups[3].Value)) ||
             ((name is "74hc595" or "mcp4822" || flash || memory || card || controller) && !pin) ||
             (file is not null && !flash && !memory && !card && !controller) || (card && file is null) ||
             (controller && (name == "mcp2515" ? Mcp2515.ParseOptions(file) is null : Sx1276.ParseOther(file) is null)) ||
             (leds && pin))
         {
-            throw new UsageException("--spi takes a bus and a device: 74hc595@<its latch pin>, loopback, maybe " +
-                "@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its " +
-                $"bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), maybe =<a file of its bytes>, " +
-                "mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=" +
-                "<its crystal, 8 or 16>,<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other " +
-                "radio's hertz>, maybe ,<spreading factor>,<kHz>, or ws2812 or sk6812rgbw (no pin: the LEDs take every " +
-                $"byte), e.g. 0=74hc595@PC4, not '{value}'.");
+            throw new UsageException((buses is null ? "--spi takes a bus and a device" : $"--spi takes a bus ({BusList(buses)}) and a device") +
+                ": 74hc595@<its latch pin>, loopback, maybe @<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its " +
+                $"chip select pin>, maybe =<a file of its bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), " +
+                "maybe =<a file of its bytes>, mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, " +
+                "mcp2515@<its chip select pin>=<its crystal, 8 or 16>,<the bus's bitrate>, maybe ,alone or ,short, " +
+                "sx1276@<its chip select pin>=<the other radio's hertz>, maybe ,<spreading factor>,<kHz>, or ws2812 or " +
+                $"sk6812rgbw (no pin: the LEDs take every byte), e.g. {(buses is null ? 0 : buses[0])}=74hc595@{example}, not '{value}'.");
         }
 
         if (card && SdCard.ImageError(file!) is { } unusable)
@@ -190,6 +218,15 @@ public static partial class DeviceCatalog
 
         return new BusDevice("spi", bus, name, Pin: pin ? match.Groups[3].Value.ToUpperInvariant() : null, File: file);
     }
+
+    // catalog.mjs's busList: "0 or 1", or "0".
+    private static string BusList(IReadOnlyList<int> buses) => buses.Count == 1
+        ? buses[0].ToString(CultureInfo.InvariantCulture)
+        : $"{string.Join(", ", buses.Take(buses.Count - 1))} or {buses[^1]}";
+
+    // A bus number as catalog.mjs's Number(match[1]) gives it; -1 past an int's range.
+    private static int BusNumber(string text) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : -1;
 
     /// <summary>An --adc value, e.g. "PD3=1.65V@10ms" or "PD3=512"; a <see cref="UsageException"/> when it is not valid.</summary>
     public static AnalogInput ParseAnalog(string value)
@@ -304,7 +341,7 @@ public static partial class DeviceCatalog
 
             if (input.AtMilliseconds is { } at)
             {
-                chip.At(Simulation.Tick(at), () =>
+                OptionTime.At(chip, at, () =>
                 {
                     inputs.Set(input.Pin, volts);
                     chip.Print(string.Create(CultureInfo.InvariantCulture,
@@ -319,17 +356,28 @@ public static partial class DeviceCatalog
     }
 
     /// <summary>
-    /// Calls <paramref name="latched"/> each time <paramref name="pin"/> goes high: a shift register's latch, a chip select
-    /// (catalog.mjs's watchLatch).
+    /// Calls <paramref name="latched"/> each time the chip starts driving <paramref name="pin"/> high
+    /// (<see cref="SimulatedChip.DrivenHigh"/>, at a change of the pin's, where it was not at the change before): a shift
+    /// register's latch, a chip select (catalog.mjs's watchLatch). On a chip that takes a pin's level for that, each time
+    /// the pin goes high.
     /// </summary>
     public static void WatchLatch(SimulatedChip chip, (GpioPort Port, int Bit) pin, Action latched)
     {
         ArgumentNullException.ThrowIfNull(chip);
         ArgumentNullException.ThrowIfNull(latched);
         var (port, bit) = pin;
-        chip.PinLevelChanged += (changed, changedBit, high) =>
+        var before = false;
+        chip.PinLevelChanged += (changed, changedBit, _) =>
         {
-            if (changed == port && changedBit == bit && high)
+            if (changed != port || changedBit != bit)
+            {
+                return;
+            }
+
+            var high = chip.DrivenHigh(port, bit);
+            var rose = high && !before;
+            before = high;
+            if (rose)
             {
                 latched();
             }
