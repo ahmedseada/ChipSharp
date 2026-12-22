@@ -131,7 +131,7 @@ Fetch(new NetStack(), page);                             // the target's own IP 
 
 `NetStack` is the target's own stack: a readonly struct with no fields, each member `Net`'s, refused by `chipsharp
 check` where `Net` is. Coming behind the same interface: an ESP-AT modem on any serial port (`EspAtNet`, and
-`EspAtCore` as an `INetwork`), and later the W5500 Ethernet chip. The HTTP, MQTT and SNTP clients that come in
+`EspAtCore` as an `INetwork`). The HTTP, MQTT and SNTP clients that come in
 `ChipSharp.Components` keep the network they are given by value, so they take a part whose state is not in its struct:
 `NetStack`, `EspAtNet`, the W5500's.
 
@@ -216,13 +216,12 @@ ChipSharp.Hardware.Net needs a network, and the target 'esp32c3-supermini' has a
 
 HTTP/1.1, MQTT 3.1.1 and SNTP clients over `INetwork` are in `ChipSharp.Components`: [HTTP, MQTT and SNTP](../components/network-protocols.md).
 
+A W5500 Ethernet module on any board's SPI bus is a network too: `W5500` ([Ethernet](../components/ethernet.md)), with its address from the router (`RequestAddress`, `KeepAddress`) or a fixed one; a second module is a `W5500Core`, passed by `ref`. An ESP-AT modem on any board's serial port is a network too: `EspAtNet` ([Networking over the modem](../components/radio-parts.md#networking-over-the-modem)); `EspAtCore` is one as well, passed by `ref`.
+
 ## What is coming
 
-1. **ESP-AT modems** on any board's serial port: `ChipSharp.Components.EspAt` gets `Net`'s members, so a program moves
-   between the chip's own stack and a modem by a using alias (`using Net = ChipSharp.Components.EspAt;`), as it does for
-   `Wifi`.
-2. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md): on the PC as stand-ins so far; the ESP32-S3 and ESP32 boards next.
-3. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
+1. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md): on the PC as stand-ins so far; the ESP32-S3 and ESP32 boards next.
+2. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
 
 Not in this round: TLS (HTTPS, MQTTS), which needs a certificate check, the time for it, and 25 to 32 KB of heap a
 connection on an ESP32; IPv6; multicast.

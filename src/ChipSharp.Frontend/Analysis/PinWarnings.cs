@@ -18,7 +18,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <see cref="HardwareBuses"/>): the pin of Pin's, Adc's, Pwm's, Dac's, PulseCounter's and Bitstream's methods (Gate's
 /// output too), the pins of Uart.Open, I2c.Open, Spi.Open, I2cTarget.Open and SpiPeripheral.Open, Uart.DriverEnable's pin, and the pin of
 /// ChipSharp.Components' Ws2812Pin, a bit stream's (<see cref="PartPins"/>). The program's own methods are looked at, not
-/// the library substitutes.
+/// the library substitutes. The pins of SdBus.Open and of <c>new SdCardSdio(...)</c> have warnings of their own, the
+/// target's <c>"sdBus.pinWarnings"</c>, where its file gives them (the ESP32 boards').
 /// </remarks>
 internal static class PinWarnings
 {
@@ -27,7 +28,7 @@ internal static class PinWarnings
     /// <summary>The warnings of <paramref name="methods"/> for <paramref name="target"/>, method by method; none without one.</summary>
     public static IReadOnlyList<Note> Find(TargetDescription? target, IReadOnlyList<IlMethod> methods)
     {
-        if (target?.Settings["pinWarnings"] is null)
+        if (target is null || target.Settings["pinWarnings"] is null && target.Settings["sdBus"] is null)
         {
             return [];
         }
@@ -40,6 +41,22 @@ internal static class PinWarnings
             HashSet<int>? targets = null;
             for (var i = 0; i < instructions.Count; i++)
             {
+                if (SdBusRules.TakesPins(instructions[i]))
+                {
+                    // the SD bus's lines have warnings of their own: what matters to a card on them (PinNames.SdBusWarning)
+                    targets ??= SerialAnalogRules.BranchTargets(instructions);
+                    for (var line = 0; line < SdBusRules.LineCount; line++)
+                    {
+                        if (SerialAnalogRules.ConstantArgument(method, instructions, i, line, targets) is { } wired
+                            && PinNames.SdBusWarning(target, wired) is { } text)
+                        {
+                            warnings.Add(new Note(method, instructions[i], Caveat(target, wired, text)));
+                        }
+                    }
+
+                    continue;
+                }
+
                 (int Argument, string Use)[] arguments;
                 if (PartPins.Of(instructions[i]) is (_, var partArgument, var partUse))
                 {
@@ -79,14 +96,17 @@ internal static class PinWarnings
     {
         if (!made.TryGetValue(pin, out var warning))
         {
-            var name = PinNames.Of(target, pin);
-            warning = made[pin] = PinNames.Warning(target, pin) is { } caveat
-                ? (new Difference(name, $"{name} has a caveat on the target '{target.Name}'", $"{name} is {caveat.Text}."),
-                    caveat.Except)
-                : null;
+            warning = made[pin] = PinNames.Warning(target, pin) is { } caveat ? (Caveat(target, pin, caveat.Text), caveat.Except) : null;
         }
 
         return warning;
+    }
+
+    /// <summary>The warning of <paramref name="pin"/> on the target: "GPIO 2 has a caveat ...", then "GPIO 2 is" and <paramref name="text"/>.</summary>
+    private static Difference Caveat(TargetDescription target, int pin, string text)
+    {
+        var name = PinNames.Of(target, pin);
+        return new Difference(name, $"{name} has a caveat on the target '{target.Name}'", $"{name} is {text}.");
     }
 
     /// <summary>Pin.Read's use: an input's or an output's, which a warning leaves out when it leaves out either.</summary>

@@ -78,7 +78,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [SPI](hardware/spi.md)
 - [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
-- [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411 and the ESP32-S3, under `SdCardSdio`
+- [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411, the ESP32 and the ESP32-S3, under `SdCardSdio`
 - [CAN bus](hardware/can.md): the chips' own CAN controllers (the ESP32 family's TWAI, the Blue Pill's bxCAN, the STM32H743's FDCAN), standard bitrates, filters, loopback, a transceiver's wiring, ICanBus
 - [Camera bus](hardware/camera-bus.md): the parallel bus of the ESP32-CAM's camera, under `Ov2640`
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
@@ -100,9 +100,10 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
-- [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
+- [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort); Wi-Fi modem (ESP-AT) with TCP, UDP, HTTP, MQTT and SNTP over it (example pico-espat-web)
 - [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radio (SX1276, RFM95W), RS485 with Modbus RTU, dust (PMS5003) and CO2 (MH-Z19) sensors
 - [HTTP, MQTT and SNTP](components/network-protocols.md): a web server's pages, MQTT messages, and the clock from a time server, with no heap, over any network part
+- [Ethernet](components/ethernet.md): a W5500 module on any chip's SPI bus (`W5500`): TCP, UDP, DHCP and DNS, under the HTTP, MQTT and SNTP clients; not yet tried with a real module
 - [DMX512 and LIN](components/dmx-lin.md): stage lighting, sent and received through an RS485 transceiver; the commander and responders of a LIN bus
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone
 - [Multiplexers](components/multiplexers.md): select-pin analog muxes (74HC4051, CD74HC4067, CD4051B, CD4067B, 4052, 4053) and I2C muxes (TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A, PCA9547)

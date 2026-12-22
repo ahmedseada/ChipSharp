@@ -21,12 +21,16 @@ namespace ChipSharp.Components;
 /// <para>
 /// What it does, as TI's datasheet (SBOS448) has it: 16-bit registers, written as their number and two bytes, most
 /// significant first, read as their number, a repeated start and two bytes (section 8.5.3). <see cref="Open"/> writes
-/// the configuration (register 0x00, section 8.6.2.1): a bus of up to 32 V, the shunt's range the smallest of ±40, 80,
-/// 160 and 320 mV that holds the largest current across the shunt, 12-bit conversions of both (532 µs each), measuring
-/// both continuously: 0x399F for 100 mΩ and 3200 mA. Then the calibration (register 0x05, section 8.5.1): the current's
-/// step <see cref="CurrentLsbMicroamps"/> is the largest current / 2^15, made the next of 1, 2 and 5 µA × 10^n up, and
-/// the calibration is 0.04096 / (step × shunt), the step in A and the shunt in Ω: 4096 for 100 µA and 100 mΩ, as
-/// Adafruit's INA219 library's 32 V / 2 A setting. Each <see cref="Read"/> writes the calibration again (a sharp load
+/// the calibration (register 0x05, section 8.5.1): the current's step <see cref="CurrentLsbMicroamps"/> is the largest
+/// current / 2^15, made the next of 1, 2 and 5 µA × 10^n up, and the calibration is 0.04096 / (step × shunt), the step
+/// in A and the shunt in Ω: 4096 for 100 µA and 100 mΩ, as Adafruit's INA219 library's 32 V / 2 A setting. Then the
+/// configuration (register 0x00, section 8.6.2.1): a bus of up to 32 V, the shunt's range the smallest of ±40, 80, 160
+/// and 320 mV that holds the largest current across the shunt, 12-bit conversions of both (532 µs each), measuring both
+/// continuously: 0x399F for 100 mΩ and 3200 mA. Writing it starts a measurement and clears CNVR (the bus voltage's bit
+/// 1, section 8.6.3.2), which the chip sets once the voltages, the current and the power are worked out; Open waits for
+/// it, about 1.1 ms. The calibration goes first because the chip works the current and the power out with it as it
+/// measures: with the chip's 0 from power-up, a first <see cref="Read"/> gave 0 mA and 0 mW and said true. Each
+/// <see cref="Read"/> writes the calibration again (a sharp load
 /// can reset the chip, which then reads 0 A, as Adafruit's library says) and reads the bus voltage (0x02: bits 15 to
 /// 3, 4 mV each; bit 0 says the current or the power overflowed), the shunt voltage (0x01: signed, 10 µV each), the
 /// current (0x04: signed, a step each) and the power (0x03: 20 × the step in watts each, 2 mW for a step of 100 µA).
@@ -41,10 +45,11 @@ namespace ChipSharp.Components;
 /// <para>
 /// A struct of 18 bytes and no heap: several at once (0x40 to 0x4F), on a chip without a heap too. Keep it in a local
 /// or a static field that is not <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a
-/// <c>readonly</c> field would forget what they read. Nothing allocates, nothing waits and nothing stops the program:
-/// before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/>
-/// that fails (no answer, or an overflow: more current than the shunt's range) says false and leaves the values as they
-/// were. A read is five transfers, about 2 ms at 100 kHz.
+/// <c>readonly</c> field would forget what they read. Nothing allocates and nothing stops the program: before
+/// <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails
+/// (no answer, or an overflow: more current than the shunt's range) says false and leaves the values as they were.
+/// <see cref="Open"/> waits for the first measurement (about 1.1 ms, 10 ms at most); <see cref="Read"/> does not wait. A
+/// read is five transfers, about 2 ms at 100 kHz.
 /// </para>
 /// <para>
 /// How it is tested so far: its logic on .NET, its setup (the configuration, the step, the calibration) and its
@@ -71,6 +76,8 @@ public struct Ina219
     private const int CalibrationRegister = 0x05;
 
     private const int Overflow = 0x01;         // the bus voltage's bit 0, OVF: the current or the power overflowed
+    private const int ConversionReady = 0x02;  // the bus voltage's bit 1, CNVR, which writing the configuration clears
+    private const int LongestWait = 10;        // ms: 2 x 586 us, the 12-bit conversion's most (section 7.5), and more
 
     // the configuration: BRNG 1 (32 V), BADC and SADC 0011 (12 bits, 532 us), MODE 111 (both, continuously); PG apart
     private const int Fixed = 0x2000 | 0x0180 | 0x0018 | 0x0007;
@@ -113,14 +120,35 @@ public struct Ina219
     }
 
     /// <summary>
-    /// Writes the configuration and the calibration. True when the INA219 took them; false when nothing answers, and
-    /// then <see cref="Read"/> says false.
+    /// Writes the calibration and the configuration, and waits for the first measurement, about 1.1 ms. True when the
+    /// INA219 took them and measured; false when nothing answers or no measurement comes within 10 ms, and then
+    /// <see cref="Read"/> says false.
     /// </summary>
     public bool Open()
     {
-        _open = I2cRegisters.WriteWord(_bus, _address, ConfigurationRegister, _configuration)
-            && I2cRegisters.WriteWord(_bus, _address, CalibrationRegister, _calibration);
-        return _open;
+        _open = false;
+        if (!I2cRegisters.WriteWord(_bus, _address, CalibrationRegister, _calibration)
+            || !I2cRegisters.WriteWord(_bus, _address, ConfigurationRegister, _configuration))
+        {
+            return false;
+        }
+
+        for (var wait = 0; wait < LongestWait; wait++)
+        {
+            Timing.DelayMilliseconds(1);
+            if (!I2cRegisters.ReadWord(_bus, _address, BusRegister, out var bus))
+            {
+                return false;
+            }
+
+            if ((bus & ConversionReady) != 0)
+            {
+                _open = true;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -74,7 +74,7 @@ import { Mcp2515, parseMcp2515 } from './mcp2515.mjs';
 import { SdCard, sdCardImageError } from './sd-card.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
-import { isSpiPart, makeSpiPart, parseSpiPart, SPI_PARTS_USAGE } from './spi-parts.mjs';
+import { isQuietSpiPart, isSpiPart, makeSpiPart, parseSpiPart, SPI_PARTS_USAGE } from './spi-parts.mjs';
 import { parseSx1276, Sx1276 } from './sx1276.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
 import { Ws2812 } from './ws2812.mjs';
@@ -338,6 +338,11 @@ export function makeSpiDevices(options, bus, report, watchLatch, clock, pins = n
   }
 
   return devices;
+}
+
+// The chip selects whose highs and lows a simulator does not print (spi-parts.mjs says of which parts), as pinOf gave them.
+export function quietPins(options) {
+  return options.filter((option) => option.kind === 'spi' && isQuietSpiPart(option.device)).map((option) => option.pin);
 }
 
 function hex(value) {

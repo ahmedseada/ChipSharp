@@ -86,7 +86,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption } from
+import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption, quietPins } from
   '../rp2040-sim/devices/catalog.mjs';
 import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from '../rp2040-sim/devices/padauk-socket.mjs';
 import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-pins.mjs';
@@ -733,6 +733,7 @@ if (options.lcd !== undefined) {
 
 // the pins: printed from the boot on; an --input drives a pin, the others follow their pad's pull
 const driven = new Set();
+const quiet = new Set(quietPins(options.buses)); // (chip selects that would drown the rest)
 mcu.gpio.slice(0, PIN_COUNT).forEach((pin, index) => {
   pin.addListener((state) => {
     if (!driven.has(index) && (state === GPIOPinState.Input || state === GPIOPinState.InputPullUp
@@ -747,6 +748,10 @@ mcu.gpio.slice(0, PIN_COUNT).forEach((pin, index) => {
     if (pinDevices.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
       pinDevices.get(index).level(state === GPIOPinState.High);
       return; // a device's pin: its edges are the device's
+    }
+
+    if (quiet.has(index)) {
+      return;
     }
 
     console.log(`${milliseconds(clock.nanos)} GPIO${index} ${PIN_STATES[state] ?? `state ${state}`}`);

@@ -143,6 +143,23 @@ public static class EspressifRuntime
         return new RuntimeSources([new GeneratedFile(TwaiChipFileName, chipHalf.Content), Source(TwaiFileName)]);
     }
 
+    /// <summary>The SD/MMC host of the ESP32 and the ESP32-S3: its state, waits, commands, clock and reset (<see cref="SdBus"/>).</summary>
+    public const string SdmmcFileName = "espressif_sdmmc.h";
+
+    /// <summary>ChipSharp.Hardware.SdBus's functions on that host, but its Open and Close, which each chip has of its own.</summary>
+    public const string SdmmcBusFileName = "espressif_sdmmc_bus.h";
+
+    /// <summary>
+    /// The SD bus's files for a chip with the SD/MMC host (a program that uses ChipSharp.Hardware.SdBus has them, through the
+    /// chip runtime's ISdBusRuntime): the two both chips share and <paramref name="chipFile"/>, the chip's own, which includes
+    /// them (esp32s3_sdmmc.c, esp32_sdmmc.h).
+    /// </summary>
+    public static RuntimeSources SdBus(GeneratedFile chipFile)
+    {
+        ArgumentNullException.ThrowIfNull(chipFile);
+        return new RuntimeSources([Source(SdmmcFileName), Source(SdmmcBusFileName), chipFile]);
+    }
+
     /// <summary>The C file with the storage area in the SPI flash (Storage), for a program that uses it.</summary>
     public const string StorageFileName = "espressif_storage.c";
 

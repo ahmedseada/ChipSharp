@@ -175,12 +175,73 @@ after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` te
 |---|---|
 | `--serial 1=dfplayer`, `@boot`, `@nocard`, `@silent` | A DFPlayer Mini (`devices/dfplayer.mjs`): on for long, starting with the board, without a card, or never answering |
 | `--serial 1=tmc2209`, `@1` to `@3`, `@noisy`, `@deaf` | A TMC2209's one-wire port and registers (`devices/tmc2209.mjs`), at address 0 or another, with each third answer spoilt or each third write lost |
+| `--serial 1=espat`, `@3.3`, `@1.7`, `@example.com=127.0.0.1:8080`, `@silent`, `@restart=1500`, `@any`; several with commas | An ESP-AT Wi-Fi modem (`devices/espat.mjs`), its connections the PC's own sockets: [below](#a-wi-fi-modem-with-real-connections) |
 | `--serial 1=modbus`, `@8n1`, `@echo`, `@echoless`, `@junk`, `@wrong`, `@cut`, `@other`, `@fast`, `@slow`, `@noise` | A Modbus RTU unit, number 17 (`devices/modbus-unit.mjs` says what each does); with `--uart-timing`, so that `Uart.WaitSent` waits |
+
+`tools/avr-sim/run.mjs` has `--serial` too, for the Uno's one port: `--serial 0=espat`, with the same devices. The console's text
+goes to the device there, as on the board.
 
 Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` too: `--spi 0=mcp2515@17=8,500000` is
 an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
 shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
 in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
+
+### A Wi-Fi modem with real connections
+
+`--serial 1=espat` is a module with Espressif's AT firmware, for `EspAt` and `EspAtNet`
+([Wi-Fi modem](../components/radio-parts.md#wi-fi-modem-esp-at)). A connection the simulated program makes is a connection of
+the PC, so it can be tried against a real server that runs there:
+
+```
+node tools/rp2040-sim/run.mjs PicoEspAtWeb.uf2 --ms 60000 --serial 1=espat@example.com=127.0.0.1:8080
+node tools/avr-sim/run.mjs UnoWeb.hex --ms 20000 --serial 0=espat@1.7,web.test=127.0.0.1:8080
+```
+
+- **It connects to `127.0.0.1` alone, the PC itself**, and sends datagrams there alone. With `any` it reaches other addresses
+  too, and knows the names the PC knows: only for a program you trust with your network. A server in the program
+  (`AT+CIPSERVER`) listens on `127.0.0.1` always, on the program's port. A UDP socket is on `127.0.0.1` too, except with `any` and a peer
+  elsewhere: it is then open on every network the PC is on, so that answers arrive.
+- `example.com=127.0.0.1:8080` lets a name stand for a server on the PC; without a port, on the port the program asks for. The
+  name gets an address of its own, `203.0.113.1` and up. A name that is not given is not found.
+- `3.3`, `2.2` (the one without an option), `1.7` and `1.6` choose the firmware whose commands and answers it has;
+  `silent` never answers; `restart=1500` starts again at 1.5 s.
+- Any network can be joined with any password, but the network `none` (reason 3) and the password `wrong` (reason 2).
+- While something is open, the simulated time does not run ahead of the PC's, so a timeout is as long as on a board.
+
+It prints what its network does: `UART1 ESP-AT joins lab`, `link 4: connected to 127.0.0.1:8080`, `link 0: a client from
+127.0.0.1:50123`, `link 4: ended by the other side, 1353 bytes received`. It is written from Espressif's documents, not from a
+module, so it proves the program and the driver against those documents, no more.
+
+## An Ethernet chip whose sockets are the PC's
+
+`--spi 0=w5500@17` (`,20` for a reset pin) puts a W5500 on the bus in the Pico's, the RP2350's and the Uno's simulator
+(`devices/w5500.mjs`). The program's sockets are real sockets of the PC (`devices/pc-sockets.mjs`), so it talks to servers and
+clients that run there. The network has the numbers of Espressif's QEMU:
+
+| Address | What it is |
+|---|---|
+| 10.0.2.15 | the program, from the model's DHCP server |
+| 10.0.2.2 | the PC: a connection or datagram to it goes to 127.0.0.1, the same port; also the router and DHCP server |
+| 10.0.2.3 | the name server, the model's own: `pc.test` is 10.0.2.2, `www.pc.test` an alias of it, no other name exists |
+
+A port the program listens on gets a free port of 127.0.0.1, which is printed. **Nothing leaves the PC and nobody else reaches
+the program**, unless you add the word `any`: then any address is reached from the PC's own network, and what the program
+listens on is open to that network.
+
+```
+[   407.784 ms] SPI0 W5500 02:00:00:0a:14:1e is 10.0.2.15, mask 255.255.255.0, router 10.0.2.2
+[   411.094 ms] SPI0 W5500 DNS pc.test: 10.0.2.2
+[   412.402 ms] SPI0 W5500 socket 0 connects to 10.0.2.2:58182 from port 23229
+[   434.457 ms] SPI0 W5500 socket 0 connected
+[   464.751 ms] SPI0 W5500 port 80 is 127.0.0.1:58190 on the PC
+[   466.350 ms] SPI0 W5500 socket 1 takes a caller on port 80: 10.0.2.2:58191
+```
+
+Words after `=`, separated by commas: `80:8080` (port 80 is port 8080 of the PC), `lease:20` (an address for 20 seconds),
+`taken` (another device has 10.0.2.15), `nodhcp`, `dhcp`, `unplug`, `plug` and `restart`; those last five may have a time:
+`--spi 0=w5500@17=80:8080,unplug@2000ms,plug@3000ms`. What the datasheet forbids is printed as `W5500 misuse: ...`. The chip
+select's edges are not printed, as there are thousands a second. While a socket is open the simulated time waits for the real one,
+as the servers live in it.
 
 ## Serial line control in the simulators
 
