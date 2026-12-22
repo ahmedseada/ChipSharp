@@ -276,4 +276,5 @@ chip, a function in a cycle of calls, or with 256 bytes of stack or more, compar
 of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`). One with 256 bytes of arrays or more is two functions in the
 `.ll`: `Program_Fill` asks for the room of the arrays while the stack pointer is still its caller's, and then calls
 `Program_Fill.frame`, which has them. So an array too big for the stack stops the program before anything below the stack
-is written.
+is written. The C code generator does the same for the STM8 (`src/ChipSharp.Backend.C/CStackChecks.cs`; see
+[its page](../targets/pfs154-stm8s103.md)).
