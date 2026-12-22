@@ -1,7 +1,8 @@
 // ChipSharp runtime, shared by every runtime with a Thread radio: the core of ChipSharp.Hardware's ThreadNetwork, what
 // ChipSharp.Library's ChipRuntime.Thread... functions are on a target whose file says "thread": true. The radio and Thread's
-// own software are a small layer of each runtime's own under it (the port, below): on the PC the stand-in with its scripted
-// network (src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c). Every port runs this same file, so what the PC's tests
+// own software are a small layer of each runtime's own under it (the port, below): OpenThread on a chip
+// (chipsharp_thread_openthread.c), on the PC the stand-in with its scripted network
+// (src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c). Every port runs this same file, so what the PC's tests
 // show of it is what each chip does.
 //
 // Freestanding: no headers and no C library; no heap (the queue below is static), so a program without a heap has it all. A

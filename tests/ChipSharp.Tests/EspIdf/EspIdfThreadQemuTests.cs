@@ -16,7 +16,9 @@ namespace ChipSharp.Tests.EspIdf;
 /// one function return at once (<see cref="WithoutPhy"/>): everything else is the program's own image, and the board is alone
 /// in the air. That is enough for a board that makes its network and leads it, sends to itself, keeps the network across a
 /// restart, and gets no answer to a code. Boards that hear each other are ThreadSimulationTests' (the same core and port on
-/// OpenThread's simulated radio); Thread beside Wi-Fi is only built, as Wi-Fi's driver does not start without the radio. What
+/// OpenThread's simulated radio). The keys a run makes are no secret: QEMU has no random number generator of this chip either
+/// (LPPERI_RNG_DATA_REG reads 0, so that a timer's low byte is all esp_random has), which the chip has, fed by its radio.
+/// Thread beside Wi-Fi and Bluetooth LE is only built, as neither starts without the radio. What
 /// needs no tool is <see cref="EspIdfThreadTests"/>'.
 /// </summary>
 public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposable
@@ -105,7 +107,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         Assert.Contains("otDatasetCreateNewNetwork", Symbols(build));
         Assert.Contains("otJoinerStart", Symbols(build));
 
-        var options = EspIdfRiscv.Options(build, "esp32c6", nic: false, milliseconds: 60_000) with { Flash = WithoutPhy(build) };
+        var options = EspIdfRiscv.Options(build, "esp32c6", nic: false, milliseconds: 60_000) with { Flash = WithoutPhy(build, _scratch) };
         var one = await EspQemu.RunAsync(options with { Folder = Path.Combine(_scratch, "run1") });
         output.WriteLine(one.ToString());
         var two = await EspQemu.RunAsync(options with
@@ -146,7 +148,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         // 502 KB on 2026-12-22 with the heap this program's strings need; a router's with codes is 200 KB more
         Assert.InRange(new FileInfo(build.OutputPath).Length, 300_000, 560_000);
 
-        var run = await EspQemu.RunAsync(EspIdfRiscv.Options(build, "esp32c6", nic: false) with { Flash = WithoutPhy(build) });
+        var run = await EspQemu.RunAsync(EspIdfRiscv.Options(build, "esp32c6", nic: false) with { Flash = WithoutPhy(build, _scratch) });
         output.WriteLine(run.ToString());
 
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
@@ -155,7 +157,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
 
     [EspIdfFact]
     [RunsLong]
-    public void A_program_with_Wifi_and_Thread_builds_with_the_radio_shared()
+    public void A_program_with_Wifi_Bluetooth_LE_and_Thread_builds_with_the_radio_shared_and_fits()
     {
         var build = EspIdfRiscv.Build("""
             using System;
@@ -163,12 +165,18 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
 
             Console.WriteLine(ThreadNetwork.Join());
             Console.WriteLine(Wifi.Connect("MyNetwork", "password", 10_000));
-            """, Path.Combine(_scratch, "both"), "esp32c6", network: "wifi", name: "Both");
+            BleSerial.Open("ChipSharp");
+            """, Path.Combine(_scratch, "three"), "esp32c6", network: "wifi", name: "Three");
         output.WriteLine(build.Memory.ToString());
 
         NoSampleKeys(build);
         Assert.Contains("esp_coex_wifi_i154_enable", Symbols(build));
         Assert.Contains("esp_wifi_start", Symbols(build));
+        Assert.Contains("ble_gap_adv_start", Symbols(build));
+        Assert.Contains("esp_openthread_start", Symbols(build));
+
+        // 1381 KB of the app's 1536 KB on 2026-12-22 without a heap; ESP-IDF's build stops when it does not fit
+        Assert.InRange(new FileInfo(build.OutputPath).Length, 1_200_000, 1536 * 1024);
     }
 
     private static IEnumerable<string> Symbols(BuildResult build) => ElfFile.Read(EspIdfTestBuild.Elf(build)).Symbols.Keys;
@@ -192,7 +200,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
     /// image: a header of 24 bytes, the segments, each its address, its length and its bytes, the checksum at the end of a
     /// block of 16, the hash).
     /// </summary>
-    private string WithoutPhy(BuildResult build)
+    internal static string WithoutPhy(BuildResult build, string folder)
     {
         var image = File.ReadAllBytes(EspIdfTestBuild.MergedImage(build));
         var function = ElfFile.Read(EspIdfTestBuild.Elf(build)).Symbols["esp_phy_enable"];
@@ -224,7 +232,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         at += 15 - (at - app) % 16;
         image[at++] = checksum;
         SHA256.HashData(image.AsSpan(app, at - app), image.AsSpan(at));
-        var path = Path.Combine(_scratch, Path.GetFileName(build.OutputPath) + ".without-phy.bin");
+        var path = Path.Combine(folder, Path.GetFileName(build.OutputPath) + ".without-phy.bin");
         File.WriteAllBytes(path, image);
         return path;
     }

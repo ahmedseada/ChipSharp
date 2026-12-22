@@ -191,7 +191,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
         [
             .. Lines(EspIdfXtensaRuntime.BleSdkconfigFileName),
             .. EmbeddedText.Exists(typeof(EspIdfRiscvRuntime), chip) ? Lines(chip) : [],
-            .. Lines(features.Any(feature => feature.UsesWifiRadio)
+            // with Thread the radio has a third user, and its lines say how it is shared (EspIdfThreadRuntime)
+            .. features.Contains(EspIdfBuild.Thread) ? [] : Lines(features.Any(feature => feature.UsesWifiRadio)
                 ? EspIdfXtensaRuntime.BleWifiSdkconfigFileName : EspIdfXtensaRuntime.BleAloneSdkconfigFileName),
         ];
     }

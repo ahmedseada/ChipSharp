@@ -186,19 +186,42 @@ public sealed class EspIdfThreadTests
     }
 
     [Fact]
-    public void The_radio_is_shared_only_in_a_program_that_uses_Wifi_or_Net_too()
+    public void Thread_says_once_whether_the_radio_is_shared_with_Wifi_or_Bluetooth_LE()
     {
         const string sharing = "CONFIG_ESP_COEX_SW_COEXIST_ENABLE=";
+        string[] Sharing(TargetDescription target) => [.. Lines(target).Where(line => line.StartsWith(sharing, StringComparison.Ordinal))];
 
-        Assert.Contains(sharing + "n", Lines(On(false, false)));
-        Assert.Contains(sharing + "y", Lines(On(false, false, EspIdfBuild.Wifi)));
-        Assert.Contains(sharing + "y", Lines(On(false, false, EspIdfBuild.Wifi, EspIdfBuild.Net)));
+        Assert.Equal([sharing + "n"], Sharing(On(false, false)));
+        Assert.Equal([sharing + "y"], Sharing(On(false, false, EspIdfBuild.Wifi)));
+        Assert.Equal([sharing + "y"], Sharing(On(false, false, EspIdfBuild.Wifi, EspIdfBuild.Net)));
+        Assert.Equal([sharing + "y"], Sharing(On(false, false, EspIdfBuild.Ble)));
+        Assert.Equal([sharing + "y"], Sharing(On(false, false, EspIdfBuild.Wifi, EspIdfBuild.Ble)));
 
-        // and a program without Thread keeps its lines
-        Assert.DoesNotContain(Lines(EspIdfBuild.On(Board, [EspIdfBuild.Wifi])), line =>
-            line.Contains("OPENTHREAD", StringComparison.Ordinal) || line.StartsWith(sharing, StringComparison.Ordinal));
+        // and a program without Thread keeps its lines: Bluetooth LE's own say it there
+        Assert.Empty(Sharing(EspIdfBuild.On(Board, [EspIdfBuild.Wifi])));
+        Assert.Equal([sharing + "n"], Sharing(EspIdfBuild.On(Board, [EspIdfBuild.Ble])));
+        Assert.Equal([sharing + "y"], Sharing(EspIdfBuild.On(Board, [EspIdfBuild.Wifi, EspIdfBuild.Ble])));
+        Assert.DoesNotContain(Lines(EspIdfBuild.On(Board, [EspIdfBuild.Wifi, EspIdfBuild.Ble])), line =>
+            line.Contains("OPENTHREAD", StringComparison.Ordinal));
         Assert.Contains("openthread", EspIdfProject.Requires([EspIdfBuild.Thread], "wifi"));
         Assert.DoesNotContain("openthread", EspIdfProject.Requires([EspIdfBuild.Wifi, EspIdfBuild.Net], "wifi"));
+    }
+
+    [Fact]
+    public void Only_beside_Wifi_the_chips_file_tells_ESP_IDFs_sharing_that_Thread_is_there()
+    {
+        string File(TargetDescription target) => new EspIdfRiscvRuntime().Glue(target, EspIdfBuild.FeaturesOf(target)).Files
+            .Single(file => file.FileName == "espidf_thread.c").Content;
+        const string told = "#define CHIPSHARP_THREAD_WIFI 1 ";
+        var alone = File(On(false, false));
+
+        Assert.False(alone.StartsWith(told, StringComparison.Ordinal));
+        Assert.Equal(alone, File(On(false, false, EspIdfBuild.Ble)));
+        foreach (var with in (EspIdfFeature[][])[[EspIdfBuild.Wifi], [EspIdfBuild.Net], [EspIdfBuild.Wifi, EspIdfBuild.Ble]])
+        {
+            Assert.StartsWith(told, File(On(false, false, with)), StringComparison.Ordinal);
+            Assert.EndsWith(alone, File(On(false, false, with)), StringComparison.Ordinal);
+        }
     }
 
     private static List<string> Lines(TargetDescription target) =>

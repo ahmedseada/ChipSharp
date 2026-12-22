@@ -123,9 +123,12 @@ public sealed class ThreadCheckTests
     [InlineData("ThreadNetwork.Join();", "Wifi.Disconnect();", false)]
     [InlineData("ThreadNetwork.Join(ThreadRole.SleepyEndDevice);", "Wifi.Disconnect();", false)]
     [InlineData("ThreadNetwork.Create(\"Workshop\");", "", false)]
-    public void On_the_ESP32_C6_a_router_in_a_program_that_uses_Wifi_gets_a_warning(string thread, string wifi, bool warned)
+    // beside Bluetooth LE a router is fine: Ble advertises and connects, and never scans
+    [InlineData("ThreadNetwork.Create(\"Workshop\");", "BleSerial.Open(\"ChipSharp\");", false)]
+    [InlineData("ThreadNetwork.Join(ThreadRole.Router);", "Wifi.Disconnect(); BleSerial.Open(\"ChipSharp\");", true)]
+    public void On_the_ESP32_C6_a_router_in_a_program_that_uses_Wifi_gets_a_warning(string thread, string others, bool warned)
     {
-        var program = InterruptCheckTests.Load(Program("", $"{thread} {wifi}"));
+        var program = InterruptCheckTests.Load(Program("", $"{thread} {others}"));
 
         var analysis = WholeProgramPass.Check(program, Targets.Load("esp32c6-supermini"));
 

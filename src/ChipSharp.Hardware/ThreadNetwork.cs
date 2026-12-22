@@ -18,10 +18,12 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it runs</b>: the PC so far (<c>-t host</c> and <c>host-c</c>, on Windows and on Linux), as a stand-in: nothing
-/// is on the air, a script plays the network (the environment variable <c>CHIPSHARP_THREAD_SCRIPT</c>) and a trace says what
-/// the program and the network did (<c>CHIPSHARP_THREAD_TRACE</c>). The ESP32-C6's radio comes next. <c>chipsharp check</c>
-/// refuses ThreadNetwork on every other target and says why (docs/hardware/thread.md).
+/// <b>Where it runs</b>: on the ESP32-C6, on the chip's own radio through ESP-IDF's OpenThread (a program that uses
+/// ThreadNetwork is built as an ESP-IDF app by itself), not yet tried on a real board; and on the PC (<c>-t host</c> and
+/// <c>host-c</c>, on Windows and on Linux) as a stand-in: nothing is on the air, a script plays the network (the environment
+/// variable <c>CHIPSHARP_THREAD_SCRIPT</c>) and a trace says what the program and the network did
+/// (<c>CHIPSHARP_THREAD_TRACE</c>). <c>chipsharp check</c> refuses ThreadNetwork on every other target and says why
+/// (docs/hardware/thread.md).
 /// </para>
 /// <para>
 /// <b>The network's keys never belong in a program's source.</b> <see cref="Create"/> makes them on the board,

@@ -31,6 +31,13 @@ internal static class EspIdfThreadRuntime
     /// <summary>What <see cref="PortFileName"/> starts with in a program without joining codes, whose OpenThread has no joiner.</summary>
     internal const string WithoutCodes = "#define CHIPSHARP_THREAD_CODES 0 // no JoinWithCode in this program (EspIdfThreadRuntime.cs)\n";
 
+    /// <summary>
+    /// What <see cref="FileName"/> starts with in a program that uses Wi-Fi too: it tells ESP-IDF's sharing of the radio that
+    /// IEEE 802.15.4 is there beside Wi-Fi, as ESP-IDF's two examples of the pair do, and only they. Beside Bluetooth LE
+    /// alone the setting is enough: its controller starts the sharing itself.
+    /// </summary>
+    internal const string WithWifi = "#define CHIPSHARP_THREAD_WIFI 1 // this program uses Wi-Fi too (EspIdfThreadRuntime.cs)\n";
+
     /// <summary>The files a program of <paramref name="features"/> on <paramref name="target"/> has for Thread; none without it.</summary>
     public static IEnumerable<GeneratedFile> Glue(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
     {
@@ -40,11 +47,12 @@ internal static class EspIdfThreadRuntime
         }
 
         var port = EspIdfRiscvRuntime.Source(PortFileName);
+        var chip = EspIdfRiscvRuntime.Source(FileName);
         return
         [
             EspIdfRiscvRuntime.Source(CoreFileName),
             EspIdfThread.Of(target).Codes ? port : new GeneratedFile(PortFileName, WithoutCodes + port.Content),
-            EspIdfRiscvRuntime.Source(FileName),
+            UsesWifi(features) ? new GeneratedFile(FileName, WithWifi + chip.Content) : chip,
         ];
     }
 
@@ -57,8 +65,7 @@ internal static class EspIdfThreadRuntime
         }
 
         var parts = EspIdfThread.Of(target);
-        var shared = features.Any(feature => feature.UsesWifiRadio) || features.Contains(EspIdfBuild.Net)
-            || features.Contains(EspIdfBuild.Ble);
+        var shared = UsesWifi(features) || features.Contains(EspIdfBuild.Ble);
         return
         [
             SdkconfigFileName, SdkconfigFileName + (parts.Router ? ".router" : ".end"),
@@ -66,4 +73,8 @@ internal static class EspIdfThreadRuntime
             SdkconfigFileName + (shared ? ".shared" : ".alone"),
         ];
     }
+
+    /// <summary>Whether the program may have Wi-Fi on: Net alone never starts it, but only runs over it.</summary>
+    private static bool UsesWifi(IReadOnlyList<EspIdfFeature> features) =>
+        features.Any(feature => feature.UsesWifiRadio) || features.Contains(EspIdfBuild.Net);
 }

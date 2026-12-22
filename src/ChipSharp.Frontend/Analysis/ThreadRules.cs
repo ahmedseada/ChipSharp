@@ -16,7 +16,10 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>on any target, and without one: a warning where Import or JoinWithCode gets a text written in the program
 /// (<see cref="WrittenKeys"/>): a network's key and a joining code do not belong in a program's source;</item>
 /// <item>on a chip whose one radio Thread shares with Wi-Fi: a warning where a program that uses Wi-Fi makes the board a router
-/// (<see cref="RoutersBesideWifi"/>).</item>
+/// (<see cref="RoutersBesideWifi"/>). Of the other pairs of ESP-IDF v6.1.1's table (docs/en/api-guides/coexist.rst) that do not
+/// work well, none can be written: a router beside an access point (no access point on the ESP32-C6), and Thread beside a
+/// Bluetooth LE scan (Ble advertises and connects; a scan, should it get one, needs a warning here). Beside advertising and a
+/// connection every role is fine.</item>
 /// </list>
 /// The rule that a handler does not wait covers every member (<see cref="Unsupported.ThreadInHandler"/>). The whole-program pass
 /// applies them.

@@ -6,8 +6,9 @@ namespace ChipSharp.Library;
 /// to the runtime (<see cref="ChipRuntime"/>): an address as four numbers, the credentials as their bytes (the text's hex
 /// digits are read and written here), a code as its upper-case letters. What a person typed is no mistake of the program's:
 /// text that is no credentials or no code goes over as 0 bytes, which the runtime answers with the error. The runtime's side
-/// is the shared core (src/ChipSharp.Runtime.Shared/chipsharp_thread.c) over a target's radio, so far the PC's stand-in
-/// ("thread": true in host.json: src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c).
+/// is the shared core (src/ChipSharp.Runtime.Shared/chipsharp_thread.c) over a target's radio: ESP-IDF's OpenThread
+/// on the ESP32-C6 (chipsharp_thread_openthread.c beside it), the PC's stand-in ("thread": true in host.json:
+/// src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c).
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.ThreadNetwork))]
 internal static class ThreadNetwork

@@ -33,7 +33,13 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
-#if CONFIG_ESP_COEX_SW_COEXIST_ENABLE
+
+// 1 in a program that uses Wi-Fi too (EspIdfThreadRuntime.cs).
+#ifndef CHIPSHARP_THREAD_WIFI
+#define CHIPSHARP_THREAD_WIFI 0
+#endif
+
+#if CHIPSHARP_THREAD_WIFI
 #include "esp_coexist.h"
 #endif
 
@@ -109,8 +115,9 @@ otInstance *chipsharp_openthread_begin(void)
     };
     must("esp_openthread_start", esp_openthread_start(&config));
 
-#if CONFIG_ESP_COEX_SW_COEXIST_ENABLE
-    // Wi-Fi and Thread take turns on the one radio. Before or after Wi-Fi starts: it only counts who shares
+#if CHIPSHARP_THREAD_WIFI
+    // Wi-Fi and Thread take turns on the one radio (examples/zigbee/esp_zigbee_gateway and examples/openthread/ot_br, which
+    // ask for it beside Wi-Fi only; the first before Wi-Fi starts, the second after)
     must("esp_coex_wifi_i154_enable", esp_coex_wifi_i154_enable());
 #endif
 
