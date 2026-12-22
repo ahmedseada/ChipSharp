@@ -64,7 +64,7 @@
 //                                 cache (%LOCALAPPDATA%\ChipSharp\cache, or $env:CHIPSHARP_CACHE), nor keeping it there
 //          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
 //                                 the VM linked with the chip's runtime); default: the target's "engine", else native;
-//                                 with check and -t: check the program for a build with that engine
+//                                 with check and tir, and -t: the program for a build with that engine
 //          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
 //                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
@@ -80,7 +80,8 @@
 //                                 feature, and every library method it can call, with its parameters; every note too
 //          --method <name>        with il and tir: only the methods with this display name, e.g. Program.Main
 //          --emit bytecode        with build: write the program as ChipSharp bytecode for the target (<program>.csbc),
-//                                 the interpreter engine's, instead of the target's program
+//                                 the interpreter engine's, instead of the target's program; with check and tir, and
+//                                 -t: the program for that bytecode, as with --engine interpreter
 //          --all                  with setup: every board's tools
 //          --check                with setup: only say where each tool is, or that it is missing, and the drivers
 //          --with-emulators       with setup: the emulators' tools too (Node.js for the simulators, Espressif's QEMU,
@@ -232,6 +233,26 @@ try
         return File.ReadAllBytes(result.OutputPath);
     }
 
+    // check and tir: the engine of the build they look at the program for, found as build finds it (--emit bytecode,
+    // or a target whose backend is the bytecode: the interpreter's; else --engine, else the target's "engine", else
+    // native); null with no target, and then --engine and --emit bytecode are an error: they are a target's build's
+    string? EngineFor(TargetDescription? forTarget, string command)
+    {
+        if (forTarget is null)
+        {
+            var option = emit == BuildEmit.Bytecode ? "--emit bytecode" : engine is null ? null : $"--engine {engine}";
+            return option is null
+                ? null
+                : throw new ChipSharpException($"chipsharp {command} {option} looks at the program for a target's build: " +
+                    "give the target too, with -t (e.g. -t pico).");
+        }
+
+        var named = Engines.Of(new BuildOptions { Target = forTarget.Name, Engine = engine }, forTarget);
+        return emit == BuildEmit.Bytecode || string.Equals(forTarget.Backend, "bytecode", StringComparison.OrdinalIgnoreCase)
+            ? Engines.Interpreter
+            : named;
+    }
+
     switch (rest)
     {
         case ["build", var path]:
@@ -326,7 +347,8 @@ try
 
         case ["tir", var path]:
         {
-            var module = ChipSharpBuilder.Translate(path, target is null ? null : new TargetLoader(folder).Load(target));
+            var translatedFor = target is null ? null : new TargetLoader(folder).Load(target);
+            var module = ChipSharpBuilder.Translate(path, translatedFor, EngineFor(translatedFor, "tir"));
             if (methodName is null)
             {
                 Console.Write(TirPrinter.Print(module));
@@ -464,10 +486,7 @@ try
         {
             var checkedFor = target is null ? null : new TargetLoader(folder).Load(target);
             // for the engine a build of the target would use: the interpreter does not have all of the native code's C#
-            var checkedEngine = checkedFor is null
-                ? null
-                : Engines.Of(new BuildOptions { Target = checkedFor.Name, Engine = engine }, checkedFor);
-            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, checkedEngine);
+            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, EngineFor(checkedFor, "check"));
             if (!analysis.IsSupported)
             {
                 throw new ChipSharpException(details ? analysis.Details : analysis.Summary);
@@ -517,8 +536,8 @@ try
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp start -t|--target <padauk board> [--port <port>] [--vdd <volts>]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
-                                  [--quiet-notes] [--quiet-warnings] [--quiet-hints]
-                  chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
+                                  [--emit bytecode] [--quiet-notes] [--quiet-warnings] [--quiet-hints]
+                  chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>] [--engine native|interpreter]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
                   chipsharp targets show <name>
@@ -553,8 +572,8 @@ try
                   --no-cache              build: compile everything, without the build cache (%LOCALAPPDATA%\ChipSharp\cache,
                                           or set CHIPSHARP_CACHE)
                   --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
-                                          VM); default: the target's "engine", else native; check, with -t: the
-                                          engine to check the program for
+                                          VM); default: the target's "engine", else native; check, tir, with -t:
+                                          the engine to look at the program for
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })
@@ -565,7 +584,8 @@ try
                   --details               check: list every place ChipSharp cannot compile, not one line per C#
                                           feature, and every library method it can call; every note too
                   --method <name>         tir, il: only the methods with this display name, e.g. Program.Main
-                  --emit bytecode         build: write ChipSharp bytecode for the target (<program>.csbc) instead
+                  --emit bytecode         build: write ChipSharp bytecode for the target (<program>.csbc) instead;
+                                          check, tir, with -t: the program for it (as --engine interpreter)
                   --all                   setup: every board's tools
                   --check                 setup: only say where each tool is, or that it is missing (exit code 1),
                                           and the drivers the board needs

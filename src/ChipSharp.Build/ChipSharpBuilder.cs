@@ -225,13 +225,14 @@ public static class ChipSharpBuilder
     /// The program in the assembly at <paramref name="assemblyPath"/> as TIR: read, checked by the whole-program pass
     /// and translated, as a build for <paramref name="target"/> does before it generates code. (Generating code also
     /// verifies the TIR; this does not, so even TIR that is not well formed can be looked at.) Without a target, the
-    /// interrupt handlers are not put in any interrupt.
+    /// interrupt handlers are not put in any interrupt. <paramref name="engine"/> is the build's ("native" or
+    /// "interpreter"; null for the target's own), which decides whether a catch compiles (the interpreter's does not).
     /// </summary>
-    public static TirModule Translate(string assemblyPath, TargetDescription? target = null)
+    public static TirModule Translate(string assemblyPath, TargetDescription? target = null, string? engine = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
         var assembly = IlAssembly.Load(assemblyPath);
-        return IlToTir.Lower(target is null ? WholeProgramPass.Analyze(assembly) : WholeProgramPass.Analyze(assembly, target));
+        return IlToTir.Lower(WholeProgramPass.Check(assembly, target, engine).ToProgram());
     }
 
     /// <summary>

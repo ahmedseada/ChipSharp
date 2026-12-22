@@ -1362,6 +1362,13 @@
   $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
   `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
   (docs/language/interrupts.md).
+- `chipsharp tir -t <target> --engine interpreter` and `chipsharp check -t <target> --emit bytecode` look at the program
+  for that build, as `build` does; they left the option out (`check --engine` was fixed before): `tir` translated a
+  `catch` for the native code, `check` passed what the bytecode's build then refused. Without `-t` either option is an
+  error that asks for the target, as it means nothing there; `check -t host-bytecode` checks for the interpreter, as its
+  build does. A `catch` refused for the interpreter (`host-vm`, `--engine interpreter`) ends with a command that names
+  the target and the engine (`For every place, run: chipsharp check Catch.dll -t pico --engine interpreter --details`),
+  where it left both out and that command found the program compiles (docs/tools/chipsharp-command.md).
 
 **ChipSharp.Components: serial and bus parts**
 
