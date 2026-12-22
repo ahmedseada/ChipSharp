@@ -238,7 +238,11 @@ public sealed partial class PadaukSocket
 
         var socket = new PadaukSocket(chip, option, pin);
         var sources = new List<PadaukAnalogSource>();
-        foreach (var (sense, supply) in new[] { (option.VddSense, "vdd"), (option.VppSense, "vpp") })
+        // in the option's order (padauk-socket.mjs's senses): where both measure on one input, the later one is read
+        var senses = option.VppSenseFirst
+            ? new[] { (option.VppSense, "vpp"), (option.VddSense, "vdd") }
+            : new[] { (option.VddSense, "vdd"), (option.VppSense, "vpp") };
+        foreach (var (sense, supply) in senses)
         {
             if (sense is null)
             {
@@ -898,6 +902,7 @@ public sealed partial class PadaukSocket
         string? pa3 = null, pa6 = null, pa4 = null, boost = null, file = null;
         PadaukSupply? vdd = null, vpp = null;
         PadaukSense? vddSense = null, vppSense = null;
+        bool? vppSenseFirst = null;
         var rc = DefaultRcMilliseconds;
         foreach (var part in parts.Skip(1))
         {
@@ -951,6 +956,7 @@ public sealed partial class PadaukSocket
                         Ads1115 = device.Success ? (Address(device.Groups[1].Value), device.Groups[2].Value[0] - '0') : null,
                     };
                     _ = key == "vdd-sense" ? vddSense = measured : vppSense = measured;
+                    vppSenseFirst ??= key == "vpp-sense"; // a key given again keeps its first place, as an object's does
                     break;
                 case "file":
                     file = text;
@@ -971,7 +977,10 @@ public sealed partial class PadaukSocket
             throw Error($"needs pa4 for an OTP chip ({chip.Name})");
         }
 
-        return new PadaukSocketOption(chip, pa3, pa6, pa4, vdd, vpp, boost, rc, vddSense, vppSense, file);
+        return new PadaukSocketOption(chip, pa3, pa6, pa4, vdd, vpp, boost, rc, vddSense, vppSense, file)
+        {
+            VppSenseFirst = vppSenseFirst == true,
+        };
     }
 
     private static double Number(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
