@@ -16,13 +16,34 @@ public sealed record PadaukSocketOption(
     double RcMilliseconds,
     PadaukSense? VddSense,
     PadaukSense? VppSense,
-    string? File);
+    string? File)
+{
+    /// <summary>
+    /// Whether vpp-sense came before vdd-sense in the option. padauk-socket.mjs keeps the senses in the order their keys
+    /// first came in; where both measure on one input, the later one is what the input reads.
+    /// </summary>
+    public bool VppSenseFirst { get; init; }
+}
 
 /// <summary>What drives a supply: a pin (a DAC's, or a PWM's through the RC filters) times a stage's gain, or fixed volts.</summary>
 public sealed record PadaukSupply(string? Pin, double Gain, double? Volts);
 
-/// <summary>Where a programmer measures a supply: an analog input of the chip, the supply / the divider less an offset.</summary>
-public sealed record PadaukSense(string Pin, double Divider, double Offset);
+/// <summary>
+/// Where a programmer measures a supply: an analog input of the chip (<paramref name="Pin"/>), or an ADS1115's channel
+/// (<see cref="Ads1115"/>, and <paramref name="Pin"/> its text as given: "0x48:A0"); the supply / the divider, less an
+/// offset.
+/// </summary>
+public sealed record PadaukSense(string Pin, double Divider, double Offset)
+{
+    /// <summary>The ADS1115 the supply is measured on: its I2C address and its channel (0 to 3); null for an analog input of the chip.</summary>
+    public (int Address, int Channel)? Ads1115 { get; init; }
+}
+
+/// <summary>
+/// A supply measured on an ADS1115's channel: the device's I2C address, the channel, and what the channel reads now
+/// (padauk-socket.mjs's <c>{ kind: 'analog-source' }</c> entries, which ads1115.mjs takes).
+/// </summary>
+public sealed record PadaukAnalogSource(int Address, int Channel, Func<double> Volts);
 
 /// <summary>
 /// A chip of tools/rp2040-sim/devices/padauk-chips.json, as a programmer meets it: its programming algorithm, its id, the
@@ -110,11 +131,12 @@ public sealed record PadaukScrambling(int Length, int Period, IReadOnlyList<int>
 /// the ESP32 that runs PdkSharp's firmware (its DACs on GPIO25 and GPIO26 the supplies' controls):
 /// <code>
 /// --padauk &lt;chip&gt;,pa3=&lt;pin&gt;,pa6=&lt;pin&gt;[,pa4=&lt;pin&gt;],vdd=&lt;source&gt;,vpp=&lt;source&gt;[,boost=&lt;pin&gt;][,rc=&lt;ms&gt;]
-///          [,vdd-sense=&lt;pin&gt;/&lt;divider&gt;[-&lt;volts&gt;]][,vpp-sense=...][,file=&lt;file&gt;]
+///          [,vdd-sense=&lt;input&gt;/&lt;divider&gt;[-&lt;volts&gt;]][,vpp-sense=...][,file=&lt;file&gt;]
 /// </code>
 /// A source is <c>GPIO26x2</c> (a DAC's output, or a PWM pin's level through two RC stages of <c>rc</c> milliseconds,
 /// times the stage's gain) or <c>5V</c>; a sense is an analog input (<c>GPIO34/6-0.142</c>: a sixth of the supply, less
-/// the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does not); padauk-socket.mjs says what the chip does.
+/// the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does not) or an ADS1115's channel (<c>0x48:A0/6</c>, with
+/// <c>--i2c 0:0x48=ads1115</c>); padauk-socket.mjs says what the chip does.
 /// Written from the protocol as easypdkprog 1.3's firmware runs it (fpdk.c), as facts: no code of it or of PdkSharp
 /// (both GPL-3.0) is here.
 /// </summary>
@@ -183,9 +205,17 @@ public sealed partial class PadaukSocket
     }
 
     /// <summary>
+    /// The supplies measured on an ADS1115's channel, as attachPadaukRp2 returns them to go with the bus options.
+    /// <see cref="Attach"/> has given them to the ADS1115s already on the chip's I2C buses; a chip that puts its devices on
+    /// the buses after the socket gives them there (<see cref="Ads1115.Source"/>).
+    /// </summary>
+    public IReadOnlyList<PadaukAnalogSource> Sources { get; private set; } = [];
+
+    /// <summary>
     /// Puts the socket on <paramref name="chip"/>'s pins (<paramref name="pin"/> finds each), its measurements on the
-    /// chip's analog inputs; null without an option. A pin, or an analog input, the chip does not have is a
-    /// <see cref="UsageException"/>.
+    /// chip's analog inputs or on the ADS1115s of its I2C buses; null without an option. A pin, or an analog input, the
+    /// chip does not have is a <see cref="UsageException"/>; an ADS1115 that is not there measures nothing, as in
+    /// padauk-socket.mjs.
     /// </summary>
     public static PadaukSocket? Attach(SimulatedChip chip, PadaukSocketOption? option, Func<string, (GpioPort Port, int Bit)> pin)
     {
@@ -197,10 +227,18 @@ public sealed partial class PadaukSocket
         }
 
         var socket = new PadaukSocket(chip, option, pin);
+        var sources = new List<PadaukAnalogSource>();
         foreach (var (sense, supply) in new[] { (option.VddSense, "vdd"), (option.VppSense, "vpp") })
         {
             if (sense is null)
             {
+                continue;
+            }
+
+            if (sense.Ads1115 is { } converter)
+            {
+                // padauk-socket.mjs's { kind: 'analog-source' } entry
+                sources.Add(new PadaukAnalogSource(converter.Address, converter.Channel, () => socket.Sense(supply)));
                 continue;
             }
 
@@ -212,6 +250,20 @@ public sealed partial class PadaukSocket
             }
 
             inputs.Follow(sense.Pin, () => socket.Sense(supply));
+        }
+
+        // the ADS1115s at those addresses read them, on every bus (ads1115.mjs takes the entries that go with run.mjs's
+        // bus options, whatever the bus); DeviceCatalog has put the devices there already
+        socket.Sources = sources;
+        foreach (var source in sources)
+        {
+            foreach (var bus in chip.I2cBuses)
+            {
+                if (bus.Devices.GetValueOrDefault(source.Address) is Ads1115 converter)
+                {
+                    converter.Source(source.Channel, source.Volts);
+                }
+            }
         }
 
         chip.PinLevelChanged += socket.PinChanged;
@@ -848,14 +900,20 @@ public sealed partial class PadaukSocket
 
                     break;
                 case "vdd-sense" or "vpp-sense":
+                    // an ADS1115's channel (0x48:A0) or an analog input of the chip
                     var sense = SensePattern().Match(text);
-                    if (!sense.Success || !(Number(sense.Groups[2].Value) > 0))
+                    var input = sense.Success ? sense.Groups[1].Value : "";
+                    var device = DevicePattern().Match(input);
+                    if (!sense.Success || (!device.Success && !PinPattern().IsMatch(input)) || !(Number(sense.Groups[2].Value) > 0))
                     {
                         throw Error($"takes {key}=<analog input, e.g. GPIO34>/<divider>[-<volts>] ('{text}')");
                     }
 
-                    var measured = new PadaukSense(sense.Groups[1].Value.ToUpperInvariant(), Number(sense.Groups[2].Value),
-                        sense.Groups[3].Success ? Number(sense.Groups[3].Value) : 0);
+                    var measured = new PadaukSense(device.Success ? input : input.ToUpperInvariant(), Number(sense.Groups[2].Value),
+                        sense.Groups[3].Success ? Number(sense.Groups[3].Value) : 0)
+                    {
+                        Ads1115 = device.Success ? (Address(device.Groups[1].Value), device.Groups[2].Value[0] - '0') : null,
+                    };
                     _ = key == "vdd-sense" ? vddSense = measured : vppSense = measured;
                     break;
                 case "file":
@@ -882,6 +940,19 @@ public sealed partial class PadaukSocket
 
     private static double Number(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
 
+    // An ADS1115's address as Number(text) gives it (0x48 or 72); one too big for an int is too big for any bus.
+    private static int Address(string text)
+    {
+        var hex = text.StartsWith("0x", StringComparison.Ordinal);
+        var value = 0.0;
+        foreach (var digit in hex ? text[2..] : text)
+        {
+            value = (value * (hex ? 16 : 10)) + Convert.ToInt32(digit.ToString(), 16);
+        }
+
+        return value > int.MaxValue ? int.MaxValue : (int)value;
+    }
+
     [GeneratedRegex(@"^([a-z0-9-]+)=(.+)\z")]
     private static partial Regex KeyPattern();
 
@@ -894,8 +965,12 @@ public sealed partial class PadaukSocket
     [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})x(\d+(?:\.\d+)?)\z", RegexOptions.IgnoreCase)]
     private static partial Regex DrivenPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})/(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\z", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(.+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z")]
     private static partial Regex SensePattern();
+
+    // padauk-socket.mjs's ADS1115 channel: its address, in hex or decimal, and A0 to A3
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])\z")]
+    private static partial Regex DevicePattern();
 
     // ---- the chips and their kinds ----
 
