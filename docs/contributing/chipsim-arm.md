@@ -18,16 +18,15 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
   moved from src/ChipSharp.Simulators/Rp2350/ to src/ChipSharp.Simulators/CortexM/ in a pure move (the first commit that
   touched them, once Cloud-2's instruction-level harness tools/chipsim-diff/m33/ was in main; the core reaches its chip
   through ICortexMChip, and its PPB state is CortexMCoreState, which the RP2350's IM33Chip and M33CoreState extend), and
-  go behind one profile object
-  (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's precision, the coprocessors, the
-  NVIC's priority bits); the RP2350 profile does exactly what it does today, and every commit that touches the shared
-  files keeps the RP2350 scenarios (Rp2ScenarioTests: 98 + 17, the 16 two-chip runs with an RP2350) identical and the
-  RP2040 untouched. The ARMv7-M profile turns rp2350js's kept quirks (the ones docs/contributing/chipsim-rp2.md lists under "Where rp2040js and
-  rp2350js differ from the silicon") off, the ARMv8-M-only parts (the Secure state,
-  SAU, TT, SG/BXNS/BLXNS, the stack limits, LDA/STL, EXC_RETURN's and FPCCR's v8 bits) off, and routes the coprocessors
-  to the FPU alone (CP10/11; any other faults). Its NVIC, SCB, SysTick and MPU are ARMv7-M's (Renode's NVIC, ported), not
-  rp2350js's PPB, which stays with the RP2350. Its timing follows Renode's (the reference of the recorded runs), not
-  rp2350js's cycle table.
+  go behind one profile object (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's
+  precision, the coprocessors, the NVIC's priority bits); the RP2350 profile does exactly what it does today, and every
+  commit that touches the shared files keeps the RP2350 scenarios (Rp2ScenarioTests: 98 + 17, the 16 two-chip runs with
+  an RP2350) identical and the RP2040 untouched. The ARMv7-M profile turns rp2350js's kept quirks (the ones
+  docs/contributing/chipsim-rp2.md lists under "Where rp2040js and rp2350js differ from the silicon") off, the
+  ARMv8-M-only parts (the Secure state, SAU, TT, SG/BXNS/BLXNS, the stack limits, LDA/STL, EXC_RETURN's and FPCCR's v8
+  bits) off, and routes the coprocessors to the FPU alone (CP10/11; any other faults). Its NVIC, SCB, SysTick and MPU
+  are ARMv7-M's (Renode's NVIC, ported), not rp2350js's PPB, which stays with the RP2350. Its timing follows Renode's
+  (the reference of the recorded runs), not rp2350js's cycle table.
 - **Renode's platforms** (renode repository at v1.17.1: platforms/cpus/stm32f103.repl, stm32f4.repl, stm32f412.repl)
   and **ChipSharp's own overlay** (tests/ChipSharp.Tests/Renode/RenodeMachine.cs: the register tags, the Python models of
   the flash controllers and the GPIO watches, the USB models of the -usb boards) say which model sits where. The Black
