@@ -87,5 +87,13 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 | 3 | W2 | SPM, BOOTRST, IVSEL, the receiver's FIFO; the bootloader scenarios; a serial port on TCP | their own files | phase 2 |
 | 3 | W3 | every scenario compared (and the runs main's later tests add, recorded the same way); setup without Node for the AVR boards; docs; THIRD-PARTY-NOTICES entry 20 (avr8js) | | phase 2 |
 
+Phase 3 also takes what main added to the Node simulators after phase 2 started (merged at d59d05b): pack D's devices
+(air.mjs, light-heat.mjs, motion-fusion.mjs, pn532.mjs, air-serial.mjs: scd4x, sgp30, ens160, mlx90614, veml7700,
+ltr390, mpu9250, bno055, pn532 on I2C and SPI) in the shared catalog; serial-devices.mjs with espat.mjs and
+espat-sockets.mjs (--serial pms5003, mhz19, espat, dfplayer, ...), which phase 1 left out because catalog.mjs did not
+import it; run.mjs's --serial 0=<device>, and with it the chip's interrupt delay (one instruction after SEI or RETI before
+an interrupt, ATmega328P datasheet 6.7), which run.mjs applies only when --serial is given; and the usage text that
+changed with them, so the recorded scenarios that print it are recorded again from run.mjs as main has it.
+
 Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
 given to a later worker or to chipsharp-Cloud-2, one owner each.
