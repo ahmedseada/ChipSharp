@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Three displays on one SPI bus: the Nokia 5110's LCD, a 2.13-inch e-paper and a round TFT, with no heap: build with ChipSharp for the target "pico" (see README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Spi, Adc and Timing: the Pico's hardware from C#; Pcd8544, Ssd1680, Gc9a01 and Frame: the displays, and drawing for them -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>
