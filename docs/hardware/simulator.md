@@ -5,8 +5,9 @@
 `tools/rp2040-sim/run.mjs` puts simulated devices on the buses (`tools/rp2040-sim/devices`; `devices/catalog.mjs` is
 what `tools/avr-sim/run.mjs` shares of them, for the Uno's and the Nano's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
 has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3: `chipsim ch32v003 Name.bin
---i2c 0:0x27=lcd1602 --spi 0=74hc595@PC4`, and for the AVR chips: `chipsim atmega328p Name.hex --i2c 0:39=lcd1602 --spi
-0=74hc595@D10`), and prints what the buses do with the pin changes:
+--i2c 0:0x27=lcd1602 --spi 0=74hc595@PC4`, for the AVR chips: `chipsim atmega328p Name.hex --i2c 0:39=lcd1602 --spi
+0=74hc595@D10`, and for the RP2040 and the RP2350 with run.mjs's options: `chipsim rp2040 Name.uf2 --i2c 1:39=lcd1602`,
+[below](#the-rp2040-and-rp2350-in-chipsim)), and prints what the buses do with the pin changes:
 
 | Option | Device |
 |---|---|
@@ -24,7 +25,7 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 0:0x5A=mlx90614`, `0:0x10=veml7700@1658`, `0:0x53=ltr390@200:550` | An infrared thermometer at 28.75 °C (`@badpec`, `@flag`: its error flag), and light sensors in a light of so many lux and a UV index of 5.5 (`devices/light-heat.mjs`) |
 | `--i2c 0:0x68=mpu9250`, `0:0x28=bno055` | A motion sensor with its magnetometer on its auxiliary bus (`@6500`: without one; `@overflow`: a magnet close by), and an orientation sensor at a heading of 123.4 degrees (`@running` since before the program, `@failed` its own test, `@reset`: its power dips after 1.5 s) (`devices/motion-fusion.mjs`) |
 | `--i2c 0:0x24=pn532`, `--spi 0=pn532@17` | An NFC reader with an NTAG213 that has a link and a text (`devices/pn532.mjs`); `pn532@none` (on SPI `pn532@17=none`), `classic`, `bank`, `long`, `blank`, `evil`, `records`, `badsum`, `mute`: other cards, wrong lengths and checksums, a chip that never answers |
-| `--serial 1=pms5003`, `--serial 1=mhz19` | A dust sensor and a CO2 sensor on UART1 (`devices/air-serial.mjs`): `@settled` on for long, `@noise` wrong checksums and stray bytes, `@silent`, and `pms5003@asleep`. Not in chipsim, which has no `--serial` |
+| `--serial 1=pms5003`, `--serial 1=mhz19` | A dust sensor and a CO2 sensor on UART1 (`devices/air-serial.mjs`): `@settled` on for long, `@noise` wrong checksums and stray bytes, `@silent`, and `pms5003@asleep`. In chipsim on `chipsim rp2040` and the AVR chips, as the other `--serial` devices ([below](#devices-on-a-serial-port-a-can-bus-and-in-the-air)) |
 | `--i2c 1:0x50=stuck` | A device that holds the clock low once addressed: the transfer gives up |
 | `--spi 0=74hc595@17` | A 74HC595 on SPI0, its latch on GPIO 17: its outputs reported like pins (`SPI0 74HC595 Q3 high`) |
 | `--spi 0=loopback`, `--spi 1=loopback@13` | RX wired to TX: every byte comes back (with a pin: only while it is low) |
@@ -47,7 +48,7 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written |
 
 Every `--i2c` and `--spi` row is in chipsim too, except the rows that say so, with the same names, options and lines
-(`src/ChipSharp.Simulators/Devices/DeviceCatalog.cs` and `SpiParts.cs` list them), on each of its chips that has the bus. The `--serial` rows are not in chipsim.
+(`src/ChipSharp.Simulators/Devices/DeviceCatalog.cs` and `SpiParts.cs` list them), on each of its chips that has the bus. The `--serial` rows are in `chipsim rp2040` and on chipsim's AVR chips (`--serial 0=`).
 
 An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
 chip's analog pins: `--adc 0x48:A0=1.25V`, or `--adc 0x48:A1=0.6V@100ms` from a time on (printed then, `input: ADS1115
@@ -113,8 +114,8 @@ written from the datasheets, and prints a line where a program does what they fo
 `chipsim two-chips` runs the same pairs without Node.js, with the same options, lines and exit codes
 (`src/ChipSharp.Simulators/Rp2/TwoChips.cs`, the line's `UartWire.cs`, the devices' side in `Rp2/DeviceMode.cs` and
 `Avr/AvrDeviceMode.cs`): `chipsim two-chips Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200`. Its RP2350 boots
-through Raspberry Pi's boot ROM, the file `CHIPSHARP_RP2350_BOOTROM` names, as `chipsim rp2350`'s does; `chipsim
-two-chips --help` lists the options. The runs it is checked against are in `tests/scenarios/two-chips`.
+through Raspberry Pi's boot ROM, found as `chipsim rp2350` finds it ([The RP2040 and RP2350 in
+chipsim](#the-rp2040-and-rp2350-in-chipsim)); `chipsim two-chips --help` lists the options. The runs it is checked against are in `tests/scenarios/two-chips`.
 
 ### Two serial ports on one line
 
@@ -575,3 +576,71 @@ ATmega32U4's USB port) on 127.0.0.1: a connection resets an ATmega328P, as openi
 keeps to the PC's. `--serial-record` keeps what came on the port, `--serial-replay` plays it back, and `--flash-file`
 writes the flash at the end (`chipsim atmega328p --help`). `tests/scenarios/avr-boot` holds four flashes through
 Optiboot, ATmegaBOOT and Caterina, played back from their recorded sessions (its `README.md`).
+
+## The RP2040 and RP2350 in chipsim
+
+chipsim runs the RP2 boards' programs as `tools/rp2040-sim/run.mjs`, `tools/rp2350-sim/run.mjs` and
+`tools/rp2040-sim/two-chips.mjs` run them, in .NET, with no Node.js (`src/ChipSharp.Simulators/Rp2040` and `Rp2350`:
+rp2040js 1.4.1 and rp2350js, at the commit `tools/rp2350-sim/setup.mjs` pins and with its fixes, ported to C#; `Rp2`:
+the three .mjs files and the modules they import; see [The RP2040 and RP2350 simulators in
+chipsim](../contributing/chipsim-rp2.md)). Each command takes its .mjs file's options, prints its lines to the same
+stream, instruction for instruction, writes the same files and ends with the same exit code: every run of the three
+.mjs files the tests made, and every command of the examples and of these pages (`tests/scenarios/rp2040`, `rp2350`
+and `two-chips`, 911 runs), prints the same in chipsim, byte for byte. Standard error is the same but for the time of
+day that the simulators' logger puts in front of its lines.
+
+| Command | What it runs | Node.js's |
+|---|---|---|
+| `chipsim rp2040 Name.uf2 --ms 2000` | A Raspberry Pi Pico's RP2040, with every option of its run.mjs: the devices on the buses, the pins and the serial ports, PIO and DMA, the USB host and its classes, `--profile` | `node tools/rp2040-sim/run.mjs Name.uf2 --ms 2000` |
+| `chipsim rp2350 Name.uf2 --ms 2000` | An RP2350 board's chip (the RP2350-Zero's; the Pico Plus 2's with `--psram`), booted by Raspberry Pi's boot ROM (below), with every option of its run.mjs | `node tools/rp2350-sim/run.mjs Name.uf2 --ms 2000` |
+| `chipsim two-chips Controller.uf2 Device.hex --i2c 0=0 --ms 200` | Two programs at once, wired together ([Two boards in the simulator](#two-boards-in-the-simulator)) | `node tools/rp2040-sim/two-chips.mjs ...` |
+
+The comment at the top of each .mjs file says what each option does, and this page what the devices print. The
+messages are the .mjs files' too, and begin as theirs do, with `run.mjs:` or `two-chips.mjs:`. `chipsim two-chips
+--help` prints the usage; `chipsim rp2040` and `chipsim rp2350` have no `--help`, as run.mjs has none: an option they
+do not know, or no image, prints the usage (exit code 2). `examples/pico-blink`, built for the Pico, in its output folder:
+
+```
+> chipsim rp2040 PicoBlink.uf2 --ms 3000
+booting PicoBlink.uf2 (5 UF2 blocks), running 3000 ms of simulated time
+[     0.020 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.021 ms] GPIO25 high
+[   500.022 ms] GPIO25 low
+[  1000.021 ms] GPIO25 high
+[  1500.022 ms] GPIO25 low
+[  2000.023 ms] GPIO25 high
+[  2500.024 ms] GPIO25 low
+[  3000.000 ms] stopped: 3000 ms of simulated time have passed
+```
+
+run.mjs prints the same lines for the same image and options; on the RP2350 the second line says where the boot ROM
+entered the image (`booted: ...`), as there.
+
+**The RP2350's boot ROM.** `chipsim rp2350`, and `chipsim two-chips` with an RP2350's image, starts the chip through
+Raspberry Pi's own boot ROM, as rp2350js does: `bootrom-combined.bin` of the release A2 of
+[pico-bootrom-rp2350](https://github.com/raspberrypi/pico-bootrom-rp2350) (32 KB; BSD-3-Clause, but for two files its
+licence names). rp2350js carries a copy; ChipSharp does not, so chipsim reads it from a file: the one the environment
+variable `CHIPSHARP_RP2350_BOOTROM` names (or `bootrom-combined.bin` in the folder it names), else the one in `chipsharp
+setup`'s tools folder (the tool `rp2350-bootrom` of [Setting up the tools](../tools/setup-tools.md), which a later
+setup downloads). chipsim checks the file by its SHA-256, which is that of rp2350js's copy, so that it runs the bytes
+rp2350js runs. Without the file, or with another, the run stops before it starts and says where it looked and what to
+set (`src/ChipSharp.Simulators/Rp2/Rp2350BootRom.cs`).
+
+**Exit codes**, as the .mjs files give them:
+
+| Code | `chipsim rp2040`, `chipsim rp2350` | `chipsim two-chips` |
+|---|---|---|
+| 0 | The program ran: to its end, or for the whole time | It ran for its time |
+| 1 | The image is not valid; on the RP2350 also when the boot ROM does not start it | An image is not valid, or the RP2350's boot ROM file is missing or wrong; or an error that stops two-chips.mjs in Node.js (a pin a chip has not, a folder as an image): chipsim prints its type and message |
+| 2 | Wrong arguments; on the RP2350 also when the boot ROM file is missing or wrong | Wrong arguments |
+| 3 | The program went wrong: a breakpoint (the runtime's stop on a division by zero or a failure), a core stuck in an exception handler (a HardFault), something the simulator stops on (an unaligned access), the boot ROM's flash functions misused, or what the USB host found wrong | A program went wrong: a breakpoint, or an access the simulator stops on |
+
+chipsim keeps rp2040js's and rp2350js's ways where they differ from the chips (the overflow flag of the M0+'s `SBCS`,
+the UARTs that send at once, ...), so that a program prints what it prints in Node.js; [the contract's
+list](../contributing/chipsim-rp2.md#where-rp2040js-and-rp2350js-differ-from-the-silicon-kept-for-now) has each, and
+the few places where the two still differ: where Node.js itself fails (an error it stops on, a loop it never leaves)
+or a message is V8's own. SPEED
+
+The Node.js simulators stay: they are the reference, and a new scenario is recorded from them before chipsim is
+compared with it (each scenario folder's `README.md` says how).
