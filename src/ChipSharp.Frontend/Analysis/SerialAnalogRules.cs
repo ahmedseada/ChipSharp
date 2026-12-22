@@ -15,7 +15,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// WaitSent, Sending, SendBreak, BreakReceived and DriverEnable): each is a problem on a target with serial ports but
 /// without it; and "uart.formats", the frame formats its UART sends ("8E1" and the like): a frame format of Open's,
 /// given as constants, that it does not list is a problem, and so are data bits other than 7 or 8; DriverEnable's pin,
-/// as a pin a program uses;</item>
+/// as a pin a program uses; DriverEnable on a target whose UART cannot switch the pin ("uartDriverEnable": false, the
+/// ESP8266's);</item>
 /// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
 /// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
 /// <item>"pinFunctions.bitstream" on a target with a bit stream ("bitstream": true, which <see cref="BitstreamRules"/>
@@ -278,6 +279,11 @@ internal static class SerialAnalogRules
                     && !target.HasCapability("uartLine"))
                 {
                     return Unsupported.NoUartLine(target.Name, formatted ? "Open with a frame format" : callee.Name);
+                }
+
+                if (callee.Name == "DriverEnable" && IsFalse(target, "uartDriverEnable"))
+                {
+                    return Unsupported.NoUartDriverEnable(target.Name);
                 }
 
                 if (formatted && FormatProblem(target, constant(4), constant(5), constant(6)) is { } format)

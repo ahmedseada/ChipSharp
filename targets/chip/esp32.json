@@ -142,6 +142,8 @@
     "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, timer 0's count at each edge
     "uart": 3,                // serial ports for Uart: UART0 (the console's too), UART1 and UART2 (esp32_uart.c)
     "uartControl": true,      // Uart.Close and Uart.DetectBaud (the UART's autobaud: TRM v5, 19.3.4; esp32_uart.c)
+    "uartLine": true,         // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                              // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below, esp32_i2c.c)
     "spi": true,              // ChipSharp.Hardware.Spi: SPI2 (HSPI) and SPI3 (VSPI), buses 0 and 1 ("spi" below, esp32_spi.c)
     "adc": 18,                // analog inputs for Adc: ADC1's 8 channels and ADC2's 10, 12 bits at 12 dB (esp32_adc.c)
@@ -205,7 +207,8 @@
   //     Wi-Fi is on: "adc2" below; no temperature sensor, as without Wifi), and the serial ports UART0-2 with the uart
   //     event, Uart.Close and DetectBaud, I2C, SPI, the pulse counters and the bit streams with Ws2812Pin (piece E2b:
   //     espidf_uart.c, espidf_i2c.c, espidf_spi.c, espidf_pulse_counter.c, espidf_bitstream.c) are the chip's own above,
-  //     so the block says nothing of them;
+  //     so the block says nothing of them; Uart's frame formats, breaks, WaitSent and driver-enable pin are off
+  //     ("uartLine": false: espidf_uart.c has none of them yet);
   //   "i2c", "spi": the clocks the buses make in such a build, which narrow "i2c" and "spi" below for chipsharp check
   //     (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): ESP-IDF runs the APB the controllers count at 80 MHz with the
   //     CPU at 160 (soc/esp32/include/soc/soc.h APB_CLK_FREQ), not the freestanding build's 40, so the slowest I2C clock is
@@ -226,7 +229,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "storage": false, "externalFlash": false },
+    "capabilities": { "wifi": true, "storage": false, "externalFlash": false, "uartLine": false },
     "i2c": { "frequency": [2442, 1000000] },
     "spi": { "frequency": [153, 40000000] },
     "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]
@@ -263,7 +266,11 @@
   "dac": { "value": [0, 255] },
   // the speeds the UARTs make from the APB's 40 MHz (esp32_uart.c: BAUD_MIN, the slowest whose divider fits its 20 bits,
   // to BAUD_MAX, soc_caps.h SOC_UART_BITRATE_MAX)
-  "uart": { "baud": [39, 5000000] },
+  // Uart.Open's frame formats (TRM v5 19, UART_CONF0_REG: BIT_NUM 5 to 8 data bits, PARITY_EN and PARITY,
+  // STOP_BIT_NUM; two stop bits as ESP-IDF v6.1.1 sets them, components/esp_hal_uart/esp32/include/hal/uart_ll.h
+  // lines 528-537: STOP_BIT_NUM 1 and RS485_CONF's DL1_EN, the chip's two being short), all twelve
+  "uart": { "baud": [39, 5000000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the I2C and SPI controllers: the clocks they make from the APB's 40 MHz, lowest and highest, in hertz, and the pins
   // each bus can use through the GPIO matrix (bus 0 and bus 1 each: I2C0 and I2C1; SPI2 and SPI3, whose own IO MUX pins,
   // SPI2's 14, 13 and 12 and SPI3's 18, 23 and 19, are the ones that run at 40 MHz: through the matrix 13.3 MHz is the most with an rx pin, 20 MHz without,

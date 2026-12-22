@@ -89,6 +89,16 @@ internal sealed partial record Unsupported
         "A target whose runtime has Uart's frame formats, breaks, WaitSent, Sending and the driver-enable pin says " +
         "\"uartLine\": true (docs/hardware/uart.md lists the chips); on this one, open the port at 8N1.");
 
+    /// <summary>
+    /// Uart.DriverEnable on a target whose UART has nothing to tell the runtime when the last stop bit has gone
+    /// ("uartDriverEnable": false: the ESP8266's).
+    /// </summary>
+    public static Unsupported NoUartDriverEnable(string target) => Rule(
+        $"Uart.DriverEnable needs a transmit-complete interrupt, and the target '{target}' has none " +
+        "(\"uartDriverEnable\": false)",
+        "Switch the driver-enable pin in C#: Pin.Write(pin, true) before Uart.Write, then Uart.WaitSent(port) and " +
+        "Pin.Write(pin, false).");
+
     /// <summary>A constant number of data bits (Uart.Open's dataBits) that is not 7 or 8.</summary>
     public static Unsupported UartDataBits(int bits) => Rule(
         $"{bits} data bits (Uart.Open's dataBits) is not a size ChipSharp's serial ports send",
