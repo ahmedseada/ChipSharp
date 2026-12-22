@@ -89,24 +89,17 @@ public static class SoftDeviceBuild
     /// <summary>The SoftDevice the board keeps in its flash (<c>"ble.softDevice"</c>); null when its file names none.</summary>
     public static string? Present(TargetDescription target) => Text(target, "softDevice");
 
-    /// <summary>True when the board's console is the chip's own USB port (<c>"consolePort": "usb"</c>).</summary>
-    public static bool ConsoleOnUsb(TargetDescription target)
-    {
-        ArgumentNullException.ThrowIfNull(target);
-        return string.Equals(target.Setting("consolePort"), "usb", StringComparison.OrdinalIgnoreCase);
-    }
-
     /// <summary>
     /// True when a program that uses Ble is linked for the SoftDevice on <paramref name="target"/>: its file names the
-    /// roles ChipSharp drives and the SoftDevice the port needs, the board has that one, and its console is not the USB
-    /// port (whose POWER interrupt, IRQ 0, is the SoftDevice's: a later step). False for a target that is such a build
-    /// already.
+    /// roles ChipSharp drives and the SoftDevice the port needs, and the board has that one. Its console may be the
+    /// chip's USB port (the board "nrf52840-supermini-usb"): POWER's USB events then come through the SoftDevice
+    /// (Bluetooth LE step 5). False for a target that is such a build already.
     /// </summary>
     public static bool Available(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
         return !IsOn(target) && Roles(target).Count > 0 && Needed(target) is { } needed
-            && string.Equals(Present(target), needed, StringComparison.Ordinal) && !ConsoleOnUsb(target);
+            && string.Equals(Present(target), needed, StringComparison.Ordinal);
     }
 
     /// <summary>True when <paramref name="target"/> is a build for the SoftDevice (<see cref="On"/>): it has the capability and a SoftDevice to need.</summary>

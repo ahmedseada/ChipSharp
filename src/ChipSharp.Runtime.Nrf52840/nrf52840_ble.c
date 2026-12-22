@@ -2,8 +2,9 @@
 // the core every radio shares (src/ChipSharp.Runtime.Shared/chipsharp_ble.c, whose first comment describes the port's
 // eleven functions). Only a program that uses ChipSharp.Hardware.Ble has this file: such a program is linked for the
 // SoftDevice (src/ChipSharp.Abstractions/SoftDeviceBuild.cs), on the same board, the nRF52840 SuperMini, whose Adafruit UF2
-// bootloader keeps Nordic's MBR at 0x0 and S140 6.1.1 at 0x1000-0x26000. Bluetooth LE step 3, the beacon, and step 4, the
-// GATT peripheral.
+// bootloader keeps Nordic's MBR at 0x0 and S140 6.1.1 at 0x1000-0x26000. Bluetooth LE step 3, the beacon; step 4, the
+// GATT peripheral; step 5, what the SoftDevice keeps, through its own calls, for the runtime's other files (the flash
+// for Storage, TEMP for Adc.Temperature, POWER's USB events for the USB console).
 //
 // Freestanding: no header of Nordic's. The SVC numbers, the structures and the values below are those of S140 6.1.1's API
 // headers (s140_nrf52_6.1.1_API/include, as TinyGo's bluetooth repository carries them: softdevice/s140_nrf52_6.1.1/),
@@ -22,7 +23,30 @@
 //                                    low-frequency clock), the crystal HFCLK kept on (sd_clock_hfclk_request), the BLE
 //                                    stack's roles set (sd_ble_cfg_set) and the stack enabled with the program's RAM start
 //                                    (sd_ble_enable: short of RAM, the console says where the RAM has to start, and the
-//                                    program stops)
+//                                    program stops). On the USB console's board, POWER handed to the SoftDevice first
+//                                    (nrf52840_usb_handover: IRQ 0 off, which sd_softdevice_enable refuses on), then its
+//                                    USB events asked for (sd_power_usbdetected_enable, sd_power_usbremoved_enable,
+//                                    sd_power_usbpwrrdy_enable), the event pump on, and VBUS looked at once
+//                                    (sd_power_usbregstatus_get: it may have come before), as Adafruit's nRF52 Arduino core
+//                                    does around sd_softdevice_enable (Bluefruit52Lib's bluefruit.cpp:
+//                                    usb_softdevice_pre_enable, "NRF_POWER is restricted prph used by Softdevice, must be
+//                                    release before enable SD", then usb_softdevice_post_enable)
+//   nrf52840_ble_flash_write,        Storage's writes and erases (nrf52840_storage.c, in such a build): the NVMC is the
+//   nrf52840_ble_flash_erase         SoftDevice's, so through sd_flash_write (from a word-aligned buffer in RAM, 256 bytes
+//                                    at a time) and sd_flash_page_erase; with the SoftDevice enabled each one ends with its
+//                                    SoC event, NRF_EVT_FLASH_OPERATION_SUCCESS or _ERROR, which the event pump takes and the
+//                                    call waits for (an ERROR, the SoftDevice found no time between the radio's events, is
+//                                    tried again, 8 times in all, as Nordic's fstorage tries again: its
+//                                    NRF_FSTORAGE_SD_MAX_RETRIES);
+//                                    before it is enabled the call does the work and returns, no event ("If the SoftDevice is
+//                                    not enabled no event will be generated, and this call will return NRF_SUCCESS when the
+//                                    write has been completed", nrf_soc.h)
+//   nrf52840_ble_temperature         Adc.Temperature (nrf52840_saadc.c): TEMP is the SoftDevice's once it is enabled, so
+//                                    sd_temp_get then (in 0.25 degrees Celsius, as TEMP's register); before, the SAADC's
+//                                    file reads TEMP itself (sd_temp_get is one of the calls "not available when the
+//                                    SoftDevice is disabled", nrf_soc.h's SOC_SVC_BASE_NOT_AVAILABLE)
+//   nrf52840_ble_gpregret            the USB console's 1200-baud touch (nrf52840_usb.c): GPREGRET, in POWER, through
+//                                    sd_power_gpregret_clr and sd_power_gpregret_set while the SoftDevice runs
 //   chipsharp_ble_port_advertise     the name (sd_ble_gap_device_name_set, no phone may write it), the advertising bytes
 //                                    copied into one of two static buffers, the one the SoftDevice does not read, and the
 //                                    set configured with them (sd_ble_gap_adv_set_configure: every 100 ms, a beacon
@@ -57,7 +81,12 @@
 //                                    (sd_ble_gap_phy_update, the SoftDevice's choice) and data length
 //                                    (sd_ble_gap_data_length_update, the SoftDevice's choice), pairing (not supported:
 //                                    open characteristics, no pairing), memory for a long write (none), an ATT timeout
-//                                    (the phone dropped). The SoC's events (sd_evt_get) are taken and dropped: none is used
+//                                    (the phone dropped). Then the SoC's events (sd_evt_get): a flash operation's end
+//                                    (the flash calls above wait for it) and, on the USB console's board, VBUS's changes
+//                                    (the USB console's driver kept in step with sd_power_usbregstatus_get:
+//                                    nrf52840_usb_vbus); the rest are dropped. On from the first start of a peripheral,
+//                                    the first flash operation with the SoftDevice enabled, or the enable on the USB
+//                                    console's board
 //   chipsharp_ble_port_lock, unlock  BASEPRI at the runtime's priority (armv7m_mask), SWI2's: the event pump waits while
 //                                    the core changes its state; nothing of the SoftDevice's is masked, as its levels 0, 1
 //                                    and 4 are above it, and its SVCs run inside
@@ -71,10 +100,11 @@
 // to the SoftDevice, which forwards the program's to its table at 0x26000) and gives SVCall the SoftDevice's level 4
 // ("Level 4 is used by ... the API functions executed as SVC interrupts", "The priorities of the interrupts reserved by
 // the SoftDevice cannot be changed. This includes the SVC interrupt."): armv7m_config.h's
-// CHIPSHARP_ARMV7M_VECTORS_FORWARDED and CHIPSHARP_ARMV7M_SVCALL_PRIORITY. check refuses Storage.Write, Storage.Erase and
-// Adc.Temperature beside Ble (the NVMC and TEMP; through sd_flash_write and sd_temp_get in a later step), BleSerial (a
-// later step), and the USB console board (POWER's interrupt, IRQ 0). The program's end turns every interrupt off
-// (chipsharp_halt), the SoftDevice's too: the radio stops with it.
+// CHIPSHARP_ARMV7M_VECTORS_FORWARDED and CHIPSHARP_ARMV7M_SVCALL_PRIORITY. What the runtime's other files drove of the
+// SoftDevice's peripherals goes through its calls (above): the NVMC (Storage), TEMP (Adc.Temperature), POWER (the USB
+// console's VBUS events and GPREGRET). check refuses BleSerial (a later step). The program's end turns every interrupt off
+// (chipsharp_halt), the SoftDevice's too: the radio stops with it, and the USB console's answers after the end drive
+// POWER themselves again (nothing of the SoftDevice's can run then).
 
 #include "nrf52840_chip.h"
 #include "nrf52840_ble.h"
@@ -123,6 +153,20 @@ extern unsigned int __chipsharp_data_start[];
 #define SD_SOFTDEVICE_ENABLE 0x10
 #define SD_CLOCK_HFCLK_REQUEST 0x42
 #define SD_EVT_GET 0x4B
+
+// Step 5's, the SoC's (nrf_soc.h's NRF_SOC_SVCS): SOC_SVC_BASE 0x20, "available when the SoftDevice is disabled"
+// (SD_FLASH_PAGE_ERASE + 8, SD_FLASH_WRITE + 9), and on SOC_SVC_BASE_NOT_AVAILABLE 0x2C SD_POWER_GPREGRET_SET + 16,
+// _GPREGRET_CLR + 17, SD_TEMP_GET + 32, SD_POWER_USBPWRRDY_ENABLE + 33, _USBDETECTED_ENABLE + 34, _USBREMOVED_ENABLE + 35,
+// _USBREGSTATUS_GET + 36
+#define SD_FLASH_PAGE_ERASE 0x28
+#define SD_FLASH_WRITE 0x29
+#define SD_POWER_GPREGRET_SET 0x3C
+#define SD_POWER_GPREGRET_CLR 0x3D
+#define SD_TEMP_GET 0x4C
+#define SD_POWER_USBPWRRDY_ENABLE 0x4D
+#define SD_POWER_USBDETECTED_ENABLE 0x4E
+#define SD_POWER_USBREMOVED_ENABLE 0x4F
+#define SD_POWER_USBREGSTATUS_GET 0x50
 #define SD_BLE_ENABLE 0x60
 #define SD_BLE_EVT_GET 0x61
 #define SD_BLE_UUID_VS_ADD 0x62
@@ -152,6 +196,15 @@ extern unsigned int __chipsharp_data_start[];
 #define NRF_ERROR_RESOURCES 19u
 #define BLE_ERROR_INVALID_CONN_HANDLE 0x3002u
 #define BLE_ERROR_GATTS_SYS_ATTR_MISSING 0x3401u
+
+// The SoC's events (nrf_soc.h's NRF_SOC_EVTS, from 0: NRF_EVT_HFCLKSTARTED, NRF_EVT_POWER_FAILURE_WARNING,
+// NRF_EVT_FLASH_OPERATION_SUCCESS 2, NRF_EVT_FLASH_OPERATION_ERROR 3, the radio's timeslots 4-8,
+// NRF_EVT_POWER_USB_POWER_READY 9, NRF_EVT_POWER_USB_DETECTED 10, NRF_EVT_POWER_USB_REMOVED 11)
+#define EVT_FLASH_OPERATION_SUCCESS 2u
+#define EVT_FLASH_OPERATION_ERROR 3u
+#define EVT_POWER_USB_POWER_READY 9u
+#define EVT_POWER_USB_DETECTED 10u
+#define EVT_POWER_USB_REMOVED 11u
 
 // nrf_sdm.h's nrf_clock_lf_cfg_t: the low-frequency clock's source (NRF_CLOCK_LF_SRC_XTAL 1), the RC oscillator's
 // calibration intervals (0 for a crystal), its accuracy (NRF_CLOCK_LF_ACCURACY_250_PPM 0)
@@ -398,6 +451,15 @@ SVC(SD_BLE_GATTS_VALUE_SET, sd_ble_gatts_value_set, u32 connection, u32 handle, 
 SVC(SD_BLE_GATTS_HVX, sd_ble_gatts_hvx, u32 connection, const hvx_parameters *parameters)
 SVC(SD_BLE_GATTS_SYS_ATTR_SET, sd_ble_gatts_sys_attr_set, u32 connection, const u8 *attributes, u32 count, u32 flags)
 SVC(SD_BLE_GATTS_EXCHANGE_MTU_REPLY, sd_ble_gatts_exchange_mtu_reply, u32 connection, u32 server_rx_mtu)
+SVC(SD_FLASH_PAGE_ERASE, sd_flash_page_erase, u32 page)
+SVC(SD_FLASH_WRITE, sd_flash_write, u32 *to, const u32 *from, u32 words)
+SVC(SD_POWER_GPREGRET_SET, sd_power_gpregret_set, u32 id, u32 mask)
+SVC(SD_POWER_GPREGRET_CLR, sd_power_gpregret_clr, u32 id, u32 mask)
+SVC(SD_TEMP_GET, sd_temp_get, s32 *quarters)
+SVC(SD_POWER_USBPWRRDY_ENABLE, sd_power_usbpwrrdy_enable, u32 on)
+SVC(SD_POWER_USBDETECTED_ENABLE, sd_power_usbdetected_enable, u32 on)
+SVC(SD_POWER_USBREMOVED_ENABLE, sd_power_usbremoved_enable, u32 on)
+SVC(SD_POWER_USBREGSTATUS_GET, sd_power_usbregstatus_get, u32 *status)
 
 // ---- The messages ----------------------------------------------------------------------------------------------------
 
@@ -573,9 +635,26 @@ static u8 reading = 1;      // the buffer the SoftDevice reads (it keeps reading
 // be provided"): the core's bytes are lent for the call only, so they are copied into the one the SoftDevice does not read.
 static u8 buffers[2][ADVERTISING_BYTES];
 
+#if __has_include("nrf52840_usb_console.h")
+// The board's console is the chip's USB port (nrf52840_usb.c, in such a build): POWER, whose USB events it watches, is
+// the SoftDevice's once it is enabled
+#define USB_CONSOLE 1
+void nrf52840_usb_handover(void);
+void nrf52840_usb_vbus(u32 status);
+#endif
+
+static void events_on(void);
+
 // The SoftDevice and its BLE stack, the first time the radio is wanted.
 static void enable(void)
 {
+#if defined(USB_CONSOLE)
+    // POWER's interrupt (IRQ 0, the SoftDevice's: nrf_nvic.h's __NRF_NVIC_SD_IRQS_0) off, and its USB events, which the
+    // USB console watched itself until now: sd_softdevice_enable refuses with an interrupt of its own on
+    // (NRF_ERROR_SDM_INCORRECT_INTERRUPT_CONFIGURATION)
+    nrf52840_usb_handover();
+#endif
+
     // the SuperMini's 32.768 kHz crystal on P0.00 and P0.01 (targets/board/nrf52840-supermini.json), 250 ppm, as TinyGo
     // gives it (nrf528xx.go's clockConfigXtal); a board whose crystal does not start stays in this call
     static const lf_clock crystal = { 1u, 0u, 0u, 0u };
@@ -607,6 +686,20 @@ static void enable(void)
 
     check("sd_ble_enable", result);
     enabled = 1;
+#if defined(USB_CONSOLE)
+    // VBUS's changes as the SoftDevice's SoC events from now on (nrf_soc.h: NRF_EVT_POWER_USB_DETECTED, _POWER_READY,
+    // _REMOVED), which the event pump takes; then VBUS as it is now, which may have come before (with the pump held off,
+    // so that one of those events does not come in the middle)
+    check("sd_power_usbdetected_enable", sd_power_usbdetected_enable(1u));
+    check("sd_power_usbremoved_enable", sd_power_usbremoved_enable(1u));
+    check("sd_power_usbpwrrdy_enable", sd_power_usbpwrrdy_enable(1u));
+    events_on();
+    chipsharp_ble_port_lock();
+    u32 status = 0;
+    check("sd_power_usbregstatus_get", sd_power_usbregstatus_get(&status));
+    nrf52840_usb_vbus(status);
+    chipsharp_ble_port_unlock();
+#endif
 }
 
 // ---- The peripheral's state ------------------------------------------------------------------------------------------
@@ -643,8 +736,6 @@ static u16 half(const u8 *bytes)
 {
     return (u16)(bytes[0] | (bytes[1] << 8));
 }
-
-static void events_on(void);
 
 // What the event pump tells the core (chipsharp_ble.c's chipsharp_ble_connected, _disconnected, _subscribed and _written),
 // through tell: set once the program's table or its polls need the core's peripheral state, so that a beacon, whose
@@ -1052,6 +1143,127 @@ void chipsharp_ble_port_flush(void)
     }
 }
 
+// ---- What the SoftDevice keeps, for the runtime's other files --------------------------------------------------------
+
+// A flash operation the SoftDevice has, until its SoC event (the pump clears it), and whether that event said it failed
+static volatile u8 flashing;
+static volatile u8 flash_failed;
+
+// The words sd_flash_write reads: "p_src" word-aligned (else NRF_ERROR_INVALID_ADDR), and left as they are until the
+// operation's event (nrf_soc.h); Storage's bytes may be anywhere, so they are copied here, 256 bytes at a time (a write is
+// at most a page's words, 1024: nrf_soc.h)
+#define FLASH_WORDS 64u
+static u32 flash_words[FLASH_WORDS];
+
+// An operation the SoftDevice gives up on (NRF_EVT_FLASH_OPERATION_ERROR: it found no time for it between the radio's
+// events) is tried again, this many times in all
+#define FLASH_TRIES 8u
+
+// One flash operation: with words 0 an erase of the page at address (sd_flash_page_erase takes its number), else words
+// words from flash_words to address (sd_flash_write). Before the SoftDevice is enabled the call does it and returns; after, it starts
+// it, and its SoC event says how it went: until then the program sleeps (SWI2 on, the pump takes the event), or, where
+// the runtime's interrupts are masked, takes the events itself. 1 done, 0 refused (an address the SoftDevice does not let
+// the program write: NRF_ERROR_INVALID_ADDR, _FORBIDDEN) or failed every time.
+static int flash(u32 address, u32 words)
+{
+    for (u32 tries = 0; tries < FLASH_TRIES; tries++)
+    {
+        u8 on = enabled;
+        if (on)
+        {
+            events_on();
+        }
+
+        flashing = on;
+        flash_failed = 0;
+        u32 result = words == 0 ? sd_flash_page_erase(address / 4096u)
+                                : sd_flash_write((u32 *)(__UINTPTR_TYPE__)address, flash_words, words);
+        if (result != NRF_SUCCESS)
+        {
+            flashing = 0;
+            return 0;
+        }
+
+        wait_while(&flashing);
+        if (!flash_failed)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+int nrf52840_ble_flash_write(u32 address, const u8 *bytes, u32 count)
+{
+    for (u32 done = 0; done < count;)
+    {
+        u32 piece = count - done < 4u * FLASH_WORDS ? count - done : 4u * FLASH_WORDS;
+        u8 *to = (u8 *)flash_words;
+        for (u32 i = 0; i < piece; i++)
+        {
+            to[i] = bytes[done + i];
+        }
+
+        if (!flash(address + done, piece / 4u))
+        {
+            return 0;
+        }
+
+        done += piece;
+    }
+
+    return 1;
+}
+
+int nrf52840_ble_flash_erase(u32 address)
+{
+    return flash(address, 0);
+}
+
+int nrf52840_ble_temperature(s32 *quarters)
+{
+    if (!enabled)
+    {
+        return 0;
+    }
+
+    check("sd_temp_get", sd_temp_get(quarters));
+    return 1;
+}
+
+int nrf52840_ble_gpregret(u32 value)
+{
+    if (!enabled)
+    {
+        return 0;
+    }
+
+    // GPREGRET is 8 bits (PS "POWER"): cleared, then the value's bits set, as a write of it does
+    check("sd_power_gpregret_clr", sd_power_gpregret_clr(0, 0xFFu));
+    check("sd_power_gpregret_set", sd_power_gpregret_set(0, value));
+    return 1;
+}
+
+// A SoC event (the pump's): a flash operation's end; on the USB console's board VBUS's changes, the USB console kept in
+// step with the USB regulator's status; the rest (NRF_EVT_HFCLKSTARTED after sd_clock_hfclk_request) dropped.
+static void soc_event(u32 id)
+{
+    if (id == EVT_FLASH_OPERATION_SUCCESS || id == EVT_FLASH_OPERATION_ERROR)
+    {
+        flash_failed = id == EVT_FLASH_OPERATION_ERROR;
+        flashing = 0;
+    }
+#if defined(USB_CONSOLE)
+    else if (id == EVT_POWER_USB_DETECTED || id == EVT_POWER_USB_POWER_READY || id == EVT_POWER_USB_REMOVED)
+    {
+        u32 status = 0;
+        check("sd_power_usbregstatus_get", sd_power_usbregstatus_get(&status));
+        nrf52840_usb_vbus(status);
+    }
+#endif
+}
+
 // ---- The event pump --------------------------------------------------------------------------------------------------
 
 // The events' buffer: BLE_EVT_LEN_MAX(BLE_GATT_ATT_MTU_DEFAULT) bytes, 4-byte aligned (ble.h's BLE_EVT_PTR_ALIGNMENT)
@@ -1183,7 +1395,7 @@ static void handle_event(const u8 *bytes)
     }
 }
 
-// Every event the SoftDevice has: the BLE stack's, then the SoC's (dropped: none is used yet). Then a wait looks again.
+// Every event the SoftDevice has: the BLE stack's, then the SoC's. Then a wait looks again.
 static void nrf52840_ble_events(void)
 {
     for (;;)
@@ -1202,6 +1414,7 @@ static void nrf52840_ble_events(void)
     u32 id;
     while (sd_evt_get(&id) == NRF_SUCCESS)
     {
+        soc_event(id);
     }
 
     woken = 1;

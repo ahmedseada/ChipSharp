@@ -14,8 +14,8 @@ Nothing for the beacon: the radio, its antenna and the LED (P0.15, lit while hig
 
 The console is UARTE0 at **115200 baud** on P0.06 (TX) and P0.08 (RX), the header's `TX` and `RX`, through a USB-UART
 adapter at 3.3 V: the adapter's `RXD` to `P0.06`, its `TXD` to `P0.08`, `GND` to `GND`. Bluetooth LE runs on this board,
-`nrf52840-supermini`; `nrf52840-supermini-usb`, whose console is the chip's USB port, refuses it for now (the
-SoftDevice keeps the USB power events' interrupt; a later step).
+`nrf52840-supermini`, and on `nrf52840-supermini-usb` too, whose console is the chip's USB port (no adapter: the
+console is a serial port on the PC through the board's USB-C cable; build and flash with `-t nrf52840-supermini-usb`).
 
 ## First: does the board have S140 6.1.1?
 
@@ -36,8 +36,8 @@ chipsharp flash bin\Release\net10.0\Nrf52840BleBeacon.dll -t nrf52840-supermini
 
 The program calls `Ble`, so `build` links it for the SoftDevice (`nrf52840-supermini: linked for Nordic's SoftDevice
 S140 6.1.1, as the program uses Bluetooth LE ...`): its RAM starts at 0x20003000, above the SoftDevice's. It writes
-`chipsharp-output\nrf52840-supermini\Nrf52840BleBeacon.uf2` and says what it takes: **12.0 KB** of the 784 KB of
-flash the bootloader leaves and **256 bytes** of the 244 KB of RAM the SoftDevice leaves (the SoftDevice's event pump,
+`chipsharp-output\nrf52840-supermini\Nrf52840BleBeacon.uf2` and says what it takes: **12.1 KB** of the 784 KB of
+flash the bootloader leaves and **260 bytes** of the 244 KB of RAM the SoftDevice leaves (the SoftDevice's event pump,
 which a beacon does not use, among them). `flash` builds it and copies
 the .uf2 onto the board's `NICENANO` drive (double-tap the reset button first); the board writes the program from
 0x26000 on, after the SoftDevice, restarts and runs it.

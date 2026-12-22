@@ -214,6 +214,22 @@
   carries the unused event pump (12.0 KB, 256 bytes). Not yet tried on a real board. `chipsharp setup` needs nothing
   new. Every program that does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840
   peripheral").
+- Storage, the temperature and the USB console beside Bluetooth LE on the nRF52840 SuperMini, step 5: in a program that
+  uses `Ble`, the runtime goes through the SoftDevice's own calls for the three peripherals it keeps. `Storage.Write`
+  and `Erase` (and `Settings`, `StorageBlocks`) through `sd_flash_write` (256 bytes at a time from a buffer in RAM) and
+  `sd_flash_page_erase`: done at once before the SoftDevice is enabled, after it each operation's end comes as a SoC event
+  that the event pump takes (the program sleeps meanwhile, or polls with interrupts off; one the SoftDevice gives up on is
+  tried again, 8 times in all). `Adc.Temperature` through `sd_temp_get` once the SoftDevice is enabled. On
+  `nrf52840-supermini-usb`, POWER is handed to the SoftDevice before `sd_softdevice_enable` (IRQ 0 and its USB events
+  off), VBUS's changes come as its USB events (`sd_power_usb*_enable`, `sd_power_usbregstatus_get`), the 1200-baud
+  touch writes GPREGRET through `sd_power_gpregret_*`, and after the program's end the console drives POWER itself again.
+  `chipsharp check` no longer refuses `Storage.Write`, `Storage.Erase` and `Adc.Temperature` beside `Ble`, nor `Ble` on
+  `nrf52840-supermini-usb`. The Renode stand-in answers these calls (the flash written and erased a flash's way, with the
+  Product Specification's times; before the enable at once), takes `vbus on|off`, `flash error` and
+  `temperature <celsius>` steps in its script, and logs the USB console's writes to USBD's ENABLE and USBPULLUP (plain
+  memory there). The beacon example 12.1 KB / 260 bytes (the pump takes the SoC's events now), the LED example unchanged
+  in size. Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that does not use `Ble` is
+  built as before, byte for byte (docs/hardware/ble.md, "Beside the SoftDevice").
 
 - `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
   wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the

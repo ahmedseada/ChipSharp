@@ -96,7 +96,9 @@ promicro).** A write waits for room for as long as the PC has the port open, and
 So wait for `Connected()` before the first reply if it matters. The 1200-baud touch still reboots the chip into its
 boot loader: a PC that opens the port at 1200 baud and closes it (on the three STM32 boards, which have no USB boot
 loader, it restarts the program). Any other speed is
-safe (easypdkprog uses 115200).
+safe (easypdkprog uses 115200). On `nrf52840-supermini-usb` beside Bluetooth LE, the SoftDevice tells the console when
+the cable comes and goes ([Bluetooth LE](ble.md#beside-the-softdevice-storage-the-temperature-and-the-usb-console)):
+nothing changes for the program.
 
 **ESP32 family USB Serial/JTAG (S3, C3, C5, C6).** The controller does not show the PC's DTR and RTS to the program.
 `Connected()` says the board is plugged into a PC that runs its USB (its start-of-frame packets come every

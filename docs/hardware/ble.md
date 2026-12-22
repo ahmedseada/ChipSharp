@@ -42,13 +42,16 @@ while (true)
 }
 ```
 
-**What runs today: the PC (step 2), and the nRF52840 SuperMini's beacon (step 3) and GATT peripheral (step 4).** The
+**What runs today: the PC (step 2), and the nRF52840 SuperMini's beacon (step 3), GATT peripheral (step 4) and the
+rest of ChipSharp.Hardware beside them (step 5).** The
 members below are in `ChipSharp.Hardware`, documented, and run on the PC (`-t host`, and `host-c`) on a stand-in: the PC
 has no radio of its own, so a phone that a script plays connects, reads, writes and subscribes, and a trace file says
 what the radio and the phone did ([On the PC](#step-2-the-phones-script-and-the-trace)). On the nRF52840 SuperMini
 (`-t nrf52840-supermini`) every member of `Ble` runs on the chip's own radio, through Nordic's SoftDevice S140 6.1.1
 that the board's bootloader keeps ([The nRF52840 beacon](#the-nrf52840-beacon), [The nRF52840
-peripheral](#the-nrf52840-peripheral)); `BleSerial` comes there in a later step. Not yet tried on a real board. On every
+peripheral](#the-nrf52840-peripheral)), with Storage, `Adc.Temperature` and the USB console beside it ([Beside the
+SoftDevice](#beside-the-softdevice-storage-the-temperature-and-the-usb-console)); `BleSerial` comes there in a later
+step. Not yet tried on a real board. On every
 other chip `chipsharp check` refuses them and says why, and it checks the constants you give them everywhere. What comes
 next is in [What is coming](#what-is-coming).
 
@@ -227,8 +230,9 @@ Each step small, with its own proof (from the Bluetooth LE study of 2026-12-20):
 3. **The nRF52840 beacon** (done; not yet tried on a real board), through Nordic's SoftDevice S140 6.1.1, which the
    SuperMini's bootloader already keeps at 0x1000-0x26000 ([below](#the-nrf52840-beacon)); its GATT peripheral (done,
    step 4: the SoftDevice's GATT server and events, [below](#the-nrf52840-peripheral); not yet tried on a real board);
-   then the existing features beside the SoftDevice (Storage's writes, the temperature, the USB console: step 5), then
-   `BleSerial` (step 6), checked with a phone (nRF Connect, Serial Bluetooth Terminal).
+   the existing features beside the SoftDevice (done, step 5: Storage's writes, the temperature, the USB console,
+   [below](#beside-the-softdevice-storage-the-temperature-and-the-usb-console)); then `BleSerial` (step 6), checked with
+   a phone (nRF Connect, Serial Bluetooth Terminal).
 4. **The ESP32 family**, through ESP-IDF's NimBLE host, in the same ESP-IDF build as Wi-Fi: the ESP32-S3 first, then
    the ESP32, then the C3, C6 and C5.
 
@@ -403,8 +407,8 @@ the files; the build's copy of the target has it.
 | every member of `Ble` (`Advertise`, `Characteristic` in each of its forms, `Start`, `Stop`, `IsConnected`, `Write`, `Read`, `IsSubscribed`), on `nrf52840-supermini` | passes |
 | `BleSerial` | `ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target 'nrf52840-supermini' so far (every member of Ble), not yet BleSerial`, all of its members in one line |
 | `Ble` or `BleSerial` on a board whose file names no SoftDevice (`"ble": { "softDevice": null }`, a bare nRF52840 through SWD), or another one | `ChipSharp.Hardware.Ble needs Nordic's SoftDevice S140 6.1.1 in the nRF52840's flash, and the target '...' does not have one` (or `has S140 7.3.0`), saying where the SuperMini keeps it |
-| `Ble` or `BleSerial` on `nrf52840-supermini-usb` | `... has its console on the chip's USB port, which ChipSharp does not run beside the SoftDevice yet`, pointing at `-t nrf52840-supermini`, "where Bluetooth LE runs" (the USB console's power events are POWER's interrupt, IRQ 0, the SoftDevice's: step 5) |
-| `Storage.Write`, `Storage.Erase`, `Adc.Temperature` in a program that uses `Ble` | `the SoftDevice keeps the nRF52840's flash controller (NVMC) and temperature sensor (TEMP) for itself in a program that uses Bluetooth LE, so ... cannot use them` (S140 SoftDevice Specification, "Hardware peripherals": restricted to its own `sd_flash_write`, `sd_flash_page_erase` and `sd_temp_get`, step 5). `Storage.Read` and the analog inputs pass, and so does every other part of `ChipSharp.Hardware`: none of the runtime's peripherals (TIMER1, GPIOTE, UARTE0, TWIM0, SPIM2, the SAADC, PWM0-PWM3) is one the SoftDevice keeps (RADIO, TIMER0, RTC0, CCM, AAR, ECB, RNG, EGU/SWI, the PPI's channels 17 and up) |
+| `Ble` on `nrf52840-supermini-usb`, the console on the chip's USB port | passes (since step 5: the SoftDevice tells the USB console when VBUS comes and goes) |
+| Every other part of `ChipSharp.Hardware` beside `Ble`: `Storage.Write`, `Storage.Erase` and `Adc.Temperature` too (and `Settings`, `StorageBlocks` over Storage) | passes (since step 5: through the SoftDevice's own calls, [below](#beside-the-softdevice-storage-the-temperature-and-the-usb-console)). None of the runtime's other peripherals (TIMER1, GPIOTE, UARTE0, TWIM0, SPIM2, the SAADC, PWM0-PWM3, USBD) is one the SoftDevice keeps (RADIO, TIMER0, RTC0, CCM, AAR, ECB, RNG, EGU/SWI, the PPI's channels 17 and up) |
 
 **On the board, with a phone** (the owner's first run): `INFO_UF2.TXT` first (S140 6.1.1); then build and flash the
 beacon example; the console (a USB-UART adapter on P0.06 and P0.08, 115200 baud) says
@@ -493,14 +497,15 @@ while (true)
   The program's end turns every interrupt off, the SoftDevice's too: the radio stops with it.
 
 **What `chipsharp check` says** (the table [above](#what-check-says-on-the-nrf52840)): every member of `Ble` passes
-on `nrf52840-supermini`; `BleSerial` is refused in one line until step 6; the rest is as for the beacon (no SoftDevice
-in the board's file, the USB console board, Storage's writes and the temperature beside `Ble`).
+on `nrf52840-supermini` and `nrf52840-supermini-usb`; `BleSerial` is refused in one line until step 6; a board's file
+with no SoftDevice is refused as for the beacon.
 
 **What it takes**: the example 20.3 KB of flash and 1.9 KB of RAM (the core's table of 8 characteristics and
 BleSerial's buffer among it). The SoftDevice's RAM is the same as the beacon's (its settings do not grow with the
 table: the characteristics' values share its attribute table's 1408 bytes, its default; a table that is more than that
 stops the program with a line that says so). A beacon carries the event pump too, unused (its entry is in the vector
-table): 12.0 KB of flash and 256 bytes of RAM for the beacon example, where step 3's took 11.0 KB and 140 bytes.
+table): 12.1 KB of flash and 260 bytes of RAM for the beacon example (step 5's pump takes the SoC's events too), where
+step 3's took 11.0 KB and 140 bytes.
 
 **On the board, with a phone** (the owner's run): `INFO_UF2.TXT` first (S140 6.1.1); build and flash the LED example,
 with a push button from P0.22 to GND; nRF Connect for Mobile's scanner lists `ChipSharp LED`; connect (the console:
@@ -577,6 +582,97 @@ script, and the SoftDevice's side is what its headers say it does.
 
 `chipsharp setup` needs nothing new for the peripheral: the SoftDevice is the board's, and Renode comes with
 `--with-emulators` as before.
+
+## Beside the SoftDevice: Storage, the temperature and the USB console
+
+Step 5, done: a program that uses `Ble` on the nRF52840 has the rest of `ChipSharp.Hardware` as a program without it
+does. Not yet tried on a real board: it has run in Renode on the stand-in ([below](#in-renode-the-flash-the-temperature-and-vbus)).
+Once enabled, the SoftDevice keeps three of the chip's peripherals for itself, the flash controller (NVMC), the
+temperature sensor (TEMP) and POWER (S140 SoftDevice Specification, "Hardware peripherals": "restricted", used through
+its API), so in a program that uses `Ble` the runtime goes through the SoftDevice's own calls for them
+(`src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c`, with the Storage, ADC and USB files):
+
+| | Without `Ble` (as before) | With `Ble` |
+|---|---|---|
+| `Storage.Write`, `Storage.Erase` (and `Settings`, `StorageBlocks` over them) | the NVMC, a word at a time | `sd_flash_write` (256 bytes at a time, copied into a buffer in RAM, as it reads whole words) and `sd_flash_page_erase`. Before the SoftDevice is enabled (before the first `Advertise` or `Start`) each call does the work and returns. After, the SoftDevice fits each operation between the radio's events and says when it is done (a SoC event, which the event pump takes): the program sleeps meanwhile, or, with interrupts off, takes the events itself. An operation the SoftDevice gives up on (no time for it between the radio's events) is tried again, 8 times in all. The same checks as before: the place erased first, the bytes read back after |
+| `Storage.Read` | the flash, where it is | the same |
+| `Adc.Temperature` | TEMP | TEMP until the SoftDevice is enabled, then `sd_temp_get` (the same steps of 0.25 degrees Celsius) |
+| The console on the USB port (`nrf52840-supermini-usb`) | POWER's USB events (USBDETECTED, USBREMOVED, USBPWRRDY: IRQ 0) | the same until the SoftDevice is enabled. Then POWER's interrupt is the SoftDevice's: the runtime hands POWER over first (IRQ 0 and its USB events off: `sd_softdevice_enable` refuses an interrupt of its own that is on), asks the SoftDevice for its USB events (`sd_power_usbdetected_enable`, `sd_power_usbremoved_enable`, `sd_power_usbpwrrdy_enable`) and keeps USB in step with each (`sd_power_usbregstatus_get`), and looks once (VBUS may have come before), as Adafruit's nRF52 Arduino core does around `sd_softdevice_enable`. The 1200-baud touch writes GPREGRET through `sd_power_gpregret_clr` and `sd_power_gpregret_set`. After the program's end, when nothing of the SoftDevice's can run, the console drives POWER itself again, so the PC can always reboot the board into its bootloader |
+
+**What it takes.** A page's erase is up to 85 ms, a word's write 41 microseconds (the Product Specification's
+tERASEPAGE and tWRITE), and the CPU halts while the flash works, as before; with a phone connected the SoftDevice waits
+for a gap between the connection's events for it, so `Storage.Erase` and `Settings.Set` (which erases now and then) take
+longer while a phone is there. Storage's buffer is 256 bytes of RAM, in a program that uses both.
+
+**What check says**: nothing. `Storage`, `Adc.Temperature` and `Ble` together pass on `nrf52840-supermini`, and `Ble`
+passes on `nrf52840-supermini-usb`. `chipsharp setup` needs nothing new.
+
+**On the board** (the owner's run, with step 6's example, [`examples/nrf52840-ble-serial`](../../examples/nrf52840-ble-serial/README.md),
+whose line count is kept with `Settings`): the count goes on after a reset (Storage beside the radio); built with
+`-t nrf52840-supermini-usb`, its console is the board's USB port while a phone is connected (the USB console beside the
+radio), unplugged and plugged in again, and the 1200-baud touch (`chipsharp flash`) still reboots it into its drive.
+
+### In Renode: the flash, the temperature and VBUS
+
+The stand-in ([above](#in-renode-the-softdevice-stand-in)) answers these calls too, as S140 6.1.1's `nrf_soc.h` says:
+
+- `sd_flash_write` and `sd_flash_page_erase`: refused past the flash (`NRF_ERROR_INVALID_ADDR`), below the program
+  (`NRF_ERROR_FORBIDDEN`), while one is not done (`NRF_ERROR_BUSY`), unaligned or of no words; before
+  `sd_softdevice_enable` done at once with no event (they are of the calls "available when the SoftDevice is disabled");
+  after, done later, a flash's way (a write only clears bits), an erase 85 ms and a write 41 microseconds a word (1 ms
+  at the least), then `NRF_EVT_FLASH_OPERATION_SUCCESS`. It notices the program changing the words before the event.
+- `sd_temp_get`: 25.00 degrees Celsius, or the script's.
+- `sd_power_usbdetected_enable`, `sd_power_usbremoved_enable`, `sd_power_usbpwrrdy_enable`, `sd_power_usbregstatus_get`,
+  `sd_power_gpregret_set` and `sd_power_gpregret_clr`, with VBUS as the script says.
+- Three more steps in the script, besides the phone's: `vbus on` (VBUS detected, the USB regulator ready 1 ms later,
+  each a SoC event when the program asked for it) and `vbus off`; `flash error` (the next flash operation ends with
+  `NRF_EVT_FLASH_OPERATION_ERROR`, nothing done); `temperature <celsius>`.
+- Plain memory where USBD is (Renode's nRF52840 has none), so the log shows the USB console's driver turning it on and
+  connecting to the PC (`usb 0 usbd enable 1`, `usb 0 usbd pullup 1`).
+
+A program that writes Storage before and after `Ble.Start`, with `flash error` in its script, logs:
+
+```
+0.020 sd 40 sd_flash_page_erase page 46 (0x0002E000) -> NRF_SUCCESS, erased
+0.281 sd 41 sd_flash_write 0x0002E000 words 1 01 02 03 04 -> NRF_SUCCESS, written
+0.328 sd 16 sd_softdevice_enable lfclk xtal 250 ppm -> NRF_SUCCESS
+...
+0.336 sd 40 sd_flash_page_erase page 47 (0x0002F000) -> NRF_SUCCESS
+85.336 sd 0 flash error, nothing done
+85.336 sd 75 sd_evt_get -> NRF_SUCCESS, NRF_EVT_FLASH_OPERATION_ERROR
+85.337 sd 40 sd_flash_page_erase page 47 (0x0002F000) -> NRF_SUCCESS
+170.337 sd 0 flash erased page 47
+170.337 sd 75 sd_evt_get -> NRF_SUCCESS, NRF_EVT_FLASH_OPERATION_SUCCESS
+170.599 sd 41 sd_flash_write 0x0002F000 words 2 01 02 03 04 05 06 07 08 -> NRF_SUCCESS
+171.599 sd 0 flash written 0x0002F000 words 2
+...
+258.912 sd 76 sd_temp_get -> NRF_SUCCESS, 125 (31.25 C)
+```
+
+and a program on `nrf52840-supermini-usb` with `vbus on` at 0 ms, `vbus off` at 300 and `vbus on` at 400:
+
+```
+0.074 sd 16 sd_softdevice_enable lfclk xtal 250 ppm -> NRF_SUCCESS
+...
+0.074 sd 78 sd_power_usbdetected_enable 1 -> NRF_SUCCESS
+0.074 sd 79 sd_power_usbremoved_enable 1 -> NRF_SUCCESS
+0.074 sd 77 sd_power_usbpwrrdy_enable 1 -> NRF_SUCCESS
+0.075 sd 80 sd_power_usbregstatus_get -> NRF_SUCCESS, vbusdetect
+...
+300.000 usb 0 vbus off
+300.000 sd 75 sd_evt_get -> NRF_SUCCESS, NRF_EVT_POWER_USB_REMOVED
+300.001 sd 80 sd_power_usbregstatus_get -> NRF_SUCCESS, none
+300.001 usb 0 usbd pullup 0
+300.001 usb 0 usbd enable 0
+400.000 usb 0 vbus on
+400.000 sd 75 sd_evt_get -> NRF_SUCCESS, NRF_EVT_POWER_USB_DETECTED
+400.001 sd 80 sd_power_usbregstatus_get -> NRF_SUCCESS, vbusdetect
+400.001 usb 0 usbd enable 1
+401.000 usb 0 vbus ready
+401.000 sd 75 sd_evt_get -> NRF_SUCCESS, NRF_EVT_POWER_USB_POWER_READY
+401.001 sd 80 sd_power_usbregstatus_get -> NRF_SUCCESS, vbusdetect outputrdy
+401.001 usb 0 usbd pullup 1
+```
 
 ## Inside: one core, small radio layers
 
