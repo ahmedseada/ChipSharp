@@ -882,6 +882,9 @@
   (Windows' `Sleep` for all but the last 16 ms). `Pin`'s calls and `Registers.Read` and `Write`, which failed to link
   the same way, are refused by the check on the PC, which has neither (`ChipSharp.Hardware.Pin needs a chip's pins, and
   the target 'host' has none`) (docs/hardware/index.md, "On the PC").
+- `chipsharp check` and `build` no longer note "a date or time written as text" where a program writes an `IpAddress`
+  (`Console.WriteLine(Wifi.Address)`, `$"{address}"`, `ToString`, `TryFormat`): its dotted form is the same with every
+  culture in .NET, so it has no note. Dates and times keep theirs.
 
 ## 0.2.0 (2026-12-06)
 
