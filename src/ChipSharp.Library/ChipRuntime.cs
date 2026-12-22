@@ -343,6 +343,18 @@ internal static class ChipRuntime
     /// <summary>UsbGamepad.IsConnected: a PC has configured the USB device.</summary>
     public static bool UsbGamepadConnected() => throw ChipOnly("UsbGamepad.IsConnected");
 
+    /// <summary>
+    /// UsbMidi.NoteOn and the others: a channel message, its status byte in the lowest 8 bits and its two data bytes above
+    /// it, sent once there is room for it.
+    /// </summary>
+    public static void UsbMidiSend(int message) => throw ChipOnly("UsbMidi.NoteOn");
+
+    /// <summary>UsbMidi.TryRead: the next channel message the PC sent, as UsbMidiSend takes it; -1 when there is none.</summary>
+    public static int UsbMidiRead() => throw ChipOnly("UsbMidi.TryRead");
+
+    /// <summary>UsbMidi.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbMidiConnected() => throw ChipOnly("UsbMidi.IsConnected");
+
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +
         "such as 'pico' and run it there (or in the rp2040js simulator).");

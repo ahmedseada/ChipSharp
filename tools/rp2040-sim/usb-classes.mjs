@@ -1,6 +1,7 @@
-// The PC's side of the USB classes a program has beside its console (ChipSharp.Hardware's UsbKeyboard, UsbMouse and
-// UsbGamepad), for usb-host.mjs: it finds their interfaces in the configuration, asks each what a PC's driver asks, reads
-// and writes their endpoints, and prints what comes. What is wrong is a "USB error: ..." of the host's (exit code 3).
+// The PC's side of the USB classes a program has beside its console (ChipSharp.Hardware's UsbKeyboard, UsbMouse,
+// UsbGamepad and UsbMidi), for usb-host.mjs: it finds their interfaces in the configuration, asks each what a PC's driver
+// asks, reads and writes their endpoints, and prints what comes. What is wrong is a "USB error: ..." of the host's (exit
+// code 3).
 //
 //   HID    GET_DESCRIPTOR of the report descriptor (its length must be the HID descriptor's), SET_IDLE 0 as Windows
 //          sends it, then a read of the interrupt IN endpoint every bInterval milliseconds. The report descriptor is parsed
@@ -13,7 +14,12 @@
 //              USB gamepad: buttons 1 16, X 0, Y 0, Z 0, Rz 0, Hat none
 //              USB keyboard typed "Hello"                 at the end of the run
 //
+//   MIDI   the bulk IN endpoint read at all times, each event of 4 bytes on a line (USB MIDI 1.0, section 4):
+//
+//              USB MIDI: 90 3c 64 (note on 60, velocity 100, channel 1)
+//
 //   --usb-lights <0-31>@<ms>ms                  the keyboard's lights set (SET_REPORT): 1 Num, 2 Caps, 4 Scroll Lock
+//   --usb-midi <hex>@<ms>ms                     a packet to the MIDI function, its events as they are, 4 bytes each
 //   --usb-control <hex>[:<hex>]@<ms>ms          a control transfer: the 8 bytes of its SETUP packet, and its data; the
 //                                               line "USB control ...: STALL", its answer in hex, or "done"
 //
@@ -23,8 +29,9 @@
 const hex = (bytes) => [...bytes].map((value) => value.toString(16).padStart(2, '0')).join(' ');
 const parseHex = (text) => (/^([0-9a-f]{2}\s*)*$/i.test(text) ? Buffer.from(text.replace(/\s/g, ''), 'hex') : null);
 
-export const CLASS_OPTIONS = ['--usb-lights', '--usb-control'];
-export const CLASS_USAGE = '[--usb-lights <0-31>@<milliseconds>ms]... [--usb-control <hex>[:<hex>]@<milliseconds>ms]...';
+export const CLASS_OPTIONS = ['--usb-lights', '--usb-midi', '--usb-control'];
+export const CLASS_USAGE = '[--usb-lights <0-31>@<milliseconds>ms]... [--usb-midi <hex>@<milliseconds>ms]... ' +
+  '[--usb-control <hex>[:<hex>]@<milliseconds>ms]...';
 
 // One of CLASS_OPTIONS into usb.actions: null, or why it is wrong.
 export function parseClassOption(arg, value, usb) {
@@ -41,6 +48,16 @@ export function parseClassOption(arg, value, usb) {
     }
 
     usb.actions.push({ at, run: (classes) => classes.lights(lights) });
+    return null;
+  }
+
+  if (arg === '--usb-midi') {
+    const bytes = parseHex(match[1]);
+    if (bytes === null) {
+      return `--usb-midi takes bytes in hex, e.g. "09 90 3c 64", not '${match[1]}'.`;
+    }
+
+    usb.actions.push({ at, run: (classes) => classes.midiSend([...bytes]) });
     return null;
   }
 
@@ -170,6 +187,11 @@ function readReport(report, bytes) {
 const PLAIN = 'abcdefghijklmnopqrstuvwxyz1234567890\n\x1b\b\t -=[]\\\0;\'`,./'; // usages 4 to 56 (HUT 10)
 const SHIFTED = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()\n\x1b\b\t _+{}|\0:"~<>?';
 const APPLICATIONS = { 0x10006: 'keyboard', 0x10002: 'mouse', 0x10005: 'gamepad' };
+const MESSAGES = {
+  8: (a, b) => `note off ${a}, velocity ${b}`, 9: (a, b) => `note on ${a}, velocity ${b}`, 10: (a, b) => `key pressure ${a}, ${b}`,
+  11: (a, b) => `control ${a}, ${b}`, 12: (a) => `program ${a}`, 13: (a) => `channel pressure ${a}`,
+  14: (a, b) => `pitch bend ${(a | (b << 7)) - 8192}`,
+};
 const NAMES = { 0x10030: 'X', 0x10031: 'Y', 0x10032: 'Z', 0x10035: 'Rz', 0x10038: 'Wheel', 0x10039: 'Hat' };
 
 // ---- The host's side of the classes --------------------------------------------------------------------------------
@@ -179,6 +201,9 @@ export class UsbClasses {
     this.host = host;
     this.endpoints = new Map(); // "4 in" to what reads or writes it
     this.hid = null;
+    this.midi = null;
+    this.halts = new Set(); // "5 in" whose buffer the device made a STALL
+    this.outs = new Map(); // an OUT endpoint's packets to send: { packets, then }
     this.typed = '';
     this.held = new Set();
   }
@@ -187,6 +212,9 @@ export class UsbClasses {
   configuration(bytes) {
     this.endpoints = new Map();
     this.hid = null;
+    this.midi = null;
+    this.halts = new Set();
+    this.outs = new Map();
     const interfaces = [];
     for (let at = 0; at + 1 < bytes.length && bytes[at] >= 2; at += bytes[at]) {
       const descriptor = bytes.slice(at, at + bytes[at]);
@@ -235,6 +263,99 @@ export class UsbClasses {
       this.endpoints.set(`${input.number} in`, this.hid);
       this.host.print(`USB HID interface ${hid.number}, interrupt IN 0x8${input.number.toString(16)} of ${input.size} bytes ` +
         `every ${input.interval} ms`);
+    }
+
+    const midi = interfaces.find(({ kind }) => kind[0] === 1 && kind[1] === 3);
+    if (midi !== undefined) {
+      this.midi = this.bulkPair('MIDI', midi);
+      const header = midi.others.find((other) => other[1] === 0x24 && other[2] === 1);
+      const jacks = midi.others.filter((other) => other[1] === 0x24);
+      if (header === undefined || (header[5] | (header[6] << 8)) !== jacks.reduce((sum, jack) => sum + jack.length, 0)) {
+        this.host.error('the MIDIStreaming header has not the length of its jacks');
+      }
+    }
+  }
+
+  // The bulk endpoints of a function with one each way.
+  bulkPair(name, { number, endpoints }) {
+    const [input, output] = ['in', 'out'].map((each) => endpoints.find(({ direction, type }) => direction === each && type === 2));
+    if (input === undefined || output === undefined) {
+      this.host.error(`the ${name} interface has no bulk endpoint each way`);
+      return null;
+    }
+
+    const pair = { number, input, output };
+    this.endpoints.set(`${input.number} in`, pair);
+    this.endpoints.set(`${output.number} out`, pair);
+    this.host.print(`USB ${name} interface ${number}, bulk IN 0x8${input.number.toString(16)} and OUT ` +
+      `0x0${output.number.toString(16)} of ${input.size} bytes`);
+    return pair;
+  }
+
+  // ---- Bulk OUT -------------------------------------------------------------------------------------------------------
+
+  // The device made an endpoint's buffer a STALL, or not any more.
+  stalled(endpoint, direction, halted) {
+    if (halted) {
+      this.halts.add(`${endpoint} ${direction}`);
+    } else {
+      this.halts.delete(`${endpoint} ${direction}`);
+    }
+  }
+
+  // bytes to a pair's OUT endpoint, a packet at a time as the device takes them; then at the end.
+  bulkOut({ output }, bytes, then) {
+    const packets = [];
+    for (let at = 0; at < bytes.length || at === 0; at += output.size) {
+      packets.push(bytes.slice(at, at + output.size));
+    }
+
+    this.outs.set(output.number, { packets: [...(this.outs.get(output.number)?.packets ?? []), ...packets], then });
+    this.outArmed(output.number);
+  }
+
+  outArmed(endpoint) {
+    const out = this.outs.get(endpoint);
+    if (out === undefined || !this.host.outReady.has(endpoint)) {
+      return;
+    }
+
+    if (out.packets.length === 1) {
+      this.outs.delete(endpoint);
+    }
+
+    this.host.sendTo(endpoint, out.packets.shift());
+    if (out.packets.length === 0) {
+      out.then?.();
+    }
+  }
+
+  // ---- MIDI -----------------------------------------------------------------------------------------------------------
+
+  midiSend(bytes) {
+    if (this.midi === null) {
+      this.host.error('--usb-midi: the device has no MIDI function');
+      return;
+    }
+
+    this.host.print(`USB MIDI sent: ${hex(bytes)}`);
+    this.bulkOut(this.midi, bytes);
+  }
+
+  midiReceived(bytes) {
+    if (bytes.length % 4 !== 0 || bytes.length > this.midi.input.size) {
+      this.host.error(`a MIDI packet of ${bytes.length} bytes (${hex(bytes)})`);
+    }
+
+    for (let at = 0; at + 4 <= bytes.length; at += 4) {
+      const [head, status, first, second] = bytes.slice(at, at + 4);
+      const says = MESSAGES[head];
+      if (says === undefined || status >> 4 !== head || (first | second) > 127) {
+        this.host.error(`a MIDI event that is no channel message of cable 0: ${hex(bytes.slice(at, at + 4))}`);
+        continue;
+      }
+
+      this.host.print(`USB MIDI: ${hex([status, first, second])} (${says(first, second)}, channel ${(status & 15) + 1})`);
     }
   }
 
@@ -295,6 +416,8 @@ export class UsbClasses {
     const reader = this.endpoints.get(`${endpoint} in`);
     if (reader === this.hid) {
       this.report(bytes);
+    } else if (reader === this.midi) {
+      this.midiReceived(bytes);
     }
   }
 
@@ -345,7 +468,7 @@ export class UsbClasses {
   control(setup, data) {
     this.host.request(setup, data ?? [], (answer) => {
       if (answer === null && setup[0] === 2 && setup[1] === 1) { // CLEAR_FEATURE(ENDPOINT_HALT): DATA0 next (USB 2.0 9.4.5)
-        this.host.toggles.set(setup[4] & 0x0f, 0);
+        this.host.toggles.set(`${setup[4] & 0x0f}${setup[4] & 0x80 ? 'in' : 'out'}`, 0);
       }
 
       this.host.print(`USB control ${hex(setup)}${data === null ? '' : `, data ${hex(data)}`}: ` +

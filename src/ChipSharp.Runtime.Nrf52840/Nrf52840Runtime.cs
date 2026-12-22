@@ -135,8 +135,8 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime, IUsbClassRu
     }
 
     /// <summary>
-    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMouse or
-    /// UsbGamepad on a board whose console is the USB port.
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
     /// </summary>
     public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 

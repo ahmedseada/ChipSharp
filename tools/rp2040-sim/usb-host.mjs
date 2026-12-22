@@ -150,7 +150,7 @@ export class UsbHost {
     this.transfer = null;
     this.address = 0;
     this.pauseUntil = 0;
-    this.toggles = new Map();
+    this.toggles = new Map(); // "3in": the data toggle of an endpoint and direction, each its own (USB 2.0 8.6)
     this.arms = new Map();
     this.written = new Map();
     this.outReady = new Map();
@@ -226,6 +226,11 @@ export class UsbHost {
     this.written.set(offset, value);
     if (endpoint !== 0 && (value === 0 || (value & STALL))) {
       this.arms.set(`${endpoint}${direction}`, []); // the device took its buffer back
+      this.outReady.delete(direction === 'out' ? endpoint : -1);
+    }
+
+    if (endpoint !== 0) {
+      this.classes.stalled(endpoint, direction, (value & STALL) !== 0);
     }
 
     if (value & AVAILABLE) {
@@ -507,6 +512,7 @@ export class UsbHost {
       }
     } else {
       this.sendConsole();
+      this.classes.outArmed(endpoint);
     }
   }
 
@@ -735,13 +741,13 @@ export class UsbHost {
       return;
     }
 
-    const expected = this.toggles.get(endpoint) ?? 0;
+    const expected = this.toggles.get(`${endpoint}in`) ?? 0;
     if (arm !== undefined && arm.data1 !== expected) {
       this.error(`an IN packet from endpoint ${endpoint} with DATA${arm.data1}, the host expects DATA${expected}: dropped`);
       return;
     }
 
-    this.toggles.set(endpoint, expected ^ 1);
+    this.toggles.set(`${endpoint}in`, expected ^ 1);
     if (ofClass) {
       this.classes.packet(endpoint, bytes);
       return;
@@ -770,16 +776,20 @@ export class UsbHost {
       return;
     }
 
-    const size = this.outReady.get(endpoint);
+    this.sendTo(endpoint, this.sendQueue.splice(0, Math.min(this.outReady.get(endpoint), this.function.outSize)));
+  }
+
+  // A packet to endpoint, whose OUT buffer the device has ready.
+  sendTo(endpoint, bytes) {
     this.outReady.delete(endpoint);
     const arm = this.takeArm(endpoint, 'out');
-    const toggle = this.toggles.get(endpoint) ?? 0;
+    const toggle = this.toggles.get(`${endpoint}out`) ?? 0;
     if (arm !== undefined && arm.data1 !== toggle) {
       this.error(`the device takes endpoint ${endpoint}'s OUT as DATA${arm.data1}, the host sends DATA${toggle}`);
     }
 
-    this.toggles.set(endpoint, toggle ^ 1);
-    this.io.deliver(endpoint, this.sendQueue.splice(0, Math.min(size, this.function.outSize)));
+    this.toggles.set(`${endpoint}out`, toggle ^ 1);
+    this.io.deliver(endpoint, bytes);
   }
 
   // What the console has not ended with a line ending.

@@ -1,5 +1,5 @@
 // ChipSharp runtime, shared: the sign that a program has other USB device classes beside its USB console
-// (ChipSharp.Hardware's UsbKeyboard, UsbMouse and UsbGamepad).
+// (ChipSharp.Hardware's UsbKeyboard, UsbMidi and the others).
 //
 // Only the build of a program that calls one of them has this file, and with it chipsharp_usb_class.c, the classes'
 // own files and the device's descriptors (ChipSharp.Abstractions' UsbClassRuntime, the runtimes' UsbClassDevice). It

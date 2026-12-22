@@ -98,7 +98,7 @@ public static class Interrupts
         // the USB classes wait until the PC has taken the change before
         "ChipSharp.Runtime.UsbKeyboardKey", "ChipSharp.Runtime.UsbKeyboardTap", "ChipSharp.Runtime.UsbKeyboardRelease",
         "ChipSharp.Runtime.UsbMouseMove", "ChipSharp.Runtime.UsbMouseButton", "ChipSharp.Runtime.UsbGamepadButton",
-        "ChipSharp.Runtime.UsbGamepadStick", "ChipSharp.Runtime.UsbGamepadHat",
+        "ChipSharp.Runtime.UsbGamepadStick", "ChipSharp.Runtime.UsbGamepadHat", "ChipSharp.Runtime.UsbMidiSend",
     };
 
     /// <summary>

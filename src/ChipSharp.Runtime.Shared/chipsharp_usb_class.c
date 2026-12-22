@@ -1,6 +1,6 @@
 // ChipSharp runtime, shared by the chips whose console is their own USB port: the other device classes a program has
-// beside that console, in one composite device (ChipSharp.Hardware's UsbKeyboard, UsbMouse and UsbGamepad). Only the
-// build of a program that uses one has this file (chipsharp_usb_class.h). Not yet tried on a real board.
+// beside that console, in one composite device (ChipSharp.Hardware's UsbKeyboard, UsbMouse, UsbGamepad and UsbMidi). Only
+// the build of a program that uses one has this file (chipsharp_usb_class.h). Not yet tried on a real board.
 //
 // Include-free, like every chipsharp_*.c file. It stands between three others:
 //
@@ -8,7 +8,7 @@
 //                                and what is not for a class's interface goes on to the console's code, as before
 //   the controller's driver      (chipsharp_rp2_usb.c, chipsharp_dwc2_usb.c, stm32f103_usb.c, nrf52840_usb.c) moves the
 //                                packets of the classes' "pipes", each a function's IN endpoint, OUT endpoint or both
-//   the classes' own files       chipsharp_usb_hid.c, whose sign is its header of the same name
+//   the classes' own files       chipsharp_usb_hid.c, chipsharp_usb_midi.c, whose signs are their headers of the same names
 //
 // The pipes are numbered as chipsharp_usb_class_endpoints lists them (the runtime writes it for the target:
 // chipsharp_usb_class_descriptors.c): 0 HID, 1 MIDI, 2 the drive. This file says what each does next, as each driver does
@@ -36,6 +36,7 @@ void chipsharp_usb_pipe_stall(u32 pipe, u32 in, u32 on);
 
 #define PIPES 3u
 #define PIPE_HID 0u
+#define PIPE_MIDI 1u
 #define PIPE_IN(p) chipsharp_usb_class_endpoints[4u * (p)]
 #define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
 #define PIPE_PACKET(p) chipsharp_usb_class_endpoints[4u * (p) + 3u]
@@ -59,6 +60,17 @@ void chipsharp_usb_hid_again(void);
 void chipsharp_usb_hid_release(void);
 #else
 #define HID 0
+#endif
+
+#if __has_include("chipsharp_usb_midi.h")
+#define MIDI 1
+void chipsharp_usb_midi_configured(u32 on);
+u32 chipsharp_usb_midi_take(volatile u8 *to);
+int chipsharp_usb_midi_room(void);
+void chipsharp_usb_midi_put(const volatile u8 *from, u32 count);
+void chipsharp_usb_midi_release(void);
+#else
+#define MIDI 0
 #endif
 
 // The interface whose request's data stage is under way, + 1; 0 for none of the classes'
@@ -119,6 +131,9 @@ void chipsharp_usb_class_configured(u32 on)
 #if HID
     chipsharp_usb_hid_configured(on);
 #endif
+#if MIDI
+    chipsharp_usb_midi_configured(on);
+#endif
     (void)on;
 }
 
@@ -134,6 +149,12 @@ static u32 take(u32 pipe, volatile u8 *to)
         return chipsharp_usb_hid_take(to);
     }
 #endif
+#if MIDI
+    if (pipe == PIPE_MIDI)
+    {
+        return chipsharp_usb_midi_take(to);
+    }
+#endif
     (void)pipe;
     (void)to;
     return NO_PACKET;
@@ -142,6 +163,12 @@ static u32 take(u32 pipe, volatile u8 *to)
 // Whether pipe's OUT endpoint may take a packet now, or ROOM_STALL: the endpoint halts.
 static int room(u32 pipe)
 {
+#if MIDI
+    if (pipe == PIPE_MIDI)
+    {
+        return chipsharp_usb_midi_room();
+    }
+#endif
     (void)pipe;
     return ROOM_NONE;
 }
@@ -149,6 +176,12 @@ static int room(u32 pipe)
 // A packet of pipe's OUT endpoint: count bytes, at most the endpoint's packet.
 static void put(u32 pipe, const volatile u8 *from, u32 count)
 {
+#if MIDI
+    if (pipe == PIPE_MIDI)
+    {
+        chipsharp_usb_midi_put(from, count);
+    }
+#endif
     (void)pipe;
     (void)from;
     (void)count;
@@ -288,11 +321,15 @@ void chipsharp_usb_class_came(u32 pipe, const volatile u8 *from, u32 count)
 
 // ---- The program's end -----------------------------------------------------------------------------------------------
 
-// The program ended, failed or stopped at a fault: nothing of it stays held on the PC (a key held down would repeat for
-// as long as the board is plugged in). It does not wait: the driver sends it as the chip goes on answering the PC.
+// The program ended, failed or stopped at a fault: nothing of it stays held on the PC (a key held down would repeat, a
+// note sound, for as long as the board is plugged in). It does not wait: the driver sends it as the chip goes on
+// answering the PC.
 void chipsharp_usb_class_release(void)
 {
 #if HID
     chipsharp_usb_hid_release();
+#endif
+#if MIDI
+    chipsharp_usb_midi_release();
 #endif
 }

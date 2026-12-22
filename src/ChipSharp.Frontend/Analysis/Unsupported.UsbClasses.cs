@@ -36,8 +36,8 @@ internal sealed partial record Unsupported
 
     /// <summary>A call of a USB class's member that waits for the PC, in what an interrupt handler runs.</summary>
     public static readonly Unsupported UsbClassInHandler = Rule(
-        "an interrupt handler cannot wait for the PC to take what a USB class sends (UsbKeyboard's, UsbMouse's and " +
-        "UsbGamepad's members but IsConnected and the keyboard's lights)",
-        "The PC looks for a report every few milliseconds, and the USB port cannot answer it while a handler runs: set a " +
-        "static volatile field in the handler and press the keys in Main.");
+        "an interrupt handler cannot wait for the PC to take what a USB class sends (every member of UsbKeyboard, UsbMouse, " +
+        "UsbGamepad and UsbMidi but IsConnected, the keyboard's lights and UsbMidi.TryRead)",
+        "The USB port cannot answer the PC while a handler runs: set a static volatile field in the handler, and press the " +
+        "keys or play the notes in Main.");
 }

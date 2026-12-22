@@ -4,7 +4,7 @@ using ChipSharp.Frontend.Il;
 namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
-/// ChipSharp.Hardware's USB device classes (<see cref="UsbClassRuntime.Classes"/>: UsbKeyboard, UsbMouse, UsbGamepad) on a
+/// ChipSharp.Hardware's USB device classes (<see cref="UsbClassRuntime.Classes"/>: UsbKeyboard and the others) on a
 /// target: a program that calls one needs a board whose console is the chip's own USB port, whose file says
 /// <c>"usbClasses": true</c> among its capabilities; a build to native code (the interpreter has none of them); and a chip
 /// with endpoints enough for all of them together beside the console's serial port (<see cref="UsbClassRuntime.Layout"/>:

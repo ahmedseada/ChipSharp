@@ -406,6 +406,14 @@ public static class HardwareContract
         Call("USB HID", "usbClasses", "UsbGamepadConnected", $"{ChipRuntime}.UsbGamepadConnected", I32)
             with { Interpreter = false },
 
+        // ChipSharp.Hardware.UsbMidi, on the same boards, its files added the same way: a message sent waits for room
+        // among those before it
+        Wait("USB MIDI", "usbClasses", "UsbMidiSend", $"{ChipRuntime}.UsbMidiSend", Void, ("message", I32))
+            with { Interpreter = false },
+        Call("USB MIDI", "usbClasses", "UsbMidiRead", $"{ChipRuntime}.UsbMidiRead", I32) with { Interpreter = false },
+        Call("USB MIDI", "usbClasses", "UsbMidiConnected", $"{ChipRuntime}.UsbMidiConnected", I32)
+            with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),

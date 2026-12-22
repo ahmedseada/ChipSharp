@@ -6,8 +6,8 @@ namespace ChipSharp.Runtime.ArmV6M;
 
 /// <summary>
 /// The USB device of a program that has other classes beside the console's serial port (ChipSharp.Hardware's UsbKeyboard,
-/// UsbMouse, UsbGamepad), on every chip whose console is its own USB port (<see cref="UsbCdcConsole"/>): one composite
-/// device, the console's two interfaces first and unchanged, then the classes'. Its descriptors as bytes
+/// UsbMouse, UsbGamepad, UsbMidi), on every chip whose console is its own USB port (<see cref="UsbCdcConsole"/>): one
+/// composite device, the console's two interfaces first and unchanged, then the classes'. Its descriptors as bytes
 /// (<see cref="Descriptors"/>) and the C files a build adds for it (<see cref="Sources"/>).
 /// <para>
 /// The HID function (Device Class Definition for HID 1.11, https://www.usb.org/sites/default/files/hid1_11.pdf) is one
@@ -17,6 +17,12 @@ namespace ChipSharp.Runtime.ArmV6M;
 /// firmware set-up, which reads only boot keyboards, may not see it. Usages: HID Usage Tables 1.5
 /// (https://www.usb.org/sites/default/files/hut1_5.pdf): Generic Desktop (4), Keyboard/Keypad (10), LED (11), Button (12).
 /// </para>
+/// <para>
+/// The MIDI function (Device Class Definition for MIDI Devices 1.0, https://www.usb.org/sites/default/files/midi10.pdf) is
+/// an AudioControl interface with no endpoint, which that class asks for, and a MIDIStreaming interface with a bulk
+/// endpoint each way and one cable: what the PC sends comes in at an embedded MIDI IN jack and leaves at an external MIDI
+/// OUT jack, and the other way round for what the program sends (its Appendix B is this device).
+/// </para>
 /// </summary>
 public static class UsbClassDevice
 {
@@ -25,6 +31,9 @@ public static class UsbClassDevice
 
     /// <summary>The C file with the HID function, and the header that says the program has it.</summary>
     public const string HidFileName = "chipsharp_usb_hid.c", HidHeaderFileName = "chipsharp_usb_hid.h";
+
+    /// <summary>The C file with the MIDI function, and the header that says the program has it.</summary>
+    public const string MidiFileName = "chipsharp_usb_midi.c", MidiHeaderFileName = "chipsharp_usb_midi.h";
 
     /// <summary>The C file with the device's descriptors, which <see cref="DescriptorsFile"/> writes for a target.</summary>
     public const string DescriptorsFileName = "chipsharp_usb_class_descriptors.c";
@@ -38,6 +47,12 @@ public static class UsbClassDevice
     /// </summary>
     public const byte HidPacket = 16;
 
+    /// <summary>
+    /// The most bytes a packet of a MIDI endpoint has, four events: a size a full-speed bulk endpoint may have (USB 2.0
+    /// 5.8.3: 8, 16, 32 or 64), which every chip's USB memory has room for beside the others'.
+    /// </summary>
+    public const byte MidiPacket = 16;
+
     /// <summary>The files of the classes <paramref name="classes"/> on <paramref name="target"/>.</summary>
     /// <exception cref="ChipSharpException">The chip has too few endpoints for them.</exception>
     public static RuntimeSources Sources(TargetDescription target, UsbClassSet classes)
@@ -48,6 +63,7 @@ public static class UsbClassDevice
             Source(UsbClassRuntime.HeaderFileName),
             Source(ClassFileName),
             .. (classes & UsbClassSet.Hid) != 0 ? new[] { Source(HidHeaderFileName), Source(HidFileName) } : [],
+            .. (classes & UsbClassSet.Midi) != 0 ? new[] { Source(MidiHeaderFileName), Source(MidiFileName) } : [],
             DescriptorsFile(target, classes),
         ]);
     }
@@ -87,6 +103,12 @@ public static class UsbClassDevice
             ]);
         }
 
+        if ((classes & UsbClassSet.Midi) != 0)
+        {
+            configuration.AddRange(Midi(next, layout.MidiIn, layout.MidiOut));
+            next += 2;
+        }
+
         configuration[2] = (byte)configuration.Count;
         configuration[3] = (byte)(configuration.Count >> 8);
         configuration[4] = next;
@@ -96,7 +118,7 @@ public static class UsbClassDevice
         byte[] endpoints =
         [
             (byte)layout.HidIn, 0, Interrupt, HidPacket,
-            (byte)layout.MidiIn, (byte)layout.MidiOut, Bulk, 0,
+            (byte)layout.MidiIn, (byte)layout.MidiOut, Bulk, MidiPacket,
             (byte)layout.DiskIn, (byte)layout.DiskOut, Bulk, 0,
         ];
         return new UsbClassDescriptors(device, [.. configuration], report, hid, endpoints, [hidInterface, None, None],
@@ -108,6 +130,28 @@ public static class UsbClassDevice
 
     // USB 2.0 Table 9-13, bmAttributes' transfer type
     private const byte Bulk = 2, Interrupt = 3;
+
+    /// <summary>
+    /// The MIDI function's descriptors, its two interfaces from <paramref name="control"/> on (MIDI 1.0 section 6, and its
+    /// Appendix B, whose jacks and numbers these are; that example's wTotalLength, 0041h, counts the endpoints' descriptors
+    /// too, which 6.1.2.1 leaves out: 37 here).
+    /// </summary>
+    private static byte[] Midi(byte control, int input, int output) =>
+    [
+        8, 0x0b, control, 2, 0x01, 0x01, 0x00, 0,       // interface association (the IAD ECN): an Audio function of two
+        9, 4, control, 0, 0, 0x01, 0x01, 0x00, 0,       // the interface: Audio, AudioControl, no endpoint
+        9, 0x24, 0x01, 0x00, 0x01, 9, 0, 1, (byte)(control + 1), // its header: Audio 1.0, 9 bytes in all, one streaming one
+        9, 4, (byte)(control + 1), 0, 2, 0x01, 0x03, 0x00, 0, // the interface: Audio, MIDIStreaming, two endpoints
+        7, 0x24, 0x01, 0x00, 0x01, 7 + 6 + 6 + 9 + 9, 0, // its header (6.1.2.1): MIDIStreaming 1.0, the jacks' bytes with it
+        6, 0x24, 0x02, 0x01, 1, 0,                      // jack 1 (6.1.2.2): embedded MIDI IN, what the PC sends
+        6, 0x24, 0x02, 0x02, 2, 0,                      // jack 2: external MIDI IN, what the program sends
+        9, 0x24, 0x03, 0x01, 3, 1, 2, 1, 0,             // jack 3 (6.1.2.3): embedded MIDI OUT, fed by jack 2
+        9, 0x24, 0x03, 0x02, 4, 1, 1, 1, 0,             // jack 4: external MIDI OUT, fed by jack 1
+        9, 5, (byte)output, Bulk, MidiPacket, 0, 0, 0, 0, // bulk OUT (6.2.1: 9 bytes, with bRefresh and bSynchAddress)
+        5, 0x25, 0x01, 1, 1,                            // (6.2.2) to jack 1
+        9, 5, (byte)(0x80 | input), Bulk, MidiPacket, 0, 0, 0, 0, // bulk IN
+        5, 0x25, 0x01, 1, 3,                            // from jack 3
+    ];
 
     /// <summary>
     /// The report descriptor (HID 1.11 6.2.2) of the keyboard, the mouse and the gamepad <paramref name="classes"/> has,

@@ -666,6 +666,23 @@ void ChipSharp_Runtime_UsbGamepadHat(chipsharp_i32 direction);
 // UsbGamepad.IsConnected: as UsbKeyboardConnected.
 chipsharp_i32 ChipSharp_Runtime_UsbGamepadConnected(void) CHIPSHARP_REENTRANT;
 
+// ---- USB MIDI: ChipSharp.Hardware.UsbMidi (usbClasses) --------------------------------------------------------------
+//
+// A MIDI cable each way beside the console on the chip's own USB port (chipsharp_usb_midi.c, the same on every chip that
+// has it), in the build of a program that uses it only. A message is one int: its status byte (128 to 239, a channel
+// message) in bits 0-7, its data bytes (0 to 127) in bits 8-15 and 16-23. ChipSharp.Library checks what the program
+// sends, chipsharp_usb_midi.c what the PC does.
+
+// UsbMidi.NoteOn, NoteOff and the others: message sent after those before it; it waits for room, 0.1 s at most, and is
+// dropped when the PC takes nothing. Before a PC has configured the device it does nothing.
+void ChipSharp_Runtime_UsbMidiSend(chipsharp_i32 message);
+
+// UsbMidi.TryRead: the next message the PC sent; -1 when there is none. It does not wait.
+chipsharp_i32 ChipSharp_Runtime_UsbMidiRead(void) CHIPSHARP_REENTRANT;
+
+// UsbMidi.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbMidiConnected(void) CHIPSHARP_REENTRANT;
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's
