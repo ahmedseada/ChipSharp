@@ -10,6 +10,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <list type="bullet">
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
 /// <item>the capability "pulseIn" (true when the chip's runtime times pulses): Pin.PulseIn is a problem on a target without (the PFS154's, the PC);</item>
+/// <item>a PC (no "memory" and no "interrupts": host, host-c, host-vm) has no pins and no registers: Pin.Output, Input,
+/// Write, Toggle, Read, Low and Release and Registers.Read and Write are problems there;</item>
 /// <item>the capability "uartControl" (true when the chip's runtime has Uart.Close and Uart.DetectBaud): either is a problem on a target with serial ports but without it;</item>
 /// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
 /// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
@@ -48,6 +50,7 @@ internal static class SerialAnalogRules
     private const string PulseCounter = "ChipSharp.Hardware.PulseCounter";
     private const string Bitstream = "ChipSharp.Hardware.Bitstream";
     private const string PinType = "ChipSharp.Hardware.Pin";
+    private const string Registers = "ChipSharp.Hardware.Registers";
     private const int PullDown = 2; // ChipSharp.Hardware.Pull.Down
 
     /// <summary>
@@ -321,7 +324,8 @@ internal static class SerialAnalogRules
 
             case PinType when callee.Name is "Output" or "Input" or "Write" or "Toggle" or "Read" or "Low" or "Release"
                 && callee.ParameterTypes.Count >= 1:
-                return PinProblem(target, "pin", constant(0), "a pin a program uses")
+                return IsPc(target) ? Unsupported.NoPins(target.Name)
+                    : PinProblem(target, "pin", constant(0), "a pin a program uses")
                     ?? (callee.Name == "Input" && callee.ParameterTypes.Count == 2 && constant(1) == PullDown
                         && !target.HasCapability("pullDown") ? Unsupported.NoPullDown(target.Name) : null);
 
@@ -329,10 +333,21 @@ internal static class SerialAnalogRules
                 && callee.ParameterTypes.Count == 1:
                 return PinProblem(target, "pinEvent", constant(0), "watched (the pin event)");
 
+            case Registers when callee.Name is "Read" or "Write" && IsPc(target):
+                return Unsupported.NoRegisters(target.Name);
+
             default:
                 return null;
         }
     }
+
+    /// <summary>
+    /// True for a PC (host, host-c, host-vm): a target with neither a chip's memory map ("memory") nor interrupts. Its
+    /// runtime (src/ChipSharp.Runtime.Windows) has no pins and no registers to drive, so Pin's and Registers' calls are
+    /// problems there, as a handler is (<see cref="Unsupported.NoInterrupts"/>), and not a link that fails.
+    /// </summary>
+    private static bool IsPc(TargetDescription target) =>
+        target.Memory.Count == 0 && ChipSharp.Frontend.Interrupts.ForTarget(target).Count == 0;
 
     /// <summary>
     /// The problem with <paramref name="pin"/> as <paramref name="role"/> ("UART1's TX", "an analog input"), when it is

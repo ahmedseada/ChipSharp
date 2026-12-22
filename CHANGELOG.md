@@ -876,6 +876,12 @@
   build) it stopped the program saying `GPIO 22 is not a TX pin: ... (Parameter 'tx')`; it now names the RX pin, `GPIO
   22 is not an RX pin: SPI2 can use GPIO0 to GPIO21 and GPIO26 to GPIO48, or -1 for none. (Parameter 'rx')`. Only the
   images of programs that call `Spi` on those chips change.
+- `Timing.DelayMilliseconds`, `DelayMicroseconds` and `Delay(TimeSpan)` on the PC (`host`, `host-c`, `host-vm`), fixed:
+  such a program passed `chipsharp check` and then failed to link (`undefined symbol:
+  ChipSharp_Runtime_DelayMilliseconds`); the PC's runtime now waits at least the time given, by the performance counter
+  (Windows' `Sleep` for all but the last 16 ms). `Pin`'s calls and `Registers.Read` and `Write`, which failed to link
+  the same way, are refused by the check on the PC, which has neither (`ChipSharp.Hardware.Pin needs a chip's pins, and
+  the target 'host' has none`) (docs/hardware/index.md, "On the PC").
 
 ## 0.2.0 (2026-12-06)
 

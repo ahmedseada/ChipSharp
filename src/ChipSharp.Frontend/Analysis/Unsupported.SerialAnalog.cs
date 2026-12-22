@@ -63,6 +63,16 @@ internal sealed partial record Unsupported
         $"Pin.Input(pin, Pull.Down) needs a pull-down, and the target '{target}' has none (\"pullDown\": false)",
         "Use Pull.Up with a button to ground (every chip has a pull-up), or wire a resistor from the pin to ground.");
 
+    /// <summary>Pin.Output, Input, Write, Toggle, Read, Low or Release on a PC (host, host-c, host-vm), which has no pins.</summary>
+    public static Unsupported NoPins(string target) => Rule(
+        $"ChipSharp.Hardware.Pin needs a chip's pins, and the target '{target}' has none",
+        "Pins are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.");
+
+    /// <summary>Registers.Read or Registers.Write on a PC (host, host-c, host-vm), which has no chip's registers.</summary>
+    public static Unsupported NoRegisters(string target) => Rule(
+        $"ChipSharp.Hardware.Registers needs a chip's registers, and the target '{target}' has none",
+        "Registers are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.");
+
     /// <summary>Pin.PulseIn on a target whose runtime does not time pulses (no "pulseIn": true: the PFS154, the PC).</summary>
     public static Unsupported NoPulseIn(string target) => Rule(
         $"Pin.PulseIn needs the runtime's timing of a pulse, and the target '{target}' has none (no \"pulseIn\": true " +
