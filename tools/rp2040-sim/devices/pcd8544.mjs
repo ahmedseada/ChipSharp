@@ -29,7 +29,7 @@ export class Pcd8544 {
     this.report = report;
     this.pins = sim.pins;
     this.memory = Uint8Array.from({ length: WIDTH * BANKS }, (_, i) => (i * 73) & 0xff);
-    this.wasReset = false;
+    this.wasReset = reset === null; // with no pin, RES is taken as the board's own reset
     this.said = new Set();
     this.showing = '';
     this.data = null; // the picture's bytes of this select: where from, and how many

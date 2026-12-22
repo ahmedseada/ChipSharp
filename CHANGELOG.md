@@ -465,6 +465,15 @@
   want to; `Sleep`. Whole refreshes only, and no red. Checked in the simulated Uno and Pico against a model of the panel
   that writes what it shows to a PNG file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`, new): whole and banded pictures the
   same to the pixel; not yet tried on a real panel (docs/components/displays.md).
+- `Gc9a01` (new): the round 1.28-inch colour TFT of 240x240 pixels, on SPI, with `Tft`'s members and `Tft`'s own drawing
+  code. Its set-up has the panel maker's values, most of them for registers the chip's datasheet does not mention: the
+  table marks which. A struct of its own, so every program that uses `Tft` is built as before, byte for byte. Checked in
+  the simulated Uno and Pico against a model of the documented commands (`--spi 0=gc9a01@17,20,21=dial.png`, new); not yet
+  tried on a real board (docs/components/displays.md).
+- New examples for them, on the Pico: `pico-thermocouple` (a MAX31855 and a MAX6675 read once a second),
+  `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
+  Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
+  before, byte for byte.
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

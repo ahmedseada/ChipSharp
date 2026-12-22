@@ -227,6 +227,15 @@ for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno a
 faults, the measurement time. The models were written from the same datasheets by the same hand as the drivers, so they
 show the two at work on a chip's bus, not that the datasheets were read right. Not yet tried on a real board.
 
+What a whole program takes of the flash, in bytes (the bus opened, one read, its result on an LED; no console), and no
+RAM of the parts' own; on the ESP32-S3 it is IRAM and DRAM:
+
+| | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Max6675` | 4779 | 4868 | 8747 | 5572 |
+| `Max31855` | 4261 | 4224 | 7715 | 5216 |
+| the same with `Spi.Read`, `Pin` and `Timing` alone | 4385 | 4288 | 8075 | 5428 |
+
 ## Touch screen (XPT2046)
 
 `Xpt2046`, a readonly struct of 6 bytes: the touch controller of the resistive screens sold with TFT modules (the
@@ -289,6 +298,10 @@ and Pico against a model of the chip's conversions with a panel of two resistor 
 0=xpt2046@17,22=1200/3000/400@50ms,up@300ms`): presses from light to firm in the middle and in two corners, a press too
 light to count, none, and no chip at all. The model was written from the same datasheet by the same hand as the driver.
 Not yet tried on a real board.
+
+A whole program that opens the bus, reads the screen, turns the place into pixels and lights an LED takes 6365 bytes of
+flash on the Uno, 5576 on the Pico, 9327 on the ESP32-S3 (IRAM and DRAM) and 6960 on the nRF52840; the same with `Spi` and
+`Pin` alone 4503, 4400, 7975 and 5820. No RAM of its own.
 
 ## Real-time clock (DS3231)
 

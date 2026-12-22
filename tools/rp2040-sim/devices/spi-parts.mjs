@@ -7,17 +7,20 @@
 //                                                  after the /, or open, gnd or vcc for the thermocouple
 //     --spi <bus>=xpt2046@<cs>[,<irq>][=<touch>]   a resistive touch screen (xpt2046.mjs): pressed at 1200/3000/400
 //                                                  (x, y, the contact's ohms), or up
-//     --spi <bus>=pcd8544@<cs>,<dc>,<reset>[=<file.png>]   the Nokia 5110's 84x48 LCD (pcd8544.mjs), and a file for its
+//     --spi <bus>=pcd8544@<cs>,<dc>[,<reset>][=<file.png>]   the Nokia 5110's 84x48 LCD (pcd8544.mjs), and a file for its
 //                                                  picture at the end of the run
 //     --spi <bus>=ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]   an e-paper panel behind an SSD1680 (ssd1680.mjs), the
 //                                                  2.13-inch one (ssd1680-290: the 2.9-inch one), and a file for what
 //                                                  it shows, written at each refresh
+//     --spi <bus>=gc9a01@<cs>,<dc>[,<reset>][=<file.png>]   a round 240x240 colour TFT (gc9a01.mjs), and a file for its
+//                                                  picture at the end of the run
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
 // chip's bus, not that the datasheet was read right. Only a real board shows that.
 
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
+import { Gc9a01 } from './gc9a01.mjs';
 import { Pcd8544 } from './pcd8544.mjs';
 import { parseTimeline } from './timeline.mjs';
 import { Ssd1680 } from './ssd1680.mjs';
@@ -41,8 +44,12 @@ const PARTS = {
     make: ({ cs, irq }, changes, sim) => selected(sim, cs, new Xpt2046(changes, irq, sim.clock, sim.report, sim.pins)),
   },
   pcd8544: {
-    pins: ['cs', 'dc', 'reset'], usage: 'pcd8544@<cs>,<dc>,<reset>[=<file.png>]',
+    pins: ['cs', 'dc', 'reset?'], usage: 'pcd8544@<cs>,<dc>[,<reset>][=<file.png>]',
     make: (pins, changes, sim, file) => selected(sim, pins.cs, new Pcd8544(pins, file, sim.report, sim)),
+  },
+  gc9a01: {
+    pins: ['cs', 'dc', 'reset?'], usage: 'gc9a01@<cs>,<dc>[,<reset>][=<file.png>]',
+    make: (pins, changes, sim, file) => selected(sim, pins.cs, new Gc9a01(pins, file, sim.report, sim)),
   },
   ...Object.fromEntries([['ssd1680-213', [122, 250]], ['ssd1680-290', [128, 296]]].map(([name, size]) => [name, {
     pins: ['cs', 'dc', 'reset', 'busy'], usage: `${name}@<cs>,<dc>,<reset>,<busy>[=<file.png>]`,

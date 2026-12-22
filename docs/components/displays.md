@@ -474,6 +474,70 @@ a file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`): both panels in all four ro
 and of 24, the three pictures the same to the pixel; and no panel at all. The model was written from the same datasheet
 by the same hand as the driver. Not yet tried on a real panel.
 
+## Round colour TFT (GC9A01)
+
+The round 1.28-inch colour modules of 240x240 pixels, behind a GC9A01 (GC9A01A), on SPI with chip select, DC and maybe
+reset: `Gc9a01` in `ChipSharp.Components`, a readonly struct of 14 bytes. It draws as `Tft` does, with `Tft`'s own code
+and members, straight on the panel with no picture in RAM; only its set-up is another:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 20_000_000, mode: 0);
+var dial = new Gc9a01(bus: 0, cs: 17, dc: 20, reset: 21, rotation: 0);
+dial.Open();
+dial.Fill(Color.Black);
+dial.Line(120, 120, 120, 20, Color.Red);                          // a hand from the middle up
+dial.Write(84, 170, "12:30", Color.White, Color.Black, scale: 2);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Reset, set-up, rotation (0 to 3, a quarter turn each), then the panel on: a quarter of a second |
+| `Fill`, `Rect`, `Pixel`, `Line`, `Write` | As [`Tft`](#colour-tft-st7735-st7789-ili9341)'s, with an `Rgb`, a `Color` name or an RGB565 number |
+| `Gc9a01.Width`, `Height` | 240 and 240, in every rotation |
+| `Gc9a01.InitTable`, `MemoryAccessFor(rotation)` | The bytes it sends to set up |
+
+The screen is a circle: the square's corners are in the chip and on no glass. A row `y` pixels above or below the middle
+has about √(120² - y²) pixels to each side of it, so a line of text fits best near the middle.
+
+**Most of the set-up is not documented.** The datasheet ("GC9A01 DataSheet", Rev. 1.0 Preliminary) describes the
+commands that draw, and 12 of the 43 registers the panel's maker sets up. The other 31 are not in it. `InitTable` has the
+values of the example code of Waveshare's 1.28inch LCD Module, in its order, each line marked with the datasheet's
+section or as not documented; Zephyr's driver has the same, Adafruit's and Espressif's nearly. They are known to work on
+those modules, and nobody outside the maker can say what they do. A module with another panel may want others.
+
+| Module | Pico (3.3 V) | Uno (5 V) |
+|---|---|---|
+| VCC, GND | 3V3, GND | 5V when the module has a regulator, GND |
+| SCL (CLK) | GPIO 18 (SCK) | D13 |
+| SDA (DIN) | GPIO 19 (TX) | D11 |
+| CS | GPIO 17 (`cs`) | D10 |
+| DC | GPIO 20 (`dc`) | D9 |
+| RST (RES) | GPIO 21 (`reset`) | D8 |
+| BL | 3V3, or a pin | 5V or 3.3V as the module says |
+
+On an Uno the five lines need a level shifter unless the module says that it takes 5 V. Filling the screen is 115,200
+bytes: 46 ms at 20 MHz, 0.12 s at an Uno's 8 MHz. Chips: any with SPI and three free pins. Proven so far: built for the
+Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno and Pico against a model of the documented
+commands and the chip's memory, which writes the picture to a file (`--spi 0=gc9a01@17,20,21=dial.png`): colours, text at
+two scales, a line, a rectangle cut at the edge, in all four rotations, the same picture on both chips. The model cannot
+judge the undocumented values, and was written by the same hand as the driver. Not yet tried on a real board. Every
+program that uses `Tft` is built as before, byte for byte.
+
+### What these three take
+
+What a whole program takes of the flash, in bytes (the bus opened, the display set up and drawn on, an LED; no console;
+the font's 475 bytes in it), and no RAM of the drivers' own; on the ESP32-S3 it is IRAM and DRAM:
+
+| | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Pcd8544`: text, a number, the contrast, inverse, on, cleared | 6937 | 6036 | 10379 | 7416 |
+| `Pcd8544`: a picture of 504 bytes with a line, a rectangle and text | 7774 | 6332 | 10275 | 7864 |
+| `Ssd1680`: a picture in bands of 250 bytes, refreshed, asleep | 11869 | 6684 | 11731 | 8332 |
+| `Gc9a01`: filled, a rectangle, a line, text at two scales, a number | 10755 | 7012 | 11339 | 8732 |
+| the same calls of `Spi`, `Pin` and `Timing` with no display | 4881 | 4452 | 8387 | 5976 |
+
+All three run together in `examples/pico-displays`.
+
 ## Addressable RGB LEDs (WS2812B, SK6812)
 
 A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1 and its N16R8
