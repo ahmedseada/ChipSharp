@@ -123,6 +123,24 @@ public static partial class DeviceCatalog
     };
 
     /// <summary>
+    /// The usage of the two options for a chip with the buses <paramref name="buses"/> (e.g. [0, 1]), as catalog.mjs's
+    /// busUsage words it.
+    /// </summary>
+    public static string BusUsage(IReadOnlyList<int> buses)
+    {
+        ArgumentNullException.ThrowIfNull(buses);
+        var bus = buses.Count == 1 ? buses[0].ToString(CultureInfo.InvariantCulture) : "<bus>";
+        return $"[--i2c {bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115|{I2cMore}>]... " +
+            $"[--spi {bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]..." +
+            $"[--spi {bus}=<{SpiParts.Usage}>]...";
+    }
+
+    // The devices from Compasses.cs, MotionPower.cs, Temperature.cs, Optical.cs and IoParts.cs, and from Air.cs, LightHeat.cs,
+    // MotionFusion.cs and Pn532.cs, for the usage (catalog.mjs's I2C_MORE).
+    private const string I2cMore = "qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|" +
+        "vl53l0x|pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532";
+
+    /// <summary>
     /// The chip selects whose highs and lows a simulator does not print (catalog.mjs's quietPins: the W5500's, see
     /// <see cref="SpiParts.IsQuiet"/>), as the options name them.
     /// </summary>
@@ -208,7 +226,7 @@ public static partial class DeviceCatalog
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(example);
-        if (SpiParts.Parse(value) is { } part)
+        if (SpiParts.Parse(value, buses, isPin) is { } part)
         {
             return part;
         }

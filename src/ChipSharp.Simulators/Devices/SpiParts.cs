@@ -79,7 +79,14 @@ public static partial class SpiParts
     /// select) and its file or values (in <see cref="BusDevice.File"/>); null when it is another device's; a
     /// <see cref="UsageException"/> when it is one of them and not valid.
     /// </summary>
-    public static BusDevice? Parse(string value)
+    public static BusDevice? Parse(string value) => Parse(value, null, null);
+
+    /// <summary>
+    /// What an --spi value names when it is one of these parts, for a chip with the SPI buses <paramref name="buses"/> and
+    /// the pins <paramref name="isPin"/> takes (when the chip is known), as spi-parts.mjs's parseSpiPart checks them: null
+    /// when it is another device's; a <see cref="UsageException"/> when it is one of them and not valid.
+    /// </summary>
+    public static BusDevice? Parse(string value, IReadOnlyList<int>? buses, Func<string, bool>? isPin)
     {
         ArgumentNullException.ThrowIfNull(value);
         var match = PartPattern().Match(value);
@@ -90,10 +97,11 @@ public static partial class SpiParts
 
         var name = match.Groups[2].Value;
         var pins = (match.Groups[3].Success ? match.Groups[3].Value : "").Split(',')
-            .Select(text => PinPattern().IsMatch(text) ? text.ToUpperInvariant() : null).ToList();
+            .Select(text => PinPattern().IsMatch(text) && (isPin is null || isPin(text)) ? text.ToUpperInvariant() : null).ToList();
         var needed = part.Pins.Count(role => !role.EndsWith('?'));
         var text = match.Groups[4].Success ? match.Groups[4].Value : null;
-        if (!int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) || pins.Count < needed ||
+        if (!int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) || (buses is not null && !buses.Contains(bus)) ||
+            pins.Count < needed ||
             pins.Count > part.Pins.Length || pins.Contains(null) || (part.Valid is { } valid && !valid(text ?? part.Initial)) ||
             (part.Words is { } words && !words(text)))
         {
