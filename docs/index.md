@@ -78,7 +78,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [SPI](hardware/spi.md)
 - [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
-- [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411 and the ESP32-S3, under `SdCardSdio`
+- [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411, the ESP32 and the ESP32-S3, under `SdCardSdio`
 - [CAN bus](hardware/can.md): the chips' own CAN controllers (the ESP32 family's TWAI, the Blue Pill's bxCAN, the STM32H743's FDCAN), standard bitrates, filters, loopback, a transceiver's wiring, ICanBus
 - [Camera bus](hardware/camera-bus.md): the parallel bus of the ESP32-CAM's camera, under `Ov2640`
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
