@@ -1,40 +1,21 @@
-booting {program} (31 UF2 blocks), running 100 ms of simulated time
-[     0.031 ms] GPIO4 input pull-up
-[     0.031 ms] GPIO5 input pull-up
-[     0.033 ms] I2C0 399361 Hz
-[     0.034 ms] I2C0 0x48 write 01, read 85 83
-[     0.037 ms] UART0 baud 116604
-[     0.037 ms] UART0 baud 115207
-[     0.037 ms] GPIO0 input pull-down
-[     0.055 ms] UART0: config at reset 34179
-[     0.057 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 860 a second, continuous
-[     0.057 ms] I2C0 0x48 write 01 42 e3
-[     0.762 ms] I2C0 0x48 write 00, read 00 00
-[     0.765 ms] I2C0 0x48 write 01, read 42 e3
-[     0.787 ms] UART0: conversion 0 config 17123
-[     1.491 ms] I2C0 0x48 write 00, read 1f 40
-[     1.495 ms] I2C0 0x48 write 01, read 42 e3
-[     1.500 ms] input: ADS1115 0x48 A0 1.500 V
-[     1.526 ms] UART0: conversion 8000 config 17123
-[     2.230 ms] I2C0 0x48 write 00, read 1f 40
-[     2.234 ms] I2C0 0x48 write 01, read 42 e3
-[     2.265 ms] UART0: conversion 8000 config 17123
-[     2.967 ms] I2C0 0x48 write 00, read 2e e0
-[     2.971 ms] I2C0 0x48 write 01, read 42 e3
-[     3.005 ms] UART0: conversion 12000 config 17123
-[     3.007 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 860 a second, single-shot
-[     3.007 ms] I2C0 0x48 write 01 c3 e3
-[     3.010 ms] ADS1115 0x48 a conversion started while one was under way: no effect
-[     3.010 ms] I2C0 0x48 write 01 c3 e3
-[     3.014 ms] I2C0 0x48 write 01, read 43 e3
-[     3.034 ms] UART0: converting: config 17379
-[     5.038 ms] I2C0 0x48 write 01, read c3 e3
-[     5.042 ms] I2C0 0x48 write 00, read 2e e0
-[     5.077 ms] UART0: done: config 50147 conversion 12000
-[     5.079 ms] I2C0 0x48 write 02 03 e8
-[     5.082 ms] I2C0 0x48 write 00 04 d2
-[     5.086 ms] I2C0 0x48 write 02, read 03 e8
-[     5.090 ms] I2C0 0x48 write 03, read 7f ff
-[     5.094 ms] I2C0 0x48 write 00, read 2e e0
-[     5.138 ms] UART0: lo 1000 hi 32767 conversion 12000
-[     5.138 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (43 UF2 blocks), running 1800 ms of simulated time
+[     0.033 ms] UART1 baud 116604
+[     0.033 ms] UART1 baud 115207
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[    10.014 ms] UART1: AT
+[   210.014 ms] UART1: AT
+[   410.014 ms] UART1: AT
+[   610.014 ms] UART1: AT
+[   810.014 ms] UART1: AT
+[  1010.003 ms] UART0 baud 116604
+[  1010.003 ms] UART0 baud 115207
+[  1010.003 ms] GPIO0 input pull-down
+[  1010.006 ms] UART0: no modem
+[  1010.010 ms] UART0: not connected
+[  1010.027 ms] UART0: 0.0.0.0
+[  1010.028 ms] UART0: False
+[  1600.002 ms] UART0: False
+[  1700.005 ms] UART0: not connected
+[  1700.006 ms] UART0: 0
+[  1700.006 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

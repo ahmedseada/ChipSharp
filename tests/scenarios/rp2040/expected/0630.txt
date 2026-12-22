@@ -1,18 +1,8 @@
-booting {program} (121 UF2 blocks), running 60000 ms of simulated time
-[     0.161 ms] UART0 baud 116604
-[     0.161 ms] UART0 baud 115207
-[     0.161 ms] GPIO0 input pull-down
-[     0.165 ms] UART0: volume = 7
-[     0.172 ms] UART0: name = radio
-[     0.183 ms] UART0: on = True
-[     0.216 ms] UART0: gain = 1.5
-[     0.228 ms] UART0: True radio
-[     0.249 ms] UART0: 1
-[     0.252 ms] UART0: two
-[     0.261 ms] UART0: 3
-[     0.268 ms] UART0: c
-[     0.290 ms] UART0: True False 1 2
-[     0.329 ms] UART0: 456
-[     0.365 ms] UART0: [1, a]
-[     0.386 ms] UART0: [2, b]
-[     0.387 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (41 UF2 blocks), running 500 ms of simulated time
+[    40.076 ms] UART0 baud 116604
+[    40.076 ms] UART0 baud 115207
+[    40.077 ms] GPIO0 input pull-down
+[    40.087 ms] UART0: 20 False 20
+[    40.393 ms] UART0: 3
+[    40.396 ms] UART0: 0 False
+[    40.397 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

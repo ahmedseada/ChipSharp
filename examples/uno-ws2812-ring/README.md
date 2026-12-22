@@ -7,7 +7,7 @@ in the clock's cycles, interrupts off, at the WS2812B-V5's times: a 0 high 313 n
 at 16 MHz, inside the datasheet's table. Any pin would do: no SPI bus is used (the Uno's SPI clock, 2 MHz, misses the
 WS2812's times: `Ws2812` over SPI is no way on the Uno).
 
-**Not yet tried on a real board**: it has run in the avr8js simulator only (below).
+**Not yet tried on a real board**: it has run in the simulators only, chipsim and avr8js (below).
 
 ## Wiring
 
@@ -37,18 +37,27 @@ chipsharp flash bin\Release\net10.0\UnoWs2812Ring.dll -t uno
 It takes **5.6 KB** of the Uno's 31.5 KB of flash and **78 bytes** of its 2 KB of RAM (`build` says `flash 5.6 KB of
 31.5 KB (17.7%), RAM 78 bytes of 2 KB (stack 512 bytes reserved)`): the colours' 48 bytes are on the stack, and 60 bytes
 of RAM are the bit streams' table (each pin's loop and reset). `flash` uploads `UnoWs2812Ring.hex` through the Uno's USB
-port with avrdude, to optiboot at 115200 baud, as `examples/uno-blink` says. The same program builds for `-t nano`
+port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as docs/targets/uno.md says. The same program builds for `-t nano`
 (5.6 KB), and for a Pro Micro (`-t promicro`, 7.9 KB) as it is.
 
 ## In the simulator
 
-avr8js runs it (tools/avr-sim: `npm ci` there once), every instruction's cycles counted; the simulator's WS2812 chain
+ChipSharp's simulator runs it (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), and so
+does avr8js (tools/avr-sim: `npm ci` there once), every instruction's cycles counted; the simulators' WS2812 chain
 (`--pin D6=ws2812`) watches D6's edges at the cycle they come and decodes them back into the LEDs' colours, holding each
 bit to the WS2812B-V5's and the SK6812's tables:
 
 ```
+chipsim atmega328p chipsharp-output\uno\UnoWs2812Ring.hex --ms 1100 --pin D6=ws2812
+```
+
+Or in avr8js, which prints the same lines:
+
+```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoWs2812Ring.hex --ms 1100 --pin D6=ws2812
 ```
+
+Both print:
 
 ```
 [     1.268 ms] WS2812 D6 bits: 0 is 313/938 ns, 1 is 625/625 ns

@@ -1,28 +1,8 @@
-booting {program} (39 UF2 blocks), running 120000 ms of simulated time
-[     0.544 ms] UART0 baud 116604
-[     0.545 ms] UART0 baud 115207
-[     0.545 ms] GPIO0 input pull-down
-[     0.545 ms] UART0: 3
-[     0.553 ms] UART0: 25
-[     0.559 ms] UART0: 3
-[     0.563 ms] UART0: 13
-[     0.576 ms] UART0: 28
-[     0.580 ms] UART0: 0
-[     0.599 ms] UART0: 20
-[     0.607 ms] UART0: 30
-[     0.609 ms] UART0: 1
-[     0.614 ms] UART0: True
-[     0.618 ms] UART0: 0
-[     0.620 ms] UART0: True
-[     0.623 ms] UART0: False
-[     0.625 ms] UART0: 6
-[     0.631 ms] UART0: 2
-[     0.633 ms] UART0: 1
-[     0.643 ms] UART0: 13
-[     0.649 ms] UART0: 7
-[     0.655 ms] UART0: False
-[     0.657 ms] UART0: 0
-[     0.667 ms] UART0: 135
-[     0.690 ms] UART0: 4
-[     0.700 ms] UART0: 1000
-[     0.701 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (16 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.076 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: sourceIndex ('-2147483648') must be greater than or equal to '0'. (Parameter 'sourceIndex')
+[     0.080 ms] UART0: Actual value was -2147483648.
+[     0.080 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b2c, e.g. a division by zero

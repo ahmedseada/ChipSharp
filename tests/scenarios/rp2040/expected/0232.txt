@@ -1,9 +1,10 @@
-booting {program} (62 UF2 blocks), running 90003000 ms of simulated time
-[     0.348 ms] UART0 baud 116604
-[     0.348 ms] UART0 baud 115207
-[     0.349 ms] GPIO0 input pull-down
-[     0.357 ms] UART0: 2000-01-01 00:00:00 Local Utc
-[  1501.400 ms] UART0: 2026-11-27 18:00:01.50 2026-11-27T18:00:01Z 2026-11-27T00:00:00.0000000+00:00
-[90001502.149 ms] UART0: 2026-11-28 19:00:01 True +00:00
-[90001502.192 ms] UART0: 90001
-[90001502.193 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (5 UF2 blocks), running 2600 ms of simulated time
+[     0.020 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.021 ms] GPIO25 high
+[   500.022 ms] GPIO25 low
+[  1000.021 ms] GPIO25 high
+[  1500.022 ms] GPIO25 low
+[  2000.023 ms] GPIO25 high
+[  2500.024 ms] GPIO25 low
+[  2600.000 ms] stopped: 2600 ms of simulated time have passed

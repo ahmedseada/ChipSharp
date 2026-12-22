@@ -1,26 +1,61 @@
-(1, a)
-(1, a)
-t = (1, a), again       (1, a)|
-kept (1, a)
-(5)
-(1, 2.5, c, True, Green, , -7)
-(Lane north, 1/2, )
-((1, 2), (3, (4, 5)), x)
-(1, 2, 3, 4, 5, 6, 7)
-(1, 2, 3, 4, 5, 6, 7, 8)
-(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
-(a, b, c, d, e, f, g, h, i)
-cars=3
-(3, three)
-True False False
-three
-False
-ValueTuple`2 System.ValueTuple`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
+System.Int32 | Int32 | System.Int32 | System | v1 a0 e0 c0 i0 p1 g0
+System.String | String | System.String | System | v0 a0 e0 c1 i0 p0 g0
+System.Object | Object | System.Object | System | v0 a0 e0 c1 i0 p0 g0
+System.Int32[] | Int32[] | System.Int32[] | System | v0 a1 e0 c1 i0 p0 g0
+System.Int32[][] | Int32[][] | System.Int32[][] | System | v0 a1 e0 c1 i0 p0 g0
+System.String[] | String[] | System.String[] | System | v0 a1 e0 c1 i0 p0 g0
+Program+Node | Node | Program+Node | null | v0 a0 e0 c1 i0 p0 g0
+TopLevel | TopLevel | TopLevel | null | v0 a0 e0 c1 i0 p0 g0
+N.C | C | N.C | N | v0 a0 e0 c1 i0 p0 g0
+N.C+Inner | Inner | N.C+Inner | N | v0 a0 e0 c1 i0 p0 g0
+N.S | S | N.S | N | v1 a0 e0 c0 i0 p0 g0
+Box`1[System.Int32] | Box`1 | Box`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+Box`1[System.String] | Box`1 | Box`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+Box`1[Program+Node] | Box`1 | Box`1[[Program+Node, Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | null | v0 a0 e0 c1 i0 p0 g1
+Box`1[Box`1[System.Int32]] | Box`1 | Box`1[[Box`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | null | v0 a0 e0 c1 i0 p0 g1
+Box`1[System.Int32][] | Box`1[] | Box`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]][] | null | v0 a1 e0 c1 i0 p0 g0
+Pair`2[System.Int32,System.String] | Pair`2 | Pair`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+Box`1+Cell[System.Int32] | Cell | Box`1+Cell[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+Color | Color | Color | null | v1 a0 e1 c0 i0 p0 g0
+Program+Mode | Mode | Program+Mode | null | v1 a0 e1 c0 i0 p0 g0
+Point | Point | Point | null | v1 a0 e0 c0 i0 p0 g0
+Rec | Rec | Rec | null | v0 a0 e0 c1 i0 p0 g0
+RecS | RecS | RecS | null | v1 a0 e0 c0 i0 p0 g0
+IShape | IShape | IShape | null | v0 a0 e0 c0 i1 p0 g0
+IStore`1[System.Int32] | IStore`1 | IStore`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c0 i1 p0 g1
+System.Action | Action | System.Action | System | v0 a0 e0 c1 i0 p0 g0
+System.Action`1[System.Int32] | Action`1 | System.Action`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v0 a0 e0 c1 i0 p0 g1
+System.Func`2[System.Int32,System.String] | Func`2 | System.Func`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v0 a0 e0 c1 i0 p0 g1
+System.Nullable`1[System.Int32] | Nullable`1 | System.Nullable`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v1 a0 e0 c0 i0 p0 g1
+System.Nullable`1[Point] | Nullable`1 | System.Nullable`1[[Point, Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | System | v1 a0 e0 c0 i0 p0 g1
+System.Text.StringBuilder | StringBuilder | System.Text.StringBuilder | System.Text | v0 a0 e0 c1 i0 p0 g0
+System.TimeSpan | TimeSpan | System.TimeSpan | System | v1 a0 e0 c0 i0 p0 g0
+System.Collections.Generic.List`1[System.Int32] | List`1 | System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System.Collections.Generic | v0 a0 e0 c1 i0 p0 g1
+System.Type | Type | System.Type | System | v0 a0 e0 c1 i0 p0 g0
+System.RuntimeType | RuntimeType | System.RuntimeType | System | v0 a0 e0 c1 i0 p0 g0
+MyDelegate | MyDelegate | MyDelegate | null | v0 a0 e0 c1 i0 p0 g0
+System.Boolean | Boolean | System.Boolean | System | v1 a0 e0 c0 i0 p1 g0
+System.Char | Char | System.Char | System | v1 a0 e0 c0 i0 p1 g0
+System.Double | Double | System.Double | System | v1 a0 e0 c0 i0 p1 g0
+System.IntPtr | IntPtr | System.IntPtr | System | v1 a0 e0 c0 i0 p1 g0
+System.Void | Void | System.Void | System | v1 a0 e0 c0 i0 p0 g0
+Program+Node[] | Node[] | Program+Node[] | null | v0 a1 e0 c1 i0 p0 g0
+Color[] | Color[] | Color[] | null | v0 a1 e0 c1 i0 p0 g0
+System.Collections.Generic.EqualityComparer`1[System.Int32] | EqualityComparer`1 | System.Collections.Generic.EqualityComparer`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System.Collections.Generic | v0 a0 e0 c1 i0 p0 g1
+Box`1[N.C] | Box`1 | Box`1[[N.C, Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | null | v0 a0 e0 c1 i0 p0 g1
+Box`1[System.Nullable`1[System.Int32]] | Box`1 | Box`1[[System.Nullable`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+System.Int32 | Int32 | System.Int32 | System | v1 a0 e0 c0 i0 p1 g0
+System.String | String | System.String | System | v0 a0 e0 c1 i0 p0 g0
+System.Int32[] | Int32[] | System.Int32[] | System | v0 a1 e0 c1 i0 p0 g0
+System.Action | Action | System.Action | System | v0 a0 e0 c1 i0 p0 g0
+Color | Color | Color | null | v1 a0 e1 c0 i0 p0 g0
+System.Text.StringBuilder | StringBuilder | System.Text.StringBuilder | System.Text | v0 a0 e0 c1 i0 p0 g0
+System.ValueType | ValueType | System.ValueType | System | v0 a0 e0 c1 i0 p0 g0
+System.Enum | Enum | System.Enum | System | v0 a0 e0 c1 i0 p0 g0
+System.Array | Array | System.Array | System | v0 a0 e0 c1 i0 p0 g0
+System.Delegate | Delegate | System.Delegate | System | v0 a0 e0 c1 i0 p0 g0
+System.IComparable`1[System.Int32] | IComparable`1 | System.IComparable`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v0 a0 e0 c0 i1 p0 g1
 True
-4
-pair 3
-color Red r
-int 5
-other text
-1
+True
+False
 True

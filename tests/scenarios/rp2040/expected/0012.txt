@@ -1,42 +1,97 @@
-booting {program} (94 UF2 blocks), running 6000 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x68 write 00
-[     0.036 ms] I2C1 0x68 write 0f, read 00
-[     0.041 ms] I2C1 0x68 write 11, read 00 00
-[     0.042 ms] UART0 baud 116604
-[     0.042 ms] UART0 baud 115207
-[     0.042 ms] GPIO0 input pull-down
-[     0.048 ms] UART0: True False 0
-[     0.053 ms] I2C1 0x68 write 00, read 00 00 18 06 27 11 26
-[     0.413 ms] UART0: 2026-11-27 18:00:00 Friday
-[  2100.419 ms] I2C1 0x68 write 00, read 02 00 18 06 27 11 26
-[  2100.769 ms] UART0: 2026-11-27 18:00:02
-[  2100.772 ms] I2C1 0x68 write 0f 81 00 19 40
-[  2100.776 ms] I2C1 0x68 write 0f, read 81
-[  2100.780 ms] I2C1 0x68 write 11, read 19 40
-[  2100.784 ms] I2C1 0x68 write 11, read 19 40
-[  2100.837 ms] UART0: True 101 25.25
-[  2100.927 ms] DS1307 0x68 set to 2030-12-31 23:59:58 (Tuesday, day 3), running
-[  2100.927 ms] I2C1 0x68 write 00 58 59 23 03 31 12 30
-[  2100.931 ms] I2C1 0x68 write 0f, read 81
-[  2100.933 ms] I2C1 0x68 write 0f 01
-[  2100.936 ms] UART0: True
-[  2100.939 ms] I2C1 0x68 write 0f, read 01
-[  2100.942 ms] I2C1 0x68 write 0f, read 01
-[  2100.946 ms] I2C1 0x68 write 0f, read 01
-[  2100.949 ms] I2C1 0x68 write 0f 00
-[  2100.953 ms] I2C1 0x68 write 0f, read 00
-[  2100.959 ms] UART0: False True False
-[  2100.962 ms] I2C1 0x68 write 07 00 30 06 80
-[  2100.966 ms] I2C1 0x68 write 0e, read 00
-[  2100.969 ms] I2C1 0x68 write 0e 05
-[  2100.973 ms] I2C1 0x68 write 0f, read 00
-[  2100.975 ms] I2C1 0x68 write 0f 00
-[  2100.980 ms] UART0: True False
-[  4600.984 ms] I2C1 0x68 write 00, read 00 00 00 04 01 01 31
-[  4601.329 ms] UART0: 2031-01-01 00:00:00 Wednesday
-[  4601.331 ms] I2C1 0x50 write: no answer
-[  4601.340 ms] UART0: False 0 True False
-[  4601.340 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (30 UF2 blocks), running 1500 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x5a write 80 63
+[     1.037 ms] I2C0 0x5a write 5d, read 24
+[     1.043 ms] I2C0 0x5a write 2b 01 01 00 00 01 01 ff 02
+[     1.056 ms] I2C0 0x5a write 41 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a
+[     1.059 ms] I2C0 0x5a write 5d 04
+[     1.063 ms] I2C0 0x5a write 7b 0b 00 9c 65 8c
+[     1.066 ms] MPR121 0x5a running 12 electrodes
+[     1.066 ms] I2C0 0x5a write 5e 8c
+[     1.068 ms] I2C0 0x20 write ff ff
+[     1.072 ms] I2C0 0x60 read 80 80 00 08 00
+[     1.076 ms] I2C0 0x5a write 00, read 00 00
+[    21.079 ms] I2C0 0x5a write 00, read 00 00
+[    41.084 ms] I2C0 0x5a write 00, read 00 00
+[    61.089 ms] I2C0 0x5a write 00, read 00 00
+[    81.093 ms] I2C0 0x5a write 00, read 09 00
+[    81.096 ms] I2C0 0x20 write f6 ff
+[    81.098 ms] UART0 baud 116604
+[    81.098 ms] UART0 baud 115207
+[    81.099 ms] GPIO0 input pull-down
+[    81.109 ms] MCP4725 0x60 output 1241 of 4096
+[    81.109 ms] I2C0 0x60 write 04 d9
+[    81.122 ms] UART0: pads: 0 3, 1000 mV
+[   101.126 ms] I2C0 0x5a write 00, read 09 00
+[   121.129 ms] I2C0 0x5a write 00, read 09 00
+[   141.134 ms] I2C0 0x5a write 00, read 09 00
+[   161.139 ms] I2C0 0x5a write 00, read 09 00
+[   181.144 ms] I2C0 0x5a write 00, read 09 00
+[   201.147 ms] I2C0 0x5a write 00, read 09 00
+[   221.152 ms] I2C0 0x5a write 00, read 09 00
+[   241.157 ms] I2C0 0x5a write 00, read 09 00
+[   261.162 ms] I2C0 0x5a write 00, read 09 00
+[   281.165 ms] I2C0 0x5a write 00, read 09 00
+[   301.170 ms] I2C0 0x5a write 00, read 09 00
+[   321.175 ms] I2C0 0x5a write 00, read 09 00
+[   341.178 ms] I2C0 0x5a write 00, read 09 00
+[   361.183 ms] I2C0 0x5a write 00, read 09 00
+[   381.188 ms] I2C0 0x5a write 00, read 09 00
+[   401.193 ms] I2C0 0x5a write 00, read 09 00
+[   421.196 ms] I2C0 0x5a write 00, read 09 00
+[   441.201 ms] I2C0 0x5a write 00, read 09 00
+[   461.206 ms] I2C0 0x5a write 00, read 09 00
+[   481.211 ms] I2C0 0x5a write 00, read 09 00
+[   501.214 ms] I2C0 0x5a write 00, read 09 00
+[   521.219 ms] I2C0 0x5a write 00, read 09 00
+[   541.224 ms] I2C0 0x5a write 00, read 09 00
+[   561.227 ms] I2C0 0x5a write 00, read 09 00
+[   581.232 ms] I2C0 0x5a write 00, read 09 00
+[   601.237 ms] I2C0 0x5a write 00, read 09 00
+[   621.242 ms] I2C0 0x5a write 00, read 09 00
+[   641.245 ms] I2C0 0x5a write 00, read 09 00
+[   661.250 ms] I2C0 0x5a write 00, read 09 00
+[   681.255 ms] I2C0 0x5a write 00, read 09 00
+[   701.260 ms] I2C0 0x5a write 00, read 09 00
+[   721.263 ms] I2C0 0x5a write 00, read 09 00
+[   741.268 ms] I2C0 0x5a write 00, read 09 00
+[   761.273 ms] I2C0 0x5a write 00, read 09 00
+[   781.276 ms] I2C0 0x5a write 00, read 09 00
+[   801.281 ms] I2C0 0x5a write 00, read 09 00
+[   821.286 ms] I2C0 0x5a write 00, read 09 00
+[   841.291 ms] I2C0 0x5a write 00, read 09 00
+[   861.294 ms] I2C0 0x5a write 00, read 09 00
+[   881.299 ms] I2C0 0x5a write 00, read 09 00
+[   901.304 ms] I2C0 0x5a write 00, read 09 00
+[   921.309 ms] I2C0 0x5a write 00, read 09 00
+[   941.312 ms] I2C0 0x5a write 00, read 09 00
+[   961.317 ms] I2C0 0x5a write 00, read 09 00
+[   981.322 ms] I2C0 0x5a write 00, read 09 00
+[  1001.326 ms] I2C0 0x5a write 00, read 09 00
+[  1021.331 ms] I2C0 0x5a write 00, read 09 00
+[  1041.336 ms] I2C0 0x5a write 00, read 09 00
+[  1061.341 ms] I2C0 0x5a write 00, read 09 00
+[  1081.344 ms] I2C0 0x5a write 00, read 09 00
+[  1101.349 ms] I2C0 0x5a write 00, read 09 00
+[  1121.354 ms] I2C0 0x5a write 00, read 09 00
+[  1141.359 ms] I2C0 0x5a write 00, read 09 00
+[  1161.362 ms] I2C0 0x5a write 00, read 09 00
+[  1181.367 ms] I2C0 0x5a write 00, read 09 00
+[  1201.372 ms] I2C0 0x5a write 00, read 09 00
+[  1221.376 ms] I2C0 0x5a write 00, read 09 00
+[  1241.381 ms] I2C0 0x5a write 00, read 09 00
+[  1261.386 ms] I2C0 0x5a write 00, read 09 00
+[  1281.391 ms] I2C0 0x5a write 00, read 09 00
+[  1301.394 ms] I2C0 0x5a write 00, read 09 00
+[  1321.399 ms] I2C0 0x5a write 00, read 09 00
+[  1341.404 ms] I2C0 0x5a write 00, read 09 00
+[  1361.409 ms] I2C0 0x5a write 00, read 09 00
+[  1381.412 ms] I2C0 0x5a write 00, read 09 00
+[  1401.417 ms] I2C0 0x5a write 00, read 09 00
+[  1421.422 ms] I2C0 0x5a write 00, read 09 00
+[  1441.426 ms] I2C0 0x5a write 00, read 09 00
+[  1461.431 ms] I2C0 0x5a write 00, read 09 00
+[  1481.436 ms] I2C0 0x5a write 00, read 09 00
+[  1500.000 ms] stopped: 1500 ms of simulated time have passed

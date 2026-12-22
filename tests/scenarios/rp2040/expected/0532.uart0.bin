@@ -1,37 +1,7 @@
-Point { X = 1, Y = 2, Sum = 3 }
-Point { X = 1, Y = 5, Sum = 6 }
+start
+True
+16000
 True
 True
 True
-True
-False
-False
-True
-3 Point { X = 11, Y = 5, Sum = 16 }
-105
-Point { X = 0, Y = 0, Sum = 0 }
-Point Point
-Reading { Sensor = temp, Value = 21.5, Code = , At = Point { X = 1, Y = 2, Sum = 3 }, Raw = System.Int32[] }
-Reading { Sensor = , Value = 21.5, Code = 7, At = Point { X = 1, Y = 2, Sum = 3 }, Raw = System.Int32[] }
-False
-True
-Person { Name = Ada, Age = 36, Nick = ada }
-37 Ada False
-True
-Empty { }
-True
-Pair { First = 3, Second = 4 }
-Pair { First = a, Second = b }
-Pair { First = a, Second = c }
-Pair`1[System.Int32]
-Pair { First = Point { X = 1, Y = 2, Sum = 3 }, Second = Point { X = 1, Y = 5, Sum = 6 } }
-Log { Name = a, Values = System.Collections.Generic.List`1[System.Int32], Counts = System.Collections.Generic.Dictionary`2[System.String,System.Int32] }
-same
-System.Collections.Generic.List`1[System.Int32] List`1
-True
-False
-True
-Point { X = 1, Y = 2, Sum = 3 }
-True
-Point { X = 1, Y = 2, Sum = 3 } and Point { X = 1, Y = 5, Sum = 6 }
-36
+5

@@ -1,4 +1,7 @@
-booting {program} (69 UF2 blocks), running 500 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x1000064c
-[     0.273 ms] PSRAM: QPI, window 1 reads 0xeb and writes 0x38 on four lines, SCK 75.00 MHz (CLKDIV 2, RXDELAY 2), CS1 low at most 7.25 us (MAX_SELECT 17) and high at least 20.0 ns (MIN_DESELECT 2), page break 1024, cooldown 1, writable
-[     1.657 ms] stopped: the simulator stopped at pc 0x0000372c: the XIP cache was invalidated (by set/way, 0x1bfffff8) while it held PSRAM writes not cleaned out: they would be lost
+booting {program} (12 UF2 blocks), running 1200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002c4
+[     0.251 ms] GPIO15 low
+[     0.252 ms] GPIO15 high
+[   500.253 ms] GPIO15 low
+[  1000.254 ms] GPIO15 high
+[  1200.000 ms] stopped: 1200 ms of simulated time have passed

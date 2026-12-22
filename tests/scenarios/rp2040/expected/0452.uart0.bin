@@ -1,43 +1,16 @@
-5
-6
-15
-11
-12
-112
-226
-5
-40404
-33003
-42
-said
-47
-3000000021
-hey!
-81
-False
-True
-9
-6
-1
-7
-226
-228
-129
-69
-60
-9
-101
-202
-24
--600
-0.3333333333333333
-Q
-3142
-36
-answer = 4200000000
-99
-9
-True
-False
-42
-same
+count: 3
+many: 250
+level: 1.5
+alarm: High
+sample on channel 2
+note: door open
+(nothing)
+other: x
+thermometer: 20 after 2 reads, the struct itself 0
+True False False True True
+True False True
+1 High False True
+average 23, missing [], or -1, above 22: True
+True 23 23
+ch2=3.25V |    Low | 23 | 00FF | thermometer
+3, 1.5, door open, 

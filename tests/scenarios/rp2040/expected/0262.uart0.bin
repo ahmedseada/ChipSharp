@@ -1,9 +1,7 @@
-True 0x68
-True True True 8
-False False False
-True False False True
-False False
-True 0x58
-I2C0: 1 0x68
-I2C1: 1 0x76
-0
+1
+2
+12
+12
+2
+3
+3

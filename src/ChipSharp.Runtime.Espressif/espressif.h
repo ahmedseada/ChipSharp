@@ -186,6 +186,16 @@ void chipsharp_esp_uart_console_write(const char *bytes, unsigned int count);
 chipsharp_i32 chipsharp_esp_uart_console_receive(void);
 void chipsharp_esp_uart_console_listen(void);
 void chipsharp_esp_uart_console_drain(void);
+
+// The chip's Uart file: a port's next received byte, or -1, and how many wait, as the receive interrupt has brought them,
+// for the console (not what is still in the FIFO, which Uart.ReadByte and Available take too). A program that does not
+// receive with Uart has no others, and these under Uart's names (chipsharp_uart_console.h says why).
+#if __has_include("chipsharp_uart_console.h")
+#define chipsharp_esp_uart_received ChipSharp_Runtime_UartReadByte
+#define chipsharp_esp_uart_waiting ChipSharp_Runtime_UartAvailable
+#endif
+chipsharp_i32 chipsharp_esp_uart_received(chipsharp_i32 port);
+chipsharp_i32 chipsharp_esp_uart_waiting(chipsharp_i32 port);
 #endif
 
 // espressif_usb_console.c: the flag that ends the console's wait for input (Console.Read), which a port's receive

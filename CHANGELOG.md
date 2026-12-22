@@ -27,8 +27,9 @@
 - `chipsharp flash` writes the AVR boards with ChipSharp's own clients, the flasher `avr-serial` (no avrdude): STK500
   version 1 to the Uno's and the Nano's bootloaders (Optiboot, ATmegaBOOT) and to an Uno running ArduinoISP (the
   ATtiny85, the ATmega328P on its own), AVR109 to the Pro Micro's Caterina after the 1200-baud touch; every page read
-  back. avrdude stays, as the flasher `avrdude` (`--flasher avrdude`), and writes through a USBASP. Tried with each
-  bootloader's real firmware in avr8js, and with a model of ArduinoISP; not yet on a board (docs/tools/avr-serial.md).
+  back. avrdude stays, as the flasher `avrdude` (`--flasher avrdude`); a USBASP is written by ChipSharp's own `usbasp`
+  (`--programmer usbasp`). Tried with each bootloader's real firmware in avr8js, then in chipsim with avr-serial over TCP,
+  and with a model of ArduinoISP; not yet on a board (docs/tools/avr-serial.md).
 - `chipsharp flash` writes the Espressif boards with ChipSharp's own client of the chip's ROM loader, the flasher
   `esp-rom` (no esptool, no Python): the same images and offsets as esptool's write-flash, compressed where the ROM
   inflates, each region's MD5 checked; `--port socket://host:port` writes through a TCP serial port (Espressif's QEMU in
@@ -290,6 +291,14 @@
   chipsim's ESP32s', ESP8266's, CH32V003's and STM8S103's UARTs the formats and, the ESP32s', the breaks. Checked there
   with a Modbus request on a driver-enable pin, a DMX512 frame and a LIN header; the STM32s and the nRF52840 build only;
   not yet tried on a real board (docs/hardware/uart.md).
+- `Uart.ReadByte`, `Read`, `Available` and `BreakReceived` take what is still in the UART's receive FIFO on the RP2040,
+  RP2350, ESP32, ESP32-S3, C3, C5 and C6, so a program that polls has a byte with its stop bit. Before, it came with the
+  receive interrupt: 32 bits after a lone byte on the RP2040 and RP2350 (1.6 ms at 19200 baud), 16 on the ESP32, 10 on the
+  others. A LIN responder on these chips now answers in time with 1 to 8 bytes, from its loop or the timer event. The
+  event of a port that `Uart.Watch` watches comes as before, and `Console.Read`, `KeyAvailable` and `ConsolePort` are as
+  they were: every program that does not receive with `Uart` is built as before, byte for byte. Checked in the
+  simulators with bytes, breaks and damaged bytes at random times; not yet on a real board (docs/hardware/uart.md, How
+  soon a byte is there).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
@@ -476,8 +485,8 @@
   classic and enhanced checksums, `Dmx`'s numbers, `IBreakPort`. The examples `pico-dmx-sender` and `pico-lin`.
   `tools/rp2040-sim/two-chips.mjs` joins two simulated boards' serial ports, crossed (`--uart`) or on one wire (`--lin`),
   bit by bit, with `--low`, `--input` and `--show`. Run on .NET and between a simulated Pico and Uno; not yet tried on a
-  real board. An RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time
-  (docs/components/dmx-lin.md).
+  real board. By the port's event an RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time from
+  there; a program that polls answers every length in time (docs/components/dmx-lin.md).
 
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
   `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),
@@ -1278,6 +1287,27 @@
   `EspRmt2`); Espressif's QEMU has no RMT. Not yet tried on a real board (docs/hardware/bitstream.md).
 
 **Simulators**
+
+- chipsim runs the AVR chips (new), with no Node.js: `chipsim atmega328p` (the Uno, the Nano, the bare boards),
+  `chipsim atmega32u4` (the Pro Micro, with its USB) and `chipsim attiny85` (the ATtiny85, the Digispark), with
+  `tools/avr-sim/run.mjs`'s options and lines (`--chip attiny85` hands over, as run.mjs does). avr8js's CPU and
+  peripherals are ported to C# (MIT, THIRD-PARTY-NOTICES.txt entry 20), its behaviours that differ from the silicon kept
+  and listed (docs/contributing/chipsim-avr.md); attiny85.mjs's own Timer1, USI and console, and usb32u4.mjs, are ported
+  too. All 354 recorded avr-sim runs print the same in chipsim (`tests/scenarios/avr`). `tools/avr-sim` stays, and the
+  tests use it for now.
+- chipsim runs the AVR boards' real bootloaders (new): `--boot <bootloader.hex>` with SPM, BOOTRST, IVSEL, the
+  receiver's 2-byte FIFO and the watchdog's reset as on the chip, and `--serial-tcp <port>` serving the serial port (the
+  Pro Micro's USB console) on TCP, so `chipsharp flash --port socket://127.0.0.1:<port>` writes the simulated board.
+  avr-serial wrote, read back and started a program through Optiboot, ATmegaBOOT and Caterina
+  (`tests/scenarios/avr-boot`; docs/tools/avr-serial.md). Caterina's binary is in the repository (LUFA's licence,
+  entry 25); Optiboot and ATmegaBOOT, GPL-2.0-or-later, are not: setup/tools.json has Arduino's AVR core 1.8.8 for them
+  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), which becomes the AVR boards' emulator tool in
+  place of Node.js once the tests move from `tools/avr-sim` to chipsim.
+- chipsim's shared device layer has every part of `tools/rp2040-sim/devices`' catalog (new on chipsim): the sensors of
+  packs A and D, the PN532, the W5500 with the PC's sockets, the ST7796 and ILI9488 TFTs, the SX1262, the HT16K33, the
+  SSD1309 and SSD1327 OLEDs, the APA102, and `--tm1638`, each checked against its .mjs step by step
+  (docs/hardware/simulator.md). chipsim's chips keep time, schedule, and read their pins through members a chip can
+  override (nanoseconds, alarms, external pins), which the RP2 chips use too.
 
 - `--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>` (new) in `tools/rp2040-sim`, `tools/rp2350-sim` and
   `tools/avr-sim`: a character LCD on pins of its own, with no backpack. It prints its rows, a byte lost because the

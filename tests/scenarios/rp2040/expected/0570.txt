@@ -1,29 +1,9 @@
-booting {program} (35 UF2 blocks), running 500 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.036 ms] I2C1 399361 Hz
-[     0.037 ms] I2C1 0x40 write 00 39 9f
-[     0.040 ms] I2C1 0x40 write 05 10 00
-[     0.044 ms] I2C1 0x40 write 05 10 00
-[     0.048 ms] I2C1 0x40 write 02, read 00 00
-[     0.052 ms] I2C1 0x40 write 01, read 9f 00
-[     0.056 ms] I2C1 0x40 write 04, read 00 10
-[     0.060 ms] I2C1 0x40 write 03, read 00 00
-[     0.061 ms] UART0 baud 116604
-[     0.061 ms] UART0 baud 115207
-[     0.062 ms] GPIO0 input pull-down
-[     0.067 ms] UART0: False True True
-[     0.095 ms] UART0: 0 -248320 1 0
-[     0.098 ms] I2C1 0x48 write 01, read 00 00
-[     0.154 ms] UART0: -2147483648 True 4096
-[     0.157 ms] I2C1 0x48 write 01 c3 83
-[     9.160 ms] I2C1 0x48 write 01, read c3 83
-[     9.164 ms] I2C1 0x48 write 00, read 00 c3
-[     9.168 ms] I2C1 0x48 write 01 b3 83
-[    18.173 ms] I2C1 0x48 write 01, read b3 83
-[    18.177 ms] I2C1 0x48 write 00, read 00 b3
-[    18.277 ms] UART0: 195 179 -2147483648 -2147483648
-[    18.282 ms] I2C1 0x41 write: no answer
-[    18.284 ms] I2C1 0x49 write: no answer
-[    18.291 ms] UART0: False False False
-[    18.291 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (57 UF2 blocks), running 10000 ms of simulated time
+[     0.076 ms] UART0 baud 116604
+[     0.076 ms] UART0 baud 115207
+[     0.076 ms] GPIO0 input pull-down
+[     0.077 ms] UART0: 1
+[     0.290 ms] UART0: Unhandled exception. System.InvalidOperationException: Failed to compare two elements in the array.
+[     0.300 ms] UART0:  ---> System.ArgumentException: At least one object must implement IComparable.
+[     0.307 ms] UART0:    --- End of inner exception stack trace ---
+[     0.307 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002d38, e.g. a division by zero

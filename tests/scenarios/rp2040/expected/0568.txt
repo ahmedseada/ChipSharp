@@ -1,32 +1,9 @@
-booting {program} (30 UF2 blocks), running 1000 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x27 write 08
-[     5.033 ms] LCD 0x27 backlight on
-[     5.033 ms] LCD 0x27 display off
-[    50.036 ms] I2C1 0x27 write 38 3c 38
-[    54.589 ms] I2C1 0x27 write 38 3c 38
-[    54.743 ms] I2C1 0x27 write 38 3c 38
-[    54.796 ms] I2C1 0x27 write 28 2c 28
-[    54.851 ms] I2C1 0x27 write 28 2c 28 8c 88
-[    54.906 ms] I2C1 0x27 write 08 0c 08 8c 88
-[    54.959 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    57.015 ms] I2C1 0x27 write 08 0c 08 6c 68
-[    57.068 ms] I2C1 0x27 write 08 0c 08 cc c8
-[    57.121 ms] UART0 baud 116604
-[    57.121 ms] UART0 baud 115207
-[    57.121 ms] GPIO0 input pull-down
-[    57.122 ms] UART0: True
-[    57.126 ms] I2C1 0x27 write c8 cc c8 3c 38
-[    57.181 ms] I2C1 0x27 write 49 4d 49 8d 89
-[    57.235 ms] I2C1 0x27 write 69 6d 69 9d 99
-[    57.290 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    59.343 ms] I2C1 0x27 write 00
-[    59.347 ms] I2C1 0x27 write 80 84 80 04 00
-[    59.400 ms] I2C1 0x27 write 41 45 41 15 11
-[    59.453 ms] I2C1 0x27 write 08
-[    59.456 ms] UART0: done
-[    64.453 ms] LCD 0x27: |A               |
-[    64.453 ms] LCD 0x27: |                |
-[    64.453 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (65 UF2 blocks), running 120000 ms of simulated time
+[   330.087 ms] UART0 baud 116604
+[   330.087 ms] UART0 baud 115207
+[   330.087 ms] GPIO0 input pull-down
+[   330.089 ms] UART0: 92450
+[   330.098 ms] UART0: start|0|500|1000|1500|2000|2500|3000|3500
+[   330.119 ms] UART0: ITEM 3,ITEM 3,ITEM 3,ITEM 3
+[   330.149 ms] UART0: entry 3500;entry 3000;entry 2500;entry 2000;entry 1500;entry 1000;entry 500;entry 0;
+[   330.150 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

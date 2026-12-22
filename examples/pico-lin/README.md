@@ -44,7 +44,7 @@ chipsharp build bin\Release\net10.0\PicoLin.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoLin.dll -t pico
 ```
 
-It takes 9.3 KB of flash and 960 bytes of RAM. The commander's console (UART0 on GPIO 0, 115200 baud) says what it finds:
+It takes 9.5 KB of flash and 968 bytes of RAM. The commander's console (UART0 on GPIO 0, 115200 baud) says what it finds:
 
 | What it prints | What to look at |
 |---|---|
@@ -56,6 +56,16 @@ It takes 9.3 KB of flash and 960 bytes of RAM. The commander's console (UART0 on
 
 When no command comes for a second, the responder switches its LED off by itself.
 
+## Why the responder polls
+
+LIN gives a responder little time: an answer of three bytes must begin within 16 bits of the header, 0.8 ms at 19200 baud. The obvious way is to let the serial port call the program when something comes (`Uart.Watch` and `[Interrupt(Event.Uart)]`). But the Pico's port waits before it calls, in case more is coming: a header, which nothing follows, is told 32 bits late. That is too late for every answer shorter than eight bytes.
+
+So the responder does not watch the port. It looks at it in the timer event, every 200 microseconds, about four bits, and finds the header there as soon as it is complete. In the simulator the answer begins 0.4 to 2.5 bits after the header, also while `Main` prints without a pause.
+
+- Looking costs about 1% of the Pico's time.
+- The timer event is taken by this. Anything else of yours that comes round regularly belongs in `Main`, whose delays go on working, as switching the lamp off after a second without a command does here.
+- `Main` and the poll share two numbers, `Node.Lamp` and `Node.Commands`, which are `volatile`. Where `Main` looks at one and then writes the other, it turns the interrupts off for that moment. The `LinResponder` itself is the poll's alone.
+
 ## Simulate
 
 Without boards (Node.js, and `npm ci` in `tools\rp2040-sim` once): both Picos on one wire, the second one's GPIO 14 low, the button pressed at 60 ms:
@@ -65,12 +75,12 @@ node ..\..\tools\rp2040-sim\two-chips.mjs chipsharp-output\pico\PicoLin.uf2 chip
 ```
 
 ```
-[    24.422 ms] A: the responder's lamp is off
-[    25.737 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 1 0 0 0 0 0 237 (at most 2203.7 us apart)
-[   100.051 ms] B: pin 25 high
-[   101.909 ms] A: the responder's lamp is on
+[    16.952 ms] A: the responder's lamp is off
+[    19.944 ms] line: break 678.6 us, mark 108.8 us: 6 bytes, 85 17 0 0 1 237 (at most 650.9 us apart)
+[    87.752 ms] A: the responder's lamp is on
+[    90.052 ms] B: pin 25 high
 ```
 
-85 is the sync byte, 17 the identifier with its parity bits, the last byte the checksum. The 2.2 ms before the answer are the RP2040's: its serial port gives the program a header only once the line has been quiet for 32 bits. That is why the answer has eight bytes, though three would do ([Answering in time](../../docs/components/dmx-lin.md#answering-in-time)).
+(These are four of its lines.) 85 is the sync byte, 17 the identifier with its parity bits, then the three bytes of the answer, and the last byte is the checksum. A byte takes 520.8 us, so the longest wait here, 650.9 us from one byte's start to the next one's, is an answer that began 130 us, 2.5 bits, after the header ([Answering in time](../../docs/components/dmx-lin.md#answering-in-time)).
 
 More: [DMX512 and LIN](../../docs/components/dmx-lin.md).

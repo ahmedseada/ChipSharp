@@ -1,13 +1,36 @@
-booting {program} (29 UF2 blocks), running 450 ms of simulated time
-[     0.030 ms] USB attached, full speed
-[   100.030 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   200.106 ms] USB: tick 2 from the timer's interrupt, a line long enough to fill most of a packet
-[   300.106 ms] USB: tick 3 from the timer's interrupt, a line long enough to fill most of a packet
-[   400.106 ms] USB: tick 4 from the timer's interrupt, a line long enough to fill most of a packet
-[   450.000 ms] stopped: 450 ms of simulated time have passed
+booting {program} (19 UF2 blocks), running 60000 ms of simulated time
+[     0.044 ms] UART0 baud 116604
+[     0.044 ms] UART0 baud 115207
+[     0.044 ms] GPIO0 input pull-down
+[     0.046 ms] UART0: 5000000
+[     0.075 ms] UART0: 20000000
+[     0.085 ms] UART0: 2500
+[     0.108 ms] UART0: 90
+[     0.110 ms] UART0: 1
+[     0.113 ms] UART0: -12
+[     0.115 ms] UART0: 1
+[     0.117 ms] UART0: 2
+[     0.118 ms] UART0: 3
+[     0.120 ms] UART0: 4
+[     0.121 ms] UART0: 5
+[     0.186 ms] UART0: 26.0511125
+[     0.262 ms] UART0: 93784005
+[     0.397 ms] UART0: 937845050000
+[     0.533 ms] UART0: -937835050000
+[     0.534 ms] UART0: -2
+[     0.536 ms] UART0: 3
+[     0.616 ms] UART0: 93783.505
+[     0.618 ms] UART0: True
+[     0.619 ms] UART0: True
+[     0.620 ms] UART0: False
+[     0.622 ms] UART0: -1
+[     0.642 ms] UART0: 833333
+[     0.719 ms] UART0: 187568.01
+[     0.721 ms] UART0: 0
+[     0.749 ms] UART0: 10675199
+[     1.255 ms] UART0: -9223372036854775808
+[     1.256 ms] UART0: 3
+[     1.260 ms] UART0: 30
+[     1.264 ms] UART0: 25
+[     1.292 ms] UART0: 0.75
+[     1.293 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

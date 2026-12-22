@@ -32,7 +32,7 @@
   // with a USB-UART adapter (CH340G, CP2102, PL2303) at 5 V logic: its RX to pin 3, its TX to pin 2, GND to GND. At 8 MHz
   // 115200 baud is 111111 (UBRR0 8 with U2X0: 3.5% slow, DS Table 24-6), beside the RC's own error
   //
-  // chipsharp flash -t atmega328p-bare: avrdude through ISP, as attiny85.json: an Arduino Uno running Arduino's ArduinoISP
+  // chipsharp flash -t atmega328p-bare: avr-serial through ISP, as attiny85.json: an Uno running Arduino's ArduinoISP
   // sketch ("stk500v1" at 19200 baud, the port given with --port; the Uno's D10 to RESET, D11 to MOSI, D12 to MISO, D13
   // to SCK, a 10 uF capacitor from its RESET to GND), or a USBASP (--programmer usbasp: ChipSharp's own usbasp, no port).
   // The chip's own clock
@@ -41,7 +41,7 @@
   // 32 KB (the factory high fuse 0xD9 has BOOTRST unprogrammed, the reset at 0: DS Table 31-6)
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
-  // chipsharp setup: avrdude, and the drivers: the USBASP's on Windows, and the USB-UART adapter's for the console
+  // chipsharp setup: the drivers: the USBASP's on Windows, and the USB-UART adapter's for the console
   // chipsharp setup: no tool through ArduinoISP or a USBASP (avr-serial and usbasp are ChipSharp's own); --with-fallback
   // adds avrdude, which chipsharp flash --flasher avrdude runs
   "tools": {

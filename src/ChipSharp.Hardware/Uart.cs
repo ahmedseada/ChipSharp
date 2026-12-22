@@ -16,6 +16,12 @@ namespace ChipSharp.Hardware;
 /// <c>[Interrupt(Event.Uart)]</c> method each time bytes arrive.
 /// </para>
 /// <para>
+/// A program that polls has each byte as soon as its last bit is in. On the chips whose UART has a receive FIFO (the
+/// RP2040, the RP2350 and the ESP32s but the ESP8266) the event comes later, once 16 bytes wait or the line has been quiet
+/// for a while (32 bits on the Pico), and a watched port gives its bytes with it: docs/hardware/uart.md, How soon a byte is
+/// there.
+/// </para>
+/// <para>
 /// A port that is not open, or a pin that cannot be that port's TX or RX, stops the program with a message saying so;
 /// <c>chipsharp check</c> finds the pins and ports a program gives as constants before it runs.
 /// </para>

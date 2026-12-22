@@ -1,23 +1,16 @@
-booting {program} (64 UF2 blocks), running 400 ms of simulated time
-[     0.071 ms] GPIO25 input pull-down
-[     0.071 ms] GPIO25 low
-[     0.075 ms] UART0 baud 116604
-[     0.075 ms] UART0 baud 115207
-[     0.076 ms] GPIO0 input pull-down
-[     0.083 ms] UART0: ChipSharp on a Pico. Commands: led on, led off, status
-[     0.097 ms] UART0 baud 115207
-[     0.097 ms] UART0 baud 115207
-[    50.000 ms] input: UART0 "led on\r"
-[    50.530 ms] GPIO25 high
-[    50.533 ms] UART0: > LED on
-[   100.000 ms] input: UART0 "status\r\n"
-[   100.539 ms] UART0: > LED on, 2 commands
-[   150.000 ms] input: UART0 "hello, Pico\n"
-[   150.971 ms] UART0: > you said: hello, Pico
-[   200.000 ms] input: UART0 "led off\r"
-[   200.617 ms] GPIO25 low
-[   200.620 ms] UART0: > LED off
-[   250.000 ms] input: UART0 "status\n"
-[   250.539 ms] UART0: > LED off, 5 commands
-[   250.548 ms] UART0: >  (no line ending)
-[   250.548 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (44 UF2 blocks), running 400 ms of simulated time
+[     0.033 ms] GPIO15 input pull-down
+[     0.043 ms] UART0 baud 116604
+[     0.043 ms] UART0 baud 115207
+[     0.043 ms] GPIO0 input pull-down
+[     0.057 ms] UART0: knob 0.000 V, LED 0%
+[     2.533 ms] GPIO15 PWM steady low
+[   100.000 ms] input: GPIO26 1.650 V (2048)
+[   100.136 ms] UART0: knob 1.650 V, LED 50%
+[   102.033 ms] GPIO15 PWM 1000.00 Hz, duty 50.01% (500.12 us high)
+[   200.000 ms] input: GPIO26 1.700 V (2110)
+[   202.032 ms] GPIO15 PWM 1000.00 Hz, duty 51.53% (515.27 us high)
+[   300.000 ms] input: GPIO26 3.300 V (4095)
+[   300.365 ms] UART0: knob 3.299 V, LED 100%
+[   303.532 ms] GPIO15 PWM steady high
+[   400.000 ms] stopped: 400 ms of simulated time have passed

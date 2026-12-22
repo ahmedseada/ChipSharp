@@ -1,7 +1,7 @@
-before
-caught System.DivideByZeroException: Attempted to divide by zero.
-own message
-InvalidOperationException
-Operation is not valid due to the current state of the object.
-nothing thrown
-after
+open
+connected
+192.168.1.42
+True
+False
+not connected
+3

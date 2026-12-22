@@ -1,114 +1,18 @@
-booting {program} (30 UF2 blocks), running 1000 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.025 ms] GPIO19 input pull-down
-[     0.026 ms] GPIO17 input pull-down
-[     0.026 ms] GPIO17 low
-[     0.026 ms] GPIO17 high
-[     0.026 ms] GPIO20 input pull-down
-[     0.026 ms] GPIO20 low
-[     0.026 ms] GPIO20 high
-[     0.026 ms] GPIO21 input pull-down
-[     0.027 ms] GPIO21 low
-[     0.027 ms] GPIO21 high
-[     0.027 ms] GPIO21 low
-[     1.028 ms] GPIO21 high
-[   121.029 ms] GPIO17 low
-[   121.029 ms] GPIO20 low
-[   121.030 ms] SPI0 mode 0, 8928571 Hz
-[   121.030 ms] GPIO20 high
-[   121.030 ms] GPIO17 high
-[   121.030 ms] SPI0 74HC595 Q0 high
-[   271.032 ms] GPIO17 low
-[   271.032 ms] GPIO20 low
-[   271.033 ms] GPIO20 high
-[   271.033 ms] GPIO17 high
-[   271.033 ms] SPI0 74HC595 Q4 high
-[   281.034 ms] GPIO17 low
-[   281.034 ms] GPIO20 low
-[   281.035 ms] GPIO20 high
-[   281.036 ms] GPIO17 high
-[   281.036 ms] SPI0 74HC595 Q2 high
-[   281.036 ms] SPI0 74HC595 Q6 high
-[   291.038 ms] GPIO17 low
-[   291.038 ms] GPIO20 low
-[   291.039 ms] GPIO20 high
-[   291.040 ms] GPIO17 high
-[   291.040 ms] SPI0 74HC595 Q0 low
-[   291.040 ms] SPI0 74HC595 Q2 low
-[   291.040 ms] SPI0 74HC595 Q3 high
-[   291.040 ms] SPI0 74HC595 Q4 low
-[   291.040 ms] SPI0 74HC595 Q6 low
-[   291.040 ms] GPIO17 low
-[   291.040 ms] GPIO20 low
-[   291.041 ms] GPIO20 high
-[   291.041 ms] GPIO17 high
-[   291.041 ms] SPI0 74HC595 Q0 high
-[   291.041 ms] SPI0 74HC595 Q3 low
-[   291.041 ms] SPI0 74HC595 Q5 high
-[   301.042 ms] GPIO17 low
-[   301.042 ms] GPIO20 low
-[   301.043 ms] GPIO20 high
-[   301.043 ms] GPIO17 high
-[   301.043 ms] SPI0 74HC595 Q1 high
-[   301.043 ms] SPI0 74HC595 Q4 high
-[   301.043 ms] SPI0 74HC595 Q5 low
-[   311.044 ms] GPIO17 low
-[   311.044 ms] GPIO20 low
-[   311.045 ms] GPIO20 high
-[   311.046 ms] GPIO17 high
-[   311.046 ms] SPI0 74HC595 Q1 low
-[   311.046 ms] SPI0 74HC595 Q3 high
-[   311.046 ms] SPI0 74HC595 Q4 low
-[   311.046 ms] SPI0 74HC595 Q5 high
-[   321.046 ms] GPIO17 low
-[   321.046 ms] GPIO20 low
-[   321.047 ms] GPIO20 high
-[   321.048 ms] GPIO17 high
-[   321.048 ms] SPI0 74HC595 Q0 low
-[   321.048 ms] SPI0 74HC595 Q3 low
-[   321.048 ms] SPI0 74HC595 Q5 low
-[   321.048 ms] SPI0 74HC595 Q6 high
-[   321.048 ms] SPI0 74HC595 Q7 high
-[   321.050 ms] GPIO17 low
-[   321.050 ms] GPIO20 low
-[   321.051 ms] GPIO20 high
-[   321.053 ms] GPIO20 low
-[   321.054 ms] GPIO20 high
-[   321.056 ms] GPIO20 low
-[   321.057 ms] GPIO20 high
-[   321.067 ms] GPIO17 high
-[   321.067 ms] SPI0 74HC595 Q2 high
-[   321.067 ms] SPI0 74HC595 Q4 high
-[   321.067 ms] SPI0 74HC595 Q5 high
-[   321.067 ms] SPI0 74HC595 Q6 low
-[   321.067 ms] SPI0 74HC595 Q7 low
-[   321.068 ms] GPIO17 low
-[   321.068 ms] GPIO20 low
-[   321.069 ms] GPIO20 high
-[   321.071 ms] GPIO20 low
-[   321.072 ms] GPIO20 high
-[   321.074 ms] GPIO20 low
-[   321.075 ms] GPIO20 high
-[   321.076 ms] GPIO17 high
-[   321.076 ms] SPI0 74HC595 Q0 high
-[   321.076 ms] SPI0 74HC595 Q1 high
-[   321.076 ms] SPI0 74HC595 Q3 high
-[   321.076 ms] SPI0 74HC595 Q5 low
-[   321.079 ms] GPIO17 low
-[   321.080 ms] GPIO20 low
-[   321.081 ms] GPIO20 high
-[   321.082 ms] GPIO20 low
-[   321.083 ms] GPIO20 high
-[   321.085 ms] GPIO20 low
-[   321.086 ms] GPIO20 high
-[   321.125 ms] GPIO17 high
-[   321.125 ms] SPI0 74HC595 Q0 low
-[   321.125 ms] SPI0 74HC595 Q2 low
-[   321.125 ms] SPI0 74HC595 Q4 low
-[   321.125 ms] SPI0 74HC595 Q5 high
-[   321.125 ms] SPI0 74HC595 Q7 high
-[   321.132 ms] UART0 baud 116604
-[   321.132 ms] UART0 baud 115207
-[   321.132 ms] GPIO0 input pull-down
-[   321.141 ms] UART0: 240 320
-[   321.142 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (95 UF2 blocks), running 60000 ms of simulated time
+[     0.084 ms] UART0 baud 116604
+[     0.084 ms] UART0 baud 115207
+[     0.084 ms] GPIO0 input pull-down
+[     0.102 ms] UART0: 1 squared is      1 or 0001
+[     0.126 ms] UART0: 22 squared is    484 or 0016
+[     0.162 ms] UART0: 333 squared is 110889 or 014D
+[     0.192 ms] UART0: a: 1
+[     0.217 ms] UART0: b: 2
+[     0.241 ms] UART0: [a=1] [b=2] 
+[     0.249 ms] UART0: inside 2 a=1
+[     0.252 ms] UART0: disposed
+[     0.364 ms] UART0: 1;<1>
+[     0.365 ms] UART0: 22;<22>
+[     0.367 ms] UART0: 333;<333>
+[     0.371 ms] UART0: nn1
+[     0.375 ms] UART0: 3 done 2
+[     0.376 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

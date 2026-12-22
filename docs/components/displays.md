@@ -314,7 +314,9 @@ Proven so far: the static members run on .NET; the simulated Pico runs the drive
 pins (`--tm1638 10,11,12=0,1@500ms`, tools/rp2040-sim/devices/tm1638.mjs), which decodes the edges, answers the key reads
 with the buttons the option presses, prints the digits, LEDs and brightness, and holds CLK's widths and the wait before
 the keys to the datasheet; `examples/pico-led-keys` runs there, and `examples/uno-led-keys` on the simulated Uno
-(tools/avr-sim, `--tm1638 D2,D3,D4`). A board will be its first real run.
+(tools/avr-sim, `--tm1638 D2,D3,D4`), and in chipsim, which prints the same with the model in
+`src/ChipSharp.Simulators/Devices/Tm1638.cs` (`chipsim atmega328p UnoLedKeys.hex --ms 1300 --tm1638
+D2,D3,D4=0,1@500ms,0@600ms,128@900ms,0@1000ms --i2c 0:112=ht16k33@digits`). A board will be its first real run.
 
 ## LED backpacks with key scan (HT16K33)
 
@@ -979,6 +981,8 @@ ESP chips' pins, the same on the ESP32 (`Esp32BitstreamTests`), the ESP32-S3 (`E
 the C6 SuperMini's `esp32c6-rgb-led`). In tools/avr-sim (`--pin D6=ws2812`: `AvrBitstreamSimulatorTests`), the AVRs'
 loops on the Uno, the ATmega328P at 8 MHz, the Pro Micro, the ATtiny85 and the Digispark, a `V5` chain and a `Classic`
 one, every bit one width and within the tables; and `uno-ws2812-ring`, a dot running round 16 LEDs on the Uno's D6.
+chipsim's AVR chips print the same for each of those runs (`chipsim atmega328p Name.hex --pin D6=ws2812`;
+`tests/scenarios/avr`).
 
 ## APA102 and SK9822 LEDs
 
@@ -1022,4 +1026,5 @@ program's own `Spi.Write` and `Spi.WriteByte` (llvm-size of the .elf, text and d
 Proven so far: everything but `Show` runs on .NET; the simulated Pico (and the Uno, whose avr-sim shares the device) runs
 the driver against a model of the chain (`--spi 0=apa102`, tools/rp2040-sim/devices/apa102.mjs), which finds each frame in
 the bus's bytes, prints each LED's colour and brightness, and says when the start or the end is too short;
-`examples/pico-apa102` and `examples/uno-apa102` run there. Real LEDs will be its first real run.
+`examples/pico-apa102` and `examples/uno-apa102` run there, and `uno-apa102` prints the same in chipsim (`chipsim
+atmega328p UnoApa102.hex --spi 0=apa102`, `src/ChipSharp.Simulators/Devices/Apa102.cs`). Real LEDs will be its first real run.

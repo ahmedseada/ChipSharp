@@ -1,1 +1,5 @@
-Unhandled exception. System.InvalidOperationException: I2C1 is not open: call I2c.Open(1, sda, scl, frequency) first.
+0 False False
+True False 2000-01-01 00:00:00
+00:00:00
+23:00
+False 0

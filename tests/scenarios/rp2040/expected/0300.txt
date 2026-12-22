@@ -1,73 +1,9 @@
-booting {program} (22 UF2 blocks), running 200 ms of simulated time
-[     0.021 ms] GPIO12 input pull-down
-[     0.021 ms] GPIO12 low
-[     0.021 ms] GPIO13 input pull-down
-[     0.021 ms] GPIO13 low
-[     0.022 ms] GPIO20 input pull-down
-[     1.026 ms] GPIO21 input pull-down
-[     1.026 ms] GPIO21 low
-[     1.028 ms] GPIO21 high
-[     1.031 ms] GPIO21 low
-[     1.032 ms] GPIO12 high
-[     1.034 ms] loop: GPIO21 high in 1 pass
-[     1.035 ms] GPIO21 high
-[     1.038 ms] GPIO21 low
-[     1.039 ms] GPIO12 low
-[     1.040 ms] loop: GPIO21 high in 1 pass
-[     1.042 ms] GPIO21 high
-[     1.049 ms] GPIO21 low
-[     1.049 ms] GPIO12 high
-[     1.051 ms] loop: GPIO21 high in 2 passes
-[     1.052 ms] GPIO21 high
-[     1.108 ms] GPIO21 low
-[     1.109 ms] GPIO12 low
-[     1.111 ms] loop: GPIO21 high in 16 passes
-[    11.123 ms] GPIO21 high
-[    11.125 ms] GPIO21 low
-[    11.125 ms] GPIO12 high
-[    11.126 ms] loop: GPIO21 high in 1 pass
-[    11.128 ms] GPIO21 high
-[    11.130 ms] GPIO21 low
-[    11.131 ms] GPIO12 low
-[    11.131 ms] loop: GPIO21 high in 1 pass
-[    11.133 ms] GPIO21 high
-[    11.137 ms] GPIO21 low
-[    11.138 ms] GPIO12 high
-[    11.138 ms] loop: GPIO21 high in 2 passes
-[    11.140 ms] GPIO21 high
-[    11.168 ms] GPIO21 low
-[    11.169 ms] GPIO12 low
-[    11.169 ms] loop: GPIO21 high in 16 passes
-[    21.183 ms] GPIO21 high
-[    21.184 ms] GPIO21 low
-[    21.184 ms] GPIO12 high
-[    21.184 ms] loop: GPIO21 high in 1 pass
-[    21.187 ms] GPIO21 high
-[    21.188 ms] GPIO21 low
-[    21.189 ms] GPIO12 low
-[    21.189 ms] loop: GPIO21 high in 1 pass
-[    21.192 ms] GPIO21 high
-[    21.194 ms] GPIO21 low
-[    21.195 ms] GPIO12 high
-[    21.195 ms] loop: GPIO21 high in 2 passes
-[    21.198 ms] GPIO21 high
-[    21.216 ms] GPIO21 low
-[    21.217 ms] loop: GPIO21 high in 16 passes
-[    21.217 ms] GPIO12 low
-[    31.230 ms] GPIO21 high
-[    31.231 ms] GPIO21 low
-[    31.231 ms] loop: GPIO21 high in 1 pass
-[    31.232 ms] GPIO12 high
-[    31.234 ms] GPIO21 high
-[    31.235 ms] GPIO21 low
-[    31.236 ms] loop: GPIO21 high in 1 pass
-[    31.236 ms] GPIO12 low
-[    31.239 ms] GPIO21 high
-[    31.240 ms] GPIO21 low
-[    31.241 ms] loop: GPIO21 high in 2 passes
-[    31.241 ms] GPIO12 high
-[    31.244 ms] GPIO21 high
-[    31.258 ms] GPIO21 low
-[    31.259 ms] loop: GPIO21 high in 16 passes
-[    31.259 ms] GPIO12 low
-[    31.259 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (8 UF2 blocks), running 200 ms of simulated time
+[     0.021 ms] GPIO10 input pull-down
+[     0.021 ms] GPIO10 low
+[     3.021 ms] GPIO10 high
+[    13.822 ms] GPIO10 low
+[    14.622 ms] GPIO10 high
+[    15.422 ms] GPIO10 low
+[    16.923 ms] GPIO10 high
+[    21.924 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

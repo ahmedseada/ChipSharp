@@ -1,11 +1,15 @@
-booting {program} (20 UF2 blocks), running 1000 ms of simulated time
-[     0.032 ms] UART0 baud 116604
-[     0.033 ms] UART0 baud 115207
-[     0.033 ms] GPIO0 input pull-down
-[     0.037 ms] UART0: Hi!
-[     0.038 ms] UART0: ok
-[     0.045 ms] UART0: 146
-[     0.052 ms] UART0: 216
-[     0.053 ms] UART0: 7
-[     0.057 ms] UART0: 74
-[     0.058 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (83 UF2 blocks), running 120000 ms of simulated time
+[     2.207 ms] UART0 baud 116604
+[     2.207 ms] UART0 baud 115207
+[     2.207 ms] GPIO0 input pull-down
+[     2.216 ms] UART0: readings: 5, numbers: 5
+[     2.415 ms] UART0: contains (3, 30): True, (3, 31): False
+[     2.492 ms] UART0: contains 16: True, 17: False
+[     2.519 ms] UART0: popped: 50 25
+[     3.305 ms] UART0: array: 9 readings, total 204, past the end: True
+[     3.584 ms] UART0: list: 9 readings, total 204, past the end: True
+[     3.599 ms] UART0: new T(): sensor -1, 0
+[     3.639 ms] UART0: equal: True False
+[   769.745 ms] UART0: checksum: 120018
+[   769.787 ms] UART0: 4321
+[   769.788 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

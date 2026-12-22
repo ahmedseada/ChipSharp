@@ -1,7 +1,10 @@
-int 5, comparable, device, other, comparable
-3 4 -1
-13 0
-True False
-True False True
-True 7 1
-Point/True/True On/True/True Tens/True/True 7/True/True
+read 2
+timed out on pin 3 (SensorTimeout)
+bad reading at 4 (SensorException)
+throw null: Object reference not set to an instance of an object.
+attempt 2
+NotImplementedException: The method or operation is not implemented.
+no throw
+fine
+caught FormatException: The input string '?' was not in a correct format.
+other InvalidCastException

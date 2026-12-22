@@ -59,11 +59,13 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 | V in NEG | never set | set when the result is 128 (the two's complement overflow) |
 | Z in FMULSU | the opposite of the result's zero test | set when the 16-bit product is 0 |
 | Z in SBC, SBCI, CPC | cleared when the difference is -256, though the result byte is 0 | kept when the result byte is 0, cleared otherwise |
+| CBI | one cycle | two cycles, as SBI (AVRe: the ATmega328P, ATmega32U4 and ATtiny85); a pin toggled with SBI and CBI runs a little faster than on the chip |
 | SLEEP | nothing (one cycle) | the sleep mode SMCR chooses; an interrupt wakes it |
-| SPM, SPM Z+ | nothing (one cycle) | writes the page buffer, erases or writes a flash page (one of ChipSharp's fixes: it will do this) |
+| SPM, SPM Z+ | nothing (one cycle), unless `--boot` is given: then Avr/AvrSpm.cs, ChipSharp's own, does what the chip does | writes the page buffer, erases or writes a flash page, the CPU halted for a page in the NRWW section |
 | BREAK | nothing (one cycle; run.mjs stops on it) | the same as a NOP unless on-chip debugging is on (OCDEN or JTAGEN programmed, no lock bits) |
 | An unallocated opcode | nothing (one cycle) | not defined |
-| Flash the .hex leaves empty | 0, a NOP (run.mjs's program memory starts at 0) | an erased word, all ones |
+| Flash the .hex leaves empty | 0, a NOP (run.mjs's program memory starts at 0); with `--boot`, erased (all ones), run through to the bootloader | an erased word, all ones |
+| The watchdog's time-out made shorter while one runs | the next check stays at the old time-out's (Optiboot's 16 ms reset comes up to about 250 ms late) | the new time-out counts from the watchdog's next reset (WDR) |
 
 ## How each piece is proven
 
@@ -102,33 +104,77 @@ changed with them, so the recorded scenarios that print it are recorded again fr
 Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
 given to a later worker or to chipsharp-Cloud-2, one owner each.
 
-## Known differences (phase 2)
+## SPI frames wider than 8 bits (planned)
+
+ChipSharp will support SPI frames of other widths (9 bits for 3-wire displays, 16 for whole words), and buses.mjs will
+hand a device the whole frame (Chipsharp-Remote's r/spi-frame-bits). When that Node change reaches main, the shared
+layer follows it: ISpiDevice gets a Transfer that carries the frame's bits and its width, with a default that calls
+today's 8-bit Transfer for an 8-bit frame and does for a wider one what buses.mjs then does for a device that takes bytes;
+SpiBus passes the width the chip's controller sets. Every 8-bit device and every output stays byte for byte as it is (the
+AVR's SPI is 8 bits only; the RP2 chips' controllers set the width).
+
+## PNG files
+
+A device that writes a picture (an e-paper or OLED display's --i2c or --spi file) writes it as a PNG. chipsim's PNG has
+the same header (IHDR) and the same pixels as the Node simulators' picture.mjs writes, but other compressed bytes:
+.NET's deflate is not Node's zlib, and chipsim keeps its Optimal compression. So a scenario, a check or a test compares
+a PNG by its decoded content, the header and every pixel, never by its bytes (the coordinator's ruling).
+
+## Known differences (phases 2 and 3)
 
 - `--wave` and `--loop` on chipsim's other chips now place their edges as tools/rp2040-sim's pin-waves.mjs does: each
   edge rounded to a whole nanosecond, then to a tick, a half up, at least one tick ahead. Before, each edge was the
   start plus the edge's time in ticks, a half to even. At a frequency whose half period is a whole number of ticks
   (every one the tests and scenarios use) nothing moves; at another (1234 Hz, 12345 Hz) about one edge in 300 comes a
-  tick (62.5 ns) earlier or later than it did.
+  tick (62.5 ns) earlier or later than it did. Kept: the coordinator's ruling (a).
 - The MPU-6050 rounds a reading exactly halfway up, as mpu6050.mjs's Math.round does, on every chipsim chip.
-- `--clock` keeps whole hertz; run.mjs keeps a fraction (16000000.5). No time stamp at three decimals of a millisecond
-  was seen to change.
-- An option value with a newline at its end is read as run.mjs reads it (the newline is part of the value), on the AVR
-  chips. The device options' parsers in Devices/ (shared with chipsim's other chips) still let .NET's `$` match before a
-  final newline; phase 3 changes them to `\z` with the other chips' runs proven unchanged.
+- `--clock`: the ATtiny85 keeps a fraction (8000062.5) as attiny85.mjs does, and so does AvrClock (a double, as avr8js's);
+  the ATmega chips' options still keep whole hertz (AtmegaRun's ClockHz), where run.mjs keeps the fraction. No time stamp
+  at three decimals of a millisecond was seen to change.
+- An option value with a newline at its end is read as the .mjs reads it (the newline part of the value, so mostly
+  refused), on every chip: the AVR commands' patterns and the Devices/ parsers end in `\z`. The SPI parts' and the AVR's
+  --lcd patterns still let `.` take a carriage return or a Unicode line separator, which JavaScript's `.` does not.
+- The error messages of --i2c and --spi on chipsim's other chips list every catalog part now, as catalog.mjs's lists do;
+  the substrings chipsim's tests compare are kept.
+- The OLEDs read their text back with Devices/Font5x7Copy.cs, a byte-for-byte copy of ChipSharp.Components' Font5x7
+  table, not a reference to ChipSharp.Components: chipsim and the CLI then ship no library of the programs, and the tests,
+  which see both assemblies, keep one public Font5x7. Change both tables together.
+- A Caterina run exits 3: Caterina stalls SET_CONTROL_LINE_STATE, and Usb32u4's third fix opens the port all the same
+  (as a PC's driver does) but still counts the stall as an error, as usb32u4.mjs counts every stall. Kept for now.
 
-## Notes for phase 3 (from the phase-2 review)
+## The bootloader model's known gaps (`--boot`)
 
-- The ATtiny85: AtmegaChip's run loop is private and its chip differences hang on one flag; the ATtiny needs hooks or a
-  loop of its own, attiny85.mjs's check for instructions the avr25 core lacks, EEPROM times set from the clock, and its
-  console's lines (counted in CPU cycles: chipsim's PinConsole, in 62.5 ns steps, words them differently).
-- SPM must mark the pages it writes as filled, or a bootloader's jump into the program it wrote stops the run as
-  "unfilled flash"; BOOTRST needs a start address other than 0; IVSEL needs the interrupt entry's vector base (a marked
-  block in AvrCpu.cs); run.mjs has the watchdog only on the 32U4, where its reset ends the run: Optiboot and ATmegaBOOT
-  need it on the 328P, and Caterina needs the run to go on after the reset.
-- The receiver's FIFO replaces UDR's read hook and WriteByte from outside AvrUsart, through --send's queue and --break.
-- A serial port on TCP needs a point in AtmegaChip's loop to take bytes in and an API to feed them.
-- --serial: main's run.mjs wires the device before the --send queue (the order decides same-cycle events); the interrupt
-  delay is a skipped Tick in AtmegaChip's loop, no change to AvrCpu. SimulatedChip.At still exists and an AVR chip never
-  runs that queue: a shared device that used At would never fire there, so it gets a guard.
-- chipsim writes through Console.Out without forcing UTF-8: on Windows a byte from 128 to 255 in USART text (scenario
-  0105's) would come out other than Node's UTF-8.
+Found by the phase-3 review; none shows in the three bootloaders' runs, which rewrite what they need at once:
+
+- The start-up after a reset holds the chip 14 CK and 65 ms; as the ATmega328P datasheet's 9.2.1 and Table 9-4 read,
+  the oscillator's 16K CK may add to it (about 1 ms at 16 MHz).
+- IVCE is not cleared by the hardware 4 cycles after it is written, and interrupts are not held off in the timed
+  sequence.
+- SIGRD with Z at 1 (the RC calibration byte) reads all ones; the 32U4's extended fuse reads with its unused bits as
+  0, where the chip reads them as 1; the SPM-ready interrupt (SPMIE) is not modelled.
+- After a watchdog reset WDTCSR's prescaler and WDIE keep the program's values (the chip clears them, WDE set).
+- A watchdog reset on a tick where the PC was already 0 and WDRF was never cleared is taken for the program's own jump.
+- The PC's bytes still waiting when the chip resets (--reset, the watchdog) arrive after the reset, where on a board
+  they would be lost during it.
+- --serial-record's file is written when the run ends: a run stopped from outside (Ctrl+C) loses the session.
+
+## Phase 3: what was done, what is left
+
+Done: the ATtiny85 (`chipsim attiny85`, attiny85.mjs's own Timer1, USI and console; `--chip attiny85` through the ATmega
+commands hands over to it); `--boot` with SPM, BOOTRST, IVSEL (a marked block in AvrCpu.cs), the receiver's 2-byte
+FIFO, the 328P's watchdog and resets that go on, all only with `--boot`; the serial port on TCP (`--serial-tcp`, with
+record and replay) and the 32U4's USB console on it with the 1200-baud touch; Optiboot, ATmegaBOOT and Caterina flashed
+through by avr-serial (tests/scenarios/avr-boot; the two GPL bootloaders read from setup's arduino-avr-core or a folder
+given, never committed); pack D, the W5500 with quiet pins, pack E2 and pack E in the shared catalog; main's run.mjs
+changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recorded again at main's run.mjs; setup's
+tool `arduino-avr-core` (Arduino's AVR core 1.8.8, pinned) for the GPL bootloaders; the AVR commands' output in UTF-8
+on every system, as Node writes it.
+
+Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
+guard that makes a shared device's use of SimulatedChip.At fail loudly on the AVR chips (whose loop never runs that
+queue); the SPI frame
+width (above), once its Node change lands; the ATmega's fractional --clock; the tests moved from tools/avr-sim to
+chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the
+setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's
+list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the folder of the GPL
+bootloaders from their runner.

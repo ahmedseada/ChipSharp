@@ -1,30 +1,24 @@
-booting {program} (27 UF2 blocks), running 1000 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.026 ms] GPIO19 input pull-down
-[     0.026 ms] GPIO16 input pull-down
-[     0.027 ms] SPI0 mode 0, 992063 Hz
-[     0.030 ms] UART0 baud 116604
-[     0.030 ms] UART0 baud 115207
-[     0.030 ms] GPIO0 input pull-down
-[     0.037 ms] UART0: 12 A5 FF
-[     0.043 ms] SPI0 mode 1, 1953125 Hz
-[     0.053 ms] UART0: 12 A5 FF
-[     0.059 ms] SPI0 mode 2, 2976190 Hz
-[     0.068 ms] UART0: 12 A5 FF
-[     0.074 ms] SPI0 mode 3, 3906250 Hz
-[     0.084 ms] UART0: 12 A5 FF
-[     0.096 ms] UART0: 00 00 00
-[     0.108 ms] UART0: 12 A5 FF
-[     0.108 ms] GPIO13 input pull-down
-[     0.108 ms] GPIO13 low
-[     0.108 ms] GPIO13 high
-[     0.113 ms] GPIO10 input pull-down
-[     0.113 ms] GPIO11 input pull-down
-[     0.113 ms] GPIO12 input pull-down
-[     0.114 ms] SPI1 mode 0, 7812500 Hz
-[     0.125 ms] UART0: 00 00 00
-[     0.125 ms] GPIO13 low
-[     0.127 ms] GPIO13 high
-[     0.136 ms] UART0: 12 A5 FF
-[     0.147 ms] UART0: True
-[     0.147 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (20 UF2 blocks), running 60000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.025 ms] UART0: crossroads
+[     0.026 ms] UART0: 
+[     0.034 ms] UART0: road : 1 (north)
+[     0.040 ms] UART0:     green 13
+[     0.045 ms] UART0:     cut short True
+[     0.056 ms] UART0: lane : 1 interrupted, move to lane 3
+[     0.064 ms] UART0: road : 2 (east)
+[     0.070 ms] UART0:     green 15
+[     0.075 ms] UART0:     cut short False
+[     0.083 ms] UART0: road : 3 (south)
+[     0.089 ms] UART0:     green 30
+[     0.094 ms] UART0:     cut short False
+[     0.102 ms] UART0: road : 4 (west)
+[     0.109 ms] UART0:     green 15
+[     0.114 ms] UART0:     cut short False
+[     0.159 ms] UART0: cycle 73 s, 18.25 s a road
+[     0.168 ms] UART0: against a 90 s cycle: -17
+[     0.176 ms] UART0: road 5 is [], no road at all
+[     0.177 ms] UART0: True
+[     0.178 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

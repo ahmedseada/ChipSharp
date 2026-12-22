@@ -46,13 +46,19 @@ chipsharp build bin\Release\net10.0\NanoTrafficLight.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano
 ```
 
-It takes **13.0 KB** of the Nano's 30 KB of flash and **136 bytes** of its 2 KB of RAM (`build` says `flash 13.0 KB of 30 KB (43.4%), RAM 136 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTrafficLight.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **13.0 KB** of the Nano's 30 KB of flash and **136 bytes** of its 2 KB of RAM (`build` says `flash 13.0 KB of 30 KB (43.4%), RAM 136 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTrafficLight.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano-old-bootloader
 ```
 
-Without a board, the button pressed at 2.5 s (during lane 1's green), with a simulated LCD at address 39:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 2.5 s (during lane 1's green), with a simulated LCD at address 39:
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoTrafficLight.hex --ms 16000 --input D2=low@2500ms --input D2=high@2700ms --i2c 0:39=lcd1602
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTrafficLight.hex --ms 16000 --input D2=low@2500ms --input D2=high@2700ms --i2c 0:39=lcd1602

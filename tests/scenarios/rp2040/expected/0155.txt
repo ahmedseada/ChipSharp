@@ -1,7 +1,60 @@
-booting {program} (14 UF2 blocks), running 100 ms of simulated time
-[     0.026 ms] UART0 baud 116604
-[     0.026 ms] UART0 baud 115207
-[     0.027 ms] GPIO0 input pull-down
-[     0.028 ms] UART0: start
-[     0.057 ms] UART0: Unhandled exception. System.InvalidOperationException: UART1 is not open: call Uart.Open(1, tx, rx, baud) first.
-[     0.057 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000920, e.g. a division by zero
+booting {program} (11 UF2 blocks), running 130 ms of simulated time
+[     0.021 ms] GPIO14 input pull-down
+[     0.021 ms] GPIO14 low
+[     0.021 ms] GPIO15 input pull-down
+[     0.021 ms] GPIO15 input
+[   100.001 ms] GPIO14 high
+[   100.001 ms] GPIO14 low
+[   100.001 ms] GPIO14 high
+[   100.002 ms] GPIO14 low
+[   100.002 ms] GPIO14 high
+[   100.002 ms] GPIO14 low
+[   100.002 ms] GPIO14 high
+[   100.003 ms] GPIO14 low
+[   100.003 ms] GPIO14 high
+[   100.003 ms] GPIO14 low
+[   100.003 ms] GPIO14 high
+[   100.003 ms] GPIO14 low
+[   100.004 ms] GPIO14 high
+[   100.004 ms] GPIO14 low
+[   100.004 ms] GPIO14 high
+[   100.004 ms] GPIO14 low
+[   100.005 ms] GPIO14 high
+[   100.005 ms] GPIO14 low
+[   100.005 ms] GPIO14 high
+[   100.005 ms] GPIO14 low
+[   100.005 ms] GPIO14 high
+[   100.006 ms] GPIO14 low
+[   100.006 ms] GPIO14 high
+[   100.006 ms] GPIO14 low
+[   100.006 ms] GPIO14 high
+[   100.007 ms] GPIO14 low
+[   100.007 ms] GPIO14 high
+[   100.007 ms] GPIO14 low
+[   100.007 ms] GPIO14 high
+[   100.008 ms] GPIO14 low
+[   100.008 ms] GPIO14 high
+[   100.008 ms] GPIO14 low
+[   100.008 ms] GPIO14 high
+[   100.008 ms] GPIO14 low
+[   100.009 ms] GPIO14 high
+[   100.009 ms] GPIO14 low
+[   100.009 ms] GPIO14 high
+[   100.009 ms] GPIO14 low
+[   100.010 ms] GPIO14 high
+[   100.010 ms] GPIO14 low
+[   100.010 ms] GPIO14 high
+[   100.010 ms] GPIO14 low
+[   100.010 ms] GPIO14 high
+[   100.011 ms] GPIO14 low
+[   100.011 ms] GPIO14 high
+[   100.011 ms] GPIO14 low
+[   100.011 ms] GPIO14 high
+[   100.012 ms] GPIO14 low
+[   100.012 ms] GPIO14 high
+[   100.012 ms] GPIO14 low
+[   100.013 ms] UART0 baud 116604
+[   100.014 ms] UART0 baud 115207
+[   100.014 ms] GPIO0 input pull-down
+[   100.017 ms] UART0: T 0
+[   100.018 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

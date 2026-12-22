@@ -21,6 +21,9 @@
 //     at each bus reset. The check that it is 64 is replaced by one against endpoint 0's own size (UECFG1X).
 //  3. A stalled SET_CONTROL_LINE_STATE still opens (or closes) the port as its DTR says, as a PC's driver does (Linux's
 //     cdc-acm ignores the error); the error line is still printed.
+// And two blocks marked "ChipSharp's own", for chipsim's --boot (its chip resets and enumerates again, and its serial port
+// on TCP touches the port): OptionsOnce, the options' timed events scheduled at the first enumeration only, and
+// ChangeLine, a port change at any time. Neither changes a run without --boot.
 //
 // The registers and what each bit does are the datasheet's (ATmega16U4/32U4, Atmel-7766J 04/2016: 6.11.5-6.11.6 the PLL,
 // 21.13 and 22.18 the USB registers, 22.2-22.17 the device's operation), cross-checked against the code that runs on
@@ -334,6 +337,24 @@ public sealed class Usb32u4
 
     /// <summary>The USB host.</summary>
     public Usb32u4Host Host { get; }
+
+    // ChipSharp's own, not usb32u4.mjs's (chipsim's --boot and its serial port on TCP)
+    /// <summary>
+    /// Whether the options' timed events (--usb-open, --usb-port, --usb-touch, --usb-send) are scheduled at the first
+    /// enumeration only (a --boot run, where the chip resets and its bootloader and program each enumerate), not again at
+    /// each: usb32u4.mjs schedules them at each, and a run of it never enumerates twice.
+    /// </summary>
+    public bool OptionsOnce { get; set; }
+
+    private bool _optionsScheduled;
+
+    /// <summary>SET_LINE_CODING and SET_CONTROL_LINE_STATE now, as --usb-port does at its time (the touch of chipsim's --serial-touch).</summary>
+    public void ChangeLine(long baud, bool dtr)
+    {
+        Print($"USB port: {baud} baud, DTR {(dtr ? "on" : "off")}");
+        LineCoding(baud, dtr);
+    }
+    // end of ChipSharp's own
 
     private long Cycles(double microseconds) => (long)Math.Max(1, JsText.Round(microseconds * _clockHz / 1e6));
 
@@ -1167,6 +1188,16 @@ public sealed class Usb32u4
                 OpenPort(115200, true);
             }
         });
+
+        // ChipSharp's own, not usb32u4.mjs's (chipsim's --boot): with OptionsOnce, the options' timed events are scheduled
+        // at the first enumeration only, as a chip that resets enumerates again
+        if (OptionsOnce && _optionsScheduled)
+        {
+            return;
+        }
+
+        _optionsScheduled = true;
+        // end of ChipSharp's own
 
         if (Options.Open is { } open)
         {

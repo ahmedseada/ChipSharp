@@ -1,4 +1,9 @@
-47988
-12
-198852
-20 35764
+null name: Value cannot be null. (Parameter 'name')
+range index 1: Too far. (Parameter 'index')
+Actual value was 1.
+argument value: Bad argument. (Parameter 'value')
+arithmetic DivideByZeroException: Attempted to divide by zero.
+arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+system no
+format, no variable
+anything else

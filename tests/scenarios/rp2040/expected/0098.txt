@@ -1,7 +1,28 @@
-booting {program} (10 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 3
-[     0.035 ms] UART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[     0.035 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100008f8, e.g. a division by zero
+booting {program} (34 UF2 blocks), running 1300 ms of simulated time
+[     0.021 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x0d write 0a 80
+[     1.038 ms] I2C0 0x0d write 0d, read ff
+[     1.040 ms] I2C0 0x0d write 0b 01
+[     1.043 ms] QMC5883L 0x0d continuous, 200 Hz, 2 G, 512 samples
+[     1.043 ms] I2C0 0x0d write 09 0d
+[     2.047 ms] I2C0 0x0d write 06, read 00
+[     3.052 ms] I2C0 0x0d write 06, read 00
+[     4.056 ms] I2C0 0x0d write 06, read 00
+[     5.060 ms] I2C0 0x0d write 06, read 00
+[     6.065 ms] I2C0 0x0d write 06, read 01
+[     6.067 ms] UART0 baud 116604
+[     6.067 ms] UART0 baud 115207
+[     6.067 ms] GPIO0 input pull-down
+[     6.070 ms] UART0: QMC5883L found
+[     6.072 ms] I2C0 0x53 write: no answer
+[     6.077 ms] I2C0 0x0d write 00, read c0 12 f0 f1 70 17 00
+[     6.100 ms] UART0: 323.3 degrees, NW
+[   506.105 ms] I2C0 0x0d write 00, read c0 12 f0 f1 70 17 00
+[   506.128 ms] UART0: 323.3 degrees, NW
+[  1006.133 ms] I2C0 0x0d write 00, read c0 12 f0 f1 70 17 00
+[  1006.156 ms] UART0: 323.3 degrees, NW
+[  1300.000 ms] stopped: 1300 ms of simulated time have passed

@@ -1,6 +1,1 @@
-Hello, chip
--42
-3000000000
-xTrue
-1.5
-
+Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.

@@ -1,103 +1,288 @@
-booting {program} (39 UF2 blocks), running 3500 ms of simulated time
-[     0.031 ms] GPIO4 input pull-up
-[     0.031 ms] GPIO5 input pull-up
-[     0.033 ms] I2C0 399361 Hz
-[     0.033 ms] I2C0 0x51 write 00
-[     0.036 ms] I2C0 0x51 write 02, read 80
-[     0.039 ms] I2C0 0x51 write 00 00
-[     0.044 ms] PCF8563 0x51 set to 2026-12-22 18:00:00 (Tuesday, weekday 2), running
-[     0.044 ms] I2C0 0x51 write 02 00 00 18 22 02 12 26
-[     0.047 ms] PCF8563 0x51 CLKOUT off
-[     0.047 ms] I2C0 0x51 write 0d 00
-[     0.051 ms] I2C0 0x36 write 08, read 00 12
-[     0.054 ms] I2C0 0x36 write 06 20 00
-[     0.058 ms] I2C0 0x36 write 0c, read 97 1c
-[     0.061 ms] I2C0 0x36 write 0c 97 1c
-[     0.064 ms] I2C0 0x36 write 06 00 00
-[     0.068 ms] I2C0 0x36 write 1a, read 01 00
-[     0.071 ms] MAX17048 0x36 status 0000
-[     0.071 ms] I2C0 0x36 write 1a 00 00
-[     0.075 ms] I2C0 0x40 write fe, read 54 49
-[     0.078 ms] INA226 0x40 calibration 1024
-[     0.078 ms] I2C0 0x40 write 05 04 00
-[     0.081 ms] I2C0 0x40 write 00 45 27
-[     1.086 ms] I2C0 0x40 write 06, read 00 00
-[     2.091 ms] I2C0 0x40 write 06, read 00 00
-[     3.094 ms] I2C0 0x40 write 06, read 00 00
-[     4.099 ms] I2C0 0x40 write 06, read 00 00
-[     5.104 ms] I2C0 0x40 write 06, read 00 00
-[     6.109 ms] I2C0 0x40 write 06, read 00 00
-[     7.112 ms] I2C0 0x40 write 06, read 00 00
-[     8.117 ms] I2C0 0x40 write 06, read 00 00
-[     9.122 ms] I2C0 0x40 write 06, read 00 00
-[    10.127 ms] I2C0 0x40 write 06, read 00 00
-[    11.130 ms] I2C0 0x40 write 06, read 00 00
-[    12.135 ms] I2C0 0x40 write 06, read 00 00
-[    13.140 ms] I2C0 0x40 write 06, read 00 00
-[    14.145 ms] I2C0 0x40 write 06, read 00 00
-[    15.148 ms] I2C0 0x40 write 06, read 00 00
-[    16.153 ms] I2C0 0x40 write 06, read 00 00
-[    17.158 ms] I2C0 0x40 write 06, read 00 00
-[    18.163 ms] I2C0 0x40 write 06, read 00 00
-[    19.166 ms] I2C0 0x40 write 06, read 00 00
-[    20.171 ms] I2C0 0x40 write 06, read 00 00
-[    21.176 ms] I2C0 0x40 write 06, read 00 00
-[    22.181 ms] I2C0 0x40 write 06, read 00 00
-[    23.184 ms] I2C0 0x40 write 06, read 00 00
-[    24.189 ms] I2C0 0x40 write 06, read 00 00
-[    25.194 ms] I2C0 0x40 write 06, read 00 00
-[    26.199 ms] I2C0 0x40 write 06, read 00 00
-[    27.202 ms] I2C0 0x40 write 06, read 00 00
-[    28.207 ms] I2C0 0x40 write 06, read 00 00
-[    29.212 ms] I2C0 0x40 write 06, read 00 00
-[    30.217 ms] I2C0 0x40 write 06, read 00 00
-[    31.220 ms] I2C0 0x40 write 06, read 00 00
-[    32.225 ms] I2C0 0x40 write 06, read 00 00
-[    33.230 ms] I2C0 0x40 write 06, read 00 00
-[    34.235 ms] I2C0 0x40 write 06, read 00 00
-[    35.238 ms] I2C0 0x40 write 06, read 00 00
-[    36.243 ms] I2C0 0x40 write 06, read 00 08
-[    36.249 ms] I2C0 0x51 write 02, read 00 00 18 22 02 12 26
-[    36.301 ms] UART0 baud 116604
-[    36.301 ms] UART0 baud 115207
-[    36.301 ms] GPIO0 input pull-down
-[    36.468 ms] I2C0 0x36 write 02, read c0 80
-[    36.472 ms] I2C0 0x36 write 04, read 57 80
-[    36.476 ms] I2C0 0x36 write 16, read ff f6
-[    36.501 ms] I2C0 0x40 write 02, read 25 70
-[    36.505 ms] I2C0 0x40 write 01, read 1f 40
-[    36.509 ms] I2C0 0x40 write 04, read 0f a0
-[    36.513 ms] I2C0 0x40 write 03, read 07 7c
-[    36.517 ms] I2C0 0x40 write 06, read 00 00
-[    36.542 ms] UART0: 2026-12-22 18:00:00  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  1036.548 ms] I2C0 0x51 write 02, read 01 00 18 22 02 12 26
-[  1036.766 ms] I2C0 0x36 write 02, read c0 80
-[  1036.770 ms] I2C0 0x36 write 04, read 57 80
-[  1036.774 ms] I2C0 0x36 write 16, read ff f6
-[  1036.799 ms] I2C0 0x40 write 02, read 25 70
-[  1036.803 ms] I2C0 0x40 write 01, read 1f 40
-[  1036.807 ms] I2C0 0x40 write 04, read 0f a0
-[  1036.811 ms] I2C0 0x40 write 03, read 07 7c
-[  1036.815 ms] I2C0 0x40 write 06, read 00 08
-[  1036.840 ms] UART0: 2026-12-22 18:00:01  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  2036.846 ms] I2C0 0x51 write 02, read 02 00 18 22 02 12 26
-[  2037.064 ms] I2C0 0x36 write 02, read c0 80
-[  2037.068 ms] I2C0 0x36 write 04, read 57 80
-[  2037.072 ms] I2C0 0x36 write 16, read ff f6
-[  2037.097 ms] I2C0 0x40 write 02, read 25 70
-[  2037.101 ms] I2C0 0x40 write 01, read 1f 40
-[  2037.105 ms] I2C0 0x40 write 04, read 0f a0
-[  2037.109 ms] I2C0 0x40 write 03, read 07 7c
-[  2037.113 ms] I2C0 0x40 write 06, read 00 08
-[  2037.138 ms] UART0: 2026-12-22 18:00:02  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  3037.144 ms] I2C0 0x51 write 02, read 03 00 18 22 02 12 26
-[  3037.362 ms] I2C0 0x36 write 02, read c0 80
-[  3037.366 ms] I2C0 0x36 write 04, read 57 80
-[  3037.370 ms] I2C0 0x36 write 16, read ff f6
-[  3037.395 ms] I2C0 0x40 write 02, read 25 70
-[  3037.399 ms] I2C0 0x40 write 01, read 1f 40
-[  3037.403 ms] I2C0 0x40 write 04, read 0f a0
-[  3037.407 ms] I2C0 0x40 write 03, read 07 7c
-[  3037.411 ms] I2C0 0x40 write 06, read 00 08
-[  3037.436 ms] UART0: 2026-12-22 18:00:03  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  3500.000 ms] stopped: 3500 ms of simulated time have passed
+booting {program} (54 UF2 blocks), running 32000 ms of simulated time
+[     0.040 ms] GPIO4 input pull-up
+[     0.040 ms] GPIO5 input pull-up
+[     0.044 ms] UART1 baud 9609
+[     0.044 ms] UART1 baud 9600
+[     0.044 ms] GPIO8 input pull-down
+[     0.045 ms] GPIO9 input pull-down
+[     0.047 ms] GPIO25 input pull-down
+[     0.047 ms] GPIO25 low
+[    30.051 ms] I2C0 100000 Hz
+[    30.051 ms] I2C0 0x62 write 3f 86
+[   530.055 ms] I2C0 0x62 write 36 82
+[   531.061 ms] I2C0 0x62 read f8 96 31 9f 07 c2 3b be 89
+[   531.066 ms] SCD4x measuring every 5 s
+[   531.066 ms] I2C0 0x62 write 21 b1
+[   531.070 ms] I2C0 0x53 write 00, read 60 01
+[   531.074 ms] I2C0 0x53 write 10, read 02
+[   531.078 ms] I2C0 0x53 write 38, read 00
+[   531.083 ms] I2C0 0x53 write 30, read 8a 4a 00 64
+[   531.087 ms] I2C0 0x53 write 38, read 75
+[   532.091 ms] I2C0 0x58 write 36 82
+[   533.096 ms] I2C0 0x58 read 00 00 81 01 23 a0 45 67 53
+[   533.102 ms] I2C0 0x58 write 20 2f
+[   543.106 ms] I2C0 0x58 read 00 22 65
+[   543.110 ms] SGP30 air quality started
+[   543.110 ms] I2C0 0x58 write 20 03
+[  2033.827 ms] I2C0 0x62 write e4 b8
+[  2034.831 ms] I2C0 0x62 read 80 00 a2
+[  2034.836 ms] I2C0 0x53 write 38, read 75
+[  2034.841 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  2034.846 ms] I2C0 0x53 write 38, read 4d
+[  2034.849 ms] I2C0 0x58 write 20 08
+[  2046.854 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  3046.884 ms] I2C0 0x62 write e4 b8
+[  3047.888 ms] I2C0 0x62 read 80 00 a2
+[  3047.893 ms] I2C0 0x53 write 38, read 4d
+[  3047.899 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  3047.903 ms] I2C0 0x53 write 38, read eb
+[  3047.906 ms] I2C0 0x58 write 20 08
+[  3059.911 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  4059.941 ms] I2C0 0x62 write e4 b8
+[  4060.945 ms] I2C0 0x62 read 80 00 a2
+[  4060.950 ms] I2C0 0x53 write 38, read eb
+[  4060.956 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  4060.960 ms] I2C0 0x53 write 38, read 19
+[  4060.964 ms] I2C0 0x58 write 20 08
+[  4072.968 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  5072.999 ms] I2C0 0x62 write e4 b8
+[  5074.001 ms] I2C0 0x62 read 80 00 a2
+[  5074.007 ms] I2C0 0x53 write 38, read 19
+[  5074.012 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  5074.016 ms] I2C0 0x53 write 38, read 4f
+[  5074.020 ms] I2C0 0x58 write 20 08
+[  5086.023 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  6086.076 ms] I2C0 0x62 write e4 b8
+[  6087.080 ms] I2C0 0x62 read 80 06 04
+[  6087.084 ms] I2C0 0x62 write ec 05
+[  6088.088 ms] I2C0 0x62 read 01 f4 33 66 67 a2 5e b9 3c
+[  6088.106 ms] ENS160 0x53 temperature 24.99 C
+[  6088.107 ms] ENS160 0x53 humidity 37.00 %
+[  6088.107 ms] I2C0 0x53 write 13 89 4a 00 4a
+[  6088.115 ms] SGP30 humidity 2175 / 256 g/m3
+[  6088.115 ms] I2C0 0x58 write 20 61 08 7f 60
+[  6098.120 ms] I2C0 0x53 write 38, read 4f
+[  6098.125 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  6098.129 ms] I2C0 0x53 write 38, read 6b
+[  6098.133 ms] I2C0 0x58 write 20 08
+[  6110.136 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  6110.165 ms] UART0 baud 116604
+[  6110.165 ms] UART0 baud 115207
+[  6110.166 ms] GPIO0 input pull-down
+[  6110.214 ms] UART0: CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 warms up  PMS5003 warms up
+[  7110.216 ms] I2C0 0x62 write e4 b8
+[  7111.220 ms] I2C0 0x62 read 80 00 a2
+[  7111.225 ms] I2C0 0x53 write 38, read 6b
+[  7111.231 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  7111.235 ms] I2C0 0x53 write 38, read 9e
+[  7111.239 ms] I2C0 0x58 write 20 08
+[  7123.243 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  8123.274 ms] I2C0 0x62 write e4 b8
+[  8124.277 ms] I2C0 0x62 read 80 00 a2
+[  8124.283 ms] I2C0 0x53 write 38, read 9e
+[  8124.288 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  8124.292 ms] I2C0 0x53 write 38, read 15
+[  8124.296 ms] I2C0 0x58 write 20 08
+[  8136.299 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[  9136.330 ms] I2C0 0x62 write e4 b8
+[  9137.332 ms] I2C0 0x62 read 80 00 a2
+[  9137.338 ms] I2C0 0x53 write 38, read 15
+[  9137.343 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[  9137.348 ms] I2C0 0x53 write 38, read 68
+[  9137.351 ms] I2C0 0x58 write 20 08
+[  9149.356 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 10149.408 ms] I2C0 0x62 write e4 b8
+[ 10150.412 ms] I2C0 0x62 read 80 00 a2
+[ 10150.417 ms] I2C0 0x53 write 38, read 68
+[ 10150.423 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 10150.427 ms] I2C0 0x53 write 38, read 5e
+[ 10150.430 ms] I2C0 0x58 write 20 08
+[ 10162.435 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 11162.465 ms] I2C0 0x62 write e4 b8
+[ 11163.469 ms] I2C0 0x62 read 80 06 04
+[ 11163.473 ms] I2C0 0x62 write ec 05
+[ 11164.479 ms] I2C0 0x62 read 01 f4 33 66 67 a2 5e b9 3c
+[ 11164.496 ms] ENS160 0x53 temperature 24.99 C
+[ 11164.497 ms] ENS160 0x53 humidity 37.00 %
+[ 11164.497 ms] I2C0 0x53 write 13 89 4a 00 4a
+[ 11164.505 ms] SGP30 humidity 2175 / 256 g/m3
+[ 11164.505 ms] I2C0 0x58 write 20 61 08 7f 60
+[ 11174.510 ms] I2C0 0x53 write 38, read 5e
+[ 11174.515 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 11174.520 ms] I2C0 0x53 write 38, read 5f
+[ 11174.523 ms] I2C0 0x58 write 20 08
+[ 11186.528 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 11186.604 ms] UART0: CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 warms up  PMS5003 warms up
+[ 12186.606 ms] I2C0 0x62 write e4 b8
+[ 12187.610 ms] I2C0 0x62 read 80 00 a2
+[ 12187.615 ms] I2C0 0x53 write 38, read 5f
+[ 12187.620 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 12187.625 ms] I2C0 0x53 write 38, read 1f
+[ 12187.628 ms] I2C0 0x58 write 20 08
+[ 12199.633 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 13199.662 ms] I2C0 0x62 write e4 b8
+[ 13200.666 ms] I2C0 0x62 read 80 00 a2
+[ 13200.671 ms] I2C0 0x53 write 38, read 1f
+[ 13200.677 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 13200.681 ms] I2C0 0x53 write 38, read d2
+[ 13200.684 ms] I2C0 0x58 write 20 08
+[ 13212.689 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 14212.743 ms] I2C0 0x62 write e4 b8
+[ 14213.745 ms] I2C0 0x62 read 80 00 a2
+[ 14213.751 ms] I2C0 0x53 write 38, read d2
+[ 14213.756 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 14213.760 ms] I2C0 0x53 write 38, read ff
+[ 14213.764 ms] I2C0 0x58 write 20 08
+[ 14225.767 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 15225.798 ms] I2C0 0x62 write e4 b8
+[ 15226.801 ms] I2C0 0x62 read 80 00 a2
+[ 15226.806 ms] I2C0 0x53 write 38, read ff
+[ 15226.811 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 15226.816 ms] I2C0 0x53 write 38, read 70
+[ 15226.819 ms] I2C0 0x58 write 20 08
+[ 15238.824 ms] I2C0 0x58 read 01 90 4c 00 00 81
+[ 16238.854 ms] I2C0 0x62 write e4 b8
+[ 16239.858 ms] I2C0 0x62 read 80 06 04
+[ 16239.862 ms] I2C0 0x62 write ec 05
+[ 16240.867 ms] I2C0 0x62 read 01 f4 33 66 67 a2 5e b9 3c
+[ 16240.885 ms] ENS160 0x53 temperature 24.99 C
+[ 16240.886 ms] ENS160 0x53 humidity 37.00 %
+[ 16240.886 ms] I2C0 0x53 write 13 89 4a 00 4a
+[ 16240.894 ms] SGP30 humidity 2175 / 256 g/m3
+[ 16240.894 ms] I2C0 0x58 write 20 61 08 7f 60
+[ 16250.898 ms] I2C0 0x53 write 38, read 70
+[ 16250.904 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 16250.908 ms] I2C0 0x53 write 38, read 10
+[ 16250.912 ms] I2C0 0x58 write 20 08
+[ 16262.916 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 16263.016 ms] UART0: CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 warms up  PMS5003 warms up
+[ 17263.019 ms] I2C0 0x62 write e4 b8
+[ 17264.023 ms] I2C0 0x62 read 80 00 a2
+[ 17264.028 ms] I2C0 0x53 write 38, read 10
+[ 17264.033 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 17264.038 ms] I2C0 0x53 write 38, read 35
+[ 17264.041 ms] I2C0 0x58 write 20 08
+[ 17276.046 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 18276.075 ms] I2C0 0x62 write e4 b8
+[ 18277.079 ms] I2C0 0x62 read 80 00 a2
+[ 18277.084 ms] I2C0 0x53 write 38, read 35
+[ 18277.090 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 18277.094 ms] I2C0 0x53 write 38, read 80
+[ 18277.097 ms] I2C0 0x58 write 20 08
+[ 18289.102 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 19289.131 ms] I2C0 0x62 write e4 b8
+[ 19290.135 ms] I2C0 0x62 read 80 00 a2
+[ 19290.140 ms] I2C0 0x53 write 38, read 80
+[ 19290.146 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 19290.150 ms] I2C0 0x53 write 38, read c6
+[ 19290.153 ms] I2C0 0x58 write 20 08
+[ 19302.158 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 20302.187 ms] I2C0 0x62 write e4 b8
+[ 20303.191 ms] I2C0 0x62 read 80 00 a2
+[ 20303.196 ms] I2C0 0x53 write 38, read c6
+[ 20303.202 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 20303.206 ms] I2C0 0x53 write 38, read 96
+[ 20303.209 ms] I2C0 0x58 write 20 08
+[ 20315.214 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 21315.267 ms] I2C0 0x62 write e4 b8
+[ 21316.271 ms] I2C0 0x62 read 80 06 04
+[ 21316.275 ms] I2C0 0x62 write ec 05
+[ 21317.281 ms] I2C0 0x62 read 01 f4 33 66 67 a2 5e b9 3c
+[ 21317.298 ms] ENS160 0x53 temperature 24.99 C
+[ 21317.299 ms] ENS160 0x53 humidity 37.00 %
+[ 21317.299 ms] I2C0 0x53 write 13 89 4a 00 4a
+[ 21317.307 ms] SGP30 humidity 2175 / 256 g/m3
+[ 21317.307 ms] I2C0 0x58 write 20 61 08 7f 60
+[ 21327.312 ms] I2C0 0x53 write 38, read 96
+[ 21327.317 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 21327.322 ms] I2C0 0x53 write 38, read 2f
+[ 21327.325 ms] I2C0 0x58 write 20 08
+[ 21339.330 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 21339.412 ms] UART0: CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 125 ppb  PMS5003 warms up
+[ 22339.415 ms] I2C0 0x62 write e4 b8
+[ 22340.419 ms] I2C0 0x62 read 80 00 a2
+[ 22340.424 ms] I2C0 0x53 write 38, read 2f
+[ 22340.429 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 22340.434 ms] I2C0 0x53 write 38, read 4e
+[ 22340.437 ms] I2C0 0x58 write 20 08
+[ 22352.442 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 23352.472 ms] I2C0 0x62 write e4 b8
+[ 23353.476 ms] I2C0 0x62 read 80 00 a2
+[ 23353.481 ms] I2C0 0x53 write 38, read 4e
+[ 23353.486 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 23353.491 ms] I2C0 0x53 write 38, read 2b
+[ 23353.494 ms] I2C0 0x58 write 20 08
+[ 23365.499 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 24365.529 ms] I2C0 0x62 write e4 b8
+[ 24366.533 ms] I2C0 0x62 read 80 00 a2
+[ 24366.538 ms] I2C0 0x53 write 38, read 2b
+[ 24366.543 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 24366.548 ms] I2C0 0x53 write 38, read 53
+[ 24366.551 ms] I2C0 0x58 write 20 08
+[ 24378.556 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 25378.608 ms] I2C0 0x62 write e4 b8
+[ 25379.612 ms] I2C0 0x62 read 80 00 a2
+[ 25379.617 ms] I2C0 0x53 write 38, read 53
+[ 25379.622 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 25379.627 ms] I2C0 0x53 write 38, read 38
+[ 25379.630 ms] I2C0 0x58 write 20 08
+[ 25391.635 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 26391.664 ms] I2C0 0x62 write e4 b8
+[ 26392.668 ms] I2C0 0x62 read 80 06 04
+[ 26392.672 ms] I2C0 0x62 write ec 05
+[ 26393.676 ms] I2C0 0x62 read 01 f4 33 66 67 a2 5e b9 3c
+[ 26393.694 ms] ENS160 0x53 temperature 24.99 C
+[ 26393.695 ms] ENS160 0x53 humidity 37.00 %
+[ 26393.695 ms] I2C0 0x53 write 13 89 4a 00 4a
+[ 26393.703 ms] SGP30 humidity 2175 / 256 g/m3
+[ 26393.703 ms] I2C0 0x58 write 20 61 08 7f 60
+[ 26403.707 ms] I2C0 0x53 write 38, read 38
+[ 26403.712 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 26403.716 ms] I2C0 0x53 write 38, read e7
+[ 26403.720 ms] I2C0 0x58 write 20 08
+[ 26415.723 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 26415.806 ms] UART0: CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 125 ppb  PMS5003 warms up
+[ 27415.809 ms] I2C0 0x62 write e4 b8
+[ 27416.812 ms] I2C0 0x62 read 80 00 a2
+[ 27416.818 ms] I2C0 0x53 write 38, read e7
+[ 27416.823 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 27416.827 ms] I2C0 0x53 write 38, read 3e
+[ 27416.831 ms] I2C0 0x58 write 20 08
+[ 27428.834 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 28428.882 ms] I2C0 0x62 write e4 b8
+[ 28429.886 ms] I2C0 0x62 read 80 00 a2
+[ 28429.891 ms] I2C0 0x53 write 38, read 3e
+[ 28429.897 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 28429.901 ms] I2C0 0x53 write 38, read 7a
+[ 28429.904 ms] I2C0 0x58 write 20 08
+[ 28441.909 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 29441.945 ms] I2C0 0x62 write e4 b8
+[ 29442.949 ms] I2C0 0x62 read 80 00 a2
+[ 29442.954 ms] I2C0 0x53 write 38, read 7a
+[ 29442.959 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 29442.964 ms] I2C0 0x53 write 38, read aa
+[ 29442.967 ms] I2C0 0x58 write 20 08
+[ 29454.972 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 30455.002 ms] I2C0 0x62 write e4 b8
+[ 30456.006 ms] I2C0 0x62 read 80 00 a2
+[ 30456.011 ms] I2C0 0x53 write 38, read aa
+[ 30456.016 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 30456.021 ms] I2C0 0x53 write 38, read 94
+[ 30456.024 ms] I2C0 0x58 write 20 08
+[ 30468.029 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 31468.059 ms] I2C0 0x62 write e4 b8
+[ 31469.063 ms] I2C0 0x62 read 80 06 04
+[ 31469.066 ms] I2C0 0x62 write ec 05
+[ 31470.072 ms] I2C0 0x62 read 01 f4 33 66 67 a2 5e b9 3c
+[ 31470.090 ms] ENS160 0x53 temperature 24.99 C
+[ 31470.091 ms] ENS160 0x53 humidity 37.00 %
+[ 31470.091 ms] I2C0 0x53 write 13 89 4a 00 4a
+[ 31470.098 ms] SGP30 humidity 2175 / 256 g/m3
+[ 31470.098 ms] I2C0 0x58 write 20 61 08 7f 60
+[ 31480.103 ms] I2C0 0x53 write 38, read 94
+[ 31480.109 ms] I2C0 0x53 write 20, read 82 02 78 00 8a 02
+[ 31480.113 ms] I2C0 0x53 write 38, read af
+[ 31480.116 ms] I2C0 0x58 write 20 08
+[ 31492.121 ms] I2C0 0x58 read 01 ce 2d 00 7d 35
+[ 31492.236 ms] UART0: CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 125 ppb  PM2.5 23 PM10 30 ug/m3
+[ 32000.000 ms] stopped: 32000 ms of simulated time have passed

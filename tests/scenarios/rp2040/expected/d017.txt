@@ -1,23 +1,8 @@
-booting {program} (35 UF2 blocks), running 700 ms of simulated time
-[     0.030 ms] USB attached, full speed
-[     0.030 ms] GPIO25 input pull-down
-[     0.030 ms] GPIO25 low
-[   100.030 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   300.000 ms] input: USB "\r"
-[   300.027 ms] USB: 
-[   300.076 ms] USB: ChipSharp on a Pico, over USB. Commands: on, off, status
-[   400.000 ms] input: USB "on\r"
-[   400.027 ms] GPIO25 high
-[   400.067 ms] USB: > on
-[   400.067 ms] USB: LED on
-[   500.000 ms] input: USB "status\r"
-[   500.088 ms] USB: > status
-[   500.108 ms] USB: LED on, 2 commands
-[   500.108 ms] USB: >  (no line ending)
-[   500.108 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (9 UF2 blocks), running 700 ms of simulated time
+[     0.026 ms] UART0 baud 116604
+[     0.026 ms] UART0 baud 115207
+[     0.027 ms] GPIO0 input pull-down
+[     0.038 ms] UART0: Set the frequency in Program.cs to one you may use in your country (see README.md)
+[   200.000 ms] input: GPIO14 low
+[   300.000 ms] input: GPIO14 high
+[   300.000 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

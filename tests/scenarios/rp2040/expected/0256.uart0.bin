@@ -1,14 +1,1 @@
--10
-3
-3000000007
-True
-20
-200
-3447
--1000
-94
--277269
--710
-18446744073709551615
-48148113
-22
+Unhandled exception. System.ArgumentException: The RP2040's PIO cannot make bits of 3 ns high for 1 or 2 ns: at 125 MHz each part (the 0's high, the rest of the 1's, the 1's low) must be 1 to 16 cycles of a divider of 1 to 65535. (Parameter 'period')

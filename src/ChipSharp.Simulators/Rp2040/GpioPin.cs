@@ -4,9 +4,8 @@
 // (JavaScript's Set: insertion order, and its iteration's rules for a listener added or deleted during the calls), and
 // addListener returns the delete as a Func<bool>; applyOverride's console.error for an override type other than 0 to 3
 // is left out, as its callers give it two bits; the PWM's gpioValue and gpioDirection are JavaScript numbers (doubles),
-// read here through Rp2.Js.ToUint32, as & reads them; the PIOs' parts (their outputs and output enables, the PIO state
-// machines' pin waits) are placeholders until pio.ts is ported, each marked with the line to put back. A hook for
-// rp2040-sim's harness: Wired (two-chips.mjs sets gpio.wired on the JavaScript object, for a pin another chip drives).
+// read here through Rp2.Js.ToUint32, as & reads them. A hook for rp2040-sim's harness: Wired (two-chips.mjs sets
+// gpio.wired on the JavaScript object, for a pin another chip drives).
 //
 // The MIT License (MIT)
 //
@@ -144,12 +143,10 @@ public sealed class GPIOPin
                     return (rp2040.Sio.GpioOutputEnable & bitmask) != 0;
 
                 case FUNCTION_PIO0:
-                    // placeholder until pio.ts is ported: return (rp2040.Pio[0].PinDirections & bitmask) != 0;
-                    return false;
+                    return (rp2040.Pio[0].PinDirections & bitmask) != 0;
 
                 case FUNCTION_PIO1:
-                    // placeholder until pio.ts is ported: return (rp2040.Pio[1].PinDirections & bitmask) != 0;
-                    return false;
+                    return (rp2040.Pio[1].PinDirections & bitmask) != 0;
 
                 default:
                     return false;
@@ -173,12 +170,10 @@ public sealed class GPIOPin
                     return (rp2040.Sio.GpioValue & bitmask) != 0;
 
                 case FUNCTION_PIO0:
-                    // placeholder until pio.ts is ported: return (rp2040.Pio[0].PinValues & bitmask) != 0;
-                    return false;
+                    return (rp2040.Pio[0].PinValues & bitmask) != 0;
 
                 case FUNCTION_PIO1:
-                    // placeholder until pio.ts is ported: return (rp2040.Pio[1].PinValues & bitmask) != 0;
-                    return false;
+                    return (rp2040.Pio[1].PinValues & bitmask) != 0;
 
                 default:
                     return false;
@@ -268,17 +263,20 @@ public sealed class GPIOPin
             Rp2040.Pwm.GpioOnInput(Index);
         }
 
-        // placeholder until pio.ts is ported:
-        // foreach (var pio in Rp2040.Pio)
-        // {
-        //     foreach (var machine in pio.Machines)
-        //     {
-        //         if (machine.Enabled && machine.Waiting && machine.WaitType == WaitType.Pin && machine.WaitIndex == Index)
-        //         {
-        //             machine.CheckWait();
-        //         }
-        //     }
-        // }
+        foreach (var pio in Rp2040.Pio)
+        {
+            foreach (var machine in pio.Machines)
+            {
+                if (
+                    machine.Enabled &&
+                    machine.Waiting &&
+                    machine.WaitType == WaitType.Pin &&
+                    machine.WaitIndex == Index)
+                {
+                    machine.CheckWait();
+                }
+            }
+        }
     }
 
     /// <summary>Calls the listeners with the pin's value, when it is not the one they were last told.</summary>

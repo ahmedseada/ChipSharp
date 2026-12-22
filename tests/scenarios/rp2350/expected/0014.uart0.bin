@@ -1,1 +1,4 @@
-Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2350A is GPIO 0 to 29. (Parameter 'pin')
+erase True
+write True
+read True
+same 600 of 600

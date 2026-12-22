@@ -1,17 +1,9 @@
-booting {program} (83 UF2 blocks), running 120000 ms of simulated time
-[  1137.074 ms] UART0 baud 116604
-[  1137.074 ms] UART0 baud 115207
-[  1137.074 ms] GPIO0 input pull-down
-[  1137.076 ms] UART0: 335352
-[  1137.216 ms] UART0: Sample { Index = 5500, Unit = mA, Value = 1376 }
-[  1137.292 ms] UART0: Window { Low = 0, High = 6000 }
-[  1137.321 ms] UART0: 0 500 1000 1500 2000 2500 3000 3500 4000 4500 5000 5500 
-[  1137.468 ms] UART0: Sample { Index = 5992, Unit = mA, Value = 1499 }
-[  1137.631 ms] UART0: Sample { Index = 5993, Unit = mA, Value = 1499.25 }
-[  1137.788 ms] UART0: Sample { Index = 5994, Unit = mV, Value = 1499.5 }
-[  1137.958 ms] UART0: Sample { Index = 5995, Unit = mA, Value = 1499.75 }
-[  1138.080 ms] UART0: Sample { Index = 5996, Unit = mA, Value = 1500 }
-[  1138.226 ms] UART0: Sample { Index = 5997, Unit = mV, Value = 1500.25 }
-[  1138.365 ms] UART0: Sample { Index = 5998, Unit = mA, Value = 1500.5 }
-[  1138.516 ms] UART0: Sample { Index = 5999, Unit = mA, Value = 1500.75 }
-[  1138.516 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (40 UF2 blocks), running 10000 ms of simulated time
+[     0.065 ms] UART0 baud 116604
+[     0.065 ms] UART0 baud 115207
+[     0.066 ms] GPIO0 input pull-down
+[     0.067 ms] UART0: start
+[    13.484 ms] UART0: 32000
+[    15.766 ms] UART0: True
+[    15.768 ms] UART0: 0
+[    15.768 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

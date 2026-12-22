@@ -1,40 +1,12 @@
-booting {program} (112 UF2 blocks), running 60000 ms of simulated time
-[     0.192 ms] UART0 baud 116604
-[     0.192 ms] UART0 baud 115207
-[     0.193 ms] GPIO0 input pull-down
-[     0.223 ms] UART0: Circle { Name = c, Area = 12, Radius = 2 } 12 Circle
-[     0.371 ms] UART0: Square { Name = s, Area = 9, Side = 3 } 9 Square
-[     0.404 ms] UART0: Tagged x 1 Tagged
-[     0.410 ms] UART0: False
-[     0.414 ms] UART0: True
-[     0.538 ms] UART0: Square { Name = renamed, Area = 4, Side = 2 } Square
-[     0.548 ms] UART0: Tagged tag copied
-[     0.586 ms] UART0: Base { A is 1 }
-[     0.647 ms] UART0: Derived { A is 1, B = 2 }
-[     0.652 ms] UART0: True
-[     0.657 ms] UART0: False
-[     0.661 ms] UART0: True
-[     0.664 ms] UART0: 1
-[     0.720 ms] UART0: Custom { Id = 1, Label = a }
-[     0.808 ms] UART0: Device { Name = led, Pin = 25, Count = 3 }
-[     0.897 ms] UART0: Device { Name = led, Pin = 26, Count = 3 }
-[     0.936 ms] UART0: 9 Item { Id = 9 }
-[     1.113 ms] UART0: Vector { X = 3, Y = 4, Length2 = 25 } 25 Vector { X = 3, Y = 0, Length2 = 9 }
-[     1.115 ms] UART0: True
-[     1.116 ms] UART0: True
-[     1.117 ms] UART0: False
-[     1.119 ms] UART0: True
-[     1.120 ms] UART0: 7
-[     1.214 ms] UART0: True Vector { X = 3, Y = 4, Length2 = 25 }
-[     1.300 ms] UART0: Money { Cents = 1250, Currency = EUR }
-[     1.301 ms] UART0: True
-[     1.375 ms] UART0: Money { Cents = 99, Currency = EUR }
-[     1.432 ms] UART0: Mutable { Value = 2, Note = n }
-[     1.434 ms] UART0: True
-[     1.490 ms] UART0: Mutable { Value = 0, Note =  }
-[     1.498 ms] UART0: 12 10
-[     1.527 ms] UART0: [2..7) 5
-[     1.765 ms] UART0: Int32:5 String:x Vector:Vector { X = 3, Y = 4, Length2 = 25 } Money:Money { Cents = 1250, Currency = EUR }
-[     1.771 ms] UART0: True False False
-[     1.776 ms] UART0: True False True
-[     1.777 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (45 UF2 blocks), running 120000 ms of simulated time
+[   126.037 ms] UART0 baud 116604
+[   126.037 ms] UART0 baud 115207
+[   126.037 ms] GPIO0 input pull-down
+[   126.038 ms] UART0: 4950
+[   126.071 ms] UART0: 120
+[   126.082 ms] UART0: 3000
+[   126.085 ms] UART0: 24
+[   126.104 ms] UART0: 322640
+[   126.118 ms] UART0: 11600
+[   126.132 ms] UART0: 15616
+[   126.132 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

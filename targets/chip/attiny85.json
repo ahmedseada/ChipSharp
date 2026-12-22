@@ -121,7 +121,7 @@
     "frequency": [1000, 500000],
     "buses": [ { "sck": [2], "tx": [1], "rx": [0] } ]
   },
-  // chipsharp flash -t attiny85: avrdude through an Arduino Uno running Arduino's ArduinoISP sketch (STK500 version 1,
+  // chipsharp flash -t attiny85: avr-serial through an Arduino Uno running Arduino's ArduinoISP sketch (STK500 version 1,
   // "stk500v1", at 19200 baud: the sketch's BAUDRATE), wired to the chip's RESET, MOSI, MISO and SCK (the Uno's D10, D11,
   // D12, D13), with a 10 uF capacitor from the Uno's RESET to GND, so that opening its port does not reset it. "isp": the
   // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
@@ -130,7 +130,7 @@
   // never written: docs/targets/attiny85.md has the avrdude lines
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
-  // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus), and the USBASP's driver on Windows,
+  // chipsharp setup: the USBASP's driver on Windows (the Digispark's flasher is micronucleus's protocol: digispark.json),
   // for --programmer usbasp (a USBasp is USB 16c0:05dc: avrdude.conf's "usbasp" entry, usbvid and usbpid)
   // chipsharp setup: no tool through ArduinoISP or a USBASP (avr-serial and usbasp are ChipSharp's own); --with-fallback
   // adds avrdude, which chipsharp flash --flasher avrdude runs

@@ -1,2 +1,5 @@
-1
-Unhandled exception. System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 6, inclusive. (Parameter 'digits')
+True True
+2026-11-27 18:00:00 Friday
+2026-11-27 18:00:02
+True
+2031-01-01 00:00:00 Wednesday Unspecified

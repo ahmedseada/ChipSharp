@@ -1,6 +1,23 @@
-booting {program} (10 UF2 blocks), running 1000 ms of simulated time
-[     0.021 ms] UART0 baud 116604
-[     0.021 ms] UART0 baud 115207
-[     0.021 ms] GPIO0 input pull-down
-[     0.046 ms] UART0: Unhandled exception. System.InvalidOperationException: SPI0 is not open: call Spi.Open(0, sck, tx, rx, frequency, mode) first.
-[     0.046 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100008a4, e.g. a division by zero
+booting {program} (21 UF2 blocks), running 100 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO17 low
+[     0.027 ms] SPI0 mode 1, 992063 Hz
+[     0.027 ms] SPI0 MCP4822 SPI mode 1: the chip takes mode 0 or 3
+[     0.027 ms] GPIO17 high
+[     0.027 ms] SPI0 MCP4822 a select of 1 byte: not 16 bits, ignored
+[     0.027 ms] GPIO17 low
+[     0.029 ms] GPIO17 high
+[     0.029 ms] SPI0 MCP4822 a select of 3 bytes: the first 16 bits taken, the rest ignored
+[     0.029 ms] SPI0 MCP4822 A: code 0, gain 1x, on: 0.000 V
+[     0.029 ms] GPIO17 low
+[     0.030 ms] GPIO17 high
+[     0.030 ms] SPI0 MCP4822 A: code 4000, gain 1x, on: 2.000 V
+[     0.031 ms] UART0 baud 116604
+[     0.031 ms] UART0 baud 115207
+[     0.032 ms] GPIO0 input pull-down
+[     0.033 ms] UART0: done
+[     0.033 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

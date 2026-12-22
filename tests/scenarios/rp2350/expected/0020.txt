@@ -1,16 +1,6 @@
-booting {program} (35 UF2 blocks), running 700 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x1000037c
-[     0.258 ms] USB attached, full speed
-[   100.258 ms] USB bus reset
-[   120.323 ms] USB SET_ADDRESS 5
-[   122.356 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.487 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.646 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp RP2350-Zero"
-[   122.678 ms] USB SET_CONFIGURATION 1
-[   275.000 ms] USB port opened: 115200 baud, DTR on
-[   300.317 ms] USB: count 6
-[   350.327 ms] USB: count 7
-[   400.337 ms] USB: count 8
-[   450.347 ms] USB: count 9
-[   500.357 ms] USB: done
-[   500.357 ms] stopped: the core sleeps and nothing is scheduled to wake it
+booting {program} (20 UF2 blocks), running 50 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002d4
+[     0.253 ms] UART0 baud 115741
+[     0.253 ms] UART0 baud 115207
+[     0.274 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2350A is GPIO 0 to 29. (Parameter 'pin')
+[     0.275 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000384, e.g. its failure stop

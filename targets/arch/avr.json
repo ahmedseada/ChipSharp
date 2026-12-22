@@ -1,8 +1,8 @@
 {
   // AVR: Microchip's (once Atmel's) 8-bit microcontrollers, e.g. the ATmega328P of the Arduino Uno and Nano.
-  // Milestone M7: the toolchain, the .hex image, the simulator (tools/avr-sim) and the runtime "avr" (start-up, the
-  // vector table, the 8-bit math helpers, float in software), for every AVR chip; a chip's file (atmega328p.json) adds
-  // its own runtime, memory, pins and capabilities
+  // Milestone M7: the toolchain, the .hex image, the simulators (chipsim and tools/avr-sim) and the runtime "avr"
+  // (start-up, the vector table, the 8-bit math helpers, float in software), for every AVR chip; a chip's file
+  // (atmega328p.json) adds its own runtime, memory, pins and capabilities
   "name": "avr",
   "backend": "llvm",
   // the clang and ld.lld inside Zig (zig cc, zig ld.lld): LLVM's release builds for Windows have no AVR target.
@@ -11,7 +11,10 @@
   "runtime": "avr",
   // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
   // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
-  // Zig, not LLVM: the toolchain "zig" runs Zig's own clang and ld.lld; every AVR chip runs in tools/avr-sim (Node.js)
+  // Zig, not LLVM: the toolchain "zig" runs Zig's own clang and ld.lld. Every AVR chip runs in chipsim (chipsim
+  // atmega328p, atmega32u4, attiny85), in .NET, as tools/avr-sim (Node.js) runs it; the tests still run tools/avr-sim,
+  // so the emulators' tool stays node until they move to chipsim. Then it becomes "arduino-avr-core" (setup/tools.json:
+  // Arduino's AVR core, for the GPL bootloaders tests/scenarios/avr-boot runs), with the setup tests that name node
   "tools": { "build": ["zig"], "emulate": ["node"] },
   "triple": "avr",
   "zig": { "target": "avr-freestanding-none" },   // zig cc's name of the target (--target)

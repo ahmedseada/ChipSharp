@@ -1,19 +1,7 @@
-booting {program} (105 UF2 blocks), running 120000 ms of simulated time
-[     2.690 ms] UART0 baud 116604
-[     2.691 ms] UART0 baud 115207
-[     2.691 ms] GPIO0 input pull-down
-[     2.758 ms] UART0: 285 906 377 643 121 898 790 
-[     3.119 ms] UART0: median 790, band 4
-[     3.475 ms] UART0: median 643, band 3
-[     3.877 ms] UART0: median 643, band 3
-[     4.324 ms] UART0: median 619, band 3
-[     4.786 ms] UART0: median 619, band 3
-[     4.902 ms] UART0: 898 790 882 619 363 618 290 
-[     4.980 ms] UART0: 290 363 618 619 790 882 898 
-[     5.106 ms] UART0: 2 2 2 1 1 1 1 
-[     5.166 ms] UART0: first high 0, last low -1
-[     5.233 ms] UART0: 1 1 1 1 2 2 2 
-[     5.303 ms] UART0: 0 0 0 0 0 0 0 
-[     5.314 ms] UART0: 5 logged in 8
-[     5.386 ms] UART0: 790 643 643 619 619 0 0 0 
-[     5.387 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (63 UF2 blocks), running 5000 ms of simulated time
+[     0.081 ms] UART0 baud 116604
+[     0.081 ms] UART0 baud 115207
+[     0.081 ms] GPIO0 input pull-down
+[     0.083 ms] UART0: start
+[     0.159 ms] UART0: Unhandled exception. System.ArgumentException: bad (Parameter 'value')
+[     0.160 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000300e, e.g. a division by zero

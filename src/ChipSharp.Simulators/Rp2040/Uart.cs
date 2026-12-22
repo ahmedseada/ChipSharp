@@ -1,9 +1,8 @@
-// Ported to C# from wokwi/rp2040js src/peripherals/uart.ts at v1.4.1 (8693315df527adce8bf2bc315aeb4a1ca61c02a3), with
-// the DREQChannel enum of src/peripherals/dma.ts (here until dma.ts is ported, which then takes it), changed: C# names
-// and types (see peripheral.ts's port for the values); the registers are kept as their 32 bits (uints: every use of them
-// is a bitwise operator or a read); the IUARTDMAChannels interface is a record struct of its two channels; onByte and
-// onBaudRateChange are Action properties (the baud rate a double, as Math.round of a quotient gives it, Infinity before
-// the divider is set); the DMA's setDREQ and clearDREQ are placeholders until dma.ts is ported (rp2040js's RP2040.dma).
+// Ported to C# from wokwi/rp2040js src/peripherals/uart.ts at v1.4.1 (8693315df527adce8bf2bc315aeb4a1ca61c02a3),
+// changed: C# names and types (see peripheral.ts's port for the values); the registers are kept as their 32 bits
+// (uints: every use of them is a bitwise operator or a read); the IUARTDMAChannels interface is a record struct of its
+// two channels; onByte and onBaudRateChange are Action properties (the baud rate a double, as Math.round of a quotient
+// gives it, Infinity before the divider is set).
 // Hooks for rp2040-sim's harness: lineCtrlRegister, rxFIFO and interruptStatus, private in the TypeScript, are readable
 // (uart-line.mjs, serial-devices.mjs and uart-wire.mjs read them; uart-wire.mjs also sets interruptStatus); the flags
 // getter can be replaced (ReplacedFlags: uart-line.mjs's --uart-timing defines its own flags on the object, which
@@ -35,52 +34,6 @@ using System.Diagnostics;
 using ChipSharp.Simulators.Devices;
 
 namespace ChipSharp.Simulators.Rp2040;
-
-/// <summary>rp2040js's DMA request lines (dma.ts's DREQChannel), by number: the DREQ a block raises for the DMA.</summary>
-public enum DREQChannel
-{
-    DREQ_PIO0_TX0,
-    DREQ_PIO0_TX1,
-    DREQ_PIO0_TX2,
-    DREQ_PIO0_TX3,
-    DREQ_PIO0_RX0,
-    DREQ_PIO0_RX1,
-    DREQ_PIO0_RX2,
-    DREQ_PIO0_RX3,
-    DREQ_PIO1_TX0,
-    DREQ_PIO1_TX1,
-    DREQ_PIO1_TX2,
-    DREQ_PIO1_TX3,
-    DREQ_PIO1_RX0,
-    DREQ_PIO1_RX1,
-    DREQ_PIO1_RX2,
-    DREQ_PIO1_RX3,
-    DREQ_SPI0_TX,
-    DREQ_SPI0_RX,
-    DREQ_SPI1_TX,
-    DREQ_SPI1_RX,
-    DREQ_UART0_TX,
-    DREQ_UART0_RX,
-    DREQ_UART1_TX,
-    DREQ_UART1_RX,
-    DREQ_PWM_WRAP0,
-    DREQ_PWM_WRAP1,
-    DREQ_PWM_WRAP2,
-    DREQ_PWM_WRAP3,
-    DREQ_PWM_WRAP4,
-    DREQ_PWM_WRAP5,
-    DREQ_PWM_WRAP6,
-    DREQ_PWM_WRAP7,
-    DREQ_I2C0_TX,
-    DREQ_I2C0_RX,
-    DREQ_I2C1_TX,
-    DREQ_I2C1_RX,
-    DREQ_ADC,
-    DREQ_XIP_STREAM,
-    DREQ_XIP_SSITX,
-    DREQ_XIP_SSIRX,
-    DREQ_MAX,
-}
 
 /// <summary>A UART's two DMA request lines, receive and transmit.</summary>
 public readonly record struct IUARTDMAChannels(DREQChannel Rx, DREQChannel Tx);
@@ -309,11 +262,11 @@ public sealed class RPUART : BasePeripheral
                 _ctrlRegister = bits;
                 if (Enabled)
                 {
-                    // placeholder until dma.ts is ported: Rp2040.Dma.SetDREQ(Dreq.Tx);
+                    Rp2040.Dma.SetDREQ(Dreq.Tx);
                 }
                 else
                 {
-                    // placeholder until dma.ts is ported: Rp2040.Dma.ClearDREQ(Dreq.Tx);
+                    Rp2040.Dma.ClearDREQ(Dreq.Tx);
                 }
 
                 break;

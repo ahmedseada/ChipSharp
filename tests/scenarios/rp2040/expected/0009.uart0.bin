@@ -1,2 +1,1 @@
-1
-Unhandled exception. System.ArgumentOutOfRangeException: TimeSpan overflowed because the duration is too long.
+No MPU-6050 answers at address 104: check its wiring.

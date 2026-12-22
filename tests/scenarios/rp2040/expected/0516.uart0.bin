@@ -1,4 +1,2 @@
-449985000
-12000
-True
-201
+before
+Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.

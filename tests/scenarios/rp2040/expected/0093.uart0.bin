@@ -1,17 +1,5 @@
-3
-3
-4
-5
-4
-40
-50
-2
-True
-1
-False
-2.5
-201
-True
-1
-34
-21
+MAX31855: 21.75 C (the chip 24.06 C), MAX6675: 22.00 C
+MAX31855: -0.25 C (the chip -3.00 C), MAX6675: 22.00 C
+MAX31855: 75.50 C (the chip 25.00 C), MAX6675: 22.25 C
+MAX31855: no thermocouple, MAX6675: 22.25 C
+MAX31855: no thermocouple, MAX6675: 22.25 C

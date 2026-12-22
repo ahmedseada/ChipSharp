@@ -13,7 +13,7 @@
 //   ChipSharp_Runtime_UartOpen         Uart.Open: a port on two of its pins, at a speed; it receives from then on
 //   ChipSharp_Runtime_UartWriteByte    Uart.Write and WriteByte: one byte, once the send FIFO has room
 //   ChipSharp_Runtime_UartReadByte     Uart.Read and ReadByte: the next byte received, or -1; never waits
-//   ChipSharp_Runtime_UartAvailable    Uart.Available: how many bytes wait in the port's buffer
+//   ChipSharp_Runtime_UartAvailable    Uart.Available: how many bytes wait
 //   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event, the program's [Interrupt(Event.Uart)]
 //                                      method's entry chipsharp_isr_irq54 (rp2350.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of UART0's input, UTF-8 decoded as .NET decodes it;
@@ -28,6 +28,11 @@
 // bytes that come after are dropped. After the bytes are in, a watched port runs the uart event's method, in the same
 // interrupt. The interrupts' handlers reach the receiving through a hook that Open puts in, so a program that only sends
 // links none of it (the vector table names the handlers, and keeps them, in every program).
+//
+// A program that asks (UartReadByte, UartAvailable, UartBreakReceived) does not wait for that interrupt: when the
+// buffer is empty, it takes the FIFO's oldest byte, as rp2040_uart.c does and explains, each with the interrupts masked
+// for a moment (37 clock cycles, 0.25 us; 22 when the FIFO is empty). Not on a port the program watches, whose bytes
+// come with the event; Console.Read and ConsolePort take the buffer's bytes alone.
 //
 // A port that does not exist, a pin it cannot use, a speed it cannot run at, or a port used before Open stop the program
 // (chipsharp_hardware_failure, armv7m_console_failures.c) with a message that says what to do.
@@ -108,9 +113,11 @@ static struct port ports[PORT_COUNT];
 static void break_came(struct port *port); // the line control's, at the end of this file
 #define TAKEABLE(port) ((port)->head != (port)->tail && !((port)->break_waiting && (port)->tail == (port)->break_at))
 #define RECEIVED(port) ((port)->break_waiting ? (port)->break_at : (port)->head)
+#define BREAK_WAITING(port) ((port)->break_waiting)
 #else
 #define TAKEABLE(port) ((port)->head != (port)->tail)
 #define RECEIVED(port) ((port)->head)
+#define BREAK_WAITING(port) 0
 #endif
 #if defined(CHIPSHARP_UART_DRIVER_ENABLE)
 static void driver_on(chipsharp_i32 index);
@@ -403,14 +410,63 @@ static chipsharp_i32 take(struct port *port)
     return value;
 }
 
-chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
+// The oldest entry of the FIFO into the buffer, as the receive interrupt would put it there (or its break noted), for a
+// program that looks before the interrupt comes; 1 when there was one. Not on a port the program watches: its bytes come
+// with the event. The interrupts are masked, and the buffer has room.
+static u32 fetch(chipsharp_i32 index)
 {
-    return take(open_port(port));
+    struct port *port = &ports[index];
+    u32 base = RP2350_UART_BASE(index);
+    if (port->watched || (REG(base + UART_FR) & UART_FR_RXFE) != 0)
+    {
+        return 0;
+    }
+
+    u32 data = REG(base + UART_DR);
+#if defined(CHIPSHARP_UART_BREAKS)
+    if ((data & UART_DR_BE) != 0)
+    {
+        break_came(port);
+        return 1;
+    }
+#endif
+    port->bytes[port->head % BUFFER_SIZE] = (u8)data;
+    port->head++;
+    return 1;
 }
 
+// When the buffer has nothing for the program (no byte, no break), the FIFO's oldest entry: the buffer's bytes are all
+// older than the FIFO's, so the order stays.
+static u32 look(chipsharp_i32 index)
+{
+    struct port *port = &ports[index];
+    u32 mask = armv7m_mask();
+    u32 came = port->head == port->tail && !BREAK_WAITING(port) && fetch(index);
+    armv7m_unmask(mask);
+    return came;
+}
+
+// The next byte of the buffer or, when it is empty, of the FIFO; -1 when neither has one.
+chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
+{
+    struct port *state = open_port(port);
+    chipsharp_i32 value = take(state);
+    return value < 0 && look(port) ? take(state) : value;
+}
+
+// The PL011 does not say how many bytes its FIFO holds, so they go into the buffer, while it has room; the interrupts are
+// masked for one byte at a time.
 chipsharp_i32 ChipSharp_Runtime_UartAvailable(chipsharp_i32 port)
 {
     struct port *state = open_port(port);
+    u32 more;
+    do
+    {
+        u32 mask = armv7m_mask();
+        more = state->head - state->tail < BUFFER_SIZE && !BREAK_WAITING(state) && fetch(port);
+        armv7m_unmask(mask);
+    }
+    while (more);
     return (chipsharp_i32)(RECEIVED(state) - state->tail);
 }
 
@@ -650,7 +706,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
     chipsharp_i32 moved = 0;
     while (moved < count)
     {
-        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        chipsharp_i32 value = take(open_port(0)); // (as the interrupt brings them, as for Console.Read)
         if (value < 0)
         {
             break;
@@ -665,7 +721,8 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
 chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
 {
     console_port_ready();
-    return ChipSharp_Runtime_UartAvailable(0);
+    struct port *state = open_port(0);
+    return (chipsharp_i32)(RECEIVED(state) - state->tail);
 }
 
 void ChipSharp_Runtime_ConsolePortFlush(void)
@@ -855,6 +912,7 @@ static void break_came(struct port *port)
 chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
 {
     struct port *state = open_port(port);
+    look(port); // (a break still in the FIFO, for a program that has the interrupts off or calls from a handler)
     u32 mask = armv7m_mask();
     chipsharp_i32 taken = state->break_waiting && state->tail == state->break_at;
     if (taken)

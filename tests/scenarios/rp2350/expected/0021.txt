@@ -1,6 +1,40 @@
-booting {program} (53 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10000520
-[     0.282 ms] UART0 baud 115741
-[     0.282 ms] UART0 baud 115207
-[     0.298 ms] UART0: Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: its ID read 0xffffff (an APS6404L's is 0x0d, 0x5d, then its size). Is there one, its CS on GPIO47?
-[     0.298 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100005d0, e.g. its failure stop
+booting {program} (38 UF2 blocks), running 100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000638
+[     0.253 ms] GPIO4 input pull-up
+[     0.253 ms] GPIO5 input pull-up
+[     0.254 ms] I2C0 400000 Hz
+[     0.255 ms] I2C0 0x48 write 01, read 85 83
+[     0.257 ms] UART0 baud 115741
+[     0.257 ms] UART0 baud 115207
+[     0.261 ms] UART0: config at reset 34179
+[     0.262 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 860 a second, continuous
+[     0.262 ms] I2C0 0x48 write 01 42 e3
+[     0.965 ms] I2C0 0x48 write 00, read 00 00
+[     0.968 ms] I2C0 0x48 write 01, read 42 e3
+[     0.975 ms] UART0: conversion 0 config 17123
+[     1.500 ms] input: ADS1115 0x48 A0 1.500 V
+[     1.678 ms] I2C0 0x48 write 00, read 1f 40
+[     1.681 ms] I2C0 0x48 write 01, read 42 e3
+[     1.688 ms] UART0: conversion 8000 config 17123
+[     2.391 ms] I2C0 0x48 write 00, read 1f 40
+[     2.394 ms] I2C0 0x48 write 01, read 42 e3
+[     2.401 ms] UART0: conversion 8000 config 17123
+[     3.104 ms] I2C0 0x48 write 00, read 2e e0
+[     3.107 ms] I2C0 0x48 write 01, read 42 e3
+[     3.115 ms] UART0: conversion 12000 config 17123
+[     3.116 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 860 a second, single-shot
+[     3.116 ms] I2C0 0x48 write 01 c3 e3
+[     3.118 ms] ADS1115 0x48 a conversion started while one was under way: no effect
+[     3.118 ms] I2C0 0x48 write 01 c3 e3
+[     3.120 ms] I2C0 0x48 write 01, read 43 e3
+[     3.126 ms] UART0: converting: config 17379
+[     5.129 ms] I2C0 0x48 write 01, read c3 e3
+[     5.132 ms] I2C0 0x48 write 00, read 2e e0
+[     5.140 ms] UART0: done: config 50147 conversion 12000
+[     5.142 ms] I2C0 0x48 write 02 03 e8
+[     5.144 ms] I2C0 0x48 write 00 04 d2
+[     5.146 ms] I2C0 0x48 write 02, read 03 e8
+[     5.148 ms] I2C0 0x48 write 03, read 7f ff
+[     5.151 ms] I2C0 0x48 write 00, read 2e e0
+[     5.161 ms] UART0: lo 1000 hi 32767 conversion 12000
+[     5.161 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

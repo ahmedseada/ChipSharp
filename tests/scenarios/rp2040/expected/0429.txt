@@ -1,20 +1,13 @@
-booting {program} (72 UF2 blocks), running 120000 ms of simulated time
-[     1.231 ms] UART0 baud 116604
-[     1.231 ms] UART0 baud 115207
-[     1.231 ms] GPIO0 input pull-down
-[     1.235 ms] UART0: road : 1
-[     1.240 ms] UART0: road : 2
-[     1.310 ms] UART0: road  | cars|busy  | share
-[     1.473 ms] UART0: north |   15|True  | 25.862068 %
-[     1.631 ms] UART0: east  |    7|False | 12.068966 %
-[     1.789 ms] UART0: south |   22|True  | 37.931034 %
-[     1.946 ms] UART0: west  |   14|False | 24.137932 %
-[     2.112 ms] UART0: against the average: 001 -007 008 000 
-[     2.209 ms] UART0: sensors: 0x303A, 0xfffffffd, 0xFD
-[     2.242 ms] UART0: [check 1] [check 2] checked 58 cars on 4 roads
-[     2.268 ms] UART0: total 58, busiest south, a quiet day: False
-[     2.307 ms] UART0: road 5 is [], [    ] wide
-[     2.532 ms] UART0: at this rate: 30484800 cars a year, 0.9666666666666667 a second
-[     2.536 ms] UART0: 58
-[     2.570 ms] UART0: 103True
-[     2.571 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (34 UF2 blocks), running 120000 ms of simulated time
+[     0.365 ms] UART0 baud 116604
+[     0.366 ms] UART0 baud 115207
+[     0.366 ms] GPIO0 input pull-down
+[     0.366 ms] UART0: 6
+[     0.380 ms] UART0: 1
+[     0.400 ms] UART0: 21
+[     0.407 ms] UART0: 9
+[     0.455 ms] UART0: 1000000000
+[     0.500 ms] UART0: 6857
+[     0.528 ms] UART0: 42
+[     1.034 ms] UART0: 998244359987710471
+[     1.035 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

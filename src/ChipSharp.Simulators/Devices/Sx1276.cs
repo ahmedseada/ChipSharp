@@ -359,7 +359,7 @@ public sealed partial class Sx1276 : ISpiDevice
             Hex(bytes));
     }
 
-    [GeneratedRegex(@"^(\d{9,10})(?:,(\d+),(\d+))?$")]
+    [GeneratedRegex(@"^(\d{9,10})(?:,(\d+),(\d+))?\z")]
     private static partial Regex OtherPattern();
 
     /// <summary>What the registers set: the frequency (hertz), the spreading factor, the bandwidth (kHz), a symbol's ms, and the rest.</summary>

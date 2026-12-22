@@ -1,0 +1,7 @@
+socket://127.0.0.1:5753: connecting to Caterina (AVR109) at 57600 baud (avr-serial: ChipSharp's own; --flasher avrdude runs avrdude)
+socket://127.0.0.1:5753: CATERIN 1.0, the atmega32u4
+socket://127.0.0.1:5753: writing, 16 of 42 pages of 128 bytes
+socket://127.0.0.1:5753: writing, 32 of 42 pages of 128 bytes
+socket://127.0.0.1:5753: writing, 42 of 42 pages of 128 bytes
+socket://127.0.0.1:5753: 5363 bytes written and verified (42 pages); the promicro runs it
+(chipsharp flash's exit code: 0)

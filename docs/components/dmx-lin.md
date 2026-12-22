@@ -16,9 +16,9 @@ yet in a program that uses `Wifi`, which `chipsharp check` says. What a small pr
 | | Uno (flash, RAM) | Pico (flash, RAM) | ESP32-S3 (IRAM) | nRF52840 (flash) |
 |---|---|---|---|---|
 | `DmxSender` | 5.4 KB, 86 bytes | 6.8 KB, 960 bytes | 9.1 KB | 8.3 KB |
-| `DmxReceiver` | 5.0 KB, 88 bytes | 5.9 KB, 960 bytes | 8.3 KB | 7.1 KB |
-| `LinCommander` | 6.9 KB, 88 bytes | 5.9 KB, 960 bytes | 9.3 KB | 7.4 KB |
-| `LinResponder` | 5.4 KB, 88 bytes | 6.1 KB, 960 bytes | 8.8 KB | 7.2 KB |
+| `DmxReceiver` | 5.0 KB, 88 bytes | 6.4 KB, 960 bytes | 8.9 KB | 7.1 KB |
+| `LinCommander` | 6.9 KB, 88 bytes | 6.1 KB, 960 bytes | 9.6 KB | 7.4 KB |
+| `LinResponder` | 5.4 KB, 88 bytes | 6.4 KB, 960 bytes | 9.1 KB | 7.2 KB |
 
 The slots come on top: a byte each.
 
@@ -279,26 +279,59 @@ LIN wants each responder to publish one bit, `response_error`: set it at `Error`
 ### Answering in time
 
 A response, with everything before and in it, may take 1.4 times its own bits: 8 bits to spare with 1 data byte, 12 with
-2, 36 with 8. At 19200 baud a bit is 52 us. What eats that time:
+2, 36 with 8. At 19200 baud a bit is 52 us. Every chip has the time for every length when the program polls the port.
+The port's event is late on some:
 
-| Chip | Hears a header | Answers in time with |
-|---|---|---|
-| ATmega328P, ATmega32U4, STM32F103, F411, H743, CH32V003, nRF52840, ESP8266 | at once | 1 to 8 bytes |
-| ESP32-S3, C3, C5, C6 | 10 bits late | 2 to 8 bytes |
-| ESP32 | 16 bits late | 4 to 8 bytes |
-| RP2040, RP2350 | 32 bits late | 8 bytes only |
+| Chip | Hears a header by polling | In the port's event | Answers in time from the event with |
+|---|---|---|---|
+| ATmega328P, ATmega32U4, STM32F103, F411, H743, CH32V003, nRF52840, ESP8266 | at once | at once | 1 to 8 bytes |
+| ESP32-S3, C3, C5, C6 | at once | 10 bits late | 2 to 8 bytes |
+| ESP32 | at once | 16 bits late | 4 to 8 bytes |
+| RP2040, RP2350 | at once | 32 bits late | 8 bytes only |
 
-The late ones have a receive FIFO, which gives the program the header once the line has been quiet for so long. Whether a
-commander minds a late answer is its own affair: ChipSharp's waits for one, and so does any whose next frame is far
-enough off. For short frames in time, take a chip of the first row as the responder. Every chip is good as the commander.
+The late ones have a receive FIFO, whose event comes once the line has been quiet for so long, while a program that polls
+takes the bytes [from the FIFO](../hardware/uart.md#how-soon-a-byte-is-there). Whether a commander minds a late answer is
+its own affair: ChipSharp's waits for one, and so does any whose next frame is far enough off. Every chip is good as the
+commander.
 
-- **In the port's event** (`Uart.Watch(port)`, `[Interrupt(Event.Uart)]`, `Update(inHandler: true)` until it returns
-  `None`): the answer begins within a bit whatever `Main` does. On a chip that hears at once each byte waits for the one
-  before to come back, so a disturbed response stops at that byte, as LIN wants it.
 - **In the program's loop**: the loop must come round within the time to spare: every 0.4 ms for 1 byte at 19200 baud,
-  0.6 ms for 2, 1.8 ms for 8, less what the chip is late. On a chip with no send FIFO `Respond` returns once most of the
-  bytes have gone, 4 ms for 8. When the loop was away so long (2.1 ms for 1 byte, 3.6 ms for 8) that the answer could run
-  into the next frame, `Respond` sends nothing and says `false`, with `LinStatus.Late`.
+  0.6 ms for 2, 1.8 ms for 8. On a chip with no send FIFO `Respond` returns once most of the bytes have gone, 4 ms for 8.
+  When the loop was away so long (2.1 ms for 1 byte, 3.6 ms for 8) that the answer could run into the next frame,
+  `Respond` sends nothing and says `false`, with `LinStatus.Late`.
+- **In the port's event** (`Uart.Watch(port)`, `[Interrupt(Event.Uart)]`, `Update(inHandler: true)` until it returns
+  `None`), on a chip of the first row: the answer begins within a bit whatever `Main` does. Each byte waits for the one
+  before to come back, so a disturbed response stops at that byte, as LIN wants it.
+- **In the timer event**, on the others, for an answer in time whatever `Main` does: poll every 200 us, 4 bits, without
+  `Uart.Watch`. `Update()` as in the loop, without `inHandler`: the whole response goes to the send FIFO at once.
+
+```csharp
+partial class Program
+{
+    static LinResponder node = new LinResponder(port: 1);   // the handler's alone
+
+    static void Main()
+    {
+        Uart.Open(1, tx: 4, rx: 5, Lin.Baud);
+        Timing.EveryMicroseconds(200);
+        while (true)
+        {
+            Timing.DelayMilliseconds(50);                   // whatever else there is to do
+        }
+    }
+
+    [Interrupt(Event.Timer)]
+    static void Poll()
+    {
+        while (node.Update() is var what && what != LinEvent.None)
+        {
+            if (what == LinEvent.Header && node.Id == 17)
+            {
+                node.Respond(1, 2);
+            }
+        }
+    }
+}
+```
 
 The clock must be within 0.5% for the commander and 1.5% for a responder, which does not measure the sync byte. So a chip
 on its own oscillator (the CH32V003, an ATmega328P with no crystal) needs a crystal, or a look at how far
@@ -333,12 +366,14 @@ and the bus needs a 12 V supply (8 to 18 V).
 - **Two simulated boards on one line** ([how](../hardware/simulator.md#two-serial-ports-on-one-line)): a Pico with a Pico,
   an RP2350-Zero or an Uno. DMX512 breaks of 176 to 177 us (from the Uno 181 to 182) and marks of 17 us (30); 512 slots
   back to back, 44.0 us each; every slot received by all three. LIN breaks of 13.0 bits and delimiters of 2.1; the Uno's
-  responses 1 to 1.5 bits after the header, the RP2040's and RP2350's 32.3; bits pulled low in data, checksum and
-  identifier, spikes, and a short to GND.
+  responses 1 to 1.5 bits after the header, the RP2040's and RP2350's 0.3 from the loop, 1 to 4 from the timer event and
+  32.3 from the port's event; bits pulled low in data, checksum and identifier, spikes, and a short to GND.
 - **The ESP32, ESP32-S3, ESP32-C5, ESP8266 and CH32V003** in chipsim, sending only: DMX512 breaks of 176 to 179 us, on
   the S3 LIN ones of 681 us.
-- **Built only**: the other chips, and receiving on every chip but the RP2040, the RP2350 and the ATmega328P. How late the ESP32s
-  hear a header is what their runtimes set, not a measurement.
+- **Built only**: the other chips, and receiving on every chip but the RP2040, the RP2350 and the ATmega328P. How late
+  the ESP32s hear a byte was measured in chipsim (16.2 and 10.2 bits by the interrupt, 0.1 by polling), whose line has no
+  breaks. Their breaks ran in a copy of it with a line of levels, at four guesses of when the chip says that one has come;
+  there a responder in the loop gave its answer to the port 1.0 to 1.2 bits after the header.
 
 No real lamp, desk, transceiver or LIN node has been on the other end.
 

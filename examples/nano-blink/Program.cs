@@ -1,11 +1,11 @@
 // Blinks the Arduino Nano's LED "L": on for half a second, off for half a second, forever.
 //
 // This runs on the Nano, not on .NET: build it with ChipSharp for the target "nano", then flash the .hex through the
-// Nano's USB port with chipsharp flash (avrdude), or run it in Wokwi or the simulator (see README.md):
+// Nano's USB port with chipsharp flash (avr-serial), or run it in Wokwi or the simulator (see README.md):
 //
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\NanoBlink.dll -t nano       # chipsharp-output\nano\NanoBlink.hex
-//     chipsharp flash bin\Release\net10.0\NanoBlink.dll -t nano       # builds it, then avrdude -P <the Nano's port>
+//     chipsharp flash bin\Release\net10.0\NanoBlink.dll -t nano       # builds it, then writes it through the Nano's port
 //     node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoBlink.hex --ms 1600
 //
 // A Nano whose upload fails at 115200 baud likely has the old bootloader: flash it with -t nano-old-bootloader. The
