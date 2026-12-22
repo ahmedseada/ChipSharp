@@ -256,6 +256,14 @@ in seconds:
 Each run's standard output and exit code were also checked against the recording on both sides, every time: all the
 same.
 
+## The M33's differential, kept
+
+tools/chipsim-diff/m33 reruns the Cortex-M33's instruction-level differentials against the patched rp2350js, from the
+repository alone (its README says how): the core with Thumb-16, exceptions and the PPB; the FPU helpers; Thumb-32; random
+programs through the core's own step; and the RP2350 from reset through the boot ROM over the recorded runs, after every
+instruction of each core. It copies none of rp2350js: it bundles the copy `npm ci` in tools/rp2350-sim makes, and takes
+the boot ROM as chipsim does. A change to the M33 core keeps these identical, as it keeps tests/scenarios/rp2350's runs.
+
 ## Handoff API
 
 What a test, the command line or a new part uses. All of it is public in src/ChipSharp.Simulators, in the namespace

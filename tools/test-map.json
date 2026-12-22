@@ -525,6 +525,9 @@
     // two-chips), as their READMEs say, and the recordings run the scenario classes below
     { "paths": ["tools/avr-sim/**", "tools/rp2040-sim/**"], "tests": ["measurements:"] },
     { "paths": ["tools/rp2350-sim/**"], "tests": [] },
+    // the differentials of chipsim's ports against the Node libraries (tools/chipsim-diff/m33: the RP2350's Cortex-M33
+    // and its chip against rp2350js): a dev tool, built and run by hand as its README says, which no test builds or runs
+    { "paths": ["tools/chipsim-diff/**"], "tests": [] },
     // the recorded runs chipsim's AVR chips are checked against
     { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
     { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },
