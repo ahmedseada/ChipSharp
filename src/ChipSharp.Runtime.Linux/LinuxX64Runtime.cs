@@ -10,7 +10,7 @@ namespace ChipSharp.Runtime.Linux;
 /// console's port (<see cref="SourceFileName"/>), the clock with the time zone of /etc/localtime or TZ
 /// (<see cref="ClockFileName"/>), the heap's memory (<see cref="HeapLinuxFileName"/>) and Wi-Fi as the PC's own network
 /// connection (<see cref="WifiFileName"/>). The windows-x64 runtime's files that need nothing of Windows but a few of its
-/// functions (the failures' messages, memset and memcpy, the Bluetooth LE stand-in) are compiled as they are, over those
+/// functions (the failures' messages, memset and memcpy, the Bluetooth LE and Thread stand-ins) are compiled as they are, over those
 /// functions written on Linux's system calls (<see cref="Win32FileName"/>; the target's flags make their
 /// <c>__declspec</c> and <c>__stdcall</c> plain C). The files shared with every runtime are the same as the windows-x64
 /// runtime's. What a program prints is what .NET prints on Linux: lines end with "\n" (the target defines
@@ -41,6 +41,9 @@ public sealed class LinuxX64Runtime : IArchRuntime
 
     /// <summary>The Bluetooth LE stand-in with its scripted phone: the windows-x64 runtime's file, as it is.</summary>
     public const string BleStandInFileName = "chipsharp_ble_windows.c";
+
+    /// <summary>The Thread stand-in with its scripted network: the windows-x64 runtime's file, as it is.</summary>
+    public const string ThreadStandInFileName = "chipsharp_thread_windows.c";
 
     /// <summary>The heap's size in bytes, <c>chipsharp_heap_size</c>, written for the target from its "heap" capability.</summary>
     public const string HeapSizeFileName = "chipsharp_heap_size.c";
@@ -74,6 +77,15 @@ public sealed class LinuxX64Runtime : IArchRuntime
                     new GeneratedFile(HeapLinuxFileName, Read(HeapLinuxFileName)),
                     new GeneratedFile(HeapSizeFileName, HeapSize(target.Name, heap)),
                     new GeneratedFile("chipsharp_string_heap.c", Read("chipsharp_string_heap.c")),
+                ]
+                : Array.Empty<GeneratedFile>(),
+            // before Wi-Fi's and Bluetooth LE's: an object linked after the program's last function, though none of it is used,
+            // may round the code's end up, and a program that uses those would change by that
+            .. target.HasCapability("thread")
+                ?
+                [
+                    new GeneratedFile("chipsharp_thread.c", Read("chipsharp_thread.c")),
+                    new GeneratedFile(ThreadStandInFileName, Read(ThreadStandInFileName)),
                 ]
                 : Array.Empty<GeneratedFile>(),
             .. target.HasCapability("wifi") ? [new GeneratedFile(WifiFileName, Read(WifiFileName))] : Array.Empty<GeneratedFile>(),
