@@ -3,36 +3,83 @@ using System.Text.RegularExpressions;
 
 namespace ChipSharp.Simulators.Devices;
 
-/// <summary>A device an --i2c or --spi puts on a bus: which bus, the device, its address (I2C), its date (a DS1307) or its pin (SPI).</summary>
-public sealed record BusDevice(string Kind, int Bus, string Device, int? Address = null, string? At = null, string? Pin = null);
+/// <summary>
+/// A device an --i2c or --spi puts on a bus: which bus, the device, its address (I2C), what follows '@' (a DS1307's date,
+/// an AS5600's magnet), its pin (SPI: a latch or chip select), what follows '=' (a file of its bytes, a disk image, a
+/// part's values that change with time, a CAN or LoRa node's settings), and an SPI part's pins in order (SpiParts).
+/// </summary>
+public sealed record BusDevice(string Kind, int Bus, string Device, int? Address = null, string? At = null, string? Pin = null,
+    string? File = null, IReadOnlyList<string?>? Pins = null);
 
 /// <summary>An --adc: the voltage on an analog input from the start or from a time on; a reading when it gave one.</summary>
 public sealed record AnalogInput(string Pin, double? Volts, int? Reading, double? AtMilliseconds);
 
+/// <summary>An --adc for a device's input (an ADS1115's: 0x48:A0=1.25V): its address, the channel, the volts, the time or none.</summary>
+public sealed record DeviceAnalogInput(int Address, int Channel, double Volts, double? AtMilliseconds);
+
 /// <summary>
-/// The simulated devices chipsim puts on a chip's buses, tools/rp2040-sim/devices' (catalog.mjs) in C#, with the same
-/// options:
+/// The simulated devices chipsim puts on a chip's buses: tools/rp2040-sim/devices/catalog.mjs (with the devices it imports)
+/// in C#, with the same names, options and lines, for every chip (chipsim's, and rp2040-sim's, rp2350-sim's and
+/// avr-sim's in time):
 /// <code>
 /// --i2c &lt;bus&gt;:&lt;address&gt;=&lt;device&gt;     a device at an address (0x68 or 104) on an I2C bus:
-///                                      mpu6050   accelerometer and gyroscope
-///                                      bmp280    pressure and temperature
-///                                      lcd1602   a 16x2 character LCD on a PCF8574 backpack
+///                                      mpu6050   accelerometer and gyroscope (Sensors.cs)
+///                                      bmp280    pressure and temperature (Sensors.cs)
+///                                      lcd1602   a 16x2 character LCD on a PCF8574 backpack (Lcd.cs)
 ///                                      lcd2004   the same, 20x4
 ///                                      stuck     a device that holds the clock low for ever once addressed
-///                                      ds1307[@&lt;date&gt;]  a real-time clock, from the PC's time, or from a date
-///                                                (2026-11-27T18:00:00), or halted (@halted)
-/// --spi &lt;bus&gt;=&lt;device&gt;[@&lt;pin&gt;]       a device on an SPI bus:
-///                                      74hc595@&lt;latch pin&gt;   a shift register
+///                                      ds1307[@&lt;date&gt;]  a real-time clock (Ds1307.cs), from the PC's time, or from a
+///                                                date (2026-11-27T18:00:00), or halted (@halted)
+///                                      as5600[@&lt;raw angle&gt;|@none|@weak|@strong]  a magnetic angle sensor
+///                                                (As5600.cs): its magnet still at a raw angle (0 to 4095), or missing,
+///                                                too weak, too strong
+///                                      mb85rc04|mb85rc16|mb85rc64|mb85rc256|mb85rc512|mb85rc1m  an I2C FRAM (Mb85rc.cs),
+///                                                at its base address
+///                                      ads1115   a 16-bit analog-to-digital converter (Ads1115.cs), its inputs'
+///                                                voltages from --adc &lt;address&gt;:A&lt;n&gt;=&lt;volts&gt;V[@&lt;ms&gt;ms]
+/// --spi &lt;bus&gt;=&lt;device&gt;[@&lt;pin&gt;][=&lt;file or values&gt;]   a device on an SPI bus:
+///                                      74hc595@&lt;latch pin&gt;   a shift register (SpiBus.cs)
 ///                                      loopback[@&lt;chip select pin&gt;]   RX wired to TX; with a pin, only while the
 ///                                      program holds that pin low
+///                                      w25q16|w25q32|w25q64|w25q128@&lt;chip select pin&gt;[=&lt;file&gt;]   a serial NOR flash
+///                                      (W25q.cs), its bytes from the file and back to it at the end
+///                                      ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (Ws2812Spi.cs): the colours
+///                                      of each frame, from the bus's bits
+///                                      &lt;memory&gt;@&lt;chip select pin&gt;[=&lt;file&gt;]   a memory chip (SpiMemory.cs lists them),
+///                                      its bytes from the file and back to it at the end
+///                                      mcp4822@&lt;chip select pin&gt;   a two-channel 12-bit DAC (Mcp4822.cs): each write
+///                                      a line
+///                                      &lt;part&gt;@&lt;pins&gt;[=&lt;values&gt;]   a part with more pins or values that change with
+///                                      time (SpiParts.cs lists them)
+///                                      sdcard@&lt;chip select pin&gt;=&lt;disk image&gt;   an SD card (SdCard.cs), its blocks the
+///                                      file's, what the program writes back in it at the end
+///                                      mcp2515@&lt;chip select pin&gt;=&lt;crystal's MHz&gt;,&lt;bitrate&gt;[,alone|,short]   a CAN
+///                                      controller and a second node on its bus (Mcp2515.cs): each frame a line
+///                                      sx1276@&lt;chip select pin&gt;=&lt;hertz&gt;[,&lt;spreading factor&gt;,&lt;kHz&gt;]   a LoRa radio
+///                                      and a second one in the air (Sx1276.cs): each packet a line
 /// --adc &lt;pin&gt;=&lt;volts&gt;V|&lt;reading&gt;[@&lt;ms&gt;ms]   the voltage on an analog input (or the reading it gives), from the
 ///                                      start or from a time on
+/// --adc &lt;address&gt;:A&lt;n&gt;=&lt;volts&gt;V[@&lt;ms&gt;ms]    the voltage on an input of the ADS1115 at that address
 /// </code>
+/// Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. A device
+/// takes the chip's time (<see cref="SimulatedChip.Nanoseconds"/>) and alarms (<see cref="SimulatedChip.CreateAlarm"/>) as
+/// rp2040js's clock gives them to the Node.js devices, and prints through the chip (<see cref="SimulatedChip.Print"/>), an
+/// SPI device through its bus (<see cref="SpiBus.Report"/>: "SPI0 ..."); a chip select is a pin of the chip's, watched
+/// through <see cref="SimulatedChip.PinLevelChanged"/>, and a part's other pins are read from its levels and driven as an
+/// --input drives them (<see cref="GpioPort.DriveFromOutside"/>).
 /// </summary>
 public static partial class DeviceCatalog
 {
-    /// <summary>The I2C devices by the names the option takes.</summary>
-    public static IReadOnlyList<string> I2cDevices { get; } = ["mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307"];
+    /// <summary>The I2C devices by the names the option takes, in catalog.mjs's order.</summary>
+    public static IReadOnlyList<string> I2cDevices { get; } =
+        ["mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", .. Mb85rc.Sizes.Keys, "ads1115"];
+
+    /// <summary>The SPI devices by the names the option takes (but the parts, <see cref="SpiParts"/>), in catalog.mjs's order.</summary>
+    public static IReadOnlyList<string> SpiDevices { get; } =
+    [
+        "74hc595", "loopback", .. W25q.Devices.Keys, "ws2812", "sk6812rgbw", "mcp4822", "sdcard", "mcp2515", "sx1276",
+        .. SpiMemories.Names,
+    ];
 
     /// <summary>The device an --i2c value names, e.g. "0:0x68=mpu6050"; a <see cref="UsageException"/> when it is not valid.</summary>
     public static BusDevice ParseI2c(string value)
@@ -46,30 +93,66 @@ public static partial class DeviceCatalog
                 $"({string.Join(", ", I2cDevices)}), e.g. 0:0x68=mpu6050, not '{value}'.");
         }
 
+        var device = match.Groups[3].Value;
         var at = match.Groups[4].Success ? match.Groups[4].Value : null;
-        if (at is not null && (match.Groups[3].Value != "ds1307" || Ds1307.ParseStart(at) is null))
+        if (at is not null && !(device switch
+        {
+            "ds1307" => Ds1307.ParseStart(at) is not null,
+            "as5600" => As5600.ParseMagnet(at) is not null,
+            _ => false,
+        }))
         {
             throw new UsageException("--i2c takes a date after '@' only for a ds1307, from 2000 to 2099 " +
-                $"(2026-11-27T18:00:00, or halted), not '{value}'.");
+                "(2026-11-27T18:00:00, or halted), and a magnet only for an as5600 (a raw angle from 0 to 4095, none, weak " +
+                $"or strong), not '{value}'.");
         }
 
-        return new BusDevice("i2c", int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), match.Groups[3].Value,
-            address, at);
+        return new BusDevice("i2c", int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), device, address, at);
     }
 
-    /// <summary>The device an --spi value names, e.g. "0=74hc595@PC4"; a <see cref="UsageException"/> when it is not valid.</summary>
+    /// <summary>
+    /// The device an --spi value names, e.g. "0=74hc595@PC4" or "0=w25q32@PB2=flash.bin"; a <see cref="UsageException"/>
+    /// when it is not valid. Its pins are names as the chip gives them (a chip that has no such pin says so when the
+    /// devices are attached).
+    /// </summary>
     public static BusDevice ParseSpi(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        var match = SpiPattern().Match(value);
-        if (!match.Success || (match.Groups[2].Value == "74hc595" && !match.Groups[3].Success))
+        if (SpiParts.Parse(value) is { } part)
         {
-            throw new UsageException("--spi takes a bus and a device: 74hc595@<its latch pin> or loopback, maybe " +
-                $"@<its chip select pin>, e.g. 0=74hc595@PC4, not '{value}'.");
+            return part;
         }
 
-        return new BusDevice("spi", int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), match.Groups[2].Value,
-            Pin: match.Groups[3].Success ? match.Groups[3].Value.ToUpperInvariant() : null);
+        var match = SpiPattern().Match(value);
+        var name = match.Success ? match.Groups[2].Value : "";
+        var pin = match.Success && match.Groups[3].Success;
+        var file = match.Success && match.Groups[4].Success ? match.Groups[4].Value : null;
+        var flash = W25q.Devices.ContainsKey(name);
+        var memory = SpiMemories.Names.Contains(name);
+        var leds = name is "ws2812" or "sk6812rgbw";
+        var card = name == "sdcard";
+        var controller = name is "mcp2515" or "sx1276";
+        if (!match.Success || !SpiDevices.Contains(name) || !int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) ||
+            ((name is "74hc595" or "mcp4822" || flash || memory || card || controller) && !pin) ||
+            (file is not null && !flash && !memory && !card && !controller) || (card && file is null) ||
+            (controller && (name == "mcp2515" ? Mcp2515.ParseOptions(file) is null : Sx1276.ParseOther(file) is null)) ||
+            (leds && pin))
+        {
+            throw new UsageException("--spi takes a bus and a device: 74hc595@<its latch pin>, loopback, maybe " +
+                "@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its " +
+                $"bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), maybe =<a file of its bytes>, " +
+                "mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=" +
+                "<its crystal, 8 or 16>,<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other " +
+                "radio's hertz>, maybe ,<spreading factor>,<kHz>, or ws2812 or sk6812rgbw (no pin: the LEDs take every " +
+                $"byte), e.g. 0=74hc595@PC4, not '{value}'.");
+        }
+
+        if (card && SdCard.ImageError(file!) is { } unusable)
+        {
+            throw new UsageException($"--spi sdcard takes a disk image, and '{file}' {unusable}.");
+        }
+
+        return new BusDevice("spi", bus, name, Pin: pin ? match.Groups[3].Value.ToUpperInvariant() : null, File: file);
     }
 
     /// <summary>An --adc value, e.g. "PD3=1.65V@10ms" or "PD3=512"; a <see cref="UsageException"/> when it is not valid.</summary>
@@ -99,16 +182,51 @@ public static partial class DeviceCatalog
     }
 
     /// <summary>
+    /// An --adc value for a device's input, e.g. "0x48:A0=1.25V@10ms" (an ADS1115's); null when it names no device's
+    /// input (a pin's --adc, <see cref="ParseAnalog"/>), a <see cref="UsageException"/> when it does but is not valid.
+    /// </summary>
+    public static DeviceAnalogInput? ParseDeviceAnalog(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (!DeviceAnalogStart().IsMatch(value))
+        {
+            return null;
+        }
+
+        var match = DeviceAnalogPattern().Match(value);
+        var address = match.Success ? Number(match.Groups[1].Value) : -1;
+        var volts = match.Success ? double.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture) : double.NaN;
+        if (!match.Success || address is < 0x48 or > 0x4B || !(volts >= -0.3 && volts <= 5.5))
+        {
+            throw new UsageException("--adc takes an ADS1115's address (0x48 to 0x4b), an input (A0 to A3) and volts (-0.3 to " +
+                $"5.5) for it, and maybe a time, e.g. 0x48:A0=1.25V or 0x48:A1=0.6V@100ms, not '{value}'.");
+        }
+
+        return new DeviceAnalogInput(address, match.Groups[2].Value[0] - '0', volts,
+            match.Groups[4].Success ? double.Parse(match.Groups[4].Value, CultureInfo.InvariantCulture) : null);
+    }
+
+    /// <summary>
     /// Puts the devices on the chip's buses, and the analog inputs on its timeline: a bus, pin or voltage the chip does
     /// not have is a <see cref="UsageException"/>. A shift register's latch, and a loopback's chip select, are pins of the
     /// chip.
     /// </summary>
     public static void Attach(SimulatedChip chip, IReadOnlyList<BusDevice> devices, IReadOnlyList<AnalogInput> analog,
-        Func<string, (GpioPort Port, int Bit)> pin)
+        Func<string, (GpioPort Port, int Bit)> pin) => Attach(chip, devices, analog, [], pin);
+
+    /// <summary>
+    /// Puts the devices on the chip's buses, with the inputs of the devices that take them (an ADS1115's), and the analog
+    /// inputs on its timeline: a bus, pin or voltage the chip does not have is a <see cref="UsageException"/>. What the
+    /// devices have not printed or written at the end of the run, the buses' Finish does (<see cref="I2cBus.Finish"/>,
+    /// <see cref="SpiBus.Finish"/>).
+    /// </summary>
+    public static void Attach(SimulatedChip chip, IReadOnlyList<BusDevice> devices, IReadOnlyList<AnalogInput> analog,
+        IReadOnlyList<DeviceAnalogInput> deviceAnalog, Func<string, (GpioPort Port, int Bit)> pin)
     {
         ArgumentNullException.ThrowIfNull(chip);
         ArgumentNullException.ThrowIfNull(devices);
         ArgumentNullException.ThrowIfNull(analog);
+        ArgumentNullException.ThrowIfNull(deviceAnalog);
         ArgumentNullException.ThrowIfNull(pin);
         foreach (var device in devices)
         {
@@ -123,11 +241,11 @@ public static partial class DeviceCatalog
 
             if (device.Kind == "i2c")
             {
-                AttachI2c(chip, chip.I2cBuses[device.Bus], device);
+                AttachI2c(chip, chip.I2cBuses[device.Bus], device, deviceAnalog);
             }
             else
             {
-                AttachSpi(chip, chip.SpiBuses[device.Bus], device, device.Pin is null ? null : pin(device.Pin));
+                AttachSpi(chip, chip.SpiBuses[device.Bus], device, pin);
             }
         }
 
@@ -164,51 +282,138 @@ public static partial class DeviceCatalog
         }
     }
 
-    private static void AttachI2c(SimulatedChip chip, I2cBus bus, BusDevice device)
+    /// <summary>
+    /// Calls <paramref name="latched"/> each time <paramref name="pin"/> goes high: a shift register's latch, a chip select
+    /// (catalog.mjs's watchLatch).
+    /// </summary>
+    public static void WatchLatch(SimulatedChip chip, (GpioPort Port, int Bit) pin, Action latched)
     {
-        var address = device.Address!.Value;
-        bus.Add(address, device.Device switch
-        {
-            "mpu6050" => new Mpu6050(),
-            "bmp280" => new Bmp280(),
-            "lcd1602" => new Lcd(address, 16, 2, chip, chip.Print),
-            "lcd2004" => new Lcd(address, 20, 4, chip, chip.Print),
-            "stuck" => new StuckDevice(),
-            _ => new Ds1307(address, chip, chip.Print, device.At),
-        });
-    }
-
-    private static void AttachSpi(SimulatedChip chip, SpiBus bus, BusDevice device, (GpioPort Port, int Bit)? pin)
-    {
-        if (device.Device == "loopback")
-        {
-            bus.Add(new Loopback(), pin);
-            return;
-        }
-
-        // the shift register takes every byte; its latch pin going high shows them
-        var register = new ShiftRegister(bus);
-        bus.Add(register, null);
-        var (port, bit) = pin!.Value;
+        ArgumentNullException.ThrowIfNull(chip);
+        ArgumentNullException.ThrowIfNull(latched);
+        var (port, bit) = pin;
         chip.PinLevelChanged += (changed, changedBit, high) =>
         {
             if (changed == port && changedBit == bit && high)
             {
-                register.Latched();
+                latched();
             }
         };
     }
 
-    private static int Number(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-        ? int.Parse(text.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture)
-        : int.Parse(text, CultureInfo.InvariantCulture);
+    private static void AttachI2c(SimulatedChip chip, I2cBus bus, BusDevice device, IReadOnlyList<DeviceAnalogInput> analog)
+    {
+        var address = device.Address!.Value;
+        switch (device.Device)
+        {
+            case "mpu6050":
+                bus.Add(address, new Mpu6050());
+                break;
+            case "bmp280":
+                bus.Add(address, new Bmp280());
+                break;
+            case "lcd1602":
+                bus.Add(address, new Lcd(address, 16, 2, chip, chip.Print));
+                break;
+            case "lcd2004":
+                bus.Add(address, new Lcd(address, 20, 4, chip, chip.Print));
+                break;
+            case "stuck":
+                bus.Add(address, new StuckDevice());
+                break;
+            case "ds1307":
+                bus.Add(address, new Ds1307(address, chip, chip.Print, device.At));
+                break;
+            case "as5600":
+                bus.Add(address, new As5600(address, chip.Print, device.At));
+                break;
+            case "ads1115":
+                bus.Add(address, new Ads1115(address, chip, chip.Print, analog));
+                break;
+            default:
+                // an FRAM answers several addresses (its upper address bits): a view of it at each
+                foreach (var (at, view) in new Mb85rc(device.Device, address, Mb85rc.Sizes[device.Device]).Views)
+                {
+                    bus.Add(at, view);
+                }
+
+                break;
+        }
+    }
+
+    private static void AttachSpi(SimulatedChip chip, SpiBus bus, BusDevice device, Func<string, (GpioPort Port, int Bit)> pin)
+    {
+        if (SpiParts.IsPart(device.Device))
+        {
+            SpiParts.Attach(chip, bus, device, pin);
+            return;
+        }
+
+        var select = device.Pin is null ? ((GpioPort Port, int Bit)?)null : pin(device.Pin);
+        switch (device.Device)
+        {
+            case "loopback":
+                bus.Add(new Loopback(), select);
+                break;
+            case "ws2812" or "sk6812rgbw":
+                // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time
+                bus.Add(new Ws2812(device.Device == "sk6812rgbw", chip, bus.Report), null);
+                break;
+            case "mcp4822":
+                // the DAC takes the bits sent while its chip select is low and carries a write out when it goes high
+                Selected(new Mcp4822(bus.Report));
+                break;
+            case "sdcard":
+                // the card takes a command, and what follows it, while its chip select is low
+                Selected(new SdCard(device.File!, chip, bus.Report));
+                break;
+            case "mcp2515":
+                // the CAN controller takes an instruction, and what follows it, while its chip select is low
+                Selected(new Mcp2515(Mcp2515.ParseOptions(device.File)!, chip, bus.Report));
+                break;
+            case "sx1276":
+                // the radio takes an address, and what follows it, while its chip select is low
+                Selected(new Sx1276(Sx1276.ParseOther(device.File)!, chip, bus.Report));
+                break;
+            case var memory when SpiMemories.Names.Contains(memory):
+                // a memory takes the bytes sent while its chip select is low and carries out a write when it goes high
+                Selected(SpiMemories.Make(memory, chip, bus.Report, device.File));
+                break;
+            case var flash when W25q.Devices.TryGetValue(flash, out var capacity):
+                // the flash takes the bytes sent while its chip select is low and carries the instruction out when it goes high
+                Selected(new W25q(capacity, device.File, chip, bus.Report));
+                break;
+            default:
+                // the shift register takes every byte; its latch pin going high shows them
+                var register = new ShiftRegister(bus);
+                bus.Add(register, null);
+                WatchLatch(chip, select!.Value, register.Latched);
+                break;
+        }
+
+        void Selected(ISpiDevice selected)
+        {
+            WatchLatch(chip, select!.Value, selected.Deselect);
+            bus.Add(selected, select);
+        }
+    }
+
+    /// <summary>A number as the options write it, 0x68 or 104; -1 when it is neither (or too big).</summary>
+    internal static int Number(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+        ? int.TryParse(text.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex) ? hex : -1
+        : int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : -1;
 
     [GeneratedRegex(@"^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?$")]
     private static partial Regex I2cPattern();
 
-    [GeneratedRegex(@"^(\d+)=(74hc595|loopback)(?:@(P[A-Fa-f][0-7]|GPIO\d{1,2}))?$")]
+    [GeneratedRegex(@"^(\d+)=([a-z0-9-]+)(?:@([A-Za-z]*\d+))?(?:=(.+))?$")]
     private static partial Regex SpiPattern();
 
     [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(V)?(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.IgnoreCase)]
     private static partial Regex AnalogPattern();
+
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|\d+):A")]
+    private static partial Regex DeviceAnalogStart();
+
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|\d+):A([0-3])=(-?\d+(?:\.\d+)?)V(?:@(\d+(?:\.\d+)?)ms)?$")]
+    private static partial Regex DeviceAnalogPattern();
 }
