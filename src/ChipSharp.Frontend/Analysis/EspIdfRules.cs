@@ -12,14 +12,21 @@ namespace ChipSharp.Frontend.Analysis;
 /// <list type="bullet">
 /// <item>it has the feature: <see cref="Lets"/>, which <see cref="WifiRules"/> asks before it refuses Wifi;</item>
 /// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's piece E1: PWM,
-/// the ADC, the DAC, the pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there,
-/// ExternalFlash, and Uart.Close and DetectBaud, which the S3 has in no build; its serial ports UART0-2 with the uart
-/// event, I2C and SPI are on, the block saying nothing of them: targets/chip/esp32s3.json; a block that turns them off,
-/// as the classic ESP32's may until E1 comes to it, has them refused here too: the Wi-Fi handoff of 2026-12-20, 2.2 and
-/// 4 C; wave 2's piece E brings the rest), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
+/// the ADC, the DAC, Storage and the parts that keep data there, ExternalFlash, and Uart.Close and DetectBaud, which the
+/// S3 has in no build; its serial ports UART0-2 with the uart event, I2C and SPI (E1), the pulse counters and the bit
+/// streams with Ws2812Pin (E2b) are on, the block saying nothing of them: targets/chip/esp32s3.json; the classic ESP32's
+/// the same since E2b, with Uart.Close and DetectBaud, which its freestanding build has too: targets/chip/esp32.json; a
+/// block that turns one off has it refused here: the Wi-Fi handoff of 2026-12-20, 2.2 and 4 C; wave 2's piece E brings
+/// the rest), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
 /// there (its guard is "console": HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at
 /// all its places, which says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the
 /// freestanding build, which has them all;</item>
+/// <item>a bus clock the ESP-IDF build cannot make though the freestanding build can: the block's <c>"i2c"</c> and
+/// <c>"spi"</c> <c>"frequency"</c>, where it gives one, narrow the target's own (the ESP32's: its I2C and SPI controllers
+/// count the APB, which ESP-IDF runs at 80 MHz where the freestanding build has 40, so the slowest clocks are 2442 and 153
+/// Hz, not 1221 and 77: src/ChipSharp.Runtime.EspIdf/espidf_i2c.c, espidf_spi.c), and a constant frequency of I2c.Open or
+/// Spi.Open inside the target's range and outside the block's is a problem (<see cref="Unsupported.BusClockInEspIdfBuild"/>;
+/// one outside the target's is <see cref="HardwareBuses"/>' to say);</item>
 /// <item>while Wifi is on, ADC2's pins (the block's <c>"adc2"</c>) are the radio's: a constant pin of Adc.Input or
 /// Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (from wave 2
 /// on). The ESP32-S3 datasheet v2.2, 4.2.2.1 "SAR ADC": "the ADC2_CHx analog functions ... cannot be used with Wi-Fi
@@ -33,6 +40,17 @@ namespace ChipSharp.Frontend.Analysis;
 internal static class EspIdfRules
 {
     private const string Adc = "ChipSharp.Hardware.Adc";
+
+    /// <summary>
+    /// The buses whose clock the block may narrow: the class, the name in messages, the block's (and the target's) setting,
+    /// and where Open's frequency is among its parameters (I2c.Open(bus, sda, scl, frequency), Spi.Open(bus, sck, tx, rx,
+    /// frequency, mode)).
+    /// </summary>
+    private static readonly (string Class, string Name, string Setting, int Parameters, int Frequency)[] Clocks =
+    [
+        ("ChipSharp.Hardware.I2c", "I2C", "i2c", 4, 3),
+        ("ChipSharp.Hardware.Spi", "SPI", "spi", 6, 4),
+    ];
 
     /// <summary>
     /// What an ESP-IDF build may lack, by the class of ChipSharp.Hardware whose calls need it (and, for two, the methods):
@@ -136,6 +154,21 @@ internal static class EspIdfRules
                     continue;
                 }
 
+                if (callee.Name == "Open" && Clocks.FirstOrDefault(clock => clock.Class == type
+                        && callee.ParameterTypes.Count == clock.Parameters) is { Class: not null } bus
+                    && Range(target.Settings[EspIdfBuild.Key]?[bus.Setting]) is [var lowest, var highest])
+                {
+                    branches ??= SerialAnalogRules.BranchTargets(instructions);
+                    if (SerialAnalogRules.ConstantArgument(method, instructions, i, bus.Frequency, branches) is { } hertz
+                        && (hertz < lowest || hertz > highest)
+                        && Range(target.Settings[bus.Setting]) is [var least, var most] && hertz >= least && hertz <= most)
+                    {
+                        problems.Add(Problem.At(method, instructions[i],
+                            Unsupported.BusClockInEspIdfBuild(bus.Name, uses, target.Name, hertz, lowest, highest)));
+                        found = true;
+                    }
+                }
+
                 if (adc2.Count > 0 && type == Adc && callee is { Name: "Input" or "Read", ParameterTypes.Count: 1 })
                 {
                     branches ??= SerialAnalogRules.BranchTargets(instructions);
@@ -195,6 +228,21 @@ internal static class EspIdfRules
                 [.. list.Select(item => item!.GetValue<int>())],
             _ => throw new ChipSharpException($"Target '{target.Name}': '{EspIdfBuild.Key}.adc2' must be a list of pin " +
                 "numbers, ADC2's, e.g. [11, 12, 13]."),
+        };
+
+    /// <summary>
+    /// A bus setting's <c>"frequency": [lowest, highest]</c>, in hertz (the target's <c>"i2c"</c>, or the block's, which
+    /// narrows it); none when it gives none.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It is not two whole numbers.</exception>
+    private static IReadOnlyList<int> Range(JsonNode? setting) =>
+        setting?["frequency"] switch
+        {
+            null => [],
+            JsonArray list when list.Count == 2 && list.All(item => item is JsonValue value && value.TryGetValue(out int _)) =>
+                [.. list.Select(item => item!.GetValue<int>())],
+            _ => throw new ChipSharpException("A bus's \"frequency\" must be two whole numbers, the lowest and highest " +
+                "clock in hertz, e.g. [2442, 1000000]."),
         };
 
     /// <summary>The pins the target's <c>"pinFunctions.adc"</c> gives, in order; none when it gives none.</summary>
