@@ -118,11 +118,11 @@ public sealed class RP2040 : ICoreBus
             new GPIOPin(this, 5, "SD3"),
         ];
 
-        Dma = new UnimplementedPeripheral(this, "DMA"); // placeholder until dma.ts is ported: new RPDMA(this, "DMA")
+        Dma = new RPDMA(this, "DMA");
         Pio =
         [
-            new UnimplementedPeripheral(this, "PIO0"), // placeholder until pio.ts is ported: new RPPIO(this, "PIO0", IRQ.PIO0_IRQ0, 0)
-            new UnimplementedPeripheral(this, "PIO1"), // placeholder until pio.ts is ported: new RPPIO(this, "PIO1", IRQ.PIO1_IRQ0, 1)
+            new RPPIO(this, "PIO0", IRQ.PIO0_IRQ0, 0),
+            new RPPIO(this, "PIO1", IRQ.PIO1_IRQ0, 1),
         ];
         UsbCtrl = new UnimplementedPeripheral(this, "USB"); // placeholder until usb.ts is ported: new RPUSBController(this, "USB")
         Spi =
@@ -227,9 +227,9 @@ public sealed class RP2040 : ICoreBus
 
     public GPIOPin[] Qspi { get; }
 
-    public UnimplementedPeripheral Dma { get; } // placeholder until dma.ts is ported: RPDMA
+    public RPDMA Dma { get; }
 
-    public UnimplementedPeripheral[] Pio { get; } // placeholder until pio.ts is ported: RPPIO[]
+    public RPPIO[] Pio { get; }
 
     public UnimplementedPeripheral UsbCtrl { get; } // placeholder until usb.ts is ported: RPUSBController
 

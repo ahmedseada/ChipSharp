@@ -1541,7 +1541,7 @@ public static partial class Rp2040Run
         // The first option of a later phase's part that the run asks for, or null.
         private static string? LaterOption(Options options)
         {
-            // later: P2 (devices/buses.mjs, the shared devices; rp2040js's I2C, SPI, ADC), (pio.mjs and devices/ws2812-pin.mjs,
+            // later: P2 (devices/buses.mjs, the shared devices; rp2040js's I2C, SPI, ADC), (devices/ws2812-pin.mjs,
             // devices/lcd-pins.mjs, devices/i2s.mjs, devices/pin-waves.mjs, devices/padauk-socket.mjs), (usb-host.mjs);
             // later: P3 (profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing)
             return options.Buses.Count > 0 ? options.Buses[0] is DeviceAnalogOption ? "--adc" : $"--{((BusOption)options.Buses[0]).Kind}"
@@ -1578,7 +1578,8 @@ public static partial class Rp2040Run
             }
 
             var blocks = LoadUf2(options.Image!, mcu.Flash);
-            // later: P2 (pio.mjs): the PIOs, run in simulated time (createPio); without them no PIO is ever busy
+            // the PIOs, run in simulated time (pio.mjs)
+            var pio = new Rp2040Pio(mcu);
 
             var boot2 = mcu.Flash.AsSpan(0, BOOT2_SIZE);
             var expected = BitConverter.ToUInt32(mcu.Flash, 252);
@@ -1717,11 +1718,21 @@ public static partial class Rp2040Run
             var end = options.Ms * 1e6;
             var reason = $"{JsText.Number(options.Ms)} ms of simulated time have passed";
             var exitCode = 0;
+            var cycleNanos = 1e9 / mcu.ClkSys;
             while (clock.Nanos < end)
             {
-                // later: P2 (pio.mjs): asleep while a PIO has bits to send, its cycles until the next alarm (or the end); and
-                // after an instruction, a busy PIO's cycles one by one
-                if (core.Waiting)
+                if (core.Waiting && pio.Busy())
+                {
+                    // asleep while a PIO has bits to send: its cycles until the next alarm (or the end), or until it rests
+                    var until = Math.Min(clock.NextAlarm is null ? end : clock.Nanos + clock.NanosToNextAlarm, end);
+                    do
+                    {
+                        pio.Cycle();
+                        clock.Tick(cycleNanos);
+                    }
+                    while (clock.Nanos < until && core.Waiting && pio.Busy());
+                }
+                else if (core.Waiting)
                 {
                     if (clock.NextAlarm is null || OnlySignals(clock))
                     {
@@ -1748,7 +1759,19 @@ public static partial class Rp2040Run
                     try
                     {
                         var cycles = core.ExecuteInstruction();
-                        clock.Tick((cycles * 1e9) / mcu.ClkSys);
+                        if (pio.Busy())
+                        {
+                            // a PIO with bits to send: cycle by cycle, so each edge has its cycle's time
+                            for (var cycle = 0; cycle < cycles; cycle++)
+                            {
+                                pio.Cycle();
+                                clock.Tick(cycleNanos);
+                            }
+                        }
+                        else
+                        {
+                            clock.Tick((cycles * 1e9) / mcu.ClkSys);
+                        }
                     }
                     catch (Exception e) when (e is not ExitException)
                     {
