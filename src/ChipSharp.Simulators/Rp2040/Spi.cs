@@ -4,8 +4,9 @@
 // interface is a record struct of its two channels; onTransmit is an Action property (the value a uint), set to its
 // default in the constructor, and completeTransmit takes a uint. Hooks for rp2040-sim's harness:
 // control0 and clockDivisor, private in the TypeScript, are readable (devices/buses.mjs reads them for the bus's mode and
-// clock); the class implements Rp2.IRp2Spi (what buses.mjs uses of it, the seam Rp2/Rp2Buses.cs is built on). Nothing
-// else.
+// clock); the class implements Rp2.IRp2Spi (what buses.mjs uses of it, the seam Rp2/Rp2Buses.cs is built on); for
+// rp2040-sim's device-mode.mjs, busy, control0, control1, dmaControl, clockDivisor, intRaw and intEnable are readable and
+// settable and fifosUpdated is public. Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -89,12 +90,6 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
 
     // (spi.ts's FRF, SOD, LBM, CPSDVSR_SHIFT and SSPDMACR bits are left out: no line of it uses them)
 
-    private bool _busy;
-    private uint _control1;
-    private uint _dmaControl;
-    private uint _intRaw;
-    private uint _intEnable;
-
     public RPSPI(RP2040 rp2040, string name, int irq, ISPIDMAChannels dreq)
         : base(rp2040, name)
     {
@@ -119,15 +114,30 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
 
     public ISPIDMAChannels Dreq { get; }
 
-    /// <summary>SSPCR0 as written: rp2040js's private control0, readable here for the harness.</summary>
-    public uint Control0 { get; private set; }
+    /// <summary>rp2040js's private busy: a frame is out; settable here for device-mode.mjs's reset.</summary>
+    public bool Busy { get; set; }
 
-    /// <summary>SSPCPSR's CPSDVSR: rp2040js's private clockDivisor, readable here for the harness.</summary>
-    public uint ClockDivisor { get; private set; }
+    /// <summary>SSPCR0 as written: rp2040js's private control0, readable here for the harness, settable for device-mode.mjs.</summary>
+    public uint Control0 { get; set; }
 
-    public uint IntStatus => _intRaw & _intEnable;
+    /// <summary>SSPCR1 as written: rp2040js's private control1, readable and settable here for device-mode.mjs.</summary>
+    public uint Control1 { get; set; }
 
-    public bool Enabled => (_control1 & SSE) != 0;
+    /// <summary>SSPDMACR as written: rp2040js's private dmaControl, settable here for device-mode.mjs's reset.</summary>
+    public uint DmaControl { get; set; }
+
+    /// <summary>SSPCPSR's CPSDVSR: rp2040js's private clockDivisor, readable here for the harness, settable for device-mode.mjs.</summary>
+    public uint ClockDivisor { get; set; }
+
+    /// <summary>SSPRIS: rp2040js's private intRaw, readable and settable here for device-mode.mjs.</summary>
+    public uint IntRaw { get; set; }
+
+    /// <summary>SSPIMSC: rp2040js's private intEnable, settable here for device-mode.mjs's reset.</summary>
+    public uint IntEnable { get; set; }
+
+    public uint IntStatus => IntRaw & IntEnable;
+
+    public bool Enabled => (Control1 & SSE) != 0;
 
     /** Data size in bits: 4 to 16 bits */
     public int DataBits => (int)((Control0 >> DSS_SHIFT) & DSS_MASK) + 1;
@@ -187,10 +197,10 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
 
     private void DoTX()
     {
-        if (!_busy && !TxFIFO.Empty)
+        if (!Busy && !TxFIFO.Empty)
         {
             var value = TxFIFO.Pull();
-            _busy = true;
+            Busy = true;
             OnTransmit(value);
             FifosUpdated();
         }
@@ -198,14 +208,14 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
 
     public void CompleteTransmit(uint rxValue)
     {
-        _busy = false;
+        Busy = false;
         if (!RxFIFO.Full)
         {
             RxFIFO.Push(rxValue);
         }
         else
         {
-            _intRaw |= SSPRORINTR;
+            IntRaw |= SSPRORINTR;
         }
 
         FifosUpdated();
@@ -217,25 +227,26 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
         Rp2040.SetInterrupt(Irq, IntStatus != 0);
     }
 
-    private void FifosUpdated()
+    /// <summary>rp2040js's private fifosUpdated: the interrupts and DREQs after a FIFO changed; public here for device-mode.mjs.</summary>
+    public void FifosUpdated()
     {
         var prevStatus = IntStatus;
         if (TxFIFO.ItemCount <= TxFIFO.Size / 2.0)
         {
-            _intRaw |= SSPTXINTR;
+            IntRaw |= SSPTXINTR;
         }
         else
         {
-            _intRaw &= ~SSPTXINTR;
+            IntRaw &= ~SSPTXINTR;
         }
 
         if (RxFIFO.ItemCount >= RxFIFO.Size / 2.0)
         {
-            _intRaw |= SSPRXINTR;
+            IntRaw |= SSPRXINTR;
         }
         else
         {
-            _intRaw &= ~SSPRXINTR;
+            IntRaw &= ~SSPRXINTR;
         }
 
         if (IntStatus != prevStatus)
@@ -254,7 +265,7 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
             case SSPCR0:
                 return Control0;
             case SSPCR1:
-                return _control1;
+                return Control1;
             case SSPDR:
                 if (!RxFIFO.Empty)
                 {
@@ -266,7 +277,7 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
                 return 0;
             case SSPSR:
                 return
-                    (_busy || !TxFIFO.Empty ? BSY : 0) |
+                    (Busy || !TxFIFO.Empty ? BSY : 0) |
                     (RxFIFO.Full ? RFF : 0) |
                     (!RxFIFO.Empty ? RNE : 0) |
                     (!TxFIFO.Full ? TNF : 0) |
@@ -274,13 +285,13 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
             case SSPCPSR:
                 return ClockDivisor;
             case SSPIMSC:
-                return _intEnable;
+                return IntEnable;
             case SSPRIS:
-                return _intRaw;
+                return IntRaw;
             case SSPMIS:
                 return IntStatus;
             case SSPDMACR:
-                return _dmaControl;
+                return DmaControl;
             case SSPPERIPHID0:
                 return 0x22;
             case SSPPERIPHID1:
@@ -311,7 +322,7 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
                 Control0 = bits;
                 return;
             case SSPCR1:
-                _control1 = bits;
+                Control1 = bits;
                 return;
             case SSPDR:
                 if (!TxFIFO.Full)
@@ -327,14 +338,14 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
                 ClockDivisor = bits & CPSDVSR_MASK;
                 return;
             case SSPIMSC:
-                _intEnable = bits;
+                IntEnable = bits;
                 CheckInterrupts();
                 return;
             case SSPDMACR:
-                _dmaControl = bits;
+                DmaControl = bits;
                 return;
             case SSPICR:
-                _intRaw &= ~(bits & (SSPRTINTR | SSPRORINTR));
+                IntRaw &= ~(bits & (SSPRTINTR | SSPRORINTR));
                 CheckInterrupts();
                 return;
             default:
