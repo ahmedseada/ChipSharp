@@ -1,9 +1,9 @@
 // Ported to C# from c1570/rp2350js src/sio_rp2350.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954 (the commit
-// tools/rp2350-sim/setup.mjs pins), changed: C# names and types (offsets and the GPIO registers uints; a written value a
-// long, the JavaScript number as the chip gives it: the core's uint32, or the int32 a byte or halfword write makes; a
+// tools/rp2350-sim/setup.mjs pins), changed: C# names and types (offsets and the GPIO registers uints; a written value
+// a long, the JavaScript number as the chip gives it: the core's uint32, or the int32 a byte or halfword write makes; a
 // read gives the uint32 the core's register keeps of the number; mtime's base, nanoseconds and tick length doubles, as
-// JavaScript's numbers); MtimecmpAlarmCallback's fire is an Action given to the alarm; the class implements IM33Sio, the
-// coprocessors' seam (P3's), whose writes are uint32s. No save-state code (transferState). Nothing else.
+// JavaScript's numbers); MtimecmpAlarmCallback's fire is an Action given to the alarm; the class implements IM33Sio,
+// the coprocessors' seam (P3's), whose writes are uint32s. No save-state code (transferState). Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -35,8 +35,8 @@ namespace ChipSharp.Simulators.Rp2350;
 
 /// <summary>
 /// rp2350js's SIO (datasheet 3.1): the GPIO outputs and output enables (GPIO 0 to 31, and GPIO 32 to 47 with the QSPI
-/// pins in the HI registers), the spinlocks, the RISC-V platform timer (mtime and each core's mtimecmp), and each core's
-/// divider, interpolators and inter-core FIFO ends (<see cref="RPSIOCore"/>).
+/// pins in the HI registers), the spinlocks, the RISC-V platform timer (mtime and each core's mtimecmp), and each
+/// core's divider, interpolators and inter-core FIFO ends (<see cref="RPSIOCore"/>).
 /// </summary>
 public sealed class RP2350SIO : IM33Sio
 {

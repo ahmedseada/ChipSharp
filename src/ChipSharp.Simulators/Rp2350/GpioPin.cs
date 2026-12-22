@@ -1,7 +1,7 @@
 // Ported to C# from c1570/rp2350js src/gpio-pin.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954 (the commit
 // tools/rp2350-sim/setup.mjs pins), changed: C# names and types (ctrl, padValue and the interrupt masks uints, the same
-// 32 bits as the numbers the IO and PADS blocks write; functionSelect an int); the listeners a List, called by index
-// as JavaScript's for-of walks an array (a listener added during the calls is called too); applyOverride's console.error
+// 32 bits as the numbers the IO and PADS blocks write; functionSelect an int); the listeners a List, called by index as
+// JavaScript's for-of walks an array (a listener added during the calls is called too); applyOverride's console.error
 // (for an override type two bits cannot hold) is left out; Wired added: two-chips.mjs sets gpio.wired on the JavaScript
 // object. No save-state code (transferState). Nothing else.
 //
@@ -66,8 +66,8 @@ public sealed class GPIOPin
     private readonly List<GPIOPinListener> _listeners = [];
     private bool _rawInputValue;
 
-    // kept from rp2350js: the last value starts as Input, not the pin's first value (InputPullDown, from the pad's reset
-    // value), so the first checkForUpdates of a pin calls its listeners with (InputPullDown, Input): an event the
+    // kept from rp2350js: the last value starts as Input, not the pin's first value (InputPullDown, from the pad's
+    // reset value), so the first checkForUpdates of a pin calls its listeners with (InputPullDown, Input): an event the
     // silicon does not have
     private GPIOPinState _lastValue = GPIOPinState.Input;
 
@@ -95,8 +95,8 @@ public sealed class GPIOPin
     public uint IrqStatus { get; set; }
 
     /// <summary>
-    /// Whether another chip drives the pin: rp2040-sim's two-chips.mjs sets gpio.wired on the JavaScript object, and its
-    /// listeners leave such a pin alone. Not rp2350js's: the harness sets it.
+    /// Whether another chip drives the pin: rp2040-sim's two-chips.mjs sets gpio.wired on the JavaScript object, and
+    /// its listeners leave such a pin alone. Not rp2350js's: the harness sets it.
     /// </summary>
     public bool Wired { get; set; }
 

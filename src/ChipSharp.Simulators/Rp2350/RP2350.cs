@@ -1,29 +1,30 @@
 // Ported to C# from c1570/rp2350js src/rp2350.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954 (the commit
-// tools/rp2350-sim/setup.mjs pins), changed: the Arm side only: the cores are always the Cortex-M33s (coreArch 'arm', as
-// run.mjs and two-chips.mjs make the chip), so neither the Hazard3 cores, their decoded-instruction caches (sramDecode,
-// flashDecode, psramDecode: invalidateDecodeCache and invalidateFlashDecode do nothing) nor the RISC-V accessors (core0,
-// core1, riscvCore0, riscvCore1) are ported, nor the save-state code (flashWritten, psramWritten, their change counts,
-// serialize, unserialize, transferState; clock.seal(), which registers the chip's alarms for it). C# names and types:
-// the module's constants are RP2350's; the class implements IM33Chip, the seam its cores and PPB (P3's) are built on,
-// with uint addresses and values (the core's after its >>> 0), each range check that adds to an address made in a long
-// so that it does not wrap; a value written is a long inside the chip, the JavaScript number: the core's uint32, or the
-// int32 a byte or halfword write makes from it (which the SIO, the PPB and a block get as it is); sram, flash, psram
-// and usbDPRAM are byte arrays and bootrom a uint array, read and written little-endian as their typed arrays are on a
-// little-endian host, and sram32, sram16, flash16, flash32, psram16, psram32 and usbDPRAMView (views of the same bytes)
-// are not members; the members are built in the constructor, in the order of the class's fields, then its constructor's
-// body; the clock is rp2040js's SimulationClock, ported as Rp2040.SimulationClock (rp2350js's differs only in its alarm
-// registry, for the save state), and the logger Rp2040.ConsoleLogger (rp2350js's logging.ts differs only in its
-// formatting), writing to Console.Out and Console.Error (Node's console); the clock listeners a List, called by index as
-// JavaScript's for-of walks an array; the Errors it throws are InvalidOperationExceptions with the same text (a number
-// written as JavaScript's toString(16) writes it). The A2 boot ROM rp2350js bundles is not in ChipSharp (Raspberry Pi's,
-// BSD-3-Clause, which setup downloads): RP2350Options.Bootrom gives its words to the constructor, where rp2350js copies
-// its own in, and LoadBootrom takes them as rp2350js's does (or as bytes). The blocks P5 ports (PIO, DMA, PWM, ADC, I2C,
-// SPI, USB) are placeholders at their addresses, UnimplementedPeripherals of the same names, and the lines that use
-// them are marked "later: P5" with the line to put back. Hooks for the harness: Peripherals, the map, whose entries
-// run.mjs and two-chips.mjs replace; BusAccess, called as each of the six bus methods starts, as psram.mjs wraps them;
-// ReplacedStepThings, which step() calls in place of stepThings, as run.mjs replaces it (stepPiosByTheCycle);
-// ReplacedOnTrace, the onTrace field; ConsoleWarn, where the parts' direct console.warn calls go (Node: standard error).
-// Nothing else: the same order of operations, the same memory accesses in the same order.
+// tools/rp2350-sim/setup.mjs pins), changed: the Arm side only: the cores are always the Cortex-M33s (coreArch 'arm',
+// as run.mjs and two-chips.mjs make the chip), so neither the Hazard3 cores, their decoded-instruction caches
+// (sramDecode, flashDecode, psramDecode: invalidateDecodeCache and invalidateFlashDecode do nothing) nor the RISC-V
+// accessors (core0, core1, riscvCore0, riscvCore1) are ported, nor the save-state code (flashWritten, psramWritten,
+// their change counts, serialize, unserialize, transferState; clock.seal(), which registers the chip's alarms for it).
+// C# names and types: the module's constants are RP2350's; the class implements IM33Chip, the seam its cores and PPB
+// (P3's) are built on, with uint addresses and values (the core's after its >>> 0), each range check that adds to an
+// address made in a long so that it does not wrap; a value written is a long inside the chip, the JavaScript number:
+// the core's uint32, or the int32 a byte or halfword write makes from it (which the SIO, the PPB and a block get as it
+// is); sram, flash, psram and usbDPRAM are byte arrays and bootrom a uint array, read and written little-endian as
+// their typed arrays are on a little-endian host, and sram32, sram16, flash16, flash32, psram16, psram32 and
+// usbDPRAMView (views of the same bytes) are not members; the members are built in the constructor, in the order of the
+// class's fields, then its constructor's body; the clock is rp2040js's SimulationClock, ported as
+// Rp2040.SimulationClock (rp2350js's differs only in its alarm registry, for the save state), and the logger
+// Rp2040.ConsoleLogger (rp2350js's logging.ts differs only in its formatting), writing to Console.Out and Console.Error
+// (Node's console); the clock listeners a List, called by index as JavaScript's for-of walks an array; the Errors it
+// throws are InvalidOperationExceptions with the same text (a number written as JavaScript's toString(16) writes it).
+// The A2 boot ROM rp2350js bundles is not in ChipSharp (Raspberry Pi's, BSD-3-Clause, which setup downloads):
+// RP2350Options.Bootrom gives its words to the constructor, where rp2350js copies its own in, and LoadBootrom takes
+// them as rp2350js's does (or as bytes). The blocks P5 ports (PIO, DMA, PWM, ADC, I2C, SPI, USB) are placeholders at
+// their addresses, UnimplementedPeripherals of the same names, and the lines that use them are marked "later: P5" with
+// the line to put back. Hooks for the harness: Peripherals, the map, whose entries run.mjs and two-chips.mjs replace;
+// BusAccess, called as each of the six bus methods starts, as psram.mjs wraps them; ReplacedStepThings, which step()
+// calls in place of stepThings, as run.mjs replaces it (stepPiosByTheCycle); ReplacedOnTrace, the onTrace field;
+// ConsoleWarn, where the parts' direct console.warn calls go (Node: standard error). Nothing else: the same order of
+// operations, the same memory accesses in the same order.
 //
 // The MIT License (MIT)
 //
@@ -70,9 +71,9 @@ public sealed class RP2350Options
 }
 
 /// <summary>
-/// rp2350js's RP2350, its Arm side: the chip's memories and its memory map (the boot ROM, the flash and the PSRAM behind
-/// XIP, the SRAM, the USB DPRAM, the SIO, the PPB and the APB and AHB blocks), its two Cortex-M33 cores and how it steps
-/// them, its pins, its interrupt lines and its blocks.
+/// rp2350js's RP2350, its Arm side: the chip's memories and its memory map (the boot ROM, the flash and the PSRAM
+/// behind XIP, the SRAM, the USB DPRAM, the SIO, the PPB and the APB and AHB blocks), its two Cortex-M33 cores and how
+/// it steps them, its pins, its interrupt lines and its blocks.
 /// </summary>
 public sealed class RP2350 : IM33Chip
 {
@@ -170,19 +171,25 @@ public sealed class RP2350 : IM33Chip
         Dma = new UnimplementedPeripheral(this, "DMA"); // later: P5: new RP2350DMA(this, "DMA", IRQ2350.DMA_IRQ_0)
         Pio =
         [
-            // later: P5: new RPPIO(this, "PIO0", IRQ2350.PIO0_IRQ_0, 0, DREQChannel2350.DREQ_PIO0_RX0, DREQChannel2350.DREQ_PIO0_TX0)
+            // later: P5: new RPPIO(this, "PIO0", IRQ2350.PIO0_IRQ_0, 0,
+            //     DREQChannel2350.DREQ_PIO0_RX0, DREQChannel2350.DREQ_PIO0_TX0)
             new UnimplementedPeripheral(this, "PIO0"),
-            // later: P5: new RPPIO(this, "PIO1", IRQ2350.PIO1_IRQ_0, 1, DREQChannel2350.DREQ_PIO1_RX0, DREQChannel2350.DREQ_PIO1_TX0)
+            // later: P5: new RPPIO(this, "PIO1", IRQ2350.PIO1_IRQ_0, 1,
+            //     DREQChannel2350.DREQ_PIO1_RX0, DREQChannel2350.DREQ_PIO1_TX0)
             new UnimplementedPeripheral(this, "PIO1"),
-            // later: P5: new RPPIO(this, "PIO2", IRQ2350.PIO2_IRQ_0, 2, DREQChannel2350.DREQ_PIO2_RX0, DREQChannel2350.DREQ_PIO2_TX0)
+            // later: P5: new RPPIO(this, "PIO2", IRQ2350.PIO2_IRQ_0, 2,
+            //     DREQChannel2350.DREQ_PIO2_RX0, DREQChannel2350.DREQ_PIO2_TX0)
             new UnimplementedPeripheral(this, "PIO2"),
         ];
-        UsbCtrl = new UnimplementedPeripheral(this, "USB"); // later: P5: new RPUSBController(this, "USB", IRQ2350.USBCTRL_IRQ)
+        // later: P5: new RPUSBController(this, "USB", IRQ2350.USBCTRL_IRQ)
+        UsbCtrl = new UnimplementedPeripheral(this, "USB");
         Spi =
         [
-            // later: P5: new RPSPI(this, "SPI0", IRQ2350.SPI0_IRQ, new(DREQChannel2350.DREQ_SPI0_RX, DREQChannel2350.DREQ_SPI0_TX))
+            // later: P5: new RPSPI(this, "SPI0", IRQ2350.SPI0_IRQ,
+            //     new(DREQChannel2350.DREQ_SPI0_RX, DREQChannel2350.DREQ_SPI0_TX))
             new UnimplementedPeripheral(this, "SPI0"),
-            // later: P5: new RPSPI(this, "SPI1", IRQ2350.SPI1_IRQ, new(DREQChannel2350.DREQ_SPI1_RX, DREQChannel2350.DREQ_SPI1_TX))
+            // later: P5: new RPSPI(this, "SPI1", IRQ2350.SPI1_IRQ,
+            //     new(DREQChannel2350.DREQ_SPI1_RX, DREQChannel2350.DREQ_SPI1_TX))
             new UnimplementedPeripheral(this, "SPI1"),
         ];
 
@@ -329,7 +336,9 @@ public sealed class RP2350 : IM33Chip
 
     public string Identifier => "rp2350";
 
-    /// <summary>Architecture of both cores: always "arm" in this port (rp2350js also has "riscv", not ported).</summary>
+    /// <summary>
+    /// Architecture of both cores: always "arm" in this port (rp2350js also has "riscv", not ported).
+    /// </summary>
     public string CoreArch => "arm";
 
     /// <summary>Always true in this port: <see cref="CoreArch"/> is "arm".</summary>
@@ -538,8 +547,8 @@ public sealed class RP2350 : IM33Chip
     /// ARM only: when true, sets CPACR to enable full access to all 8 coprocessor slots (CP0-CP11) directly, matching
     /// what the real bootrom does during its own boot sequence. Defaults to false (real ARMv8-M reset state: all
     /// coprocessors disabled) so that booting *through* the emulated bootrom — which sets CPACR itself — isn't
-    /// short-circuited. Callers that skip the bootrom (e.g. jumping straight to a firmware reset vector) can pass true to
-    /// get FPU/DSP access without replicating the bootrom's own CPACR setup.
+    /// short-circuited. Callers that skip the bootrom (e.g. jumping straight to a firmware reset vector) can pass true
+    /// to get FPU/DSP access without replicating the bootrom's own CPACR setup.
     /// </param>
     public void Reset(bool enableCoprocessors = false)
     {
@@ -635,8 +644,8 @@ public sealed class RP2350 : IM33Chip
 
     /// <summary>
     /// Recomputes <see cref="ClkSys"/> and <see cref="ClkPeri"/> from the PLL and CLOCKS registers and updates the
-    /// peripherals derived from them. Until firmware configures the clock tree, each keeps its default. Called by the PLL
-    /// and CLOCKS peripherals when their registers change.
+    /// peripherals derived from them. Until firmware configures the clock tree, each keeps its default. Called by the
+    /// PLL and CLOCKS peripherals when their registers change.
     /// </summary>
     public void UpdateClocks()
     {
@@ -772,7 +781,8 @@ public sealed class RP2350 : IM33Chip
 
         if (address >= RAM_START_ADDRESS && address < RAM_START_ADDRESS + Sram.Length)
         {
-            BinaryPrimitives.WriteUInt32LittleEndian(Sram.AsSpan((int)(address - RAM_START_ADDRESS)), unchecked((uint)value));
+            BinaryPrimitives.WriteUInt32LittleEndian(
+                Sram.AsSpan((int)(address - RAM_START_ADDRESS)), unchecked((uint)value));
             // (invalidateSramDecode: the Hazard3 cores' cache)
         }
         else if (address >= SIO_START_ADDRESS && address < SIO_START_ADDRESS + 0x10000000L)
@@ -876,7 +886,8 @@ public sealed class RP2350 : IM33Chip
 
         shift = (int)((address & 0x3) << 3);
         var originalValue = ReadUint32(alignedAddress);
-        WriteUint32(alignedAddress, unchecked(((int)originalValue & ~(0xff << shift)) | ((int)(value & 0xff) << shift)));
+        WriteUint32(
+            alignedAddress, unchecked(((int)originalValue & ~(0xff << shift)) | ((int)(value & 0xff) << shift)));
     }
 
     public void WriteUint16(uint address, uint value)
