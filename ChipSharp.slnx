@@ -111,6 +111,12 @@
     <Project Path="examples/promicro-blink/ProMicroBlink.csproj" />
     <Project Path="examples/promicro-button/ProMicroButton.csproj" />
     <Project Path="examples/promicro-serial/ProMicroSerial.csproj" />
+    <Project Path="examples/pico-battery-clock/PicoBatteryClock.csproj" />
+    <Project Path="examples/pico-compass/PicoCompass.csproj" />
+    <Project Path="examples/pico-distance-light/PicoDistanceLight.csproj" />
+    <Project Path="examples/pico-environment/PicoEnvironment.csproj" />
+    <Project Path="examples/pico-pulse/PicoPulse.csproj" />
+    <Project Path="examples/pico-touch-pads/PicoTouchPads.csproj" />
     <Project Path="examples/padauk-blink/PadaukBlink.csproj" />
     <Project Path="examples/padauk-button/PadaukButton.csproj" />
     <Project Path="examples/padauk-hello/PadaukHello.csproj" />
