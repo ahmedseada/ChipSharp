@@ -2,8 +2,7 @@
 // (8693315df527adce8bf2bc315aeb4a1ca61c02a3), changed: C# names and types (see peripheral.ts's port for the values); the
 // registers are kept as their 32 bits (uints: every use of them is a bitwise operator or a read); the ISPIDMAChannels
 // interface is a record struct of its two channels; onTransmit is an Action property (the value a uint), set to its
-// default in the constructor, and completeTransmit takes a uint; the DMA's setDREQ and clearDREQ are placeholders until
-// dma.ts is ported (rp2040js's RP2040.dma), each marked with the line to put back. Hooks for rp2040-sim's harness:
+// default in the constructor, and completeTransmit takes a uint. Hooks for rp2040-sim's harness:
 // control0 and clockDivisor, private in the TypeScript, are readable (devices/buses.mjs reads them for the bus's mode and
 // clock); the class implements Rp2.IRp2Spi (what buses.mjs uses of it, the seam Rp2/Rp2Buses.cs is built on). Nothing
 // else.
@@ -166,11 +165,11 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
     {
         if (TxFIFO.Full)
         {
-            // placeholder until dma.ts is ported: Rp2040.Dma.ClearDREQ(Dreq.Tx);
+            Rp2040.Dma.ClearDREQ(Dreq.Tx);
         }
         else
         {
-            // placeholder until dma.ts is ported: Rp2040.Dma.SetDREQ(Dreq.Tx);
+            Rp2040.Dma.SetDREQ(Dreq.Tx);
         }
     }
 
@@ -178,11 +177,11 @@ public sealed class RPSPI : BasePeripheral, Rp2.IRp2Spi
     {
         if (RxFIFO.Empty)
         {
-            // placeholder until dma.ts is ported: Rp2040.Dma.ClearDREQ(Dreq.Rx);
+            Rp2040.Dma.ClearDREQ(Dreq.Rx);
         }
         else
         {
-            // placeholder until dma.ts is ported: Rp2040.Dma.SetDREQ(Dreq.Rx);
+            Rp2040.Dma.SetDREQ(Dreq.Rx);
         }
     }
 

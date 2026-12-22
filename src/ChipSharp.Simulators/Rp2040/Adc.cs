@@ -6,8 +6,7 @@
 // 5 to 7) reads NaN where JavaScript reads undefined (both are 0 to those); currentChannel and the channels an int;
 // onADCRead is an Action property, set to its default in the constructor (the harness may replace it and call the one it
 // replaced: rp2040-sim's padauk-socket.mjs does); numChannels, resolution and sampleTime are read-only properties; the
-// getter temperatueEnable keeps its name's spelling (TemperatueEnable); the DMA's setDREQ and clearDREQ are placeholders
-// until dma.ts is ported (rp2040js's RP2040.dma), each marked with the line to put back. Nothing else.
+// getter temperatueEnable keeps its name's spelling (TemperatueEnable). Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -231,11 +230,11 @@ public sealed class RPADC : BasePeripheral
             var thres = (Fcs >> FCS_THRESH_SHIFT) & FCS_THRES_MASK;
             if (Fifo.ItemCount >= thres)
             {
-                // placeholder until dma.ts is ported: Rp2040.Dma.SetDREQ(Dreq);
+                Rp2040.Dma.SetDREQ(Dreq);
             }
             else
             {
-                // placeholder until dma.ts is ported: Rp2040.Dma.ClearDREQ(Dreq);
+                Rp2040.Dma.ClearDREQ(Dreq);
             }
         }
     }
