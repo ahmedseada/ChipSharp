@@ -246,7 +246,9 @@ internal static class ValueTypes
         // an inline array ([InlineArray(N)]) has its one field N times: an array of N of them (InlineArrays)
         if (InlineArrays.Length(type) is { } length && list is [var (name, element)])
         {
-            list = InlineArrays.Fields(name, element, length);
+            var inlineArray = new TirStructType(CSharpNames.Type(type.Type), InlineArrays.Fields(name, element, length));
+            InlineArrays.Register(inlineArray);
+            return inlineArray;
         }
 
         return new TirStructType(CSharpNames.Type(type.Type), list.Count > 0 ? list : [("<empty>", TirType.I8)]);

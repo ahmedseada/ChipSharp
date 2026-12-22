@@ -57,6 +57,15 @@ internal static class InlineArrays
 
     private static readonly ConditionalWeakTable<IlTypeDefinition, StrongBox<int>> Lengths = new();
 
+    /// <summary>The TIR structs made for inline arrays (<see cref="ValueTypes.StructType"/>), for <see cref="StackBuffers"/>.</summary>
+    private static readonly ConditionalWeakTable<TirStructType, object> Made = new();
+
+    /// <summary>Notes that <paramref name="structType"/> is the TIR struct of an inline array.</summary>
+    public static void Register(TirStructType structType) => Made.AddOrUpdate(structType, Made);
+
+    /// <summary>True for the TIR struct of an inline array (see <see cref="Register"/>).</summary>
+    public static bool IsStructOfInlineArray(TirStructType structType) => Made.TryGetValue(structType, out _);
+
     /// <summary>
     /// N, for a struct marked <c>[InlineArray(N)]</c> (an instance of a generic one is marked where its generic definition
     /// is); null for any other type.

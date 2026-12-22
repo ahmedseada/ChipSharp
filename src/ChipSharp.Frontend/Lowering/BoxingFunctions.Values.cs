@@ -172,6 +172,14 @@ internal sealed partial class BoxingFunctions
                 return;
             }
 
+            if (InlineArrays.IsInlineArray(definition))
+            {
+                // .NET's ValueType.Equals refuses an inline array (see InlineArrayCompared)
+                InlineArrayCompared(ir);
+                ir.Return(ir.Const(false));
+                return;
+            }
+
             var structType = (TirStructType)boxed.ValueType;
             var no = function.AddBlock("no");
             var fields = ValueTypes.InstanceFields(definition).ToList();
@@ -258,6 +266,14 @@ internal sealed partial class BoxingFunctions
         {
             var structType = (TirStructType)boxed.ValueType;
             var definition = boxed.Definition!;
+            if (InlineArrays.IsInlineArray(definition))
+            {
+                // .NET's ValueType.GetHashCode refuses an inline array (see InlineArrayCompared)
+                InlineArrayCompared(ir);
+                ir.Return(ir.Const(TirType.I32, 0));
+                return;
+            }
+
             TirValue hash = ir.Const(TirType.I32, 0);
             var i = 0;
             foreach (var field in ValueTypes.InstanceFields(definition))
@@ -269,6 +285,16 @@ internal sealed partial class BoxingFunctions
 
             ir.Return(hash);
         });
+
+    /// <summary>
+    /// What .NET does when ValueType's Equals or GetHashCode is called on an inline array (a struct marked
+    /// <c>[InlineArray]</c>, see <see cref="InlineArrays"/>): it throws NotSupportedException with this message (CoreLib's
+    /// resource NotSupported_InlineArrayEqualsGetHashCode, as .NET 10 prints it for a boxed inline array's Equals, its
+    /// GetHashCode and a record struct's == over one). The program stops with it, as with a failure of ChipSharp's own
+    /// checks.
+    /// </summary>
+    private void InlineArrayCompared(TirBuilder ir) => Fail(ir, "System.NotSupportedException: Calling built-in Equals() or " +
+        "GetHashCode() on type marked as InlineArray is invalid.");
 
     /// <summary>The hash code of a nullable of <paramref name="type"/>: its value's, 0 with no value.</summary>
     private TirFunction NullableHashOf(IlType type, IlAssembly assembly)

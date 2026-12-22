@@ -1,5 +1,6 @@
 using System.Globalization;
 using ChipSharp.Abstractions;
+using ChipSharp.Frontend;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Targets;
 using ChipSharp.Toolchain.EspIdf;
@@ -74,17 +75,40 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     public EspIdfSizes? EspIdf { get; init; }
 
     /// <summary>
+    /// For a program that keeps buffers on the stack in inline arrays (a collection expression as a span, a params span's
+    /// arguments, ChipSharp.Hardware's Bytes16, a struct marked [InlineArray]): the most bytes its buffers take at one
+    /// time, stackallocs included (<see cref="StackBuffers"/>); null for every other program, reported as before.
+    /// </summary>
+    public StackBufferUse? StackBuffers { get; init; }
+
+    /// <summary>
     /// "flash 6.2 KB of 2048 KB (0.3%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)" for a chip (without
     /// "+ heap" when it has none); with the heap in a RAM of its own, "flash 6.2 KB of 2048 KB (0.3%), dtcm 1.1 KB of 128 KB
     /// (stack 16 KB reserved), heap 512 KB in axisram (512 KB)"; with the heap in several regions, the first as above,
     /// then each of the others and the whole: "..., heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4:
     /// 864 KB in all"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes reserved)" for a
-    /// Padauk chip; "Square.exe: 5.5 KB" for a PC.
+    /// Padauk chip; "Square.exe: 5.5 KB" for a PC. A program with buffers on the stack in inline arrays ends with what
+    /// they take: "...; stack buffers up to 52 bytes (24 in Program.Main)".
     /// </summary>
-    public string Text => EspIdf is { } espIdf
+    public string Text => (EspIdf is { } espIdf
         ? espIdf.Text + (Heap > 0 ? $" (the managed heap's {MemorySize.Text(Heap)} and " : " (") +
             $"the program's stack of {MemorySize.Text(Stack)} in it)"
-        : Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+        : Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}")) + StackBufferText;
+
+    /// <summary>
+    /// "; stack buffers up to 52 bytes (24 bytes in Program.Main)", and ", more than the 512 bytes of stack reserved" when
+    /// they are; "; stack buffers 24 bytes in Program.Walk each time it calls itself again: no bound" when a function with
+    /// buffers recurses; "" for a program without buffers in inline arrays.
+    /// </summary>
+    private string StackBufferText => StackBuffers switch
+    {
+        null => "",
+        { Recursive: { } recursive, RecursiveBytes: var bytes } =>
+            $"; stack buffers {MemorySize.Text((ulong)bytes)} in {recursive} each time it calls itself again: no bound",
+        var buffers => $"; stack buffers up to {MemorySize.Text((ulong)buffers.Most)} " +
+            $"({MemorySize.Text((ulong)buffers.LargestBytes)} in {buffers.Largest})" +
+            (Stack > 0 && (ulong)buffers.Most > Stack ? $", more than the {MemorySize.Text(Stack)} of stack reserved" : ""),
+    };
 
     /// <summary>"; code in flash 1.2 MB of 3264 KB, constants in flash 300 KB of 4096 KB" for a program that runs its code from the flash; "" otherwise.</summary>
     private string FlashText => Flash.Count == 0
