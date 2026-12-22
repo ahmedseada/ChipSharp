@@ -31,8 +31,8 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial on a target whose radio ChipSharp does not drive yet (the target
-    /// file's <c>"ble": { "radio": ... }</c>, with <c>"ble": false</c> among its capabilities): the nRF52840's, the
-    /// ESP32s', the Pico W's.
+    /// file's <c>"ble": { "radio": ... }</c>, with <c>"ble": false</c> among its capabilities, and no build of its own that
+    /// drives it): the ESP32-C3's, C5's and C6's, the Pico W's.
     /// </summary>
     public static Unsupported BleRadioNotSupported(string type, string target, string radio) => Rule(
         $"{type} needs Bluetooth LE, and the target '{target}' has a radio ({radio}), but ChipSharp does not drive it yet",
