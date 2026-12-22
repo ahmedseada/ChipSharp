@@ -330,6 +330,25 @@
   (23.2 KB of flash, 2.2 KB of RAM; 28.8 KB and 2.8 KB for `nrf52840-supermini-usb`). Not yet tried on a real board.
   `chipsharp setup` needs nothing new. Every other program is built as before, byte for byte (docs/hardware/ble.md,
   "BleSerial on the nRF52840").
+- Bluetooth LE on the ESP32-S3 and the ESP32 (`-t esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`),
+  step 7: every member of `Ble` and `BleSerial` through ESP-IDF v6.1.1's NimBLE host. A program that calls them is built
+  as an ESP-IDF app, as one that calls `Wifi` is (the feature `ble`: `chipsharp build` says `... an ESP-IDF 6.1.1 app, as
+  the program uses ble`), and one that calls both has Wi-Fi and Bluetooth LE side by side through ESP-IDF's coexistence.
+  The core every radio shares runs over a new NimBLE port (`src/ChipSharp.Runtime.EspIdf/espidf_ble.c`, after ESP-IDF's
+  bleprph, ble_spp and bleprph_wifi_coex examples): the GATT table registered before NimBLE's task starts, advertising
+  every 100 ms and again after each disconnect, a phone's reads and writes and subscriptions told to the core,
+  notifications as the controller has room, one phone, no pairing, the ATT MTU kept at 23. Only such a program has
+  NimBLE in its sdkconfig (`sdkconfig.ble`). The chip files' `"espIdf"` blocks name what their build drives,
+  `"ble": { "roles": [...], "stackServices": {...} }`, so `chipsharp check` lets every member through there and refuses
+  a characteristic in a service NimBLE makes itself (Generic Access, 1800; Generic Attribute, 1801), given as a constant.
+  The freestanding builds keep `"ble": false`; the refusal on the other chips now names the ESP32-S3 and the ESP32 where
+  Bluetooth LE runs. New example `esp32s3-ble-serial`: `BleSerial`'s echo and a characteristic that counts the lines
+  (416.4 KB of the S3's 1536 KB app partition and 119.1 KB of internal RAM; 391.7 KB and 128.6 KB on the ESP32). With
+  Wi-Fi too a program is about 940 KB, and on the ESP32 its managed heap is 32 KB then (the chip file's
+  `"ble.heapWithWifi"`: the controller keeps 54.8 KB of the static DRAM). Built, not yet tried on a real board:
+  Espressif's QEMU has no Bluetooth. `chipsharp setup` needs nothing new (the ESP-IDF of `--with-wifi`). Every program
+  without Ble, a Wi-Fi program too, is built as before, byte for byte (docs/hardware/ble.md, "The ESP32-S3 and the
+  ESP32").
 
 - `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
   wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the

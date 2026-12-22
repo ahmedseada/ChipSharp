@@ -238,6 +238,13 @@ address and how long the join took, then the status every 10 s from the timer ev
 Espressif's QEMU over its Ethernet card (10.0.2.15 from QEMU's DHCP, the keys typed on UART0), and its README is the
 owner's checklist for the first join on a real board. Not yet tried on a real board.
 
+One example uses Bluetooth LE: `esp32s3-ble-serial` advertises "ChipSharp S3", echoes what a phone's serial terminal
+sends (`BleSerial`, Nordic's UART Service) and counts the lines in a characteristic of its own that nRF Connect reads and
+subscribes to; the LED on GPIO 4 is on while a phone is connected. It is built as an ESP-IDF app too, through ESP-IDF's
+NimBLE host ([Bluetooth LE](../hardware/ble.md#the-esp32-s3-and-the-esp32-esp-idfs-nimble): 416.4 KB of its 1536 KB partition, internal RAM 119.1 KB of 349.8 KB); Espressif's
+QEMU has no Bluetooth, so it is built, not run, and its README is the owner's checklist for a phone. The same program
+builds for `esp32-devkitc`. Not yet tried on a real board.
+
 SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. A program too big
 for SRAM1 (about 118 KB for its code, constants and variables) runs its own code from the flash and keeps its constants
 there instead, read through the two caches, the runtime in SRAM1 ([Memory](../language/memory.md); the windows are in
