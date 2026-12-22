@@ -129,20 +129,25 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal((board, "esp-idf", "espidf-xtensa", "esp-idf", "esptool"), (idf.Name, idf.Toolchain, idf.Runtime, idf.Image, idf.Flasher));
         Assert.Equal(("xtensa-esp-unknown-elf", "esp32"), (idf.Triple, idf.Cpu));
         Assert.Equal("160000000", idf.Setting("clockHz"));
-        Assert.Equal(64UL * 1024, idf.HeapSize);
-        Assert.Empty(idf.HeapRegions);                        // the board's PSRAM region dropped: ESP-IDF owns the PSRAM
+        // the DevKitC's heap a 64 KB static block, its PSRAM region (an optional module's) dropped; the ESP32-CAM's in its
+        // 4 MB PSRAM, a block ESP-IDF's heap gives (Wi-Fi wave 2's E3: its block's "psram"), its first region kept
+        var cam = board == "esp32-cam";
+        Assert.Equal(cam ? 4UL * 1024 * 1024 : 64UL * 1024, idf.HeapSize);
+        Assert.Equal(cam ? new[] { "psram" } : Array.Empty<string>(), idf.HeapRegions);
         Assert.Null(idf.Settings["link"]?["flash"]);
         Assert.True(idf.HasCapability("wifi"));
         Assert.Equal([EspIdfBuild.Wifi], EspIdfBuild.FeaturesOf(idf));
         Assert.Equal("wifi", EspIdfBuild.Network(idf));
 
-        // the generated project: ESP-IDF's target esp32, the board's 4 MB flash, the table at 0x8000, the app in the rest
+        // the generated project: ESP-IDF's target esp32, the board's 4 MB flash, the table at 0x8000, the app in 1.5 MB and
+        // Storage in the rest (E3)
         var sdkconfig = EspIdfProject.Sdkconfig(idf, []);
         Assert.Contains("CONFIG_IDF_TARGET=\"esp32\"\n", sdkconfig, StringComparison.Ordinal);
         Assert.Contains("CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\n", sdkconfig, StringComparison.Ordinal);
         Assert.Contains("CONFIG_PARTITION_TABLE_OFFSET=0x8000\n", sdkconfig, StringComparison.Ordinal);
         Assert.Contains("CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y\n", sdkconfig, StringComparison.Ordinal);
-        Assert.Contains("factory,  app,  factory, 0x10000, 0x3f0000,\n", EspIdfProject.Partitions(idf), StringComparison.Ordinal);
+        Assert.Contains("factory,  app,  factory, 0x10000, 0x180000,\nstorage,  data, undefined, 0x190000, 0x270000,\n",
+            EspIdfProject.Partitions(idf), StringComparison.Ordinal);
 
         // the runtime's lines the handoff (4 B) says it must not miss hold on the ESP32 too: FreeRTOS at 1 kHz, and the
         // task watchdog not watching IDLE1, which a C# busy loop on core 1 starves
@@ -156,8 +161,16 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         // interrupt 6, is free for the glue's timer event (ESP-IDF reserves it for a tick on timer 0: esp_cpu_intr.c)
         Assert.Contains("CONFIG_FREERTOS_CORETIMER_1=y", lines);
 
-        // the ESP32-CAM inherits the chip, so its block is the DevKitC's; the board itself is as it was
-        Assert.True(JsonNode.DeepEquals(Shipped.Load(EspIdfEsp32.DevKitC).Settings["espIdf"], target.Settings["espIdf"]));
+        // the ESP32-CAM inherits the chip, so its block is the DevKitC's, with its heap in its PSRAM since Wi-Fi wave 2's E3
+        // ("heap": "4M", "psram": "quad"); the board itself is as it was
+        var block = Shipped.Load(EspIdfEsp32.DevKitC).Settings["espIdf"]!.DeepClone().AsObject();
+        if (board == EspIdfEsp32.Cam)
+        {
+            block["heap"] = "4M";
+            block["psram"] = "quad";
+        }
+
+        Assert.True(JsonNode.DeepEquals(block, target.Settings["espIdf"]), target.Settings["espIdf"]!.ToJsonString());
         Assert.Equal(("clang", "esp32", "esp", "40000000"), (target.Toolchain, target.Runtime, target.Image, target.Setting("clockHz")));
         Assert.Null(target.Settings["espIdf"]!["features"]);
     }
