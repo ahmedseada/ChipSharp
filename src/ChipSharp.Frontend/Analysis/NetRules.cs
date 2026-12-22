@@ -10,7 +10,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// board: such a program is built with ESP-IDF and its lwIP, <see cref="EspIdfRules.Lets"/> with
 /// <see cref="EspIdfBuild.Net"/>; what that build lacks is <see cref="EspIdfRules"/>' to say). On any other target a call
 /// is a problem, which says why: the target has no radio, or it has one ChipSharp does not drive yet (its file's
-/// <c>"wifi": { "radio": "..." }</c>: the ESP32-C3's, C5's and C6's, the Pico W's), or ChipSharp runs Wifi there but not
+/// <c>"wifi": { "radio": "..." }</c>: the ESP32-C3's, C5's and C6's, the Pico W's) or has no plan for
+/// (<see cref="WifiRules.UnplannedRadio"/>: the ESP8266's), or ChipSharp runs Wifi there but not
 /// Net (none so far), or it is the PC's Linux build (runtime linux-x64); each names where Net runs and the ESP-AT modem.
 /// ChipSharp.Hardware's IpEndPoint, NetError and
 /// IpAddress alone are no problem anywhere (a modem's values, say). The whole-program pass applies it when it checks a
@@ -40,7 +41,9 @@ internal static class NetRules
                 ? Unsupported.NetNotYet(target.Name)
                 : WifiRules.Radio(target) is { } radio
                     ? Unsupported.NetRadioNotSupported(target.Name, radio)
-                    : Unsupported.NoNet(target.Name));
+                    : WifiRules.UnplannedRadio(target) is { } unplanned
+                        ? Unsupported.NetRadioNotPlanned(target.Name, unplanned)
+                        : Unsupported.NoNet(target.Name));
     }
 
     /// <summary>

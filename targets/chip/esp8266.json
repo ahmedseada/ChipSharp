@@ -69,7 +69,7 @@
   // software on FRC1's interrupt (9; the DS: PWM "implemented via software programming"), the heap and garbage collector.
   // And no analog input: the ESP8266's ADC is read through the PHY's closed library (the SDKs' system_adc_read and
   // adc_read call test_tout in libphy.a), and no register of it is documented, so chipsharp check refuses Adc ("adc": 0)
-  // rather than guess. Wi-Fi is not driven ("wifi": false).
+  // rather than guess. The chip's Wi-Fi radio is not driven ("wifi" below).
   "name": "esp8266",
   "inherits": "xtensa",
   "runtime": "esp8266",
@@ -145,7 +145,7 @@
     "adc": 0,                 // no analog input: its registers are undocumented (above); chipsharp check refuses Adc
     "adcTemperature": false,
     "pwm": 8,                 // PWM outputs: up to 8 pins at once, in software on FRC1's interrupt (esp8266_pwm.c)
-    "wifi": false,            // the chip's radio has no driver in ChipSharp: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,            // the chip's radio ("wifi" below) has no driver in ChipSharp
     // Storage: the SPI flash after the image, to the flash size in its header ("storage" below; esp8266_storage.c)
     "storage": true,
     // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
@@ -166,6 +166,10 @@
     "adc": [],
     "pwm": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15]
   },
+  // The chip's own Wi-Fi radio (the ESP8266EX datasheet v7.1, table 1-1: 802.11 b/g/n (HT20), 2.4 GHz to 2.5 GHz), which
+  // ChipSharp does not drive: chipsharp check refuses ChipSharp.Hardware.Wifi and Net saying so ("wifi": false above).
+  // "planned": false: whether ChipSharp will drive it is not decided, so the messages promise nothing (WifiRules)
+  "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n", "planned": false },
   // why chipsharp check refuses Adc ("adc": 0 above), which its message quotes
   "adcRefused": "the ESP8266's ADC (A0) is read only through Espressif's closed PHY library (the SDKs' system_adc_read and adc_read call test_tout in libphy.a), and its registers are not documented",
   // the PWM frequencies the software PWM makes (esp8266_pwm.c: FREQUENCY_MIN to FREQUENCY_MAX, Hz): each period is two
