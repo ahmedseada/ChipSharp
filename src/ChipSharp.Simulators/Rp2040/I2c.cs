@@ -6,7 +6,8 @@
 // the byte as a uint, completeConnect's nackByte an int; the protected methods (clearInterrupts, setInterrupts, abort,
 // nextCommand, pushRX) are private, as the class is sealed; the I2CState enum is private to the class; the class
 // implements Rp2.IRp2I2c (what rp2040-sim's devices/buses.mjs uses of it, the seam Rp2/Rp2Buses.cs is built on, which the
-// members above already are). Nothing else.
+// members above already are). Hooks for rp2040-sim's device-mode.mjs: rxFIFO and txFIFO, private in the TypeScript, are
+// readable; ResetTransferState does its reset of the private state, busy, stop and pendingRestart. Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -158,8 +159,6 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
     private bool _stop;
     private bool _pendingRestart;
     private bool _firstByte;
-    private readonly FIFO _rxFIFO = new(16);
-    private readonly FIFO _txFIFO = new(16);
     private long _spikelen = 0x07;
 
     public RPI2C(RP2040 rp2040, string name, int irq)
@@ -185,6 +184,12 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
     }
 
     public int Irq { get; }
+
+    /// <summary>The receive FIFO: rp2040js's rxFIFO, private in the TypeScript, readable here for device-mode.mjs.</summary>
+    public FIFO RxFIFO { get; } = new(16);
+
+    /// <summary>The transmit FIFO: rp2040js's txFIFO, private in the TypeScript, readable here for device-mode.mjs.</summary>
+    public FIFO TxFIFO { get; } = new(16);
 
     // user provided callbacks
     public Action<bool> OnStart { get; set; }
@@ -233,6 +238,18 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
 
     public int MasterBits => (Control & IC_10BITADDR_MASTER) != 0 ? 10 : 7;
 
+    /// <summary>
+    /// The private state, busy, stop and pendingRestart as at power-up (Idle, false, false, false), as rp2040-sim's
+    /// device-mode.mjs assigns them when RESETS resets the block. Not rp2040js's: a hook.
+    /// </summary>
+    public void ResetTransferState()
+    {
+        _state = I2CState.Idle;
+        _busy = false;
+        _stop = false;
+        _pendingRestart = false;
+    }
+
     public void CheckInterrupts()
     {
         Rp2040.SetInterrupt(Irq, IntStatus != 0);
@@ -266,8 +283,8 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
         // kept from rp2040js: the mask clears bits 8:0, the abort reasons, not TX_FLUSH_CNT (bits 31:23), which each abort
         // ORs its count into (the silicon's TX_FLUSH_CNT is the count of the last abort)
         AbortSource &= ~TX_FLUSH_CNT_MASK;
-        AbortSource |= reason | ((uint)_txFIFO.ItemCount << TX_FLUSH_CNT_SHIFT);
-        _txFIFO.Reset();
+        AbortSource |= reason | ((uint)TxFIFO.ItemCount << TX_FLUSH_CNT_SHIFT);
+        TxFIFO.Reset();
         SetInterrupts(R_TX_ABRT);
     }
 
@@ -275,13 +292,13 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
     {
         var enabled = Enable & ENABLE;
         var blocked = Enable & TX_CMD_BLOCK;
-        if (_txFIFO.Empty || _busy || blocked != 0 || enabled == 0)
+        if (TxFIFO.Empty || _busy || blocked != 0 || enabled == 0)
         {
             return;
         }
 
         _busy = true;
-        var restart = (_txFIFO.Peek() & RESTART) != 0 && !_pendingRestart && !_stop;
+        var restart = (TxFIFO.Peek() & RESTART) != 0 && !_pendingRestart && !_stop;
         if (_state == I2CState.Idle || restart)
         {
             _pendingRestart = restart;
@@ -292,7 +309,7 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
         }
 
         _pendingRestart = false;
-        var cmd = _txFIFO.Pull();
+        var cmd = TxFIFO.Pull();
         var readMode = (cmd & CMD) != 0;
         _stop = (cmd & STOP) != 0;
         if (readMode)
@@ -304,7 +321,7 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
             OnWriteByte(cmd & 0xff);
         }
 
-        if (_txFIFO.ItemCount <= TxThreshold)
+        if (TxFIFO.ItemCount <= TxThreshold)
         {
             SetInterrupts(R_TX_EMPTY);
         }
@@ -312,14 +329,14 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
 
     private void PushRX(uint value)
     {
-        if (_rxFIFO.Full)
+        if (RxFIFO.Full)
         {
             SetInterrupts(R_RX_OVER);
             return;
         }
 
-        _rxFIFO.Push(value);
-        if (_rxFIFO.ItemCount > RxThreshold)
+        RxFIFO.Push(value);
+        if (RxFIFO.ItemCount > RxThreshold)
         {
             SetInterrupts(R_RX_FULL);
         }
@@ -327,13 +344,13 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
 
     public void CompleteStart()
     {
-        if (_txFIFO.Empty || _state != I2CState.Start || _stop)
+        if (TxFIFO.Empty || _state != I2CState.Start || _stop)
         {
             OnStop();
             return;
         }
 
-        var mode = (_txFIFO.Peek() & CMD) != 0 ? I2CMode.Read : I2CMode.Write;
+        var mode = (TxFIFO.Peek() & CMD) != 0 ? I2CMode.Read : I2CMode.Write;
         _state = I2CState.Connect;
         SetInterrupts(R_START_DET);
         var addressMask = MasterBits == 10 ? 0x3ffu : 0xffu;
@@ -438,14 +455,14 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
             case IC_SAR:
                 return SlaveAddress;
             case IC_DATA_CMD:
-                if (_rxFIFO.Empty)
+                if (RxFIFO.Empty)
                 {
                     SetInterrupts(R_RX_UNDER);
                     return 0;
                 }
 
                 ClearInterrupts(R_RX_FULL);
-                return _rxFIFO.Pull();
+                return RxFIFO.Pull();
             case IC_SS_SCL_HCNT:
                 return SsClockHighPeriod;
             case IC_SS_SCL_LCNT:
@@ -503,14 +520,14 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
             case IC_STATUS:
                 return
                     (_state != I2CState.Idle ? MST_ACTIVITY | ACTIVITY : 0) |
-                    (_rxFIFO.Full ? RFF : 0) |
-                    (!_rxFIFO.Empty ? RFNE : 0) |
-                    (_txFIFO.Empty ? TFE : 0) |
-                    (!_txFIFO.Full ? TFNF : 0);
+                    (RxFIFO.Full ? RFF : 0) |
+                    (!RxFIFO.Empty ? RFNE : 0) |
+                    (TxFIFO.Empty ? TFE : 0) |
+                    (!TxFIFO.Full ? TFNF : 0);
             case IC_TXFLR:
-                return (uint)_txFIFO.ItemCount;
+                return (uint)TxFIFO.ItemCount;
             case IC_RXFLR:
-                return (uint)_rxFIFO.ItemCount;
+                return (uint)RxFIFO.ItemCount;
             case IC_SDA_HOLD:
                 return 0x01;
             case IC_TX_ABRT_SOURCE:
@@ -560,13 +577,13 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
                 return;
 
             case IC_DATA_CMD:
-                if (_txFIFO.Full)
+                if (TxFIFO.Full)
                 {
                     SetInterrupts(R_TX_OVER);
                 }
                 else
                 {
-                    _txFIFO.Push(unchecked((uint)value));
+                    TxFIFO.Push(unchecked((uint)value));
                     ClearInterrupts(R_TX_EMPTY);
                     NextCommand();
                 }
@@ -602,18 +619,18 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
 
             case IC_RX_TL:
                 RxThreshold = unchecked((uint)value) & 0xff;
-                if (RxThreshold > _rxFIFO.Size)
+                if (RxThreshold > RxFIFO.Size)
                 {
-                    RxThreshold = (uint)_rxFIFO.Size;
+                    RxThreshold = (uint)RxFIFO.Size;
                 }
 
                 return;
 
             case IC_TX_TL:
                 TxThreshold = unchecked((uint)value) & 0xff;
-                if (TxThreshold > _txFIFO.Size)
+                if (TxThreshold > TxFIFO.Size)
                 {
-                    TxThreshold = (uint)_txFIFO.Size;
+                    TxThreshold = (uint)TxFIFO.Size;
                 }
 
                 return;
@@ -637,8 +654,8 @@ public sealed class RPI2C : BasePeripheral, Rp2.IRp2I2c
 
                 if ((bits & ENABLE) == 0)
                 {
-                    _txFIFO.Reset();
-                    _rxFIFO.Reset();
+                    TxFIFO.Reset();
+                    RxFIFO.Reset();
                 }
 
                 Enable = bits;
