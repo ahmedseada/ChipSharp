@@ -232,6 +232,19 @@
     // the RP2350 runs it, so it runs the tests of chipsim's RP2350, as the rule above
     { "paths": ["src/ChipSharp.Simulators/CortexM/**"],
       "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+    // the models of wave 3's parts packs B, C, D and E2, which chipsim's RP2040 and AVR chips attach: the packs' runs on the
+    // simulated Pico and Uno, the parts examples' runs, and what every other file of the simulators runs
+    { "paths": ["src/ChipSharp.Simulators/Devices/Thermocouples.cs", "src/ChipSharp.Simulators/Devices/Xpt2046.cs",
+        "src/ChipSharp.Simulators/Devices/Pcd8544.cs", "src/ChipSharp.Simulators/Devices/Ssd1680.cs",
+        "src/ChipSharp.Simulators/Devices/Gc9a01.cs", "src/ChipSharp.Simulators/Devices/DfPlayer.cs",
+        "src/ChipSharp.Simulators/Devices/Tmc2209.cs", "src/ChipSharp.Simulators/Devices/Mcp2515.cs",
+        "src/ChipSharp.Simulators/Devices/Sx1276.cs", "src/ChipSharp.Simulators/Devices/Air.cs",
+        "src/ChipSharp.Simulators/Devices/AirSerial.cs", "src/ChipSharp.Simulators/Devices/LightHeat.cs",
+        "src/ChipSharp.Simulators/Devices/MotionFusion.cs", "src/ChipSharp.Simulators/Devices/Pn532.cs",
+        "src/ChipSharp.Simulators/Devices/LargeTft.cs", "src/ChipSharp.Simulators/Devices/Sx1262.cs"],
+      "tests": ["PackBPartsProgramTests", "PackCPartsProgramTests", "PackDPartsProgramTests", "PackE2PartsProgramTests", "PartsPackExampleTests",
+        "simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
+        "Rp2ScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
       "Rp2ScenarioTests"] },
 
@@ -466,12 +479,17 @@
     // interpreter's), and the live firmware's
     { "paths": ["examples/pico-lin/**"], "tests": ["UartLinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
         "LiveExampleTests", "PinWarningCheckTests"] },
-    // the networking's and packs D and E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples
-    // (the RP2350-Zero's twins, the interpreter's), and the live firmware's
-    { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
-        "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
-        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lora-sx1262/**",
-        "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
+    // packs D's and E2's examples on the Pico: their runs with the simulated parts their READMEs give (PartsPackExampleTests;
+    // pico-lora-sx1262's messages, its Program.cs with a frequency put in, PackE2PartsProgramTests), the lists of the Pico's
+    // examples (the RP2350-Zero's twins, the interpreter's), and the live firmware's
+    { "paths": ["examples/pico-air-quality/**", "examples/pico-light-heat/**", "examples/pico-nfc-reader/**",
+        "examples/pico-orientation/**", "examples/pico-large-tft/**", "examples/pico-lora-sx1262/**"],
+      "tests": ["PartsPackExampleTests", "PackE2PartsProgramTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests",
+        "PinWarningCheckTests"] },
+    // the networking's and pack E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples (the
+    // RP2350-Zero's twins, the interpreter's), and the live firmware's
+    { "paths": ["examples/pico-apa102/**", "examples/pico-dmx-sender/**", "examples/pico-espat-web/**",
+        "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-led-keys/**", "examples/pico-oleds/**"],
       "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
     // the PC's network example (MQTT over Net)
     { "paths": ["examples/pc-network/**"], "tests": ["host:"] },
