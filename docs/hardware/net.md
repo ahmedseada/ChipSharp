@@ -131,7 +131,7 @@ Fetch(new NetStack(), page);                             // the target's own IP 
 
 `NetStack` is the target's own stack: a readonly struct with no fields, each member `Net`'s, refused by `chipsharp
 check` where `Net` is. Coming behind the same interface: an ESP-AT modem on any serial port (`EspAtNet`, and
-`EspAtCore` as an `INetwork`), and later the W5500 Ethernet chip. The HTTP, MQTT and SNTP clients that come in
+`EspAtCore` as an `INetwork`). The HTTP, MQTT and SNTP clients that come in
 `ChipSharp.Components` keep the network they are given by value, so they take a part whose state is not in its struct:
 `NetStack`, `EspAtNet`, the W5500's.
 
@@ -216,7 +216,7 @@ ChipSharp.Hardware.Net needs a network, and the target 'esp32c3-supermini' has a
 
 HTTP/1.1, MQTT 3.1.1 and SNTP clients over `INetwork` are in `ChipSharp.Components`: [HTTP, MQTT and SNTP](../components/network-protocols.md).
 
-An ESP-AT modem on any board's serial port is a network too: `EspAtNet` ([Networking over the modem](../components/radio-parts.md#networking-over-the-modem)); `EspAtCore` is one as well, passed by `ref`.
+A W5500 Ethernet module on any board's SPI bus is a network too: `W5500` ([Ethernet](../components/ethernet.md)), with its address from the router (`RequestAddress`, `KeepAddress`) or a fixed one; a second module is a `W5500Core`, passed by `ref`. An ESP-AT modem on any board's serial port is a network too: `EspAtNet` ([Networking over the modem](../components/radio-parts.md#networking-over-the-modem)); `EspAtCore` is one as well, passed by `ref`.
 
 ## What is coming
 

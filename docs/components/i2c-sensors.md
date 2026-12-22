@@ -135,10 +135,11 @@ Lux (the count / 1.2, rounded: 33680 is 28067 lx, the datasheet's example), Coun
 ## INA219 (current, power)
 
 TI's INA219, at 64 (A0 and A1 to GND; up to 79; 64 is a PCA9685's address too), with a shunt resistor in the
-load's supply (100 mΩ on the common modules): `Open` writes the configuration (a 32 V bus, the smallest shunt range that
-holds the largest current, 12-bit conversions, continuous: 0x399F for 100 mΩ and 3.2 A) and the calibration (4096 for
-steps of 100 µA, as Adafruit's 32 V / 2 A setting); each `Read` writes the calibration again (a reset clears it) and
-reads the bus and shunt voltages, the current and the power.
+load's supply (100 mΩ on the common modules): `Open` writes the calibration (4096 for steps of 100 µA, as Adafruit's
+32 V / 2 A setting) and the configuration (a 32 V bus, the smallest shunt range that holds the largest current, 12-bit
+conversions, continuous: 0x399F for 100 mΩ and 3.2 A), then waits for the first measurement, about 1.1 ms (10 ms at
+most), so a `Read` at once gives a measured current, not 0; each `Read` writes the calibration again (a reset clears
+it) and reads the bus and shunt voltages, the current and the power.
 
 ```csharp
 new Ina219(bus, address = Ina219.Address, shuntMilliohms = 100, maxMilliamps = 3200); Open(); Read();
