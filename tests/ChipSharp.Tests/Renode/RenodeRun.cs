@@ -78,7 +78,8 @@ internal sealed class RenodeResult
 /// </summary>
 internal static partial class RenodeRun
 {
-    private static readonly SemaphoreSlim Runs = new(2);
+    /// <summary>The Renode runs at once, two at most: this class's, and tools/stm32-sim/device-mode.mjs's (DeviceModeRun).</summary>
+    internal static readonly SemaphoreSlim Runs = new(2);
 
     /// <summary>Runs <paramref name="options"/>; <paramref name="folder"/> holds its files (the platform, the script, the events).</summary>
     public static async Task<RenodeResult> RunAsync(RenodeOptions options, string folder)

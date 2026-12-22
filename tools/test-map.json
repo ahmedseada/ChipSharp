@@ -76,6 +76,11 @@
     { "paths": ["src/ChipSharp.Abstractions/SoftDeviceBuild.cs"], "tests": ["BleNrf52840CheckTests", "Nrf52840BleBuildTests",
         "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests", "BleCheckTests", "BleInterfaceTests", "nrf52840", "targets:", "contract:"] },
 
+    // the STM32F103's and STM32F411's I2cTarget and SpiPeripheral (compiled only into a program that uses them): their runs
+    // in Renode against tools/stm32-sim's models, the device mode's check, and both chips' tests
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_stm32_i2c_target.c", "src/ChipSharp.Runtime.Shared/chipsharp_stm32_spi_peripheral.c"],
+        "tests": ["Stm32DeviceModeRenodeTests", "DeviceModeCheckTests", "stm32f103:", "bluepill", "stm32f411:", "blackpill"] },
+
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
     // and runtime, the llvm code generator (the PC, the Pico, the Uno, the ESP32-C5, the CH32V003): every test
     { "paths": ["src/ChipSharp.Abstractions/**", "src/ChipSharp.Frontend/**", "src/ChipSharp.Ir/**",
@@ -430,8 +435,8 @@
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
     // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
     { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
-    // the STM32s' I2C1 and SPI1 as devices in Renode (I2cTarget, SpiPeripheral): run by hand, no test runs it yet
-    { "paths": ["tools/stm32-sim/**"], "tests": [] },
+    // the STM32s' I2C1 and SPI1 as devices in Renode (I2cTarget, SpiPeripheral): the tests that run programs on them
+    { "paths": ["tools/stm32-sim/**"], "tests": ["Stm32DeviceModeRenodeTests"] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },
