@@ -38,9 +38,11 @@ public sealed partial class AtmegaImage
     /// <summary>
     /// Reads <paramref name="path"/> for <paramref name="chipName"/>'s flash: data records (00) at their addresses, with the
     /// extended segment (02) and linear (04) address records; start address records (03, 05) are allowed and not needed.
-    /// Every record's checksum is checked. Throws <see cref="ImageException"/> with run.mjs's messages.
+    /// Every record's checksum is checked. Throws <see cref="ImageException"/> with run.mjs's messages. With
+    /// <paramref name="erased"/> (a --boot run, ChipSharp's own) the flash starts erased, all ones, so that a word the file
+    /// fills one byte of has 0xFF in the other, as the chip's flash has.
     /// </summary>
-    public static AtmegaImage Load(string path, string chipName)
+    public static AtmegaImage Load(string path, string chipName, bool erased = false)
     {
         ArgumentNullException.ThrowIfNull(path);
         string text;
@@ -54,6 +56,11 @@ public sealed partial class AtmegaImage
         }
 
         var program = new ushort[AtmegaChip.FlashBytes / 2];
+        if (erased)
+        {
+            Array.Fill(program, (ushort)0xffff);
+        }
+
         var loaded = new bool[AtmegaChip.FlashBytes / 2];
         var flashBase = 0;
         var bytes = 0;
@@ -807,7 +814,7 @@ public static class AtmegaRun
     {
         ArgumentNullException.ThrowIfNull(output);
         var options = AtmegaOptions.Parse(chip == "atmega32u4" ? Atmega32u4Chip.Board : Atmega328pChip.Board, arguments);
-        var image = options.HasImage ? AtmegaImage.Load(options.Image, options.Board.Name) : AtmegaImage.None();
+        var image = options.HasImage ? AtmegaImage.Load(options.Image, options.Board.Name, options.Boot is not null) : AtmegaImage.None();
         AtmegaChip machine = options.Board.U4
             ? new Atmega32u4Chip(options, image, output)
             : new Atmega328pChip(options, image, output);

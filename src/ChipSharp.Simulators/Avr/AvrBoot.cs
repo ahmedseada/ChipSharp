@@ -153,7 +153,7 @@ public sealed class AvrBoot
         ArgumentNullException.ThrowIfNull(program);
         ArgumentNullException.ThrowIfNull(loaded);
         var path = options.Boot!;
-        var boot = AtmegaImage.Load(path, board.Name);
+        var boot = AtmegaImage.Load(path, board.Name, erased: true);
         var lowest = Array.IndexOf(boot.Loaded, true);
         int words;
         if (options.BootSize is { } bytes)

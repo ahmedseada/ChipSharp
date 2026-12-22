@@ -183,7 +183,7 @@ public sealed class AvrSerialTcp : IDisposable
         if (_fifo is not null && _fifo.LostWhileOff != _lost)
         {
             _print(string.Create(CultureInfo.InvariantCulture,
-                $"serial: {_fifo.LostWhileOff - _lost} bytes from tcp lost: USART0's receiver was off when they came"));
+                $"serial: {Bytes(_fifo.LostWhileOff - _lost)} from tcp lost: USART0's receiver was off when they came"));
             _lost = _fifo.LostWhileOff;
         }
 
@@ -240,7 +240,7 @@ public sealed class AvrSerialTcp : IDisposable
                 else
                 {
                     _print(string.Create(CultureInfo.InvariantCulture,
-                        $"serial: {next.Data!.Length} bytes from tcp dropped: the USB serial port is not open"));
+                        $"serial: {Bytes(next.Data!.Length)} from tcp dropped: the USB serial port is not open"));
                 }
 
                 break;
@@ -343,6 +343,8 @@ public sealed class AvrSerialTcp : IDisposable
             _signal.Set();
         }
     }
+
+    private static string Bytes(int count) => string.Create(CultureInfo.InvariantCulture, $"{count} byte{(count == 1 ? "" : "s")}");
 
     // A --serial-record file's events.
     private static List<SessionEvent> Read(string path)
