@@ -431,7 +431,7 @@ public sealed class ClangToolchain : IToolchain
                 {
                     if (products is { } mode && mode != AvrProducts.Mode.Ignore
                         && !Path.GetExtension(sources[i]).Equals(".s", StringComparison.OrdinalIgnoreCase)
-                        && await MakeWithProducts(clang, [.. flags, NoUnusedArguments], sources[i], objects[i], folder, mode)
+                        && await MakeFromAssembly(clang, [.. flags, NoUnusedArguments], sources[i], objects[i], folder, mode)
                             .ConfigureAwait(false))
                     {
                         return;
@@ -463,52 +463,93 @@ public sealed class ClangToolchain : IToolchain
     }
 
     /// <summary>
-    /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it loses a product
-    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where that cannot be done or <paramref name="mode"/> says
-    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when it loses none: then
-    /// it is compiled as ever.
+    /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it carries an addition wrong
+    /// (<see cref="AvrCarries"/>), has an instruction the chip has not (<see cref="AvrOperands"/>) or loses a product
+    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where a product cannot be or <paramref name="mode"/> says
+    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when there is nothing
+    /// wrong with it: then it is compiled as ever.
     /// </summary>
-    private static async Task<bool> MakeWithProducts(string clang, IReadOnlyList<string> flags, string source, string target,
+    private static async Task<bool> MakeFromAssembly(string clang, IReadOnlyList<string> flags, string source, string target,
         string folder, AvrProducts.Mode mode)
     {
         var assembly = target + ".s";
-        var path = Path.Combine(folder, assembly);
         string? method = null;
         if (mode == AvrProducts.Mode.Repair)
         {
-            await RunAsync(clang, [.. flags, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
-            if (!AvrProducts.Repair(await File.ReadAllTextAsync(path).ConfigureAwait(false), out var repaired, out method))
+            var (text, isChanged) = await ReadAssembly(clang, flags, source, assembly, folder).ConfigureAwait(false);
+            if (!AvrProducts.Repair(text, out var repaired, out method))
             {
-                return false;
+                if (!isChanged)
+                {
+                    return false;
+                }
+
+                repaired = text;
             }
 
             if (repaired is not null)
             {
-                await File.WriteAllTextAsync(path, repaired).ConfigureAwait(false);
-                await RunAsync(clang, [.. flags, "-c", assembly, "-o", target], folder).ConfigureAwait(false);
+                await Assemble(clang, flags, repaired, assembly, target, folder).ConfigureAwait(false);
                 return true;
             }
         }
 
         IReadOnlyList<string> without = [.. flags, .. AvrProducts.WithoutCoalescer];
-        await RunAsync(clang, [.. without, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
-        var input = source;
-        if (AvrProducts.Repair(await File.ReadAllTextAsync(path).ConfigureAwait(false), out var right, out _))
+        var (other, _) = await ReadAssembly(clang, without, source, assembly, folder).ConfigureAwait(false);
+        if (AvrProducts.Repair(other, out var right, out _))
         {
-            if (right is null)
-            {
-                throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
-                    "fault of its AVR code generator that ChipSharp cannot put right here. Methods with fewer variables, or " +
-                    "smaller structs and arrays on the stack, avoid it.");
-            }
-
-            await File.WriteAllTextAsync(path, right).ConfigureAwait(false);
-            input = assembly;
+            other = right ?? throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
+                "fault of its AVR code generator that ChipSharp cannot put right here. Methods with fewer variables, or " +
+                "smaller structs and arrays on the stack, avoid it.");
         }
 
-        await RunAsync(clang, [.. without, "-c", input, "-o", target], folder).ConfigureAwait(false);
+        await Assemble(clang, without, other, assembly, target, folder).ConfigureAwait(false);
         AvrProducts.MarkObject(Path.Combine(folder, target), method);
         return true;
+    }
+
+    /// <summary>
+    /// The assembly clang makes of <paramref name="source"/>, its additions (<see cref="AvrCarries"/>) and the instructions the
+    /// chip does not have (<see cref="AvrOperands"/>) put right, and whether there were any.
+    /// </summary>
+    private static async Task<(string Text, bool IsChanged)> ReadAssembly(string clang, IReadOnlyList<string> flags, string source,
+        string assembly, string folder)
+    {
+        async Task<string> Write(IReadOnlyList<string> arguments)
+        {
+            await RunAsync(clang, [.. arguments, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
+            return await File.ReadAllTextAsync(Path.Combine(folder, assembly)).ConfigureAwait(false);
+        }
+
+        var text = await Write(flags).ConfigureAwait(false);
+        var isChanged = AvrCarries.Repair(text, out var right, out var method);
+        if (isChanged && right is null)
+        {
+            text = await Write([.. flags, .. AvrCarries.WithoutTailMerging]).ConfigureAwait(false);
+            right = !AvrCarries.Repair(text, out right, out method) ? text
+                : right ?? throw new ChipSharpException($"LLVM's code for the AVR adds two numbers of 32 or 64 bits with the wrong " +
+                    $"carry in {method} ('{source}'), a fault of its AVR code generator that ChipSharp cannot put right here. A " +
+                    "method of its own for the sum, or its result in a variable of its own before a part of it is used, avoids it.");
+        }
+
+        text = right ?? text;
+        if (AvrOperands.Repair(text, out right, out var line, out method))
+        {
+            text = right ?? throw new ChipSharpException($"LLVM's code for the AVR has an instruction in {method} ('{source}') that " +
+                $"the chip does not have, '{line}', a fault of its AVR code generator that ChipSharp cannot put right here. It " +
+                "happens in methods with many variables: the same work in two smaller methods avoids it.");
+            isChanged = true;
+        }
+
+        return (text, isChanged);
+    }
+
+    /// <summary>Makes <paramref name="target"/> from the assembly <paramref name="text"/>, written as <paramref name="assembly"/>.</summary>
+    private static async Task Assemble(string clang, IReadOnlyList<string> flags, string text, string assembly, string target,
+        string folder)
+    {
+        await File.WriteAllTextAsync(Path.Combine(folder, assembly), AvrProducts.ForAssembler(text)).ConfigureAwait(false);
+        await RunAsync(clang, [.. flags, "-c", assembly, "-o", target], folder).ConfigureAwait(false);
     }
 
     /// <summary>
