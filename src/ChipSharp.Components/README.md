@@ -54,6 +54,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | Camera | The OV2640 of the ESP32-CAM: JPEG pictures of up to 400 x 296 | [Camera](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/camera.md) |
 | Radio | The RC522 RFID reader, the nRF24L01+ radio, ESP-AT Wi-Fi modems | [Radio parts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/radio-parts.md) |
 | Serial and bus parts | DFPlayer Mini MP3 players, TMC2209 stepper drivers' settings, CAN over SPI (MCP2515), LoRa radios (SX1276, RFM95W), RS485 with Modbus RTU | [Serial and bus parts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/serial-bus-parts.md) |
+| Network | HTTP/1.1, MQTT 3.1.1 and SNTP clients, over the target's own network or any part behind `INetwork` | [HTTP, MQTT and SNTP](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/network-protocols.md) |
 | Bluetooth | HM-10 and its clones (BLE), HC-05 and HC-06 (classic), as serial links to a phone | [Bluetooth modules](https://github.com/ahmedseada/ChipSharp/blob/main/docs/components/bluetooth-modules.md) |
 
 ## Two kinds of chips

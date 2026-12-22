@@ -4,8 +4,8 @@ namespace ChipSharp.Library;
 /// ChipSharp's C# for <see cref="ChipSharp.Hardware.WifiAccessPoint"/>: Start checks its arguments as every target does
 /// (the name 1 to 32 bytes of UTF-8, the password none or 8 to 63 bytes, the channel 1 to 13, 1 to 15 stations) and hands
 /// the name and password to the runtime (<see cref="ChipRuntime"/>) as UTF-8 in spans on the stack, so nothing
-/// allocates; the address arrives as its uint. No target has the runtime's side yet: no target's file says
-/// <c>"wifiAccessPoint": true</c>.
+/// allocates; the address arrives as its uint. The PC has the runtime's side ("wifiAccessPoint": true in host.json:
+/// src/ChipSharp.Runtime.Windows/chipsharp_access_point_windows.c, a stand-in); no chip yet.
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.WifiAccessPoint))]
 internal static class WifiAccessPoint

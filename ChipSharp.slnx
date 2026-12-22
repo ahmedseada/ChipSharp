@@ -126,6 +126,7 @@
     <Project Path="examples/padauk-pwm-fade/PadaukPwmFade.csproj" />
     <Project Path="examples/padauk-timer-blink/PadaukTimerBlink.csproj" />
     <Project Path="examples/padauk-traffic-light/PadaukTrafficLight.csproj" />
+    <Project Path="examples/pc-network/PcNetwork.csproj" />
     <Project Path="examples/pico-blink/PicoBlink.csproj" />
     <Project Path="examples/pico-button/PicoButton.csproj" />
     <Project Path="examples/pico-displays/PicoDisplays.csproj" />
@@ -180,6 +181,7 @@
     <Project Path="src/ChipSharp.Cli/ChipSharp.Cli.csproj" />
     <Project Path="src/ChipSharp.Components/ChipSharp.Components.csproj" />
     <Project Path="src/ChipSharp.Flasher.Avrdude/ChipSharp.Flasher.Avrdude.csproj" />
+    <Project Path="src/ChipSharp.Flasher.CmsisDap/ChipSharp.Flasher.CmsisDap.csproj" />
     <Project Path="src/ChipSharp.Flasher.EasyPdkProg/ChipSharp.Flasher.EasyPdkProg.csproj" />
     <Project Path="src/ChipSharp.Flasher.ProbeRs/ChipSharp.Flasher.ProbeRs.csproj" />
     <Project Path="src/ChipSharp.Flasher.Esptool/ChipSharp.Flasher.Esptool.csproj" />
@@ -189,6 +191,7 @@
     <Project Path="src/ChipSharp.Flasher.Stm8Flash/ChipSharp.Flasher.Stm8Flash.csproj" />
     <Project Path="src/ChipSharp.Flasher.Uf2Copy/ChipSharp.Flasher.Uf2Copy.csproj" />
     <Project Path="src/ChipSharp.Flasher.Usb/ChipSharp.Flasher.Usb.csproj" />
+    <Project Path="src/ChipSharp.Flasher.UsbAsp/ChipSharp.Flasher.UsbAsp.csproj" />
     <Project Path="src/ChipSharp.Flasher.WchLink/ChipSharp.Flasher.WchLink.csproj" />
     <Project Path="src/ChipSharp.Frontend/ChipSharp.Frontend.csproj" />
     <Project Path="src/ChipSharp.Hardware/ChipSharp.Hardware.csproj" />

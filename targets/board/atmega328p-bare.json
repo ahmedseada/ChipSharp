@@ -34,19 +34,20 @@
   //
   // chipsharp flash -t atmega328p-bare: avrdude through ISP, as attiny85.json: an Arduino Uno running Arduino's ArduinoISP
   // sketch ("stk500v1" at 19200 baud, the port given with --port; the Uno's D10 to RESET, D11 to MOSI, D12 to MISO, D13
-  // to SCK, a 10 uF capacitor from its RESET to GND), or a USBASP (--programmer usbasp: no port). The chip's own clock
+  // to SCK, a 10 uF capacitor from its RESET to GND), or a USBASP (--programmer usbasp: ChipSharp's own usbasp, no port).
+  // The chip's own clock
   // during ISP is the fuses' (1 MHz new): both programmers clock it slowly enough (ArduinoISP 1 MHz / 6, the USBASP at
   // 93.75 kHz). The flash is erased first (no -D); the fuses are never written. No bootloader: the program has the whole
   // 32 KB (the factory high fuse 0xD9 has BOOTRST unprogrammed, the reset at 0: DS Table 31-6)
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
   // chipsharp setup: avrdude, and the drivers: the USBASP's on Windows, and the USB-UART adapter's for the console
-  // chipsharp setup: no tool through ArduinoISP (avr-serial is ChipSharp's own); --with-fallback adds avrdude, which
-  // chipsharp flash --flasher avrdude runs, and --programmer usbasp (a USBASP is avrdude's)
+  // chipsharp setup: no tool through ArduinoISP or a USBASP (avr-serial and usbasp are ChipSharp's own); --with-fallback
+  // adds avrdude, which chipsharp flash --flasher avrdude runs
   "tools": {
     "fallback": ["avrdude"],
     "drivers": [
-      "USBASP for chipsharp flash --programmer usbasp, USB 16c0:05dc: a libusb driver (libusb-win32) with Zadig",
+      "USBASP for chipsharp flash --programmer usbasp, USB 16c0:05dc: WinUSB with Zadig for ChipSharp's own flasher (libusb-win32 only for --flasher avrdude with the Arduino IDE's older avrdude)",
       "CH340G USB-UART adapter for the console, USB 1a86:7523: WCH's driver, which Windows Update installs",
       "CP2102 USB-UART adapter for the console, USB 10c4:ea60: Silicon Labs' driver, which Windows Update installs",
       "PL2303 USB-UART adapter for the console, USB 067b:2303: Prolific's driver, which Windows Update installs"

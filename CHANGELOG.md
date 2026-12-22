@@ -109,6 +109,18 @@
   Net.Receive.`). Not yet in a Linux build of `host`, which `chipsharp check` says. Every program that does not use `Net`
   builds as before, byte for byte (docs/hardware/net.md, "On the PC").
 
+- The Wi-Fi access point and ESP-NOW on the PC (new): `WifiAccessPoint` and `EspNow` run on `-t host`, `host-c` and
+  `host-vm` built on Windows, as stand-ins, so that a program's logic is tried without a board; no chip has them yet.
+  `WifiAccessPoint.Start` checks its arguments and is up at 127.0.0.1, where the program's own servers are; no network is
+  made, so nobody joins. ESP-NOW's other boards are peers that a script plays (`CHIPSHARP_ESPNOW_SCRIPT`: at a time, a
+  message from an address; which peers acknowledge), with a trace of what the program sent (`CHIPSHARP_ESPNOW_TRACE`), as
+  the Bluetooth LE stand-in's phone: a queue of 8 messages of up to 250 bytes, a `Send` that waits its timeout out when
+  nobody acknowledges, 20 addresses from `Start` to `Stop`. A mistake in the script stops the program with its line and the
+  reason. `chipsharp check` names the PC on every other target, and says that a Linux build of `host` has neither yet.
+  ESP-NOW messages are not encrypted or authenticated, and an access point with an empty password is open to everyone: the
+  docs say what that means. Every program that uses neither builds as before, byte for byte (docs/hardware/esp-now.md,
+  wifi-access-point.md).
+
 - Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
   own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
   `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a
@@ -583,6 +595,16 @@
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
   before, byte for byte.
+- HTTP, MQTT and SNTP clients (new), in plain C# over any network part (`INetwork`), with no heap. `HttpClient`:
+  HTTP/1.1, `Get`, `Post` and `Send` to one server, the header lines and the body handed out as they come, chunked
+  bodies too. `MqttClient`: MQTT 3.1.1 with QoS 0 and 1, a user and password, a will, `Publish`, `Subscribe`,
+  `Unsubscribe` and `Poll`, which keeps the connection alive; messages wait in a buffer of the program's. `Sntp`:
+  `Query`, the time from a time server, and `Sync`, which sets the clock to it. Each call has one timeout for all it
+  does, what a server sends is checked, and what the program passes cannot turn one request into two. None is encrypted:
+  TLS comes later. They run on the PC today, over `NetStack` (example `pc-network`), and over any `INetwork` on a chip;
+  a GET program takes 13.5 KB on the Uno, one that subscribes 14.9 KB. Checked on .NET over a scripted network, against
+  servers on the PC, and in the simulated Uno and Pico; not yet tried on a real board
+  (docs/components/network-protocols.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

@@ -40,7 +40,7 @@ namespace ChipSharp.Components;
 /// (<see cref="NetError.NotSupported"/>): an ESP-AT modem has one listener.
 /// </para>
 /// <para>
-/// HTTP, MQTT and SNTP clients (coming in ChipSharp.Components) keep the network they are given by value, so they take a
+/// HTTP, MQTT and SNTP clients (HttpClient, MqttClient, Sntp) keep the network they are given by value, so they take a
 /// part with no state of its own in the struct: <see cref="NetStack"/>, whose state is the runtime's; a modem's
 /// (<c>EspAtNet</c>, whose state is the static <c>EspAt</c>'s); later a W5500's, whose state is in the chip. A part that
 /// keeps state in its struct (<c>EspAtCore</c>) is passed by <c>ref</c> to code of the program's own, as for
