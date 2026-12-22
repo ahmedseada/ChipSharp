@@ -129,7 +129,7 @@ public sealed class Attiny85Chip : SimulatedChip
         _cpu.ReadHooks[Pinb] = _ =>
         {
             int value = _cpu.Data[Pinb];
-            if (_usi!.TwoWire)
+            if (_usi!.TwoWire) // (set further down, before the program runs)
             {
                 foreach (var bit in (ReadOnlySpan<int>)[0, 2])
                 {
@@ -477,7 +477,7 @@ public sealed class Attiny85Chip : SimulatedChip
         }
 
         // the USI's part once the port has done with this change (it drives pins too), at the end of the instruction
-        _cpu.AddClockEvent(() => _usi!.PinChanged(bit, high), 0);
+        _cpu.AddClockEvent(() => _usi.PinChanged(bit, high), 0);
     }
 
     // The port's listener (attiny85.mjs's port.addListener): each pin's pull-up when nothing drives it (but an --input's,

@@ -25,8 +25,8 @@ internal sealed class Attiny85Console
     private readonly List<byte> _bytes = [];
     private List<byte> _line = [];
     private bool _high = true; // high while nothing drives it low (the adapter's pull-up)
-    private long _frameStart; // the byte coming: its start bit's edge, and the edges after it (null: no byte coming)
-    private List<(long At, bool High)>? _frameEdges;
+    private long _frameStart; // the byte coming: its start bit's edge
+    private List<(long At, bool High)>? _frameEdges; // and the edges after it (null: no byte coming)
     private long? _lastStart;
     private bool _measured;
 
