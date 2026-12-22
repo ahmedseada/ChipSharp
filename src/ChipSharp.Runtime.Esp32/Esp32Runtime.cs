@@ -47,7 +47,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime, ICameraBusRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -105,6 +105,12 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
 
     /// <summary>The file with the I2S buses (I2s): I2S0 and I2S1, their rings filled and emptied by their own DMA; compiled in <see cref="PwmFileName"/>'s object.</summary>
     public const string I2sFileName = "esp32_i2s.h";
+
+    /// <summary>
+    /// The chip's PLL started for the I2S modules' 160 MHz clock, which <see cref="I2sFileName"/> includes (and the camera's
+    /// bus shares); the CPU stays on the crystal.
+    /// </summary>
+    public const string PllFileName = "esp32_pll.h";
 
     /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32_psram.c";
@@ -177,6 +183,23 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
         return EspressifRuntime.Storage(Rom);
     }
 
+    /// <summary>
+    /// The camera's bus (ChipSharp.Hardware.CameraBus): I2S0 in its camera mode with its own DMA, compiled in
+    /// <see cref="PwmFileName"/>'s object with the I2S buses; only a program that uses CameraBus has it, and the runtime's
+    /// other files ask whether it is there.
+    /// </summary>
+    public const string CameraBusFileName = "esp32_camera.h";
+
+    /// <summary>What a camera's frame is, from the words the DMA wrote: no registers, so it runs on a PC too.</summary>
+    public const string CameraFrameFileName = "esp32_camera_frame.h";
+
+    /// <summary>The camera's bus's files (<see cref="ICameraBusRuntime"/>), for a program that uses CameraBus.</summary>
+    public RuntimeSources CameraBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(CameraBusFileName), Source(CameraFrameFileName)]);
+    }
+
     /// <summary>The ESP32's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
     private static EspStorageRom Rom { get; } = new("ESP32", "esp32/ld/esp32.rom.ld", ImageOffset: 0x1000u,
         EraseSector: 0x40062CCCu, Write: 0x40062D50u, Read: 0x40062ED8u, Unlock: 0u, LegacyData: 0x3FFAE270u,
@@ -218,7 +241,8 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
-            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName), Source(I2sFileName),
+            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName), Source(PllFileName),
+            Source(I2sFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
             .. optional is { } region

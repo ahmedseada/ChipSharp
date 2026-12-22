@@ -406,13 +406,26 @@
   Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
   reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
   volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
+- `Ov2640` (new): the ESP32-CAM's camera, JPEG pictures of up to 400 x 296 into a buffer of the program's, in the board's
+  PSRAM too. A picture that is too big and one that is damaged are told apart, one that lost bytes is never given as good,
+  and a camera that is not there is said so in words. The camera makes the JPEG; its start-up settings are Espressif's, from
+  esp32-camera (Apache-2.0), with their licence. `CameraBus` in ChipSharp.Hardware (new) is the parallel bus under it, on
+  the ESP32's I2S0 in its camera mode: a frame of up to 32 KB goes whole into 64 KB of internal RAM by DMA, so the program
+  never has to keep up. It takes I2S bus 0 (`I2s` keeps bus 1) and, with `Ov2640`, one I2C bus. `chipsharp check` refuses
+  both on every other board, and beside `Wifi`. An example, `esp32cam-snapshot`. Checked on the PC over a made-up camera
+  and in Espressif's QEMU, which has none; **no real picture has been taken yet**. Every program without a camera is built
+  as before, byte for byte (docs/components/camera.md, docs/hardware/camera-bus.md).
+- `esp32cam-i2s-probe` (new example): checks on the ESP32-CAM, with no parts, that the I2S clock runs and at the right
+  speed, and prints `PASSED` or which check failed. The ESP32's I2S audio takes that clock from the chip's PLL, which
+  ChipSharp starts itself and which no ChipSharp program has started on a real board yet. Not yet tried on a real board;
+  in Espressif's QEMU, which has no I2S, it says so and goes on.
 - `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
   with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
   Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
   they are. A write counts as done only when the card took the command, said that the CRC was right, finished, and
   reported no error; a block that fails leaves the card ready for the next one. `SdBus` in ChipSharp.Hardware (new) is
   the bus under it, commands and blocks with no card's protocol. `chipsharp check` refuses both elsewhere, and says why
-  on the ESP32, whose controller needs a clock that ChipSharp's programs do not start yet, and on `blackpill-f411`, whose
+  on the ESP32, whose controller ChipSharp does not drive yet (a card works on an SPI bus there), and on `blackpill-f411`, whose
   console is on one of the pins. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
   a real board or a real card. `SdCard` and every other program are built as before, byte for byte
   (docs/components/sd-card-fat.md#sd-card-on-the-sd-bus, docs/hardware/sd-bus.md).

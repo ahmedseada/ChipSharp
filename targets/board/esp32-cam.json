@@ -68,14 +68,22 @@
     "sram1": { "origin": "0x3FFE0000", "size": "128K" }
   },
   "link": { "heap": ["psram", "sram1"] },
-  "capabilities": { "heap": "4224K" },
-  // no SD bus (ChipSharp.Hardware.SdBus) here, though the chip has an SD/MMC host: ESP-IDF runs it from the 160 MHz PLL
-  // alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which this runtime, on the crystal, does not start, and which takes
-  // registers of the chip's analog part that its reference manual does not have; the manual's own Table 7.2-3 (v5.9) says
-  // the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can show.
-  // What chipsharp check says then (the slot's lines are SPI's too: DI is CMD, DO is D0, the chip select D3)
+  "capabilities": {
+    "heap": "4224K",
+    // ChipSharp.Hardware.CameraBus: the board's OV2640 on the chip's I2S0 in its camera mode (src/ChipSharp.Runtime.Esp32's
+    // esp32_camera.h), its pins in "pinFunctions" below. ChipSharp.Components' Ov2640 is the camera's driver. Not yet tried
+    // on a real board
+    "camera": true
+  },
+  // the I2S bus the camera's takes: a program with a camera has bus 1 alone for I2s
+  "camera": { "i2s": 0 },
+  // no SD bus (ChipSharp.Hardware.SdBus) here yet: the chip has an SD/MMC host, but ChipSharp has no driver for it. For
+  // whoever writes it: ESP-IDF runs the host from the 160 MHz PLL alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which
+  // this runtime starts for I2S audio (esp32_i2s.h) and could start for the host too; the manual's own Table 7.2-3 (v5.9)
+  // says the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can
+  // show. What chipsharp check says then (the slot's lines are SPI's too: DI is CMD, DO is D0, the chip select D3)
   "sdBus": {
-    "why": "The chip has one, but it runs from the chip's 160 MHz PLL, which ChipSharp's programs do not start yet (they run from the 40 MHz crystal). Use the card in the board's slot on an SPI bus: ChipSharp.Components' SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13), with Fat and ExFat over it as they are."
+    "why": "The chip has one, but ChipSharp does not drive it on the ESP32 yet. Use the card in the board's slot on an SPI bus: ChipSharp.Components' SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13), with Fat and ExFat over it as they are."
   },
   // In a program that uses Wifi (an ESP-IDF app: the chip's "espIdf" block), the heap in the same PSRAM, which ESP-IDF
   // brings up at start-up as a quad PSRAM on its default pins, CS GPIO16 and CLK GPIO17, the board's
@@ -109,7 +117,7 @@
     //                    runtime drives them for the heap, which is in the PSRAM
     //   the camera's     GPIO 5, 18, 19, 21-23, 25-27, 32 and 34-36, 39: on the camera's connector alone, not on the
     //                    headers; D0-D7, PCLK, HREF and VSYNC are the camera's outputs, which an output would fight.
-    //                    ChipSharp has no camera driver yet
+    //                    CameraBus has them ("camera.xclk" and the others below), with ChipSharp.Components' Ov2640
     //   GPIO37, GPIO38   not brought out by the ESP32-S module
     // The pins left, with these caveats (a strapping pin is read at reset, so what is connected to it must not hold it at
     // a level that picks another boot mode, or the program is not what starts):
@@ -141,11 +149,17 @@
     // GPIO matrix); not the camera's, the flash's or the PSRAM's
     "bitstream": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],
     // the pulse counters' inputs: the headers' pins (the PCNT reads any pin through the GPIO matrix)
-    "pulseCounter": [0, 1, 2, 3, 4, 12, 13, 14, 15]
+    "pulseCounter": [0, 1, 2, 3, 4, 12, 13, 14, 15],
+    // the camera's lines (above, "Sources"): each is wired to one GPIO. SDA and SCL are the camera's SIOD and SIOC, its
+    // register bus (SCCB), which one of the chip's I2C buses drives; the camera's power is a switch, on while GPIO32 is low
+    "camera.xclk": [0], "camera.pclk": [22], "camera.vsync": [25], "camera.href": [23],
+    "camera.data0": [5], "camera.data1": [18], "camera.data2": [19], "camera.data3": [21],
+    "camera.data4": [36], "camera.data5": [39], "camera.data6": [34], "camera.data7": [35],
+    "camera.sda": [26], "camera.scl": [27], "camera.power": [32]
   },
   // the buses on the headers' pins (I2C0 and I2C1; SPI2 and SPI3, through the GPIO matrix, but SPI2's own IO MUX pins,
   // 14 (SCK), 13 (MOSI) and 12 (MISO), which run at 40 MHz, are on the headers too). The camera's SCCB (SIOD 26, SIOC 27)
-  // is not on them: no camera driver yet
+  // is not on them: it is the camera's alone ("camera.sda" and "camera.scl" above), and takes one of the two I2C buses
   "i2c": {
     "buses": [
       { "sda": [0, 1, 2, 3, 4, 12, 13, 14, 15], "scl": [0, 1, 2, 3, 4, 12, 13, 14, 15] },

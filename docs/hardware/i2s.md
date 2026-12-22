@@ -75,7 +75,7 @@ the sample rates and the slot widths:
 |---|---|---|---|---|
 | RP2040 (`pico`, `pico-w`, `pico-usb`) | a state machine of PIO1 drives SCK and WS and shifts the slots; DMA, no interrupt | 1 | any GPIO; WS the GPIO right after SCK (PIO's side-set pins are consecutive) | 8 to 96 kHz from the state machine's divider (125 MHz, fractional), 16- or 32-bit slots |
 | RP2350 (`rp2350-zero`, `rp2350-zero-usb`) | the same, at 150 MHz | 1 | the same | the same |
-| ESP32 (`esp32-devkitc`, `esp32-cam`) | I2S0 and I2S1, their own DMA | 2 | any GPIO that drives (GPIO 34-39 data in only) through the GPIO matrix, but GPIO 6-11, the modules' flash | 8 to 96 kHz from PLL_D2_CLK (160 MHz), MCLK 256 times the rate |
+| ESP32 (`esp32-devkitc`, `esp32-cam`) | I2S0 and I2S1, their own DMA | 2; 1 (bus 1) in a program that uses the [camera](camera-bus.md) | any GPIO that drives (GPIO 34-39 data in only) through the GPIO matrix, but GPIO 6-11, the modules' flash | 8 to 96 kHz from PLL_D2_CLK (160 MHz), MCLK 256 times the rate |
 | ESP32-S3 (`esp32s3-devkitc`, `esp32s3-n16r8`) | I2S0 and I2S1, GDMA | 2 | any GPIO through the GPIO matrix, but GPIO 26-32, the modules' flash and PSRAM | 8 to 96 kHz from PLL_F160M_CLK (160 MHz), MCLK 256 times the rate |
 
 On every other target `chipsharp check` refuses the class:
@@ -114,7 +114,8 @@ The I2S peripherals in their standard mode, set up as ESP-IDF sets them, MCLK 25
 clock divided by N + b/a, SCK MCLK over 4 (32-bit slots) or 8 (16-bit). Both ways on one bus, the receiving side takes
 the sending side's SCK and WS inside the chip (ESP-IDF's full duplex). On the classic ESP32 the 160 MHz clock needs the
 BBPLL, which the ROM may leave off when it starts a program flashed at 0x1000: the first `Open` starts it at 320 MHz,
-as ESP-IDF's start-up does; the CPU stays on the crystal.
+as ESP-IDF's start-up does; the CPU stays on the crystal. No ChipSharp program has done that on a real board yet:
+`examples/esp32cam-i2s-probe` shows whether it works, with no parts, by counting the samples that arrive in a second.
 
 ## In the simulator
 

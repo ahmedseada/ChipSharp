@@ -94,6 +94,8 @@ internal static class EspIdfRules
         // build's comes later, so the blocks turn "i2s" off
         new("ChipSharp.Hardware.I2s", null, ["i2s"], false, "I2S buses"),
         new("ChipSharp.Hardware.Can", null, ["can"], true, "driver of the TWAI controller (Can)"),
+        // a camera's bus is the same I2S's (esp32_camera.h), of the freestanding build alone
+        new("ChipSharp.Hardware.CameraBus", null, ["camera"], false, "camera bus"),
     ];
 
     /// <summary>
