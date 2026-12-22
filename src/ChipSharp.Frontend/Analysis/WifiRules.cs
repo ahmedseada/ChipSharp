@@ -53,11 +53,19 @@ internal static class WifiRules
     }
 
     /// <summary>
+    /// True when a program that calls Wifi runs on <paramref name="target"/>: it has the capability "wifi", or its ESP-IDF
+    /// build has the feature (<see cref="NetRules"/>, <see cref="AccessPointRules"/> and <see cref="EspNowRules"/> ask,
+    /// to tell a target whose radio ChipSharp drives from one whose radio it does not).
+    /// </summary>
+    internal static bool Runs(TargetDescription target) =>
+        target.HasCapability("wifi") || EspIdfRules.Lets(target, EspIdfBuild.Wifi);
+
+    /// <summary>
     /// The radio the target's <c>"wifi"</c> setting names (<c>"radio": "the chip's own 2.4 GHz radio, 802.11
     /// b/g/n"</c>); null when it names none.
     /// </summary>
     /// <exception cref="ChipSharpException">The setting is not an object with the radio as text.</exception>
-    private static string? Radio(TargetDescription target) => target.Settings["wifi"] switch
+    internal static string? Radio(TargetDescription target) => target.Settings["wifi"] switch
     {
         null => null,
         JsonObject { Count: 1 } wifi when wifi["radio"] is JsonValue radio && radio.TryGetValue(out string? text)

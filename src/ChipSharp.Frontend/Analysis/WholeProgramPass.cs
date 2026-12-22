@@ -101,6 +101,9 @@ public static partial class WholeProgramPass
         forTarget |= DoubleRules.Apply(target, methods, problems);
         forTarget |= ApplyClock(target, methods, problems);
         forTarget |= WifiRules.Apply(target, methods, problems);
+        forTarget |= NetRules.Apply(target, methods, problems);
+        forTarget |= AccessPointRules.Apply(target, methods, problems);
+        forTarget |= EspNowRules.Apply(target, methods, problems);
         forTarget |= EspIdfRules.Apply(target, methods, problems);
         forTarget |= BitstreamRules.Apply(target, methods, problems);
         forTarget |= I2sRules.Apply(target, methods, problems);

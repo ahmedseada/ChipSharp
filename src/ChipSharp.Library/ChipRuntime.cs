@@ -4,7 +4,8 @@ namespace ChipSharp.Library;
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
-/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of Bluetooth LE (Ble.cs, BleSerial.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
+/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
+/// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
 /// rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c,
@@ -329,6 +330,124 @@ internal static class ChipRuntime
 
     /// <summary>BleSerial.Connected: a phone is connected and subscribed to TX.</summary>
     public static bool BleSerialConnected() => throw ChipOnly("BleSerial.Connected");
+
+    /// <summary>
+    /// Net.Resolve: the first IPv4 address of the <paramref name="hostCount"/> bytes of UTF-8 from <paramref name="host"/>
+    /// on, a name or a dotted address (read with no network call), waiting at most <paramref name="timeout"/>
+    /// milliseconds (above 0); 0 when it has none.
+    /// </summary>
+    public static uint NetResolve(in byte host, int hostCount, int timeout) => throw ChipOnly("Net.Resolve");
+
+    /// <summary>Net.Connect: a TCP connection to <paramref name="address"/>:<paramref name="port"/> within <paramref name="timeout"/> milliseconds (above 0); its socket, or -1.</summary>
+    public static int NetConnect(uint address, int port, int timeout) => throw ChipOnly("Net.Connect");
+
+    /// <summary>Net.Listen: a TCP listener on <paramref name="port"/>; its socket, or -1.</summary>
+    public static int NetListen(int port) => throw ChipOnly("Net.Listen");
+
+    /// <summary>Net.Accept: the next connection to <paramref name="listener"/>, waiting at most <paramref name="timeout"/> milliseconds; its socket, or -1.</summary>
+    public static int NetAccept(int listener, int timeout) => throw ChipOnly("Net.Accept");
+
+    /// <summary>
+    /// Net.Write: <paramref name="count"/> bytes from <paramref name="data"/> on handed to the stack, waiting while its
+    /// buffer is full, at most <paramref name="timeout"/> milliseconds; how many it took.
+    /// </summary>
+    public static int NetWrite(int socket, in byte data, int count, int timeout) => throw ChipOnly("Net.Write");
+
+    /// <summary>
+    /// Net.Read: the bytes that came, at most <paramref name="count"/>, into <paramref name="data"/> on, waiting at most
+    /// <paramref name="timeout"/> milliseconds for the first; how many, 0 when none came, -1 when nothing more will.
+    /// </summary>
+    public static int NetRead(int socket, ref byte data, int count, int timeout) => throw ChipOnly("Net.Read");
+
+    /// <summary>Net.Available: the bytes a read gives now.</summary>
+    public static int NetAvailable(int socket) => throw ChipOnly("Net.Available");
+
+    /// <summary>Net.IsConnected: more may still come on the TCP socket.</summary>
+    public static bool NetConnected(int socket) => throw ChipOnly("Net.IsConnected");
+
+    /// <summary>Net.Remote's address: the peer's, or a UDP socket's last sender's; 0 for none.</summary>
+    public static uint NetRemoteAddress(int socket) => throw ChipOnly("Net.Remote");
+
+    /// <summary>Net.Remote's port: the peer's, or a UDP socket's last sender's; 0 for none.</summary>
+    public static int NetRemotePort(int socket) => throw ChipOnly("Net.Remote");
+
+    /// <summary>Net.OpenUdp: a UDP socket on <paramref name="localPort"/> (0: any); its socket, or -1.</summary>
+    public static int NetOpenUdp(int localPort) => throw ChipOnly("Net.OpenUdp");
+
+    /// <summary>Net.Send: one datagram of <paramref name="count"/> bytes from <paramref name="data"/> on to <paramref name="address"/>:<paramref name="port"/>; true when the stack took it.</summary>
+    public static bool NetSend(int socket, uint address, int port, in byte data, int count) => throw ChipOnly("Net.Send");
+
+    /// <summary>
+    /// Net.Receive: the oldest datagram, cut to <paramref name="count"/> bytes, into <paramref name="data"/> on, waiting
+    /// at most <paramref name="timeout"/> milliseconds; its length, 0 when none came. Its sender: NetRemoteAddress and
+    /// NetRemotePort after it.
+    /// </summary>
+    public static int NetReceive(int socket, ref byte data, int count, int timeout) => throw ChipOnly("Net.Receive");
+
+    /// <summary>Net.Close: the socket closed (a TCP connection with a FIN), its number free; nothing for -1 or one closed.</summary>
+    public static void NetClose(int socket) => throw ChipOnly("Net.Close");
+
+    /// <summary>Net.Error: why the last call failed, NetError's number; 0 after one that did what it was asked.</summary>
+    public static int NetError() => throw ChipOnly("Net.Error");
+
+    /// <summary>Net.MaxSockets: how many sockets may be open at once.</summary>
+    public static int NetSockets() => throw ChipOnly("Net.MaxSockets");
+
+    /// <summary>
+    /// WifiAccessPoint.Start: the access point named by the <paramref name="nameCount"/> bytes of UTF-8 from
+    /// <paramref name="name"/> on (1 to 32), with the <paramref name="passwordCount"/> bytes from <paramref name="password"/>
+    /// on (none for an open network, else 8 to 63), on <paramref name="channel"/> for <paramref name="maxStations"/>
+    /// stations; true once it is up.
+    /// </summary>
+    public static bool AccessPointStart(in byte name, int nameCount, in byte password, int passwordCount, int channel,
+        int maxStations) => throw ChipOnly("WifiAccessPoint.Start");
+
+    /// <summary>WifiAccessPoint.Stop: the access point down, its stations dropped.</summary>
+    public static void AccessPointStop() => throw ChipOnly("WifiAccessPoint.Stop");
+
+    /// <summary>WifiAccessPoint.IsStarted: the access point is up.</summary>
+    public static bool AccessPointStarted() => throw ChipOnly("WifiAccessPoint.IsStarted");
+
+    /// <summary>WifiAccessPoint.Address: its own IPv4 address, the first byte in the highest 8 bits; 0 when not started.</summary>
+    public static uint AccessPointAddress() => throw ChipOnly("WifiAccessPoint.Address");
+
+    /// <summary>WifiAccessPoint.Stations: the stations joined now.</summary>
+    public static int AccessPointStations() => throw ChipOnly("WifiAccessPoint.Stations");
+
+    /// <summary>EspNow.Start: the radio up for ESP-NOW on <paramref name="channel"/> (0: the station's); true once it is.</summary>
+    public static bool EspNowStart(int channel) => throw ChipOnly("EspNow.Start");
+
+    /// <summary>EspNow.Stop: ESP-NOW stopped, the messages waiting dropped.</summary>
+    public static void EspNowStop() => throw ChipOnly("EspNow.Stop");
+
+    /// <summary>
+    /// EspNow.Send: <paramref name="count"/> bytes from <paramref name="data"/> on to the peer whose MAC address's first two
+    /// bytes are <paramref name="peerHigh"/>'s low 16 bits and last four <paramref name="peerLow"/>, waiting at most
+    /// <paramref name="timeout"/> milliseconds for its acknowledgement; true once it came (a broadcast: once sent).
+    /// </summary>
+    public static bool EspNowSend(int peerHigh, uint peerLow, in byte data, int count, int timeout) =>
+        throw ChipOnly("EspNow.Send");
+
+    /// <summary>
+    /// EspNow.Receive: the oldest message, cut to <paramref name="count"/> bytes, into <paramref name="data"/> on, gone
+    /// from the queue; its length, 0 when none waits. Its sender: EspNowSenderHigh and EspNowSenderLow after it.
+    /// </summary>
+    public static int EspNowReceive(ref byte data, int count) => throw ChipOnly("EspNow.Receive");
+
+    /// <summary>The first two bytes of the last message's sender, the first in bits 8-15.</summary>
+    public static int EspNowSenderHigh() => throw ChipOnly("EspNow.Receive");
+
+    /// <summary>The last four bytes of the last message's sender, the third in the highest 8 bits.</summary>
+    public static uint EspNowSenderLow() => throw ChipOnly("EspNow.Receive");
+
+    /// <summary>EspNow.Available: the messages waiting.</summary>
+    public static int EspNowAvailable() => throw ChipOnly("EspNow.Available");
+
+    /// <summary>EspNow.Address's first two bytes: this chip's station MAC, the first in bits 8-15.</summary>
+    public static int EspNowAddressHigh() => throw ChipOnly("EspNow.Address");
+
+    /// <summary>EspNow.Address's last four bytes, the third in the highest 8 bits.</summary>
+    public static uint EspNowAddressLow() => throw ChipOnly("EspNow.Address");
 
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +

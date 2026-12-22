@@ -651,6 +651,154 @@ void ChipSharp_Runtime_BleSerialFlush(void);
 // BleSerial.Connected: 1 while a phone is connected and subscribed to TX; else 0.
 chipsharp_i32 ChipSharp_Runtime_BleSerialConnected(void) CHIPSHARP_REENTRANT;
 
+// ---- Networking: ChipSharp.Hardware.Net (net) -----------------------------------------------------------------------
+//
+// The network's sockets on the target's own IP stack: TCP connections both ways, UDP datagrams, names. A socket is a
+// number, 0 to ChipSharp_Runtime_NetSockets() - 1; -1 is none, and ChipSharp_Runtime_NetError says why. An address is a
+// chipsharp_u32, its first byte in the highest 8 bits (10.0.2.2 is 0x0A000202), 0 none; a port is 0 to 65535; a timeout
+// is in milliseconds. NetError's numbers: 0 None, 1 Timeout, 2 NotFound, 3 Refused, 4 Unreachable, 5 Closed,
+// 6 NoNetwork, 7 NoSocket, 8 InUse, 9 NotSupported, 10 Failed; each function but Available, Connected, the remote's
+// reads, Close, Error and Sockets sets it, 0 when it did what it was asked. ChipSharp.Library checks the host (1 to 253
+// bytes of UTF-8), the ports (1 to 65535, a UDP socket's own 0 to 65535), the timeouts (above 0 for Resolve and Connect,
+// not negative elsewhere) and a datagram's length (at most 1472); these check a socket's number and kind and stop the
+// program with a message for one that is not open or not of the kind the function takes. Every function waits for the
+// stack or reads its state under the stack's lock, so a handler never calls one; one called while the program holds
+// the interrupts off (Interrupts.Off) stops the program with a message. No target has these yet (no file says
+// "net": true); a program that never uses Net links none of them.
+
+// Net.Resolve: the first IPv4 address of the host, host_count bytes of UTF-8: a dotted address ("10.0.2.2") read with no
+// network call, else a name asked of the name server, waiting at most timeout milliseconds; 0 when there is none
+// (NotFound, Timeout, NoNetwork).
+chipsharp_u32 ChipSharp_Runtime_NetResolve(const chipsharp_u8 *host, chipsharp_i32 host_count, chipsharp_i32 timeout);
+
+// Net.Connect: a TCP connection to address:port, made within timeout milliseconds: its socket; -1 when it is not
+// (Timeout, Refused, Unreachable, NoNetwork, NoSocket).
+chipsharp_i32 ChipSharp_Runtime_NetConnect(chipsharp_u32 address, chipsharp_i32 port, chipsharp_i32 timeout);
+
+// Net.Listen: a listener for TCP connections on port (every interface on a chip; 127.0.0.1 on the PC unless
+// CHIPSHARP_NET_LISTEN is "any"), one socket: its number; -1 (InUse, NoSocket).
+chipsharp_i32 ChipSharp_Runtime_NetListen(chipsharp_i32 port);
+
+// Net.Accept: the next connection waiting on the listener, as a new socket, waiting at most timeout milliseconds (0:
+// only one already waiting); -1 when none came (Timeout; the listener stays) or no socket is free (NoSocket; the
+// connection waits in the backlog).
+chipsharp_i32 ChipSharp_Runtime_NetAccept(chipsharp_i32 listener, chipsharp_i32 timeout);
+
+// Net.Write: count bytes from data on handed to the stack's send buffer of the TCP socket, waiting while it is full, at
+// most timeout milliseconds: how many it took, all unless the time ran out (Timeout) or the connection ended (Closed).
+// Taken is not delivered: the peer's acknowledgement is not awaited.
+chipsharp_i32 ChipSharp_Runtime_NetWrite(chipsharp_i32 socket, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// Net.Read: the bytes that came on the TCP socket, at most count, into data on, waiting at most timeout milliseconds for
+// the first: how many (above 0); 0 when none came in time (Timeout, also for a timeout of 0, and for count 0); -1 when
+// nothing more will come: the peer closed and every byte it sent was read, or a reset (Closed).
+chipsharp_i32 ChipSharp_Runtime_NetRead(chipsharp_i32 socket, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// Net.Available: the bytes a read gives now without waiting; for a UDP socket, those of every datagram waiting.
+chipsharp_i32 ChipSharp_Runtime_NetAvailable(chipsharp_i32 socket);
+
+// Net.IsConnected: 1 while more may come on the TCP socket (bytes still waiting after the peer closed count); 0 once
+// nothing more will, and for a listener or a UDP socket.
+chipsharp_i32 ChipSharp_Runtime_NetConnected(chipsharp_i32 socket);
+
+// Net.Remote's address: the TCP socket's peer; a UDP socket's sender of the last datagram ChipSharp_Runtime_NetReceive
+// gave; 0 for a listener, or a UDP socket that has received none.
+chipsharp_u32 ChipSharp_Runtime_NetRemoteAddress(chipsharp_i32 socket);
+
+// Net.Remote's port, as ChipSharp_Runtime_NetRemoteAddress: 0 for none.
+chipsharp_i32 ChipSharp_Runtime_NetRemotePort(chipsharp_i32 socket);
+
+// Net.OpenUdp: a UDP socket on local_port (0: any free port): its number; -1 (InUse, NoSocket).
+chipsharp_i32 ChipSharp_Runtime_NetOpenUdp(chipsharp_i32 local_port);
+
+// Net.Send: one datagram of count bytes from data on (at most 1472) to address:port on the UDP socket: 1 when the stack
+// took it (UDP has no delivery); 0 (NoNetwork, Failed).
+chipsharp_i32 ChipSharp_Runtime_NetSend(chipsharp_i32 socket, chipsharp_u32 address, chipsharp_i32 port, const chipsharp_u8 *data, chipsharp_i32 count);
+
+// Net.Receive: the oldest datagram waiting on the UDP socket, waiting at most timeout milliseconds for one, into data on,
+// cut to count bytes (the rest dropped): its length; 0 when none came (Timeout). Its sender is
+// ChipSharp_Runtime_NetRemoteAddress and NetRemotePort after it.
+chipsharp_i32 ChipSharp_Runtime_NetReceive(chipsharp_i32 socket, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// Net.Close: the socket closed, its number free again; a TCP connection ends with a FIN (the bytes already taken are
+// still sent). Nothing for -1, or a number already closed.
+void ChipSharp_Runtime_NetClose(chipsharp_i32 socket);
+
+// Net.Error: why the last call failed, NetError's number; 0 after one that did what it was asked.
+chipsharp_i32 ChipSharp_Runtime_NetError(void);
+
+// Net.MaxSockets: how many sockets may be open at once, listeners and UDP sockets too (8 on the PC and on ESP-IDF).
+chipsharp_i32 ChipSharp_Runtime_NetSockets(void);
+
+// ---- Wi-Fi access point: ChipSharp.Hardware.WifiAccessPoint (wifiAccessPoint) ---------------------------------------
+//
+// The target's Wi-Fi radio as an access point: a network of its own that stations join, the chip giving them addresses
+// (ESP-IDF's at 192.168.4.1). Its functions are AccessPoint..., not Wifi..., so that the ESP-IDF build's Wifi feature,
+// whose functions are those named ChipSharp_Runtime_Wifi..., does not need them. ChipSharp.Library checks the name
+// (1 to 32 bytes of UTF-8), the password (none, or 8 to 63 bytes), the channel (1 to 13) and the stations (1 to 15).
+// Start and Stop wait for the radio, so a handler never calls them; the reads give static state. No target has these
+// yet (no file says "wifiAccessPoint": true); a program that never uses WifiAccessPoint links none of them.
+
+// WifiAccessPoint.Start: the access point named by name_count bytes of UTF-8, with password_count bytes of password (none
+// for an open network), on channel, for at most max_stations stations at a time: 1 once it is up; 0 when the radio did
+// not start it. Again starts it with the new settings.
+chipsharp_i32 ChipSharp_Runtime_AccessPointStart(const chipsharp_u8 *name, chipsharp_i32 name_count, const chipsharp_u8 *password, chipsharp_i32 password_count, chipsharp_i32 channel, chipsharp_i32 max_stations);
+
+// WifiAccessPoint.Stop: the access point down, its stations dropped (the station's network stays); nothing when it is
+// not started.
+void ChipSharp_Runtime_AccessPointStop(void);
+
+// WifiAccessPoint.IsStarted: 1 from a Start that gave 1 until Stop; else 0.
+chipsharp_i32 ChipSharp_Runtime_AccessPointStarted(void) CHIPSHARP_REENTRANT;
+
+// WifiAccessPoint.Address: the access point's own address while started; else 0.
+chipsharp_u32 ChipSharp_Runtime_AccessPointAddress(void) CHIPSHARP_REENTRANT;
+
+// WifiAccessPoint.Stations: the stations joined now; 0 when not started.
+chipsharp_i32 ChipSharp_Runtime_AccessPointStations(void) CHIPSHARP_REENTRANT;
+
+// ---- ESP-NOW: ChipSharp.Hardware.EspNow (espNow) --------------------------------------------------------------------
+//
+// Espressif's ESP-NOW on the target's Wi-Fi radio: messages of 1 to 250 bytes straight to another ESP32 by MAC address,
+// acknowledged by its radio, or to ff:ff:ff:ff:ff:ff, every one in reach, unacknowledged. A MAC address goes over as two
+// numbers: high, its first two bytes (the first in bits 8 to 15), and low, its last four (the third in the highest 8
+// bits). Messages that come wait in a queue (8) until read; one that comes while it is full is dropped.
+// ChipSharp.Library checks the channel (0 to 13), a message's length and the timeout (above 0). Start and Stop wait for
+// the radio and Send for the acknowledgement, so a handler never calls them; Receive, Available and the reads take the
+// queue under a spinlock, which a handler may. No target has these yet (no file says "espNow": true); a program that
+// never uses EspNow links none of them.
+
+// EspNow.Start: the radio up for ESP-NOW on channel (1 to 13; 0: the station's while it is joined, else 1): 1 once it is;
+// 0 when the radio did not start. Again changes the channel.
+chipsharp_i32 ChipSharp_Runtime_EspNowStart(chipsharp_i32 channel);
+
+// EspNow.Stop: ESP-NOW stopped, the messages waiting dropped (the station stays); nothing when it is not started.
+void ChipSharp_Runtime_EspNowStop(void);
+
+// EspNow.Send: count bytes from data on to the peer, waiting at most timeout milliseconds for its radio's
+// acknowledgement: 1 once it came (to the broadcast address: once sent); else 0. Before Start it stops the program with a
+// message.
+chipsharp_i32 ChipSharp_Runtime_EspNowSend(chipsharp_i32 peer_high, chipsharp_u32 peer_low, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// EspNow.Receive: the oldest message waiting into data on, cut to count bytes (the rest dropped), and gone from the
+// queue: its length; 0 when none waits. Its sender is ChipSharp_Runtime_EspNowSenderHigh and SenderLow after it.
+chipsharp_i32 ChipSharp_Runtime_EspNowReceive(chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// The first two bytes of the sender of the last message ChipSharp_Runtime_EspNowReceive gave; 0 before one.
+chipsharp_i32 ChipSharp_Runtime_EspNowSenderHigh(void) CHIPSHARP_REENTRANT;
+
+// The last four bytes of that sender; 0 before one.
+chipsharp_u32 ChipSharp_Runtime_EspNowSenderLow(void) CHIPSHARP_REENTRANT;
+
+// EspNow.Available: the messages waiting to be read.
+chipsharp_i32 ChipSharp_Runtime_EspNowAvailable(void) CHIPSHARP_REENTRANT;
+
+// EspNow.Address: the first two bytes of this chip's station MAC address.
+chipsharp_i32 ChipSharp_Runtime_EspNowAddressHigh(void) CHIPSHARP_REENTRANT;
+
+// EspNow.Address: the last four bytes of this chip's station MAC address.
+chipsharp_u32 ChipSharp_Runtime_EspNowAddressLow(void) CHIPSHARP_REENTRANT;
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's
