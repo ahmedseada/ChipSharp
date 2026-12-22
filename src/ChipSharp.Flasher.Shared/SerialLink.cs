@@ -2,15 +2,16 @@ using System.IO.Ports;
 using System.Net.Sockets;
 using ChipSharp.Abstractions;
 
-namespace ChipSharp.Flasher.Esptool.Loader;
+namespace ChipSharp.Flasher.Shared;
 
 /// <summary>
-/// Where the ESP ROM loader is talked to: a serial port (a board's USB-UART bridge, or the chip's own USB Serial/JTAG),
-/// whose DTR and RTS lines reset the chip into its download mode, or a TCP connection to a serial port that is
-/// somewhere else (<c>socket://host:port</c>, pyserial's and esptool's spelling: Espressif's QEMU's
-/// <c>-serial tcp::5555,server</c>), which has no such lines.
+/// Where a flasher talks to a chip's bootloader itself (ChipSharp's own clients of the ESP ROM loader, of Optiboot's
+/// STK500 and of Caterina's AVR109): a serial port (a board's USB-UART bridge, or the chip's own USB port), whose DTR and
+/// RTS lines reset the chip (into an ESP's download mode, into an Uno's bootloader), or a TCP connection to a serial port
+/// that is somewhere else (<c>socket://host:port</c>, pyserial's and esptool's spelling: Espressif's QEMU's
+/// <c>-serial tcp::5555,server</c>, a simulated board), which has no such lines.
 /// </summary>
-public interface IEspLink : IDisposable
+public interface ISerialLink : IDisposable
 {
     /// <summary>The port, as the messages name it: "COM5", "/dev/ttyUSB0", "socket://127.0.0.1:5555".</summary>
     string Name { get; }
@@ -35,27 +36,27 @@ public interface IEspLink : IDisposable
 }
 
 /// <summary>Opens the link <c>chipsharp flash --port</c> names.</summary>
-public static class EspLink
+public static class SerialLink
 {
     /// <summary>The prefix of a TCP connection's name: <c>socket://127.0.0.1:5555</c>.</summary>
     public const string SocketPrefix = "socket://";
 
     /// <summary>The serial port <paramref name="port"/> at <paramref name="baud"/>, or the TCP connection it names.</summary>
-    public static IEspLink Open(string port, int baud)
+    public static ISerialLink Open(string port, int baud)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(port);
         return port.StartsWith(SocketPrefix, StringComparison.OrdinalIgnoreCase)
             ? SocketLink.Connect(port)
-            : SerialLink.Open(port, baud);
+            : PortLink.Open(port, baud);
     }
 }
 
 /// <summary>A serial port (System.IO.Ports), its DTR and RTS lines off when it opens.</summary>
-internal sealed class SerialLink : IEspLink
+internal sealed class PortLink : ISerialLink
 {
     private readonly SerialPort _port;
 
-    private SerialLink(SerialPort port)
+    private PortLink(SerialPort port)
     {
         _port = port;
     }
@@ -64,7 +65,7 @@ internal sealed class SerialLink : IEspLink
 
     public bool HasResetLines => true;
 
-    public static SerialLink Open(string name, int baud)
+    public static PortLink Open(string name, int baud)
     {
         var port = new SerialPort(name, baud, Parity.None, 8, StopBits.One)
         {
@@ -85,7 +86,7 @@ internal sealed class SerialLink : IEspLink
                 "nothing else has it open, such as a serial monitor.", e);
         }
 
-        return new SerialLink(port);
+        return new PortLink(port);
     }
 
     public void Write(ReadOnlySpan<byte> data)
@@ -138,7 +139,7 @@ internal sealed class SerialLink : IEspLink
 }
 
 /// <summary>A TCP connection to a serial port elsewhere (<c>socket://host:port</c>): no reset lines, no speed.</summary>
-internal sealed class SocketLink : IEspLink
+internal sealed class SocketLink : ISerialLink
 {
     private readonly Socket _socket;
 
@@ -154,7 +155,7 @@ internal sealed class SocketLink : IEspLink
 
     public static SocketLink Connect(string name)
     {
-        var address = name[EspLink.SocketPrefix.Length..].TrimEnd('/');
+        var address = name[SerialLink.SocketPrefix.Length..].TrimEnd('/');
         var colon = address.LastIndexOf(':');
         if (colon <= 0 || !int.TryParse(address[(colon + 1)..], out var port) || port is <= 0 or > 65535)
         {

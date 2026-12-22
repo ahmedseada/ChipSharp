@@ -168,6 +168,7 @@ public static class DefaultComponents
 
     private static ComponentRegistry RegisterFlashers(ComponentRegistry registry) => registry
         .Register(new Uf2CopyFlasher())             // flasher "uf2-copy": the .uf2 onto the Pico's RPI-RP2 drive (or a nice!nano's NICENANO)
+        .Register(new AvrSerialFlasher())           // flasher "avr-serial": the same, with ChipSharp's own STK500 and AVR109 clients
         .Register(new AvrdudeFlasher())             // flasher "avrdude": the .hex through an Arduino's USB port
         .Register(new MicronucleusFlasher())        // flasher "micronucleus": the .hex into a Digispark through its bootloader
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer

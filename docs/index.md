@@ -109,6 +109,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Setting up the tools: `chipsharp setup`](tools/setup.md): a new PC in three steps, the options, `--check`, where the tools go, how each download is checked, the drivers it does not install, what each board needs and downloads, and how ChipSharp finds a tool (your own copies first)
 - [The tools `chipsharp setup` installs](tools/setup-tools.md): each tool's version, download and SHA-256, where each hash comes from, the list's format, and how to update an entry
 - [esp-rom: ChipSharp's own ESP flasher](tools/esp-rom.md): the Espressif boards written over the ROM's serial protocol by ChipSharp itself, without esptool (which stays registered)
+- [avr-serial: ChipSharp's own AVR flasher](tools/avr-serial.md): the Uno, Nano and Pro Micro bootloaders (STK500, AVR109) and ArduinoISP, written by ChipSharp itself, without avrdude (which stays registered)
 - [Interpreter mode (experimental)](tools/interpreter-mode.md)
 - [Samples and examples](tools/samples-and-examples.md)
 

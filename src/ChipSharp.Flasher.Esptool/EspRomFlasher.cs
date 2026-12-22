@@ -80,7 +80,7 @@ public sealed class EspRomFlasher : IFlasher
         var regions = files.Select(file => (Offset: ParseOffset(file.Offset), file.Path, Data: File.ReadAllBytes(file.Path))).ToList();
         try
         {
-            using var link = EspLink.Open(port, EspRomLoader.RomBaud);
+            using var link = SerialLink.Open(port, EspRomLoader.RomBaud);
             var loader = new EspRomLoader(link);
             progress?.Report(new FlashProgress($"{port}: connecting to the {expected.Name}'s ROM loader ({FlasherName}: " +
                 "ChipSharp's own; --flasher esptool runs esptool)", 0));
@@ -152,7 +152,7 @@ public sealed class EspRomFlasher : IFlasher
     /// USB Serial/JTAG's sequence when the port is its (USB 303a:1001); else a USB-UART bridge's.
     /// </summary>
     internal EspReset ResetFor(string port) =>
-        port.StartsWith(EspLink.SocketPrefix, StringComparison.OrdinalIgnoreCase) ? EspReset.None
+        port.StartsWith(SerialLink.SocketPrefix, StringComparison.OrdinalIgnoreCase) ? EspReset.None
         : _ports().FirstOrDefault(p => string.Equals(p.Name, port, StringComparison.OrdinalIgnoreCase)) is { } info
           && info.IsUsb(0x303A, 0x1001)
             ? EspReset.UsbSerialJtag
