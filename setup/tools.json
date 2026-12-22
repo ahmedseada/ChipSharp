@@ -33,7 +33,7 @@
 {
   "tools": {
     "7zr": {
-      "name": "7-Zip's 7zr.exe (7z and xz archives only)",
+      "name": "7-Zip's 7zr (one program that reads 7z and xz archives only)",
       "version": "26.06",
       "homepage": "https://www.7-zip.org",
       "license": "LGPL-2.1-or-later",
@@ -52,7 +52,7 @@
       "exe": "7zr.exe"
     },
     "7zip": {
-      "name": "7-Zip (7z.exe and 7z.dll, every format)",
+      "name": "7-Zip (the whole of it: every format)",
       "version": "26.06",
       "homepage": "https://www.7-zip.org",
       "license": "LGPL-2.1-or-later (7z.dll also BSD-3-Clause, BSD-2-Clause and the unRAR restriction)",
@@ -504,7 +504,7 @@
       "envPoints": "micronucleus.exe"
     },
     "stm8flash": {
-      "name": "stm8flash (STM8 through an ST-LINK; the sduino core's Windows build)",
+      "name": "stm8flash (STM8 through an ST-LINK; the sduino core's build)",
       "version": "2019.02.05",
       "homepage": "https://github.com/vdudouyt/stm8flash",
       "license": "GPL-2.0-or-later",
