@@ -155,6 +155,37 @@ an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s 
 shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
 in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
 
+## An Ethernet chip whose sockets are the PC's
+
+`--spi 0=w5500@17` (`,20` for a reset pin) puts a W5500 on the bus in the Pico's, the RP2350's and the Uno's simulator
+(`devices/w5500.mjs`). The program's sockets are real sockets of the PC (`devices/pc-sockets.mjs`), so it talks to servers and
+clients that run there. The network has the numbers of Espressif's QEMU:
+
+| Address | What it is |
+|---|---|
+| 10.0.2.15 | the program, from the model's DHCP server |
+| 10.0.2.2 | the PC: a connection or datagram to it goes to 127.0.0.1, the same port; also the router and DHCP server |
+| 10.0.2.3 | the name server, the model's own: `pc.test` is 10.0.2.2, `www.pc.test` an alias of it, no other name exists |
+
+A port the program listens on gets a free port of 127.0.0.1, which is printed. **Nothing leaves the PC and nobody else reaches
+the program**, unless you add the word `any`: then any address is reached from the PC's own network, and what the program
+listens on is open to that network.
+
+```
+[   407.784 ms] SPI0 W5500 02:00:00:0a:14:1e is 10.0.2.15, mask 255.255.255.0, router 10.0.2.2
+[   411.094 ms] SPI0 W5500 DNS pc.test: 10.0.2.2
+[   412.402 ms] SPI0 W5500 socket 0 connects to 10.0.2.2:58182 from port 23229
+[   434.457 ms] SPI0 W5500 socket 0 connected
+[   464.751 ms] SPI0 W5500 port 80 is 127.0.0.1:58190 on the PC
+[   466.350 ms] SPI0 W5500 socket 1 takes a caller on port 80: 10.0.2.2:58191
+```
+
+Words after `=`, separated by commas: `80:8080` (port 80 is port 8080 of the PC), `lease:20` (an address for 20 seconds),
+`taken` (another device has 10.0.2.15), `nodhcp`, `dhcp`, `unplug`, `plug` and `restart`; those last five may have a time:
+`--spi 0=w5500@17=80:8080,unplug@2000ms,plug@3000ms`. What the datasheet forbids is printed as `W5500 misuse: ...`. The chip
+select's edges are not printed, as there are thousands a second. While a socket is open the simulated time waits for the real one,
+as the servers live in it.
+
 ## Serial line control in the simulators
 
 What `Uart`'s frame formats, breaks, `WaitSent` and driver-enable pin ([Serial ports](uart.md#frame-formats)) do is
