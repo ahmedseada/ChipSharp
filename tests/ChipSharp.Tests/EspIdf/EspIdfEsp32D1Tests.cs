@@ -348,6 +348,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
             Console.WriteLine("Disconnect: IsConnected " + Wifi.IsConnected + ", Address " + Wifi.Address);
             """, Path.Combine(_scratch, "Joins"), board, "openeth", "Joins");
 
+        var cam = board == EspIdfEsp32.Cam;
         var run = await EspQemu.RunAsync(EspIdfEsp32.Options(build, nic: true, milliseconds: 30_000));
 
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
@@ -356,11 +357,13 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("Guru Meditation", All(run), StringComparison.Ordinal);
 
         // an ESP-IDF app for the board as loaded (its name stays), its line saying so, in the openeth budget of the S3's
-        // (the handoff, 9: at most 360 KB)
+        // (the handoff, 9: at most 360 KB); the ESP32-CAM's with its PSRAM's code and the cache workaround (E3: some 53 KB
+        // more) within 420 KB
         Assert.Equal($"{board}-openeth: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)", build.BuildLine);
         Assert.IsType<EspIdfSizes>(build.Memory.EspIdf);
         var size = new FileInfo(build.OutputPath).Length;
-        Assert.True(size <= 360 * 1024, $"the app image is {size:N0} bytes, over 360 KB");
+        var budget = cam ? 420 : 360;
+        Assert.True(size <= budget * 1024, $"the app image is {size:N0} bytes, over {budget} KB");
     }
 
     [EspIdfFact]
@@ -1011,10 +1014,15 @@ internal static class EspIdfEsp32
         return EspIdfBuildTurns.Take(board, EspIdfBuildTurns.ShapeOf(dll, new TargetLoader(TargetsFolder).Load(board)), Run);
     }
 
-    /// <summary>How to boot <paramref name="result"/> in QEMU's esp32 machine, as <see cref="EspIdfTestBuild.Options"/> does the S3's.</summary>
+    /// <summary>
+    /// How to boot <paramref name="result"/> in QEMU's esp32 machine, as <see cref="EspIdfTestBuild.Options"/> does the S3's;
+    /// an app of the ESP32-CAM with the board's 4 MB of PSRAM (QEMU's -m 4M): ESP-IDF brings it up at start-up since Wi-Fi
+    /// wave 2's E3 (the heap is there) and stops at "Failed to init external RAM!" without it, as the board would.
+    /// </summary>
     public static QemuOptions Options(BuildResult result, bool nic = true, double milliseconds = 20_000) => new()
     {
         Machine = QemuMachine.Esp32,
+        PsramMegabytes = result.Memory.HeapInPsram ? 4 : null,
         Flash = EspIdfTestBuild.MergedImage(result),
         Symbols = EspIdfTestBuild.Elf(result),
         EspIdf = true,
