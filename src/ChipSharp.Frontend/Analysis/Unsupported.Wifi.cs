@@ -28,6 +28,28 @@ internal sealed partial record Unsupported
         $"(-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Wifi is built with ESP-IDF. {Modem}");
 
     /// <summary>
+    /// A call of ChipSharp.Hardware.Wifi on a target whose radio ChipSharp does not drive, with no plan to (the target
+    /// file's <c>"wifi": { "radio": ..., "planned": false }</c>): the ESP8266's, the only one, so the hint is for its
+    /// boards. It says where Wifi runs, and the modem with its limit there; no "yet", as nothing is decided.
+    /// </summary>
+    public static Unsupported WifiRadioNotPlanned(string target, string radio) => Rule(
+        $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which ChipSharp does not " +
+        "drive",
+        "Wifi runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses it " +
+        "is built with ESP-IDF, and on the PC (-t host, the PC's own connection). On this board, an ESP-01S or another " +
+        "ESP-AT modem on the serial port has Wifi's four members: ChipSharp.Components.EspAt (or EspAtCore, an IWifi). " +
+        ModemOnConsolePort);
+
+    /// <summary>
+    /// What a modem means on the ESP8266, whose one serial port that also receives, UART0, is the console's
+    /// (docs/components/radio-parts.md, "One port for the console and the modem"). <see cref="NetRadioNotPlanned"/> ends
+    /// with it too.
+    /// </summary>
+    private const string ModemOnConsolePort = "That port, the only one here that also receives, is the console's too: the " +
+        "modem takes each line the program prints for a command, so print little, and never text that came from the " +
+        "network (docs/components/radio-parts.md).";
+
+    /// <summary>
     /// Wifi.Connect or Wifi.Disconnect in what an interrupt handler runs: they wait for the network (Interrupts.Waits),
     /// whose events cannot come while a handler runs.
     /// </summary>

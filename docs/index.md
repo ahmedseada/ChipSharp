@@ -13,6 +13,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities, the [status by chip](targets/index.md#status-by-chip), and the Pico's console on its own USB port (`pico-usb`)
 - [Raspberry Pi Pico and Pico W (RP2040)](targets/pico.md) (`pico`, `pico-w`): what the chip has, build, simulate and flash, the pins, the console, the runtime, the Pico W's Wi-Fi chip, limits
+- [RP2040 + W25Q128](targets/rp2040-w25q128.md) (`rp2040-w25q128`, `rp2040-w25q128-usb`): a bare RP2040 board on Raspberry Pi's reference design, 16 MB of flash, no LED, every GPIO free
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
 - [ATmega328P on its own](targets/atmega328p.md) (`atmega328p-bare`, `atmega328p-bare-16mhz`): the Uno's chip on a breadboard at 8 or 16 MHz, flashing through ISP (USBASP or Uno), the fuses, pins on the DIP-28, the console through a USB-UART adapter, limits

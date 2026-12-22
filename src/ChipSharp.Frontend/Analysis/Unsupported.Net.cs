@@ -7,11 +7,10 @@ namespace ChipSharp.Frontend.Analysis;
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// The ESP-AT modem, which any board with a serial port gets Net's members through next (the networking handoff of
-    /// 2026-12-22, section 4.3).
+    /// The ESP-AT modem, through which a board with a serial port has Net's members (src/ChipSharp.Components/EspAtNet.cs).
     /// </summary>
-    private const string NetModem = "An ESP-AT modem on a serial port gets Net's members next, on any board: " +
-        "ChipSharp.Components.EspAt (and EspAtNet, an INetwork) (docs/hardware/net.md).";
+    private const string NetModem = "An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: " +
+        "ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).";
 
     /// <summary>A call of ChipSharp.Hardware.Net on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoNet(string target) => Rule(
@@ -31,6 +30,19 @@ internal sealed partial record Unsupported
         "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios after them; the " +
         "Pico W's CYW43439 later. Net runs now on the PC (-t host, the PC's own sockets) and on the ESP32-S3 and ESP32 " +
         $"boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. {NetModem}");
+
+    /// <summary>
+    /// A call of ChipSharp.Hardware.Net on a target whose radio ChipSharp does not drive, with no plan to: the ESP8266's
+    /// (as <see cref="WifiRadioNotPlanned"/>). A modem needs firmware that keeps what it receives until it is asked for
+    /// (docs/components/radio-parts.md, "Which firmware").
+    /// </summary>
+    public static Unsupported NetRadioNotPlanned(string target, string radio) => Rule(
+        $"ChipSharp.Hardware.Net needs a network, and the target '{target}' has a radio ({radio}), which ChipSharp does " +
+        "not drive",
+        "Net runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses it is " +
+        "built with ESP-IDF, and on the PC (-t host, the PC's own sockets). On this board, an ESP-01S or another ESP-AT " +
+        "modem on the serial port, with AT firmware 1.7 or later, has Net's members: ChipSharp.Components.EspAtNet (an " +
+        $"INetwork). {ModemOnConsolePort}");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Net on a target where Wifi runs but Net does not: no capability "net", and no ESP-IDF
