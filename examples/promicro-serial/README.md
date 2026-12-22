@@ -39,7 +39,13 @@ It takes **7.4 KB** of the Pro Micro's 28 KB of flash and **88 bytes** of its 2.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATmega32U4 simulator, whose PC opens the port, then types Enter, `on` and `status`:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), whose PC opens the board's USB port, then types Enter, `on` and `status`:
+
+```
+chipsim atmega32u4 chipsharp-output\promicro\ProMicroSerial.hex --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroSerial.hex --chip atmega32u4 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"

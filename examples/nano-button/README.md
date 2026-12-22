@@ -29,7 +29,13 @@ It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of
 chipsharp flash bin\Release\net10.0\NanoButton.dll -t nano-old-bootloader
 ```
 
-Without a board, the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoButton.hex --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoButton.hex --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms

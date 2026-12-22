@@ -29,7 +29,13 @@ It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of
 chipsharp flash bin\Release\net10.0\NanoTimerBlink.dll -t nano-old-bootloader
 ```
 
-Without a board:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoTimerBlink.hex --ms 1600
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTimerBlink.hex --ms 1600

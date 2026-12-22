@@ -34,7 +34,13 @@ Windows 10 and 11 need no driver: the program's port and Caterina's are both USB
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATmega32U4 simulator, which models the chip's USB controller and a PC on its port:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), whose ATmega32U4 has the chip's USB controller and a PC on its port:
+
+```
+chipsim atmega32u4 chipsharp-output\promicro\ProMicroBlink.hex --ms 1600
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroBlink.hex --chip atmega32u4 --ms 1600

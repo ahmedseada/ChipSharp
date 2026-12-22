@@ -31,7 +31,13 @@ chipsharp flash bin\Release\net10.0\NanoBlink.dll -t nano-old-bootloader
 
 The program is the same for both: only the upload's speed differs.
 
-Without a board (Node.js, and `npm ci` in `tools\avr-sim` once):
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoBlink.hex --ms 1600
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoBlink.hex --ms 1600

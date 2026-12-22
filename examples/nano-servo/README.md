@@ -37,7 +37,13 @@ It takes **9.8 KB** of the Nano's 30 KB of flash and **98 bytes** of its 2 KB of
 chipsharp flash bin\Release\net10.0\NanoServo.dll -t nano-old-bootloader
 ```
 
-Without a board, with the knob at 0 V, at 2.5 V from 0.4 s and at 5 V from 0.8 s:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with the knob at 0 V, at 2.5 V from 0.4 s and at 5 V from 0.8 s:
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoServo.hex --ms 1200 --adc A0=0V --adc A0=2.5V@400ms --adc A0=5V@800ms
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoServo.hex --ms 1200 --adc A0=0V --adc A0=2.5V@400ms --adc A0=5V@800ms

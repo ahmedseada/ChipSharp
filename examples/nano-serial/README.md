@@ -36,7 +36,13 @@ It takes **5.0 KB** of the Nano's 30 KB of flash and **134 bytes** of its 2 KB o
 chipsharp flash bin\Release\net10.0\NanoSerial.dll -t nano-old-bootloader
 ```
 
-Close the serial monitor before flashing: `flash` needs the port. Without a board, with a line typed at 1.3 s:
+Close the serial monitor before flashing: `flash` needs the port. Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a line typed at 1.3 s:
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoSerial.hex --ms 2500 --send "hi Nano\r\n@1300ms"
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoSerial.hex --ms 2500 --send "hi Nano\r\n@1300ms"

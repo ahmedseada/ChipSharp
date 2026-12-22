@@ -29,7 +29,13 @@ It takes **3.6 KB** of the Pro Micro's 28 KB of flash and **41 bytes** of its 2.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+
+```
+chipsim atmega32u4 chipsharp-output\promicro\ProMicroButton.hex --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroButton.hex --chip atmega32u4 --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
