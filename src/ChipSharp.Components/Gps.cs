@@ -5,7 +5,7 @@ namespace ChipSharp.Components;
 /// <summary>
 /// A GPS receiver on a serial port, such as a u-blox NEO-6M module: it sends where it is, as NMEA sentences, once a
 /// second, and this parser takes them char by char, into whole numbers (degrees x 10^7, centimetres, hundredths).
-/// <see cref="Uart.Open"/> the port at the module's 9600 baud, then call <see cref="Update"/> often:
+/// <see cref="Uart.Open(int, int, int, int)"/> the port at the module's 9600 baud, then call <see cref="Update"/> often:
 /// <code>
 /// Uart.Open(1, tx: 4, rx: 5, baud: 9600);   // the module's TX to the Pico's GPIO 5
 /// var gps = new Gps();
@@ -185,7 +185,7 @@ public struct Gps
 
     /// <summary>
     /// Feeds every byte <see cref="Uart"/> port <paramref name="port"/> has received to <see cref="Feed"/>: the RMC and
-    /// GGA sentences taken. It does not wait. The port must be open (<see cref="Uart.Open"/>).
+    /// GGA sentences taken. It does not wait. The port must be open (<see cref="Uart.Open(int, int, int, int)"/>).
     /// </summary>
     public int Update(int port)
     {

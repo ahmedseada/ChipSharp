@@ -80,6 +80,35 @@ internal sealed partial record Unsupported
         "one, time a 'U''s bit on the RX pin with Pin.PulseIn and open the port at that speed, and let the pins go with " +
         "Pin.Input.");
 
+    /// <summary>
+    /// Uart's line control (<paramref name="what"/>: "Open with a frame format", "WaitSent", "SendBreak", ...) on a target
+    /// with serial ports whose runtime does not have it yet (no "uartLine": true).
+    /// </summary>
+    public static Unsupported NoUartLine(string target, string what) => Rule(
+        $"Uart.{what} is not in the runtime of the target '{target}' yet (no \"uartLine\": true in its file)",
+        "A target whose runtime has Uart's frame formats, breaks, WaitSent, Sending and the driver-enable pin says " +
+        "\"uartLine\": true (docs/hardware/uart.md lists the chips); on this one, open the port at 8N1.");
+
+    /// <summary>A constant number of data bits (Uart.Open's dataBits) that is not 7 or 8.</summary>
+    public static Unsupported UartDataBits(int bits) => Rule(
+        $"{bits} data bits (Uart.Open's dataBits) is not a size ChipSharp's serial ports send",
+        "They send 7 or 8 data bits a character. 9 is left out: the RP2040's, the RP2350's, the ESP32s' and the " +
+        "nRF52840's UARTs have no 9-bit frames.");
+
+    /// <summary>A constant parity or stop bits (Uart.Open's) that is not one of its enum's values.</summary>
+    public static Unsupported UartFrameValue(string parameter, int value, string values) => Rule(
+        $"{value} is not a value of Uart.Open's {parameter}",
+        $"It is one of {values}.");
+
+    /// <summary>
+    /// A frame format, given as constants, that the target's UART does not send ("uart.formats"): "a frame format of 7
+    /// data bits, no parity and 1 stop bit (7N1) is not one the target 'bluepill' sends".
+    /// </summary>
+    public static Unsupported UartFormat(string target, string format, IReadOnlyList<string> formats) => Rule(
+        $"a frame format of {format} (Uart.Open's parity, dataBits and stopBits) is not one the target '{target}' sends",
+        $"It sends {(formats.Count == 1 ? formats[0] : $"{string.Join(", ", formats.Take(formats.Count - 1))} and {formats[^1]}")} " +
+        "(data bits, parity N, E or O, stop bits).");
+
     /// <summary>A constant PWM frequency (Pwm.Output) outside what the target's timers make ("pwm.frequency").</summary>
     public static Unsupported PwmFrequency(string target, int hertz, int lowest, int highest) => Rule(
         $"a PWM frequency of {hertz} Hz (Pwm.Output's frequency) is not one the target '{target}' makes",

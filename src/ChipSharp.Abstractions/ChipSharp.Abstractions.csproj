@@ -13,5 +13,7 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_outputs_off.h" LogicalName="chipsharp_outputs_off.h" />
     <!-- the part for a program that closes a serial port or finds its speed, which the code generators add to its code (UartControlRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_uart_control.h" LogicalName="chipsharp_uart_control.h" />
+    <!-- the part for a program that uses a serial port's frame formats, breaks, WaitSent or driver-enable pin, which the code generators add to its code (UartLineRuntime) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_uart_line.h" LogicalName="chipsharp_uart_line.h" />
   </ItemGroup>
 </Project>

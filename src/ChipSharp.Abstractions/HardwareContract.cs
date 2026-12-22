@@ -242,6 +242,21 @@ public static class HardwareContract
             with { Interpreter = false },
         Wait("Serial port control", "uartControl", "UartDetectBaud", $"{ChipRuntime}.UartDetectBaud", I32, ("port", I32),
             ("timeout", I32)) with { Interpreter = false },
+        // Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and DriverEnable: a chip whose runtime has
+        // them ("uartLine": true) compiles them for a program that calls one (UartLineRuntime); WaitSent and SendBreak
+        // wait; the native code's only (see Interpreter)
+        Call("Serial line control", "uartLine", "UartFormat", $"{ChipRuntime}.UartFormat", Void, ("port", I32),
+            ("parity", I32), ("data_bits", I32), ("stop_bits", I32)) with { Interpreter = false },
+        Wait("Serial line control", "uartLine", "UartWaitSent", $"{ChipRuntime}.UartWaitSent", Void, ("port", I32))
+            with { Interpreter = false },
+        Call("Serial line control", "uartLine", "UartSending", $"{ChipRuntime}.UartSending", I32, ("port", I32))
+            with { Interpreter = false },
+        Wait("Serial line control", "uartLine", "UartSendBreak", $"{ChipRuntime}.UartSendBreak", Void, ("port", I32),
+            ("break_time", I32), ("mark_time", I32)) with { Interpreter = false },
+        Call("Serial line control", "uartLine", "UartBreakReceived", $"{ChipRuntime}.UartBreakReceived", I32, ("port", I32))
+            with { Interpreter = false },
+        Call("Serial line control", "uartLine", "UartDriverEnable", $"{ChipRuntime}.UartDriverEnable", Void, ("port", I32),
+            ("pin", I32)) with { Interpreter = false },
 
         // ChipSharp.Hardware.I2c
         Call("The I2C buses", "i2c", "I2cOpen", $"{ChipRuntime}.I2cOpen", Void, ("bus", I32), ("sda", I32), ("scl", I32),

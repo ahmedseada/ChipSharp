@@ -318,6 +318,38 @@ void ChipSharp_Runtime_UartClose(chipsharp_i32 port) CHIPSHARP_REENTRANT;
 // is 0 or less): the port keeps its speed then.
 chipsharp_i32 ChipSharp_Runtime_UartDetectBaud(chipsharp_i32 port, chipsharp_i32 timeout);
 
+// ---- Serial line control: Uart's frame formats, breaks, WaitSent and the driver-enable pin (uartLine) ----------------
+//
+// ChipSharp.Hardware.Uart's Open with a format, WaitSent, Sending, SendBreak, BreakReceived and DriverEnable. A chip whose
+// runtime has them says "uartLine": true, and lists its frame formats in "uart.formats". Only the build of a program that
+// calls one has them (its build has chipsharp_uart_line.h, ChipSharp.Abstractions' UartLineRuntime, which says whether
+// the program uses breaks received and driver-enable pins); every other program is compiled without them.
+
+// Uart.Open's frame format, on the port UartOpen has just opened at 8N1: parity 0 none, 1 odd, 2 even (UartParity's
+// values); 7 or 8 data bits; 1 or 2 stop bits. A format the chip does not have stops the program with a message. The
+// next UartOpen of the port is 8N1 again.
+void ChipSharp_Runtime_UartFormat(chipsharp_i32 port, chipsharp_i32 parity, chipsharp_i32 data_bits, chipsharp_i32 stop_bits) CHIPSHARP_REENTRANT;
+
+// Uart.WaitSent: waits until the send FIFO is empty and the last byte's stop bit has left the TX pin; then the port's
+// driver-enable pin, if it has one, is low.
+void ChipSharp_Runtime_UartWaitSent(chipsharp_i32 port);
+
+// Uart.Sending: 1 while bytes are in the send FIFO or the last one's stop bit has not gone, else 0.
+chipsharp_i32 ChipSharp_Runtime_UartSending(chipsharp_i32 port) CHIPSHARP_REENTRANT;
+
+// Uart.SendBreak: once what is being sent has gone, the TX line low for at least break_time microseconds, then high for
+// at least mark_time (0 or less: none), the driver-enable pin high throughout and left high (the bytes after the break
+// turn it off after their last stop bit). Timed without interrupts, so a handler may call it.
+void ChipSharp_Runtime_UartSendBreak(chipsharp_i32 port, chipsharp_i32 break_time, chipsharp_i32 mark_time);
+
+// Uart.BreakReceived: 1 once for each break received (the RX line low past a whole character), when every byte before it
+// has been read; else 0. From a break on, UartReadByte and UartAvailable stop at it until this has returned 1.
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port) CHIPSHARP_REENTRANT;
+
+// Uart.DriverEnable: the port's RS485 driver-enable pin, low at once, then high while the port sends and low once the
+// last stop bit has gone (by the UART itself where it can, else the runtime's interrupt). Until the next UartOpen.
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
 // ---- The I2C buses: ChipSharp.Hardware.I2c (i2c) --------------------------------------------------------------------
 //
 // Buses by number from 0, on the pins and clocks of the target's "i2c" table. A transfer gives up (and returns 0)
