@@ -1,0 +1,24 @@
+{
+  // The bare RP2040 board of Raspberry Pi's reference design with its console on its own USB port: the board
+  // "rp2040-w25q128", the same chip, flash, boot2 and pins, with Console.Write and Console.Read on a CDC serial port the
+  // program makes on the board's USB port (wired to the RP2040's own USB: "Hardware design with RP2040", 2.4.1; a "USB
+  // Serial Device" on Windows 10 and 11, no driver to install), so that the cable the board is powered and flashed
+  // through is the console too: no USB-UART adapter on GPIO 0 and 1, which stay free for Uart.Open(0, ...). Exactly the
+  // Pico's USB console ("pico-usb"; rp2040_usb.c). Not yet tried on a real board: everything here has run in rp2040js
+  // only.
+  //   - what is written before a terminal opens the port (DTR or RTS on) is dropped, as on the Pico
+  //   - a terminal that opens the port at 1200 baud and closes it reboots the chip into BOOTSEL (the drive RPI-RP2):
+  //     chipsharp flash does that first, then copies the .uf2; for the first flash, or a program that no longer answers
+  //     USB, hold BOOTSEL (or close the USB_BOOT jumper) while plugging the board in
+  //   - the USB ids and names are the chip's file's (1209:0001, pid.codes' Test PID, for testing only; "ChipSharp
+  //     RP2040")
+  //   - a firmware with the live loader (chipsharp run --live) keeps it, and its console, on UART0, as on the Pico
+  "name": "rp2040-w25q128-usb",
+  "inherits": "rp2040-w25q128",
+  "consolePort": "usb",
+  "capabilities": {
+    // the USB classes (UsbKeyboard, UsbMidi and the others) beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true
+  }
+}
