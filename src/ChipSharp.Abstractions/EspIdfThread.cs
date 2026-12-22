@@ -23,9 +23,6 @@ public sealed record EspIdfThread(bool Router, bool Codes)
     /// <summary>What the library's ThreadNetwork starts its functions' names with: the C# methods that pass a role on.</summary>
     private const string Library = "ChipSharp.Library.ThreadNetwork.";
 
-    /// <summary>ThreadRole.EndDevice, the highest role of an end device (SleepyEndDevice is 0, Router 2).</summary>
-    private const long EndDevice = 1;
-
     /// <summary>All of it: what a target's copy has that no program was looked at for.</summary>
     public static EspIdfThread Whole { get; } = new(true, true);
 
@@ -36,28 +33,11 @@ public sealed record EspIdfThread(bool Router, bool Codes)
     public static EspIdfThread UsedBy(TirModule module)
     {
         ArgumentNullException.ThrowIfNull(module);
-        var calls = module.Functions.SelectMany(function => function.Blocks).SelectMany(block => block.Instructions)
-            .OfType<TirCall>().ToList();
-        var addressed = module.Functions.SelectMany(function => function.Blocks).SelectMany(block => block.Instructions)
-            .OfType<TirFunctionAddress>().Select(address => address.Function).ToHashSet();
+        return new EspIdfThread(Calls(Create) || EspIdfRoles.MayBeRouter(module, [Join, JoinWithCode], Library),
+            Calls(JoinWithCode));
 
-        // the runtime's functions take the role before the timeout, their last parameter
-        var roles = calls.Where(call => call.Callee.Name is Join or JoinWithCode).Select(call => call.Arguments[^2]);
-        return new EspIdfThread(Calls(Create) || roles.Any(role => MayBeRouter(role, [])), Calls(JoinWithCode));
-
-        bool Calls(string name) => calls.Any(call => call.Callee.Name == name);
-
-        bool MayBeRouter(TirValue role, HashSet<TirParameter> seen) => role switch
-        {
-            TirConst constant => constant.IntegerValue is < 0 or > EndDevice,
-
-            // the library's own methods pass theirs on: what each of their callers gives
-            TirParameter { Function: var function } parameter
-                when function.Name.StartsWith(Library, StringComparison.Ordinal) && !addressed.Contains(function) =>
-                seen.Add(parameter)
-                    && calls.Any(call => call.Callee == function && MayBeRouter(call.Arguments[parameter.Index], seen)),
-            _ => true,
-        };
+        bool Calls(string name) => module.Functions.SelectMany(function => function.Blocks)
+            .SelectMany(block => block.Instructions).OfType<TirCall>().Any(call => call.Callee.Name == name);
     }
 
     /// <summary>What <paramref name="target"/>'s copy was made for (<see cref="Mark"/>); <see cref="Whole"/> where nothing says.</summary>

@@ -22,6 +22,8 @@ namespace ChipSharp.Toolchain.EspIdf;
 ///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup);
 ///                                    objects.rsp, their list for the linker, and objects.stamp, their hash
 ///   *.c                              the runtime's glue (IEspIdfRuntime.Glue), built by ESP-IDF's GCC
+/// components/esp-zigbee-lib/         in a program that uses Zigbee alone:
+///   CMakeLists.txt                   links Espressif's Zigbee stack from where chipsharp setup put it
 /// </code>
 /// A runtime's glue file goes where <see cref="PathOf"/> says: a .c file in the component, a header in its include folder.
 /// </summary>
@@ -47,6 +49,9 @@ public static class EspIdfProject
 
     /// <summary>The objects' hash in <see cref="ObjectsFolder"/> (<see cref="ObjectsStamp"/>), on which the link depends.</summary>
     public const string ObjectsStampFileName = "objects.stamp";
+
+    /// <summary>The component that links Espressif's Zigbee stack, in the project of a program that uses Zigbee.</summary>
+    public const string ZigbeeFolder = "components/" + EspIdfBuild.ZigbeeComponent;
 
     /// <summary>The main component: app_main.</summary>
     public const string MainFolder = "main";
@@ -151,6 +156,34 @@ public static class EspIdfProject
             .Append("set_property(TARGET ${COMPONENT_LIB} APPEND PROPERTY INTERFACE_LINK_DEPENDS ")
             .Append("\"${CMAKE_CURRENT_LIST_DIR}/objects/").Append(ObjectsStampFileName).Append("\")\n")
             .ToString();
+    }
+
+    /// <summary>
+    /// <see cref="ZigbeeFolder"/>'s CMakeLists.txt, what the stack's own (esp-zigbee-lib 2.1.1's CMakeLists.txt) does for the
+    /// native radio and the release archives: its headers, its three small C files (src/utils), and its archives for the chip,
+    /// of a router's stack or the smaller one of end devices. Its own cannot be used from where it is: ESP-IDF names a
+    /// component by its folder, and setup's has the version in its name. Its Kconfig is left out with it: all it does for
+    /// these choices is select two of mbedTLS's options, which the runtime's sdkconfig.zigbee has.
+    /// </summary>
+    /// <param name="library">The stack's folder (<see cref="EspIdfTools.FindZigbee"/>).</param>
+    /// <param name="chip">ESP-IDF's name of the chip, that of its folder of archives: "esp32c6".</param>
+    /// <param name="router">Whether the program may ask for a router (<see cref="EspIdfZigbee.Router"/>).</param>
+    public static string ZigbeeCMakeLists(string library, string chip, bool router)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(library);
+        ArgumentException.ThrowIfNullOrWhiteSpace(chip);
+        return "# Espressif's Zigbee stack, esp-zigbee-lib (written by chipsharp build:\n" +
+            "# src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs): its headers, its C files and its compiled archives, from where it is\n" +
+            $"set(library {Quote(library.Replace('\\', '/'))})\n" +
+            "idf_component_register(SRC_DIRS \"${library}/src/utils\"\n" +
+            "                       INCLUDE_DIRS \"${library}/include\"\n" +
+            "                       REQUIRES driver vfs ieee802154 mbedtls openthread\n" +
+            "                       WHOLE_ARCHIVE)\n" +
+            $"add_prebuilt_library(esp_zigbee_lib \"${{library}}/lib/{chip}/libesp-zigbee.release.a\")\n" +
+            $"add_prebuilt_library(esp_zigbee_core_lib \"${{library}}/lib/{chip}/libesp-zigbee-core.{(router ? "zczr" : "zed")}.release.a\")\n" +
+            $"add_prebuilt_library(esp_zigbee_idf_lib \"${{library}}/lib/{chip}/libesp-zigbee-idf.native.release.a\"\n" +
+            "                     PRIV_REQUIRES esp_timer vfs ieee802154 openthread mbedtls nvs_flash)\n" +
+            "target_link_libraries(${COMPONENT_LIB} INTERFACE esp_zigbee_lib esp_zigbee_core_lib esp_zigbee_idf_lib)\n";
     }
 
     /// <summary>

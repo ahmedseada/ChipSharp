@@ -384,6 +384,43 @@
       "packages": "esp-idf-python.txt",
       "packagesSize": 2528063
     },
+    // Zigbee's own software for a program that uses Zigbee: not part of ESP-IDF, and only for the chips whose "tools.wifi"
+    // names it (the ESP32-C6's). A build links it into such a program alone (src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs).
+    "esp-zigbee-lib": {
+      "name": "esp-zigbee-lib, Espressif's Zigbee stack for ESP-IDF (the build of a program that uses Zigbee)",
+      "version": "2.1.1",
+      "homepage": "https://github.com/espressif/esp-zigbee-sdk",
+      "license": "Apache-2.0",
+      "windows-x64": {
+        "url": "https://components-file.espressif.com/components/espressif/esp-zigbee-lib/2.1.1/espressif__esp-zigbee-lib-v2.1.1.zip",
+        "sha256": "489d56c935a7da13dd9950e01180729b7c737df61561ed322b4d96f23530207f",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "",
+        "size": 57438075,
+        "exclude": [
+          "lib/esp32", "lib/esp32c3", "lib/esp32c5", "lib/esp32h2", "lib/esp32h21", "lib/esp32h4", "lib/esp32p4", "lib/esp32s2",
+          "lib/esp32s3", "lib/esp32s31"
+        ],
+        "note": "The zip Espressif's component registry serves for esp-zigbee-lib 2.1.1 (https://components.espressif.com/components/espressif/esp-zigbee-lib/versions/2.1.1), the one ESP-IDF's component manager downloads. The registry gives a hash of the component's files (its component_hash), not of the zip, so the zip's SHA-256 is ChipSharp's own, of the download of 2026-12-22. No top folder in the zip. Espressif gives Zigbee's own software as compiled archives, one set for each chip, under Apache-2.0 (LICENSE): setup leaves out the sets of the chips ChipSharp has no Zigbee on, which leaves about 28 MB of the 215 MB. A chip added later needs its set and a new version here (2.1.1-1), so that setup installs it again."
+      },
+      "linux-x64": {
+        "url": "https://components-file.espressif.com/components/espressif/esp-zigbee-lib/2.1.1/espressif__esp-zigbee-lib-v2.1.1.zip",
+        "sha256": "489d56c935a7da13dd9950e01180729b7c737df61561ed322b4d96f23530207f",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "",
+        "size": 57438075,
+        "exclude": [
+          "lib/esp32", "lib/esp32c3", "lib/esp32c5", "lib/esp32h2", "lib/esp32h21", "lib/esp32h4", "lib/esp32p4", "lib/esp32s2",
+          "lib/esp32s3", "lib/esp32s31"
+        ],
+        "note": "The same zip as Windows' (the same SHA-256 and size), with the same sets left out: the archives are for the chips, not for the computer."
+      },
+      "exe": "include/esp_zigbee.h",
+      "env": "CHIPSHARP_ESP_ZIGBEE",
+      "envPoints": ""
+    },
     "avrdude": {
       "name": "avrdude",
       "version": "8.3",

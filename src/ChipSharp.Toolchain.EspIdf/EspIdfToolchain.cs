@@ -198,6 +198,12 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
             project.Add(EspIdfProject.PathOf(file), file.Content);
         }
 
+        if (features.Contains(EspIdfBuild.Zigbee))
+        {
+            project.Add(EspIdfProject.ZigbeeFolder + "/CMakeLists.txt", EspIdfProject.ZigbeeCMakeLists(
+                EspIdfTools.FindZigbee(target, Environment), target.Setting("espIdf.target")!, EspIdfZigbee.Of(target).Router));
+        }
+
         var key = Key(tools, target, network, features, project);
         var folder = _options.UseCache
             ? Path.Combine(_options.BuildsFolder ?? BuildsFolder(Environment), key)
@@ -241,7 +247,8 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
 
     /// <summary>
     /// The configuration's key, 12 hex digits of a SHA-256: ESP-IDF's folder, version and tools, the chip, the network, the
-    /// features, and the project's files but the program's own (its objects, the component's CMakeLists.txt) and the glue
+    /// features, and the project's files (a Zigbee program's stack, by its folder and which of its archives, among them) but
+    /// the program's own (its objects, the component's CMakeLists.txt) and the glue
     /// (which ESP-IDF builds again when it changes).
     /// </summary>
     internal static string Key(EspIdfTools tools, TargetDescription target, string network, IReadOnlyList<EspIdfFeature> features,
@@ -255,7 +262,8 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
         foreach (var (path, text) in project.OrderBy(file => file.Key, StringComparer.Ordinal))
         {
             if (path == "CMakeLists.txt" || path == WrapperFileName || path == "sdkconfig.defaults" || path == EspIdfProject.PartitionsFileName
-                || path.StartsWith(EspIdfProject.MainFolder + "/", StringComparison.Ordinal))
+                || path.StartsWith(EspIdfProject.MainFolder + "/", StringComparison.Ordinal)
+                || path.StartsWith(EspIdfProject.ZigbeeFolder + "/", StringComparison.Ordinal))
             {
                 parts.Add(path);
                 parts.Add(text);
