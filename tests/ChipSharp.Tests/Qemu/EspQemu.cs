@@ -68,6 +68,12 @@ internal sealed record QemuOptions
     public bool PsramOctal { get; init; }
 
     /// <summary>
+    /// The SD card in the machine's slot, the esp32's and the esp32s3's SD host's (<c>-drive if=sd</c>): the file with its
+    /// blocks, a power of two of them, which the program writes to. Null: no card.
+    /// </summary>
+    public string? SdCard { get; init; }
+
+    /// <summary>
     /// The chip's eFuses (the esp32 machine's nvram.esp32.efuse, from a file given with -drive): null for QEMU's own, all
     /// zero, which with APB_CTRL_DATE's bit 31 set makes an ESP32 of revision 0 (ESP-IDF's efuse_hal_get_major_chip_version);
     /// <see cref="Esp32Revision3Efuse"/> for revision 3.

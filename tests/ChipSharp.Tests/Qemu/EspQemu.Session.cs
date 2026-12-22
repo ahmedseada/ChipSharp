@@ -299,6 +299,11 @@ internal static partial class EspQemu
                 arguments.AddRange(["-global", "driver=ssi_psram,property=is_octal,value=true"]);
             }
 
+            if (options.SdCard is { } card)
+            {
+                arguments.AddRange(["-drive", $"file={Option(Path.GetFullPath(card))},if=sd,format=raw"]);
+            }
+
             if (options.Efuse is { } efuse)
             {
                 var efuseFile = Path.Combine(folder, "efuse.bin");
