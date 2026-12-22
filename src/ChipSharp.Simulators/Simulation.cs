@@ -825,7 +825,10 @@ public static partial class Simulation
                     return 0;
                 }
 
-                return Avr.AtmegaRun.Command(arguments, output, errors);
+                // its standard output in UTF-8, as Node writes run.mjs's, line by line (a run on a TCP port is watched live)
+                using var utf8 = ReferenceEquals(output, Console.Out)
+                    ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true } : null;
+                return Avr.AtmegaRun.Command(arguments, (TextWriter?)utf8 ?? output, errors);
             }
 
             if (arguments[0] == "rp2040")
@@ -845,7 +848,10 @@ public static partial class Simulation
                     return 0;
                 }
 
-                return Avr.Attiny85Run.Command(arguments, output, errors);
+                // its standard output in UTF-8, as Node writes attiny85.mjs's, line by line
+                using var utf8 = ReferenceEquals(output, Console.Out)
+                    ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true } : null;
+                return Avr.Attiny85Run.Command(arguments, (TextWriter?)utf8 ?? output, errors);
             }
 
             var options = SimulationOptions.Parse(arguments[0], arguments[1..]);
