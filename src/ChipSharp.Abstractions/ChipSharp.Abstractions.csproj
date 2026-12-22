@@ -6,6 +6,10 @@
   <ItemGroup>
     <!-- the runtime's part for a program that catches exceptions, which the code generators add to its code (CatchRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.c" LogicalName="chipsharp_catch.c" />
+    <!-- native Ethernet B: what EthernetRuntime adds to a program that uses Ethernet or Net on a board whose own MAC runs
+         under lwIP (the Net core, the MAC driver's interface; the lwIP port's files with them) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_eth.h" LogicalName="chipsharp_eth.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_net.c" LogicalName="chipsharp_net.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.h" LogicalName="chipsharp_catch.h" />
     <!-- the sign that a program owns the console's port, which the code generators add to its code (ConsolePortRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console_port.h" LogicalName="chipsharp_console_port.h" />

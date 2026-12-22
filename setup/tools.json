@@ -614,6 +614,35 @@
       },
       "exe": "node.exe"
     },
+    "lwip": {
+      "name": "lwIP, the lightweight TCP/IP stack (its sources, which a program that uses Ethernet or Net on an STM32H743 board with an Ethernet port is built with)",
+      "version": "2.1.3",
+      "homepage": "https://savannah.nongnu.org/projects/lwip/",
+      "license": "BSD-3-Clause (lwIP's COPYING: Copyright (c) 2001, 2002 Swedish Institute of Computer Science)",
+      "windows-x64": {
+        "url": "https://download.savannah.nongnu.org/releases/lwip/lwip-2.1.3.zip",
+        "sha256": "e1f31d57d9d7e4e23ec2b76633089e3ed3d69324683683877c79f99f71e5b08c",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "lwip-2.1.3",
+        "size": 4192506,
+        "exclude": ["doc", "test"],
+        "note": "lwIP's release archive from its download area at Savannah, which publishes a GPG signature (lwip-2.1.3.zip.sig) and no checksum: downloaded once (2026-12-22) and its SHA-256 fixed here. Sources only: ChipSharp's build compiles 23 of its files with the program (src/ChipSharp.Abstractions/LwipSources.cs), so nothing in it runs on the PC. Left out: its documentation and its own tests."
+      },
+      "linux-x64": {
+        "url": "https://download.savannah.nongnu.org/releases/lwip/lwip-2.1.3.zip",
+        "sha256": "e1f31d57d9d7e4e23ec2b76633089e3ed3d69324683683877c79f99f71e5b08c",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "lwip-2.1.3",
+        "size": 4192506,
+        "exclude": ["doc", "test"],
+        "note": "The same zip as Windows' (the same SHA-256 and size)."
+      },
+      "exe": "src/core/tcp.c",
+      "env": "CHIPSHARP_LWIP",
+      "envPoints": ""
+    },
     "arduino-avr-core": {
       "name": "Arduino's AVR core (its bootloaders only: Optiboot and ATmegaBOOT, which the AVR bootloader scenarios run)",
       "version": "1.8.8",

@@ -77,7 +77,12 @@ static void supply_and_scale(void)
 // every APB / 2; then SW 011 (PLL1) and SWS. RCC_PLLCKSELR's DIVM2 and DIVM3 keep their reset values.
 static void clock(void)
 {
-    // the HSE (the board's crystal, not an outside clock: HSEBYP 0) on, and its start waited for
+    // the HSE (the board's crystal, not an outside clock: HSEBYP 0) on, and its start waited for; on a board whose HSE
+    // is a clock from outside (stm32h743_board.h's STM32H743_HSE_BYPASS: the Nucleo's 8 MHz from its ST-LINK's MCO),
+    // HSEBYP first, while the HSE is off (RM0433 8.7.2: "HSEBYP can be written only if the HSE oscillator is disabled")
+#if defined(STM32H743_HSE_BYPASS)
+    RCC_CR |= RCC_CR_HSEBYP_MASK;
+#endif
     RCC_CR |= RCC_CR_HSEON_MASK;
     while ((RCC_CR & RCC_CR_HSERDY_MASK) == 0)
     {
@@ -141,6 +146,10 @@ void chipsharp_chip_init(void)
     // back, so that the clocks are on before their registers are written
     RCC_AHB4ENR |= RCC_AHB4ENR_GPIOAEN_MASK | RCC_AHB4ENR_GPIOBEN_MASK | RCC_AHB4ENR_GPIOCEN_MASK
         | RCC_AHB4ENR_GPIODEN_MASK | RCC_AHB4ENR_GPIOEEN_MASK | RCC_AHB4ENR_GPIOHEN_MASK;
+#if defined(STM32H743_GPIO_FG)
+    // ports F and G too, on a board of the LQFP144 (stm32h743_board.h)
+    RCC_AHB4ENR |= RCC_AHB4ENR_GPIOFEN_MASK | RCC_AHB4ENR_GPIOGEN_MASK;
+#endif
     RCC_APB4ENR |= RCC_APB4ENR_SYSCFGEN_MASK;
     (void)RCC_APB4ENR;
 
@@ -234,7 +243,12 @@ void chipsharp_before_halt(void)
 #endif
     if (STM32_USART_STARTED())
     {
+        // serial port 0's ISR: USART1's, or USART3's on a board whose stm32h743_board.h says so (the same bit)
+#if defined(STM32H743_UART0_USART3)
+        while ((USART3_ISR & USART1_ISR_TC_MASK) == 0)
+#else
         while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+#endif
         {
         }
     }
