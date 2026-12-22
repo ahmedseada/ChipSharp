@@ -27,6 +27,10 @@
 // "Hardware Limitations"), and every program built with ESP-IDF uses Wifi: Adc reads ADC1 only there, chipsharp check
 // refuses a constant pin of ADC2 (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs) and the runtime any other.
 //
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv", espidf_riscv.c) under CONFIG_IDF_TARGET_ARCH_RISCV
+// below and in espidf_pwm.c and espidf_adc.c, the S3's and the ESP32's lines as they were: their chip's name, and "held
+// off" as mstatus.MIE (espidf_riscv.c's interrupts_off), on the one core they share with Wi-Fi.
+//
 // When the program fails, its PWM outputs go low and its DAC outputs to 0 V and off, as the freestanding build's failure
 // stop does (chipsharp_outputs_off): the glue's chipsharp_halt_failure calls chipsharp_espidf_outputs_off, which the
 // first Pwm.Output or Dac.Output sets (the glue's component is the same for every program of a board, so it cannot ask
@@ -47,7 +51,7 @@
 #endif
 #include "chipsharp_espidf.h"
 
-#if !CONFIG_IDF_TARGET_ESP32S3 && !CONFIG_IDF_TARGET_ESP32
+#if !CONFIG_IDF_TARGET_ESP32S3 && !CONFIG_IDF_TARGET_ESP32 && !CONFIG_IDF_TARGET_ARCH_RISCV
 #error "espidf_analog.h: PWM, the ADC and the DAC in an ESP-IDF build are the ESP32-S3's and the ESP32's (Wi-Fi wave 2, piece E2a)"
 #endif
 
@@ -62,6 +66,12 @@ int64_t esp_timer_get_time(void);
 // How the messages name the chip (the freestanding runtimes' ESP_CHIP_NAME, esp32s3_chip.h; the ESP32's texts say "ESP32")
 #if CONFIG_IDF_TARGET_ESP32
 #define ESPIDF_ANALOG_CHIP_NAME "ESP32"
+#elif CONFIG_IDF_TARGET_ESP32C3
+#define ESPIDF_ANALOG_CHIP_NAME "ESP32-C3"
+#elif CONFIG_IDF_TARGET_ESP32C6
+#define ESPIDF_ANALOG_CHIP_NAME "ESP32-C6"
+#elif CONFIG_IDF_TARGET_ESP32C5
+#define ESPIDF_ANALOG_CHIP_NAME "ESP32-C5"
 #else
 #define ESPIDF_ANALOG_CHIP_NAME "ESP32-S3"
 #endif
@@ -71,6 +81,24 @@ int64_t esp_timer_get_time(void);
 // does and spins for core 0, from a task or an interrupt alike
 extern portMUX_TYPE rtc_spinlock;
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// mstatus.MIE cleared: every interrupt of the one core held off (espidf_riscv.c's interrupts_off, the same); MIE back as
+// it was (8 on, 0 off)
+static inline unsigned int espidf_analog_interrupts_off(void)
+{
+    unsigned int status;
+    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(status) : : "memory");
+    return status & 8u;
+}
+
+static inline void espidf_analog_interrupts_back(unsigned int was)
+{
+    if (was != 0)
+    {
+        __asm__ volatile("csrsi mstatus, 8" : : : "memory");
+    }
+}
+#else
 // PS.INTLEVEL raised to 3 (XCHAL_EXCM_LEVEL, core-isa.h): this core's level-1 to level-3 interrupts held off, around what a
 // handler on this core must not see half done (espidf_xtensa.c's interrupts_off, the same); PS back as it was
 static inline unsigned int espidf_analog_interrupts_off(void)
@@ -84,6 +112,7 @@ static inline void espidf_analog_interrupts_back(unsigned int ps)
 {
     __asm__ volatile("wsr %0, PS\n\trsync" : : "r"(ps) : "memory");
 }
+#endif
 
 // esp_timer's microseconds since boot, for the time limits (the freestanding drivers' are their timers' ticks)
 static inline unsigned long long espidf_analog_microseconds(void)

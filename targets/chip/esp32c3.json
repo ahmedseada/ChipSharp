@@ -242,7 +242,7 @@
     "clockHz": 160000000,
     "core": 0, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "net": true, "uartLine": false, "i2c": false, "spi": false, "adc": 0, "adcTemperature": false, "pwm": 0, "bitstream": false, "can": 0 }
+    "capabilities": { "wifi": true, "net": true, "uartLine": false, "bitstream": false, "can": 0 }
   },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
