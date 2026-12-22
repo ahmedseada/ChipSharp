@@ -4,6 +4,8 @@ namespace ChipSharp.Simulators.Devices;
 /// An alarm of the simulated time for a device (an LCD that prints what it shows once it settles), as rp2040js's clock
 /// has them: <see cref="Schedule"/> runs the callback once, that many nanoseconds from now, unless
 /// <see cref="Cancel"/> or another Schedule comes first. It wakes no sleeping chip: it is the device's, not the program's.
+/// The time is rounded to the nearest tick, a half up, and is at least one tick, as tools/avr-sim/run.mjs's clock rounds
+/// it to the CPU's cycles (Math.max(1, Math.round(...))): the devices' lines then come at the same times in both.
 /// </summary>
 public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
 {
@@ -12,8 +14,8 @@ public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
     public void Schedule(double nanoseconds)
     {
         var version = ++_version;
-        var ticks = (long)Math.Round(nanoseconds * SimulatedChip.TicksPerSecond / 1e9);
-        chip.At(chip.Ticks + Math.Max(ticks, 0), () =>
+        var ticks = (long)JsText.Round(nanoseconds * SimulatedChip.TicksPerSecond / 1e9);
+        chip.At(chip.Ticks + Math.Max(ticks, 1), () =>
         {
             if (version == _version)
             {
