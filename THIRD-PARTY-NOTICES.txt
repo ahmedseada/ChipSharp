@@ -30,6 +30,7 @@ and license text as well.
  19. STMicroelectronics' VL53L0X API, by way of Pololu's vl53l0x-arduino: the VL53L0X's settings and set-up (BSD-3-Clause;
      MIT)
  20. avr8js: the AVR CPU, its instruction set and its peripherals, ported to C# in chipsim (MIT)
+ 25. LUFA's Caterina bootloader, SparkFun's Pro Micro build: a binary the AVR bootloader scenarios run (LUFA's license)
 
 
 1. LLVM compiler-rt
@@ -796,3 +797,62 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+25. LUFA's Caterina bootloader, SparkFun's Pro Micro build
+----------------------------------------------------------
+
+Where: tests/scenarios/avr-boot/bootloaders/Caterina-promicro16.hex, with its license and SparkFun's notice in
+Caterina-promicro16.LICENSE.txt beside it: Caterina, the CDC bootloader of LUFA (Dean Camera's USB library for the AVR,
+LUFA-111009), as SparkFun Electronics changed and built it for the Pro Micro 5 V, copied unchanged from
+github.com/sparkfun/Arduino_Boards (commit b2ccf64208ea990ce764fd60b109931296ad1350,
+sparkfun/avr/bootloaders/caterina/Caterina-promicro16.hex; SHA-256
+bd2cffaedb0636d7cb85664800679ad239f00a736c968a5e5a4329ec37af25e7). chipsim runs it as a Pro Micro's bootloader in the
+AVR bootloader scenarios; no program ChipSharp builds contains it, and no part of ChipSharp ships it. SparkFun's changes
+(Caterina.c's "MAH" comments, the USB IDs and strings) carry no license of their own: the files keep LUFA's notice.
+License: LUFA's (permissive, MIT-like; the text below).
+
+             LUFA Library
+     Copyright (C) Dean Camera, 2011.
+
+  dean [at] fourwalledcubicle [dot] com
+           www.lufa-lib.org
+
+  Copyright 2011  Dean Camera (dean [at] fourwalledcubicle [dot] com)
+
+  Permission to use, copy, modify, distribute, and sell this
+  software and its documentation for any purpose is hereby granted
+  without fee, provided that the above copyright notice appear in
+  all copies and that both that the copyright notice and this
+  permission notice and warranty disclaimer appear in supporting
+  documentation, and that the name of the author not be used in
+  advertising or publicity pertaining to distribution of the
+  software without specific, written prior permission.
+
+  The author disclaim all warranties with regard to this
+  software, including all implied warranties of merchantability
+  and fitness.  In no event shall the author be liable for any
+  special, indirect or consequential damages or any damages
+  whatsoever resulting from loss of use, data or profits, whether
+  in an action of contract, negligence or other tortious action,
+  arising out of or in connection with the use or performance of
+  this software.
+
+LUFA's license, LUFA-111009's LUFA/License.txt, whole:
+
+Permission to use, copy, modify, and distribute this software
+and its documentation for any purpose is hereby granted without
+fee, provided that the above copyright notice appear in all
+copies and that both that the copyright notice and this
+permission notice and warranty disclaimer appear in supporting
+documentation, and that the name of the author not be used in
+advertising or publicity pertaining to distribution of the
+software without specific, written prior permission.
+
+The author disclaim all warranties with regard to this
+software, including all implied warranties of merchantability
+and fitness.  In no event shall the author be liable for any
+special, indirect or consequential damages or any damages
+whatsoever resulting from loss of use, data or profits, whether
+in an action of contract, negligence or other tortious action,
+arising out of or in connection with the use or performance of
+this software.
