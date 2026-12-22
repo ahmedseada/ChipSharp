@@ -42,14 +42,15 @@ while (true)
 }
 ```
 
-**What runs today: the PC (step 2) and the nRF52840 SuperMini's beacon (step 3).** The members below are in
-`ChipSharp.Hardware`, documented, and run on the PC (`-t host`, and `host-c`) on a stand-in: the PC has no radio of its
-own, so a phone that a script plays connects, reads, writes and subscribes, and a trace file says what the radio and the
-phone did ([On the PC](#step-2-the-phones-script-and-the-trace)). On the nRF52840 SuperMini (`-t nrf52840-supermini`)
-`Ble.Advertise` and `Ble.Stop` run on the chip's own radio, through Nordic's SoftDevice S140 6.1.1 that the board's
-bootloader keeps ([The nRF52840 beacon](#the-nrf52840-beacon)); not yet tried on a real board. On every other chip
-`chipsharp check` refuses them and says why, and it checks the constants you give them everywhere. What comes next is in
-[What is coming](#what-is-coming).
+**What runs today: the PC (step 2), and the nRF52840 SuperMini's beacon (step 3) and GATT peripheral (step 4).** The
+members below are in `ChipSharp.Hardware`, documented, and run on the PC (`-t host`, and `host-c`) on a stand-in: the PC
+has no radio of its own, so a phone that a script plays connects, reads, writes and subscribes, and a trace file says
+what the radio and the phone did ([On the PC](#step-2-the-phones-script-and-the-trace)). On the nRF52840 SuperMini
+(`-t nrf52840-supermini`) every member of `Ble` runs on the chip's own radio, through Nordic's SoftDevice S140 6.1.1
+that the board's bootloader keeps ([The nRF52840 beacon](#the-nrf52840-beacon), [The nRF52840
+peripheral](#the-nrf52840-peripheral)); `BleSerial` comes there in a later step. Not yet tried on a real board. On every
+other chip `chipsharp check` refuses them and says why, and it checks the constants you give them everywhere. What comes
+next is in [What is coming](#what-is-coming).
 
 ## The members
 
@@ -121,8 +122,8 @@ bytes); L2CAP channels, HID, mesh, updates over the air; the radio's power and s
 
 ## What check says today
 
-Every chip's file says `"ble": false`; the PC's says `"ble": true`; the nRF52840's runs beacons in a build of its own
-([The nRF52840 beacon](#the-nrf52840-beacon)). For this program:
+Every chip's file says `"ble": false`; the PC's says `"ble": true`; the nRF52840's runs beacons and the GATT peripheral
+in a build of its own ([The nRF52840 beacon](#the-nrf52840-beacon)). For this program:
 
 ```csharp
 Ble.Advertise("ChipSharp temperature sensor");
@@ -134,7 +135,7 @@ Ble.Write(level, [42]);
 `chipsharp check -t uno` says (each line is one rule, with its places and a hint):
 
 ```
-ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'uno' has no Bluetooth radio: 4 places in the top-level statements (IL_0005, IL_0017, IL_0021 and IL_0031). No chip runs it yet. ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone (-t host); the nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 family through ESP-IDF (docs/hardware/ble.md).
+ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'uno' has no Bluetooth radio: 4 places in the top-level statements (IL_0005, IL_0017, IL_0021 and IL_0031). ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), and on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini); the ESP32 family through ESP-IDF comes next (docs/hardware/ble.md).
 the Bluetooth LE name "ChipSharp temperature sensor" has 28 bytes of UTF-8, and an advertisement has room for 26: 1 place in the top-level statements (IL_0005). A name has 1 to 26 bytes of UTF-8: an advertisement holds 31, less 3 for its flags and 2 for the name's own header. A phone shows it in its scan; keep it short.
 "2A1G" is not a Bluetooth LE UUID: 1 place in the top-level statements (IL_0017). Write a UUID as 4 hex digits for one the Bluetooth SIG assigns ("180F", the Battery Service), or as 32 in the form 8-4-4-4-12 for your own ("6E400001-B5A3-F393-E0A9-E50E24DCCA9E"; a new one from Guid.NewGuid() or uuidgen).
 a characteristic's maxLength is 1 to 20 bytes, not 64: 1 place in the top-level statements (IL_0017). A value goes in one packet of the default MTU, 23 bytes, less the 3 of its header (a larger MTU comes later): split a longer value over several characteristics, or send it as bytes through BleSerial.
@@ -155,11 +156,14 @@ ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'esp32s3-devkitc' has 
 | `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32c3-supermini`, `esp32c5-devkitc`, `esp32c5-mini`, `esp32c6-supermini` | the chip's own 2.4 GHz radio, Bluetooth 5 LE | each chip's datasheet ("Bluetooth 5 (LE)"); `soc_caps.h`: `SOC_BLE_SUPPORTED`, `SOC_BLE_50_SUPPORTED` |
 | `pico-w` | the board's CYW43439, Bluetooth 5.2 | Raspberry Pi's Pico W datasheet |
 
-On `-t nrf52840-supermini` the program's `Advertise` passes (its name is still too long), and the rest of `Ble` gets
-one line (the nRF52840's own radio is the chip's 2.4 GHz radio, Bluetooth 5 LE: nRF52840 Product Specification v1.11):
+On `-t nrf52840-supermini` every member of `Ble` passes (the nRF52840's own radio is the chip's 2.4 GHz radio,
+Bluetooth 5 LE: nRF52840 Product Specification v1.11), and the program gets the last three lines alone. (It is still
+wrong when it runs: a program is a beacon or a peripheral, and its `Start` after `Advertise` stops it with an
+`InvalidOperationException`'s message.) `BleSerial` gets one line there, for all its members (here a program of the one
+line `BleSerial.Open("ChipSharp");`):
 
 ```
-ChipSharp runs Bluetooth LE beacons on the target 'nrf52840-supermini' so far (Ble.Advertise and Ble.Stop), not yet a peripheral (Ble.Characteristic, Start, Write, Read, IsConnected and IsSubscribed) or BleSerial: 3 places in the top-level statements (IL_0017, IL_0021 and IL_0031). The nRF52840's peripheral comes in the next step, then BleSerial (docs/hardware/ble.md); meanwhile a beacon's Ble.Advertise(name, manufacturerData) carries a few bytes to every phone in reach.
+ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target 'nrf52840-supermini' so far (every member of Ble), not yet BleSerial: 1 place in the top-level statements (IL_0005). BleSerial, the Nordic UART Service, comes in a later step (docs/hardware/ble.md); meanwhile a characteristic of your own with BleAccess.Write | BleAccess.Notify carries bytes both ways, up to 20 at a time (Ble.Read and Ble.Write).
 ```
 
 The other lines the nRF52840 gives are in [The nRF52840 beacon](#what-check-says-on-the-nrf52840).
@@ -221,9 +225,10 @@ Each step small, with its own proof (from the Bluetooth LE study of 2026-12-20):
 2. **A stand-in on the PC** (done; `-t host`, `"ble": true`): the runtime's shared core and a "phone" scripted by a
    file, every advertisement, notification and value change written to a trace that tests read (below).
 3. **The nRF52840 beacon** (done; not yet tried on a real board), through Nordic's SoftDevice S140 6.1.1, which the
-   SuperMini's bootloader already keeps at 0x1000-0x26000 ([below](#the-nrf52840-beacon)); then its GATT peripheral
-   (the SoftDevice's events, step 4), the existing features beside the SoftDevice (Storage's writes, the temperature,
-   the USB console: step 5), then `BleSerial` (step 6), checked with a phone (nRF Connect, Serial Bluetooth Terminal).
+   SuperMini's bootloader already keeps at 0x1000-0x26000 ([below](#the-nrf52840-beacon)); its GATT peripheral (done,
+   step 4: the SoftDevice's GATT server and events, [below](#the-nrf52840-peripheral); not yet tried on a real board);
+   then the existing features beside the SoftDevice (Storage's writes, the temperature, the USB console: step 5), then
+   `BleSerial` (step 6), checked with a phone (nRF Connect, Serial Bluetooth Terminal).
 4. **The ESP32 family**, through ESP-IDF's NimBLE host, in the same ESP-IDF build as Wi-Fi: the ESP32-S3 first, then
    the ESP32, then the C3, C6 and C5.
 
@@ -385,8 +390,9 @@ for byte as before):
 0x20002C38 (`ble_app_hrs`), TinyGo gives S140 6.1.1 with its defaults (three central links too) 0x20004180. The first run
 on the board says: the RAM message above names the address the SoftDevice wants.
 
-**The target files**: the chip's `"ble"` says `"roles": ["beacon"]` (what ChipSharp drives so far; "peripheral" and
-"serial" come in steps 4 and 6), `"softDeviceNeeded": "S140 6.1.1"` and `"ramStart": "0x20003000"`; the SuperMini's
+**The target files**: the chip's `"ble"` says `"roles": ["beacon", "peripheral"]` (what ChipSharp drives so far:
+"beacon" since step 3, "peripheral" since step 4; "serial" comes in step 6), `"softDeviceNeeded": "S140 6.1.1"` and
+`"ramStart": "0x20003000"`; the SuperMini's
 file says `"ble": { "softDevice": "S140 6.1.1" }`, as its `INFO_UF2.TXT` does. The capability stays `"ble": false` in
 the files; the build's copy of the target has it.
 
@@ -394,10 +400,10 @@ the files; the build's copy of the target has it.
 
 | Program, target | `chipsharp check` |
 |---|---|
-| `Ble.Advertise`, `Ble.Stop`, on `nrf52840-supermini` | passes |
-| the rest of `Ble`, and `BleSerial` | `ChipSharp runs Bluetooth LE beacons on the target 'nrf52840-supermini' so far (Ble.Advertise and Ble.Stop), not yet a peripheral (...) or BleSerial`, all of them in one line |
+| every member of `Ble` (`Advertise`, `Characteristic` in each of its forms, `Start`, `Stop`, `IsConnected`, `Write`, `Read`, `IsSubscribed`), on `nrf52840-supermini` | passes |
+| `BleSerial` | `ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target 'nrf52840-supermini' so far (every member of Ble), not yet BleSerial`, all of its members in one line |
 | `Ble` or `BleSerial` on a board whose file names no SoftDevice (`"ble": { "softDevice": null }`, a bare nRF52840 through SWD), or another one | `ChipSharp.Hardware.Ble needs Nordic's SoftDevice S140 6.1.1 in the nRF52840's flash, and the target '...' does not have one` (or `has S140 7.3.0`), saying where the SuperMini keeps it |
-| `Ble` or `BleSerial` on `nrf52840-supermini-usb` | `... has its console on the chip's USB port, which ChipSharp does not run beside the SoftDevice yet`, pointing at `-t nrf52840-supermini` (the USB console's power events are POWER's interrupt, IRQ 0, the SoftDevice's: step 5) |
+| `Ble` or `BleSerial` on `nrf52840-supermini-usb` | `... has its console on the chip's USB port, which ChipSharp does not run beside the SoftDevice yet`, pointing at `-t nrf52840-supermini`, "where Bluetooth LE runs" (the USB console's power events are POWER's interrupt, IRQ 0, the SoftDevice's: step 5) |
 | `Storage.Write`, `Storage.Erase`, `Adc.Temperature` in a program that uses `Ble` | `the SoftDevice keeps the nRF52840's flash controller (NVMC) and temperature sensor (TEMP) for itself in a program that uses Bluetooth LE, so ... cannot use them` (S140 SoftDevice Specification, "Hardware peripherals": restricted to its own `sd_flash_write`, `sd_flash_page_erase` and `sd_temp_get`, step 5). `Storage.Read` and the analog inputs pass, and so does every other part of `ChipSharp.Hardware`: none of the runtime's peripherals (TIMER1, GPIOTE, UARTE0, TWIM0, SPIM2, the SAADC, PWM0-PWM3) is one the SoftDevice keeps (RADIO, TIMER0, RTC0, CCM, AAR, ECB, RNG, EGU/SWI, the PPI's channels 17 and up) |
 
 **On the board, with a phone** (the owner's first run): `INFO_UF2.TXT` first (S140 6.1.1); then build and flash the
@@ -430,10 +436,147 @@ whole specification): no byte of Nordic's anywhere.
 The tests run the beacon example (each call in order with its bytes, a second apart, the LED's toggles through the MBR's
 forwarding of TIMER1's interrupt), `Stop` and `Advertise` after it, updates from the two buffers in turn, a board with no
 SoftDevice or another one (the one line, no SVC), and a SoftDevice that wants more RAM. What the stand-in is not: a
-radio. Nothing is sent and no event comes back; the GATT peripheral's stand-in (step 4) raises the SoftDevice's events.
+radio. Nothing is sent over the air; since step 4 it plays a phone too ([below](#in-renode-the-gatt-server-and-a-scripted-phone)).
 
 `chipsharp setup` needs nothing new for the beacon: `-t nrf52840-supermini` already installs LLVM, and Renode with
 `--with-emulators`; the SoftDevice is the board's.
+
+## The nRF52840 peripheral
+
+Step 4, done: on the nRF52840 SuperMini the whole of `Ble` runs, the GATT peripheral too: `Characteristic`, `Start`,
+`Stop`, `IsConnected`, `Write`, `Read` and `IsSubscribed`, over the SoftDevice's own GATT server, as the beacon runs
+over its advertising. One phone at a time, open characteristics (no pairing), polled. Not yet tried on a real board: it
+has run in Renode on the stand-in, with a phone a script plays ([below](#in-renode-the-gatt-server-and-a-scripted-phone)).
+The example is [`examples/nrf52840-ble-led`](../../examples/nrf52840-ble-led/README.md), Nordic's LED Button Service:
+
+```csharp
+const string Service = "00001523-1212-EFDE-1523-785FEABCD123";       // Nordic's LED Button Service
+const string ButtonState = "00001524-1212-EFDE-1523-785FEABCD123";   // its button: 1 pressed, 0 released
+const string LedState = "00001525-1212-EFDE-1523-785FEABCD123";      // its LED: 1 on, 0 off
+
+var button = Ble.Characteristic(Service, ButtonState, BleAccess.Read | BleAccess.Notify, maxLength: 1);
+var led = Ble.Characteristic(Service, LedState, BleAccess.Read | BleAccess.Write, maxLength: 1);
+Ble.Start("ChipSharp LED");
+Span<byte> value = stackalloc byte[1];
+while (true)
+{
+    if (Ble.Read(led, value) == 1) Pin.Write(Led, value[0] != 0);   // what the phone wrote
+    ...
+    Ble.Write(button, value);                                       // a notification when the phone subscribed
+}
+```
+
+**What the program does** (in the same build for the SoftDevice as the beacon's: [above](#the-nrf52840-beacon)):
+
+- **At `Ble.Start`**, the first time, it enables the SoftDevice as a beacon does (the crystal, one advertising set, one
+  peripheral link) and gives it the GATT table, service by service: each service primary
+  (`sd_ble_gatts_service_add`), each characteristic in its service (`sd_ble_gatts_characteristic_add`): read, write
+  (with a response or without) and notify as its `BleAccess` says, open to any phone, its value in the SoftDevice's
+  memory, of any length up to its `maxLength`, its first value what the program wrote before `Start` (or none), and a
+  CCCD (the switch a phone turns notifications on with) when it notifies. Then it advertises the name, connectable, every
+  100 ms. `Start` after `Stop` advertises again with the same table: the SoftDevice keeps it while it is enabled.
+- **A UUID of your own** is a base the SoftDevice holds plus a 16-bit part: the base is the UUID but its 5th to 8th hex
+  digits (`6E7C0001-2B5E-...` and `6E7C0002-2B5E-...` share one, as Nordic's own services do). The SoftDevice holds 10
+  bases with ChipSharp's settings (its default); an 11th stops the program with one line that says so. The Bluetooth
+  SIG's UUIDs (`"180F"`, `BleService.Battery`) take no base.
+- **The SoftDevice's events** come in SWI2, its interrupt for the program, at the runtime's priority: the phone connected
+  (`Ble.IsConnected` true) or went (false, every subscription off, and the chip advertises again by itself unless
+  `Ble.Stop` came), wrote a value (one more for `Ble.Read`) or turned notifications on or off (`Ble.IsSubscribed`). And
+  what the SoftDevice asks the program, answered at once, so that no phone waits: the system attributes (none kept:
+  nothing is bonded), the phone's ATT MTU (23: a value has 20 bytes), its PHY (2 Mbps when it asks, the SoftDevice
+  choosing) and data length (the SoftDevice's choice), pairing ("not supported": every characteristic is open), memory
+  for a long write (none: a value fits one write), and an ATT timeout (the phone is dropped).
+- **`Ble.Write`** sets the value a phone reads and, when it subscribed, sends a notification. The SoftDevice queues one
+  at a time: `Write` waits while it is full, until one has gone out (a connection interval, a few milliseconds), as
+  `ConsolePort.Write` waits for room; with no phone, or one that did not subscribe, it only sets the value.
+- **`Ble.Stop`** stops advertising, drops the phone and waits until it has gone, so that `Start` finds the link free.
+  The program's end turns every interrupt off, the SoftDevice's too: the radio stops with it.
+
+**What `chipsharp check` says** (the table [above](#what-check-says-on-the-nrf52840)): every member of `Ble` passes
+on `nrf52840-supermini`; `BleSerial` is refused in one line until step 6; the rest is as for the beacon (no SoftDevice
+in the board's file, the USB console board, Storage's writes and the temperature beside `Ble`).
+
+**What it takes**: the example 20.3 KB of flash and 1.9 KB of RAM (the core's table of 8 characteristics and
+BleSerial's buffer among it). The SoftDevice's RAM is the same as the beacon's (its settings do not grow with the
+table: the characteristics' values share its attribute table's 1408 bytes, its default; a table that is more than that
+stops the program with a line that says so). A beacon carries the event pump too, unused (its entry is in the vector
+table): 12.0 KB of flash and 256 bytes of RAM for the beacon example, where step 3's took 11.0 KB and 140 bytes.
+
+**On the board, with a phone** (the owner's run): `INFO_UF2.TXT` first (S140 6.1.1); build and flash the LED example,
+with a push button from P0.22 to GND; nRF Connect for Mobile's scanner lists `ChipSharp LED`; connect (the console:
+`a phone connected`); write `01` and `00` to the LED's characteristic (`00001525-...`: the LED follows, the console says
+`LED on`, `LED off`); turn on the button's notifications (`00001524-...`) and press the button (`01`, then `00` when let
+go); disconnect (`the phone went: advertising again`, and the board is in the scan again); connect again. The example's
+README has the steps one by one.
+
+### In Renode: the GATT server and a scripted phone
+
+The stand-in of step 3 ([above](#in-renode-the-softdevice-stand-in)) answers the GATT server's calls too, and plays a
+phone from a script (`RenodeMachine.WithSoftDeviceStandIn(info, ramBase, phone)`; the specification is the comment on
+`SoftDeviceStandIn.SvcScript`):
+
+- **The table**: the handles it gives from 12 on, the bases of 128-bit UUIDs (10 at most), the characteristics as the
+  program describes them, each written into the log with its properties, permissions and first value.
+- **The phone's script** is the PC stand-in's (one step a line, `<ms> <step> [arguments]`: `connect`, `disconnect`,
+  `subscribe <uuid>`, `unsubscribe <uuid>`, `write <uuid> [bytes]`, `read <uuid>`, `end`), so that one script runs on
+  both, with the SoftDevice's own requests besides: `mtu <n>`, `phy <1m|2m|coded>`, `datalength <octets>`, `pair`,
+  `prepare <uuid>` (a long write), `timeout` (an ATT timeout). Its times are virtual milliseconds.
+- **Events** as the SoftDevice raises them: each queued, SWI2 made pending, the program taking it with
+  `sd_ble_evt_get`. A subscribe before the system attributes are set asks for them first
+  (`BLE_GATTS_EVT_SYS_ATTR_MISSING`) and waits for `sd_ble_gatts_sys_attr_set`; a notification goes out 7.5 ms after
+  `sd_ble_gatts_hvx`, one at a time; a disconnect resets every CCCD.
+- **The log** has a line for each SVC, as step 3's, and one for each step of the phone, the PC trace's line with "0 "
+  after "phone" (`phone 0 write 00001525-1212-EFDE-1523-785FEABCD123 01`), refused for the PC's reasons
+  (`refused (not writable)`), and `phone 0 notified <uuid> <bytes>` when a notification arrives.
+
+The LED example with this script, the button pressed at 350 ms and let go at 450 ms:
+
+```
+100 connect
+150 mtu 247
+160 datalength 251
+170 phy 2m
+200 subscribe 00001524-1212-EFDE-1523-785FEABCD123
+250 write 00001525-1212-EFDE-1523-785FEABCD123 01
+300 read 00001525-1212-EFDE-1523-785FEABCD123
+400 write 00001525-1212-EFDE-1523-785FEABCD123 00
+500 disconnect
+600 connect
+```
+
+logs (the SoftDevice's enable and the table first; the empty `sd_ble_evt_get` and `sd_evt_get` lines left out):
+
+```
+0.112 sd 115 sd_ble_gap_adv_start handle 0 -> NRF_SUCCESS
+100.000 phone 0 connect
+100.000 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GAP_EVT_CONNECTED conn 0 role periph
+150.000 phone 0 mtu 247
+150.000 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GATTS_EVT_EXCHANGE_MTU_REQUEST conn 0 client_rx_mtu 247
+150.000 sd 181 sd_ble_gatts_exchange_mtu_reply conn 0 mtu 23 -> NRF_SUCCESS, att mtu 23
+...
+200.000 phone 0 subscribe 00001524-1212-EFDE-1523-785FEABCD123
+200.000 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GATTS_EVT_SYS_ATTR_MISSING conn 0 hint 0
+200.000 sd 177 sd_ble_gatts_sys_attr_set conn 0 null flags 0 -> NRF_SUCCESS
+200.001 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GATTS_EVT_WRITE conn 0 handle 15 write_req 01 00
+250.000 phone 0 write 00001525-1212-EFDE-1523-785FEABCD123 01
+250.000 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GATTS_EVT_WRITE conn 0 handle 17 write_req 01
+300.000 phone 0 read 00001525-1212-EFDE-1523-785FEABCD123 01
+350.152 sd 172 sd_ble_gatts_value_set conn none handle 14 01 -> NRF_SUCCESS
+350.153 sd 174 sd_ble_gatts_hvx conn 0 handle 14 notify 01 -> NRF_SUCCESS
+357.153 phone 0 notified 00001524-1212-EFDE-1523-785FEABCD123 01
+357.154 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GATTS_EVT_HVN_TX_COMPLETE conn 0 count 1
+...
+500.000 phone 0 disconnect
+500.000 sd 97 sd_ble_evt_get -> NRF_SUCCESS, BLE_GAP_EVT_DISCONNECTED conn 0 reason 0x13
+500.001 sd 115 sd_ble_gap_adv_start handle 0 -> NRF_SUCCESS
+600.000 phone 0 connect
+```
+
+and the LED (P0.15) goes high at 250 ms and low at 400 ms. Still no radio and no Nordic binary: the phone is the
+script, and the SoftDevice's side is what its headers say it does.
+
+`chipsharp setup` needs nothing new for the peripheral: the SoftDevice is the board's, and Renode comes with
+`--with-emulators` as before.
 
 ## Inside: one core, small radio layers
 
@@ -441,9 +584,9 @@ For contributors. `src/ChipSharp.Runtime.Shared/chipsharp_ble.c` is the core eve
 GATT table, the values and the phone's writes, the subscriptions, BleSerial's buffer, the advertising data and the
 runtime's messages, in static memory (no heap). Under it each runtime has a small radio layer, its "port": on the PC
 `src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c`, the stand-in above; on the nRF52840
-`src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c`, over the SoftDevice S140 6.1.1 (step 3: the beacon's `advertise`,
-`stop`, `lock` and `unlock`; the rest come with the peripheral). The core's first comment describes the port, and how
-the SoftDevice and ESP-IDF's NimBLE (step 7) map to it:
+`src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c`, over the SoftDevice S140 6.1.1 (every function of the port since
+step 4; [The nRF52840 peripheral](#the-nrf52840-peripheral) says how each maps). The core's first comment describes the
+port, and how the SoftDevice and ESP-IDF's NimBLE (step 7) map to it:
 
 | The port gives the core | What it does |
 |---|---|
