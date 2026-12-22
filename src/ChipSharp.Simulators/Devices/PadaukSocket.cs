@@ -134,9 +134,12 @@ public sealed record PadaukScrambling(int Length, int Period, IReadOnlyList<int>
 ///          [,vdd-sense=&lt;input&gt;/&lt;divider&gt;[-&lt;volts&gt;]][,vpp-sense=...][,file=&lt;file&gt;]
 /// </code>
 /// A source is <c>GPIO26x2</c> (a PWM pin's level through two RC stages of <c>rc</c> milliseconds, or on the ESP32 alone
-/// the DAC's output of GPIO25 or GPIO26, times the stage's gain) or <c>5V</c>; a sense is an analog input (<c>GPIO34/6-0.142</c>: a sixth of the supply, less
-/// the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does not) or an ADS1115's channel (<c>0x48:A0/6</c>, with
-/// <c>--i2c 0:0x48=ads1115</c>); padauk-socket.mjs says what the chip does.
+/// the DAC's output of GPIO25 or GPIO26, times the stage's gain) or <c>5V</c>; a sense is an analog input
+/// (<c>GPIO34/6-0.142</c>: a sixth of the supply, less the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does
+/// not) or an ADS1115's channel (<c>0x48:A0/6</c>, with <c>--i2c 0:0x48=ads1115</c>); padauk-socket.mjs says what the
+/// chip does. As its attachPadaukRp2 puts the socket on the RP2 chips' pins: the socket drives PA6 at once, from inside
+/// the edge that makes it answer; it reads an input pin by its level from outside (what drives it there, or its pull);
+/// and it takes a watched pin's change only when the pin's level is not the one it last took (low at first).
 /// Written from the protocol as easypdkprog 1.3's firmware runs it (fpdk.c), as facts: no code of it or of PdkSharp
 /// (both GPL-3.0) is here.
 /// </summary>
