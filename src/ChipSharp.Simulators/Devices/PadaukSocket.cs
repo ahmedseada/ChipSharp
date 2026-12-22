@@ -434,10 +434,21 @@ public sealed partial class PadaukSocket
     // ---- programming mode ----
 
     // The line the chip takes its bits from: PA6 on a flash chip, PA4 on an OTP chip.
-    private int Input()
+    private int Input() => Level(_kind!.Flash ? _pa6 : _pa4!.Value) ? 1 : 0;
+
+    // A pin's level as attachPadaukRp2's host takes it: high or low while the chip drives it, else (an input) its level
+    // from outside, rp2040js's rawInputValue: what drives it there, or its pull. On a port with registers of its own that
+    // is the port's level (an --input's, the socket's own drive, or the pull-up); on a port of the chip's own model
+    // (IExternalPins), the level the model gives an input.
+    private static bool Level((GpioPort Port, int Bit) pin)
     {
-        var (port, bit) = _kind!.Flash ? _pa6 : _pa4!.Value;
-        return _chip.DrivenHigh(port, bit) ? 1 : 0;
+        var (port, bit) = pin;
+        return port.State(bit) switch
+        {
+            PinState.High => true,
+            PinState.Low => false,
+            _ => (port.Levels & (1 << bit)) != 0,
+        };
     }
 
     // The chip drives PA6 at once, from inside the edge that makes it answer, as padauk-socket.mjs's host.drive does
