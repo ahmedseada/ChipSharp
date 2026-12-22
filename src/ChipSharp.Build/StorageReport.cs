@@ -3,6 +3,7 @@ using ChipSharp.Abstractions;
 using ChipSharp.Image.Esp;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Targets;
+using ChipSharp.Toolchain.EspIdf;
 
 namespace ChipSharp.Build;
 
@@ -10,8 +11,9 @@ namespace ChipSharp.Build;
 /// Where a program's storage area is (ChipSharp.Hardware.Storage), as <c>chipsharp build</c> reports it for a program that
 /// uses Storage (<see cref="Text"/>): the flash after the image, from its next erase unit to the end of the flash (the
 /// linker script's two symbols in the .elf; on an ESP32 chip, the flash after the ROM-direct image to the board's
-/// "esp.flashSize"; on the ESP8266, the flash after its image, the code at 0x10000 in it, to "esp8266.flashSize"), or the
-/// whole data EEPROM. The build keeps the area's addresses beside the program
+/// "esp.flashSize"; on the ESP8266, the flash after its image, the code at 0x10000 in it, to "esp8266.flashSize"; in an
+/// ESP-IDF app, a program that uses Wifi, its partition table's data partition "storage": EspIdfProject.StoragePartition),
+/// or the whole data EEPROM. The build keeps the area's addresses beside the program
 /// (<c>&lt;program&gt;.storage</c>) and compares the next build's with them: a program that grew into the area of the
 /// build before gets a <see cref="Warning"/>, as flashing it overwrites the data a program kept at the start of that
 /// area.
@@ -60,7 +62,14 @@ public sealed record StorageReport(string Memory, ulong Start, ulong End, ulong 
         }
 
         StorageReport report;
-        if (layout.Memory == StorageLayout.EspFlash)
+        if (layout.Memory == StorageLayout.EspFlash && EspIdfBuild.IsOn(target))
+        {
+            // an ESP-IDF app's: its partition table's data partition (EspIdfProject.Partitions, Wi-Fi wave 2 E3), which stays
+            // where it is however the program grows
+            var (start, size) = EspIdfProject.StoragePartition(target) ?? (0UL, 0UL);
+            report = new StorageReport("SPI flash", start, start + size, layout.EraseSize);
+        }
+        else if (layout.Memory == StorageLayout.EspFlash)
         {
             if (romImage is null)
             {

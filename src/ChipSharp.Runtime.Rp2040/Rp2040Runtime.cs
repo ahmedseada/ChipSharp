@@ -28,6 +28,7 @@ namespace ChipSharp.Runtime.Rp2040;
 /// <item><see cref="BitstreamFileName"/>: the bit streams (ChipSharp.Hardware.Bitstream), pins PIO times.</item>
 /// <item><see cref="PulseCounterFileName"/>: the pulse counters (ChipSharp.Hardware.PulseCounter), a pin's edges counted
 /// by PIO1's state machines.</item>
+/// <item><see cref="I2sFileName"/>: the I2S bus (ChipSharp.Hardware.I2s), a state machine of PIO1 with DMA.</item>
 /// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
 /// the flash after the program.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "pico-usb"), and only then, the
@@ -35,7 +36,7 @@ namespace ChipSharp.Runtime.Rp2040;
 /// and the files the RP2350 shares (<see cref="UsbCdcConsole"/>). Not yet tried on a real board.</item>
 /// </list>
 /// </summary>
-public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
+public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime, IUsbClassRuntime, IDeviceModeRuntime
 {
     /// <summary>The live loader's C file, the same on every chip (src/ChipSharp.Runtime.Shared), and its header.</summary>
     public const string LiveFileName = "chipsharp_live.c";
@@ -69,6 +70,29 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "chipsharp_rp2_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "chipsharp_rp2_spi_peripheral.c";
+
+    /// <summary>What those two files need of this chip: its addresses, interrupts and pins.</summary>
+    public const string DeviceHeaderFileName = "rp2040_device.h";
+
+    /// <summary>I2cTarget's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(SpiPeripheralFileName)]);
 
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>
     public const string SourceFileName = "rp2040_runtime.c";
@@ -112,6 +136,9 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
     /// <summary>The C file with the pulse counters (PulseCounter): PIO1's state machines counting a pin's edges.</summary>
     public const string PulseCounterFileName = "rp2040_pulse_counter.c";
 
+    /// <summary>The C file with the I2S bus (I2s): a state machine of PIO1 drives SCK and WS, DMA fills and empties rings.</summary>
+    public const string I2sFileName = "rp2040_i2s.c";
+
     /// <summary>
     /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
     /// the shared USB code, and the console's functions), for a board whose console is there.
@@ -149,7 +176,7 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
             Source(I2cFileName),
             Source(SpiFileName),
             Source(UartFileName), Source(AdcFileName), Source(PwmFileName),
-            Source(BitstreamFileName), Source(PulseCounterFileName),
+            Source(BitstreamFileName), Source(PulseCounterFileName), Source(I2sFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }

@@ -8,7 +8,7 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// A struct of 4 bytes: it costs a program nothing it does not use, and a chip without Wi-Fi may have it too (for a
-/// modem's address). Its members work on .NET as well.
+/// modem's address). Its members work on .NET as well. With a port it is an <see cref="IpEndPoint"/>.
 /// </remarks>
 public readonly struct IpAddress
 {
@@ -24,8 +24,65 @@ public readonly struct IpAddress
     /// <summary>0.0.0.0: no address (<see cref="Wifi.Address"/> while not connected).</summary>
     public static IpAddress None => default;
 
+    /// <summary>127.0.0.1: this device itself (the loopback; on the PC, the PC's own servers).</summary>
+    public static IpAddress Loopback => new(127, 0, 0, 1);
+
+    /// <summary>255.255.255.255: every device of the local network, for a UDP datagram (<see cref="Net.Send"/>).</summary>
+    public static IpAddress Broadcast => new(255, 255, 255, 255);
+
     /// <summary>The four bytes, the first in the highest 8 bits: 192.168.1.42 is 3232235818.</summary>
     public uint Value => _value;
+
+    /// <summary>
+    /// Reads an address in its dotted form, four decimal numbers of 0 to 255 between dots ("192.168.1.42"): true, and
+    /// the address, when <paramref name="text"/> is one; else false and <see cref="None"/>. Nothing else is taken: no
+    /// spaces, no names, no fewer or more numbers, no number above 255 or of more than 3 digits; null is false.
+    /// </summary>
+    public static bool TryParse(string text, out IpAddress address)
+    {
+        address = None;
+        if (text is null)
+        {
+            return false;
+        }
+
+        uint value = 0;
+        var part = 0;
+        var digits = 0;
+        var dots = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c >= '0' && c <= '9')
+            {
+                part = part * 10 + (c - '0');
+                digits++;
+                if (digits > 3 || part > 255)
+                {
+                    return false;
+                }
+            }
+            else if (c == '.' && digits > 0 && dots < 3)
+            {
+                value = value << 8 | (uint)part;
+                part = 0;
+                digits = 0;
+                dots++;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (digits == 0 || dots != 3)
+        {
+            return false;
+        }
+
+        address = new IpAddress(value << 8 | (uint)part);
+        return true;
+    }
 
     /// <summary>True when both are the same address.</summary>
     public bool Equals(IpAddress other) => _value == other._value;

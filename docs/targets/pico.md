@@ -43,6 +43,7 @@ flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
 | Serial ports | Two: UART0 (TX GPIO 0, 12, 16 or 28; RX 1, 13, 17 or 29) and UART1 (TX 4, 8, 20 or 24; RX 5, 9, 21 or 25), 120 to 7,812,500 baud |
 | I2C | Two: I2C0 (SDA GPIO 0, 4, 8, ..., 28; SCL the pin after each) and I2C1 (SDA 2, 6, 10, ..., 26; SCL the pin after), with the chip's pull-ups on: 2 kHz to 1 MHz |
 | SPI | Two: SPI0 (SCK 2, 6, 18 or 22; TX 3, 7, 19 or 23; RX 0, 4, 16 or 20) and SPI1 (SCK 10, 14 or 26; TX 11, 15 or 27; RX 8, 12, 24 or 28): 2 kHz to 62.5 MHz |
+| As a device | On another board's bus: [I2C target](../hardware/i2c-target.md) on both I2C buses, to 1 MHz; [SPI peripheral](../hardware/spi-peripheral.md) on both SPI buses, modes 1 and 3, to 10.4 MHz |
 | Analog inputs | Four, GPIO 26-29 (29 measures a third of VSYS): 0 to 4095 for 0 to 3.3 V; the temperature sensor, not calibrated (a few degrees off) |
 | PWM | 16 outputs, on every GPIO: 8 slices of 2 (GPIO n and n + 16 are the same output), one frequency a slice, 8 Hz to 62.5 MHz |
 | Storage | The flash after the program, from its first free 4 KB sector to the end of the 2 MB: about 2 MB less the program. Erased 4 KB, written a byte at a time, through the boot ROM's flash functions; interrupts are off for each sector's erase (45 ms typical) and each 256-byte page's write ([Storage](../hardware/storage.md)) |

@@ -20,3 +20,5 @@ Console.WriteLine(id);                               // 104 (-1 when nothing ans
 Write, Read and WriteRead say whether it worked: `true` when the device answered its address and took every byte,
 `false` when nothing answered, when the device refused a byte, or when the bus did not move for a byte's time limit (1 ms
 and 50 clock periods), as when a device holds the clock low: a missing or stuck device never hangs the program.
+
+The chip can be the device on another board's bus too, at an address of its own: [I2C target](i2c-target.md).

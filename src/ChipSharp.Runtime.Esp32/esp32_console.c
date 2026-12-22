@@ -14,6 +14,7 @@
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's input,
 //                                      UTF-8 decoded as .NET decodes it; sleeps until a byte comes (once Uart.Open(0, ...)
 //                                      has taken UART0's input, from port 0's buffer: esp32_uart.c)
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //
 // Writing. The FIFO is written through its AHB address, 0x60000000, as ESP-IDF's uart_ll_write_txfifo does ("we use AHB
 // address"): consecutive writes of one DPORT address may be lost on the first revision (ESP32 errata CPU-3.3: "use the
@@ -217,6 +218,24 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (chipsharp_i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in UART0's RX FIFO, which receives from the ROM's start on; once Uart.Open(0, ...) has taken UART0's
+// input, a byte in port 0's buffer), else 0; never waits.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    if (chipsharp_esp32_console_input != 0)
+    {
+        return ChipSharp_Runtime_UartAvailable(0) != 0;
+    }
+
+    return (UART0_STATUS & UART0_STATUS_RXFIFO_CNT_MASK) != 0;
 }
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------

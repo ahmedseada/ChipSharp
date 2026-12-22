@@ -91,12 +91,23 @@ check` refuses `ConsolePort` on a board file that turns the console off.
 On a UART, nothing tells the PC to wait: read the bytes in time (at 115200 baud a byte comes every 87 microseconds).
 On a USB port, the PC waits while the buffer is full, so no byte is lost however long the program takes.
 
+**In a program that uses Wi-Fi on the ESP32 and ESP32-S3 boards** (an ESP-IDF app: [the ESP-IDF
+build](../targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program); Wi-Fi wave 2, piece
+E3) the port is the same: UART0 as `Uart`'s port 0, and on the S3 its USB Serial/JTAG port too, with the same buffers,
+waits and answers as in the table. The runtime's own text goes nowhere there too, from start-up on. ESP-IDF's own log (its
+warnings and errors: a sound start prints none) is turned off at the port's first use, so it cannot mix with the
+program's bytes either. Before the first use, and ESP-IDF's report of a crash in its own code, are not silenced (below).
+Proven in Espressif's QEMU on both chips (`esp32s3-devkitc` and `esp32-devkitc`, with Wi-Fi joined over QEMU's
+Ethernet): all 256 byte values and one more echoed back exactly, and a failure after them adding no byte.
+
 **USB CDC (pico-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, weact-h743-usb, nrf52840-supermini-usb,
 promicro).** A write waits for room for as long as the PC has the port open, and drops its bytes while it is closed.
 So wait for `Connected()` before the first reply if it matters. The 1200-baud touch still reboots the chip into its
 boot loader: a PC that opens the port at 1200 baud and closes it (on the three STM32 boards, which have no USB boot
 loader, it restarts the program). Any other speed is
-safe (easypdkprog uses 115200).
+safe (easypdkprog uses 115200). On `nrf52840-supermini-usb` beside Bluetooth LE, the SoftDevice tells the console when
+the cable comes and goes ([Bluetooth LE](ble.md#beside-the-softdevice-storage-the-temperature-and-the-usb-console)):
+nothing changes for the program.
 
 **ESP32 family USB Serial/JTAG (S3, C3, C5, C6).** The controller does not show the PC's DTR and RTS to the program.
 `Connected()` says the board is plugged into a PC that runs its USB (its start-of-frame packets come every
@@ -111,6 +122,10 @@ its end). A console window's keys are not read. Standard output gets the bytes a
 
 These are not the runtime's text, and `ConsolePort` cannot stop them:
 
+- **ESP-IDF, in a program that uses Wi-Fi** (an ESP-IDF app): its second-stage bootloader's and start-up's warnings and
+  errors (none on a sound start), its log before the program's first `ConsolePort` call, and the report of a crash in
+  ESP-IDF's or the runtime's own code (a "Guru Meditation" panic, which stops the chip). Not a C# failure: those go
+  nowhere, as above.
 - **The ESP32's boot ROM** prints its messages on UART0 at 115200 baud at every reset. Only GPIO 15 (MTDO) held low as
   the chip comes out of reset silences them (a strapping pin: a 1 kohm resistor to GND on the DevKitC, if nothing else
   needs GPIO 15 at reset). There is no eFuse for it on the ESP32.

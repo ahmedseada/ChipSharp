@@ -77,6 +77,12 @@ public sealed record ToolEntry(string Id, string Name, string Version, string? H
 
     /// <summary>What those packages download, in bytes ("packagesSize"); null when the list does not say.</summary>
     public long? PackagesSize { get; init; }
+
+    /// <summary>
+    /// Why this computer has no download of it, when the list says ("unavailable" in its platform's object, e.g. no
+    /// official Linux build); null otherwise.
+    /// </summary>
+    public string? Unavailable { get; init; }
 }
 
 /// <summary>
@@ -101,10 +107,11 @@ public sealed partial class ToolManifest
         AllowTrailingCommas = true,
     };
 
-    private ToolManifest(string source, IReadOnlyDictionary<string, ToolEntry> tools)
+    private ToolManifest(string source, IReadOnlyDictionary<string, ToolEntry> tools, string platform)
     {
         Source = source;
         Tools = tools;
+        ListPlatform = platform;
     }
 
     /// <summary>
@@ -117,6 +124,9 @@ public sealed partial class ToolManifest
 
     /// <summary>Where the list was read from, for the messages.</summary>
     public string Source { get; }
+
+    /// <summary>The platform whose downloads were read ("windows-x64", "linux-x64"): <see cref="Platform"/> by default.</summary>
+    public string ListPlatform { get; }
 
     /// <summary>The tools, by id (case ignored).</summary>
     public IReadOnlyDictionary<string, ToolEntry> Tools { get; }
@@ -137,12 +147,31 @@ public sealed partial class ToolManifest
         _ => null,
     };
 
+    /// <summary>
+    /// The tool that unpacks <paramref name="kind"/> on <paramref name="platform"/>: on Windows <see cref="Unpacker(ArchiveKind)"/>;
+    /// elsewhere none for a tar.xz and a tar.bz2, whose xz and bzip2 layers the system's own xz and bzip2 undo (every Linux
+    /// has them; 7-Zip publishes no single-program 7zr for Linux), and "7zip" (its 7zz) for a 7z and an NSIS installer.
+    /// </summary>
+    public static string? Unpacker(ArchiveKind kind, string platform)
+    {
+        ArgumentNullException.ThrowIfNull(platform);
+        return IsWindows(platform)
+            ? Unpacker(kind)
+            : kind is ArchiveKind.SevenZip or ArchiveKind.Nsis ? SevenZip : null;
+    }
+
+    /// <summary>The tool that unpacks <paramref name="kind"/> on this list's platform (<see cref="ListPlatform"/>).</summary>
+    public string? UnpackerOf(ArchiveKind kind) => Unpacker(kind, ListPlatform);
+
+    /// <summary>True for a Windows platform key ("windows-x64").</summary>
+    public static bool IsWindows(string platform) => platform.StartsWith("windows-", StringComparison.Ordinal);
+
     /// <summary>The tools that unpack <paramref name="entry"/>'s downloads, each once, in the order they are needed.</summary>
     public IReadOnlyList<ToolEntry> UnpackersOf(ToolEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        var ids = (entry.Download?.All ?? []).Select(download => Unpacker(download.Archive)).OfType<string>()
+        var ids = (entry.Download?.All ?? []).Select(download => UnpackerOf(download.Archive)).OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase);
         return [.. ids.Select(id => this[id])];
     }
@@ -232,19 +261,19 @@ public sealed partial class ToolManifest
         // the tools that unpack the others must be in the list, and none may need itself to be unpacked
         foreach (var entry in entries.Values)
         {
-            CheckUnpackers(entry, [], entries, Error);
+            CheckUnpackers(entry, [], entries, platform, Error);
         }
 
-        return new ToolManifest(source, entries);
+        return new ToolManifest(source, entries, platform);
     }
 
     private static void CheckUnpackers(ToolEntry entry, List<string> chain, Dictionary<string, ToolEntry> entries,
-        Func<string, ChipSharpException> error)
+        string platform, Func<string, ChipSharpException> error)
     {
         chain.Add(entry.Id);
         foreach (var download in entry.Download?.All ?? [])
         {
-            if (Unpacker(download.Archive) is not { } unpacker)
+            if (Unpacker(download.Archive, platform) is not { } unpacker)
             {
                 continue;
             }
@@ -261,7 +290,7 @@ public sealed partial class ToolManifest
                     $"(the tool '{tool.Id}' must be a \"file\", a \"zip\" or a \"tar.gz\").");
             }
 
-            CheckUnpackers(tool, chain, entries, error);
+            CheckUnpackers(tool, chain, entries, platform, error);
         }
 
         chain.RemoveAt(chain.Count - 1);
@@ -289,6 +318,8 @@ public sealed partial class ToolManifest
         };
 
         ToolDownload? download = null;
+        string? unavailable = null;
+        JsonObject? own = null;
         if (tool[platform] is { } platformNode)
         {
             if (platformNode is not JsonObject json)
@@ -296,6 +327,21 @@ public sealed partial class ToolManifest
                 throw error($"\"{platform}\" must be an object: {{ \"url\": ..., \"sha256\": ..., \"archive\": ... }}.");
             }
 
+            own = json;
+        }
+
+        // a platform with no download says why: { "unavailable": "no official Linux build: ..." }
+        if (own is not null && Text(own, "unavailable", platform + ".", error) is { } reason)
+        {
+            if (own["url"] is not null)
+            {
+                throw error($"\"{platform}\" has both a download (\"url\") and \"unavailable\": it is one or the other.");
+            }
+
+            unavailable = reason;
+        }
+        else if (own is { } json)
+        {
             download = Download(json, platform + ".", error);
             if (json["also"] is { } alsoNode)
             {
@@ -311,18 +357,37 @@ public sealed partial class ToolManifest
             }
         }
 
+        // "exe", "envPoints", "packages" and "packagesSize": the tool's, unless its platform's object gives its own (a Linux
+        // program has no .exe, and may sit in another folder of its archive: bin/python3, not python.exe)
         var exe = InsidePath(Required(tool, "exe", "", error), "exe", error);
         if (exe.Length == 0)
         {
             throw error("\"exe\" is missing.");
         }
 
+        if (own is not null && Text(own, "exe", platform + ".", error) is { } platformExe)
+        {
+            exe = InsidePath(platformExe, platform + ".exe", error);
+            if (exe.Length == 0)
+            {
+                throw error($"\"{platform}.exe\" is empty.");
+            }
+        }
+
         var envPoints = Text(tool, "envPoints", "", error) is { } points ? InsidePath(points, "envPoints", error) : null;
+        if (own is not null && Text(own, "envPoints", platform + ".", error) is { } platformPoints)
+        {
+            envPoints = InsidePath(platformPoints, platform + ".envPoints", error);
+        }
+
         // a Python's packages: a list beside this one (setup/esp-idf-python.txt), and what they download
-        var packages = Text(tool, "packages", "", error) is { } list
+        var packagesList = own is not null && Text(own, "packages", platform + ".", error) is { } platformList
+            ? platformList
+            : Text(tool, "packages", "", error);
+        var packages = packagesList is { } list
             ? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source)) ?? "", InsidePath(list, "packages", error)))
             : null;
-        long? packagesSize = tool["packagesSize"] switch
+        long? packagesSize = (own?["packagesSize"] ?? tool["packagesSize"]) switch
         {
             null => null,
             JsonValue v when v.TryGetValue(out long n) && n > 0 => n,
@@ -334,6 +399,7 @@ public sealed partial class ToolManifest
         {
             Packages = packages,
             PackagesSize = packagesSize,
+            Unavailable = unavailable,
         };
     }
 

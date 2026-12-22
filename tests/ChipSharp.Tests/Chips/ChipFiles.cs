@@ -1,6 +1,7 @@
 ﻿using ChipSharp.Abstractions;
 using ChipSharp.Chips;
 using ChipSharp.Targets;
+using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Pico;
 
 namespace ChipSharp.Tests.Chips;
@@ -17,15 +18,33 @@ internal static class ChipFiles
     public const string RegenerateVariable = "CHIPSHARP_REGENERATE";
 
     /// <summary>
-    /// The chips whose headers are generated and kept: the chip's target, built with SDCC (the PFS154, the STM8S103) or
-    /// with clang (the ESP32-C5, the CH32V003, the ESP32, the ESP32-S3, the ESP32-C6 and the ESP32-C3, whose descriptions
-    /// take their registers from Espressif's and WCH's SVD; the STM32F103C8, the STM32F411CE and the STM32H743VI, from ST's;
-    /// the nRF52840, from Nordic's).
+    /// The chips whose headers are generated and kept: the chip's target, built with SDCC (the PFS154, the STM8S103, and
+    /// every other Padauk chip a shipped board has, <see cref="PadaukBoards"/>: a new one's headers are held without an
+    /// edit) or with clang (the ESP32-C5, the CH32V003, the ESP32, the ESP32-S3, the ESP32-C6 and the ESP32-C3, whose
+    /// descriptions take their registers from Espressif's and WCH's SVD; the STM32F103C8, the STM32F411CE and the
+    /// STM32H743VI, from ST's; the nRF52840, from Nordic's).
     /// </summary>
     public static IReadOnlyList<string> Generated { get; } =
-        ["pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8", "esp32c6", "stm32f411ce", "nrf52840",
-            "esp32c3", "stm32h743vi",
-            "pfs172", "pfs122", "pms154c", "pms171b", "pms152"];
+    [
+        "pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8", "esp32c6", "stm32f411ce", "nrf52840",
+        "esp32c3", "stm32h743vi",
+        .. PadaukBoards.Names.Select(PadaukBoards.Chip).Distinct().Where(chip => chip != "pfs154"),
+    ];
+
+    /// <summary><see cref="Generated"/>, one case each.</summary>
+    public static TheoryData<string> GeneratedChips
+    {
+        get
+        {
+            var data = new TheoryData<string>();
+            foreach (var chip in Generated)
+            {
+                data.Add(chip);
+            }
+
+            return data;
+        }
+    }
 
     public static string Folder => Path.Combine(Repository.Root, ChipCatalog.FolderName);
 

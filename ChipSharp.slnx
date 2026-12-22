@@ -98,6 +98,7 @@
     <Project Path="examples/nano-traffic-light/NanoTrafficLight.csproj" />
     <Project Path="examples/nrf52840-ble-beacon/Nrf52840BleBeacon.csproj" />
     <Project Path="examples/nrf52840-ble-led/Nrf52840BleLed.csproj" />
+    <Project Path="examples/nrf52840-ble-serial/Nrf52840BleSerial.csproj" />
     <Project Path="examples/nrf52840-blink/Nrf52840Blink.csproj" />
     <Project Path="examples/nrf52840-button/Nrf52840Button.csproj" />
     <Project Path="examples/nrf52840-classes/Nrf52840Classes.csproj" />
@@ -121,6 +122,9 @@
     <Project Path="examples/pico-timer-blink/PicoTimerBlink.csproj" />
     <Project Path="examples/pico-traffic-light/PicoTrafficLight.csproj" />
     <Project Path="examples/pico-traffic-light-m3/PicoTrafficLightM3.csproj" />
+    <Project Path="examples/pico-usb-drive/PicoUsbDrive.csproj" />
+    <Project Path="examples/pico-usb-keyboard/PicoUsbKeyboard.csproj" />
+    <Project Path="examples/pico-usb-midi/PicoUsbMidi.csproj" />
     <Project Path="examples/pico-usb-serial/PicoUsbSerial.csproj" />
     <Project Path="examples/rp2350zero-adc-pwm/Rp2350ZeroAdcPwm.csproj" />
     <Project Path="examples/rp2350zero-blink/Rp2350ZeroBlink.csproj" />
@@ -193,6 +197,7 @@
     <Project Path="src/ChipSharp.Runtime.Esp8266/ChipSharp.Runtime.Esp8266.csproj" />
     <Project Path="src/ChipSharp.Runtime.EspIdf/ChipSharp.Runtime.EspIdf.csproj" />
     <Project Path="src/ChipSharp.Runtime.Espressif/ChipSharp.Runtime.Espressif.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Linux/ChipSharp.Runtime.Linux.csproj" />
     <Project Path="src/ChipSharp.Runtime.Nrf52840/ChipSharp.Runtime.Nrf52840.csproj" />
     <Project Path="src/ChipSharp.Runtime.Padauk/ChipSharp.Runtime.Padauk.csproj" />
     <Project Path="src/ChipSharp.Runtime.Pdk14/ChipSharp.Runtime.Pdk14.csproj" />

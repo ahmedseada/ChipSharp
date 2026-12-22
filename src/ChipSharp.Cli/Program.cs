@@ -351,7 +351,8 @@ try
             var root = toolsDir is not null
                 ? Path.GetFullPath(toolsDir)
                 : defaultRoot ?? throw new ChipSharpException(
-                    $"There is no tools folder: LOCALAPPDATA is not set. Give one with --tools-dir, or set {InstalledTools.RootVariable}.");
+                    $"There is no tools folder: {(OperatingSystem.IsWindows() ? "LOCALAPPDATA" : "HOME")} is not set. Give one with " +
+                    $"--tools-dir, or set {InstalledTools.RootVariable}.");
 
             // this run's finders look where the tools go (this process alone: nothing is set for any other)
             Environment.SetEnvironmentVariable(InstalledTools.RootVariable, root);

@@ -14,6 +14,7 @@ namespace ChipSharp.Components;
 /// Lcd.Write(6, 0, 42);
 /// Lcd.Line(1, "ready");
 /// </code>
+/// A display with no backpack, its RS, E and D4 to D7 on the chip's own pins, is an <see cref="LcdPins"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -56,18 +57,18 @@ public static class Lcd
     private const int Enable = 0x04;           // P2, E: the HD44780 takes D4 to D7 as it falls
     private const int Light = 0x08;            // P3: the backlight on
 
-    // the HD44780's instructions
-    private const int ClearDisplay = 0x01;
-    private const int EntryMode = 0x06;        // the address goes up after each character; the display does not move
-    private const int DisplayOff = 0x08;
-    private const int DisplayOn = 0x0C;        // no cursor, no blinking
-    private const int FourBits = 0x20;         // function set: 4-bit data, one line, 5x8 dots
-    private const int TwoLines = 0x08;         // in a function set: two lines (also for a display of four rows)
-    private const int EightBits = 0x3;         // the upper four bits of a function set of 8-bit data
-    private const int SetAddress = 0x80;       // + the DDRAM address
-    private const int SetCharacterAddress = 0x40;   // + the CGRAM address: a character's code × 8 + its row (table 6)
-    private const int Characters = 8;          // the characters of the program's own, codes 0 to 7 (table 5)
-    private const int CharacterRows = 8;       // 5x8 dots: 8 rows, the last the cursor's line
+    // the HD44780's instructions (LcdPins sends them too)
+    internal const int ClearDisplay = 0x01;
+    internal const int EntryMode = 0x06;       // the address goes up after each character; the display does not move
+    internal const int DisplayOff = 0x08;
+    internal const int DisplayOn = 0x0C;       // no cursor, no blinking
+    internal const int FourBits = 0x20;        // function set: 4-bit data, one line, 5x8 dots
+    internal const int TwoLines = 0x08;        // in a function set: two lines (also for a display of four rows)
+    internal const int EightBits = 0x3;        // the upper four bits of a function set of 8-bit data
+    internal const int SetAddress = 0x80;      // + the DDRAM address
+    internal const int SetCharacterAddress = 0x40;  // + the CGRAM address: a character's code × 8 + its row (table 6)
+    internal const int Characters = 8;         // the characters of the program's own, codes 0 to 7 (table 5)
+    internal const int CharacterRows = 8;      // 5x8 dots: 8 rows, the last the cursor's line
 
     // the waits: after each byte, and after clearing the display
     private const int ByteMicroseconds = 50;
@@ -322,7 +323,7 @@ public static class Lcd
     /// True for a size an HD44780 shows: 1 to 4 rows, at most 80 characters in all (its DDRAM), 40 to a row (a line of
     /// its DDRAM) and 20 when there are more than two rows (a row of four is half a line).
     /// </summary>
-    private static bool Fits(int columns, int rows) =>
+    internal static bool Fits(int columns, int rows) =>
         columns >= 1 && rows >= 1 && rows <= 4 && columns <= (rows > 2 ? 20 : 40);
 
     /// <summary>
@@ -352,7 +353,7 @@ public static class Lcd
     }
 
     /// <summary>The character the HD44780's ROM A00 has for <paramref name="character"/>: ' ' to '~' as they are, any other '?'.</summary>
-    private static int Code(char character) => character is >= ' ' and <= '~' ? character : '?';
+    internal static int Code(char character) => character is >= ' ' and <= '~' ? character : '?';
 
     /// <summary>
     /// One byte for the HD44780, an instruction (<paramref name="select"/> 0) or a character

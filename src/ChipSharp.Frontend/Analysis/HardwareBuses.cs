@@ -79,9 +79,9 @@ internal static class HardwareBuses
     /// What is wrong with the constant arguments of a call of <paramref name="bus"/>'s Open (null where an argument is
     /// not a constant) for <paramref name="target"/>; nothing when its settings give no bus table.
     /// </summary>
-    private static IEnumerable<Unsupported> Check(Bus bus, TargetDescription target, int?[] arguments)
+    internal static IEnumerable<Unsupported> Check(Bus bus, TargetDescription target, int?[] arguments)
     {
-        if (target.Settings[bus.Capability] is not JsonObject settings)
+        if (target.Settings[bus.Setting ?? bus.Capability] is not JsonObject settings)
         {
             yield break;
         }
@@ -107,7 +107,7 @@ internal static class HardwareBuses
                     && !(optional && pin == -1))
                 {
                     yield return Unsupported.BusArgument(
-                        $"{PinNames.Of(target, pin)} is not {(role == "TX" ? "a" : "an")} {role} pin of {bus.Name} bus " +
+                        $"{PinNames.Of(target, pin)} is not {(role is "TX" or "SELECT" ? "a" : "an")} {role} pin of {bus.Name} bus " +
                         $"{Text(index)} ({open}'s {name}) {where}",
                         PinNames.Why(target, pin) +
                         $"Its {role} {(allowed.Count == 1 ? "pin is" : "pins are")} {PinNames.List(target, allowed, "and")}" +
@@ -117,7 +117,7 @@ internal static class HardwareBuses
         }
 
         var frequency = Array.IndexOf(bus.Parameters, "frequency");
-        if (arguments[frequency] is { } hertz && Integers(settings["frequency"]) is [var lowest, var highest]
+        if (frequency >= 0 && arguments[frequency] is { } hertz && Integers(settings["frequency"]) is [var lowest, var highest]
             && (hertz < lowest || hertz > highest))
         {
             yield return Unsupported.BusArgument(
@@ -183,8 +183,9 @@ internal static class HardwareBuses
     /// <summary>
     /// One of ChipSharp.Hardware's buses: its class, its name in messages, the capability (and the target setting) that
     /// gives it, the parameters of its Open, those of them that are pins (as the target's bus table names them), and the
-    /// pins that may be -1 for none (Spi's tx and rx).
+    /// pins that may be -1 for none (Spi's tx and rx). <see cref="DeviceModeRules"/> has its own, I2cTarget and
+    /// SpiPeripheral, whose table may have another name than the capability (<paramref name="Setting"/>).
     /// </summary>
-    private sealed record Bus(string Type, string Name, string Capability, string[] Parameters, string[] Pins,
-        string[] Optional);
+    internal sealed record Bus(string Type, string Name, string Capability, string[] Parameters, string[] Pins,
+        string[] Optional, string? Setting = null);
 }

@@ -1,6 +1,7 @@
 // Console.Write and Console.WriteLine, shared by every runtime: the text of text, chars, numbers and bools as .NET writes
 // them, written with chipsharp_console_write, which each runtime has (a PC's standard output, a chip's UART). Lines end
-// with "\r\n", as .NET ends them on Windows, where the samples' expected outputs come from.
+// with "\r\n", as .NET ends them on Windows, where the samples' expected outputs come from; with "\n" alone, as .NET ends
+// them on Linux, on a target that defines CHIPSHARP_LF_LINES (the host target on Linux).
 //
 // Freestanding: no headers and no C library.
 //
@@ -254,11 +255,20 @@ static void write_string(const string *s)
 }
 
 
+#if defined(CHIPSHARP_LF_LINES)
+// a target that ends lines as .NET on Linux does (the host target there: host.json's "linux" part): "\n" alone
+static constant_char line_end[] = "\n";
+#else
 static constant_char line_end[] = "\r\n";
+#endif
 
 void ChipSharp_Runtime_WriteLine(void)
 {
+#if defined(CHIPSHARP_LF_LINES)
+    output_constant(line_end, 1);
+#else
     output_constant(line_end, 2);
+#endif
 }
 
 void ChipSharp_Runtime_WriteString(const string *value)
@@ -301,7 +311,9 @@ static void write_number32(u32 magnitude, int negative, int line)
     if (line)
     {
         text[--start] = '\n';
+#if !defined(CHIPSHARP_LF_LINES)
         text[--start] = '\r';
+#endif
     }
 
     do
@@ -354,7 +366,9 @@ static void write_number(unsigned long long magnitude, int negative, int line)
     if (line)
     {
         text[--start] = '\n';
+#if !defined(CHIPSHARP_LF_LINES)
         text[--start] = '\r';
+#endif
     }
 
     // the digits of what is above 32 bits by 64-bit division, the rest by 32-bit division (on a chip without a divide
@@ -421,12 +435,27 @@ void ChipSharp_Runtime_WriteHexDigits(unsigned long long bits, s32 count, s32 up
 }
 
 //@module bool
+#if defined(CHIPSHARP_LF_LINES)
+static constant_char true_text[] = "True\n";
+static constant_char false_text[] = "False\n";
+#else
 static constant_char true_text[] = "True\r\n";
 static constant_char false_text[] = "False\r\n";
+#endif
 
 // A bool arrives as an int; like .NET, anything but 0 is True.
 static void write_bool(s32 value, int line)
 {
+#if defined(CHIPSHARP_LF_LINES)
+    if (value != 0)
+    {
+        output_constant(true_text, line ? 5u : 4u);
+    }
+    else
+    {
+        output_constant(false_text, line ? 6u : 5u);
+    }
+#else
     if (value != 0)
     {
         output_constant(true_text, line ? 6u : 4u);
@@ -435,6 +464,7 @@ static void write_bool(s32 value, int line)
     {
         output_constant(false_text, line ? 7u : 5u);
     }
+#endif
 }
 
 void ChipSharp_Runtime_WriteBool(s32 value)
@@ -453,7 +483,9 @@ SHARED void write_text(char *text, int length, int line)
 {
     if (line)
     {
+#if !defined(CHIPSHARP_LF_LINES)
         text[length++] = '\r';
+#endif
         text[length++] = '\n';
     }
 

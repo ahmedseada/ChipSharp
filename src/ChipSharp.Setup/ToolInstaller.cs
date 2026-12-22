@@ -22,7 +22,8 @@ namespace ChipSharp.Setup;
 /// tar.gz by .NET itself; a tar.xz's xz layer by the tool "7zr" and a tar.bz2's bzip2 layer by the tool "7zip"
 /// (<c>x -so</c>, the tar read by .NET as it comes); a 7z by 7zr and an NSIS installer by 7zip (<c>x</c>): <b>an
 /// installer is never run</b>, only unpacked. A "file" is the program itself, saved as the tool's "exe". 7zr and 7zip are
-/// installed first when a download needs them;</item>
+/// installed first when a download needs them. On Linux and macOS the system's own xz and bzip2 undo those layers instead
+/// (<c>xz -dc</c>, <c>bzip2 -dc</c>), as 7-Zip publishes no single-program 7zr there;</item>
 /// <item>takes each archive's "root" folder into the tool's folder, checks that its program ("exe") is there, moves the
 /// folder into place and writes <see cref="InstalledTools.InfoFile"/> (its id, version, SHA-256, the date, the program,
 /// the URL).</item>
@@ -35,6 +36,9 @@ public sealed class ToolInstaller
 {
     /// <summary>The work folders' folder in the root.</summary>
     public const string WorkFolder = ".setup";
+
+    /// <summary>The most paths of a download's "exclude" the progress line names; more are given by their count.</summary>
+    private const int ExcludesNamed = 8;
 
     /// <summary>How long a download may stall (no byte read) before it fails.</summary>
     public static readonly TimeSpan StallLimit = TimeSpan.FromMinutes(2);
@@ -125,9 +129,10 @@ public sealed class ToolInstaller
             return already;
         }
 
-        var download = entry.Download ?? throw new ChipSharpException(
-            $"{_manifest.Source} has no {ToolManifest.Platform} download of {entry.Name} ({entry.Id}): install it by hand" +
-            (entry.Homepage is null ? "." : $" ({entry.Homepage})."));
+        var download = entry.Download ?? throw new ChipSharpException(entry.Unavailable is { } reason
+            ? $"{_manifest.Source} has no {ToolManifest.Platform} download of {entry.Name} ({entry.Id}): {reason}"
+            : $"{_manifest.Source} has no {ToolManifest.Platform} download of {entry.Name} ({entry.Id}): install it by hand" +
+              (entry.Homepage is null ? "." : $" ({entry.Homepage})."));
 
         var unpackers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var tool in _manifest.UnpackersOf(entry))
@@ -157,11 +162,18 @@ public sealed class ToolInstaller
             for (var i = 0; i < downloads.Count; i++)
             {
                 var item = downloads[i];
-                var unpacker = ToolManifest.Unpacker(item.Archive) is { } id ? unpackers[id] : null;
+                var unpacker = _manifest.UnpackerOf(item.Archive) is { } id ? unpackers[id] : null;
                 var unpacked = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"unpacked{i}"));
                 Directory.CreateDirectory(unpacked);
+                // what is left out, by name; a long list (Linux LLVM's) by its count
+                var without = item.Exclude.Count switch
+                {
+                    0 => "",
+                    <= ExcludesNamed => $", without {string.Join(", ", item.Exclude)}",
+                    var count => string.Create(CultureInfo.InvariantCulture, $", without {count} paths (its \"exclude\")"),
+                };
                 Line?.Invoke($"{entry.Id} {entry.Version}: SHA-256 checked ({item.HashSource}); unpacking the " +
-                    $"{Describe(item.Archive)}{(item.Exclude.Count == 0 ? "" : $", without {string.Join(", ", item.Exclude)}")}");
+                    $"{Describe(item.Archive, unpacker is null)}{without}");
                 await UnpackAsync(entry, item, i == 0 ? entry.Exe : FileName(item.Url), files[i], unpacked, unpacker,
                     cancellationToken).ConfigureAwait(false);
                 File.Delete(files[i]);
@@ -180,6 +192,12 @@ public sealed class ToolInstaller
             {
                 throw new ChipSharpException($"{entry.Name} ({entry.Id} {entry.Version}): '{entry.Exe}' (its \"exe\" in " +
                     $"{_manifest.Source}) is not in what was unpacked; the tool's folder has {Listing(staged)}.");
+            }
+
+            if (!OperatingSystem.IsWindows())
+            {
+                // a zip made on Windows keeps no Unix permissions, and a "file" has none: its program must run all the same
+                MakeRunnable(Path.Combine(staged, entry.Exe));
             }
 
             var folder = FolderOf(entry);
@@ -306,9 +324,17 @@ public sealed class ToolInstaller
 
                     break;
 
-                case ArchiveKind.TarXz or ArchiveKind.TarBz2:
+                case ArchiveKind.TarXz or ArchiveKind.TarBz2 when unpacker is not null:
                     // 7zr (xz) or 7-Zip (bzip2) undoes the compression onto its standard output; the tar is read as it comes
-                    await StreamTarAsync(entry, unpacker!, file, folder, skip, cancellationToken).ConfigureAwait(false);
+                    await StreamTarAsync(entry, unpacker, ["x", "-so", file], folder, skip, cancellationToken)
+                        .ConfigureAwait(false);
+                    break;
+
+                case ArchiveKind.TarXz or ArchiveKind.TarBz2:
+                    // on Linux and macOS the system's xz or bzip2 does it (xz -dc, bzip2 -dc)
+                    var decompressor = download.Archive == ArchiveKind.TarXz ? "xz" : "bzip2";
+                    await StreamTarAsync(entry, SystemProgram(entry, decompressor), ["-dc", file], folder, skip,
+                        cancellationToken).ConfigureAwait(false);
                     break;
 
                 case ArchiveKind.SevenZip or ArchiveKind.Nsis:
@@ -345,7 +371,10 @@ public sealed class ToolInstaller
         }
     }
 
-    /// <summary>A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out.</summary>
+    /// <summary>
+    /// A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out; on Linux and macOS a
+    /// symbolic link stays one, when what it names is inside the folder (ESP-IDF's zip has a few).
+    /// </summary>
     private static void ExtractZip(string file, string folder, Exclusions skip)
     {
         using var zip = ZipFile.OpenRead(file);
@@ -365,13 +394,40 @@ public sealed class ToolInstaller
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (!OperatingSystem.IsWindows() && IsZipLink(item))
+            {
+                // a symbolic link a zip made on Unix holds (its target is the entry's bytes): a link here too, when what it
+                // names is inside the folder, as a tar's; on Windows it stays the small file of its target's name
+                using var reader = new StreamReader(item.Open());
+                var target = reader.ReadToEnd();
+                if (Path.IsPathRooted(target))
+                {
+                    throw new InvalidDataException($"'{name}' is a link to '{target}', outside the folder it is unpacked into.");
+                }
+
+                Inside(folder, Path.GetRelativePath(folder,
+                    Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, target))).Replace('\\', '/'));
+                File.Delete(path);
+                File.CreateSymbolicLink(path, target);
+                continue;
+            }
+
             item.ExtractToFile(path, overwrite: true);
         }
     }
 
     /// <summary>
-    /// A tar's entries into <paramref name="folder"/>, none outside it, those excluded left out. A link (hard or symbolic)
-    /// becomes a copy of the file it names, as Windows makes a symbolic link for an administrator only.
+    /// True for a zip entry that is a symbolic link: the file type link (S_IFLNK) in the Unix mode that the high 16 bits of
+    /// its external attributes hold (a zip made on Unix; one made on Windows has 0 there).
+    /// </summary>
+    private static bool IsZipLink(ZipArchiveEntry item) =>
+        ((item.ExternalAttributes >> 16) & 0xF000) == 0xA000;
+
+    /// <summary>
+    /// A tar's entries into <paramref name="folder"/>, none outside it, those excluded left out. On Windows a link (hard or
+    /// symbolic) becomes a copy of the file it names, as Windows makes a symbolic link for an administrator only; elsewhere
+    /// a symbolic link stays one (LLVM's clang++ and ld.lld are links to clang and lld), when what it names is inside the
+    /// folder, and a hard link becomes a copy.
     /// </summary>
     private static async Task ExtractTarAsync(Stream stream, string folder, Exclusions skip, CancellationToken cancellationToken)
     {
@@ -408,11 +464,23 @@ public sealed class ToolInstaller
                         break;
                     case TarEntryType.SymbolicLink:
                         // a symbolic link names its file from the link's own folder
-                        links.Add((path, Inside(folder, Path.GetRelativePath(folder,
-                            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, item.LinkName))).Replace('\\', '/'))));
+                        var target = Inside(folder, Path.GetRelativePath(folder,
+                            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, item.LinkName))).Replace('\\', '/'));
+                        if (!OperatingSystem.IsWindows() && !Path.IsPathRooted(item.LinkName))
+                        {
+                            // the link itself, as the archive has it (relative, and checked to stay inside the folder)
+                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                            File.Delete(path);
+                            File.CreateSymbolicLink(path, item.LinkName);
+                        }
+                        else
+                        {
+                            links.Add((path, target));
+                        }
+
                         break;
                     default:
-                        // devices, FIFOs and the like: nothing a tool on Windows needs
+                        // devices, FIFOs and the like: nothing a tool needs
                         break;
                 }
             }
@@ -438,9 +506,12 @@ public sealed class ToolInstaller
         }
     }
 
-    /// <summary>Runs <c>&lt;7-Zip&gt; x -so &lt;file&gt;</c> and reads the tar it writes as it comes.</summary>
-    private static async Task StreamTarAsync(ToolEntry entry, string unpacker, string file, string folder, Exclusions skip,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Runs <c>&lt;7-Zip&gt; x -so &lt;file&gt;</c> (or, on Linux and macOS, <c>xz -dc &lt;file&gt;</c> or
+    /// <c>bzip2 -dc &lt;file&gt;</c>) and reads the tar it writes as it comes.
+    /// </summary>
+    private static async Task StreamTarAsync(ToolEntry entry, string unpacker, IReadOnlyList<string> arguments,
+        string folder, Exclusions skip, CancellationToken cancellationToken)
     {
         var name = Path.GetFileNameWithoutExtension(unpacker);
         var start = new ProcessStartInfo(unpacker)
@@ -450,7 +521,7 @@ public sealed class ToolInstaller
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var argument in new[] { "x", "-so", file })
+        foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
@@ -509,7 +580,9 @@ public sealed class ToolInstaller
         var top = Path.GetFullPath(folder);
         var path = Path.GetFullPath(Path.Combine(top, name));
         var within = top.EndsWith(Path.DirectorySeparatorChar) ? top : top + Path.DirectorySeparatorChar;
-        return path.StartsWith(within, StringComparison.OrdinalIgnoreCase) || string.Equals(path, top, StringComparison.OrdinalIgnoreCase)
+        // names compared as the file system compares them: on Linux "../Tools" is not "../tools"
+        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return path.StartsWith(within, comparison) || string.Equals(path, top, comparison)
             ? path
             : throw new InvalidDataException($"'{name}' would be outside the folder it is unpacked into.");
     }
@@ -614,6 +687,45 @@ public sealed class ToolInstaller
         ArchiveKind.SevenZip => ".7z",
         ArchiveKind.Nsis => ".exe",
         _ => ".download",
+    };
+
+    /// <summary>
+    /// The system's own <paramref name="program"/> (xz, bzip2) on the PATH, which undoes a tar's compression on Linux and
+    /// macOS; an error that says how to install it when it is not there.
+    /// </summary>
+    private static string SystemProgram(ToolEntry entry, string program)
+    {
+        var found = (Environment.GetEnvironmentVariable("PATH") ?? "")
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(folder => Path.Combine(folder, program)).FirstOrDefault(File.Exists);
+        return found ?? throw new ChipSharpException($"{entry.Name} ({entry.Id}) could not be unpacked: its download needs " +
+            $"the program {program}, which is not on the PATH. Install it with the system's package manager (the package " +
+            $"{(program == "xz" ? "xz-utils on Debian and Ubuntu, xz on Fedora and Arch" : "bzip2")}), then run setup again.");
+    }
+
+    /// <summary>Lets everyone who may read <paramref name="program"/> run it (chmod a+x, as far as it is readable).</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static void MakeRunnable(string program)
+    {
+        var mode = File.GetUnixFileMode(program);
+        var runnable = mode | UnixFileMode.UserExecute
+            | (mode.HasFlag(UnixFileMode.GroupRead) ? UnixFileMode.GroupExecute : UnixFileMode.None)
+            | (mode.HasFlag(UnixFileMode.OtherRead) ? UnixFileMode.OtherExecute : UnixFileMode.None);
+        if (runnable != mode)
+        {
+            File.SetUnixFileMode(program, runnable);
+        }
+    }
+
+    /// <summary>
+    /// "tar.xz (7zr, then .NET)": the kind and what unpacks it, for the progress line; <paramref name="system"/> when the
+    /// system's xz or bzip2 undoes a tar's compression (Linux, macOS).
+    /// </summary>
+    private static string Describe(ArchiveKind kind, bool system) => (kind, system) switch
+    {
+        (ArchiveKind.TarXz, true) => "tar.xz (xz, then .NET)",
+        (ArchiveKind.TarBz2, true) => "tar.bz2 (bzip2, then .NET)",
+        _ => Describe(kind),
     };
 
     /// <summary>"tar.xz (7zr and .NET)": the kind and what unpacks it, for the progress line.</summary>

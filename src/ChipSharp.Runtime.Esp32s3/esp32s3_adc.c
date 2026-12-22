@@ -367,3 +367,6 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
     esp_interrupts_back(enabled);
     return 0.4386 * (double)raw - 20.52; // the offset 0's: no 27.88 * offset
 }
+
+// The I2S buses (I2s, on I2S0 and I2S1 with GDMA), in this file's object: esp32s3_i2s.h says why.
+#include "esp32s3_i2s.h"

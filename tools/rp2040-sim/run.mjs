@@ -19,7 +19,9 @@
 //                                              [--adc <address>:A<n>=<volts>V[@<...>ms]]...
 //                                              [--padauk <chip>,pa3=<pin>,pa6=<pin>,...]
 //                                              [--pin <pin>=<device>]...
+//                                              [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
 //                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
+//                                              [--i2s <mic|mic-right|speaker>@<sck>,<ws>,<data>[=<hertz>|=<file>]]...
 //                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //                                              [the USB console's options, below]
@@ -61,6 +63,14 @@
 // with ChipSharp.Hardware's Bitstream on PIO (devices/ws2812-pin.mjs: the colours of each frame, and any bit outside
 // the datasheets' times). The pin's highs and lows go to the device instead of being printed.
 //
+// --lcd puts a character LCD (an HD44780) on pins of its own, with no I2C backpack: --lcd 12,11,5,4,3,2=lcd1602 has RS
+// on GPIO 12, E on GPIO 11 and D4 to D7 on GPIO 5 to 2, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4).
+// It prints what it shows, and any pulse of E shorter than the datasheet's times (devices/lcd-pins.mjs).
+// --i2s puts an I2S part on three pins, which a program drives with ChipSharp.Hardware's I2s on PIO: mic@14,15,16=440 an
+// INMP441 sending a 440 Hz sine in the left slot (mic-right: the right; =<file>: a raw 16-bit mono file's samples),
+// speaker@26,27,15 a MAX98357A that prints what it heard every 10 ms (=<file>: and keeps it, raw 16-bit stereo); their
+// pins' edges are the devices' (devices/i2s.mjs).
+//
 // --wave 16=286000 drives a square wave on a pin, half high and half low, from the start (or @10ms, from a time on); 0
 // stops it, the pin low. --loop 16,17=2000000 runs a part on two pins as a Padauk chip runs its calibration loop on a
 // 2 MHz clock: each pass of 7 cycles drives GPIO 16 high for 4 and low for 3, and reads GPIO 17 2 cycles after the
@@ -86,6 +96,8 @@
 //     [--usb-open <ms>]                    the port opened at that time, not once the device is configured
 //     [--usb-port <baud>:<on|off>@<ms>ms]  SET_LINE_CODING and SET_CONTROL_LINE_STATE (DTR and RTS) at a time
 //     [--usb-touch <ms>]                   the 1200-baud touch at a time: the port at 1200 baud with DTR on, then off
+//     [--usb-lights, --usb-midi, --usb-scsi, --usb-disk-read, --usb-disk-raw, --usb-disk-reset, --usb-control]
+//                                          what the host does with the USB classes (usb-classes.mjs says each)
 //     [--no-usb-host]                      no host on the USB port
 //
 // The touch reboots the chip into BOOTSEL through the boot ROM's reset_usb_boot ('UB'), which the stand-in ROM has
@@ -136,6 +148,8 @@
 //     [   58.230 ms] LCD 0x27: |count 12        |  a row of an LCD (each row a line), when what it shows changes and
 //                                                settles; also "LCD 0x27 backlight on" (devices/lcd1602.mjs)
 //     [    0.420 ms] WS2812 GPIO16 ff0000 0000ff  the LEDs of a --pin chain, after a frame (devices/ws2812-pin.mjs)
+//     [   10.020 ms] I2S speaker GPIO26/27/15: 160 frames, 16000 Hz, 32-bit slots; left peak 8000, 500 Hz; right silent
+//                                                what an --i2s speaker heard in 10 ms (devices/i2s.mjs)
 //     [    0.400 ms] USB attached, full speed    the program's pull-up on D+; then the enumeration's steps ("USB bus
 //                                                reset", "USB SET_ADDRESS 5", "USB device 1209:0001, ...", "USB
 //                                                configuration: ...", "USB strings: ...", "USB SET_CONFIGURATION 1"),
@@ -153,7 +167,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
+import { LCD_USAGE, LcdOnPins, parseLcdOption } from './devices/lcd-pins.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
+import { createI2sDevice, I2S_USAGE, parseI2sOption } from './devices/i2s.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
 import { parseDeviceAnalog } from './devices/catalog.mjs';
 import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from './devices/padauk-socket.mjs';
@@ -182,7 +198,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${LCD_USAGE} ${I2S_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     USB_USAGE);
   process.exit(2);
@@ -195,7 +211,7 @@ function fail(message) {
 
 function parseArguments(args) {
   const options = {
-    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [],
+    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], i2s: [], waves: [],
     loops: [], profile: null, padauk: null,
     profileFrom: null, profileWaits: null, usb: usbOptions(),
   };
@@ -254,6 +270,22 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (arg === '--lcd') {
+      // a character LCD on pins of its own (devices/lcd-pins.mjs)
+      const lcd = parseLcdOption(args[++i], (text) => (/^\d+$/.test(text) && Number(text) < 30 ? Number(text) : null));
+      if (lcd.error !== undefined) {
+        usage(lcd.error);
+      }
+
+      options.lcd = lcd;
+    } else if (arg === '--i2s') {
+      // an I2S part on three pins (devices/i2s.mjs)
+      const device = parseI2sOption(args[++i], 30);
+      if (device.error !== undefined) {
+        usage(device.error);
+      }
+
+      options.i2s.push(device);
     } else if (arg === '--padauk') {
       // a Padauk chip in a programmer's socket (devices/padauk-socket.mjs)
       const socket = parsePadaukOption(args[++i], (text) => (/^\d+$/.test(text) && Number(text) <= 29 ? Number(text) : null),
@@ -692,12 +724,34 @@ if (actual !== expected) {
 console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.ms} ms of simulated time`);
 
 const { clock, core } = mcu;
+
+// rp2040js starts a handler at its vector's address with bit 0 still set, which the core drops (Armv6-M Architecture
+// Reference Manual, ExceptionTaken: the bit is the Thumb state); a jump table there, whose base is the PC, read a byte off
+const exceptionEntry = core.exceptionEntry.bind(core);
+core.exceptionEntry = (number) => {
+  exceptionEntry(number);
+  core.PC &= ~1;
+};
 // the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
 const pinDevices = new Map(options.pins.map(({ pin, device }) =>
   [pin, new Ws2812PinChain(device, pin, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));
+if (options.lcd !== undefined) {
+  // a character LCD's pins (--lcd): their edges are the display's, not printed
+  const lcd = new LcdOnPins(options.lcd, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+  lcd.parts.forEach((part) => pinDevices.set(part.pin, part));
+}
+
 // the pins an --input drives (from its time on): the others follow their pad's pull, as the chip's pads do (a pin with
 // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
 const driven = new Set();
+// the I2S parts (--i2s): each takes its pins' highs and lows, which are not printed; a microphone drives its data pin
+const i2sDevices = options.i2s.map((option) => createI2sDevice(option, clock,
+  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`), (pin, high) => {
+    driven.add(pin);
+    mcu.gpio[pin].setInputValue(high);
+  }));
+const i2sPins = new Map();
+options.i2s.forEach((option, n) => option.pins.forEach((pin) => i2sPins.set(pin, [...(i2sPins.get(pin) ?? []), i2sDevices[n]])));
 mcu.gpio.forEach((pin, index) => {
   pin.addListener((state) => {
     if (!driven.has(index) && (state === GPIOPinState.Input || state === GPIOPinState.InputPullUp
@@ -707,6 +761,11 @@ mcu.gpio.forEach((pin, index) => {
 
     if (pwmEdge(index, state)) {
       return; // a PWM output: measured below, not printed edge by edge
+    }
+
+    if (i2sPins.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
+      i2sPins.get(index).forEach((device) => device.level(index, state === GPIOPinState.High));
+      return; // an I2S part's pin: its edges are the part's
     }
 
     if (pinDevices.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
@@ -903,6 +962,7 @@ if (usbHost.errors > 0 && exitCode === 0) {
 // what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
 finishBuses();
 pinDevices.forEach((device) => device.finish());
+i2sDevices.forEach((device) => device.finish());
 padauk?.socket.finish();
 
 if (uartLine.length > 0) {

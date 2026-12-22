@@ -23,6 +23,7 @@
 //                                      method's entry chipsharp_isr_irq50 (nrf52840.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of the console's input, UTF-8 decoded as .NET
 //                                      decodes it; waits for it, the core asleep (WFI) until an interrupt comes
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   nrf_uarte_finish                   before the program stops: the last bytes out of the transmitter
 //
 // Receiving: from Open (or the first Console.Read, which starts receiving at the console's speed), EasyDMA moves each
@@ -545,6 +546,23 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (chipsharp_i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in the buffer), else 0; never waits. UARTE0 starts receiving on the first call, as on Console.Read's.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!receiving)
+    {
+        if (!started)
+        {
+            start(TX_DEFAULT, RX_DEFAULT, BAUD_DEFAULT);
+        }
+
+        start_receiving();
+    }
+
+    return console_low_surrogate != 0 || console_next != 0 || head != tail;
 }
 #endif
 

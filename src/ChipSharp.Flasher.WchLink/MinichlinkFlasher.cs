@@ -61,8 +61,15 @@ public sealed class MinichlinkFlasher : IFlasher
 
     public string Name => "minichlink";
 
-    /// <summary>What to do when minichlink is missing.</summary>
-    internal static string Advice =>
+    /// <summary>What to do when minichlink is missing: Windows' advice, or that of Linux and macOS.</summary>
+    internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
+
+    private static string UnixAdvice =>
+        "minichlink writes a raw .bin into a WCH RISC-V chip (the CH32V003) through a WCH-LinkE wired to its SWIO pin. Build " +
+        "it from https://github.com/cnlohr/ch32v003fun/tree/master/minichlink with make (it needs libusb-1.0); set " +
+        $"{MinichlinkVariable} to it, or put its folder on the PATH. On Linux the WCH-LinkE needs a udev rule, or root.";
+
+    private static string WindowsAdvice =>
         "minichlink writes a raw .bin into a WCH RISC-V chip (the CH32V003) through a WCH-LinkE wired to its SWIO pin. Take " +
         "minichlink.exe (with its libusb-1.0.dll) from https://github.com/cnlohr/ch32v003fun/tree/master/minichlink (it " +
         "needs the Microsoft Visual C++ Redistributable), or build it there with make (it needs libusb-1.0); put it in " +

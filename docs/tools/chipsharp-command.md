@@ -37,7 +37,7 @@
 | `CHIPSHARP_TOOLS` | The tools folder `chipsharp setup` installs into, where the finders of the tools above (all but minichlink) look last, after their defaults (default: `%LOCALAPPDATA%\ChipSharp\tools`); see [Setting up the tools](setup.md#how-chipsharp-finds-a-tool) |
 
 **One-time programmable chips.** Some Padauk chips are one-time programmable (OTP), such as the PMS154C, the
-PMS171B and the PMS152. A write burns the program in for good: the chip cannot be erased, and it cannot be written
+PMS171B, the PMS152 and the PMS150C. A write burns the program in for good: the chip cannot be erased, and it cannot be written
 again. Their target file says so: `"memory": { "program": { ..., "otp": true } }`. Before `flash` writes such a chip,
 it checks three things, in this order:
 

@@ -18,7 +18,23 @@
   "inherits": "blackpill-f411",
   "consolePort": "usb",
   "usb": { "product": "ChipSharp Black Pill" },
+  "capabilities": {
+    // the USB classes (UsbKeyboard, UsbMidi and the others) beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true,
+    // ChipSharp.Hardware.SdBus: the chip's SDIO host (stm32f411_sdio.c), whose data line 2 is PA9, free here: on
+    // "blackpill-f411" it is the console's TX. The board has no card slot: a microSD breakout with all four data lines goes
+    // on the pins of "pinFunctions" below (docs/components/sd-card-fat.md)
+    "sdBus": true
+  },
   "pinFunctions": {
+    // the SD bus's lines (DS10314 Rev 8, Table 9, AF12): each has one pin on this package but data line 0, PB7 or PB4
+    "sdBus.clock": [31],
+    "sdBus.command": [6],
+    "sdBus.data0": [23, 20],
+    "sdBus.data1": [8],
+    "sdBus.data2": [9],
+    "sdBus.data3": [21],
     // "blackpill-f411"'s plain pins but PA11 and PA12, the USB port's D- and D+
     "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 45],
     "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 45],

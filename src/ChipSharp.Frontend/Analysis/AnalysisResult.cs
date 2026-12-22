@@ -51,6 +51,9 @@ public sealed class AnalysisResult
     /// <summary>The narrowing the target asks for (see <see cref="IlProgram.Narrowing"/>).</summary>
     internal Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
 
+    /// <summary>The line end the target asks for (see <see cref="IlProgram.LineEnd"/>).</summary>
+    internal string LineEnd { get; init; } = LineEnds.CarriageReturnLineFeed;
+
     /// <summary>True when the program catches exceptions (see <see cref="IlProgram.Catches"/>).</summary>
     public bool Catches { get; internal init; }
 
@@ -131,7 +134,7 @@ public sealed class AnalysisResult
         ? new IlProgram(Assembly, Methods)
         {
             InterruptHandlers = InterruptHandlers, UnalignedAccess = UnalignedAccess, Narrowing = Narrowing,
-            Catches = Catches, Failures = Failures,
+            Catches = Catches, Failures = Failures, LineEnd = LineEnd,
         }
         : throw new ChipSharpException(Summary);
 

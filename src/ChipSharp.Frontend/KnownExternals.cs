@@ -117,13 +117,16 @@ public static class KnownExternals
     public static IReadOnlyList<ExternalFunction> All { get; } = [.. Table.Select(entry => entry.Function)];
 
     /// <summary>
-    /// True for the runtime function of a method of System.GC: it works on the heap, so a program that calls one uses
-    /// the heap (<see cref="TirFunction.MakesObjects"/>), and a target without a heap has none to work on.
+    /// True for the runtime function of a method of System.GC, or of a member of ChipSharp.Hardware's Memory
+    /// (ChipSharp.Library's Runtime.GcHeapFree, GcHeapSize and SystemFreeMemory): it works on the heap, so a program that
+    /// calls one uses the heap (<see cref="TirFunction.MakesObjects"/>), and a target without a heap has none to work on.
     /// </summary>
     public static bool UsesHeap(ExternalFunction function)
     {
         ArgumentNullException.ThrowIfNull(function);
-        return function.LibraryMethod.StartsWith(Gc + ".", StringComparison.Ordinal);
+        return function.LibraryMethod.StartsWith(Gc + ".", StringComparison.Ordinal)
+            || function.DisplayName is "ChipSharp.Runtime.GcHeapFree" or "ChipSharp.Runtime.GcHeapSize"
+                or "ChipSharp.Runtime.SystemFreeMemory";
     }
 
     /// <summary>

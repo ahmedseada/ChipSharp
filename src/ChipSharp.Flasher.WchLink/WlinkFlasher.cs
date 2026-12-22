@@ -67,8 +67,17 @@ public sealed class WlinkFlasher : IFlasher
 
     public string Name => "wlink";
 
-    /// <summary>What to do when wlink is missing.</summary>
-    internal static string Advice =>
+    /// <summary>What to do when wlink is missing: Windows' advice, or that of Linux and macOS.</summary>
+    internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
+
+    private static string UnixAdvice =>
+        "wlink writes a program into a WCH RISC-V chip (the CH32V003) through a WCH-LinkE wired to its SWIO pin. " +
+        "chipsharp setup -t ch32v003-evt installs it; or download it from https://github.com/ch32-rs/wlink/releases (for " +
+        "Linux wlink-<version>-linux-x64.tar.gz; it needs the system's libudev), or build it with Rust (cargo install --git " +
+        $"https://github.com/ch32-rs/wlink); or set {WlinkVariable} to it, or put its folder on the PATH. On Linux the " +
+        "WCH-LinkE needs a udev rule, or root.";
+
+    private static string WindowsAdvice =>
         "wlink writes a program into a WCH RISC-V chip (the CH32V003) through a WCH-LinkE wired to its SWIO pin. Download " +
         "it from https://github.com/ch32-rs/wlink/releases (for Windows wlink-<version>-win-x64.zip) and unpack it (e.g. " +
         $"to {ToolsFolder}, where ChipSharp finds it), or build it with Rust (cargo install --git " +

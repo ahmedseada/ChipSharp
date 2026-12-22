@@ -53,17 +53,28 @@ internal static class EspIdfTestBuild
     /// <summary>
     /// Compiles <paramref name="source"/> (C#, a Main or top-level statements, with ChipSharp.Hardware) as
     /// <paramref name="name"/>.dll in <paramref name="folder"/> and builds it for the test board of <paramref name="network"/>
-    /// into <paramref name="folder"/>\out, keeping the ELF beside the images (Name.elf: the QEMU run's symbols).
+    /// into <paramref name="folder"/>\out, keeping the ELF beside the images (Name.elf: the QEMU run's symbols). Libraries
+    /// (e.g. ChipSharp.Components) are referenced and copied beside the program, where the build finds them.
     /// </summary>
     public static BuildResult Build(string source, string folder, string network = "openeth", string name = "Program",
-        bool useCache = true)
+        bool useCache = true, IReadOnlyList<string>? libraries = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(folder);
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, name + ".dll");
-        File.WriteAllBytes(dll, Support.CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], name));
+        File.WriteAllBytes(dll, Support.CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly, .. libraries ?? []], name));
+        CopyBeside(folder, libraries);
         return BuildDll(dll, folder, network, useCache);
+    }
+
+    /// <summary>Copies <paramref name="libraries"/> into <paramref name="folder"/>, beside a program that references them.</summary>
+    public static void CopyBeside(string folder, IReadOnlyList<string>? libraries)
+    {
+        foreach (var library in libraries ?? [])
+        {
+            File.Copy(library, Path.Combine(folder, Path.GetFileName(library)), overwrite: true);
+        }
     }
 
     /// <summary>

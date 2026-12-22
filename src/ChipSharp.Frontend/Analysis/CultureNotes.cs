@@ -20,7 +20,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>a float or double written as text: <c>Console.Write(x)</c>, <c>$"{x}"</c>, <c>"a" + x</c>,
 /// <c>x.ToString()</c>, <c>string.Format("{0}", x)</c>;</item>
 /// <item>a DateTime, DateOnly or TimeOnly written as text: <c>$"{now}"</c>, <c>now.ToString("d")</c>,
-/// <c>now.TryFormat(...)</c>.</item>
+/// <c>now.TryFormat(...)</c>; not ChipSharp.Hardware's IpAddress, also formatted text (<see cref="FormattedValues"/>),
+/// whose dotted form .NET writes the same with every culture.</item>
 /// </list>
 /// </remarks>
 internal static class CultureNotes
@@ -70,8 +71,8 @@ internal static class CultureNotes
             {
                 var printed = PrintedText.Of(method);
                 foreach (var piece in printed.Prints.Values.Concat(printed.Builds.Values).SelectMany(site => site.Pieces)
-                    .Where(piece => piece.Formatted is not null
-                        || piece is { Literal: null, Type.Kind: IlPrimitiveKind.Float32 or IlPrimitiveKind.Float64 }))
+                    .Where(piece => piece.Formatted is { } formatted ? IsDateOrTime(formatted)
+                        : piece is { Literal: null, Type.Kind: IlPrimitiveKind.Float32 or IlPrimitiveKind.Float64 }))
                 {
                     if (noted.Add(piece.Source))
                     {
@@ -154,7 +155,8 @@ internal static class CultureNotes
 
         // a date's TryFormat, or its ToString of a format printed text does not know (a string made by ToString itself)
         if (callee is { Name: "TryFormat" or "ToString", Definition: { } definition }
-            && FormattedValues.Of(definition.DeclaringType.Type, definition.DeclaringType.Assembly) is not null)
+            && FormattedValues.Of(definition.DeclaringType.Type, definition.DeclaringType.Assembly) is { } formatted
+            && IsDateOrTime(formatted))
         {
             return DateText;
         }
@@ -270,6 +272,14 @@ internal static class CultureNotes
             IlTypeOperand { Type: var type } => IsFloat(type),
             _ => false,
         });
+
+    /// <summary>
+    /// True for the substitute of a formatted value whose text depends on the culture in .NET: DateTime, DateOnly and
+    /// TimeOnly; false for ChipSharp.Hardware's IpAddress, whose dotted form is digits and dots with every culture.
+    /// </summary>
+    private static bool IsDateOrTime(IlTypeDefinition substitute) =>
+        LibrarySubstitutes.Substituted.TryGetValue(substitute, out var library)
+        && library is "System.DateTime" or "System.DateOnly" or "System.TimeOnly";
 
     private static bool IsFloat(IlType type) => type is IlPrimitiveType { Kind: IlPrimitiveKind.Float32 or IlPrimitiveKind.Float64 }
         || type is IlNamedType { Namespace: "System", Name: "Single" or "Double" };

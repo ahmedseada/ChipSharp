@@ -1,6 +1,6 @@
 // ChipSharp runtime for Windows x64 programs: the clock (DateTime.Now, UtcNow, Today, ChipSharp.Hardware's
 // Clock.Start) and the uptime (Stopwatch, Environment.TickCount), what ChipSharp.Library's Runtime.Clock... functions
-// are on a PC.
+// are on a PC; and Timing's delays.
 //
 // Freestanding: no headers and no C runtime; the target's "link.imports" lists the kernel32 functions.
 //
@@ -16,6 +16,8 @@
 //   ChipSharp_Runtime_ClockFrequency     (QueryPerformanceCounter and QueryPerformanceFrequency, as .NET's)
 //   ChipSharp_Runtime_ClockElapsedTicks  Stopwatch.GetElapsedTime's ticks, as .NET computes them
 //   ChipSharp_Runtime_ClockTickCount64   Environment.TickCount64: milliseconds since Windows started (GetTickCount64)
+//   ChipSharp_Runtime_DelayMilliseconds, ChipSharp.Hardware's Timing.DelayMilliseconds and DelayMicroseconds: at least
+//   ChipSharp_Runtime_DelayMicroseconds  the time given, by the performance counter (Sleep for most of a long one)
 
 typedef int BOOL;
 typedef unsigned long DWORD;
@@ -161,4 +163,62 @@ void ChipSharp_Runtime_ClockStart(long long ticks)
     clock_ticks = ticks;
     clock_count = ChipSharp_Runtime_ClockTimestamp();
     clock_started = 1;
+}
+
+// ---- The delays: ChipSharp.Hardware.Timing.DelayMilliseconds and DelayMicroseconds ------------------------------------
+//
+// As on a chip (chipsharp_hardware.h, "Delays"), each waits at least the time given, and not much more (microseconds);
+// 0 or less returns at once. The time is the performance counter's: Windows' Sleep waits all but the last SLEEP_MARGIN
+// milliseconds (Sleep wakes up as much as a tick of Windows' timer late, 15.625 ms at its default 64 Hz, and below a
+// tick it may wake early: Sleep's documentation), then the counter is read until the time is up, so a wait of
+// SLEEP_MARGIN ms or less only reads the counter. A handler never calls them: a PC has none.
+
+__declspec(dllimport) void __stdcall Sleep(DWORD milliseconds);
+
+#define SLEEP_MARGIN 16
+
+// Waits until the performance counter reaches end (frequency: its counts in a second).
+static void delay_until(long long end, long long frequency)
+{
+    for (;;)
+    {
+        long long now = 0;
+        QueryPerformanceCounter(&now);
+        if (now >= end)
+        {
+            return;
+        }
+
+        long long left = (end - now) * 1000 / frequency; // whole milliseconds
+        if (left > SLEEP_MARGIN)
+        {
+            Sleep((DWORD)(left - SLEEP_MARGIN));
+        }
+    }
+}
+
+// Waits count units of which a second has per_second (1000: milliseconds; 1,000,000: microseconds), rounded up to a
+// whole count of the performance counter.
+static void delay(int count, long long per_second)
+{
+    if (count <= 0)
+    {
+        return;
+    }
+
+    long long frequency = 0;
+    long long start = 0;
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&start);
+    delay_until(start + ((long long)count * frequency + per_second - 1) / per_second, frequency);
+}
+
+void ChipSharp_Runtime_DelayMilliseconds(int milliseconds)
+{
+    delay(milliseconds, 1000);
+}
+
+void ChipSharp_Runtime_DelayMicroseconds(int microseconds)
+{
+    delay(microseconds, 1000000);
 }

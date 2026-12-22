@@ -15,9 +15,17 @@
   //   - setup: the tools are "nrf52840-supermini"'s, inherited (LLVM to build, nothing to flash but a copy onto the
   //     drive, Renode with --with-emulators), and no driver: the console is a CDC serial port and the bootloader's drive
   //     a USB drive, both of which Windows drives itself
+  //   - Bluetooth LE runs on it too (a program that uses Ble, linked for the SoftDevice as on "nrf52840-supermini"): once
+  //     the SoftDevice is enabled it owns POWER, and tells the console when VBUS comes and goes (its USB events,
+  //     nrf52840_ble.c and nrf52840_usb.c; docs/hardware/ble.md, "Beside the SoftDevice")
   //   - the USB ids are the chip's file's (1209:0001, pid.codes' Test PID, for testing only), the name this one
   "name": "nrf52840-supermini-usb",
   "inherits": "nrf52840-supermini",
   "consolePort": "usb",
-  "usb": { "product": "ChipSharp nRF52840 SuperMini" }
+  "usb": { "product": "ChipSharp nRF52840 SuperMini" },
+  "capabilities": {
+    // the USB classes (UsbKeyboard, UsbMidi and the others) beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true
+  }
 }

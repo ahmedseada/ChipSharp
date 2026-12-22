@@ -96,8 +96,16 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
 
     public string Name => "easypdkprog";
 
-    /// <summary>What to do when easypdkprog is missing.</summary>
-    internal static string Advice =>
+    /// <summary>What to do when easypdkprog is missing: Windows' advice, or that of Linux and macOS.</summary>
+    internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
+
+    private static string UnixAdvice =>
+        "easypdkprog writes a program into a Padauk chip in the socket of the Easy PDK programmer (Free-PDK's: " +
+        "https://free-pdk.github.io). chipsharp setup -t pfs154-bare installs it; or download it from " +
+        "https://github.com/free-pdk/easy-pdk-programmer-software/releases (for Linux EASYPDKPROG_LINUX_<date>_<version>.zip), " +
+        $"unpack it and set {EasyPdkProgVariable} to its easypdkprog, or put its folder on the PATH.";
+
+    private static string WindowsAdvice =>
         "easypdkprog writes a program into a Padauk chip in the socket of the Easy PDK programmer (Free-PDK's: " +
         "https://free-pdk.github.io). Download it from https://github.com/free-pdk/easy-pdk-programmer-software/releases " +
         $"(for Windows EASYPDKPROG_WIN_<date>_<version>.zip), unpack it (e.g. to {ToolsFolder}, where ChipSharp finds it) " +

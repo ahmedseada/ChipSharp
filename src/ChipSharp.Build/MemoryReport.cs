@@ -75,6 +75,12 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     public EspIdfSizes? EspIdf { get; init; }
 
     /// <summary>
+    /// For an ESP-IDF app on a board whose "espIdf" block names a PSRAM (the S3 N16R8's, the ESP32-CAM's: Wi-Fi wave 2,
+    /// piece E3): the managed heap is a block of the PSRAM, up to <see cref="Heap"/> bytes, not in the internal RAM.
+    /// </summary>
+    public bool HeapInPsram { get; init; }
+
+    /// <summary>
     /// For a program that keeps buffers on the stack in inline arrays (a collection expression as a span, a params span's
     /// arguments, ChipSharp.Hardware's Bytes16, a struct marked [InlineArray]): the most bytes its buffers take at one
     /// time, stackallocs included (<see cref="StackBuffers"/>); null for every other program, reported as before.
@@ -82,6 +88,8 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     public StackBufferUse? StackBuffers { get; init; }
 
     /// <summary>
+    /// "ESP-IDF app 777.9 KB of its 1536 KB partition (50.6%): ..., internal RAM 137.8 KB of 349.8 KB (39.4%) (the program's
+    /// stack of 16 KB in it), the managed heap in the PSRAM (up to 8192 KB)" for an ESP-IDF app whose heap is in a PSRAM;
     /// "flash 6.2 KB of 2048 KB (0.3%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)" for a chip (without
     /// "+ heap" when it has none); with the heap in a RAM of its own, "flash 6.2 KB of 2048 KB (0.3%), dtcm 1.1 KB of 128 KB
     /// (stack 16 KB reserved), heap 512 KB in axisram (512 KB)"; with the heap in several regions, the first as above,
@@ -91,8 +99,10 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// they take: "...; stack buffers up to 52 bytes (24 in Program.Main)".
     /// </summary>
     public string Text => (EspIdf is { } espIdf
-        ? espIdf.Text + (Heap > 0 ? $" (the managed heap's {MemorySize.Text(Heap)} and " : " (") +
-            $"the program's stack of {MemorySize.Text(Stack)} in it)"
+        ? espIdf.Text + (HeapInPsram && Heap > 0
+            ? $" (the program's stack of {MemorySize.Text(Stack)} in it), the managed heap in the PSRAM (up to {MemorySize.Text(Heap)})"
+            : (Heap > 0 ? $" (the managed heap's {MemorySize.Text(Heap)} and " : " (") +
+                $"the program's stack of {MemorySize.Text(Stack)} in it)")
         : Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}")) + StackBufferText;
 
     /// <summary>
@@ -191,6 +201,7 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
             return new MemoryReport(fileName, fileSize, null, null, Size(target, "espIdf.stack"))
             {
                 Heap = target.HeapSize ?? 0,
+                HeapInPsram = target.Setting("espIdf.psram") is not null,
                 EspIdf = EspIdfSizes.Read(binary.Path, target),
             };
         }

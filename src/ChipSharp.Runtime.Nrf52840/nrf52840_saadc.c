@@ -9,7 +9,10 @@
 //   ChipSharp_Runtime_AdcFullScale    4096
 //   ChipSharp_Runtime_AdcTemperature  TEMP's measurement (START, then DATARDY), in its steps of 0.25 degrees Celsius;
 //                                     FICR's calibration was loaded into TEMP at start-up (anomaly 66's workaround,
-//                                     nrf52840_runtime.c)
+//                                     nrf52840_runtime.c). In a program that uses Ble (its build has nrf52840_ble.h),
+//                                     once the SoftDevice is enabled, TEMP is its own (S140 SoftDevice Specification,
+//                                     "Hardware peripherals": restricted): the measurement is sd_temp_get's then, in the
+//                                     same steps (nrf52840_ble_temperature, nrf52840_ble.c). Bluetooth LE step 5
 //
 // One channel, CH[0], single-ended (MODE SE: the negative input is GND), its positive input the pin's AIN (PSELP), gain
 // 1/4 against VDD/4 (GAIN 1/4, REFSEL VDD1_4: the input range is 0 to VDD), 10 us to sample (TACQ, enough for a source
@@ -19,6 +22,11 @@
 // reading can come out a little below 0 near 0 V (the offset's noise): it is 0 then.
 
 #include "nrf52840_chip.h"
+
+#if __has_include("nrf52840_ble.h")
+// a program that uses Ble: TEMP through the SoftDevice once it is enabled
+#include "nrf52840_ble.h"
+#endif
 
 #define FULL_SCALE 4096
 #define CHANNELS 8u
@@ -138,6 +146,13 @@ chipsharp_i32 ChipSharp_Runtime_AdcFullScale(void)
 // TEMP: START, DATARDY, the TEMP register (a signed count of 0.25 C), STOP.
 chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 {
+#if defined(NRF52840_BLE)
+    __INT32_TYPE__ measured;
+    if (nrf52840_ble_temperature(&measured))
+    {
+        return measured * 0.25;
+    }
+#endif
     u32 mask = armv7m_mask();
     TEMP_INTENCLR = 0xffffffffu;
     NRF_CLEAR(TEMP_EVENTS_DATARDY);

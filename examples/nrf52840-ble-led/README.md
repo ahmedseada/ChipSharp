@@ -20,8 +20,8 @@ button takes it to GND. The LED is the board's own (P0.15, lit while high); the 
 
 The console is UARTE0 at **115200 baud** on P0.06 (TX) and P0.08 (RX), the header's `TX` and `RX`, through a USB-UART
 adapter at 3.3 V: the adapter's `RXD` to `P0.06`, its `TXD` to `P0.08`, `GND` to `GND`. Bluetooth LE runs on this
-board, `nrf52840-supermini`; `nrf52840-supermini-usb`, whose console is the chip's USB port, refuses it for now (the
-SoftDevice keeps the USB power events' interrupt; a later step).
+board, `nrf52840-supermini`, and on `nrf52840-supermini-usb` too, whose console is the chip's USB port (no adapter:
+build and flash with `-t nrf52840-supermini-usb`).
 
 ## First: does the board have S140 6.1.1?
 

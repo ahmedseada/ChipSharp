@@ -1,0 +1,37 @@
+using ChipSharp.Abstractions;
+using ChipSharp.Frontend.Il;
+
+namespace ChipSharp.Frontend.Analysis;
+
+/// <summary>
+/// ChipSharp.Hardware's WifiAccessPoint on a target: a program that calls it needs a target whose file says
+/// <c>"wifiAccessPoint": true</c> among its capabilities. No target says so yet (networking's step 0 is the API and its
+/// checks): a stand-in on the PC comes next, then the ESP32-S3 and ESP32 boards, whose ESP-IDF build gets an access
+/// point feature beside Wifi's (then this rule asks <see cref="EspIdfRules.Lets"/> as <see cref="WifiRules"/> does). On
+/// any other target a call is a problem, which says why: the target has no radio, or one ChipSharp does not drive yet
+/// (its file's <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs its radio as a station only (the PC, the ESP32-S3
+/// and ESP32 boards). The whole-program pass applies it when it checks a program for a target; checked without one, a
+/// program may use WifiAccessPoint.
+/// </summary>
+internal static class AccessPointRules
+{
+    private const string WifiAccessPoint = "ChipSharp.Hardware.WifiAccessPoint";
+
+    /// <summary>
+    /// Adds a problem for each place in the program's own <paramref name="methods"/> that calls WifiAccessPoint, on a
+    /// target without the capability "wifiAccessPoint". True when there is one.
+    /// </summary>
+    public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
+    {
+        if (target is null || target.HasCapability("wifiAccessPoint"))
+        {
+            return false;
+        }
+
+        return NetRules.Refuse(methods, WifiAccessPoint, problems, () => WifiRules.Runs(target)
+            ? Unsupported.AccessPointNotYet(target.Name)
+            : WifiRules.Radio(target) is { } radio
+                ? Unsupported.AccessPointRadioNotSupported(target.Name, radio)
+                : Unsupported.NoAccessPoint(target.Name));
+    }
+}

@@ -19,7 +19,7 @@ Espressif's camera pins for this board (arduino-esp32's `camera_pins.h`, `CAMERA
 | Heap | 4224 KB: the PSRAM (4 MB) and SRAM1 (128 KB); DRAM (SRAM2's 192 KB) keeps the static fields and the stack | 256 KB of DRAM's 320 KB (SRAM2's 192 KB and SRAM1) |
 | Pins a program has | GPIO 0-4, 12-15 (the headers) and 33 (the red LED) | GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39 |
 | Analog inputs | GPIO 13 and 14 | 12: GPIO 32-36, 39, 4, 13, 14 and 25-27 |
-| On the board | An OV2640 camera, a microSD slot: no driver yet | Nothing |
+| On the board | An OV2640 camera (no driver yet), a microSD slot (on an SPI bus) | Nothing |
 | Wokwi's part | `board-esp32-cam` | `board-esp32-devkit-c-v4` |
 
 ```powershell
@@ -157,8 +157,10 @@ static fields and the stack, and has all of SRAM2's 192 KB for them.
 ## The camera and the microSD slot
 
 - **The camera** (OV2640): no driver yet. Its pins are refused (above), so a program cannot fight its outputs.
-- **The microSD slot**: no driver for the slot yet. It is wired for the SD bus (CLK 14, CMD 15, D0 2, D1 4, D2 12,
-  D3 13).
+- **The microSD slot**: a card in it works on an SPI bus, through `SdCard`:
+  `new SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13)` ([SD card](../components/sd-card-fat.md)); not yet tried
+  on a real board. It is wired for the 4-bit SD bus (CLK 14, CMD 15, D0 2, D1 4, D2 12, D3 13), which ChipSharp does not
+  run on the ESP32 yet ([SD bus](../hardware/sd-bus.md#which-boards-have-it)).
 
 ## Examples for the ESP32-CAM
 
@@ -195,10 +197,10 @@ The heap in the PSRAM (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.Psram.cs`):
 | What | Where it stands |
 |---|---|
 | The camera | No driver: its pins are refused |
-| The microSD slot | No driver for the slot |
+| The microSD slot | On an SPI bus only, not yet tried on a real board |
 | The PSRAM | The heap, all 4 MB, at 40 MHz, through the PRO CPU's cache; a program stops when it does not answer. Not 80 MHz, not an 8 MB part's upper half; chipsim has no PSRAM |
 | Pins | GPIO 0-4, 12-15 and 33 only; most are strapping pins or the slot's. GPIO 16 is on a header but is the PSRAM's |
 | Storage | The flash after the program's image (at 0x1000), to the end of its 4 MB. With the heap in the PSRAM, each of the ROM's flash calls masks the interrupts and switches the PRO CPU's cache off (a 4 KB sector's erase: 45 ms typical), as the PSRAM and the flash share the SPI lines; the program's bytes go through a buffer in internal RAM ([Storage](../hardware/storage.md)) |
-| Wi-Fi | A program that uses `Wifi` is built as an ESP-IDF app, as on the DevKitC ([A program that uses Wi-Fi](esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build)): the same block, flash and setup (`chipsharp setup -t esp32-cam --with-wifi`). There the PSRAM is not the heap (ESP-IDF's build leaves it off): the managed heap is the 64 KB block in internal RAM. Proven in QEMU's esp32 machine (a join over QEMU's Ethernet), not on the board |
+| Wi-Fi | A program that uses `Wifi` is built as an ESP-IDF app, as on the DevKitC ([A program that uses Wi-Fi](esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build)): the same block, flash and setup (`chipsharp setup -t esp32-cam --with-wifi`). There the PSRAM is the heap too (Wi-Fi wave 2, piece E3): ESP-IDF brings it up (quad, CS GPIO16, CLK GPIO17) and the heap is the largest block of it, up to 4 MB (4,128,768 bytes, 4032 KB, measured in QEMU with the network up); Storage and `ConsolePort` are there as without Wifi ([ESP-IDF builds](esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). Proven in QEMU's esp32 machine (a join over QEMU's Ethernet), not on the board |
 | The rest | The ESP32's: see [The ESP32 and ESP32-S3 limits](esp32-esp32s3.md#the-esp32-and-esp32-s3-limits) |
 | **Not yet tried on a real board** | Everything here runs in chipsim and Espressif's QEMU only: the boot from the module's flash, flashing through the MB (esptool never run against the board), the LEDs, the PSRAM |

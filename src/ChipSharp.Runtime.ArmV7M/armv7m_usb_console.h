@@ -22,6 +22,7 @@
 //   chipsharp_console_write,     Console.Write's bytes and the failures' messages (armv7m_console_failures.c), the
 //   chipsharp_failure_write      latter sent before they return
 //   ChipSharp_Runtime_ConsoleRead Console.Read: the next char the PC sent
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether one waits (chipsharp_usb_key_available)
 //   ARMV7M_USB_BEFORE_HALT       from chipsharp_before_halt (the program ended, or failed): what the console holds goes
 //                                out, then the chip answers the PC for ever, its other interrupts off, so that the PC can
 //                                still open and close the port and touch it at 1200 baud (the program restarts, or the
@@ -50,6 +51,13 @@
 void chipsharp_usb_write(const char *bytes, u32 count);
 void chipsharp_usb_flush(void);
 int chipsharp_usb_read(void);
+int chipsharp_usb_key_available(void);
+
+#if __has_include("chipsharp_usb_class.h")
+// A program with a USB keyboard, mouse or gamepad (only its build has chipsharp_usb_class.h): what it holds on the PC is
+// let go when it ends, fails or faults (chipsharp_usb_class.c)
+void chipsharp_usb_class_release(void);
+#endif
 
 // The ARMv7-M vector table's (armv7m_vectors.c): what an exception nobody handles does
 void chipsharp_unhandled_exception(void);
@@ -78,6 +86,11 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 {
     return chipsharp_usb_read();
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    return chipsharp_usb_key_available();
 }
 
 // ---- The program's end -------------------------------------------------------------------------------------------
@@ -131,6 +144,9 @@ void ARMV7M_USB_BEFORE_HALT(void)
         return;
     }
 
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     chipsharp_usb_flush();
     answer_for_ever();
 }
@@ -157,6 +173,9 @@ void ARMV7M_USB_FAULT(void)
         chipsharp_unhandled_exception();
     }
 
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     for (;;)
     {
         ARMV7M_USB_POLL();

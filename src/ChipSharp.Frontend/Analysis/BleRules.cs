@@ -18,13 +18,12 @@ namespace ChipSharp.Frontend.Analysis;
 /// <c>--engine interpreter</c>), which keeps the hardware functions it had (the contract's Bluetooth entries say
 /// <c>Interpreter = false</c>), each call is a problem that says they are the native code's only. Checked without a
 /// target, a program may use them;</item>
-/// <item>on a target whose radio is driven in some roles (Bluetooth LE step 3: "beacon"; step 4: "peripheral"): the
-/// members of those roles pass (Ble.Advertise and Ble.Stop; every member of Ble) and every other member of Ble and
-/// BleSerial is one problem that says what runs so far;
-/// on such a target whose file names no SoftDevice, or another one than the port's (rule 2 of the BLE study's 5.4), or
-/// whose console is the chip's USB port (its POWER interrupt is the SoftDevice's), every call is a problem that says so;
-/// and in a program that uses them there, Storage.Write, Storage.Erase and Adc.Temperature are a problem (the SoftDevice
-/// keeps the NVMC and TEMP: S140 SoftDevice Specification, "Hardware peripherals", restricted);</item>
+/// <item>on a target whose radio is driven in some roles (Bluetooth LE step 3: "beacon"; step 4: "peripheral"; step 6:
+/// "serial"): the members of those roles pass (Ble.Advertise and Ble.Stop; every member of Ble; every member of
+/// BleSerial) and every other member of Ble and BleSerial is one problem that says what runs so far;
+/// on such a target whose file names no SoftDevice, or another one than the port's (rule 2 of the BLE study's 5.4), every
+/// call is a problem that says so. Since step 5 what the SoftDevice keeps (the NVMC, TEMP, POWER) is no problem: the
+/// runtime goes through its calls for Storage's writes, Adc.Temperature and the USB console's power events;</item>
 /// <item>on any target, and without one: a name Ble.Advertise, Ble.Start or BleSerial.Open gets as a constant must have
 /// 1 to 26 bytes of UTF-8 (what an advertisement has room for), a UUID Ble.Characteristic gets as a constant must be 4
 /// hex digits or 32 in the form 8-4-4-4-12, and its constant maxLength 1 to 20. ChipSharp.Library checks the same when
@@ -37,8 +36,6 @@ internal static partial class BleRules
 {
     private const string Ble = "ChipSharp.Hardware.Ble";
     private const string BleSerial = "ChipSharp.Hardware.BleSerial";
-    private const string Storage = "ChipSharp.Hardware.Storage";
-    private const string Adc = "ChipSharp.Hardware.Adc";
 
     /// <summary>The most bytes of UTF-8 a name has: an advertisement's 31, less its flags (3) and the name's header (2).</summary>
     public const int NameBytes = 26;
@@ -48,10 +45,9 @@ internal static partial class BleRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that calls Ble or BleSerial where the
-    /// target does not run it (no capability "ble" and no role that has the member, no SoftDevice, the USB console), or
-    /// in a build for the interpreter (<paramref name="engine"/>, or the target's own), for each constant name, UUID or
-    /// maxLength they do not take, and for each call of what the SoftDevice keeps in a program that uses them. True when
-    /// there is one of the target's kind.
+    /// target does not run it (no capability "ble" and no role that has the member, no SoftDevice), or in a build for the
+    /// interpreter (<paramref name="engine"/>, or the target's own), and for each constant name, UUID or maxLength they do
+    /// not take. True when there is one of the target's kind.
     /// </summary>
     public static bool Apply(TargetDescription? target, string? engine, IReadOnlyList<IlMethod> methods,
         List<Problem> problems)
@@ -64,7 +60,6 @@ internal static partial class BleRules
         var whole = driven ? WholeRefusal(target!) : null;
         var interpreted = target is not null && !refused && whole is null && !ExceptionFrames.Compiles(target, engine);
         var forTarget = false;
-        var uses = false;
         var own = methods.Where(method => !LibrarySubstitutes.Defines(method)).ToList();
         foreach (var method in own)
         {
@@ -84,7 +79,6 @@ internal static partial class BleRules
                     continue;
                 }
 
-                uses = true;
                 if (refused)
                 {
                     problems.Add(Problem.At(method, instructions[i], radio is null
@@ -118,11 +112,6 @@ internal static partial class BleRules
             }
         }
 
-        if (driven && whole is null && !interpreted && uses)
-        {
-            forTarget |= KeptBySoftDevice(target!, own, problems);
-        }
-
         return forTarget;
     }
 
@@ -135,53 +124,16 @@ internal static partial class BleRules
 
     /// <summary>
     /// The problem every call of Ble and BleSerial is (by its class's name) on a target whose radio is driven in a build
-    /// for its SoftDevice, when that build cannot be: the board has no SoftDevice, or another one, or its console is the
-    /// chip's USB port; null when the roles decide.
+    /// for its SoftDevice, when that build cannot be: the board has no SoftDevice, or another one; null when the roles
+    /// decide.
     /// </summary>
     private static Func<string, Unsupported>? WholeRefusal(TargetDescription target)
     {
         var needed = SoftDeviceBuild.Needed(target);
         var present = SoftDeviceBuild.Present(target);
-        if (needed is not null && !string.Equals(present, needed, StringComparison.Ordinal))
-        {
-            return type => Unsupported.BleWithoutSoftDevice(type, target.Name, needed, present);
-        }
-
-        if (SoftDeviceBuild.ConsoleOnUsb(target))
-        {
-            // the same board with its console on its UART: the one this board's file inherits
-            var board = target.InheritanceChain.Count > 1 ? target.InheritanceChain[1] : target.Name;
-            return type => Unsupported.BleBesideUsbConsole(type, target.Name, board);
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Adds a problem for each call of Storage.Write, Storage.Erase and Adc.Temperature in <paramref name="methods"/>: in a
-    /// program linked for the SoftDevice, the NVMC and TEMP are its own. True when there is one.
-    /// </summary>
-    private static bool KeptBySoftDevice(TargetDescription target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
-    {
-        var found = false;
-        foreach (var method in methods)
-        {
-            foreach (var instruction in method.Body?.Instructions ?? [])
-            {
-                if (instruction is
-                    {
-                        OpCode: IlOpCode.Call,
-                        Operand: IlMethodOperand { Method: { DeclaringType: IlNamedType { FullName: var type } } callee },
-                    }
-                    && (type, callee.Name) is (Storage, "Write" or "Erase") or (Adc, "Temperature"))
-                {
-                    problems.Add(Problem.At(method, instruction, Unsupported.SoftDeviceKeepsFlashAndTemperature(target.Name)));
-                    found = true;
-                }
-            }
-        }
-
-        return found;
+        return needed is not null && !string.Equals(present, needed, StringComparison.Ordinal)
+            ? type => Unsupported.BleWithoutSoftDevice(type, target.Name, needed, present)
+            : null;
     }
 
     /// <summary>

@@ -12,7 +12,8 @@ public sealed class TimingCheckTests
 {
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
-    // PC0 (16) on the CH32V003, a pin of every chip below elsewhere (GPIO 4, D4, PA4)
+    // PC0 (16) on the CH32V003, PB5 (13, the board's LED) on the STM8S103, whose TSSOP20 has no PA4 (chipsharp check
+    // refuses a constant pin its chip's "ports" do not have), a pin of every other chip below (GPIO 4, D4, PA4)
     private static string Slot(int line) => $$"""
         using ChipSharp.Hardware;
 
@@ -50,7 +51,12 @@ public sealed class TimingCheckTests
         }
         """;
 
-    private static int LineOf(string target) => target == "ch32v003-evt" ? 16 : 4;
+    private static int LineOf(string target) => target switch
+    {
+        "ch32v003-evt" => 16,
+        "stm8s103-board" => 13,
+        _ => 4,
+    };
 
     [Theory]
     [InlineData("pico")]

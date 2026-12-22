@@ -17,6 +17,7 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 | `Uart.Close(port)` | Stops the port: the UART off, its pins inputs again; see [Closing a port](#closing-a-port) |
 | `Uart.DetectBaud(port, timeoutMicroseconds)` | Finds the other end's speed from its next character and runs the port at it; see [Finding the other end's speed](#finding-the-other-ends-speed) |
 | `Console.Read()`, `Console.ReadLine()` | The console's input: UART0, GPIO 1 at 115200 baud (or where `Uart.Open(0, ...)` put it) |
+| `Console.KeyAvailable` | True when the console's input waits, so `Console.Read` returns at once; it never waits (see [Is a key waiting?](#is-a-key-waiting-consolekeyavailable)) |
 
 From `Open` on, the chip receives on its own: the UART's interrupt moves each byte into a buffer of 256 bytes per
 port, so nothing is lost while the program is busy; once the buffer is full, the bytes that come after are dropped.
@@ -47,6 +48,37 @@ partial class Program
     }
 }
 ```
+
+## Is a key waiting? `Console.KeyAvailable`
+
+```csharp
+while (true)
+{
+    if (Console.KeyAvailable)          // never waits
+    {
+        var key = Console.Read();      // returns at once
+        Console.WriteLine($"key {(char)key}");
+    }
+
+    Pin.Toggle(Led);                   // the program goes on between keys
+    Timing.DelayMilliseconds(100);
+}
+```
+
+`Console.KeyAvailable` is true when `Console.Read` has input waiting: a byte the console has received, or the rest of a
+char `Read` has begun. It does not wait, makes no object and may be read in an interrupt handler; the first read sets
+the console's input up as the first `Console.Read` does (UART0 receiving at 115200 baud). Two cases where it says true
+and `Read` still waits a moment: the first byte of a char of several bytes (`é` is two) has come and the rest has not,
+and the `'\n'` of a `"\r\n"` whose `'\r'` ended a `ReadLine` (the next `Read` skips it). .NET's `KeyAvailable` is for a
+console with a keyboard, and throws when the input comes through a pipe or a serial line; this is what it would say there.
+
+Every chip whose console reads has it, in the native code: the Uno and the Nano, the Pro Micro (its USB port), the
+CH32V003, the ESP32, ESP32-S3, C3, C5 and C6 (UART0 and the USB Serial/JTAG port), the ESP8266, the nRF52840, the
+Pico and the RP2350 (UART0 or the USB port), the STM32F103, STM32F411 and STM32H743 (USART1 or the USB port) and the
+STM8S103; and a program that uses `Wifi`, built with ESP-IDF (UART0). A target whose console does not read (the PC, the
+PFS154, the ATtiny85) refuses it: `Console.KeyAvailable needs a console that reads, and the target 'host' has none`.
+Checked in the simulators of the Pico (UART0 and its USB port), the RP2350, the Uno and in Espressif's QEMU (the
+ESP32, the S3, the S3's ESP-IDF build): before any input false, then true from a key on, the line read key by key.
 
 ## Finding the other end's speed
 

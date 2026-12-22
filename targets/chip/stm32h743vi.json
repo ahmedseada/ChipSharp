@@ -132,8 +132,13 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
-  // of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32H743" },
+  // of its own. "endpoints": OTG_HS2's endpoints beside endpoint 0 in each direction (RM0433 57.2.3, device mode: 8 IN and
+  // 8 OUT beside the control one). The console takes 3, the classes of a board with "usbClasses" (UsbKeyboard and the
+  // others) those after them; "board" is such a board, which chipsharp check names to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32H743",
+    "endpoints": 8, "board": "weact-h743-usb"
+  },
   "interrupts": {
     // the events an [Interrupt] method can handle, numbered past the NVIC's 150 (as the Blue Pill's): their interrupts are
     // the runtime's, TIM5's (IRQ 50: the alarm, shared with the delays), the EXTI lines' (IRQ 6-10, 23 and 40: a watched

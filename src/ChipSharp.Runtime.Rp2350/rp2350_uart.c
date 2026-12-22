@@ -18,6 +18,7 @@
 //                                      method's entry chipsharp_isr_irq54 (rp2350.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of UART0's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, the core asleep (WFI) until an interrupt comes
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //
 // Receiving: from Open (or the first Console.Read, which starts UART0 receiving at the console's speed), each port's
 // interrupt (on 16 bytes in the FIFO, or when the line has been quiet for 32 bits' time) moves the bytes from the FIFO
@@ -470,6 +471,18 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (chipsharp_i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in UART0's buffer), else 0; never waits. UART0 starts receiving on the first call, as on Console.Read's.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!ports[0].open)
+    {
+        ChipSharp_Runtime_UartOpen(0, 0, 1, CONSOLE_BAUD);
+    }
+
+    return console_low_surrogate != 0 || console_next != 0 || ports[0].head != ports[0].tail;
 }
 #endif
 

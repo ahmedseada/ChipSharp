@@ -13,5 +13,10 @@
   "name": "pico-usb",
   "inherits": "pico",
   "consolePort": "usb",
-  "usb": { "product": "ChipSharp Pico" }
+  "usb": { "product": "ChipSharp Pico" },
+  "capabilities": {
+    // the USB classes (UsbKeyboard, UsbMidi and the others) beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true
+  }
 }

@@ -40,6 +40,11 @@ namespace ChipSharp.Tests.Renode;
 /// <see cref="Phone"/>'s script plays: each queued and SWI2 (nrf_soc.h's SD_EVT_IRQn) made pending, as the SoftDevice does,
 /// for the program to take with sd_ble_evt_get, and the requests it must answer (the system attributes, the ATT MTU, the
 /// PHY, the data length, pairing, memory for a long write) checked when it answers.</item>
+/// <item><b>What the SoftDevice keeps of the chip</b> (Bluetooth LE step 5; the specification: the comment on
+/// <see cref="SvcScript"/>): the flash through sd_flash_write and sd_flash_page_erase (done at once before
+/// sd_softdevice_enable, later with their SoC event after it), TEMP through sd_temp_get, POWER's USB events and status
+/// through sd_power_usb*, GPREGRET through sd_power_gpregret_*; VBUS, a failing flash operation and the die's temperature
+/// from the script; and plain memory where USBD is, whose ENABLE and USBPULLUP writes the run logs.</item>
 /// </list>
 /// What it is not: a radio. Nothing is sent over the air; the phone is a script.
 /// </summary>
@@ -52,8 +57,9 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
     /// [arguments]</c>, its time in milliseconds of virtual time, as the PC stand-in's CHIPSHARP_BLE_SCRIPT has them
     /// (connect, disconnect, subscribe &lt;uuid&gt;, unsubscribe &lt;uuid&gt;, write &lt;uuid&gt; [bytes], read
     /// &lt;uuid&gt;, end; docs/hardware/ble.md), so that one script runs on both, and the SoftDevice's own requests besides
-    /// (mtu &lt;n&gt;, phy &lt;1m|2m|coded&gt;, datalength &lt;octets&gt;, pair, prepare &lt;uuid&gt;, timeout). A line that is
-    /// not a step stops the run's script with a Python exception that names it.
+    /// (mtu &lt;n&gt;, phy &lt;1m|2m|coded&gt;, datalength &lt;octets&gt;, pair, prepare &lt;uuid&gt;, timeout), and since step 5
+    /// the chip's side (vbus &lt;on|off&gt;, flash error, temperature &lt;celsius&gt;). A line that is not a step stops the
+    /// run's script with a Python exception that names it.
     /// </summary>
     public string? Phone { get; init; }
 
@@ -72,9 +78,15 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
     /// <summary>The offset of the word in the MBR that says where it forwards the exceptions (<see cref="MbrSource"/>'s forward_base).</summary>
     private const int ForwardBase = 0x100;
 
-    /// <summary>The overlay's addition: the mailbox, a page of plain memory on the system bus.</summary>
+    /// <summary>
+    /// The overlay's addition: the mailbox, a page of plain memory on the system bus; and a page of plain memory where USBD
+    /// is (0x40027000), which Renode's nRF52840 does not have, so that the run sees the USB console's driver write it.
+    /// </summary>
     public const string Overlay = """
         softDeviceStandIn: Memory.ArrayMemory @ sysbus 0x4003F000
+            size: 0x1000
+
+        usbdStandIn: Memory.ArrayMemory @ sysbus 0x40027000
             size: 0x1000
         """;
 
@@ -285,6 +297,45 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
     /// </list>
     /// </para>
     /// <para>
+    /// STEP 5'S CALLS (nrf_soc.h; the SoC's calls "available when the SoftDevice is disabled", SOC_SVC_BASE 0x20 to 0x2B,
+    /// are not refused before sd_softdevice_enable, every other one is). New results named: NRF_ERROR_FORBIDDEN,
+    /// NRF_ERROR_BUSY.
+    /// <list type="bullet">
+    /// <item><c>40 sd_flash_page_erase page &lt;n&gt; (0x&lt;address&gt;) -&gt; NRF_SUCCESS</c>: before sd_softdevice_enable the
+    /// page erased at once (<c>-&gt; NRF_SUCCESS, erased</c>), no event; after it, 85 ms later (the Product Specification's
+    /// tERASEPAGE) the line <c>sd 0 flash erased page &lt;n&gt;</c> and NRF_EVT_FLASH_OPERATION_SUCCESS. Refused:
+    /// NRF_ERROR_INVALID_ADDR for a page past the flash's 256, NRF_ERROR_FORBIDDEN below 0x26000 (the MBR's and the
+    /// SoftDevice's), NRF_ERROR_BUSY while an operation is not done.</item>
+    /// <item><c>41 sd_flash_write 0x&lt;address&gt; words &lt;n&gt; &lt;bytes&gt;[ ...] -&gt; NRF_SUCCESS</c> (the first 64 words'
+    /// bytes): written a flash's way (each word ANDed into the flash), at once before sd_softdevice_enable (<c>-&gt;
+    /// NRF_SUCCESS, written</c>), else 41 microseconds a word later (1 ms at the least) with <c>sd 0 flash written
+    /// 0x&lt;address&gt; words &lt;n&gt;</c> and NRF_EVT_FLASH_OPERATION_SUCCESS; <c>sd 0 sd_flash_write source changed before
+    /// its event</c> when the program changed the words meanwhile. Refused: NRF_ERROR_INVALID_ADDR for an address or a
+    /// source not word-aligned, a null source, or past the flash; NRF_ERROR_INVALID_LENGTH for 0 words or more than a
+    /// page's 1024; NRF_ERROR_FORBIDDEN, NRF_ERROR_BUSY as the erase's. A script's <c>flash error</c> makes the next
+    /// operation after sd_softdevice_enable end with <c>sd 0 flash error, nothing done</c> and
+    /// NRF_EVT_FLASH_OPERATION_ERROR.</item>
+    /// <item><c>76 sd_temp_get -&gt; NRF_SUCCESS, 100 (25.00 C)</c>: the die's temperature in 0.25 degrees Celsius, 25.00 C
+    /// unless the script's <c>temperature &lt;celsius&gt;</c> said otherwise.</item>
+    /// <item><c>77 sd_power_usbpwrrdy_enable 1</c>, <c>78 sd_power_usbdetected_enable 1</c>, <c>79
+    /// sd_power_usbremoved_enable 1</c> <c>-&gt; NRF_SUCCESS</c>: the SoC events of VBUS the program wants
+    /// (NRF_EVT_POWER_USB_POWER_READY, _DETECTED, _REMOVED); <c>80 sd_power_usbregstatus_get -&gt; NRF_SUCCESS,
+    /// vbusdetect outputrdy</c> (or <c>vbusdetect</c>, or <c>none</c>): USBREGSTATUS as the script's VBUS makes it.</item>
+    /// <item><c>60 sd_power_gpregret_set id 0 mask 0x57 -&gt; NRF_SUCCESS, gpregret 0x57</c> and <c>61
+    /// sd_power_gpregret_clr id 0 mask 0xFF -&gt; NRF_SUCCESS, gpregret 0x00</c>: GPREGRET (id 0) and GPREGRET2 (id 1);
+    /// NRF_ERROR_INVALID_PARAM for another id.</item>
+    /// <item>The SoC events by their names: <c>75 sd_evt_get -&gt; NRF_SUCCESS, NRF_EVT_FLASH_OPERATION_SUCCESS</c>.</item>
+    /// <item>The script's chip side: <c>vbus on</c> (the line <c>usb 0 vbus on</c>, VBUSDETECT and
+    /// NRF_EVT_POWER_USB_DETECTED when asked for, then 1 ms later <c>usb 0 vbus ready</c>, OUTPUTRDY and
+    /// NRF_EVT_POWER_USB_POWER_READY when asked for), <c>vbus off</c> (<c>usb 0 vbus off</c>, both bits gone,
+    /// NRF_EVT_POWER_USB_REMOVED when asked for), <c>flash error</c> (<c>sd 0 flash error next</c>), <c>temperature
+    /// &lt;celsius&gt;</c> (<c>sd 0 temperature 31.25 C</c>). They need no phone.</item>
+    /// <item>USBD: plain memory (the overlay's, Renode's nRF52840 having none); a write of its ENABLE (0x40027500) or
+    /// USBPULLUP (0x40027504) logs <c>usb 0 usbd enable &lt;value&gt;</c> or <c>usb 0 usbd pullup &lt;value&gt;</c>. Its
+    /// EVENTCAUSE reads back what the driver wrote, so the driver's wait for READY ends at once.</item>
+    /// </list>
+    /// </para>
+    /// <para>
     /// THE EVENTS, as sd_ble_evt_get's line names them (ble_evt_t's bytes as the headers lay them out: the header's evt_id
     /// and evt_len, the length with the header; a GAP or common event's conn_handle at 4 and its params at 8; a GATT
     /// server's conn_handle at 4 and its params at 6): <c>BLE_GAP_EVT_CONNECTED conn 0 role periph</c> (a random static
@@ -322,7 +373,8 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
             0x0: 'NRF_SUCCESS', 0x2: 'NRF_ERROR_SOFTDEVICE_NOT_ENABLED', 0x4: 'NRF_ERROR_NO_MEM',
             0x5: 'NRF_ERROR_NOT_FOUND', 0x6: 'NRF_ERROR_NOT_SUPPORTED', 0x7: 'NRF_ERROR_INVALID_PARAM',
             0x8: 'NRF_ERROR_INVALID_STATE', 0x9: 'NRF_ERROR_INVALID_LENGTH', 0xC: 'NRF_ERROR_DATA_SIZE',
-            0x10: 'NRF_ERROR_INVALID_ADDR', 0x12: 'NRF_ERROR_CONN_COUNT', 0x13: 'NRF_ERROR_RESOURCES',
+            0xF: 'NRF_ERROR_FORBIDDEN', 0x10: 'NRF_ERROR_INVALID_ADDR', 0x11: 'NRF_ERROR_BUSY',
+            0x12: 'NRF_ERROR_CONN_COUNT', 0x13: 'NRF_ERROR_RESOURCES',
             0x1001: 'NRF_ERROR_SDM_INCORRECT_INTERRUPT_CONFIGURATION', 0x3002: 'BLE_ERROR_INVALID_CONN_HANDLE',
             0x3004: 'BLE_ERROR_INVALID_ADV_HANDLE', 0x3003: 'BLE_ERROR_INVALID_ATTR_HANDLE',
             0x3401: 'BLE_ERROR_GATTS_SYS_ATTR_MISSING'}
@@ -332,6 +384,15 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
         chipsharp_sd_swi2 = 22
         chipsharp_sd_first_handle = 12
         chipsharp_sd_interval_ms = 7.5
+        chipsharp_sd_soc_names = ['NRF_EVT_HFCLKSTARTED', 'NRF_EVT_POWER_FAILURE_WARNING', 'NRF_EVT_FLASH_OPERATION_SUCCESS',
+            'NRF_EVT_FLASH_OPERATION_ERROR', 'NRF_EVT_RADIO_BLOCKED', 'NRF_EVT_RADIO_CANCELED',
+            'NRF_EVT_RADIO_SIGNAL_CALLBACK_INVALID_RETURN', 'NRF_EVT_RADIO_SESSION_IDLE', 'NRF_EVT_RADIO_SESSION_CLOSED',
+            'NRF_EVT_POWER_USB_POWER_READY', 'NRF_EVT_POWER_USB_DETECTED', 'NRF_EVT_POWER_USB_REMOVED']
+        chipsharp_sd_flash_end = 0x100000
+        chipsharp_sd_page = 0x1000
+        chipsharp_sd_erase_ms = 85.0
+        chipsharp_sd_word_ms = 0.041
+        chipsharp_sd_write_least_ms = 1.0
 
         class ChipSharpSoftDevice:
             def __init__(self, ram_base):
@@ -364,6 +425,12 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 self.prepare = None
                 self.phy = None
                 self.after = []
+                self.flash_busy = False
+                self.flash_errors = 0
+                self.temperature = 100
+                self.usb_status = 0
+                self.usb_events = {'detected': False, 'removed': False, 'pwrrdy': False}
+                self.gpregret = [0, 0]
 
         chipsharp_sd = ChipSharpSoftDevice(RAM_BASE)
 
@@ -669,8 +736,9 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                     return 0x10, ''
                 if len(chipsharp_sd.soc_events) == 0:
                     return 0x5, ''
-                chipsharp_bus.WriteDoubleWord(r[0], chipsharp_sd.soc_events.pop(0))
-                return 0x0, ', NRF_EVT_HFCLKSTARTED'
+                event = chipsharp_sd.soc_events.pop(0)
+                chipsharp_bus.WriteDoubleWord(r[0], event)
+                return 0x0, ', ' + chipsharp_sd_soc_names[event]
             return 'sd_evt_get', act
 
         def chipsharp_sd_evt_get(r):
@@ -973,6 +1041,134 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
             return chipsharp_sd_connection_call('sd_ble_gap_disconnect', r, ' reason 0x%02X' % reason,
                 lambda: not chipsharp_sd.dropping, answer)
 
+        # ---- Step 5: what the SoftDevice keeps of the chip, through its calls (nrf_soc.h): the flash (NVMC), TEMP, POWER's USB
+        # events and GPREGRET
+
+        def chipsharp_sd_soc(event):
+            chipsharp_sd.soc_events.append(event)
+            chipsharp_sd_pend()
+
+        def chipsharp_sd_flash_ended(ms, done, text):
+            # the operation's end (its time from the Product Specification's tERASEPAGE and tWRITE), its SoC event; or, a
+            # 'flash error' step before it, NRF_EVT_FLASH_OPERATION_ERROR and the flash as it was
+            def ended(t):
+                chipsharp_sd.flash_busy = False
+                if chipsharp_sd.flash_errors > 0:
+                    chipsharp_sd.flash_errors -= 1
+                    chipsharp_emit('sd 0 flash error, nothing done')
+                    chipsharp_sd_soc(3)
+                    return
+                done()
+                chipsharp_emit('sd 0 flash %s' % text)
+                chipsharp_sd_soc(2)
+            chipsharp_sd_later(ms, ended)
+
+        def chipsharp_sd_flash_check(address, count):
+            # nrf_soc.h: NRF_ERROR_INVALID_ADDR past the flash, NRF_ERROR_FORBIDDEN outside the application's flash (the MBR's
+            # and the SoftDevice's, below the program), NRF_ERROR_BUSY while an operation is not done
+            if address + count > chipsharp_sd_flash_end:
+                return 0x10
+            if address < 0x26000:
+                return 0xF
+            if chipsharp_sd.flash_busy:
+                return 0x11
+            return 0
+
+        def chipsharp_sd_page_erase(r):
+            page = r[0]
+            address = page * chipsharp_sd_page
+            def erase():
+                for at in range(address, address + chipsharp_sd_page, 4):
+                    chipsharp_bus.WriteDoubleWord(at, 0xFFFFFFFF)
+            def act():
+                code = chipsharp_sd_flash_check(address, chipsharp_sd_page) if page < 256 else 0x10
+                if code != 0:
+                    return code, ''
+                if not chipsharp_sd.enabled:
+                    # "If the SoftDevice is not enabled no event will be generated, and this call will return NRF_SUCCESS
+                    # when the erase has been completed"
+                    erase()
+                    return 0x0, ', erased'
+                chipsharp_sd.flash_busy = True
+                chipsharp_sd_flash_ended(chipsharp_sd_erase_ms, erase, 'erased page %d' % page)
+                return 0x0, ''
+            return 'sd_flash_page_erase page %d (0x%08X)' % (page, address), act
+
+        def chipsharp_sd_flash_write(r):
+            to = r[0]
+            source = r[1]
+            words = r[2]
+            given = chipsharp_sd_bytes(source, 4 * min(words, 64)) if source != 0 and words > 0 else []
+            text = 'sd_flash_write 0x%08X words %d %s%s' % (to, words, chipsharp_sd_value_text(given),
+                ' ...' if words > 64 else '')
+            def write():
+                for i in range(words):
+                    at = to + 4 * i
+                    chipsharp_bus.WriteDoubleWord(at, chipsharp_bus.ReadDoubleWord(at) & chipsharp_sd_word(source + 4 * i))
+            def act():
+                if to % 4 != 0 or source % 4 != 0 or source == 0:
+                    return 0x10, ''
+                if words == 0 or words > chipsharp_sd_page // 4:
+                    return 0x9, ''
+                code = chipsharp_sd_flash_check(to, 4 * words)
+                if code != 0:
+                    return code, ''
+                if not chipsharp_sd.enabled:
+                    write()
+                    return 0x0, ', written'
+                chipsharp_sd.flash_busy = True
+                kept = chipsharp_sd_bytes(source, 4 * words)
+                def checked():
+                    # "The data in the p_src buffer should not be modified before the NRF_EVT_FLASH_OPERATION_SUCCESS or the
+                    # NRF_EVT_FLASH_OPERATION_ERROR have been received"
+                    if chipsharp_sd_bytes(source, 4 * words) != kept:
+                        chipsharp_emit('sd 0 sd_flash_write source changed before its event')
+                    write()
+                chipsharp_sd_flash_ended(max(chipsharp_sd_word_ms * words, chipsharp_sd_write_least_ms), checked, 'written 0x%08X words %d' % (to, words))
+                return 0x0, ''
+            return text, act
+
+        def chipsharp_sd_temp_get(r):
+            def act():
+                if r[0] == 0:
+                    return 0x10, ''
+                chipsharp_bus.WriteDoubleWord(r[0], chipsharp_sd.temperature & 0xFFFFFFFF)
+                return 0x0, ', %d (%.2f C)' % (chipsharp_sd.temperature, chipsharp_sd.temperature * 0.25)
+            return 'sd_temp_get', act
+
+        def chipsharp_sd_usb_enable(name, key):
+            def call(r):
+                def act():
+                    chipsharp_sd.usb_events[key] = (r[0] & 0xFF) != 0
+                    return 0x0, ''
+                return '%s %d' % (name, r[0] & 0xFF), act
+            return call
+
+        def chipsharp_sd_usb_text(status):
+            names = [name for bit, name in [(1, 'vbusdetect'), (2, 'outputrdy')] if status & bit]
+            return ' '.join(names) if names else 'none'
+
+        def chipsharp_sd_usbregstatus_get(r):
+            def act():
+                if r[0] == 0:
+                    return 0x10, ''
+                chipsharp_bus.WriteDoubleWord(r[0], chipsharp_sd.usb_status)
+                return 0x0, ', ' + chipsharp_sd_usb_text(chipsharp_sd.usb_status)
+            return 'sd_power_usbregstatus_get', act
+
+        def chipsharp_sd_gpregret(name, setting):
+            def call(r):
+                def act():
+                    if r[0] > 1:
+                        return 0x7, ''
+                    if setting:
+                        chipsharp_sd.gpregret[r[0]] |= r[1] & 0xFF
+                    else:
+                        chipsharp_sd.gpregret[r[0]] &= ~r[1] & 0xFF
+                    return 0x0, ', gpregret 0x%02X' % chipsharp_sd.gpregret[r[0]]
+                return '%s id %d mask 0x%02X' % (name, r[0], r[1] & 0xFF), act
+            return call
+
         chipsharp_sd_calls = {
             16: chipsharp_sd_enable, 66: chipsharp_sd_hfclk_request, 68: chipsharp_sd_hfclk_is_running, 75: chipsharp_sd_soc_event,
             96: chipsharp_sd_ble_enable, 97: chipsharp_sd_evt_get, 98: chipsharp_sd_vs_add, 102: chipsharp_sd_user_mem_reply,
@@ -980,7 +1176,12 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
             118: chipsharp_sd_disconnect, 124: chipsharp_sd_name, 127: chipsharp_sd_sec_params_reply,
             143: chipsharp_sd_phy_update, 144: chipsharp_sd_data_length_update, 168: chipsharp_sd_service_add,
             170: chipsharp_sd_characteristic_add, 172: chipsharp_sd_value_set, 174: chipsharp_sd_hvx,
-            177: chipsharp_sd_sys_attr_set, 181: chipsharp_sd_mtu_reply}
+            177: chipsharp_sd_sys_attr_set, 181: chipsharp_sd_mtu_reply,
+            40: chipsharp_sd_page_erase, 41: chipsharp_sd_flash_write,
+            60: chipsharp_sd_gpregret('sd_power_gpregret_set', True), 61: chipsharp_sd_gpregret('sd_power_gpregret_clr', False),
+            76: chipsharp_sd_temp_get, 77: chipsharp_sd_usb_enable('sd_power_usbpwrrdy_enable', 'pwrrdy'),
+            78: chipsharp_sd_usb_enable('sd_power_usbdetected_enable', 'detected'),
+            79: chipsharp_sd_usb_enable('sd_power_usbremoved_enable', 'removed'), 80: chipsharp_sd_usbregstatus_get}
 
         # An SVC: the caller's stacked registers at frame (r0-r3, r12, lr, pc, xpsr), its number in the SVC instruction
         # before the stacked pc. First the bytes the SoftDevice advertises from, as given; then the call (refused by the
@@ -998,7 +1199,8 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 text, code, more = 'sd_unknown', 0x6, ''
             else:
                 text, act = chipsharp_sd_calls[svc](r)
-                if svc != 16 and not chipsharp_sd.enabled:
+                if svc != 16 and not (0x20 <= svc < 0x2C) and not chipsharp_sd.enabled:
+                    # nrf_soc.h: SOC_SVC_BASE 0x20, "SVCs that are available when the SoftDevice is disabled", to 0x2B
                     code, more = 0x2, ''
                 elif (svc >= 0x6C or svc in (97, 98, 102)) and not chipsharp_sd.ble_enabled:
                     code, more = 0x8, ''
@@ -1025,6 +1227,16 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
         except Exception:
             pass
 
+        # USBD (step 5), plain memory in the overlay, Renode's nRF52840 having none: the USB console's driver turning it on
+        # (ENABLE, 0x500) and showing the device to the PC (USBPULLUP, 0x504), as VBUS comes and goes
+        def chipsharp_sd_usbd(name):
+            def written(cpu, at, width, value):
+                chipsharp_emit('usb 0 usbd %s %d' % (name, value))
+            return written
+
+        chipsharp_watch(0x40027500, chipsharp_sd_usbd('enable'))
+        chipsharp_watch(0x40027504, chipsharp_sd_usbd('pullup'))
+
         # ---- The phone (Bluetooth LE step 4): a script's steps at their times in milliseconds of virtual time, each line
         # "<ms> <step> [arguments]" as the PC stand-in's CHIPSHARP_BLE_SCRIPT (connect, disconnect, subscribe <uuid>,
         # unsubscribe <uuid>, write <uuid> [bytes], read <uuid>, end), and the SoftDevice's own requests (mtu <n>, phy
@@ -1042,7 +1254,7 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 self.argument = number_argument
 
         chipsharp_sd_step_names = ['connect', 'disconnect', 'subscribe', 'unsubscribe', 'write', 'read', 'end', 'mtu', 'phy',
-            'datalength', 'pair', 'prepare', 'timeout']
+            'datalength', 'pair', 'prepare', 'timeout', 'vbus', 'flash', 'temperature']
 
         def chipsharp_sd_steps(lines):
             steps = []
@@ -1088,6 +1300,24 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                         raise Exception('%s: phy needs 1m, 2m or coded' % where)
                     argument = {'1m': 1, '2m': 2, 'coded': 4}[rest[0].lower()]
                     rest = []
+                if name == 'vbus':
+                    if len(rest) != 1 or rest[0].lower() not in ('on', 'off'):
+                        raise Exception('%s: vbus needs on or off' % where)
+                    argument = rest[0].lower()
+                    rest = []
+                if name == 'flash':
+                    if len(rest) != 1 or rest[0].lower() != 'error':
+                        raise Exception('%s: flash needs error' % where)
+                    argument = 'error'
+                    rest = []
+                if name == 'temperature':
+                    try:
+                        argument = float(rest[0]) if len(rest) == 1 else None
+                    except ValueError:
+                        argument = None
+                    if argument is None:
+                        raise Exception('%s: temperature needs degrees Celsius' % where)
+                    rest = []
                 if len(rest) > 0:
                     raise Exception('%s: "%s" is more than %s takes' % (where, ' '.join(rest), name))
                 steps.append(ChipSharpStep(number + 1, ms, name, uuid, values, argument))
@@ -1124,6 +1354,36 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
         # Takes a step; False when it waits (a connect while the chip does not advertise connectable, or is still connected).
         def chipsharp_sd_take(step):
             sd = chipsharp_sd
+            if step.name == 'vbus':
+                # VBUS on the USB connector: USBREGSTATUS's VBUSDETECT, and 1 ms later OUTPUTRDY (the USB regulator ready); off,
+                # both gone. Each the SoftDevice's SoC event when the program asked for it (sd_power_usb*_enable)
+                if step.argument == 'on':
+                    chipsharp_emit('usb 0 vbus on')
+                    sd.usb_status = 1
+                    if sd.usb_events['detected']:
+                        chipsharp_sd_soc(10)
+                    def ready(t):
+                        if sd.usb_status & 1:
+                            sd.usb_status = 3
+                            chipsharp_emit('usb 0 vbus ready')
+                            if sd.usb_events['pwrrdy']:
+                                chipsharp_sd_soc(9)
+                    chipsharp_sd_later(1, ready)
+                else:
+                    chipsharp_emit('usb 0 vbus off')
+                    sd.usb_status = 0
+                    if sd.usb_events['removed']:
+                        chipsharp_sd_soc(11)
+                return True
+            if step.name == 'flash':
+                # the next flash operation the SoftDevice takes ends with NRF_EVT_FLASH_OPERATION_ERROR, the flash unchanged
+                chipsharp_emit('sd 0 flash error next')
+                sd.flash_errors += 1
+                return True
+            if step.name == 'temperature':
+                sd.temperature = int(round(step.argument * 4))
+                chipsharp_emit('sd 0 temperature %.2f C' % (sd.temperature * 0.25))
+                return True
             if step.name == 'end':
                 chipsharp_sd_phone_line(step)
                 chipsharp_sd_phone.ended = True
