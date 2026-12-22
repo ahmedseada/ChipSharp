@@ -27,8 +27,8 @@ namespace ChipSharp.Hardware;
 /// pins 60 and 61; a member finds a pin put to another use and stops the program with a message.
 /// </para>
 /// <para>
-/// Flash is erased before it is written: <see cref="Erase"/> sets whole 4096-byte sectors to 0xFF, and
-/// <see cref="Write"/> writes only to bytes that read 0xFF, any number of them at any offset. A negative offset or
+/// Flash is erased before it is written: <see cref="Erase"/> sets whole 4096-byte sectors to <see cref="Erased"/>, and
+/// <see cref="Write"/> writes only to bytes that read 255, any number of them at any offset. A negative offset or
 /// length, a range that runs past the end, or an Erase whose offset or length is not a multiple of
 /// <see cref="EraseSize"/> stops the program with an ArgumentOutOfRangeException, as <see cref="Storage"/> does. The
 /// methods return false when the memory did not do what was asked, or when no flash answered (<see cref="Size"/> 0).
@@ -79,14 +79,14 @@ public static class ExternalFlash
 
     /// <summary>
     /// Writes <paramref name="data"/> into the flash at <paramref name="offset"/>, then reads it back. Every byte there
-    /// must read 0xFF (erased) first: when one does not, nothing is written and the result is false. False when a byte
+    /// must read <see cref="Erased"/> first: when one does not, nothing is written and the result is false. False when a byte
     /// did not read back as written; true otherwise.
     /// </summary>
     public static bool Write(int offset, params ReadOnlySpan<byte> data) => throw ChipOnly.Method("ExternalFlash.Write");
 
     /// <summary>
-    /// Erases <paramref name="length"/> bytes of the flash from <paramref name="offset"/> on: every byte becomes 0xFF.
-    /// Both are multiples of <see cref="EraseSize"/>. False when a byte did not read 0xFF after; true otherwise.
+    /// Erases <paramref name="length"/> bytes of the flash from <paramref name="offset"/> on: every byte becomes 255.
+    /// Both are multiples of <see cref="EraseSize"/>. False when a byte did not read 255 after; true otherwise.
     /// </summary>
     public static bool Erase(int offset, int length) => throw ChipOnly.Method("ExternalFlash.Erase");
 }

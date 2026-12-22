@@ -4,7 +4,7 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// An MCP23017 I/O expander on an I2C bus: sixteen more pins, GPA0 to GPA7 (pins 0 to 7 here) and GPB0 to GPB7 (8 to
-/// 15), each an input (with a pull-up if asked) or a push-pull output, at 0x20 to 0x27 as its A2, A1 and A0 pins
+/// 15), each an input (with a pull-up if asked) or a push-pull output, at 32 to 39 as its A2, A1 and A0 pins
 /// choose. Make one, <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);

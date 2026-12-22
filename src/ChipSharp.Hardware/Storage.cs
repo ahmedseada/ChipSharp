@@ -29,9 +29,9 @@ namespace ChipSharp.Hardware;
 /// on a target without it (the PFS154, the ESP8266 for now, the PC), and <c>chipsharp build</c> says how big the area is.
 /// </para>
 /// <para>
-/// Flash is erased before it is written: <see cref="Erase"/> sets whole erase units to 0xFF, and <see cref="Write"/>
-/// writes only to bytes that read 0xFF. An EEPROM needs no erase: <see cref="EraseSize"/> and <see cref="WriteSize"/>
-/// are 1, any byte can be written at any time, and <see cref="Erase"/> sets bytes to 0xFF.
+/// Flash is erased before it is written: <see cref="Erase"/> sets whole erase units to <see cref="Erased"/>, and <see cref="Write"/>
+/// writes only to bytes that read 255. An EEPROM needs no erase: <see cref="EraseSize"/> and <see cref="WriteSize"/>
+/// are 1, any byte can be written at any time, and <see cref="Erase"/> sets bytes to 255.
 /// </para>
 /// <para>
 /// A negative offset or length, a range that runs past the end of the area, or a Write or Erase whose offset or length

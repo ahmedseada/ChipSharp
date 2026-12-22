@@ -14,7 +14,7 @@ public readonly struct IpAddress
 {
     private readonly uint _value;
 
-    /// <summary>The address whose four bytes are <paramref name="value"/>'s, the first in its highest 8 bits: 0xC0A8012A is 192.168.1.42.</summary>
+    /// <summary>The address whose four bytes are <paramref name="value"/>'s, the first in its highest 8 bits: 3232235818 is 192.168.1.42.</summary>
     public IpAddress(uint value) => _value = value;
 
     /// <summary>The address <paramref name="first"/>.<paramref name="second"/>.<paramref name="third"/>.<paramref name="fourth"/>: <c>new IpAddress(192, 168, 1, 42)</c>.</summary>
@@ -24,7 +24,7 @@ public readonly struct IpAddress
     /// <summary>0.0.0.0: no address (<see cref="Wifi.Address"/> while not connected).</summary>
     public static IpAddress None => default;
 
-    /// <summary>The four bytes, the first in the highest 8 bits: 192.168.1.42 is 0xC0A8012A.</summary>
+    /// <summary>The four bytes, the first in the highest 8 bits: 192.168.1.42 is 3232235818.</summary>
     public uint Value => _value;
 
     /// <summary>True when both are the same address.</summary>

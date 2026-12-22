@@ -3,8 +3,8 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A ROHM BH1750 (BH1750FVI) ambient light sensor (the GY-302 modules) on an I2C bus, at address 0x23 (ADDR low or not
-/// wired, the modules' usual one) or 0x5C (ADDR high). Make one, <see cref="Open"/> it, then <see cref="Read"/> it as
+/// A ROHM BH1750 (BH1750FVI) ambient light sensor (the GY-302 modules) on an I2C bus, at address 35 (ADDR low or not
+/// wired, the modules' usual one) or 92 (ADDR high). Make one, <see cref="Open"/> it, then <see cref="Read"/> it as
 /// often as you like (it measures on its own, every 120 ms):
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
@@ -45,7 +45,7 @@ namespace ChipSharp.Components;
 /// </remarks>
 public struct Bh1750
 {
-    /// <summary>The address of a BH1750 whose ADDR is low or not wired; 0x5C with ADDR high.</summary>
+    /// <summary>The address of a BH1750 whose ADDR is low or not wired; 92 with ADDR high.</summary>
     public const int Address = 0x23;
 
     private readonly byte _bus;
@@ -54,7 +54,7 @@ public struct Bh1750
     private ushort _count;
 
     /// <summary>
-    /// The BH1750 at <paramref name="address"/> (0x23, or 0x5C) on <paramref name="bus"/>, which <see cref="I2c.Open"/>
+    /// The BH1750 at <paramref name="address"/> (35, or 92) on <paramref name="bus"/>, which <see cref="I2c.Open"/>
     /// sets up: nothing is sent until <see cref="Open"/>.
     /// </summary>
     public Bh1750(int bus, int address = Address)

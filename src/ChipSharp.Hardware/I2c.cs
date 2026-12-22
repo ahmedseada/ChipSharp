@@ -64,7 +64,7 @@ public static class I2c
     public static bool Probe(int bus, int address) => throw ChipOnly.Method("I2c.Probe");
 
     /// <summary>
-    /// Looks for devices: <see cref="Probe"/>s every address from 0x08 to 0x77 (the others are reserved), puts each
+    /// Looks for devices: <see cref="Probe"/>s every address from 8 to 119 (the others are reserved), puts each
     /// that answers into <paramref name="addresses"/>, in order, and returns how many it found. It stops when
     /// <paramref name="addresses"/> is full.
     /// </summary>

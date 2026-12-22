@@ -79,7 +79,7 @@ public static class Ble
     /// <summary>
     /// Advertises <paramref name="name"/> and <paramref name="manufacturerData"/> as a beacon, as
     /// <see cref="Advertise(string)"/> does: the data goes out as manufacturer-specific data, its first two bytes the
-    /// company's identifier, the low byte first (0xFFFF, which the Bluetooth SIG keeps for tests, until you have one),
+    /// company's identifier, the low byte first (65535, BleCompany.Testing, which the Bluetooth SIG keeps for tests),
     /// then your own bytes (a sensor's reading, say). Again sends the new name and data instead.
     /// </summary>
     /// <remarks>

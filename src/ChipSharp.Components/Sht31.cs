@@ -4,7 +4,7 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A Sensirion SHT31 temperature and humidity sensor (an SHT30 or SHT35 too: the same commands) on an I2C bus, at
-/// address 0x44 (ADDR low, the modules' usual one) or 0x45 (ADDR high). Make one, <see cref="Open"/> it, then each
+/// address 68 (ADDR low, the modules' usual one) or 69 (ADDR high). Make one, <see cref="Open"/> it, then each
 /// <see cref="Read"/> measures once:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
