@@ -321,6 +321,19 @@
   speeds come with the owner's board. `chipsharp setup` needs nothing new; every program without `Wifi` is built as
   before, byte for byte (docs/targets/esp-idf.md).
 
+- CAN (new): `Can` drives the chips' own CAN controllers in CAN 2.0 (classic) mode, heap-free: `Open(bus, tx, rx,
+  bitrate[, CanMode])` at the standard bitrates the chip's clock makes exactly (10 kbit/s to 1 Mbit/s), `Send` and
+  `SendExtended` (11- and 29-bit ids, 0-8 bytes, remote frames through `CanFrame`), `Receive` into a `CanFrame` from a
+  buffer of 16 frames an interrupt fills, `Available`, eight id-and-mask filters a bus (`Filter`, `FilterExtended`,
+  `AcceptAll`), `State`, the error counters, `Lost`, `Recover` and `Close`; `CanMode.Loopback` (the controller hears its
+  own frames, nothing wired) and `ListenOnly`. On the ESP32, ESP32-S3, ESP32-C3 and ESP32-C6 (TWAI), the ESP32-C5 (its
+  TWAI, used for classic CAN), the Blue Pill (bxCAN; not on `bluepill-usb`, whose USB shares bxCAN's memory) and the
+  STM32H743 (FDCAN1 and FDCAN2); `chipsharp check` refuses it on every other chip ("an MCP2515 module on SPI gives
+  one") and in a Wi-Fi (ESP-IDF) program, and names constant pins, pairs, bitrates, filters and ids the target does
+  not take. ChipSharp.Components' `ICanBus` and `CanBus` put the same calls behind one interface. Run in Renode (the Blue
+  Pill with Renode's STM32 CAN model, the STM32H743) and, for sending, Espressif's QEMU; not yet on a real board. Every
+  program without `Can` is built as before, byte for byte (docs/hardware/can.md).
+
 **ChipSharp.Components**
 
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
