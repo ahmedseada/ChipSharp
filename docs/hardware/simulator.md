@@ -11,6 +11,14 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 |---|---|
 | `--i2c 0:0x68=mpu6050` | An MPU-6050 at 0x68 on I2C0: `WHO_AM_I` 0x68, asleep until woken, a still board's measurements |
 | `--i2c 0:0x76=bmp280` | A BMP280 with the datasheet's example calibration and readings (25.08 °C) |
+| `--i2c 0:0x0D=qmc5883l`, `0:0x1E=hmc5883l` | A compass in a still field, a heading of 323.1 degrees; `@overflow` for a field beyond its range (`devices/compasses.mjs`). These and the rows below, down to the MPR121's, are not in chipsim |
+| `--i2c 0:0x53=adxl345`, `0:0x40=ina226`, `0:0x36=max17048` | A tilted accelerometer, a power monitor with its datasheet's example (20 mV at 11.98 V; `@overflow`) and a LiPo gauge at 87.5 % (`devices/motion-power.mjs`) |
+| `--i2c 0:0x44=sht4x`, `0:0x77=bmp180`, `0:0x18=mcp9808`, `0:0x48=lm75` | Temperature sensors, each ready only after its conversion time: 25.00 °C and 45 %, the BMP180's datasheet example (15.0 °C, 69964 Pa), 25.25 °C, and 23.125 °C (`lm75@half`: a 9-bit chip, 23.0 °C with its undefined bits set) (`devices/temperature.mjs`) |
+| `--i2c 0:0x29=vl53l0x@150`, `vl53l0x@none` | A distance sensor with something at 150 mm (291 unless given), or nothing within reach (`devices/optical.mjs`) |
+| `--i2c 0:0x29=tcs34725`, `0:0x39=apds9960@left` | Colour sensors in an orange light; on the APDS-9960 a hand passes once a second, `up`, `down`, `left` or `right`, when it is opened for gestures |
+| `--i2c 0:0x57=max30102@72` | A pulse sensor with a finger on it, its heart at 72 a minute (30 to 240) |
+| `--i2c 0:0x51=pcf8563@2026-12-22T18:00:00`, `pcf8563@halted` | A real-time clock, as the DS1307 below, with its alarm; `halted` is a new one, whose time is not to be trusted (`devices/io-parts.mjs`) |
+| `--i2c 0:0x5A=mpr121@9`, `0:0x20=pcf8575@32768`, `0:0x60=mcp4725` | A touch controller with pads 0 and 3 touched (the number's bits; `@overcurrent`: stopped by its fault), an I/O expander with P17 held low, and a DAC: `MCP4725 0x60 output 1241 of 4096` |
 | `--i2c 1:0x50=stuck` | A device that holds the clock low once addressed: the transfer gives up |
 | `--spi 0=74hc595@17` | A 74HC595 on SPI0, its latch on GPIO 17: its outputs reported like pins (`SPI0 74HC595 Q3 high`) |
 | `--spi 0=loopback`, `--spi 1=loopback@13` | RX wired to TX: every byte comes back (with a pin: only while it is low) |

@@ -196,3 +196,208 @@ board with I2C. Proven on .NET (the 12-bit decoding, the magnet from every STATU
 every count, no method loading 0xFF); `chipsharp check` passes it with no heap for the Uno; and end to end on the
 simulated Pico and Uno against the simulators' AS5600 model (`--i2c 0:54=as5600@1024`, or `@none`, `@weak`,
 `@strong`). A board will be its first real run.
+
+## More sensors, by what they measure
+
+Thirteen more sensors, structs as the seven above and used the same way: make one, `Open` it once, then `Read`, and take
+the results as integers. `Open` also waits for a first measurement, so a `Read` right after it has a real one; the wait
+is in the table. A part that is not there makes `Open` say `false` within some 10 ms.
+
+| Part | What it measures | Address | `Open` waits |
+|---|---|---|---|
+| `Qmc5883l` | The magnetic field, a compass | 13, its only one | 6 ms (30 at most) |
+| `Hmc5883l` | The magnetic field, a compass | 30, its only one | 200 ms |
+| `Adxl345` | Acceleration | 83, 29 (`Adxl345Address.AltLow`, `AltHigh`) | 12 ms |
+| `Sht4x` | Temperature and humidity | 68, 69, 70 (`Sht4xAddress.Ad1b`, `Bd1b`, `Cd1b`: the part's order code) | 2 ms |
+| `Bmp180` | Pressure and temperature | 119, its only one | 10 ms |
+| `Mcp9808` | Temperature, to ±0.5 °C | 24 to 31 (`AddressPins`) | 38 to 313 ms |
+| `Lm75` | Temperature, to ±2 °C | 72 to 79 (`AddressPins`) | 130 or 300 ms |
+| `Vl53l0x` | Distance, 30 to 1200 mm | 41, its only one here | as long as its two calibrations take (0.4 s at most) |
+| `Tcs34725` | Colour | 41, its only one | 60 ms, by its integration time |
+| `Apds9960` | Proximity, colour and a hand's swipe | 57, its only one | 120 ms (200 at most) |
+| `Max30102` | A finger's pulse (not a medical device) | 87, its only one | 1 ms (10 at most) |
+| `Ina226` | A load's current and power, and its bus voltage | 64 to 79 (`Ina219Pin` for each of A0 and A1) | 3 ms (2.5 s with 1024 samples) |
+| `Max17048` | How full a LiPo cell is | 54, its only one | none |
+
+Parts at the same address need a bus each, or an [I2C mux](multiplexers.md): the VL53L0X and the TCS34725 (41), the
+MAX17048 and the AS5600 (54), the BMP180 and a BMP280 with SDO high (119), the SHT4x and an SHT31 (68).
+
+**How far they are proven:** each was checked against its maker's datasheet, register by register, and run in the
+simulated Pico (and, for the numbers, the simulated Uno) against a model written from that datasheet, with the datasheet's
+own example where it gives one: the BMP180's 15.0 °C and 69964 Pa, the INA226's 10 A and 119.8 W, the MCP9808's 25.25 °C.
+The models and the drivers were written by the same hands, so that says less than a real part would. **None has been
+tried on a real board yet.** All are 3.3 V parts but the INA226, the LM75 and the MCP9808, which take 5 V too: on the Uno use
+modules with a regulator and level shifters for the others.
+
+What each adds to a program's flash, in bytes, measured as the table above:
+
+| Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Qmc5883l` | 520 | 1876 | 584 | 528 |
+| `Hmc5883l` | 500 | 1622 | 516 | 464 |
+| `Adxl345` | 160 | 726 | 192 | 160 |
+| `Sht4x` | 532 | 1080 | 616 | 560 |
+| `Bmp180` | 720 | 2416 | 920 | 752 |
+| `Mcp9808` | 104 | 438 | 148 | 120 |
+| `Lm75` | 64 | 288 | 80 | 68 |
+| `Vl53l0x` | 3528 | 6362 | 3996 | 3696 |
+| `Tcs34725` | 232 | 666 | 296 | 212 |
+| `Apds9960` | 308 | 1104 | 416 | 316 |
+| `Apds9960`, gestures only | 856 | 2130 | 1092 | 892 |
+| `Max30102` | 380 | 1208 | 480 | 396 |
+| `Max30102` and `HeartBeat` | 624 | 1722 | 804 | 672 |
+| `Ina226` | 472 | 900 | 648 | 488 |
+| `Max17048` | 304 | 464 | 48 | 156 |
+
+None has RAM of its own. Examples: `examples/pico-compass`, `pico-environment`, `pico-distance-light`,
+`pico-battery-clock` and `pico-pulse`, each with its wiring.
+
+## QMC5883L and HMC5883L (compass)
+
+QST's QMC5883L and Honeywell's HMC5883L, two chips on modules that look the same (GY-271, GY-273): most sold today as
+"HMC5883L" carry the QMC5883L, which answers at another address and has other registers. `Open` says `false` for the
+wrong one, so a program can try both, as `examples/pico-compass` does. The QMC5883L runs at 200 measurements a second,
+the HMC5883L at 15 of 8 samples each.
+
+```csharp
+new Qmc5883l(bus); Open(range = Qmc5883lRange.Gauss8); Read(); Id; Range                    // Gauss2, Gauss8
+new Hmc5883l(bus); Open(gain = Hmc5883lGain.MilliGauss1300); Read(); Gain                   // MilliGauss880 ... MilliGauss8100
+X, Y, Z (raw); MilliGaussX, MilliGaussY, MilliGaussZ (1 mG is 0.1 µT); HeadingTenths (3233: 323.3 degrees); Heading(x, y)
+```
+
+`HeadingTenths` is the direction of the field's X and Y parts, worked out in whole numbers to within 0.3 of a degree: the
+direction of magnetic north from the module's X arrow, while the module is flat. It corrects nothing: iron near it, a
+tilt and the difference between magnetic and true north are the program's. `Read` says `false` for a field beyond the
+range (a magnet close by).
+
+## ADXL345 (acceleration)
+
+Analog Devices' ADXL345 (the GY-291 modules), at 83 (SDO low) or 29 (SDO high), with CS high: `Open` checks its id and
+starts it at 100 samples a second in full resolution, 256 counts a g in every range. I2C only.
+
+```csharp
+new Adxl345(bus); new Adxl345(bus, Adxl345Address.AltHigh); Open(range = Adxl345Range.G2); Read(); Range     // G2, G4, G8, G16
+X, Y, Z (raw); MilliGX, MilliGY, MilliGZ (1000 is 1 g); ToMilliG(raw)
+```
+
+## SHT4x (temperature, humidity)
+
+Sensirion's SHT40, SHT41 and SHT45: `Open` resets it and reads its serial number, its CRCs checked; each `Read` is one
+measurement (up to 8.3 ms at the high precision). `Heater` runs its heater to drive off condensation, for 1 or 0.1 s,
+then measures: Sensirion allows it a tenth of the time.
+
+```csharp
+new Sht4x(bus); new Sht4x(bus, Sht4xAddress.Bd1b); Open(); Read(precision = Sht4xPrecision.High); Serial          // High, Medium, Low
+Heater(Sht4xHeater.Milliwatts20For100Ms)   (200, 110 or 20 mW, For1S or For100Ms)
+CelsiusHundredths, HumidityHundredths; Celsius, Humidity
+```
+
+## BMP180 (pressure, temperature)
+
+Bosch's BMP180 (the GY-68 modules), which the BMP280 replaced: `Open` checks its id and reads its calibration, of which no
+word may be 0 or 65535; each `Read` measures the temperature, then the pressure (10 to 31 ms in all), and works both out by
+the datasheet's whole-number algorithm, the same on every chip.
+
+```csharp
+new Bmp180(bus); Open(mode = Bmp180Mode.Standard); Read(); Mode; Calibration   // UltraLowPower, Standard, HighResolution, UltraHighResolution
+CelsiusHundredths, Pascals; Bmp180.CompensateTemperature(ut, calibration, out b5), Bmp180.CompensatePressure(up, b5, oss, calibration)
+```
+
+## MCP9808 and LM75 (temperature)
+
+Microchip's MCP9808 and the LM75 family (NXP's LM75B, TI's LM75A and many copies) measure on their own; each `Read` takes
+the latest. `Sleep` stops them, `Wake` starts them again.
+
+```csharp
+new Mcp9808(bus); new Mcp9808(bus, AddressPins.A0); Open(resolution = Mcp9808Resolution.Sixteenth); Read(); Sleep(); Wake()
+new Lm75(bus); new Lm75(bus, AddressPins.A0 | AddressPins.A1); Open(resolution = Lm75Resolution.Eighth); Read(); Sleep(); Wake()
+CelsiusHundredths; Celsius; Mcp9808: CelsiusSixteenths; Lm75: Raw (256ths of a degree)
+```
+
+An LM75 says nothing of which one it is. NXP's give eighths of a degree; TI's LM75A and the first LM75 give halves and leave
+the bits below undefined, so open those with `Lm75Resolution.Half`. Leave 0.3 s between reads: a TI LM75A that is read
+without a pause never finishes a conversion.
+
+## VL53L0X (distance)
+
+ST's VL53L0X (the GY-530 modules), a laser that measures how long its light takes: 30 to about 1200 mm, less on dark things
+and in sunlight. `Open` sets it up in some 90 transfers; each `Read` is one measurement of 33 ms. `Valid` is `false` with
+nothing within reach.
+
+```csharp
+new Vl53l0x(bus); Open(); Read(); Millimeters; Valid; Status
+```
+
+ST publishes no register map, only the source of its own library, so the driver sends what that library sends, in the
+order Pololu's Arduino library boiled it down to. **A program that uses `Vl53l0x` contains ST's table of 80 settings**, under
+the BSD 3-clause license, by way of Pololu's library, under the MIT license: both ask that their notices go with the program.
+They are in section 15 of [THIRD-PARTY-NOTICES.txt](../../THIRD-PARTY-NOTICES.txt). Left out: other timing budgets, the
+long-range setting, continuous measuring, another address (for several sensors with XSHUT) and ST's calibrations for a cover
+glass.
+
+## TCS34725 (colour)
+
+ams's TCS34725 (the TCS34721, -23 and -27 too): red, green, blue and unfiltered light, behind an infrared filter. `Color` is
+the colour whatever the brightness, as an `Rgb` a WS2812 takes.
+
+```csharp
+new Tcs34725(bus); Open(integrationMilliseconds = 50, gain = Tcs34725Gain.X4); Read(); Sleep()                // X1, X4, X16, X60
+Red, Green, Blue, Clear (counts, 0 to 65535); Color; Tcs34725.ToColor(red, green, blue, clear)
+```
+
+## APDS-9960 (proximity, colour, gestures)
+
+Broadcom's APDS-9960: how near a thing is (0 to 255, some centimetres), its colour, and, opened with `gestures: true`, which
+way a hand passes over it. `Read` says `false` when nothing new was measured since the last one (every 0.11 s). Call
+`ReadGesture` every 50 ms or so: it gives `None` until a hand has come and gone.
+
+```csharp
+new Apds9960(bus); Open(gestures = false); Read(); Proximity; Red, Green, Blue, Clear; Color
+ReadGesture()                                                                                // None, Up, Down, Left, Right
+```
+
+Up, down, left and right are the sides of the chip's photodiodes, as its datasheet draws them. The settings are those the
+datasheet measures its own figures with, and the arithmetic that tells a swipe is ChipSharp's own: it has seen a simulated
+hand only. How far away and how fast a real one may pass is not known yet.
+
+## MAX30102 (pulse)
+
+> **Not a medical device.** Neither the driver nor `HeartBeat` is made, tested or approved for one. Do not use what they read
+> to diagnose, treat or watch over anybody.
+
+Maxim's MAX30102, a red and an infrared light and what comes back of them through a finger: 100 samples a second of each, 18
+bits, 32 of them kept in the chip (0.3 s) until the program takes them. When it comes late, the newest are lost.
+
+```csharp
+new Max30102(bus); Open(ledMilliamps = 7); Available(); Read(); Red, Infrared; Read(red, infrared) (spans); ReadTemperature(); Sleep(); Wake()
+new HeartBeat(samplesPerSecond = 100); Add(infrared) (true at a beat); BeatsPerMinute (0 until two beats); Finger
+```
+
+`HeartBeat` takes the slowly moving level out of the infrared and counts each time the rest falls through 0 after a rise, from
+30 to 200 a minute. It is a simple finder, for a finger that is held still, and was tried on a made-up pulse only. The oxygen
+in the blood is left out: it needs a calibration against real blood, which is what a medical device has.
+
+## INA226 (current, power)
+
+TI's INA226, the INA219's successor: a bus of up to 36 V, finer steps (2.5 µV, 1.25 mV) and averaging in the chip. `Open`
+checks its maker's id and writes the calibration and the configuration.
+
+```csharp
+new Ina226(bus, address = Ina226.Address, shuntMilliohms = 100, maxMilliamps = 800, averaging = Ina226Averaging.One); Open(); Read();
+new Ina226(bus, a0: Ina219Pin.Vs, a1: Ina219Pin.Gnd)   (each pin to Gnd, Vs, Sda or Scl)
+BusMillivolts, ShuntMicrovolts, Milliamps, Milliwatts; StepMicroamps
+```
+
+The shunt takes ±81.92 mV: 819 mA through the 100 mΩ of the common modules. For more current, a smaller shunt: `new Ina226(bus,
+shuntMilliohms: 2, maxMilliamps: 20000)`. `Read` says `false` when the current or the power is more than its registers hold.
+
+## MAX17048 (battery)
+
+Maxim's MAX17048 (a MAX17049 too, whose voltage is twice what `Millivolts` says), which works out how full one LiPo cell is
+from its voltage alone, with no resistor in the current. It runs on the cell itself, so it goes on while the board is off; its
+first numbers come about 1 s after the cell is connected.
+
+```csharp
+new Max17048(bus); Open(); Read(); Sleep(asleep); QuickStart()
+Millivolts, Percent, PercentTenths, ChargeRateTenths (tenths of a percent an hour, below 0 while it empties)
+```
