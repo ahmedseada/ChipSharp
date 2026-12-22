@@ -923,7 +923,7 @@ public sealed partial class PadaukSocket
                     var fixedVolts = FixedPattern().Match(text);
                     var driven = DrivenPattern().Match(text);
                     var supply = fixedVolts.Success ? new PadaukSupply(null, 1, Number(fixedVolts.Groups[1].Value))
-                        : driven.Success ? new PadaukSupply(driven.Groups[1].Value.ToUpperInvariant(), Number(driven.Groups[2].Value), null)
+                        : driven.Success && PinPattern().IsMatch(driven.Groups[1].Value) ? new PadaukSupply(driven.Groups[1].Value.ToUpperInvariant(), Number(driven.Groups[2].Value), null)
                         : throw Error($"takes {key}=<pin>x<gain> or {key}=<volts>V ('{text}')");
                     _ = key == "vdd" ? vdd = supply : vpp = supply;
                     break;
@@ -1029,16 +1029,19 @@ public sealed partial class PadaukSocket
         return value > int.MaxValue ? int.MaxValue : (int)value;
     }
 
-    [GeneratedRegex(@"^([a-z0-9-]+)=(.+)\z")]
+    // the regexes are padauk-socket.mjs's: ASCII digits ([0-9], JavaScript's \d; .NET's \d takes every script's digits,
+    // which double.Parse refuses), JavaScript's '.' (no line terminator), its case
+    [GeneratedRegex(@"^([a-z0-9-]+)=([^\n\r\u2028\u2029]+)\z")]
     private static partial Regex KeyPattern();
 
-    [GeneratedRegex(@"^(?:P[A-Fa-f][0-7]|GPIO\d{1,2})\z", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:P[A-Fa-f][0-7]|GPIO[0-9]{1,2})\z", RegexOptions.IgnoreCase)]
     private static partial Regex PinPattern();
 
-    [GeneratedRegex(@"^(\d+(?:\.\d+)?)V\z")]
+    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)V\z")]
     private static partial Regex FixedPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})x(\d+(?:\.\d+)?)\z", RegexOptions.IgnoreCase)]
+    // <pin>x<gain>, the x lower-case; the pin then a pin's name (PinPattern)
+    [GeneratedRegex(@"^(.+)x([0-9]+(?:\.[0-9]+)?)\z")]
     private static partial Regex DrivenPattern();
 
     [GeneratedRegex(@"^(.+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z")]
