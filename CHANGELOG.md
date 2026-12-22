@@ -4,6 +4,13 @@
 
 **The chipsharp command**
 
+- `chipsharp flash` writes every Padauk board with ChipSharp's own client of the Easy PDK protocol, the flasher
+  `easypdk-client` (no easypdkprog): the flash chips (PFS154, PFS172, PFS122, PFS173) erased first, the one-time
+  programmable ones (PMS150C, PMS154C, PMS171B, PMS152, PMS150G) read first and written once, each calibrated and read
+  back; each chip's facts in its target's "programming", from free-pdk's table. `chipsharp start -t <padauk board>` runs
+  the chip in the programmer's socket with its serial port shown (easypdkprog's start), within the chip's datasheet's
+  VDD. easypdkprog stays, as the flasher `easypdkprog`, under `--with-fallback`. Tried with PdkSharp's firmware in
+  chipsim; not yet on a real programmer (docs/tools/easypdk-client.md).
 - `chipsharp flash` writes the AVR boards with ChipSharp's own clients, the flasher `avr-serial` (no avrdude): STK500
   version 1 to the Uno's and the Nano's bootloaders (Optiboot, ATmegaBOOT) and to an Uno running ArduinoISP (the
   ATtiny85, the ATmega328P on its own), AVR109 to the Pro Micro's Caterina after the 1200-baud touch; every page read

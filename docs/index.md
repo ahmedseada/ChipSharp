@@ -113,6 +113,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [The tools `chipsharp setup` installs](tools/setup-tools.md): each tool's version, download and SHA-256, where each hash comes from, the list's format, and how to update an entry
 - [esp-rom: ChipSharp's own ESP flasher](tools/esp-rom.md): the Espressif boards written over the ROM's serial protocol by ChipSharp itself, without esptool (which stays registered)
 - [avr-serial: ChipSharp's own AVR flasher](tools/avr-serial.md): the Uno, Nano and Pro Micro bootloaders (STK500, AVR109) and ArduinoISP, written by ChipSharp itself, without avrdude (which stays registered)
+- [easypdk-client: ChipSharp's own Padauk flasher](tools/easypdk-client.md): every Padauk chip written, calibrated and run (chipsharp start) through the PdkSharp programmer by ChipSharp itself, without easypdkprog (which stays registered)
 - [Interpreter mode (experimental)](tools/interpreter-mode.md)
 - [Samples and examples](tools/samples-and-examples.md)
 

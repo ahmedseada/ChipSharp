@@ -3,13 +3,18 @@
 //   chipsharp build <assembly.dll>   compiles the program for a target; prints the file it wrote (.exe, .uf2, ...)
 //                                    and how much of the chip's flash and RAM the program takes
 //   chipsharp flash <assembly.dll | image>
-//                                    puts the program onto a board with its target's flasher (the Uno: avrdude, through
-//                                    its USB port; the Pico: a copy to its RPI-RP2 drive; the PFS154: easypdkprog, in the
-//                                    Easy PDK programmer; the STM8S103: stm8flash, through an ST-LINK; the CH32V003:
+//                                    puts the program onto a board with its target's flasher (the Uno: ChipSharp's own
+//                                    STK500 client, through its USB port; the Pico: a copy to its RPI-RP2 drive; the
+//                                    PFS154: ChipSharp's own Easy PDK client, in a PdkSharp or Easy PDK programmer; an ESP32
+//                                    board: ChipSharp's own ROM loader client; the STM8S103: stm8flash, through an ST-LINK; the CH32V003:
 //                                    wlink, through a WCH-LinkE); a .dll is built first, as build does, an image (.hex,
 //                                    .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
 //                                    the program must run in chipsim (OtpRunCheck), and the chip is read (blank: written;
 //                                    this program already: left as it is; anything else: refused)
+//   chipsharp start -t <padauk board> [--port <port>] [--vdd <volts>]
+//                                    runs the Padauk chip in the programmer's socket (easypdkprog's start): at 5.0 V, or
+//                                    --vdd within the chip's datasheet's operating voltage; its serial port shown and
+//                                    what is typed sent to it, until Ctrl+C, which switches the supplies off ('Q')
 //   chipsharp run <assembly.dll | program.csbc> -t <board> [--live]
 //                                    uploads the program's bytecode (a .dll compiled to it, as build --emit bytecode does) to the interpreter firmware on the board, over its
 //                                    console's serial port (the live loader, src/ChipSharp.Live), runs it and shows its
@@ -37,8 +42,8 @@
 // Options: -t, --target <name>    with build: the target to build for (default: host); with flash and setup: the board (needed);
 //                                with check and tir: check the program for it: what it has (a heap, a console) and its
 //                                interrupts (with tir, put the handlers in them)
-//          --port <port>          with flash: where the board is, a serial port (COM5) for avrdude, the boot loader's
-//                                 drive (E:\) for uf2-copy, the programmer's serial port (COM7) for easypdkprog, the
+//          --port <port>          with flash: where the board is, a serial port (COM5) for an AVR or ESP board, the boot loader's
+//                                 drive (E:\) for uf2-copy, the programmer's serial port (COM7) for a Padauk board, the
 //                                 ST-LINK's serial number for stm8flash, the WCH-LinkE's index or serial number for
 //                                 wlink (default: the one there is that looks like the board's); with run: the serial
 //                                 port of the board's console
@@ -96,6 +101,7 @@ using ChipSharp.Cli;
 using ChipSharp.Frontend;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
+using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.Shared;
 using ChipSharp.Ir;
 using ChipSharp.Live;
@@ -121,6 +127,7 @@ try
     var port = TakeOption(rest, "--port");
     var programmer = TakeOption(rest, "--programmer");
     var flasherName = TakeOption(rest, "--flasher");
+    var vdd = TakeOption(rest, "--vdd");
     var engine = TakeOption(rest, "--engine");
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
@@ -254,6 +261,37 @@ try
             }
 
             await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port, programmer, flasherName), new LinesProgress());
+            return 0;
+        }
+
+        case ["start"]:
+        {
+            // a Padauk chip in a programmer's socket runs there, its serial port shown (easypdkprog's start)
+            var targets = new TargetLoader(folder);
+            if (target is null)
+            {
+                throw new ChipSharpException("chipsharp start needs the Padauk board whose chip is in the programmer's socket, " +
+                    "with -t (e.g. -t pfs154-bare).");
+            }
+
+            var board = ChipSharpFlasher.LoadTarget(targets, target);
+            if (!PdkStart.IsPadaukBoard(board))
+            {
+                throw new ChipSharpException($"chipsharp start runs a chip in a programmer's socket; a {board.Name} runs its " +
+                    "program after chipsharp flash: open its port in a serial terminal.");
+            }
+
+            var chip = PdkProgramming.Of(board);
+            var millivolts = PdkStart.Millivolts(chip, vdd, board.Name);
+            using var cancel = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, e) =>
+            {
+                e.Cancel = true;
+                cancel.Cancel();
+            };
+            using var link = new EasyPdkClientFlasher().OpenProgrammer(port, new LinesProgress());
+            PdkStart.Run(link, chip, millivolts, Console.OpenStandardOutput(), Console.OpenStandardInput(), Console.Error.WriteLine,
+                cancel.Token);
             return 0;
         }
 
@@ -476,6 +514,7 @@ try
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [--programmer usbasp] [--flasher <name>] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
+                  chipsharp start -t|--target <padauk board> [--port <port>] [--vdd <volts>]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
                                   [--quiet-notes] [--quiet-warnings] [--quiet-hints]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
@@ -491,8 +530,8 @@ try
                   -t, --target <name>     build: the target to build for (default: host); flash: the board; check,
                                           tir: the target to check the program for: its heap, console and interrupts;
                                           setup: the board whose tools to install
-                  --port <port>           flash: the board's serial port (avrdude: COM5) or boot drive (uf2-copy:
-                                          E:\), the programmer's port (easypdkprog: COM7), the ST-LINK's serial
+                  --port <port>           flash: the board's serial port (an AVR or ESP board: COM5) or boot drive (uf2-copy:
+                                          E:\), the programmer's port (a Padauk board: COM7), the ST-LINK's serial
                                           number (stm8flash), the WCH-LinkE's index or serial number (wlink); by
                                           default the one there is that looks like the board's; run: the serial port
                                           of the board's console
@@ -501,6 +540,8 @@ try
                                           own ISP programmer (an Uno running ArduinoISP); no --port
                   --flasher <name>        flash: another flasher in place of the target's (minichlink for the
                                           CH32V003, whose target names wlink), or the outside tool its own replaced
+                  --vdd <volts>           start: the supply the Padauk chip runs at (default 5.0 V), within its
+                                          datasheet's operating voltage (the target's "programming.run")
                   --live                  run: upload the program again each time its file changes (a build wrote
                                           it): the new bytecode runs a moment later, without flashing the firmware
                   --always                run: upload the program even when the board runs it already
@@ -541,12 +582,14 @@ try
                 place below.
                 build finds LLVM's clang in its install folder or on the PATH, or set CHIPSHARP_LLVM_BIN to its bin folder.
                 For an AVR (the Arduino Uno: -t uno) it runs the clang inside Zig: set CHIPSHARP_ZIG to zig.exe.
-                flash -t uno runs avrdude: from the PATH, the Arduino IDE's, or set CHIPSHARP_AVRDUDE to avrdude.exe.
-                flash -t pfs154-bare runs easypdkprog (the Easy PDK programmer's): from the PATH, D:\Tools\easypdkprog,
-                or set CHIPSHARP_EASYPDKPROG; any Easy PDK-compatible programmer works: without --port, the port with
-                ST's USB ids (0483:5740), else the USB serial port that answers its version request. A one-time
+                flash -t uno talks to the board's bootloader itself (avr-serial); --flasher avrdude runs avrdude: from
+                the PATH, the Arduino IDE's, or set CHIPSHARP_AVRDUDE to avrdude.exe.
+                flash -t pfs154-bare talks to the programmer itself (easypdk-client: PdkSharp, or free-pdk's Easy PDK
+                firmware 1.3); --flasher easypdkprog runs easypdkprog: from the PATH, D:\Tools\easypdkprog, or set
+                CHIPSHARP_EASYPDKPROG. Without --port, the port with ST's USB ids (0483:5740), else the USB serial port
+                that answers its version request; chipsharp start -t pfs154-bare then runs the chip in the socket. A one-time
                 programmable chip (its target's program memory has "otp": true) is written once, for good, so flash
-                checks first: the program must run in ChipSharp's simulator, then easypdkprog reads the chip: a blank
+                checks first: the program must run in ChipSharp's simulator, then the chip is read: a blank
                 one is written, one that holds this program already is left as it is, any other is refused. flash -t
                 stm8s103-board runs stm8flash (through an ST-LINK V2): from the PATH, D:\Tools\stm8flash, sduino's, or
                 set CHIPSHARP_STM8FLASH. A CH32V003 board's flash runs wlink

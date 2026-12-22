@@ -16,7 +16,11 @@
   "consoleTx": { "baud": 57600 },
   // chipsharp flash -t pms152-bare: easypdkprog writes the .hex into the chip in the Easy PDK programmer's socket (-n,
   // the IC as easypdkprog 1.3 names it), then runs the program's calibrations: the IHRC trimmed to the system clock
-  "flasher": "easypdkprog",
-  "tools": { "flash": ["easypdkprog"] },  // chipsharp setup: no driver (the programmer is a CDC serial port)
+  // chipsharp flash writes it with ChipSharp's own client of the Easy PDK protocol (easypdk-client: the chip's
+  // "programming"); --flasher easypdkprog: easypdkprog, with the "easypdkprog" settings below
+  "flasher": "easypdk-client",
+  // chipsharp setup: no driver (the programmer is a CDC serial port) and no tool (easypdk-client is ChipSharp's own);
+  // --with-fallback adds easypdkprog, for chipsharp flash --flasher easypdkprog
+  "tools": { "fallback": ["easypdkprog"] },
   "easypdkprog": { "ic": "PMS152" }
 }
