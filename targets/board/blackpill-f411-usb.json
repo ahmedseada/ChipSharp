@@ -18,6 +18,11 @@
   "inherits": "blackpill-f411",
   "consolePort": "usb",
   "usb": { "product": "ChipSharp Black Pill" },
+  "capabilities": {
+    // UsbKeyboard, UsbMouse and UsbGamepad beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true
+  },
   "pinFunctions": {
     // "blackpill-f411"'s plain pins but PA11 and PA12, the USB port's D- and D+
     "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 45],

@@ -31,7 +31,7 @@ extern const u8 chipsharp_usb_hid_descriptor[];
 extern const u8 chipsharp_usb_hid_reports[];
 extern const u8 chipsharp_usb_hid_report[];
 
-// The driver's and the chip's
+// chipsharp_usb_class.c's, the driver's and the chip's
 void chipsharp_usb_class_ready(u32 pipe);
 void chipsharp_usb_poll(void);
 u32 chipsharp_usb_mask(void);

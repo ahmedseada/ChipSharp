@@ -114,8 +114,14 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
-  // of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F411" },
+  // of its own. "endpoints": OTG_FS's endpoints beside endpoint 0 in each direction (RM0383 22.2.3, device mode: 3 IN and
+  // 3 OUT beside the control one). The console has 1 IN, 2 OUT and 3 IN, which leaves 2 IN and 1 and 3 OUT: one function
+  // more (UsbKeyboard, UsbMouse and UsbGamepad together are one). "board" is a board with "usbClasses", which chipsharp
+  // check names to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F411",
+    "endpoints": 3, "board": "blackpill-f411-usb"
+  },
   "interrupts": {
     // the events an [Interrupt] method can handle, numbered past the NVIC's 86 (as the Blue Pill's): their interrupts are
     // the runtime's, TIM5's (IRQ 50: the alarm, shared with the delays), the EXTI lines' (IRQ 6-10, 23 and 40: a watched

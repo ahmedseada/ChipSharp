@@ -52,6 +52,13 @@
 // followed by an empty one, so that the PC's read ends (TinyUSB's cdc_device.c, Arduino's USB_Send). Each endpoint
 // keeps its data toggle, DATA0 from SET_CONFIGURATION and CLEAR_FEATURE(ENDPOINT_HALT) on (SD0PID).
 //
+// A program with other USB classes beside the console (chipsharp_usb_class.h is in its build then) has their endpoints
+// too, chipsharp_usb_class.c's pipes, each as the console's. On the STM32H743 they are endpoints 4 to 6, with a transmit
+// FIFO of 16 words each after the console's (a whole packet of 64 bytes): 192 words in all. The STM32F411 has 3 endpoints
+// beside endpoint 0 (RM0383 22.2), so one function alone fits, on what the console leaves: endpoint 2 IN, whose FIFO
+// is laid out above, and endpoint 1 OUT. The receive FIFO's 64 words hold their packets too: the core NAKs a packet
+// there is no room for (RM0383 22.17.6).
+//
 // Errata the design meets: the transmit FIFO is corrupted if its write sequence is interrupted by accesses to the
 // endpoints' registers (ES0287 Rev 6 2.12.1, ES0392 Rev 16 2.25.2): this file runs only in the USB interrupt or with
 // the runtime's interrupts masked, and every runtime interrupt has one priority, so nothing comes in between. DCFG's
@@ -229,6 +236,21 @@ u32 chipsharp_usb_microseconds(void);
 #define STAGE_DATA_OUT 2
 #define STAGE_STATUS_IN 3
 #define STAGE_STATUS_OUT 4
+
+#if __has_include("chipsharp_usb_class.h")
+// chipsharp_usb_class.c, whose pipes have endpoints of their own (below)
+void chipsharp_usb_class_open(u32 on);
+int chipsharp_usb_class_halt(u32 endpoint, u32 set);
+int chipsharp_usb_class_halted(u32 endpoint);
+void chipsharp_usb_class_sent(u32 pipe);
+void chipsharp_usb_class_came(u32 pipe, const volatile u8 *from, u32 count);
+static void pipes_reset(void);
+static u8 *pipe_receive_buffer(u32 endpoint, u32 *count);
+static void pipe_event(u32 endpoint, u32 in);
+#define ENDPOINTS 8u
+#else
+#define ENDPOINTS 4u
+#endif
 
 // The loops below run as written, not unrolled: the driver's size matters more than its speed (a packet is 64 bytes)
 #define NO_UNROLL _Pragma("clang loop unroll(disable)")
@@ -558,6 +580,9 @@ void chipsharp_usb_configure(u32 on)
     usb.send_empty_owed = 0;
     usb.acm_halted = 0;
     receive_arm();
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_open(on);
+#endif
 }
 
 // An endpoint's STALL on (DxEPCTLn's STALL), or off with its data toggle DATA0 again (SD0PID).
@@ -604,7 +629,11 @@ int chipsharp_usb_halt(u32 endpoint, u32 set)
         return 1;
 
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halt(endpoint, set);
+#else
         return 0;
+#endif
     }
 }
 
@@ -625,7 +654,11 @@ int chipsharp_usb_halted(u32 endpoint)
     case ENDPOINT_SEND:
         return usb.send_halted;
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halted(endpoint);
+#else
         return -1;
+#endif
     }
 }
 
@@ -650,6 +683,137 @@ void chipsharp_usb_receive_ready(void)
 {
     receive_arm();
 }
+
+// ---- The other USB classes' endpoints --------------------------------------------------------------------------------
+//
+// chipsharp_usb_class.c's pipes, whose endpoints it says when to arm, send on and halt: what it asks of a controller.
+
+#if __has_include("chipsharp_usb_class.h")
+extern const u8 chipsharp_usb_class_endpoints[];
+
+#define PIPES 3u
+#define PIPE_IN(p) chipsharp_usb_class_endpoints[4u * (p)]
+#define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
+#define PIPE_CONTROL(p, on) (((on) ? EPCTL_USBAEP : 0u) | (u32)chipsharp_usb_class_endpoints[4u * (p) + 2u] << 18 \
+    | PIPE_PACKET(p) | EPCTL_SD0PID) // DxEPCTLn's EPTYP is USB 2.0 Table 9-13's transfer type
+#define PIPE_PACKET(p) chipsharp_usb_class_endpoints[4u * (p) + 3u]
+
+// The OUT packet of each pipe with an OUT endpoint (HID, pipe 0, has none) that came last, and its bytes
+static u32 pipe_words[PIPES - 1u][PACKET / 4u];
+static u32 pipe_counts[PIPES - 1u];
+
+void chipsharp_usb_pipe_open(u32 p, u32 on)
+{
+    CORE();
+    u32 in = PIPE_IN(p);
+    u32 out = PIPE_OUT(p);
+    if (in != 0)
+    {
+        in_disable(in);
+        REG(DIEPCTL(in)) = PIPE_CONTROL(p, on) | in << EPCTL_TXFNUM_SHIFT | EPCTL_SNAK;
+        REG(DAINTMSK) |= on ? DAINT_IN(in) : 0u; // chipsharp_usb_configure has just written the console's
+    }
+
+    if (out != 0)
+    {
+        REG(DOEPCTL(out)) = PIPE_CONTROL(p, on) | EPCTL_SNAK; // armed still, when it was: as the console's
+        REG(DAINTMSK) |= on ? DAINT_OUT(out) : 0u;
+    }
+}
+
+volatile u8 *chipsharp_usb_pipe_buffer(u32 p)
+{
+    (void)p;
+    return (volatile u8 *)usb.send_words; // pushed into the FIFO before anything else is sent
+}
+
+void chipsharp_usb_pipe_send(u32 p, u32 count)
+{
+    in_send(PIPE_IN(p), (const u8 *)usb.send_words, count);
+}
+
+void chipsharp_usb_pipe_receive(u32 p)
+{
+    CORE();
+    u32 out = PIPE_OUT(p);
+    if ((REG(DOEPCTL(out)) & EPCTL_EPENA) == 0) // its size is not to be written once it is armed (RM0383 22.16.4)
+    {
+        REG(DOEPTSIZ(out)) = TSIZ_ONE_PACKET | PIPE_PACKET(p);
+    }
+
+    REG(DOEPCTL(out)) |= EPCTL_EPENA | EPCTL_CNAK;
+}
+
+void chipsharp_usb_pipe_stall(u32 p, u32 in, u32 on)
+{
+    if (in)
+    {
+        in_disable(PIPE_IN(p));
+    }
+
+    stall(in ? DIEPCTL(PIPE_IN(p)) : DOEPCTL(PIPE_OUT(p)), on);
+}
+
+// A bus reset: the pipes' endpoints as the console's in bus_reset, and a transmit FIFO for those past the console's.
+static void pipes_reset(void)
+{
+    CORE();
+    NO_UNROLL
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        u32 in = PIPE_IN(p);
+        if (PIPE_OUT(p) != 0)
+        {
+            REG(DOEPCTL(PIPE_OUT(p))) |= EPCTL_SNAK;
+        }
+
+        if (in != 0 && (REG(DIEPCTL(in)) & EPCTL_EPENA) != 0)
+        {
+            REG(DIEPCTL(in)) |= EPCTL_SNAK | EPCTL_EPDIS;
+        }
+
+        if (in > 3u)
+        {
+            REG(DIEPTXF(in)) = TX_WORDS << 16 | (FIFO_WORDS + TX_WORDS * p);
+        }
+    }
+}
+
+// Where a packet of count bytes on OUT endpoint goes, and how many of them are kept; none for an endpoint no pipe has.
+static u8 *pipe_receive_buffer(u32 endpoint, u32 *count)
+{
+    for (u32 p = 1; p < PIPES; p++)
+    {
+        if (endpoint != 0 && endpoint == PIPE_OUT(p))
+        {
+            *count = *count > PIPE_PACKET(p) ? PIPE_PACKET(p) : *count;
+            pipe_counts[p - 1u] = *count;
+            return (u8 *)pipe_words[p - 1u];
+        }
+    }
+
+    *count = 0;
+    return 0;
+}
+
+// An XFRC of an endpoint that is none of the console's: a pipe's IN packet taken, or its OUT packet come.
+static void pipe_event(u32 endpoint, u32 in)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        if (in && endpoint == PIPE_IN(p))
+        {
+            chipsharp_usb_class_sent(p);
+        }
+        else if (!in && p != 0 && endpoint == PIPE_OUT(p))
+        {
+            u32 count = pipe_counts[p - 1u];
+            pipe_counts[p - 1u] = 0;
+            chipsharp_usb_class_came(p, (const volatile u8 *)pipe_words[p - 1u], count);
+        }
+    }
+}
+#endif
 
 // ---- The bus -------------------------------------------------------------------------------------------------------
 
@@ -677,6 +841,9 @@ static void bus_reset(void)
     REG(DIEPTXF(1)) = TX_WORDS << 16 | (RX_FIFO_WORDS + TX0_WORDS);
     REG(DIEPTXF(2)) = TX_WORDS << 16 | (RX_FIFO_WORDS + TX0_WORDS + TX_WORDS);
     REG(DIEPTXF(3)) = SEND_FIFO_WORDS << 16 | (RX_FIFO_WORDS + TX0_WORDS + 2u * TX_WORDS);
+#if __has_include("chipsharp_usb_class.h")
+    pipes_reset();
+#endif
     flush(GRSTCTL_TXFNUM_ALL | GRSTCTL_TXFFLSH);
     flush(GRSTCTL_RXFFLSH);
     set_address(0);
@@ -729,7 +896,13 @@ static void receive_fifo(void)
         }
         else
         {
+#if __has_include("chipsharp_usb_class.h")
+            u32 kept = count;
+            u8 *to = pipe_receive_buffer(endpoint, &kept);
+            pop(to, count, kept);
+#else
             pop(0, count, 0);
+#endif
         }
     }
 }
@@ -771,7 +944,7 @@ void chipsharp_dwc2_usb_interrupt(void)
 
     u32 daint = REG(DAINT) & REG(DAINTMSK);
     NO_UNROLL
-    for (u32 n = 0; n < 4u; n++)
+    for (u32 n = 0; n < ENDPOINTS; n++)
     {
         if ((daint & DAINT_OUT(n)) != 0)
         {
@@ -797,6 +970,12 @@ void chipsharp_dwc2_usb_interrupt(void)
                     usb.receive_armed = 0;
                     receive_arm();
                 }
+#if __has_include("chipsharp_usb_class.h")
+                else
+                {
+                    pipe_event(n, 0);
+                }
+#endif
             }
         }
 
@@ -815,6 +994,12 @@ void chipsharp_dwc2_usb_interrupt(void)
                     usb.send_busy = 0; // the bulk IN endpoint's packet taken
                     send_next();
                 }
+#if __has_include("chipsharp_usb_class.h")
+                else
+                {
+                    pipe_event(n, 1);
+                }
+#endif
             }
         }
     }

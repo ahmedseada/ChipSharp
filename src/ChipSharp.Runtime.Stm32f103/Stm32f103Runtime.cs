@@ -36,7 +36,7 @@ namespace ChipSharp.Runtime.Stm32f103;
 /// targets/chip/stm32f103c8.json says what the chip is and why the start-up is as it is; docs/targets/bluepill.md has the
 /// ARMv7-M base's design, which the chips to come build on.
 /// </summary>
-public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime
+public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32f103c8.json).</summary>
     public const string RegistersFileName = "stm32f103c8_registers.h";
@@ -105,6 +105,12 @@ public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMouse or
+    /// UsbGamepad on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 
     /// <summary>
     /// The ARMv7-M start-up, time and helpers, the chip's registers, interrupts and pins, its own runtime functions (the
