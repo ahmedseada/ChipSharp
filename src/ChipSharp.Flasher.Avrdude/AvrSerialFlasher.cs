@@ -2,6 +2,7 @@ using System.Globalization;
 using ChipSharp.Abstractions;
 using ChipSharp.Flasher.Avrdude.Serial;
 using ChipSharp.Flasher.Shared;
+using ChipSharp.Flasher.UsbAsp;
 
 namespace ChipSharp.Flasher.Avrdude;
 
@@ -20,7 +21,8 @@ namespace ChipSharp.Flasher.Avrdude;
 /// <item>"avr109" with "touch1200" (the Pro Micro): the program's port touched at 1200 baud, as avrdude's flasher does
 /// (<see cref="CaterinaPorts"/>), then AVR109 to Caterina on the port that comes (<see cref="Avr109Client"/>).</item>
 /// </list>
-/// A USBASP (<c>--programmer usbasp</c>, a USB device) is avrdude's still: this flasher hands it to the flasher "avrdude".
+/// A USBASP (<c>--programmer usbasp</c>, a USB device) this flasher hands to ChipSharp's own USBASP client, the flasher
+/// "usbasp" (<c>--flasher avrdude --programmer usbasp</c> runs avrdude's).
 /// <c>--port socket://host:port</c> talks to a board over TCP (a simulated one), with no reset lines and no touch.
 /// </summary>
 public sealed class AvrSerialFlasher : IFlasher
@@ -53,8 +55,9 @@ public sealed class AvrSerialFlasher : IFlasher
 
         if (!string.IsNullOrWhiteSpace(options.Programmer))
         {
-            // a USBASP is a USB device: avrdude's, until ChipSharp has its own
-            await new AvrdudeFlasher().FlashAsync(imagePath, target, options, progress, cancellationToken).ConfigureAwait(false);
+            // a USBASP is a USB device: ChipSharp's own USBASP client (src/ChipSharp.Flasher.UsbAsp) writes it, and
+            // --flasher avrdude --programmer usbasp still runs avrdude -c usbasp
+            await new UsbAspFlasher().FlashAsync(imagePath, target, options, progress, cancellationToken).ConfigureAwait(false);
             return;
         }
 

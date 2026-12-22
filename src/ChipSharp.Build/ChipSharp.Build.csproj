@@ -14,6 +14,7 @@
     <ProjectReference Include="..\ChipSharp.Flasher.StLink\ChipSharp.Flasher.StLink.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Stm8Flash\ChipSharp.Flasher.Stm8Flash.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Uf2Copy\ChipSharp.Flasher.Uf2Copy.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.UsbAsp\ChipSharp.Flasher.UsbAsp.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.WchLink\ChipSharp.Flasher.WchLink.csproj" />
     <ProjectReference Include="..\ChipSharp.Frontend\ChipSharp.Frontend.csproj" />
     <ProjectReference Include="..\ChipSharp.Image.Bin\ChipSharp.Image.Bin.csproj" />

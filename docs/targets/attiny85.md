@@ -64,7 +64,7 @@ From ChipSharp 0.2.0, `chipsharp setup -t attiny85` installs Zig and avrdude, `-
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
 | avrdude | only to flash the chip on its own: the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE` |
 | An Arduino Uno as ISP | only to flash the chip on its own: the Uno runs Arduino's ArduinoISP sketch ([below](#the-uno-as-isp)) |
-| Or a USBASP | only to flash the chip on its own, in place of the Uno: a USBASP on USB, with a libusb driver installed once with [Zadig](https://zadig.akeo.ie) ([below](#the-usbasp)) |
+| Or a USBASP | only to flash the chip on its own, in place of the Uno: a USBASP on USB, with WinUSB installed once with [Zadig](https://zadig.akeo.ie) (a udev rule on Linux) ([below](#the-usbasp)) |
 | micronucleus | only for `--flasher micronucleus` (a Digispark with micronucleus 1.x, or one with the libusb-win32 driver): micronucleus's command-line tool ([releases](https://github.com/micronucleus/micronucleus/releases): v2.6's `micronucleus-cli-...-x86_64-MINGW64_NT-...zip` for Windows; it publishes no checksum), or Digistump's Arduino core's copy; ChipSharp finds it on the PATH, in `D:\Tools\micronucleus` or where `CHIPSHARP_MICRONUCLEUS` says |
 | WinUSB | Windows only, once, for the Digispark's bootloader, which ChipSharp's own flasher talks to through WinUSB: [Zadig](https://zadig.akeo.ie) (Options > List All Devices, then within the 6 s the bootloader runs after a plug-in "Digispark Bootloader" or "Unknown Device", USB 16d0:0753, WinUSB). `--flasher micronucleus` needs libusb-win32 there instead (Zadig's, or Digistump's driver package) |
 | A udev rule | Linux only, once: a line that lets your user open USB 16d0:0753, which the flash's message gives (`chipsharp setup -t digispark --check` looks for one) |
@@ -102,16 +102,17 @@ programmer), and nothing writes a fuse. PB3 and PB4 are free of the ISP wires, s
 ## The USBASP
 
 A USBASP does what the Uno as ISP does, with no sketch and no capacitor: a small USB programmer (Thomas Fischl's
-[USBasp](https://www.fischl.de/usbasp/), and its many clones) with a 10-pin ISP header. It has no COM port: avrdude
-finds it on USB by its id, `16c0:05dc`, so `chipsharp flash` needs no `--port` with it.
+[USBasp](https://www.fischl.de/usbasp/), and its many clones) with a 10-pin ISP header. It has no COM port:
+ChipSharp's own USBASP client (the flasher `usbasp`) finds it on USB by its id, `16c0:05dc`, and its names ("USBasp" by
+"www.fischl.de", as avrdude knows it), so `chipsharp flash` needs no `--port` with it.
 
-**Once, on Windows: the driver.** avrdude reaches the USBASP through libusb, which Windows does not give it by itself.
+**Once, on Windows: the driver.** ChipSharp reaches the USBASP through WinUSB, which Windows does not give it by itself.
 Plug the USBASP in, run [Zadig](https://zadig.akeo.ie) (a single program, nothing to install), choose Options > List All
-Devices, pick **USBasp** (USB ID `16C0 05DC`) in the list, choose **libusb-win32** as the driver and press Install
-Driver. Device Manager then shows the USBASP under "libusb-win32 devices". `chipsharp setup -t attiny85 --check` says
-whether a driver for it is installed. (libusb-win32 works with the avrdude `chipsharp setup` installs, 8.3, and with
-the Arduino IDE's older copy; avrdude 8.3 also takes WinUSB and libusbK: avrdude's wiki, "The story on libusb for
-Windows".)
+Devices, pick **USBasp** (USB ID `16C0 05DC`) in the list, choose **WinUSB** as the driver and press Install (or
+Replace) Driver. `chipsharp setup -t attiny85 --check` says which driver it has. (avrdude 8.3, which
+`chipsharp setup --with-fallback` installs for `--flasher avrdude`, also takes WinUSB; only the Arduino IDE's older
+avrdude needs libusb-win32: avrdude's wiki, "The story on libusb for Windows".) **On Linux**, a udev rule must let your
+user open it: the flash's message gives the line, and `chipsharp setup -t attiny85 --check` looks for one.
 
 **The wiring.** The 10-pin plug's pin 1 is marked with a small triangle; the odd pins (1, 3, 5, 7, 9) are one row, the
 even ones (2 to 10) the other, 1 and 2 side by side at the triangle's end. Fischl's design puts its own serial lines on
@@ -133,17 +134,19 @@ Pins 3, 4 and 6 stay unconnected (8 is another GND). Then:
 chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --programmer usbasp
 ```
 
-which runs, with no port, no speed and no `-D`, and no fuse:
+which writes it with ChipSharp's own USBASP client, with no port and no fuse: it checks the chip's signature (the
+target's chip, before anything is erased), erases the flash, writes the program page by page, reads it back and
+compares it, then lets go of RESET, and the chip runs it. It clocks the ISP at 93.75 kHz, as avrdude's `-B 10` does: a
+new chip runs at 1 MHz (its CKDIV8 fuse), and takes an ISP clock below a quarter of its own, 250 kHz (two of its cycles
+high and two low at least), while the USBASP's firmware picks 375 kHz unless told otherwise. A USBASP with a firmware
+older than 1.3 cannot change its clock, and the chip is not reached: put the jumper on its slow-SCK pins (JP3, "Slow
+SCK", 8 kHz) and flash again. When the USBASP is not found, the device is not a USBASP, or the chip does not answer,
+`chipsharp flash` says which, and what to check. Not yet tried on a real USBASP: proven against a model of it and the
+chip. With `--flasher avrdude --programmer usbasp` it runs avrdude instead, with no port, no speed, no `-D` and no fuse:
 
 ```
 avrdude -c usbasp -p attiny85 -B 10 -U flash:w:Attiny85Blink.hex:i
 ```
-
-`-B 10` slows the USBASP's ISP clock to 93.75 kHz: a new chip runs at 1 MHz (its CKDIV8 fuse), and takes an ISP clock
-below a quarter of its own, 250 kHz (two of its cycles high and two low at least), while the USBASP's firmware picks
-375 kHz unless told otherwise. A USBASP with an old firmware cannot change its clock: avrdude then warns `cannot set
-sck period`, and the chip is not reached; put the jumper on its slow-SCK pins (JP3, "Slow SCK", 8 kHz) and flash again.
-When the USBASP is not found, or the chip does not answer, `chipsharp flash` says which, and what to check.
 
 ## The fuses
 
