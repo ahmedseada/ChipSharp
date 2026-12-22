@@ -381,6 +381,99 @@ model of the datasheet's commands and memory, which writes the picture it holds 
 contrast and the inverse. The model was written from the same datasheet by the same hand as the driver. Not yet tried on a
 real board.
 
+## E-paper (SSD1680)
+
+A black and white e-paper panel on SPI: the 2.13-inch one of 122x250 pixels and the 2.9-inch one of 128x296, behind an
+SSD1680: `Ssd1680` in `ChipSharp.Components`, a readonly struct of 7 bytes. The picture stays without power; a new one
+takes about two seconds, with the panel flashing. It is drawn with `Frame`, black where a pixel is on:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 4_000_000, mode: 0);
+var paper = new Ssd1680(bus: 0, cs: 17, dc: 20, reset: 21, busy: 22, Ssd1680Panel.Size122x250, rotation: 1);
+if (paper.Open())                                    // false when BUSY never goes low: no panel
+{
+    Span<byte> frame = stackalloc byte[4000];        // 250 wide, 16 rows of 8 pixels
+    Frame.Clear(frame);
+    Frame.Text(frame, paper.Width, 10, 20, "Hello, paper");
+    paper.Show(frame);                               // sends it and refreshes the panel
+    paper.Sleep();
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Resets the panel (which wakes it) and sets it up: `true` when BUSY went low |
+| `Width`, `Height` | The screen as the rotation (0 to 3) turns it: 250 and 122 for the 2.13-inch one in rotation 1 or 3 |
+| `Show(frame)`, `Clear()` | A whole picture, or white, sent and refreshed: `true` when the panel finished |
+| `FirstBand`, `Write(top, band)` | A picture sent in bands, for a chip with little RAM (below); shows nothing yet |
+| `Refresh()` | Shows what was sent, and waits for it: about 2 s, 30 s at most |
+| `Start()`, `IsBusy` | The same without waiting, for a program with other things to do |
+| `Sleep()` | The chip's deepest sleep; the picture stays, and only `Open` wakes it |
+| `Ssd1680.Init(panel, commands)`, `Ssd1680.PixelOf(...)` | The bytes it sends to set up, and which pixel of the screen each one of the panel is |
+
+**Which boards have the RAM.** A whole picture is 4000 bytes for the 2.13-inch panel (3904 upright) and 4736 for the
+2.9-inch one:
+
+| Board | A whole picture |
+|---|---|
+| Pico, RP2350-Zero, ESP32 boards, nRF52840, Black Pill, STM32H743, D1 mini | On the stack, as above (8 or 16 KB are the stack's) |
+| Blue Pill (20 KB, 4 KB of them the stack's) | In a static field: `static Picture frame;` of `[InlineArray(4000)] struct Picture { byte _first; }` |
+| Uno, Nano, Pro Micro, CH32V003 (2 to 2.5 KB in all) | Does not fit: in bands |
+
+**In bands**, the program draws the same picture again for every 8 rows, in a buffer of one row of bytes (250 or 296),
+moved up by the band's place; `Frame` leaves out what is not in it:
+
+```csharp
+Span<byte> band = stackalloc byte[250];
+for (var top = paper.FirstBand; top < paper.Height; top += 8)
+{
+    Frame.Clear(band);
+    Frame.Rect(band, paper.Width, 5, 5 - top, 240, 112, fill: false, on: true);
+    Frame.Text(band, paper.Width, 10, 20 - top, "Hello, paper");
+    paper.Write(top, band);
+}
+
+paper.Refresh();
+```
+
+`FirstBand` is 0, but -6 for the 2.13-inch panel in rotation 1: the chip takes whole bytes, and that panel's 122 rows then
+end where a byte does rather than start there. `Write` refuses a band that starts anywhere else. More RAM, fewer bands: a
+buffer of three rows of bytes goes on by 24. The Uno draws and sends such a picture in about 2 s, next to the 2 s of the
+refresh.
+
+**Which panels.** Waveshare's 2.13inch e-Paper V3 and Good Display's GDEY0213B74 (`Size122x250`), Waveshare's 2.9inch
+e-Paper V2 (`Size128x296`), by their specifications. Waveshare's 2.13inch V4 should be the same: its published example
+sends the same commands. Panels of the same sizes with another chip (SSD1675, IL3820, UC8151) need another
+driver: the maker's page says which. One with red on it too shows black and white here, and takes longer. There is no
+partial refresh: every new picture flashes.
+
+**Care**, from Waveshare's specifications: refresh a panel at least once a day, store it white, and send it to sleep
+between pictures.
+
+What it sends is from Solomon Systech's datasheet (SSD1680, Rev 0.14, Jun 2019, figure 9-1 and table 7-1): the reset, the
+software reset, 5 commands, then a window and its bytes, 1 for white, and the refresh by the waveform the panel's maker
+put in the chip. Two things neither that sheet nor the panels' specifications say, and come from the makers' published
+examples: bit 7 of a byte is its leftmost pixel, and the panel's first column is the memory's first once the sources S8
+to S167 are chosen. Should your panel show a picture that is shifted by 8 pixels or mirrored in groups of 8, it is one of
+these.
+
+| Module | Pico (3.3 V) | Uno (5 V, through a level shifter or a module that has one) |
+|---|---|---|
+| VCC, GND | 3V3, GND | 3.3V or 5V as the module says, GND |
+| DIN | GPIO 19 (TX) | D11 |
+| CLK | GPIO 18 (SCK) | D13 |
+| CS | GPIO 17 (`cs`) | D10 |
+| DC | GPIO 20 (`dc`) | D9 |
+| RST | GPIO 21 (`reset`) | D8 |
+| BUSY | GPIO 22 (`busy`) | D2 |
+
+SPI mode 0, at most 20 MHz; a module with a switch for 3- or 4-line SPI goes on 4. Chips: any with SPI and four free
+pins, and 16 KB of flash or more. Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the
+simulated Uno and Pico against a model of the datasheet's commands, memory and BUSY, which writes what the panel shows to
+a file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`): both panels in all four rotations, each whole, in bands of 8 rows
+and of 24, the three pictures the same to the pixel; and no panel at all. The model was written from the same datasheet
+by the same hand as the driver. Not yet tried on a real panel.
+
 ## Addressable RGB LEDs (WS2812B, SK6812)
 
 A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1 and its N16R8

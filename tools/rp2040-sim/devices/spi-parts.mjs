@@ -9,6 +9,9 @@
 //                                                  (x, y, the contact's ohms), or up
 //     --spi <bus>=pcd8544@<cs>,<dc>,<reset>[=<file.png>]   the Nokia 5110's 84x48 LCD (pcd8544.mjs), and a file for its
 //                                                  picture at the end of the run
+//     --spi <bus>=ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]   an e-paper panel behind an SSD1680 (ssd1680.mjs), the
+//                                                  2.13-inch one (ssd1680-290: the 2.9-inch one), and a file for what
+//                                                  it shows, written at each refresh
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -17,6 +20,7 @@
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
 import { Pcd8544 } from './pcd8544.mjs';
 import { parseTimeline } from './timeline.mjs';
+import { Ssd1680 } from './ssd1680.mjs';
 import { parseTouch, Xpt2046 } from './xpt2046.mjs';
 
 // Each part: its pins after '@' in order (one that ends with '?' may be left out), what its value may be (parse gives
@@ -40,6 +44,10 @@ const PARTS = {
     pins: ['cs', 'dc', 'reset'], usage: 'pcd8544@<cs>,<dc>,<reset>[=<file.png>]',
     make: (pins, changes, sim, file) => selected(sim, pins.cs, new Pcd8544(pins, file, sim.report, sim)),
   },
+  ...Object.fromEntries([['ssd1680-213', [122, 250]], ['ssd1680-290', [128, 296]]].map(([name, size]) => [name, {
+    pins: ['cs', 'dc', 'reset', 'busy'], usage: `${name}@<cs>,<dc>,<reset>,<busy>[=<file.png>]`,
+    make: (pins, changes, sim, file) => selected(sim, pins.cs, new Ssd1680(size, pins, file, sim.clock, sim.report, sim)),
+  }])),
 };
 
 export const SPI_PARTS_USAGE = Object.values(PARTS).map((part) => part.usage).join('|');
@@ -53,7 +61,7 @@ function selected(sim, cs, device) {
 // What an --spi value names when it is one of these parts, as catalog.mjs's parseSpiOption returns it; { error } when
 // it is one of them and not valid; null when it is another device's.
 export function parseSpiPart(value, buses, pinOf) {
-  const match = /^(\d+)=([a-z0-9]+)(?:@([A-Za-z0-9,]+))?(?:=(.+))?$/.exec(value);
+  const match = /^(\d+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(.+))?$/.exec(value);
   const part = match === null ? undefined : PARTS[match[2]];
   if (part === undefined) {
     return null;

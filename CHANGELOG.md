@@ -458,6 +458,13 @@
   each of 6 rows), and a picture drawn with `Frame` on 504 bytes of the program's; `Contrast`, `Invert`, `On`. Checked
   in the simulated Uno and Pico against a model of the chip that writes the picture it holds to a PNG file (`--spi
   0=pcd8544@17,20,21=screen.png`, new); not yet tried on a real board (docs/components/displays.md).
+- `Ssd1680` (new): black and white e-paper on SPI, the 2.13-inch (122x250) and 2.9-inch (128x296) panels behind an SSD1680.
+  A picture is drawn with `Frame` and shown with `Show`, in any of four rotations; the Pico, the ESP32s and the nRF52840
+  hold a whole one (4000 or 4736 bytes), and the Uno and the CH32V003 draw it in bands of 250 or 296 bytes (`FirstBand`,
+  `Write`, `Refresh`). BUSY is waited for, with an end to every wait; `Start` and `IsBusy` for a program that does not
+  want to; `Sleep`. Whole refreshes only, and no red. Checked in the simulated Uno and Pico against a model of the panel
+  that writes what it shows to a PNG file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`, new): whole and banded pictures the
+  same to the pixel; not yet tried on a real panel (docs/components/displays.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
