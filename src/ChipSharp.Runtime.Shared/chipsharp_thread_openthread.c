@@ -18,6 +18,9 @@
 //                                    seconds), so what starts something calls it. ESP-IDF has it; OpenThread's own does
 //                                    nothing
 //
+// And CHIPSHARP_THREAD_CODES, which a platform defines as 0 for a program that never calls JoinWithCode, when its OpenThread
+// is built without a joiner (OPENTHREAD_CONFIG_JOINER_ENABLE, which no public header tells).
+//
 // ---- What OpenThread does that a reader may not expect -----------------------------------------------------------------
 //
 //   - A board that joined by code keeps only a key, a channel and a PAN ID until it is in the network, whose router then
@@ -60,6 +63,10 @@ void chipsharp_thread_changed(s32 state, const u8 *address);
 void chipsharp_thread_admitted(s32 taken);
 void chipsharp_thread_received(const u8 *from, s32 port, const u8 *data, s32 count);
 
+#ifndef CHIPSHARP_THREAD_CODES
+#define CHIPSHARP_THREAD_CODES 1
+#endif
+
 // ThreadRole's numbers.
 #define ROLE_SLEEPY 0
 #define ROLE_ROUTER 2
@@ -78,8 +85,10 @@ _Static_assert(OT_DEVICE_ROLE_DISABLED == 0 && OT_DEVICE_ROLE_DETACHED == 1 && O
 static otInstance *thread;
 static otUdpSocket own_socket;
 static u8 taken[MESSAGE_BYTES];           // the message being taken, only ever with the lock held
+#if CHIPSHARP_THREAD_CODES
 static char joining_code[CODE_MAXIMUM + 1]; // and these two
 static s32 admitting;                     // a code is being tried: 1 the joiner runs, 2 it found nobody and starts again
+#endif
 
 // The lock given back after something was started or stopped: OpenThread's loop has work now, or sleeps for another time.
 static void unlock_and_wake(void)
@@ -115,6 +124,7 @@ static void on_message(void *context, otMessage *message, const otMessageInfo *i
     }
 }
 
+#if CHIPSHARP_THREAD_CODES
 static void on_joiner(otError result, void *context)
 {
     (void)context;
@@ -132,6 +142,7 @@ static void on_joiner(otError result, void *context)
 
     admitting = 2; // nobody lets it in yet, or an answer got lost
 }
+#endif
 
 // ---- The network ------------------------------------------------------------------------------------------------------
 
@@ -148,6 +159,7 @@ void chipsharp_thread_port_poll(void)
     // OpenThread's loop runs beside the program
 }
 
+#if CHIPSHARP_THREAD_CODES
 static s32 start_joiner(void)
 {
     admitting = 1;
@@ -159,9 +171,11 @@ static s32 start_joiner(void)
     admitting = 0;
     return 0;
 }
+#endif
 
 void chipsharp_thread_port_wait(void)
 {
+#if CHIPSHARP_THREAD_CODES
     chipsharp_openthread_lock();
     if (admitting == 2)
     {
@@ -176,6 +190,7 @@ void chipsharp_thread_port_wait(void)
     }
 
     chipsharp_openthread_unlock();
+#endif
     chipsharp_openthread_wait();
 }
 
@@ -281,6 +296,7 @@ void chipsharp_thread_port_stop(void)
     unlock_and_wake();
 }
 
+#if CHIPSHARP_THREAD_CODES
 s32 chipsharp_thread_port_admit(const u8 *code, s32 count)
 {
     if (count < 1 || count > CODE_MAXIMUM)
@@ -305,6 +321,19 @@ void chipsharp_thread_port_admit_stop(void)
     memset(joining_code, 0, sizeof joining_code);
     unlock_and_wake();
 }
+#else
+// the core has these two for JoinWithCode alone
+s32 chipsharp_thread_port_admit(const u8 *code, s32 count)
+{
+    (void)code;
+    (void)count;
+    return 0;
+}
+
+void chipsharp_thread_port_admit_stop(void)
+{
+}
+#endif
 
 // ---- The messages -----------------------------------------------------------------------------------------------------
 

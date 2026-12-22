@@ -1,0 +1,3 @@
+# A program that uses ThreadNetwork.Create, or a role that may be ThreadRole.Router: the OpenThread that can carry other
+# boards' messages and lead a network (components/openthread/Kconfig, OPENTHREAD_FTD)
+CONFIG_OPENTHREAD_FTD=y

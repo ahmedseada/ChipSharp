@@ -140,7 +140,7 @@ public static partial class WholeProgramPass
             Narrowing = TargetNarrowing.For(target),
             LineEnd = lineEnd,
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
-            Warnings = [.. PinWarnings.Find(target, methods), .. ThreadRules.WrittenKeys(methods), .. ZigbeeRules.WrittenCodes(methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
+            Warnings = [.. PinWarnings.Find(target, methods), .. ThreadRules.WrittenKeys(methods), .. ThreadRules.RoutersBesideWifi(target, methods), .. ZigbeeRules.WrittenCodes(methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
             Hints = NameHints.Find(assembly, methods),
             Catches = catches,
             Failures = failures,

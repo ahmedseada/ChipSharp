@@ -1,0 +1,4 @@
+# A program that uses Thread and Wi-Fi or Bluetooth LE: ESP-IDF shares the one 2.4 GHz radio between them in time
+# (components/esp_coex/Kconfig, ESP_COEX_SW_COEXIST_ENABLE, its default written out; docs/en/api-guides/coexist.rst has what
+# works beside what)
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y

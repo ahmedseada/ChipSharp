@@ -8,13 +8,13 @@ internal sealed partial record Unsupported
 {
     /// <summary>
     /// A call of ChipSharp.Hardware.ThreadNetwork on a target whose file does not say <c>"thread": true</c>: it has no IEEE
-    /// 802.15.4 radio, or one ChipSharp does not drive yet (the ESP32-C6's comes first).
+    /// 802.15.4 radio, or one ChipSharp does not drive yet (the nRF52840's, the ESP32-C5's).
     /// </summary>
     public static Unsupported NoThread(string target) => Rule(
         "ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target " +
         $"'{target}' has none",
-        "Thread runs on the PC (-t host) so far, as a stand-in whose network a script plays; the ESP32-C6's radio comes next " +
-        "(docs/hardware/thread.md).");
+        "Thread runs on the ESP32-C6 (-t esp32c6-supermini), and on the PC (-t host) as a stand-in whose network a script " +
+        "plays (docs/hardware/thread.md).");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.ThreadNetwork in a build for the interpreter, which keeps the hardware functions it had

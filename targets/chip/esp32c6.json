@@ -164,8 +164,8 @@
   // false); a program that uses ChipSharp.Hardware.Wifi or Net is built with ESP-IDF, whose Wi-Fi driver does ("espIdf"
   // below)
   "wifi": { "radio": "the chip's own Wi-Fi 6 radio, 2.4 GHz" },
-  // A program that uses Wifi or Net is built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: the owner's
-  // decision of 2026-11-29, no board of its own; Wi-Fi wave 2, piece D2); every other program is the freestanding build
+  // A program that uses Wifi, Net or ThreadNetwork is built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs:
+  // the owner's decision of 2026-11-29, no board of its own; Wi-Fi wave 2, piece D2); every other program is the freestanding build
   // above, byte for byte as before. What the build makes of this target for such a program, as on the ESP32-S3
   // (esp32s3.json's block, whose comment says what each value is), with the ESP32-C6's own values:
   //   "target": ESP-IDF's IDF_TARGET "esp32c6" (ESP-IDF v6.1.1's tools/idf_py_actions/constants.py SUPPORTED_TARGETS);
@@ -197,6 +197,12 @@
   //     chipsharp check refuses in a Wifi program (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): Uart's line control
   //     (frame formats, breaks, the RS-485 driver line: "uartLine"), which the ESP-IDF runtime has nothing for yet, as on
   //     the S3, and Can (the TWAI controller: "can"). Bluetooth LE is not in it either (no "ble": Bluetooth LE step 8).
+  //     Thread ("thread"), for a program that uses ChipSharp.Hardware.ThreadNetwork, which is built as an ESP-IDF app too:
+  //     the chip's IEEE 802.15.4 radio (ESP-IDF v6.1.1's components/soc/esp32c6/include/soc/soc_caps.h,
+  //     SOC_IEEE802154_SUPPORTED 1) under ESP-IDF's OpenThread, whose task runs at priority 6, just above the program's
+  //     (src/ChipSharp.Runtime.EspIdf/espidf_thread.c, sdkconfig.thread, under src/ChipSharp.Runtime.Shared/
+  //     chipsharp_thread_openthread.c). It shares the one 2.4 GHz radio with Wi-Fi in time (docs/en/api-guides/coexist.rst).
+  //     Not yet tried on a real board.
   // The boards that inherit this chip share the block.
   "espIdf": {
     "target": "esp32c6",
@@ -208,7 +214,7 @@
     "clockHz": 160000000,
     "core": 0, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "net": true, "uartLine": false, "can": 0 }
+    "capabilities": { "wifi": true, "net": true, "thread": true, "uartLine": false, "can": 0 }
   },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
