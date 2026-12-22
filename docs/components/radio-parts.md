@@ -32,7 +32,7 @@ What each takes, over the program's own calls of `Spi` or `Uart`:
 |---|---|---|---|---|---|---|---|
 | `Rc522` | 4508 | 5986 | 4244 | 4128 | 5392 (316) | 5336 (312) | does not fit |
 | `Nrf24` | 3464 | 3346 | 3452 | 3320 | 4332 (132) | 4336 (136) | does not fit |
-| `EspAt` | 3212 | 7240 (91) | 3880 (48) | 4204 | 4300 (484) | 4300 (484) | does not fit |
+| `EspAt` | 3212 | 7240 (91) | 3880 (48) | 4200 | 4300 (484) | 4300 (484) | does not fit |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by

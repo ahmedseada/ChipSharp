@@ -274,12 +274,12 @@ A small program with each, over a network part that is only a serial port, and t
 
 | Program | Uno | Pico | nRF52840 | ESP32-S3 (IRAM + DRAM) |
 |---|---|---|---|---|
-| None of them | 3.4 KB | 5.5 KB | 5.7 KB | 7.1 + 9.3 KB |
-| `Sntp.Sync` | 8.4 KB | 8.7 KB | 8.8 KB | 10.1 + 12.6 KB |
-| `HttpClient`, a GET | 13.5 KB | 11.3 KB | 11.8 KB | 13.3 + 16.3 KB |
-| `MqttClient`, publishing only | 11.8 KB | 11.1 KB | 11.4 KB | 13.2 + 16.2 KB |
-| `MqttClient`, subscribing too | 14.9 KB | 12.4 KB | 12.5 KB | 15.0 + 17.9 KB |
-| All three | 27.9 KB | 20.5 KB | 20.6 KB | 24.7 + 28.3 KB |
+| None of them | 3.4 KB | 5.6 KB | 5.7 KB | 7.3 + 9.5 KB |
+| `Sntp.Sync` | 8.4 KB | 8.8 KB | 8.8 KB | 10.3 + 12.7 KB |
+| `HttpClient`, a GET | 13.5 KB | 11.4 KB | 11.8 KB | 13.5 + 16.5 KB |
+| `MqttClient`, publishing only | 11.8 KB | 11.2 KB | 11.4 KB | 13.4 + 16.3 KB |
+| `MqttClient`, subscribing too | 14.9 KB | 12.5 KB | 12.5 KB | 15.1 + 18.1 KB |
+| All three | 27.9 KB | 20.6 KB | 20.6 KB | 24.9 + 28.5 KB |
 
 On the Uno (31.5 KB of flash, 2 KB of RAM) each alone leaves 16 KB or more for the rest, a modem's driver among it; all
 three together leave 3.6 KB, too little for one. An `HttpClient` is a struct of about 90 bytes, an `MqttClient` of about 80 and your

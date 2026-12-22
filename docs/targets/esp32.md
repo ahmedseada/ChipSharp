@@ -169,7 +169,7 @@ Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one pe
 | Program | IRAM (code) | DRAM (constants, variables) |
 |---|---|---|
 | A blink (no peripheral) | 3.7 KB | 568 bytes |
-| UART1's echo (`ReadByte`, `WriteByte`) | 5.6 KB | 2.3 KB (the three ports' state and buffers, 828 bytes) |
+| UART1's echo (`ReadByte`, `WriteByte`) | 5.8 KB | 2.3 KB (the three ports' state and buffers, 828 bytes) |
 | An analog input printed every 500 ms | 5.4 KB | 952 bytes |
 | A 74HC595 over SPI3 (`Spi.Write`, a latch pin) | 5.7 KB | 1.6 KB |
 | A servo (`Pwm.Output` at 50 Hz, `PulseMicroseconds`) | 8.0 KB | 1.7 KB |
