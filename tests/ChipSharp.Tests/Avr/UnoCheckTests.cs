@@ -72,8 +72,10 @@ public sealed class UnoCheckTests
             """), UnoProgram.Uno);
 
         Assert.True(analysis.IsSupported, analysis.Summary);
+        // and device mode's two (I2cTarget, SpiPeripheral), after the runtime has moved the bytes
         Assert.Equal(
-            [new TargetInterrupt("pin", 26, null), new TargetInterrupt("timer", 27, null), new TargetInterrupt("uart", 28, null)],
+            [new TargetInterrupt("pin", 26, null), new TargetInterrupt("timer", 27, null), new TargetInterrupt("uart", 28, null),
+                new TargetInterrupt("i2cTarget", 29, null), new TargetInterrupt("spiPeripheral", 30, null)],
             Interrupts.ForTarget(UnoProgram.Uno).Values.OrderBy(i => i.Number));
     }
 

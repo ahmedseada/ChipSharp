@@ -65,7 +65,8 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
     private const string SlirpAddress = "10.0.2.15";
 
     /// <summary>What setup installs for a program that uses Wifi on an Xtensa ESP32 (the S3's "tools.wifi": esp32s3.json).</summary>
-    private static readonly string[] WifiTools = ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python"];
+    // (esptool too: the ESP-IDF build runs it, elf2image, so --with-wifi installs it though the boards flash with esp-rom)
+    private static readonly string[] WifiTools = ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
@@ -184,10 +185,11 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         var tools = TargetTools.Read(Shipped.Load(board));
 
         Assert.Equal(WifiTools, tools.Wifi);
-        // esptool is the boards' fallback (their flasher is esp-rom, ChipSharp's own): --with-fallback's
+        // esptool is the boards' fallback (their flasher is esp-rom, ChipSharp's own), and one of the Wi-Fi build's tools
         Assert.Equal(["esp-clang"], tools.Needed(withEmulators: false));
+        Assert.Equal(["esp-clang", "esptool"], tools.Needed(withEmulators: false, withWifi: false, withFallback: true));
         Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true));
-        Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
+        Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
     }
 
     [Fact]

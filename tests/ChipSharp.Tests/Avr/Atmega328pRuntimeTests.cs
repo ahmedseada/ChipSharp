@@ -82,14 +82,15 @@ public sealed class Atmega328pRuntimeTests : IDisposable
         var hardware = KnownExternals.All.Where(f => f.LibraryMethod.StartsWith("ChipSharp.Hardware.", StringComparison.Ordinal))
             .Select(f => f.DisplayName).ToList();
         var clock = Methods(LibrarySubstitutes.RuntimeType).Where(name => name.StartsWith("Clock", StringComparison.Ordinal));
-        // (not Uart.Close's and DetectBaud's, which a runtime has with "uartControl": true, the Uno's not yet)
+        // (not Uart.Close's and DetectBaud's, which a runtime has with "uartControl": true, the Uno's not yet; the serial line
+        // control's six, "uartLine": true, in atmega328p_uart.c behind chipsharp_uart_line.h)
         var serial = Methods(LibrarySubstitutes.ChipRuntimeType)
             .Where(name => (name.StartsWith("Uart", StringComparison.Ordinal) || name == "ConsoleRead")
                 && HardwareContract.Find(HardwareContract.RuntimePrefix + name)?.Guard != "uartControl");
         List<string> all = [.. hardware, .. clock.Concat(serial).Select(name => "ChipSharp.Runtime." + name)];
 
         Assert.Equal(7, clock.Count());
-        Assert.Equal(7, serial.Count());
+        Assert.Equal(13, serial.Count());
         Assert.All(all, function => Assert.Matches(
             new Regex($@"\n(i32|u32|i64|void) {Regex.Escape(LlvmCodeGenerator.SymbolName(function))}\("), c));
         // and what the shared console and the avr runtime call
@@ -114,7 +115,7 @@ public sealed class Atmega328pRuntimeTests : IDisposable
         var uart = Own(Atmega328pRuntime.UartFileName);
         var entries = Own(Atmega328pRuntime.InterruptsFileName);
 
-        Assert.Equal(["pin", "timer", "uart"], interrupts.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["i2cTarget", "pin", "spiPeripheral", "timer", "uart"], interrupts.Keys.Order(StringComparer.Ordinal));
         Assert.All(interrupts.Values, i => Assert.True(i.Number >= vectors && i.Clear is null, i.ToString()));
         Assert.Contains($"void {interrupts["pin"].Symbol}(void)", events);
         Assert.Contains($"void {interrupts["timer"].Symbol}(void)", events);
@@ -122,6 +123,15 @@ public sealed class Atmega328pRuntimeTests : IDisposable
         Assert.Contains($"    {interrupts["pin"].Symbol}();", events);
         Assert.Contains($"    {interrupts["timer"].Symbol}();", events);
         Assert.Contains($"        {interrupts["uart"].Symbol}();", uart);
+        // device mode's, in the files only a program that uses I2cTarget or SpiPeripheral has (a weak one each there)
+        var target = Own(Atmega328pRuntime.I2cTargetFileName);
+        var peripheral = Own(Atmega328pRuntime.SpiPeripheralFileName);
+        Assert.Contains($"__attribute__((weak)) void {interrupts["i2cTarget"].Symbol}(void)", target);
+        Assert.Contains($"{interrupts["i2cTarget"].Symbol}();", target);
+        Assert.Contains($"__attribute__((weak)) void {interrupts["spiPeripheral"].Symbol}(void)", peripheral);
+        Assert.Contains($"{interrupts["spiPeripheral"].Symbol}();", peripheral);
+        Assert.DoesNotContain(interrupts["i2cTarget"].Symbol, events + uart);
+        Assert.DoesNotContain(interrupts["spiPeripheral"].Symbol, events + uart);
 
         // the chip's vectors the runtime takes from the avr runtime's table (INT0, INT1, PCINT0-2, TIMER1_COMPB, USART_RX,
         // TIMER1_COMPA), each with its source, as chipsharp_interrupt counts them; and TIMER1_OVF, the clock's, in C

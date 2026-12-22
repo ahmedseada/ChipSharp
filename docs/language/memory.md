@@ -197,7 +197,7 @@ warning: an array of 1000 bytes (byte[1000]) on the stack, more than the 936 byt
   (`static byte[] Buffer(int size) => new byte[size];`) is on the heap.
 - There is no warning on the PC, for the interpreter (its VM has a stack of its own), nor on the Padauk chips, whose compiler
   keeps a method's arrays with the variables: the build says when those do not fit.
-- `--quiet-warnings` leaves the warnings out. A big array on the stack also makes the build slow.
+- `--quiet-warnings` leaves the warnings out.
 
 **`chipsharp build --verify-heap`** checks the whole heap before and after every collection (block sizes, headers,
 every reference, the marks, the free lists) and stops a program whose heap is corrupted, saying what is wrong and where:

@@ -329,13 +329,20 @@ public sealed class BytecodeEmitterTests
     {
         // the corpora on the PC and on a chip without a heap; the examples on their chips, with the events (their
         // interrupt entries call the target's clear functions), the buses and the parts' drivers, which the corpora have
-        // not. A firmware for live upload makes a thunk with each signature, for any program uploaded later
+        // not. A firmware for live upload makes a thunk with each signature, for any program uploaded later. The functions
+        // the contract added since the stable list (Interpreter = false: the serial line control, device mode, the USB
+        // classes, CAN, ...) are the native code's only, never in it: an example's calls of them are left out
         var calls = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         void Take(BytecodeProgram program, string where)
         {
             foreach (var external in program.Externals)
             {
+                if (ChipSharp.Abstractions.HardwareContract.Find(external.Symbol) is { Interpreter: false })
+                {
+                    continue;
+                }
+
                 if (external.AbiIndex is null)
                 {
                     missing.Add($"{external.Symbol} ({where})");
@@ -372,10 +379,14 @@ public sealed class BytecodeEmitterTests
                 ("stm8-", "stm8s103-board"), ("uno-", "uno"),
             })
             {
-                var target = BytecodeRun.Targets.Load(board);
                 foreach (var folder in Directory.GetDirectories(Repository.Examples, prefix + "*"))
                 {
                     var example = Path.GetFileName(folder);
+                    // on the board the example's project names (pico-usb for the USB classes' and some parts'), else the
+                    // chip's first
+                    var named = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(ExampleProjects.Project(example)),
+                        @"for the target\s+""(?<board>[\w-]+)""");
+                    var target = BytecodeRun.Targets.Load(named.Success ? named.Groups["board"].Value : board);
                     if (Live.LiveExamples.NativeOnly.Contains(example))
                     {
                         continue; // the native code's alone (Bitstream): never the interpreter's

@@ -43,7 +43,9 @@ public sealed class Stm8FlashFlasherTests : IDisposable
     {
         var board = Shipped.Load("stm8s103-board");
 
-        Assert.Equal("stm8flash", board.Flasher);
+        // ChipSharp's own SWIM client (stlink-swim) is the board's flasher; stm8flash its fallback (--flasher stm8flash)
+        Assert.Equal("stlink-swim", board.Flasher);
+        Assert.Equal("[\"stm8flash\"]", board.Settings["tools"]!["fallback"]!.ToJsonString());
         Assert.Equal("hex", board.Image);
         Assert.Equal(new Stm8FlashSettings("stlinkv2", "stm8s103f3"), Stm8FlashSettings.Read(board));
         Assert.Equal(["-c", "stlinkv2", "-p", "stm8s103f3", "-s", "flash", "-w", @"C:\Blink\Blink.hex"],

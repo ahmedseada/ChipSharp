@@ -64,7 +64,7 @@ public sealed class AvrSpm
     private readonly ushort[] _program;
     private readonly bool[] _loaded;
     private readonly int _bootStart;
-    private readonly long _clockHz;
+    private readonly double _clockHz;
     private readonly AvrFuses _fuses;
     private readonly byte[] _signature;
     private readonly Action<string> _print;
@@ -78,7 +78,7 @@ public sealed class AvrSpm
     /// section from word <paramref name="bootStart"/>; <paramref name="fuses"/> and <paramref name="signature"/> are what
     /// BLBSET and SIGRD read.
     /// </summary>
-    public AvrSpm(AvrCpu cpu, ushort[] program, bool[] loaded, int bootStart, long clockHz, AvrFuses fuses, byte[] signature,
+    public AvrSpm(AvrCpu cpu, ushort[] program, bool[] loaded, int bootStart, double clockHz, AvrFuses fuses, byte[] signature,
         Action<string> print)
     {
         ArgumentNullException.ThrowIfNull(cpu);

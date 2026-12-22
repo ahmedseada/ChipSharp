@@ -54,12 +54,11 @@ public sealed class BleCheckTests
 
     /// <summary>
     /// The chips (and boards) whose files name a Bluetooth radio ChipSharp does not drive yet, and the radio as each names
-    /// it; the nRF52840 SuperMini's runs beacons since step 3 (BleNrf52840CheckTests).
+    /// it; the nRF52840 SuperMini's runs beacons since step 3 (BleNrf52840CheckTests), the ESP32-S3's and the ESP32's in
+    /// the ESP-IDF build since step 7 (NimBLE).
     /// </summary>
     public static TheoryData<string, string> Radios => new()
     {
-        { "esp32-devkitc", "the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic" },
-        { "esp32s3-devkitc", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
         { "esp32c3-supermini", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
         { "esp32c5-devkitc", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
         { "esp32c6-supermini", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
@@ -68,11 +67,13 @@ public sealed class BleCheckTests
 
     /// <summary>
     /// What the lines of a target that runs no Bluetooth LE end with (since step 4: where it runs, without "No chip runs it
-    /// yet."): the PC's stand-in and the nRF52840 SuperMini, then the ESP32 family.
+    /// yet."): the PC's stand-in, the nRF52840 SuperMini, and since step 7 the ESP32-S3 and the ESP32 through ESP-IDF's
+    /// NimBLE; then the rest of the ESP32 family.
     /// </summary>
-    internal const string Plan = "ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), and on " +
-        "the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini); the ESP32 family " +
-        "through ESP-IDF comes next (docs/hardware/ble.md).";
+    internal const string Plan = "ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), on the " +
+        "nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini), and on the ESP32-S3 and " +
+        "the ESP32 through ESP-IDF's NimBLE, in the ESP-IDF build a program that uses Ble is built with (-t esp32s3-devkitc, " +
+        "-t esp32-devkitc); the ESP32-C3, C5 and C6 come next (docs/hardware/ble.md).";
 
     [Theory]
     [InlineData("uno")]

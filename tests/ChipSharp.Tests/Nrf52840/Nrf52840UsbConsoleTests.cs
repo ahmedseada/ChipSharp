@@ -78,11 +78,16 @@ public sealed partial class Nrf52840UsbConsoleTests(ITestOutputHelper output) : 
         Assert.Equal(("0x1209", "0x0001", "ChipSharp nRF52840 SuperMini"),
             (usb.Setting("usb.vid"), usb.Setting("usb.pid"), usb.Setting("usb.product")));
         Assert.Equal("ChipSharp nRF52840", targets.Load("own").Setting("usb.product"));
-        // D+ and D- are the chip's own pins: the board's pins, buses and image are the SuperMini's, every one
-        foreach (var setting in new[] { "pinFunctions", "pins", "i2c", "spi", "memory", "link", "capabilities" })
+        // D+ and D- are the chip's own pins: the board's pins, buses and image are the SuperMini's, every one; its
+        // capabilities too, and the USB classes beside the console (wave 3's "usbClasses": true)
+        foreach (var setting in new[] { "pinFunctions", "pins", "i2c", "spi", "memory", "link" })
         {
             Assert.True(JsonNode.DeepEquals(supermini.Settings[setting], usb.Settings[setting]), setting);
         }
+
+        Assert.Equal(supermini.Capabilities.Append(KeyValuePair.Create("usbClasses", "true")).OrderBy(c => c.Key, StringComparer.Ordinal),
+            usb.Capabilities.OrderBy(c => c.Key, StringComparer.Ordinal));
+        Assert.False(supermini.HasCapability("usbClasses"));
 
         Assert.Equal((supermini.Image, supermini.Setting("uf2FamilyId")), (usb.Image, usb.Setting("uf2FamilyId")));
         Assert.Equal("Target 'odd': 'consolePort' is \"uart1\"; the nRF52840's console is on \"uart0\" (UARTE0, P0.06 TX " +
@@ -178,7 +183,7 @@ public sealed partial class Nrf52840UsbConsoleTests(ITestOutputHelper output) : 
         Assert.Contains("ChipSharp_Runtime_ConsolePortWrite", names);
         foreach (var symbol in new[] { "chipsharp_isr_irq39", "chipsharp_isr_irq0", "chipsharp_isr_hardfault", "nrf52840_usb_start",
                      "nrf52840_usb_before_halt", "chipsharp_usb_write", "chipsharp_usb_read", "chipsharp_usb_setup",
-                     "chipsharp_usb_device", "chipsharp_usb_port_write", "nrf_uarte_finish", "ChipSharp_Runtime_UartOpen" })
+                     "chipsharp_usb_class_device", "chipsharp_usb_port_write", "nrf_uarte_finish", "ChipSharp_Runtime_UartOpen" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }

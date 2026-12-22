@@ -313,6 +313,9 @@ public sealed class Attiny85Chip : SimulatedChip
     /// <summary>A cancelled alarm's clock event leaves avr8js's list, as attiny85.mjs's alarm.cancel (clearClockEvent) takes it.</summary>
     public override void Unschedule(Action action) => _cpu.ClearClockEvent(action);
 
+    /// <summary>False: attiny85.mjs's loop runs this chip, not SimulatedChip.Run, so At's events would never happen.</summary>
+    protected override bool RunsTickEvents => false;
+
     /// <summary>attiny85.mjs's pinState(select) === PinState.Low: the pin an output, low.</summary>
     public override bool DrivenLow(GpioPort port, int bit) => _avrPort.PinState(bit) == AvrPinState.Low;
 

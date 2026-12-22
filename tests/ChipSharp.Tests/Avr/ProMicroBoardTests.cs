@@ -296,6 +296,7 @@ public sealed class ProMicroBoardTests : IDisposable
             .. runtime.Startup(board).Files, .. runtime.InterruptEntry(board).Files, .. runtime.Atomics(board).Files,
             .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             .. runtime.Storage(board).Files, // and one that uses Storage the EEPROM's files
+            .. Contract.ContractParts.Files(runtime, board), // and one that uses the serial line control its part
             new GeneratedFile("contract.c", program),
         ]);
 

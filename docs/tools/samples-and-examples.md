@@ -69,6 +69,7 @@ in its folder. The Pico's:
 | `pico-hc12-radio` | Two boards through HC-12 433 MHz modules (`Hc12`, UART1, its SET on GPIO 6): a button sends a numbered line, and what comes is printed. It stops with a message until you have set a channel your country allows. No heap | 8.7 KB with a channel set |
 | `pico-espat-web` | The web on a chip with no Wi-Fi: an ESP-01S with Espressif's AT firmware on UART1 (`EspAt`, `EspAtNet`) joins your network, the program reads a page with `HttpClient` and serves one of its own, whose link switches the LED. It says what to fill in until you have. No heap | 23.3 KB, 960 bytes of RAM (2.1 KB with nothing filled in) |
 | `pico-large-tft` | The chip's temperature as large digits and a graph of seven minutes on a 480x320 TFT on SPI0 (`St7796`, or `Ili9488` with one word changed). No heap | 12.0 KB, 28 bytes of RAM |
+| `pico-tft-3wire` | A knob's position as a bar and a number on an ILI9341 TFT by its 3-wire interface, with no DC pin, on SPI0 (`Tft3Wire`). No heap | 9.3 KB, 32 bytes of RAM |
 | `pico-lora-sx1262` | `pico-lora-button` with an SX1262 (`Sx1262`, SPI1), on the pins of Waveshare's Pico-LoRa-SX1262: the two examples hear each other. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are

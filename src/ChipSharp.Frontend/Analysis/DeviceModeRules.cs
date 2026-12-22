@@ -11,6 +11,10 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>a program that uses one needs a target whose file says <c>"i2cTarget": true</c> or <c>"spiPeripheral": true</c>
 /// among its capabilities; on any other every call is a problem, which says so, with the reason where the target's file has
 /// one (<c>"i2cTarget": { "why": "..." }</c>, the ESP32 boards');</item>
+/// <item>a build to native code: the interpreter (host-vm, <c>--engine interpreter</c>) keeps the hardware functions it had
+/// (the contract's I2cTarget and SpiPeripheral entries say <c>Interpreter = false</c>), so there each call is a problem
+/// that says they are the native code's only, before the bytecode is made (SpiPeripheral.Open's ten parameters are more
+/// than a signature of the bytecode's holds);</item>
 /// <item>the constant arguments of Open must be ones the target has: the buses and pins of its "i2c" table (I2cTarget)
 /// or its "spiPeripheral" table (<c>"buses": [{ "sck": [...], "tx": [...], "rx": [...], "select": [...] }]</c>), an
 /// address of 8 to 119, and a mode of the table's <c>"modes"</c> (the PL022 of the RP2040 cannot do 0 and 2); an argument
@@ -35,10 +39,12 @@ internal static class DeviceModeRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that uses device mode as
-    /// <paramref name="target"/> cannot, or gives it a buffer that does not last. True when one is about the target.
+    /// <paramref name="target"/> (in a build with <paramref name="engine"/>) cannot, or gives it a buffer that does not
+    /// last. True when one is about the target.
     /// </summary>
-    public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
+    public static bool Apply(TargetDescription? target, string? engine, IReadOnlyList<IlMethod> methods, List<Problem> problems)
     {
+        var native = ExceptionFrames.Compiles(target, engine);
         var found = false;
         foreach (var method in methods.Where(method => !LibrarySubstitutes.Defines(method)))
         {
@@ -64,6 +70,13 @@ internal static class DeviceModeRules
                     problems.Add(Problem.At(method, instructions[i], Unsupported.NoDeviceMode(bus.Type, bus.Name,
                         bus.Capability, target.Name, target.HasCapability(bus.Name.ToLowerInvariant()),
                         target.Setting(bus.Capability + ".why"))));
+                    found = true;
+                    continue;
+                }
+
+                if (target is not null && !native)
+                {
+                    problems.Add(Problem.At(method, instructions[i], Unsupported.DeviceModeInterpreted(bus.Type, target.Name)));
                     found = true;
                     continue;
                 }
