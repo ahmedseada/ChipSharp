@@ -24,6 +24,7 @@
 //       that runs it for bytes that were already there                                   esp32c6_uart.c
 //   20  UART0 (43) while nothing watches it: the runtime's handler fills the receive buffer   esp32c6_uart.c
 //   21  USB Serial/JTAG (USB_DEVICE, 48): a packet came from the host, which wakes Console.Read   espressif_usb_console.c
+//   23  TWAI0 and TWAI1 (46, 47): Can, in a program that uses it alone (espressif_twai.c with esp32c6_twai.h)
 //
 // The handlers run one at a time (the trap turns MIE off, MRET turns it back on), all at the same priority.
 

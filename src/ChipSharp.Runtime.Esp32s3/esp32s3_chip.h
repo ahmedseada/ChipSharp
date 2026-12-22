@@ -42,7 +42,7 @@
 //  12  the UARTs (27, 28, 29) a program has open and does not watch: the runtime's handler fills their receive
 //      buffers                                                                         esp32s3_serial.c
 //
-// (13, 17 and 18 are left free.) The I2C controllers, SPI and the LEDC use no interrupt: they poll. SYSTIMER's interrupts
+// (13 and 18 are left free; 17 is the TWAI's, Can's, in a program that uses Can alone: esp32s3_twai.h.) The I2C controllers, SPI and the LEDC use no interrupt: they poll. SYSTIMER's interrupts
 // are level interrupts on the S3 (soc_caps.h SOC_SYSTIMER_INT_LEVEL 1; soc/interrupts.h still names them ..._EDGE_...).
 // The handlers run one at a time (the level-1 entry runs them at PS.INTLEVEL 1), all at the same level.
 

@@ -180,7 +180,7 @@ internal static class CanRules
         if (txPin is { } t && tx.Count > 0 && !tx.Contains(t))
         {
             yield return Unsupported.CanArgument(
-                $"{PinNames.Of(target, t)} is not a TX pin of CAN bus {Text(bus)} (Can.Open's tx) {where}",
+                $"{PinNames.Number(target, t)} is not a TX pin of CAN bus {Text(bus)} (Can.Open's tx) {where}",
                 PinNames.Why(target, t) + $"Its TX {(tx.Count == 1 ? "pin is" : "pins are")} {PinNames.List(target, tx, "and")}.");
             txPin = null;
         }
@@ -188,7 +188,7 @@ internal static class CanRules
         if (rxPin is { } r && rx.Count > 0 && (!rx.Contains(r) || r == txPin))
         {
             yield return Unsupported.CanArgument(
-                $"{PinNames.Of(target, r)} is not an RX pin of CAN bus {Text(bus)} (Can.Open's rx) {where}",
+                $"{PinNames.Number(target, r)} is not an RX pin of CAN bus {Text(bus)} (Can.Open's rx) {where}",
                 PinNames.Why(target, r) + $"Its RX {(rx.Count == 1 ? "pin is" : "pins are")} {PinNames.List(target, rx, "and")}" +
                 (r == txPin ? ", not the TX pin" : "") + ".");
             rxPin = null;

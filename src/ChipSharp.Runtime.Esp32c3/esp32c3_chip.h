@@ -36,6 +36,7 @@
 //   21  USB Serial/JTAG (USB_DEVICE, 26): a packet came from the host, which wakes Console.Read  espressif_usb_console.c
 //   22  UART0 (21) with the console on it ("consolePort": "uart0") and no program's Uart on it: a byte came, which
 //       wakes Console.Read                                                               esp32c3_console.c
+//   23  TWAI (25): Can, in a program that uses it alone (espressif_twai.c with esp32c3_twai.h)
 //
 // The handlers run one at a time (the trap turns MIE off, MRET turns it back on), all at the same priority.
 
