@@ -68,7 +68,9 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// A <c>ref struct</c> over the buffer, so it lives in a method, <c>Main</c> mostly. It keeps the network by value, so give
-/// it a part whose state is not in its struct: <see cref="NetStack"/>, or an ESP-AT modem's (<see cref="INetwork"/>).
+/// it a part whose state is not in its struct: <see cref="NetStack"/>, or an ESP-AT modem's (<see cref="INetwork"/>). A
+/// method that gets the client by <c>ref</c> makes a payload in a <see cref="Bytes16"/> or another of those buffers, not in a
+/// <c>stackalloc</c> of its own, which <c>chipsharp check</c> takes for kept by the client.
 /// </para>
 /// </remarks>
 /// <typeparam name="TNet">The network part: <see cref="NetStack"/>, a modem's, or a test's own.</typeparam>

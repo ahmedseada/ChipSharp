@@ -185,10 +185,13 @@ a QoS that was not asked for) closes the connection: `MqttError.Protocol`. That 
 one for MQTT 5 only, or a web server. A topic or another text of yours with a line end, a NUL or another control
 character, or a wildcard in a topic to publish to, is a `BadArgument`, and nothing is sent.
 
-A number as text, with no heap, for a payload:
+A number as text, with no heap, for a payload. The buffer is a `Bytes16`, not a `stackalloc`: in a method that gets the
+client by `ref`, `chipsharp check` refuses to pass the client a `stackalloc` or an array of the method's own, since it
+cannot see that the client does not keep it ("a span of an array that leaves the method that creates the array"). It
+takes a `Bytes16` everywhere.
 
 ```csharp
-Span<byte> text = stackalloc byte[11];
+Bytes16 text = default;
 mqtt.Publish("kitchen/celsius", text[..Digits(-21, text)]);
 
 static int Digits(int value, Span<byte> text)            // how many bytes of text it took
