@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of PC programs built on Linux (target "host" there, runtime "linux-x64"): the POSIX twins of the
+       windows-x64 runtime's Windows parts, in freestanding C that calls the Linux kernel itself (no C library) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the entry point, the console, a stack overflow, the console's port: the twin of chipsharp_runtime.c -->
+    <EmbeddedResource Include="chipsharp_runtime_linux.c" LogicalName="chipsharp_runtime_linux.c" />
+    <!-- the few Windows functions the windows-x64 runtime's portable files call, on Linux's system calls -->
+    <EmbeddedResource Include="chipsharp_win32_linux.c" LogicalName="chipsharp_win32_linux.c" />
+    <!-- the clock and the uptime (the twin of chipsharp_clock.c), with the time zone from the TZif file -->
+    <EmbeddedResource Include="chipsharp_clock_linux.c" LogicalName="chipsharp_clock_linux.c" />
+    <!-- what the heap needs from Linux (the twin of chipsharp_heap_windows.c) -->
+    <EmbeddedResource Include="chipsharp_heap_linux.c" LogicalName="chipsharp_heap_linux.c" />
+    <!-- Wi-Fi: the PC's own network connection (the twin of chipsharp_wifi.c) -->
+    <EmbeddedResource Include="chipsharp_wifi_linux.c" LogicalName="chipsharp_wifi_linux.c" />
+    <!-- the windows-x64 runtime's files that need nothing of Windows but those few functions, as they are -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_failures.c" LogicalName="chipsharp_failures.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_memory.c" LogicalName="chipsharp_memory.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_ble_windows.c" LogicalName="chipsharp_ble_windows.c" />
+    <!-- shared with the other runtimes, as the windows-x64 runtime has them -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_math.c" LogicalName="chipsharp_float_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math.c" LogicalName="chipsharp_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_musl.c" LogicalName="chipsharp_math_musl.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_amd.c" LogicalName="chipsharp_math_amd.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string.c" LogicalName="chipsharp_string.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string_heap.c" LogicalName="chipsharp_string_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_exceptions.c" LogicalName="chipsharp_exceptions.c" />
+  </ItemGroup>
+</Project>
