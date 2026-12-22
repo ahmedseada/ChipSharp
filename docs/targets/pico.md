@@ -125,6 +125,8 @@ boards are sold under that name. What the common ones share with the Pico, and w
   before reading `Adc`.
 - The flash chip may not be a Winbond one. `boot2_w25q080.bin` starts most; if nothing runs after the copy, a board file
   of your own that inherits `pico` and says `"boot": { "stage2": "boot2_generic_03h.bin" }` starts any, more slowly.
+- A bare RP2040 board on Raspberry Pi's reference design, 16 MB of flash and no LED on GPIO 25, has a target of its own:
+  [`rp2040-w25q128`](rp2040-w25q128.md) (and `rp2040-w25q128-usb`), with the whole 16 MB and every GPIO free.
 - Not yet tried on a real board.
 
 ## The console
