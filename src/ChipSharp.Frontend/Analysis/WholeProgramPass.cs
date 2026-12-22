@@ -120,6 +120,9 @@ public static partial class WholeProgramPass
         {
             InterruptHandlers = handlers,
             DetailsTarget = forTarget ? target!.Name : null,
+            DetailsEngine = forTarget && ExceptionFrames.Compiles(target, engine) != ExceptionFrames.Compiles(target, null)
+                ? engine
+                : null,
             UnalignedAccess = target?.HasCapability("unalignedAccess") ?? true,
             Narrowing = TargetNarrowing.For(target),
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],

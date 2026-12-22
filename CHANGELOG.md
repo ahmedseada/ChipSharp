@@ -1090,6 +1090,10 @@
   installing it; waiting for it to finish` and then finds it installed. A run that is killed holds up nobody, and an old
   copy it was replacing no longer counts as installed. A tools folder that cannot be written is an error that says so,
   in place of an unhandled exception (docs/tools/setup.md).
+- `chipsharp check -t <board> --engine interpreter` checks the program for the interpreter, as `build` does; it left the
+  engine out and passed what the build then refused: `Ble` and `BleSerial` on the nRF52840 SuperMini, `ConsolePort`,
+  the USB classes, stack buffers and a `catch`. The command an error ends with (`For every place, run: ...`) names the
+  engine too, when it is not the target's own (docs/tools/chipsharp-command.md).
 - ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
   that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
   again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the
