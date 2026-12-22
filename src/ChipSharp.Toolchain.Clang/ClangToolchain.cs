@@ -465,8 +465,8 @@ public sealed class ClangToolchain : IToolchain
     /// <summary>
     /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it loses a product
     /// (<see cref="AvrProducts"/>): from the assembly put right, or, where that cannot be done or <paramref name="mode"/> says
-    /// so, without LLVM's register coalescer, the assembly looked at again and the object marked. False when it loses none:
-    /// then it is compiled as ever.
+    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when it loses none: then
+    /// it is compiled as ever.
     /// </summary>
     private static async Task<bool> MakeWithProducts(string clang, IReadOnlyList<string> flags, string source, string target,
         string folder, AvrProducts.Mode mode)
@@ -492,14 +492,21 @@ public sealed class ClangToolchain : IToolchain
 
         IReadOnlyList<string> without = [.. flags, .. AvrProducts.WithoutCoalescer];
         await RunAsync(clang, [.. without, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
-        if (AvrProducts.Loses(await File.ReadAllTextAsync(path).ConfigureAwait(false)))
+        var input = source;
+        if (AvrProducts.Repair(await File.ReadAllTextAsync(path).ConfigureAwait(false), out var right, out _))
         {
-            throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
-                "fault of its AVR code generator that ChipSharp cannot put right here. Methods with fewer variables, or smaller " +
-                "structs and arrays on the stack, avoid it.");
+            if (right is null)
+            {
+                throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
+                    "fault of its AVR code generator that ChipSharp cannot put right here. Methods with fewer variables, or " +
+                    "smaller structs and arrays on the stack, avoid it.");
+            }
+
+            await File.WriteAllTextAsync(path, right).ConfigureAwait(false);
+            input = assembly;
         }
 
-        await RunAsync(clang, [.. without, "-c", source, "-o", target], folder).ConfigureAwait(false);
+        await RunAsync(clang, [.. without, "-c", input, "-o", target], folder).ConfigureAwait(false);
         AvrProducts.MarkObject(Path.Combine(folder, target), method);
         return true;
     }

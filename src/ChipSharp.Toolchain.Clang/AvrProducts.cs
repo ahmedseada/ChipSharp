@@ -37,8 +37,9 @@ namespace ChipSharp.Toolchain.Clang;
 internal static partial class AvrProducts
 {
     /// <summary>
-    /// Clang's arguments that keep LLVM from it altogether, for assembly <see cref="Repair"/> cannot put right: without the
-    /// coalescer, every product goes to a register of its own. The code is some 13% bigger.
+    /// Clang's arguments for assembly <see cref="Repair"/> cannot put right: without the coalescer, most products go to a
+    /// register of their own. Not all: LLVM may still store one far in the frame straight from r0, so that assembly is read
+    /// and put right too. The code is some 13% bigger.
     /// </summary>
     public static IReadOnlyList<string> WithoutCoalescer { get; } = ["-mllvm", "-join-liveintervals=false"];
 
@@ -197,9 +198,6 @@ internal static partial class AvrProducts
 
         return true;
     }
-
-    /// <summary>True when <paramref name="assembly"/> loses a product.</summary>
-    public static bool Loses(string assembly) => Lost(Parse(assembly.Split('\n'))).Count > 0;
 
     /// <summary>
     /// The instructions of <paramref name="lines"/>, and the labels something jumps to: a local label nothing names (one of
