@@ -58,7 +58,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
-- [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: the API and its check so far
+- [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: on the PC (Winsock) so far; the ESP32-S3 and ESP32 next
 - [Wi-Fi access point](hardware/wifi-access-point.md): WifiAccessPoint and IWifiAccessPoint: the API and its check so far
 - [ESP-NOW](hardware/esp-now.md): EspNow and MacAddress, messages between ESP32s: the API and its check so far
 - [USB devices](hardware/usb-devices.md): `UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk` and `UsbDrive`, which boards have them, and the USB ids

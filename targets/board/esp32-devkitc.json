@@ -12,10 +12,11 @@
   "image": "esp",
   // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
   "flasher": "esp-rom",
-  // chipsharp setup -t esp32-devkitc: esptool, and the USB-to-UART bridge's driver (the clones' too: the same module and
-  // pins, docs/targets/esp32-esp32s3.md, "Other boards with these chips")
+  // chipsharp setup -t esp32-devkitc: the USB-to-UART bridge's driver (the clones' too: the same module and pins,
+  // docs/targets/esp32-esp32s3.md, "Other boards with these chips"), and no tool (esp-rom is ChipSharp's own);
+  // --with-fallback adds esptool, for chipsharp flash --flasher esptool
   "tools": {
-    "flash": ["esptool"],
+    "fallback": ["esptool"],
     "drivers": ["CP2102 USB-UART bridge, USB 10c4:ea60: Silicon Labs' CP210x driver, which Windows Update installs",
       "CH9102 USB-UART bridge of later boards, USB 1a86:55d4: WCH's driver, which Windows Update installs",
       "CH340 USB-UART bridge of DevKit V1-type clones, USB 1a86:7523: WCH's driver, which Windows Update installs"]

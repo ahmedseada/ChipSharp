@@ -85,6 +85,16 @@
 
 **ChipSharp.Hardware**
 
+- Networking on the PC (new, networking's N1): `Net` runs on `-t host`, `host-c` and `host-vm` built on Windows, over
+  Windows' own sockets (Winsock 2; only a program that calls `Net` imports `ws2_32.dll`), under a core every IP stack
+  will share (`chipsharp_net.c`: the socket table, the number and kind checks, the errors, the deadlines). No network to
+  join: the PC's is always there. A listener, and a UDP socket on a port of its own, are on the PC itself (127.0.0.1)
+  unless `CHIPSHARP_NET_LISTEN=any`, so Windows' firewall does not ask for each new program. `Resolve` asks Windows,
+  which keeps its own time; a refused connection to 127.0.0.1 takes about 2 seconds. A socket number that is not open,
+  or of the wrong kind, stops the program with what to call instead (`Net.Read: socket 0 is a UDP socket: use
+  Net.Receive.`). Not yet in a Linux build of `host`, which `chipsharp check` says. Every program that does not use `Net`
+  builds as before, byte for byte (docs/hardware/net.md, "On the PC").
+
 - Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
   own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
   `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a

@@ -32,9 +32,10 @@
   "image": "esp",
   // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
   "flasher": "esp-rom",
-  // chipsharp setup -t esp32-cam: esptool, and the CH340's driver
+  // chipsharp setup -t esp32-cam: the CH340's driver, and no tool (esp-rom is ChipSharp's own); --with-fallback adds
+  // esptool, for chipsharp flash --flasher esptool
   "tools": {
-    "flash": ["esptool"],
+    "fallback": ["esptool"],
     "drivers": ["CH340 USB-serial on the ESP32-CAM-MB, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
   // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):

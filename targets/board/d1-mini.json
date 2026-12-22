@@ -19,9 +19,10 @@
   "image": "esp8266",
   // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
   "flasher": "esp-rom",
-  // chipsharp setup -t d1-mini: esptool, and the CH340's driver
+  // chipsharp setup -t d1-mini: the CH340's driver, and no tool (esp-rom is ChipSharp's own); --with-fallback adds
+  // esptool, for chipsharp flash --flasher esptool
   "tools": {
-    "flash": ["esptool"],
+    "fallback": ["esptool"],
     "drivers": ["CH340 USB-serial, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
   // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
