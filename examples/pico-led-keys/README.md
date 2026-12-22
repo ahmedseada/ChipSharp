@@ -32,7 +32,7 @@ chipsharp build bin\Release\net10.0\PicoLedKeys.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoLedKeys.dll -t pico
 ```
 
-It takes 9.0 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
+It takes 9.1 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
 
 ## Simulate
 

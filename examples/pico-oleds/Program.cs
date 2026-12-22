@@ -22,15 +22,7 @@ Console.WriteLine(grey.Open() ? "SSD1327: ready" : "SSD1327: no answer");
 Span<byte> picture = stackalloc byte[Ssd1327.MonoFrameSize];
 Frame.Rect(picture, Ssd1327.Width, 0, 16, 128, 88, fill: false, on: true);
 Frame.Text(picture, Ssd1327.Width, 37, 36, "ChipSharp");
-Frame.Picture(picture, Ssd1327.Width, 60, 60,
-    Picture.Row("..####.."),
-    Picture.Row(".#....#."),
-    Picture.Row("#.#..#.#"),
-    Picture.Row("#......#"),
-    Picture.Row("#.#..#.#"),
-    Picture.Row("#..##..#"),
-    Picture.Row(".#....#."),
-    Picture.Row("..####.."));
+Frame.Picture(picture, Ssd1327.Width, 60, 60, Pictures.Smile);
 grey.ShowFrame(picture, level: 6);
 grey.Write(0, 13, "brightest", level: 15);
 grey.Write(0, 14, "middle", level: 8);
@@ -55,4 +47,20 @@ for (var seconds = 0; ; seconds++)
     mono.Write(0, 3, "chip");
     mono.Write(5, 3, degrees);
     Timing.DelayMilliseconds(1000);
+}
+
+// A smile, each row drawn as text: constant data in flash, as a table of numbers would be.
+static class Pictures
+{
+    public static readonly byte[] Smile =
+    {
+        Picture.Row("..####.."),
+        Picture.Row(".#....#."),
+        Picture.Row("#.#..#.#"),
+        Picture.Row("#......#"),
+        Picture.Row("#.#..#.#"),
+        Picture.Row("#..##..#"),
+        Picture.Row(".#....#."),
+        Picture.Row("..####.."),
+    };
 }

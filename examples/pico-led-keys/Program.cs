@@ -60,32 +60,37 @@ while (true)
         // every half second: the time with its colon on for half of each second, and the heart big or small
         var seconds = tenths / 10;
         digits.Time(seconds / 60 % 100, seconds % 60, colon: tenths % 10 < 5);
-        if (tenths % 10 < 5)
-        {
-            matrix.Show(
-                Picture.Row("........"),
-                Picture.Row(".##..##."),
-                Picture.Row("########"),
-                Picture.Row("########"),
-                Picture.Row(".######."),
-                Picture.Row("..####.."),
-                Picture.Row("...##..."),
-                Picture.Row("........"));
-        }
-        else
-        {
-            matrix.Show(
-                Picture.Row("........"),
-                Picture.Row("........"),
-                Picture.Row("..#..#.."),
-                Picture.Row(".######."),
-                Picture.Row("..####.."),
-                Picture.Row("...##..."),
-                Picture.Row("........"),
-                Picture.Row("........"));
-        }
+        matrix.Show(tenths % 10 < 5 ? Pictures.Big : Pictures.Small);
     }
 
     tenths++;
     Timing.DelayMilliseconds(100);
+}
+
+// The two hearts, each row drawn as text: constant data in flash, as a table of numbers would be.
+static class Pictures
+{
+    public static readonly byte[] Big =
+    {
+        Picture.Row("........"),
+        Picture.Row(".##..##."),
+        Picture.Row("########"),
+        Picture.Row("########"),
+        Picture.Row(".######."),
+        Picture.Row("..####.."),
+        Picture.Row("...##..."),
+        Picture.Row("........"),
+    };
+
+    public static readonly byte[] Small =
+    {
+        Picture.Row("........"),
+        Picture.Row("........"),
+        Picture.Row("..#..#.."),
+        Picture.Row(".######."),
+        Picture.Row("..####.."),
+        Picture.Row("...##..."),
+        Picture.Row("........"),
+        Picture.Row("........"),
+    };
 }

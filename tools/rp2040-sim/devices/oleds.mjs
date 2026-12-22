@@ -149,7 +149,9 @@ class I2cOled {
   settle() {
     const now = this.clock.nanos;
     if (now - this.lastWrite < SETTLE && now - this.firstWrite < SETTLE_AT_MOST) {
-      this.settled.schedule(this.lastWrite + SETTLE - now);
+      // at least a microsecond on: the clock's times are not whole nanoseconds, and an alarm due at once would come
+      // round again with no time passing
+      this.settled.schedule(Math.max(1000, this.lastWrite + SETTLE - now));
       return;
     }
 
