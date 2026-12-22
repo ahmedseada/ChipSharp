@@ -133,6 +133,7 @@ public abstract class AtmegaChip : SimulatedChip
     private readonly AvrPinState[][] _states;
     private readonly HashSet<int> _driven = []; // the pins an --input drives, from its time on (port * 8 + bit)
     private readonly HashSet<int> _chains = []; // the pins a --pin chain or the --lcd watches
+    private readonly HashSet<int> _quiet = []; // the chip selects whose changes are not printed (run.mjs's quiet: the W5500's)
     private readonly Dictionary<string, PwmOutput> _pwmOutputs = new(StringComparer.Ordinal);
     private readonly AvrUsart _usart;
     private readonly List<byte> _usartBytes = [];
@@ -221,8 +222,16 @@ public abstract class AtmegaChip : SimulatedChip
             _ = new AvrWatchdog(_cpu, AvrWatchdog.WatchdogConfig, new AvrClock(_cpu, _clockHz, AvrClock.ClockConfig));
         }
 
-        // the pins: every change printed (a PWM output's measured instead, a --pin chain's decoded); an input no --input
-        // drives reads its pull-up; the pins a shift register's latch is on are watched for their rising edges
+        // a part that a program asks many thousand times a second (the W5500): its chip select's changes go unprinted
+        foreach (var text in DeviceCatalog.QuietPins(options.Buses))
+        {
+            var (port, bit) = Place(text);
+            _quiet.Add(port * 8 + bit);
+        }
+
+        // the pins: every change printed (a PWM output's measured instead, a --pin chain's decoded, a quiet chip select's not
+        // at all); an input no --input drives reads its pull-up; the pins a shift register's latch is on are watched for their
+        // rising edges
         _avrPorts = new AvrIoPort[board.Ports.Count];
         _ports = new GpioPort[board.Ports.Count];
         _states = new AvrPinState[board.Ports.Count][];
@@ -742,7 +751,10 @@ public abstract class AtmegaChip : SimulatedChip
                     output.Steady.Cancel();
                 }
 
-                Print($"{name} {StateText(state)}");
+                if (!_quiet.Contains(index * 8 + bit))
+                {
+                    Print($"{name} {StateText(state)}");
+                }
             }
 
             _ports[index].ExternalChanged(bit);
