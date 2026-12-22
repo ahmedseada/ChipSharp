@@ -2,8 +2,9 @@
 // BleSerial, what ChipSharp.Library's ChipRuntime.Ble... functions are on a target whose file says "ble": true. The
 // radio itself is a small layer of each runtime's own under it (the port, below): on the PC the stand-in with its
 // scripted phone (src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c); on the nRF52840 Nordic's SoftDevice S140 6.1.1
-// (src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c, in a program linked for it: the beacon and the peripheral); later the ESP32s
-// through ESP-IDF's NimBLE host. Every port runs this same file, so what the PC's tests show of it
+// (src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c, in a program linked for it: the beacon and the peripheral); on the
+// ESP32-S3 and the ESP32 ESP-IDF's NimBLE host (src/ChipSharp.Runtime.EspIdf/espidf_ble.c, in the ESP-IDF build a program
+// that uses Ble is built with: Bluetooth LE step 7). Every port runs this same file, so what the PC's tests show of it
 // is what each chip does.
 //
 // Freestanding: no headers and no C library; no heap (every table below is static, sized here), so a program without a
@@ -98,10 +99,11 @@
 // sd_ble_gatts_characteristic_add (initial values from chipsharp_ble_value), advertises with
 // sd_ble_gap_adv_set_configure and sd_ble_gap_adv_start (again on BLE_GAP_EVT_DISCONNECTED), sets values with
 // sd_ble_gatts_value_set, notifies with sd_ble_gatts_hvx, and its SWI2 event pump calls chipsharp_ble_connected,
-// _disconnected, _subscribed (a CCCD written) and _written. ESP-IDF's NimBLE (step 7) builds ble_gatt_svc_def arrays in
-// static memory from the table, advertises with ble_gap_adv_set_data and ble_gap_adv_start (again on
-// BLE_GAP_EVENT_DISCONNECT), answers reads from chipsharp_ble_value in its access callback, notifies with
-// ble_gatts_notify_custom, and its GAP and access callbacks, in the host's task, call the same four.
+// _disconnected, _subscribed (a CCCD written) and _written. ESP-IDF's NimBLE (step 7: espidf_ble.c) builds
+// ble_gatt_svc_def arrays in static memory from the table, advertises with ble_gap_adv_set_data and ble_gap_adv_start
+// (again on BLE_GAP_EVENT_DISCONNECT), answers reads from chipsharp_ble_value in its access callback, notifies with
+// ble_gatts_notify_custom, and its GAP and access callbacks, in the host's task, call the same four; its lock is a
+// spinlock, as the host's task runs on core 0 and the program's on core 1.
 
 typedef __UINT8_TYPE__ u8;
 typedef __INT32_TYPE__ s32;

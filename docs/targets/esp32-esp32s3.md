@@ -384,6 +384,12 @@ streams, the RGB LED among them (E2b: `espidf_pulse_counter.c`, `espidf_bitstrea
 is on) on both chips, the S3's temperature sensor and the ESP32's DAC (wave 2's E2a: `espidf_pwm.c`, `espidf_adc.c`,
 `espidf_dac.c`, [ESP-IDF builds](esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)). A failure inside an event's handler stops core 1 for good (it cannot be suspended there).
 
+A program that uses `Ble` or `BleSerial` is built with this runtime too (Bluetooth LE step 7), alone or beside `Wifi`:
+the core every radio shares (`chipsharp_ble.c`) among the files esp-clang compiles, its radio layer on ESP-IDF's NimBLE
+host (`espidf_ble.c`) in the glue, NimBLE's own task on core 0 beside Wi-Fi's, the program's still on core 1, the two
+radios sharing the antenna through ESP-IDF's coexistence. Everything in the table above is the same in such a program
+([Bluetooth LE](../hardware/ble.md#the-esp32-s3-and-the-esp32-esp-idfs-nimble)).
+
 Proven in Espressif's QEMU (the esp32s3 machine, the app booted from its flash image behind ESP-IDF's bootloader, the
 tests' `EspIdfRuntimeQemuTests`): the console both ways, the delays, the clock, the timer event (and `Interrupts.Off`),
 the pin event's routing, a six-second busy loop, the failures (index, null, divide, throw, stack overflow), every catch

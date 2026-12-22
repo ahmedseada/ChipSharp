@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A DMX512 sender with one fader on a button, on the Raspberry Pi Pico and an RS485 transceiver: build with ChipSharp
+       for the target "pico" -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- DmxSender, Button (which bring ChipSharp.Hardware's Uart and Pin with them) -->
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

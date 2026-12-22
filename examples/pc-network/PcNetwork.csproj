@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The network clients of ChipSharp.Components on the PC: the time over SNTP, a page over HTTP, messages over MQTT,
+       from servers you name in Program.cs. Build with ChipSharp for the target "host" (see Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

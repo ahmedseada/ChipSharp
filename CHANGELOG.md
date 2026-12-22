@@ -109,6 +109,18 @@
   Net.Receive.`). Not yet in a Linux build of `host`, which `chipsharp check` says. Every program that does not use `Net`
   builds as before, byte for byte (docs/hardware/net.md, "On the PC").
 
+- The Wi-Fi access point and ESP-NOW on the PC (new): `WifiAccessPoint` and `EspNow` run on `-t host`, `host-c` and
+  `host-vm` built on Windows, as stand-ins, so that a program's logic is tried without a board; no chip has them yet.
+  `WifiAccessPoint.Start` checks its arguments and is up at 127.0.0.1, where the program's own servers are; no network is
+  made, so nobody joins. ESP-NOW's other boards are peers that a script plays (`CHIPSHARP_ESPNOW_SCRIPT`: at a time, a
+  message from an address; which peers acknowledge), with a trace of what the program sent (`CHIPSHARP_ESPNOW_TRACE`), as
+  the Bluetooth LE stand-in's phone: a queue of 8 messages of up to 250 bytes, a `Send` that waits its timeout out when
+  nobody acknowledges, 20 addresses from `Start` to `Stop`. A mistake in the script stops the program with its line and the
+  reason. `chipsharp check` names the PC on every other target, and says that a Linux build of `host` has neither yet.
+  ESP-NOW messages are not encrypted or authenticated, and an access point with an empty password is open to everyone: the
+  docs say what that means. Every program that uses neither builds as before, byte for byte (docs/hardware/esp-now.md,
+  wifi-access-point.md).
+
 - Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
   own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
   `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a
@@ -365,6 +377,25 @@
   (23.2 KB of flash, 2.2 KB of RAM; 28.8 KB and 2.8 KB for `nrf52840-supermini-usb`). Not yet tried on a real board.
   `chipsharp setup` needs nothing new. Every other program is built as before, byte for byte (docs/hardware/ble.md,
   "BleSerial on the nRF52840").
+- Bluetooth LE on the ESP32-S3 and the ESP32 (`-t esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`),
+  step 7: every member of `Ble` and `BleSerial` through ESP-IDF v6.1.1's NimBLE host. A program that calls them is built
+  as an ESP-IDF app, as one that calls `Wifi` is (the feature `ble`: `chipsharp build` says `... an ESP-IDF 6.1.1 app, as
+  the program uses ble`), and one that calls both has Wi-Fi and Bluetooth LE side by side through ESP-IDF's coexistence.
+  The core every radio shares runs over a new NimBLE port (`src/ChipSharp.Runtime.EspIdf/espidf_ble.c`, after ESP-IDF's
+  bleprph, ble_spp and bleprph_wifi_coex examples): the GATT table registered before NimBLE's task starts, advertising
+  every 100 ms and again after each disconnect, a phone's reads and writes and subscriptions told to the core,
+  notifications as the controller has room, one phone, no pairing, the ATT MTU kept at 23. Only such a program has
+  NimBLE in its sdkconfig (`sdkconfig.ble`). The chip files' `"espIdf"` blocks name what their build drives,
+  `"ble": { "roles": [...], "stackServices": {...} }`, so `chipsharp check` lets every member through there and refuses
+  a characteristic in a service NimBLE makes itself (Generic Access, 1800; Generic Attribute, 1801), given as a constant.
+  The freestanding builds keep `"ble": false`; the refusal on the other chips now names the ESP32-S3 and the ESP32 where
+  Bluetooth LE runs. New example `esp32s3-ble-serial`: `BleSerial`'s echo and a characteristic that counts the lines
+  (416.4 KB of the S3's 1536 KB app partition and 119.1 KB of internal RAM; 391.7 KB and 128.6 KB on the ESP32). With
+  Wi-Fi too a program is about 940 KB, and on the ESP32 its managed heap is 32 KB then (the chip file's
+  `"ble.heapWithWifi"`: the controller keeps 54.8 KB of the static DRAM). Built, not yet tried on a real board:
+  Espressif's QEMU has no Bluetooth. `chipsharp setup` needs nothing new (the ESP-IDF of `--with-wifi`). Every program
+  without Ble, a Wi-Fi program too, is built as before, byte for byte (docs/hardware/ble.md, "The ESP32-S3 and the
+  ESP32").
 
 - `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
   wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the
@@ -396,6 +427,17 @@
   program without `Can` is built as before, byte for byte (docs/hardware/can.md).
 
 **ChipSharp.Components**
+
+- DMX512 and LIN (new), over `Uart`'s breaks: `DmxSender` (whole frames, or a piece at each call at a refresh rate; the
+  RS485 driver held on between frames), `DmxReceiver` (the slots a lamp wants, other start codes and a lost signal told
+  apart, and a frame dropped rather than shown in the wrong slots when the program came too late for its bytes),
+  `LinCommander` (`Send` and `Request`, every byte compared with what comes back on the wire) and `LinResponder`
+  (headers, `Respond` and `Receive`, from the program's loop or the port's event); `Lin`'s protected identifiers and
+  classic and enhanced checksums, `Dmx`'s numbers, `IBreakPort`. The examples `pico-dmx-sender` and `pico-lin`.
+  `tools/rp2040-sim/two-chips.mjs` joins two simulated boards' serial ports, crossed (`--uart`) or on one wire (`--lin`),
+  bit by bit, with `--low`, `--input` and `--show`. Run on .NET and between a simulated Pico and Uno; not yet tried on a
+  real board. An RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time
+  (docs/components/dmx-lin.md).
 
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
   `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),
@@ -580,6 +622,16 @@
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
   before, byte for byte.
+- HTTP, MQTT and SNTP clients (new), in plain C# over any network part (`INetwork`), with no heap. `HttpClient`:
+  HTTP/1.1, `Get`, `Post` and `Send` to one server, the header lines and the body handed out as they come, chunked
+  bodies too. `MqttClient`: MQTT 3.1.1 with QoS 0 and 1, a user and password, a will, `Publish`, `Subscribe`,
+  `Unsubscribe` and `Poll`, which keeps the connection alive; messages wait in a buffer of the program's. `Sntp`:
+  `Query`, the time from a time server, and `Sync`, which sets the clock to it. Each call has one timeout for all it
+  does, what a server sends is checked, and what the program passes cannot turn one request into two. None is encrypted:
+  TLS comes later. They run on the PC today, over `NetStack` (example `pc-network`), and over any `INetwork` on a chip;
+  a GET program takes 13.5 KB on the Uno, one that subscribes 14.9 KB. Checked on .NET over a scripted network, against
+  servers on the PC, and in the simulated Uno and Pico; not yet tried on a real board
+  (docs/components/network-protocols.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

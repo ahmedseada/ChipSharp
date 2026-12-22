@@ -42,8 +42,9 @@ while (true)
 }
 ```
 
-**What runs today: the PC (step 2), and on the nRF52840 SuperMini the beacon (step 3), the GATT peripheral (step 4),
-the rest of ChipSharp.Hardware beside them (step 5) and `BleSerial` (step 6).** The
+**What runs today: the PC (step 2), on the nRF52840 SuperMini the beacon (step 3), the GATT peripheral (step 4),
+the rest of ChipSharp.Hardware beside them (step 5) and `BleSerial` (step 6), and on the ESP32-S3 and the ESP32 all of
+it through ESP-IDF's NimBLE (step 7).** The
 members below are in `ChipSharp.Hardware`, documented, and run on the PC (`-t host`, and `host-c`) on a stand-in: the PC
 has no radio of its own, so a phone that a script plays connects, reads, writes and subscribes, and a trace file says
 what the radio and the phone did ([On the PC](#step-2-the-phones-script-and-the-trace)). On the nRF52840 SuperMini
@@ -51,9 +52,12 @@ what the radio and the phone did ([On the PC](#step-2-the-phones-script-and-the-
 radio, through Nordic's SoftDevice S140 6.1.1 that the board's bootloader keeps ([The nRF52840
 beacon](#the-nrf52840-beacon), [The nRF52840 peripheral](#the-nrf52840-peripheral), [BleSerial on the
 nRF52840](#bleserial-on-the-nrf52840)), with Storage, `Adc.Temperature` and the USB console beside it ([Beside the
-SoftDevice](#beside-the-softdevice-storage-the-temperature-and-the-usb-console)). Not yet tried on a real board. On every
-other chip `chipsharp check` refuses them and says why, and it checks the constants you give them everywhere. What comes
-next is in [What is coming](#what-is-coming).
+SoftDevice](#beside-the-softdevice-storage-the-temperature-and-the-usb-console)). On the ESP32-S3 and the ESP32
+(`-t esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`) every member runs on the chip's own radio through
+ESP-IDF's NimBLE host, in the ESP-IDF build a program that uses Ble is built with, as one that uses Wifi is, and beside
+Wi-Fi in one program ([The ESP32-S3 and the ESP32](#the-esp32-s3-and-the-esp32-esp-idfs-nimble)). Not yet tried on a
+real board. On every other chip `chipsharp check` refuses them and says why, and it checks the constants you give them
+everywhere. What comes next is in [What is coming](#what-is-coming).
 
 ## The members
 
@@ -126,7 +130,8 @@ bytes); L2CAP channels, HID, mesh, updates over the air; the radio's power and s
 ## What check says today
 
 Every chip's file says `"ble": false`; the PC's says `"ble": true`; the nRF52840's runs beacons and the GATT peripheral
-in a build of its own ([The nRF52840 beacon](#the-nrf52840-beacon)). For this program:
+in a build of its own ([The nRF52840 beacon](#the-nrf52840-beacon)), the ESP32-S3's and the ESP32's in their ESP-IDF
+build ([The ESP32-S3 and the ESP32](#the-esp32-s3-and-the-esp32-esp-idfs-nimble)). For this program:
 
 ```csharp
 Ble.Advertise("ChipSharp temperature sensor");
@@ -138,26 +143,27 @@ Ble.Write(level, [42]);
 `chipsharp check -t uno` says (each line is one rule, with its places and a hint):
 
 ```
-ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'uno' has no Bluetooth radio: 4 places in the top-level statements (IL_0005, IL_0017, IL_0021 and IL_0031). ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), and on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini); the ESP32 family through ESP-IDF comes next (docs/hardware/ble.md).
+ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'uno' has no Bluetooth radio: 4 places in the top-level statements (IL_0005, IL_0017, IL_0021 and IL_0031). ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini), and on the ESP32-S3 and the ESP32 through ESP-IDF's NimBLE, in the ESP-IDF build a program that uses Ble is built with (-t esp32s3-devkitc, -t esp32-devkitc); the ESP32-C3, C5 and C6 come next (docs/hardware/ble.md).
 the Bluetooth LE name "ChipSharp temperature sensor" has 28 bytes of UTF-8, and an advertisement has room for 26: 1 place in the top-level statements (IL_0005). A name has 1 to 26 bytes of UTF-8: an advertisement holds 31, less 3 for its flags and 2 for the name's own header. A phone shows it in its scan; keep it short.
 "2A1G" is not a Bluetooth LE UUID: 1 place in the top-level statements (IL_0017). Write a UUID as 4 hex digits for one the Bluetooth SIG assigns ("180F", the Battery Service), or as 32 in the form 8-4-4-4-12 for your own ("6E400001-B5A3-F393-E0A9-E50E24DCCA9E"; a new one from Guid.NewGuid() or uuidgen).
 a characteristic's maxLength is 1 to 20 bytes, not 64: 1 place in the top-level statements (IL_0017). A value goes in one packet of the default MTU, 23 bytes, less the 3 of its header (a larger MTU comes later): split a longer value over several characteristics, or send it as bytes through BleSerial.
 ```
 
 The name, UUID and maxLength rules hold on every target and in a check without one: `-t host` gives the last three
-lines alone. The ESP32, ESP32-S3, ESP32-C3, ESP32-C5 and ESP32-C6 have a Bluetooth LE radio, and so does the Pico W's
-CYW43439; their files name it (`"ble": { "radio": ... }`), so check says ChipSharp does not drive it yet
-(`-t esp32s3-devkitc`):
+lines alone, and so do `-t esp32s3-devkitc` and `-t esp32-devkitc`, whose ESP-IDF build drives the radio (step 7). The
+ESP32-C3, ESP32-C5 and ESP32-C6 have a Bluetooth LE radio too, and so does the Pico W's CYW43439; their files name it
+(`"ble": { "radio": ... }`), so check says ChipSharp does not drive it yet (`-t esp32c3-supermini`):
 
 ```
-ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'esp32s3-devkitc' has a radio (the chip's own 2.4 GHz radio, Bluetooth 5 LE), but ChipSharp does not drive it yet: 4 places in the top-level statements (IL_0005, IL_0017, IL_0021 and IL_0031). ...
+ChipSharp.Hardware.Ble needs Bluetooth LE, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio, Bluetooth 5 LE), but ChipSharp does not drive it yet: 4 places in the top-level statements (IL_0005, IL_0017, IL_0021 and IL_0031). ...
 ```
 
-| Target | Its radio, as its file names it | Source |
-|---|---|---|
-| `esp32-devkitc`, `esp32-cam` | the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic | ESP32 datasheet; ESP-IDF v6.1.1 `soc_caps.h`: `SOC_BLE_SUPPORTED`, `SOC_BT_CLASSIC_SUPPORTED` |
-| `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32c3-supermini`, `esp32c5-devkitc`, `esp32c5-mini`, `esp32c6-supermini` | the chip's own 2.4 GHz radio, Bluetooth 5 LE | each chip's datasheet ("Bluetooth 5 (LE)"); `soc_caps.h`: `SOC_BLE_SUPPORTED`, `SOC_BLE_50_SUPPORTED` |
-| `pico-w` | the board's CYW43439, Bluetooth 5.2 | Raspberry Pi's Pico W datasheet |
+| Target | Its radio, as its file names it | Driven | Source |
+|---|---|---|---|
+| `esp32-devkitc`, `esp32-cam` | the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic | its Bluetooth LE, through ESP-IDF's NimBLE (step 7) | ESP32 datasheet; ESP-IDF v6.1.1 `soc_caps.h`: `SOC_BLE_SUPPORTED`, `SOC_BT_CLASSIC_SUPPORTED` |
+| `esp32s3-devkitc`, `esp32s3-n16r8` | the chip's own 2.4 GHz radio, Bluetooth 5 LE | through ESP-IDF's NimBLE (step 7) | the ESP32-S3 datasheet ("Bluetooth 5 (LE)"); `soc_caps.h`: `SOC_BLE_SUPPORTED`, `SOC_BLE_50_SUPPORTED` |
+| `esp32c3-supermini`, `esp32c5-devkitc`, `esp32c5-mini`, `esp32c6-supermini` | the chip's own 2.4 GHz radio, Bluetooth 5 LE | not yet (step 8: the ESP-IDF build of the RISC-V chips first) | each chip's datasheet ("Bluetooth 5 (LE)"); `soc_caps.h`: `SOC_BLE_SUPPORTED`, `SOC_BLE_50_SUPPORTED` |
+| `pico-w` | the board's CYW43439, Bluetooth 5.2 | not yet | Raspberry Pi's Pico W datasheet |
 
 On `-t nrf52840-supermini` every member of `Ble` and `BleSerial` passes (the nRF52840's own radio is the chip's
 2.4 GHz radio, Bluetooth 5 LE: nRF52840 Product Specification v1.11), and the program gets the last three lines alone.
@@ -209,7 +215,7 @@ var modem = new EspAtCore<BleSerialPort>(new BleSerialPort());   // ISerialPort 
 Both are readonly structs with no fields. Code that takes them as type arguments (`where TRadio : struct`) is compiled
 for the struct it gets, which ChipSharp calls directly, with no heap and no boxing; a test on .NET gives the same code
 a fake. `chipsharp check` refuses them where it refuses `Ble` and `BleSerial` (today: every chip but the nRF52840
-SuperMini); on the PC they run over its stand-in.
+SuperMini, the ESP32-S3 and the ESP32); on the PC they run over its stand-in.
 
 **Modules to come, behind the same interfaces** (none is written yet):
 
@@ -234,8 +240,10 @@ Each step small, with its own proof (from the Bluetooth LE study of 2026-12-20):
    the existing features beside the SoftDevice (done, step 5: Storage's writes, the temperature, the USB console,
    [below](#beside-the-softdevice-storage-the-temperature-and-the-usb-console)); and `BleSerial` (done, step 6,
    [below](#bleserial-on-the-nrf52840)), each to be checked with a phone (nRF Connect, Serial Bluetooth Terminal).
-4. **The ESP32 family**, through ESP-IDF's NimBLE host, in the same ESP-IDF build as Wi-Fi: the ESP32-S3 first, then
-   the ESP32, then the C3, C6 and C5.
+4. **The ESP32 family**, through ESP-IDF's NimBLE host, in the same ESP-IDF build as Wi-Fi: the ESP32-S3 and the
+   ESP32 (done, step 7, [below](#the-esp32-s3-and-the-esp32-esp-idfs-nimble): every member of `Ble` and `BleSerial`,
+   beside Wi-Fi in one program; built, not yet tried on a real board), then the C3, C6 and C5 (step 8, after the ESP-IDF
+   build of the RISC-V chips).
 
 ## Step 2: the phone's script and the trace
 
@@ -777,6 +785,139 @@ has no Storage) and without its delay, built for `-t host` and `host-c` and run 
 phone lines into its trace (`phone write ...`, `notify 6E400003-... 31 3A 20 68 69 0D 0A`, the same refusals) and the
 same console as in Renode.
 
+## The ESP32-S3 and the ESP32: ESP-IDF's NimBLE
+
+Step 7, done: on the ESP32-S3 (`-t esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32 (`-t esp32-devkitc`, `esp32-cam`)
+every member of `Ble` and `BleSerial` runs on the chip's own radio, through ESP-IDF v6.1.1's NimBLE host. Not yet tried
+on a real board: Espressif's QEMU has no Bluetooth, so this step is built, not run (below: [On the board, with a
+phone](#on-the-board-with-a-phone)). The example is
+[`examples/esp32s3-ble-serial`](../../examples/esp32s3-ble-serial/README.md): `BleSerial`'s echo and a characteristic of
+its own that counts the lines, which nRF Connect reads and subscribes to:
+
+```csharp
+var lines = Ble.Characteristic(Service, LinesSoFar, BleAccess.Read | BleAccess.Notify, maxLength: 1);
+BleSerial.Open("ChipSharp S3");                  // the table (the program's characteristic and the UART service), then advertising
+...
+var n = BleSerial.Read(bytes);                   // what the phone sent, at once
+BleSerial.Write(bytes[..n]);                     // back as it came
+...
+Ble.Write(lines, count);                         // a notification when the phone subscribed
+```
+
+**The build.** A program that calls `Ble` or `BleSerial` on these boards is built as an ESP-IDF app, as one that calls
+`Wifi` is ([the ESP-IDF build](../targets/esp-idf.md)), and a program that calls both has Wi-Fi and Bluetooth LE side by
+side; `chipsharp build` says which: `esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses ble (the CPU at 160
+MHz)`, or `... uses wifi and ble ...`. Every other program, a Wi-Fi program too, is built byte for byte as before. The
+chip file's `"espIdf"` block names what that build drives, on a line of its own:
+
+```
+"ble": { "roles": ["beacon", "peripheral", "serial"], "stackServices": { "1800": "Generic Access", "1801": "Generic Attribute" } }
+```
+
+(the ESP32's has `"heapWithWifi": "32K"` too: "What differs from the nRF52840", below)
+
+and the build's copy of the target has the capability `"ble"` for such a program alone
+(`src/ChipSharp.Abstractions/EspIdfBuild.cs`, the feature `ble`): the core every radio shares (`chipsharp_ble.c`) among
+the files esp-clang compiles with the program, its radio layer on NimBLE (`src/ChipSharp.Runtime.EspIdf/espidf_ble.c`) in
+the glue ESP-IDF's GCC builds, ESP-IDF's `bt` and `nvs_flash` components, and these sdkconfig lines
+(`src/ChipSharp.Runtime.EspIdf/sdkconfig.ble`, names and defaults from ESP-IDF v6.1.1's Kconfig files):
+
+| Line | Why |
+|---|---|
+| `CONFIG_BT_ENABLED=y`, `CONFIG_BT_BLUEDROID_ENABLED=n`, `CONFIG_BT_NIMBLE_ENABLED=y` | Bluetooth on, its host NimBLE: the NimBLE examples' own lines |
+| `CONFIG_BT_NIMBLE_ROLE_CENTRAL=n`, `CONFIG_BT_NIMBLE_ROLE_OBSERVER=n`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1` | a beacon and a peripheral, one phone at a time: no central role, no scanning |
+| `CONFIG_BT_NIMBLE_SECURITY_ENABLE=n` | no pairing: every characteristic is open, and a phone's pairing request is refused, as on the nRF52840 |
+| `CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=23` | the ATT MTU stays 23 (NimBLE's default is 256): a value has at most 20 bytes, as the API says |
+| `CONFIG_BT_NIMBLE_EXT_ADV=n` | legacy advertising, whose calls the port makes (31 bytes of advertising data) |
+| `CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y` | NimBLE's log at warnings and errors, so the console has the program's text |
+| on the ESP32 alone (`sdkconfig.ble.esp32`): `CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y`, `CONFIG_BTDM_CTRL_BLE_MAX_CONN=1` | the controller in Bluetooth LE mode alone (classic Bluetooth's memory released), one connection |
+| `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y` with Wi-Fi (`sdkconfig.ble.wifi`), `=n` without (`sdkconfig.ble.alone`) | ESP-IDF's software coexistence shares the one 2.4 GHz radio between Wi-Fi and Bluetooth LE in time; without Wi-Fi it is left out, as ESP-IDF's Kconfig recommends |
+
+**What the program does**, after ESP-IDF v6.1.1's own NimBLE examples (`examples/bluetooth/nimble/bleprph`, `ble_spp`,
+`bleprph_wifi_coex`) and NimBLE's headers (`host/ble_gap.h`, `ble_gatt.h`, `ble_hs.h`, `ble_hs_hci.h`), each named in
+the port's first comment:
+
+- **At the first `Advertise`, `Start` or `Open`** it starts the radio: NVS (where the PHY keeps its calibration data, as
+  for Wi-Fi), the controller and NimBLE (`nimble_port_init`), the GAP and GATT services NimBLE makes itself, the
+  program's GATT table (`ble_gatts_count_cfg`, `ble_gatts_add_svcs`: each service primary, each characteristic's flags
+  from its access, read, write with a response and without, notify with the CCCD NimBLE adds, open to any phone), then
+  NimBLE's own task (on core 0, beside Wi-Fi's; the program's task is on core 1), and waits until NimBLE and the
+  controller are in step (5 seconds at most; then a line says so and the program stops). A table is NimBLE's for good:
+  `Start` after `Stop` advertises the same.
+- **Advertising**: the GAP Device Name a phone reads (no phone may write it), the core's bytes
+  (`ble_gap_adv_set_data`) every 100 ms (`ble_gap_adv_start`): a beacon non-connectable, a peripheral connectable; a
+  beacon's next `Advertise` hands NimBLE the new bytes while it advertises. After a disconnect the chip advertises again
+  by itself, unless `Ble.Stop` came.
+- **NimBLE's events**, in its own task: a phone connected, went, or turned a characteristic's notifications on or off,
+  told to the core under a spinlock; a phone's read answered from the core's value, a write given to the core (longer
+  than the characteristic's maxLength, refused with an ATT error, as the SoftDevice does).
+- **`Ble.Write` and `BleSerial.Write`** notify with `ble_gatts_notify_custom` once the controller has a free buffer
+  (`ble_hs_hci_get_avail_pkts`), waiting a millisecond at a time meanwhile; **`BleSerial.Flush`** waits until the
+  controller has every buffer back (each notification sent), or the phone went.
+- **`Ble.Stop`** stops advertising and drops the phone, waiting until it has gone. NimBLE and the controller stay up,
+  quiet, as the nRF52840's SoftDevice stays enabled. The program's end leaves the radio as it was (ESP-IDF's tasks run
+  on, as Wi-Fi does).
+
+**What differs from the nRF52840**: NimBLE holds any number of 128-bit UUIDs (no 10 bases); the table's memory is ESP-IDF's
+heap (a table more than it holds stops the program with a line that says so); the program's end does not stop the
+radio; `Flush` waits for the controller's buffers, not for each notification's event. On the ESP32 the controller keeps
+54.8 KB of the static DRAM, so a program that uses Wi-Fi and Bluetooth LE and makes objects has a 32 KB managed heap
+there, not 64 (the chip file's `"ble": { "heapWithWifi": "32K" }`; the ESP32-CAM's heap is in its PSRAM and stays as
+it is).
+
+**What `chipsharp check` says**: every member of `Ble` and `BleSerial` passes on the four boards (their block's
+`"roles"`). A characteristic in a service NimBLE makes itself, given as a constant (its block's `"stackServices"`), is
+refused:
+
+```
+the service "1800" (Generic Access) is one the radio's stack makes itself on the target 'esp32s3-devkitc', and a characteristic of the program's cannot be in it: 1 place in the top-level statements (IL_000d). ESP-IDF's NimBLE adds the Generic Access (1800) and Generic Attribute (1801) services itself, with the name Ble.Start advertises, and a GATT server has one of each (Bluetooth Core v5.4, Vol 3, Part C, 12 and Part G, 7): give the characteristic a service of your own (a 128-bit UUID as text, made with Guid.NewGuid() or uuidgen), or one of BleService's.
+```
+
+(the 32-digit form of either, `00001801-0000-1000-8000-00805F9B34FB`, too). What the ESP-IDF build lacks of the rest of
+`ChipSharp.Hardware` is refused as for a Wi-Fi program, in a program that uses Ble: `ChipSharp.Hardware.I2s is not in a
+program that uses Ble on 'esp32s3-devkitc' yet: such a program is built with ESP-IDF, and ChipSharp's runtime there has
+no I2S buses yet. ...`. Nothing else of NimBLE's is short of what the API offers: the core's 8 characteristics, 20-byte
+values, the 26-byte name and the 31 bytes of advertising data fit NimBLE as they are, and its MTU is held at 23 above.
+The freestanding build keeps `"ble": false`: on the ESP32-C3, C5 and C6, which have no ESP-IDF build yet, check refuses
+`Ble` saying where it runs.
+
+**What it takes** (ESP-IDF v6.1.1, the app's share of its 1536 KB partition; the internal RAM has the program's 16 KB
+stack, and the managed heap's 64 KB in a program that makes objects):
+
+| Program | `esp32s3-devkitc` | `esp32-devkitc` |
+|---|---|---|
+| The example, `esp32s3-ble-serial` (a characteristic and `BleSerial`) | 416.4 KB; 119.1 KB of 349.8 KB | 391.7 KB; 128.6 KB of 249.7 KB |
+| A beacon (`Advertise` in each form, `Stop`) | 411.6 KB; 118.3 KB | 386.3 KB; 127.8 KB |
+| Every member of `Ble` (a peripheral: four characteristics, in the three forms of `Characteristic`) | 414.5 KB; 119.1 KB | 389.3 KB; 128.6 KB |
+| Every member of `BleSerial` | 412.1 KB; 119.1 KB | 386.8 KB; 128.6 KB |
+| `BleSerial` in a program that makes objects | 417.8 KB; 183.3 KB (the heap 64 KB) | 392.5 KB; 192.7 KB (the heap 64 KB) |
+| `BleSerial` and `Wifi` | 943.2 KB; 159.6 KB | 939.2 KB; 181.4 KB |
+| The same, making objects | 948.7 KB; 223.7 KB (the heap 64 KB) | 944.6 KB; 213.5 KB (the heap 32 KB: above) |
+| On the PSRAM boards (`esp32s3-n16r8`, `esp32-cam`): the example; `BleSerial` and `Wifi` making objects | 422.9 KB, 122.4 KB; 957.7 KB, 164.7 KB, the heap in the PSRAM | 437.5 KB, 139.9 KB; 999.2 KB, 168.5 KB, the heap in the PSRAM |
+
+For comparison, the Wi-Fi example (`esp32s3-wifi`) is 764.4 KB and 131.8 KB on the S3: Bluetooth LE alone is about 410
+KB, beside Wi-Fi about 175 KB more, all well inside the 1.5 MB partition.
+
+`chipsharp setup` needs nothing new: the program builds with the ESP-IDF that `chipsharp setup -t esp32s3-devkitc
+--with-wifi` (or `-t esp32-devkitc --with-wifi`) installs for Wi-Fi. The first build of each configuration (Bluetooth
+LE alone, Bluetooth LE with Wi-Fi) builds ESP-IDF's Bluetooth component, a few minutes; the next programs of it only link.
+
+### On the board, with a phone
+
+The owner's run, the S3 first, then the ESP32, then Wi-Fi and Bluetooth LE together; the example's README has each step:
+
+1. **The ESP32-S3.** Build and flash [`examples/esp32s3-ble-serial`](../../examples/esp32s3-ble-serial/README.md) for
+   `esp32s3-devkitc`; open the console (the port marked UART, 115200 baud): `ChipSharp on an ESP32-S3: Bluetooth LE`.
+   In **nRF Connect for Mobile**, scan: `ChipSharp S3` is there; connect (the console: `a phone connected`, the LED on
+   GPIO 4 on); the service `6E7C0101-...` has the characteristic `6E7C0102-...`: read it (`00`), turn on its
+   notifications. In **Serial Bluetooth Terminal** (Devices, Bluetooth LE), connect to `ChipSharp S3` and send `hello`:
+   it comes back as sent; nRF Connect (if still connected, else read it after) has the count go up by one per line.
+   Disconnect: the console says `the phone went: advertising again`, the board is in the scan again.
+2. **The ESP32.** The same program built for `esp32-devkitc`, the same steps (the LED on GPIO 4 too).
+3. **Wi-Fi and Bluetooth LE together.** The example with `Wifi.Connect` added (the README says where, with your network
+   filled in on your PC only): it joins the network and prints its address, and the phone's serial terminal echoes as
+   before, while Wi-Fi stays connected.
+
 ## Inside: one core, small radio layers
 
 For contributors. `src/ChipSharp.Runtime.Shared/chipsharp_ble.c` is the core every target with a radio will run: the
@@ -784,8 +925,10 @@ GATT table, the values and the phone's writes, the subscriptions, BleSerial's bu
 runtime's messages, in static memory (no heap). Under it each runtime has a small radio layer, its "port": on the PC
 `src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c`, the stand-in above; on the nRF52840
 `src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c`, over the SoftDevice S140 6.1.1 (every function of the port since
-step 4; [The nRF52840 peripheral](#the-nrf52840-peripheral) says how each maps). The core's first comment describes the
-port, and how the SoftDevice and ESP-IDF's NimBLE (step 7) map to it:
+step 4; [The nRF52840 peripheral](#the-nrf52840-peripheral) says how each maps); on the ESP32-S3 and the ESP32
+`src/ChipSharp.Runtime.EspIdf/espidf_ble.c`, over ESP-IDF's NimBLE (step 7; [The ESP32-S3 and the
+ESP32](#the-esp32-s3-and-the-esp32-esp-idfs-nimble)), built by ESP-IDF's GCC while esp-clang compiles the core with the
+program. The core's first comment describes the port, and how the SoftDevice and ESP-IDF's NimBLE map to it:
 
 | The port gives the core | What it does |
 |---|---|

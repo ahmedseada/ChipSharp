@@ -2,22 +2,22 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// What a target does not have of the Wi-Fi access point (see <see cref="AccessPointRules"/>), in C# words: the heading
-/// says what the program needs and why the target does not give it, the hint what comes.
+/// says what the program needs and why the target does not give it, the hint where it runs and what comes.
 /// </summary>
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// Where docs/hardware/wifi-access-point.md says the access point is coming (the networking handoff of 2026-12-22,
-    /// sections 7.1 and 9: a stand-in on the PC, then ESP-IDF on the ESP32-S3 and the ESP32).
+    /// Where the access point runs and where docs/hardware/wifi-access-point.md says it comes (the networking handoff of
+    /// 2026-12-22, sections 7.1 and 9: a stand-in on the PC, then ESP-IDF on the ESP32-S3 and the ESP32).
     /// </summary>
-    private const string AccessPointPlan = "ChipSharp's access point is its API and these checks today: a stand-in on " +
-        "the PC comes next (-t host), then the ESP32-S3 and ESP32 boards through ESP-IDF, beside Wifi's station " +
-        "(docs/hardware/wifi-access-point.md).";
+    private const string AccessPointPlan = "The PC has a stand-in of it now (-t host), which checks the arguments, with " +
+        "the program's servers on the PC itself; the ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, " +
+        "-t esp32-devkitc), through ESP-IDF, beside Wifi's station (docs/hardware/wifi-access-point.md).";
 
     /// <summary>A call of ChipSharp.Hardware.WifiAccessPoint on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoAccessPoint(string target) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target '{target}' has none",
-        $"No target runs it yet. {AccessPointPlan}");
+        AccessPointPlan);
 
     /// <summary>
     /// A call of ChipSharp.Hardware.WifiAccessPoint on a target whose radio ChipSharp does not drive yet (the target
@@ -26,16 +26,26 @@ internal sealed partial record Unsupported
     public static Unsupported AccessPointRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
         "ChipSharp does not drive yet",
-        $"No target runs it yet. {AccessPointPlan}");
+        AccessPointPlan);
 
     /// <summary>
-    /// A call of ChipSharp.Hardware.WifiAccessPoint on a target where Wifi runs (the PC, the ESP32-S3 and ESP32 boards) as
-    /// a station, but not yet as an access point: no capability "wifiAccessPoint".
+    /// A call of ChipSharp.Hardware.WifiAccessPoint on a target where Wifi runs (the ESP32-S3 and ESP32 boards) as a
+    /// station, but not yet as an access point: no capability "wifiAccessPoint".
     /// </summary>
     public static Unsupported AccessPointNotYet(string target) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs the radio as an access point, and ChipSharp has Wifi on the target " +
         $"'{target}' as a station only, not yet as an access point",
         AccessPointPlan);
+
+    /// <summary>
+    /// A call of ChipSharp.Hardware.WifiAccessPoint in a build of the PC's target for Linux (host.json's "linux" part,
+    /// runtime linux-x64), whose runtime has no stand-in of it yet.
+    /// </summary>
+    public static Unsupported AccessPointOnLinux(string target) => Rule(
+        $"ChipSharp.Hardware.WifiAccessPoint runs on the PC under Windows so far, and this build of the target '{target}' " +
+        "is a Linux program",
+        "Build the program on Windows, where -t host has a stand-in of it; the stand-in in a Linux build comes later " +
+        "(docs/hardware/wifi-access-point.md).");
 
     /// <summary>
     /// WifiAccessPoint.Start or Stop in what an interrupt handler runs: they wait for the radio (Interrupts.Waits). One
