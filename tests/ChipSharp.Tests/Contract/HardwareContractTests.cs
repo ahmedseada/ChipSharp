@@ -495,7 +495,10 @@ public sealed partial class HardwareContractTests : IDisposable
     [SdccFact]
     public void The_header_compiles_with_SDCC_for_the_Padauk_and_STM8_chips_with_reentrant_functions_on_the_Padauk()
     {
-        foreach (var target in new[] { SdccPrograms.Pfs154, SdccPrograms.Stm8s103 })
+        // and the PDK13's and PDK15's ports (sdcc -mpdk13, -mpdk15), on the PMS150C's and PFS173's boards (as PadaukScratchChips
+        // has them until they ship)
+        foreach (var target in new[] { SdccPrograms.Pfs154, SdccPrograms.Stm8s103, Padauk.PadaukScratchChips.Targets.Load("pms150c-bare"),
+            Padauk.PadaukScratchChips.Targets.Load("pfs173-bare") })
         {
             var folder = Path.Combine(_scratch, target.Name);
             var code = new GeneratedCode(
@@ -535,7 +538,7 @@ public sealed partial class HardwareContractTests : IDisposable
 
             // SDCC's Padauk ports keep a reentrant function's parameters on the stack, the others' at fixed addresses
             var assembly = File.ReadAllText(Path.Combine(folder, "contract.c.asm"));
-            var pdk = target.Setting("sdcc.port") == "pdk14";
+            var pdk = target.Setting("sdcc.port")?.StartsWith("pdk", StringComparison.Ordinal) == true; // pdk13, pdk14, pdk15
             Assert.Equal(pdk, !assembly.Contains("_ChipSharp_Runtime_PinToggle_PARM_1", StringComparison.Ordinal)
                 && assembly.Contains("_ChipSharp_Runtime_DelayMilliseconds_PARM_1", StringComparison.Ordinal));
         }
