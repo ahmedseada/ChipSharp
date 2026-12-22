@@ -4,8 +4,8 @@
   // else ChipSharp knows of. It is for one's own RP2040 boards of that kind, whose pins are not known here: so no LED and
   // no board pins of its own. Sources: Raspberry Pi's "Hardware design with RP2040" (Release 2, build 0444806419d7,
   // chapter 2, "Minimal design example": "the design"), Winbond's W25Q128JV datasheet (Revision F, 2018-03-27: "the
-  // W25Q128JV datasheet"), pico-sdk 2.1.1's boot2_w25q080.S (src/ChipSharp.Runtime.Rp2040/Boot2) and its board headers,
-  // and the RP2040's boot ROM (pico-bootrom-rp2040). The chip's facts are targets/chip/rp2040.json's; this file changes
+  // W25Q128JV datasheet"), pico-sdk 2.1.1's boot2_w25q080.S (src/ChipSharp.Runtime.Rp2040/Boot2), pico-sdk 2.2.0's board
+  // headers, and the RP2040's boot ROM (pico-bootrom-rp2040). The chip's facts are targets/chip/rp2040.json's; this file changes
   // what the board changes:
   //   the crystal      12 MHz, an ABM8-272-T3, "the same 12 MHz crystal used on the Raspberry Pi Pico" (the design,
   //                    2.3): the runtime's clocks, as on the Pico (125 MHz from the system PLL)
