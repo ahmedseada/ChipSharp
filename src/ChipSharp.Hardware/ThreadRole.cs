@@ -4,8 +4,8 @@ namespace ChipSharp.Hardware;
 public enum ThreadRole
 {
     /// <summary>
-    /// Its radio is off most of the time, and it asks its parent (a router) now and then what came for it: the least
-    /// power, for a battery. Messages reach it late, and those to <see cref="Ipv6Address.AllNodes"/> not at all.
+    /// Its radio is off most of the time, and it asks its parent (a router) every 3 seconds what came for it: the least
+    /// power, for a battery. Messages reach it that late, and those to <see cref="Ipv6Address.AllNodes"/> not at all.
     /// </summary>
     SleepyEndDevice = 0,
 

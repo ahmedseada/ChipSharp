@@ -50,6 +50,17 @@ warning: ThreadNetwork.Import gets a network's credentials written in the progra
 **The flash is not encrypted.** Whoever holds a board can read the credentials out of it. `Forget` a network before you give
 a board away. `Export` writes them as text: print it only for someone who may join.
 
+```csharp
+Span<char> credentials = stackalloc char[ThreadNetwork.MaxCredentials];
+foreach (var digit in credentials[..ThreadNetwork.Export(credentials)])
+{
+    Console.Write(digit);
+}
+```
+
+That span needs no heap: it is about 1 KB of the stack, whatever the network's length, and free again when the method
+returns. So do this in a method of its own, not in the one that then loops forever.
+
 Inside the network messages are encrypted from radio to radio. That keeps strangers out; it does not say which board of the
 network sent a message. Check a message's length and contents before you use it.
 
@@ -62,7 +73,7 @@ network sent a message. Check a message's length and contents before you use it.
 | `Join(role = EndDevice, timeoutMilliseconds = 60_000)` | Joins the network the board keeps: `true` once it is in. `false` at the end of the time, and then it goes on looking. Again with another role changes the role |
 | `JoinWithCode(code, role = EndDevice, timeoutMilliseconds = 60_000)` | Joins a network that lets this board in by its code: 6 to 32 letters and digits, without I, O, Q and Z, in either case |
 | `Import(credentials)` | Keeps the network whose credentials these are, the text of `Export` or of a border router (its active operational dataset in hex digits) |
-| `Export(credentials)` | Writes them as text into a span with room for `MaxCredentials` (508) characters: how many it took, 0 when the board keeps none |
+| `Export(credentials)` | Writes them as text into a span with room for `MaxCredentials` characters: how many it took, 0 when the board keeps none |
 | `Forget()` | Leaves the network and forgets its credentials for good |
 | `Leave()` | Leaves the network and turns the radio off; the credentials stay, so `Join` comes back |
 | `State` | `Off`, `Searching`, `Child`, `Router` or `Leader` (`ThreadNetworkState`) |
@@ -75,11 +86,19 @@ network sent a message. Check a message's length and contents before you use it.
 | `Error` | Why the last call was `false` (`ThreadError`) |
 
 - **A role** is what the board does for the others. `SleepyEndDevice` has its radio off most of the time, for a battery:
-  messages reach it late. `EndDevice` listens always. `Router` passes messages on when the network wants another router, and
-  leads the network when nobody else is there: for a board with a power supply.
+  it asks its router every 3 seconds what came for it, so messages reach it that late. `EndDevice` listens always. `Router`
+  passes messages on when the network wants another router, and leads the network when nobody else is there: for a board
+  with a power supply.
 - **`Ipv6Address.AllNodes`** reaches every board whose radio is always on, so **not a sleepy end device**: send to its own
   address. `Ipv6Address.AllRouters` reaches the routers.
 - **`true` from `Send` is not "arrived".** UDP says nothing about that. Let the other board answer when it matters.
+- **`State` is what the board last knew.** An end device whose router is gone still says `Child` until four of its messages
+  got lost, or for about 4 minutes when it sends none. Then it looks for another router. The other routers wait about 2
+  minutes for a leader that is gone; then one of them leads.
+- **After a restart a network needs a moment.** A leader is back about 15 seconds after its power is, and the first
+  messages to it may be lost. A `Create` after `Forget` takes as long; the very first one takes about 7 seconds.
+- **More messages than there is memory for** are not lost without a word: `Send` is `false` with `Busy`. Wait a little, and
+  send that one again.
 - **Short messages are better.** A radio frame has 127 bytes, headers included. A longer message goes in pieces, and is lost
   when one of them is.
 - **2 KB of messages wait** for `Receive`, each with 20 bytes besides its own. When there is no room the oldest go.
@@ -115,7 +134,7 @@ and Thread has no TCP here to fill the rest. So Thread has its own small set of 
 `src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c`, the same file on Windows and on Linux). What the program sees of
 the network, the waits, the credentials' check and the queue are the code the chips will run
 (`src/ChipSharp.Runtime.Shared/chipsharp_thread.c`). It shows that a program's own logic works. It shows nothing of a radio:
-no range, no lost messages, no other traffic.
+no range, no lost messages, no other traffic, and none of the times above.
 
 - **Two environment variables**, read at the program's first call of a member: `CHIPSHARP_THREAD_SCRIPT` names the network's
   script, `CHIPSHARP_THREAD_TRACE` the trace file, made anew each run (what was in that file is gone). Without a script no
@@ -240,6 +259,8 @@ the two networks find each other and settle that themselves.
 
 Thread's limits are OpenThread's, the open implementation of Thread that ESP-IDF 6.1.1 carries (BSD-3-Clause; commit
 43cc05a): a name of at most 16 bytes and credentials of at most 254 (`include/openthread/dataset.h`), the code's letters
-(`src/core/meshcop/meshcop.hpp`, `JoinerPskd`), an IPv6 message of at most 1280 bytes less 48 of headers, and its own ports
-(`src/core/thread/mle_types.hpp` and `tmf.hpp`). The groups' addresses are RFC 4291's and RFC 7346's, the address's text is
-RFC 5952's. No code of OpenThread's is in ChipSharp yet.
+(`src/core/meshcop/meshcop.hpp`, `JoinerPskd`), an IPv6 message of at most 1280 bytes less 56 of headers (8 of them only in
+one to every board, which OpenThread drops when it is longer), and its own ports (`src/core/thread/mle_types.hpp` and
+`tmf.hpp`). The times above were measured on OpenThread's simulated radio, with OpenThread's own settings
+([Tests](../contributing/tests.md#openthreads-simulated-radio-thread)). The groups' addresses are RFC 4291's and RFC 7346's,
+the address's text is RFC 5952's. No code of OpenThread's is in ChipSharp yet.
