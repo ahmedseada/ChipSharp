@@ -111,7 +111,7 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
 
     /// <summary>
     /// The chip's PLL started for the I2S modules' 160 MHz clock, which <see cref="I2sFileName"/> includes (and the camera's
-    /// bus shares); the CPU stays on the crystal.
+    /// bus and the SD bus share, started once for the three); the CPU stays on the crystal.
     /// </summary>
     public const string PllFileName = "esp32_pll.h";
 
