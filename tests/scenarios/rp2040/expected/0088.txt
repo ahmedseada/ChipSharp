@@ -1,7 +1,0 @@
-booting {program} (24 UF2 blocks), running 100 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.024 ms] UART0: start
-[     0.056 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 15 is not a PWM output: call Pwm.Output(15, frequency) first.
-[     0.056 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000120c, e.g. a division by zero

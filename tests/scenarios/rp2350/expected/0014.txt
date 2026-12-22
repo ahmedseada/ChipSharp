@@ -1,6 +1,10 @@
-booting {program} (20 UF2 blocks), running 50 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002d4
-[     0.253 ms] UART0 baud 115741
-[     0.253 ms] UART0 baud 115207
-[     0.274 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2350A is GPIO 0 to 29. (Parameter 'pin')
-[     0.275 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000384, e.g. its failure stop
+booting {program} (70 UF2 blocks), running 500 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x1000064c
+[     0.276 ms] PSRAM: QPI, window 1 reads 0xeb and writes 0x38 on four lines, SCK 75.00 MHz (CLKDIV 2, RXDELAY 2), CS1 low at most 7.25 us (MAX_SELECT 17) and high at least 20.0 ns (MIN_DESELECT 2), page break 1024, cooldown 1, writable
+[     1.950 ms] UART0 baud 115741
+[     1.951 ms] UART0 baud 115207
+[     1.952 ms] UART0: erase True
+[     2.569 ms] UART0: write True
+[     2.595 ms] UART0: read True
+[     2.749 ms] UART0: same 600 of 600
+[     2.749 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,7 +1,6 @@
-booting {program} (41 UF2 blocks), running 700 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100004b4
+booting {program} (38 UF2 blocks), running 400 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100003c8
 [     0.258 ms] USB attached, full speed
-[     0.259 ms] GPIO15 low
 [   100.258 ms] USB bus reset
 [   120.323 ms] USB SET_ADDRESS 5
 [   122.356 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
@@ -9,18 +8,65 @@ booting {program} (41 UF2 blocks), running 700 ms of simulated time
 [   122.646 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp RP2350-Zero"
 [   122.678 ms] USB SET_CONFIGURATION 1
 [   122.678 ms] USB port opened: 115200 baud, DTR on
-[   300.000 ms] input: USB "\r"
-[   300.025 ms] USB: 
-[   300.071 ms] USB: ChipSharp on an RP2350-Zero, over USB. Commands: on, off, status
-[   400.000 ms] input: USB "on\r"
-[   400.023 ms] GPIO15 high
-[   400.066 ms] USB: > on
-[   400.066 ms] USB: LED on
-[   500.000 ms] input: USB "status\r"
-[   500.066 ms] USB: > status
-[   500.086 ms] USB: LED on, 2 commands
-[   600.000 ms] input: USB "hello\r\n"
-[   600.066 ms] USB: > hello
-[   600.086 ms] USB: you said: hello
-[   600.086 ms] USB: >  (no line ending)
-[   600.086 ms] stopped: the core sleeps and nothing is scheduled to wake it
+[   200.314 ms] USB: line 00 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.354 ms] USB: line 01 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.394 ms] USB: line 02 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.414 ms] USB: line 03 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.454 ms] USB: line 04 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.494 ms] USB: line 05 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.514 ms] USB: line 06 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.554 ms] USB: line 07 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.574 ms] USB: line 08 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.614 ms] USB: line 09 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.654 ms] USB: line 10 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.674 ms] USB: line 11 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.714 ms] USB: line 12 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.734 ms] USB: line 13 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.774 ms] USB: line 14 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.794 ms] USB: line 15 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.834 ms] USB: line 16 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.854 ms] USB: line 17 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.894 ms] USB: line 18 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.914 ms] USB: line 19 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.954 ms] USB: line 20 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   200.994 ms] USB: line 21 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.014 ms] USB: line 22 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.054 ms] USB: line 23 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.074 ms] USB: line 24 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.114 ms] USB: line 25 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.134 ms] USB: line 26 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.174 ms] USB: line 27 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.194 ms] USB: line 28 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.234 ms] USB: line 29 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.254 ms] USB: line 30 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.294 ms] USB: line 31 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.314 ms] USB: line 32 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.354 ms] USB: line 33 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.394 ms] USB: line 34 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.414 ms] USB: line 35 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.454 ms] USB: line 36 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.474 ms] USB: line 37 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.514 ms] USB: line 38 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.534 ms] USB: line 39 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.574 ms] USB: line 40 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.594 ms] USB: line 41 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.634 ms] USB: line 42 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.654 ms] USB: line 43 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.694 ms] USB: line 44 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.734 ms] USB: line 45 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.754 ms] USB: line 46 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.794 ms] USB: line 47 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.814 ms] USB: line 48 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.854 ms] USB: line 49 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.874 ms] USB: line 50 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.914 ms] USB: line 51 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.934 ms] USB: line 52 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.974 ms] USB: line 53 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   201.994 ms] USB: line 54 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   202.034 ms] USB: line 55 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   202.054 ms] USB: line 56 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   202.094 ms] USB: line 57 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   202.134 ms] USB: line 58 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   202.154 ms] USB: line 59 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+[   202.154 ms] USB: end
+[   400.000 ms] stopped: 400 ms of simulated time have passed

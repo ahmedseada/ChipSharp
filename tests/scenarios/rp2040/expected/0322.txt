@@ -1,6 +1,16 @@
-booting {program} (17 UF2 blocks), running 200 ms of simulated time
-[     0.033 ms] UART0 baud 116604
-[     0.033 ms] UART0 baud 115207
-[     0.033 ms] GPIO0 input pull-down
-[     0.036 ms] UART0: ok (no line ending)
-[     0.036 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000055c, e.g. a division by zero
+booting {program} (13 UF2 blocks), running 200 ms of simulated time
+[     0.021 ms] GPIO12 input pull-down
+[     0.021 ms] GPIO12 low
+[     0.021 ms] GPIO13 input pull-down
+[     0.021 ms] GPIO13 low
+[     0.022 ms] GPIO10 input pull-down
+[     0.022 ms] GPIO10 low
+[     5.022 ms] GPIO10 high
+[    10.022 ms] GPIO10 low
+[    15.022 ms] GPIO10 high
+[    20.022 ms] GPIO10 low
+[    20.022 ms] GPIO12 high
+[    30.029 ms] GPIO12 low
+[    45.184 ms] GPIO12 high
+[    45.250 ms] GPIO12 low
+[    45.250 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

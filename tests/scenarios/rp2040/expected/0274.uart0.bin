@@ -1,2 +1,0 @@
-start
-Unhandled exception. System.ArgumentOutOfRangeException: UART1 cannot run at 100 baud: the RP2040's UARTs run at 120 to 7812500 baud. (Parameter 'baud')

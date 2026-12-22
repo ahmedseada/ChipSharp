@@ -1,29 +1,24 @@
-booting {program} (12 UF2 blocks), running 10000 ms of simulated time
-[     0.024 ms] UART0 baud 116604
-[     0.024 ms] UART0 baud 115207
-[     0.024 ms] GPIO0 input pull-down
-[     0.025 ms] UART0: 21
-[     0.026 ms] UART0: True
-[     0.028 ms] UART0: 3
-[     0.029 ms] UART0: 2
-[     0.031 ms] UART0: False
-[     0.032 ms] UART0: 0
-[     0.036 ms] UART0: 10
-[     0.043 ms] UART0: 200
-[     0.050 ms] UART0: 203
-[     0.051 ms] UART0: 5
-[     0.058 ms] UART0: 200
-[     0.060 ms] UART0: 9
-[     0.063 ms] UART0: 50
-[     0.065 ms] UART0: 1
-[     0.067 ms] UART0: 1
-[     0.070 ms] UART0: 21
-[     0.072 ms] UART0: True
-[     0.073 ms] UART0: False
-[     0.074 ms] UART0: True
-[     0.076 ms] UART0: False
-[     0.077 ms] UART0: False
-[     0.081 ms] UART0: 44
-[     0.083 ms] UART0: 4
-[     0.141 ms] UART0: 6000000000
-[     0.141 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (32 UF2 blocks), running 60000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.032 ms] UART0: 0: 0x3F, 6 segments
+[     0.043 ms] UART0: 1: 0x06, 2 segments
+[     0.054 ms] UART0: 2: 0x5B, 5 segments
+[     0.064 ms] UART0: 3: 0x4F, 5 segments
+[     0.075 ms] UART0: 4: 0x66, 4 segments
+[     0.086 ms] UART0: 5: 0x6D, 5 segments
+[     0.096 ms] UART0: 6: 0x7D, 6 segments
+[     0.107 ms] UART0: 7: 0x07, 3 segments
+[     0.118 ms] UART0: 8: 0x7F, 7 segments
+[     0.129 ms] UART0: 9: 0x6F, 6 segments
+[     0.214 ms] UART0: 1234 takes 72 mA; the last 6 add up to 1234
+[     0.321 ms] UART0: 9139 takes 85.25 mA; the last 6 add up to 10373
+[     0.417 ms] UART0: 4474 takes 68 mA; the last 6 add up to 14847
+[     0.528 ms] UART0: 1819 takes 75.75 mA; the last 6 add up to 16666
+[     0.640 ms] UART0: 3234 takes 85.75 mA; the last 6 add up to 19900
+[     0.749 ms] UART0: 3139 takes 80.75 mA; the last 6 add up to 23039
+[     0.855 ms] UART0: 2474 takes 72.25 mA; the last 6 add up to 24279
+[     0.961 ms] UART0: 7819 takes 80.25 mA; the last 6 add up to 22959
+[     1.075 ms] UART0: 5234 takes 85.75 mA; the last 6 add up to 23719
+[     1.078 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

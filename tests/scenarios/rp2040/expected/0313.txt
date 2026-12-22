@@ -1,31 +1,14 @@
 booting {program} (20 UF2 blocks), running 200 ms of simulated time
-[     0.021 ms] GPIO12 input pull-down
-[     0.021 ms] GPIO12 low
-[     0.021 ms] GPIO13 input pull-down
-[     0.021 ms] GPIO13 low
-[     0.022 ms] GPIO20 input pull-down
-[     0.025 ms] GPIO21 input pull-down
-[     0.025 ms] GPIO21 low
-[     0.027 ms] GPIO21 high
-[     0.030 ms] GPIO21 low
-[     0.031 ms] GPIO12 high
-[     0.033 ms] loop: GPIO21 high in 1 pass
-[     0.034 ms] GPIO21 high
-[     0.090 ms] GPIO21 low
-[     0.091 ms] GPIO12 low
-[     0.092 ms] loop: GPIO21 high in 16 passes
-[     0.093 ms] GPIO21 high
-[     0.653 ms] GPIO21 low
-[     0.654 ms] GPIO12 high
-[     0.655 ms] loop: GPIO21 high in 160 passes
-[    20.657 ms] GPIO21 high
-[    20.671 ms] GPIO21 low
-[    20.671 ms] loop: GPIO21 high in 16 passes
-[    20.672 ms] GPIO12 low
-[    20.674 ms] GPIO21 high
-[    20.814 ms] GPIO21 low
-[    20.815 ms] loop: GPIO21 high in 160 passes
-[    20.815 ms] GPIO12 high
-[    41.320 ms] GPIO12 low
-[    41.321 ms] GPIO12 high
-[    41.321 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.029 ms] GPIO12 input pull-down
+[     0.029 ms] GPIO12 low
+[     0.029 ms] GPIO13 input pull-down
+[     0.029 ms] GPIO13 low
+[     0.033 ms] UART0 baud 9609
+[     0.033 ms] UART0 baud 9600
+[     0.034 ms] GPIO0 input pull-down
+[     0.037 ms] UART0: ok
+[    20.000 ms] input: UART0 "abc"
+[    22.087 ms] GPIO12 high
+[    22.088 ms] GPIO12 low
+[    22.088 ms] UART0: bcd (no line ending)
+[    22.088 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

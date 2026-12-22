@@ -1,2 +1,1 @@
-1
-Unhandled exception. System.ArgumentException: The value '9' is not valid for this usage of the type MidpointRounding. (Parameter 'mode')
+No LCD answers at address 39: check its wiring.

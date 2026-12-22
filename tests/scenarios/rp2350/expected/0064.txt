@@ -1,6 +1,6 @@
-booting {program} (18 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002e0
-[     0.256 ms] UART0 baud 115741
-[     0.256 ms] UART0 baud 115207
-[     0.258 ms] UART0: ok (no line ending)
-[     0.258 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000390, e.g. its failure stop
+booting {program} (23 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002e8
+[     2.253 ms] GPIO15 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
+[    22.253 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    40.258 ms] GPIO15 input pull-down
+[    50.260 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

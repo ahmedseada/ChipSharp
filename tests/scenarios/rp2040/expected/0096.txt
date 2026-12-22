@@ -1,19 +1,8 @@
-booting {program} (51 UF2 blocks), running 60000 ms of simulated time
-[     0.077 ms] UART0 baud 116604
-[     0.077 ms] UART0 baud 115207
-[     0.077 ms] GPIO0 input pull-down
-[     0.127 ms] UART0: 285 906 377 643 121 898 790 
-[     0.149 ms] UART0: median 790, band 4
-[     0.170 ms] UART0: median 643, band 3
-[     0.193 ms] UART0: median 643, band 3
-[     0.220 ms] UART0: median 619, band 3
-[     0.243 ms] UART0: median 619, band 3
-[     0.307 ms] UART0: 898 790 882 619 363 618 290 
-[     0.364 ms] UART0: 290 363 618 619 790 882 898 
-[     0.386 ms] UART0: 2 2 2 1 1 1 1 
-[     0.395 ms] UART0: first high 0, last low -1
-[     0.411 ms] UART0: 1 1 1 1 2 2 2 
-[     0.434 ms] UART0: 0 0 0 0 0 0 0 
-[     0.440 ms] UART0: 5 logged in 8
-[     0.489 ms] UART0: 790 643 643 619 619 0 0 0 
-[     0.489 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (18 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.083 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: Month must be between one and twelve. (Parameter 'month')
+[     0.086 ms] UART0: Actual value was 13.
+[     0.086 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000fbc, e.g. a division by zero

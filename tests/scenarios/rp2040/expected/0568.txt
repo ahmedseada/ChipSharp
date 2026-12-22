@@ -1,28 +1,9 @@
-booting {program} (158 UF2 blocks), running 60000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.082 ms] GPIO0 input pull-down
-[     0.087 ms] UART0: 2 b 2
-[     0.111 ms] UART0: Lane south True
-[     0.114 ms] UART0: x2
-[     0.118 ms] UART0: south True
-[     0.162 ms] UART0: 1 2 |
-[     0.191 ms] UART0: p q |
-[     0.212 ms] UART0: Lane south 2
-[     0.215 ms] UART0: 1
-[     0.230 ms] UART0: 2
-[     0.241 ms] UART0: zq
-[     0.254 ms] UART0: 3c 3
-[     0.264 ms] UART0: 4 south
-[     0.337 ms] UART0: p q a b end |
-[     0.356 ms] UART0: abxy!
-[     0.443 ms] UART0: Lane north Lane south Lane east |
-[     0.448 ms] UART0: 0 0
-[     0.623 ms] UART0: 2g2g4 8
-[     0.735 ms] UART0: g0 g1 x one two |
-[     0.872 ms] UART0: 1 two Lane north 3.5 c  |
-[     0.900 ms] UART0: 3 c 0
-[     0.909 ms] UART0: b2
-[     0.920 ms] UART0: 6 6
-[     0.933 ms] UART0: bc2
-[     0.933 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (65 UF2 blocks), running 120000 ms of simulated time
+[   330.087 ms] UART0 baud 116604
+[   330.087 ms] UART0 baud 115207
+[   330.087 ms] GPIO0 input pull-down
+[   330.089 ms] UART0: 92450
+[   330.098 ms] UART0: start|0|500|1000|1500|2000|2500|3000|3500
+[   330.119 ms] UART0: ITEM 3,ITEM 3,ITEM 3,ITEM 3
+[   330.149 ms] UART0: entry 3500;entry 3000;entry 2500;entry 2000;entry 1500;entry 1000;entry 500;entry 0;
+[   330.150 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,19 +1,18 @@
-crossroads
+4294967295
+3000000000
+1705032704
+428571428
+4
+0
 
-road : 1 (north)
-    green 13
-    cut short True
-lane : 1 interrupted, move to lane 3
-road : 2 (east)
-    green 15
-    cut short False
-road : 3 (south)
-    green 30
-    cut short False
-road : 4 (west)
-    green 15
-    cut short False
-cycle 73 s, 18.25 s a road
-against a 90 s cycle: -17
-road 5 is [], no road at all
-True
+18446744073709551615
+1844674407370955161
+5
+1
+18446744073709551615
+9223372036854775808
+3074457345618258602
+
+3
+2
+1

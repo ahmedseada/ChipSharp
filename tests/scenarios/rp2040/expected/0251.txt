@@ -1,7 +1,6 @@
-booting {program} (13 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 3
-[     0.035 ms] UART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[     0.035 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b34, e.g. a division by zero
+booting {program} (14 UF2 blocks), running 1000 ms of simulated time
+[     0.021 ms] UART0 baud 116604
+[     0.021 ms] UART0 baud 115207
+[     0.021 ms] GPIO0 input pull-down
+[     0.048 ms] UART0: Unhandled exception. System.ArgumentException: I2C bus 2 does not exist: the RP2040 has bus 0 and bus 1 (I2C0 and I2C1). (Parameter 'bus')
+[     0.048 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a44, e.g. a division by zero

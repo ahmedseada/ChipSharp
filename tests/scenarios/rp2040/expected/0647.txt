@@ -1,18 +1,28 @@
-booting {program} (110 UF2 blocks), running 60000 ms of simulated time
-[     0.160 ms] UART0 baud 116604
-[     0.160 ms] UART0 baud 115207
-[     0.161 ms] GPIO0 input pull-down
-[     0.165 ms] UART0: volume = 7
-[     0.171 ms] UART0: name = radio
-[     0.181 ms] UART0: on = True
-[     0.214 ms] UART0: gain = 1.5
-[     0.226 ms] UART0: True radio
-[     0.247 ms] UART0: 1
-[     0.250 ms] UART0: two
-[     0.259 ms] UART0: 3
-[     0.266 ms] UART0: c
-[     0.288 ms] UART0: True False 1 2
-[     0.327 ms] UART0: 456
-[     0.362 ms] UART0: [1, a]
-[     0.383 ms] UART0: [2, b]
-[     0.384 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (82 UF2 blocks), running 20000 ms of simulated time
+[     0.110 ms] UART0 baud 116604
+[     0.110 ms] UART0 baud 115207
+[     0.110 ms] GPIO0 input pull-down
+[     0.114 ms] UART0: open level 2
+[     0.143 ms] UART0: open level 1
+[     0.172 ms] UART0: open level 0
+[     0.184 ms] UART0: item 1
+[     0.193 ms] UART0: close level 0
+[     0.200 ms] UART0: guard 0 released
+[     0.207 ms] UART0: close level 1
+[     0.214 ms] UART0: guard 1 released
+[     0.220 ms] UART0: close level 2
+[     0.228 ms] UART0: guard 2 released
+[     0.279 ms] UART0: caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+[     0.293 ms] UART0: open countdown
+[     0.295 ms] UART0: 3
+[     0.302 ms] UART0: 2
+[     0.308 ms] UART0: 1
+[     0.328 ms] UART0: countdown finally
+[     0.333 ms] UART0: close countdown
+[     0.348 ms] UART0: caught: no zero
+[     0.361 ms] UART0: open countdown
+[     0.364 ms] UART0: 5
+[     0.384 ms] UART0: countdown finally
+[     0.390 ms] UART0: close countdown
+[     0.397 ms] UART0: caught: stop the loop
+[     0.398 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

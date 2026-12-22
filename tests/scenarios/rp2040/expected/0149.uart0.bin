@@ -1,8 +1,2 @@
-144
-145
-4294967296
-True
-289
-99
--289
-3000000000
+start
+Unhandled exception. System.ArgumentException: GPIO 6 cannot be UART1's TX: on the RP2040 it is GPIO 4, 8, 20 or 24. (Parameter 'tx')

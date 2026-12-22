@@ -1,19 +1,28 @@
-booting {program} (112 UF2 blocks), running 60000 ms of simulated time
-[     0.079 ms] UART0 baud 116604
-[     0.079 ms] UART0 baud 115207
-[     0.079 ms] GPIO0 input pull-down
-[     0.092 ms] UART0: 10 11 12 
-[     0.110 ms] UART0: 0 1 2 3 4 
-[     0.126 ms] UART0: 1122
-[     0.130 ms] UART0: a
-[     0.134 ms] UART0: cleanup
-[     0.138 ms] UART0: a
-[     0.140 ms] UART0: b
-[     0.143 ms] UART0: cleanup
-[     0.163 ms] UART0: ns
-[     0.171 ms] UART0: 321
-[     0.183 ms] UART0: 12
-[     0.210 ms] UART0: 4q
-[     0.244 ms] UART0: 3rt
-[   128.552 ms] UART0: 27780
-[   128.552 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (157 UF2 blocks), running 60000 ms of simulated time
+[     0.081 ms] UART0 baud 116604
+[     0.081 ms] UART0 baud 115207
+[     0.082 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: 2 b 2
+[     0.111 ms] UART0: Lane south True
+[     0.114 ms] UART0: x2
+[     0.118 ms] UART0: south True
+[     0.162 ms] UART0: 1 2 |
+[     0.191 ms] UART0: p q |
+[     0.212 ms] UART0: Lane south 2
+[     0.215 ms] UART0: 1
+[     0.229 ms] UART0: 2
+[     0.240 ms] UART0: zq
+[     0.253 ms] UART0: 3c 3
+[     0.263 ms] UART0: 4 south
+[     0.337 ms] UART0: p q a b end |
+[     0.355 ms] UART0: abxy!
+[     0.442 ms] UART0: Lane north Lane south Lane east |
+[     0.447 ms] UART0: 0 0
+[     0.622 ms] UART0: 2g2g4 8
+[     0.734 ms] UART0: g0 g1 x one two |
+[     0.871 ms] UART0: 1 two Lane north 3.5 c  |
+[     0.899 ms] UART0: 3 c 0
+[     0.908 ms] UART0: b2
+[     0.919 ms] UART0: 6 6
+[     0.932 ms] UART0: bc2
+[     0.932 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

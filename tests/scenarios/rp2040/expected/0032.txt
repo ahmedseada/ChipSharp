@@ -1,24 +1,35 @@
-booting {program} (22 UF2 blocks), running 100 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.025 ms] GPIO19 input pull-down
-[     0.025 ms] GPIO17 input pull-down
-[     0.026 ms] GPIO17 low
-[     0.026 ms] GPIO17 high
-[     0.026 ms] GPIO17 low
-[     0.027 ms] SPI0 mode 0, 7812500 Hz
-[     0.028 ms] GPIO17 high
-[     0.028 ms] SPI0 MCP4822 A: code 2048, gain 1x, on: 1.024 V
-[     0.028 ms] GPIO17 low
-[     0.029 ms] GPIO17 high
-[     0.029 ms] SPI0 MCP4822 B: code 3000, gain 2x, on: 3.000 V
-[     0.030 ms] GPIO17 low
-[     0.031 ms] GPIO17 high
-[     0.031 ms] SPI0 MCP4822 A: code 3000, gain 1x, on: 1.500 V
-[     0.031 ms] GPIO17 low
-[     0.033 ms] GPIO17 high
-[     0.033 ms] SPI0 MCP4822 B: code 0, gain 1x, shut down
-[     0.034 ms] UART0 baud 116604
-[     0.034 ms] UART0 baud 115207
-[     0.034 ms] GPIO0 input pull-down
-[     0.036 ms] UART0: done
-[     0.036 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (28 UF2 blocks), running 10000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.028 ms] UART0: [2|1]
+[     0.034 ms] UART0: [2|9]
+[     0.041 ms] UART0: 905
+[     0.061 ms] UART0: 1.5
+[     0.067 ms] UART0: [True|False]
+[     0.109 ms] UART0: [0.25|-1]
+[     0.113 ms] UART0: 32
+[     0.255 ms] UART0: 3000000000000
+[     0.259 ms] UART0: 10
+[     0.287 ms] UART0: 8 12 0.5 11
+[     0.303 ms] UART0: 200 6 6 6 5
+[     0.312 ms] UART0: 3 1 1 0
+[     0.335 ms] UART0: 1500
+[     0.338 ms] UART0: fixed text
+[     0.341 ms] UART0: value
+[     0.343 ms] UART0: value
+[     0.346 ms] UART0: null
+[     0.349 ms] UART0: 42
+[     0.351 ms] UART0: -7
+[     0.393 ms] UART0: 3000000000
+[     0.910 ms] UART0: 18446744073709551615
+[     0.917 ms] UART0: 200
+[     0.919 ms] UART0: -5
+[     0.926 ms] UART0: -300
+[     0.942 ms] UART0: 65535
+[     0.943 ms] UART0: True
+[     0.968 ms] UART0: 1.25
+[     0.984 ms] UART0: -0.1
+[     0.986 ms] UART0: text
+[     1.016 ms] UART0: 1 False 2.5 
+[     1.017 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

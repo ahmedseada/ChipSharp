@@ -1,7 +1,36 @@
-booting {program} (21 UF2 blocks), running 100 ms of simulated time
-[     0.030 ms] UART0 baud 116604
-[     0.030 ms] UART0 baud 115207
-[     0.030 ms] GPIO0 input pull-down
-[     0.032 ms] UART0: start
-[     0.060 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 has UART0 and UART1; there is no UART2. (Parameter 'port')
-[     0.060 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a84, e.g. a division by zero
+booting {program} (39 UF2 blocks), running 3500 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     1.034 ms] I2C0 399361 Hz
+[     1.034 ms] I2C0 0x44 write 94
+[     2.037 ms] I2C0 0x44 write 89
+[     2.040 ms] I2C0 0x44 read 12 34 37 56 78 7d
+[     2.044 ms] I2C0 0x44 write fd
+[    11.047 ms] I2C0 0x44 read 66 66 93 68 73 48
+[    11.053 ms] UART0 baud 116604
+[    11.053 ms] UART0 baud 115207
+[    11.053 ms] GPIO0 input pull-down
+[    21.084 ms] I2C0 0x77 write d0, read 55
+[    21.094 ms] I2C0 0x77 write aa, read 01 98 ff b8 c7 d1 7f e5 7f f5 5a 71 18 2e 00 04 80 00 dd f9 0b 34
+[    21.098 ms] I2C0 0x77 write f4 2e
+[    26.103 ms] I2C0 0x77 write f6, read 6c fa
+[    26.106 ms] BMP180 0x77 pressure, oss 1
+[    26.106 ms] I2C0 0x77 write f4 74
+[    34.110 ms] I2C0 0x77 write f6, read 5d 23 00
+[    34.149 ms] I2C0 0x18 write: no answer
+[    34.152 ms] LM75 0x48 converting
+[    34.152 ms] I2C0 0x48 write 01 00
+[    34.156 ms] I2C0 0x48 write 00, read 50 00
+[   164.160 ms] I2C0 0x48 write 00, read 17 20
+[   164.175 ms] UART0: SHT4x 25.00 C 45.00 %  BMP180 15.00 C 699.62 hPa  LM75 23.12 C
+[  2164.177 ms] I2C0 0x44 write fd
+[  2173.182 ms] I2C0 0x44 read 66 66 93 68 73 48
+[  2173.215 ms] I2C0 0x77 write f4 2e
+[  2178.220 ms] I2C0 0x77 write f6, read 6c fa
+[  2178.223 ms] BMP180 0x77 pressure, oss 1
+[  2178.223 ms] I2C0 0x77 write f4 74
+[  2186.228 ms] I2C0 0x77 write f6, read 5d 23 00
+[  2186.267 ms] I2C0 0x18 write: no answer
+[  2186.271 ms] I2C0 0x48 write 00, read 17 20
+[  2186.286 ms] UART0: SHT4x 25.00 C 45.00 %  BMP180 15.00 C 699.62 hPa  LM75 23.12 C
+[  3500.000 ms] stopped: 3500 ms of simulated time have passed

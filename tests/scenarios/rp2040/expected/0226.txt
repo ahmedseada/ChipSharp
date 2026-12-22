@@ -1,21 +1,21 @@
-booting {program} (70 UF2 blocks), running 60000 ms of simulated time
-[     0.091 ms] UART0 baud 116604
-[     0.091 ms] UART0 baud 115207
-[     0.091 ms] GPIO0 input pull-down
-[     0.093 ms] UART0: count: 3
-[     0.119 ms] UART0: many: 250
-[     0.158 ms] UART0: level: 1.5
-[     0.171 ms] UART0: alarm: High
-[     0.193 ms] UART0: sample on channel 2
-[     0.207 ms] UART0: note: door open
-[     0.211 ms] UART0: (nothing)
-[     0.227 ms] UART0: other: x
-[     0.247 ms] UART0: thermometer: 20 after 2 reads, the struct itself 0
-[     0.262 ms] UART0: True False False True True
-[     0.277 ms] UART0: True False True
-[     0.288 ms] UART0: 1 High False True
-[     0.305 ms] UART0: average 23, missing [], or -1, above 22: True
-[     0.316 ms] UART0: True 23 23
-[     0.392 ms] UART0: ch2=3.25V |    Low | 23 | 00FF | thermometer
-[     0.437 ms] UART0: 3, 1.5, door open, 
-[     0.437 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (77 UF2 blocks), running 3000 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.034 ms] UART0 baud 116604
+[     0.034 ms] UART0 baud 115207
+[     0.034 ms] GPIO0 input pull-down
+[     0.039 ms] UART0: 0 False False
+[     0.041 ms] I2C1 100000 Hz
+[     0.041 ms] I2C1 0x68 write 00
+[     0.044 ms] I2C1 0x68 write 00, read 80
+[     0.050 ms] I2C1 0x68 write 00, read 80 00 00 07 01 01 00
+[     0.386 ms] UART0: True False 2000-01-01 00:00:00
+[  1500.391 ms] I2C1 0x68 write 00, read 80 00 00 07 01 01 00
+[  1500.678 ms] UART0: 00:00:00
+[  1500.680 ms] DS1307 0x68 set to 2000-01-01 23:00:00 (Saturday, day 7), halted
+[  1500.680 ms] I2C1 0x68 write 02 71
+[  1500.686 ms] I2C1 0x68 write 00, read 80 00 71 07 01 01 00
+[  1500.973 ms] UART0: 23:00
+[  1500.974 ms] I2C1 0x50 write: no answer
+[  1500.979 ms] UART0: False 0
+[  1500.979 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

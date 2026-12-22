@@ -1,8 +1,11 @@
-middle saw inner problem
-again saw wrapped
-wrapped
-System.InvalidOperationException
-inner problem
-inner problem
-inside the catch: second
-rethrown after a nested catch: first
+filter odd: True
+inner caught 1
+filter odd: False
+filter outer: True
+outer caught 2
+filter odd: True
+inner caught 3
+filter odd: False
+inner four code 4
+filters ran 5 times
+message filter code 9

@@ -1,1 +1,1 @@
-No DS1307 running: the clock starts at 2026-11-27 18:00:00
+No MPU-6050 answers at address 104: check its wiring.

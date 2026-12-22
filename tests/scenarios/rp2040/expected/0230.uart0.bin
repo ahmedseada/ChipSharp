@@ -1,5 +1,7 @@
-0 False False
-True False 2000-01-01 00:00:00
-00:00:00
-23:00
-False 0
+[next 1][next 2]1 and 2
+[next 3][next 4][flag]a3b4True
+4 5 7 7 6
+6 6 7
+[next 5][word 5][flag][next 6][next 7]odd True  |   6|007
+[next 8]8
+[next 9][next 10][next 11][next 12][word 12]v9101112even

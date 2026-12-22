@@ -1,25 +1,28 @@
-booting {program} (20 UF2 blocks), running 400 ms of simulated time
-[     0.021 ms] GPIO17 input pull-down
-[     0.022 ms] GPIO17 low
-[     0.022 ms] GPIO18 input pull-down
-[     0.022 ms] GPIO18 low
-[     0.022 ms] GPIO19 input pull-down
-[     0.022 ms] GPIO19 low
-[     0.023 ms] GPIO19 high
-[     0.033 ms] GPIO16 input pull-down
-[     2.533 ms] GPIO16 PWM steady low
-[    20.034 ms] GPIO17 high
-[    21.032 ms] GPIO0 input pull-down
-[    22.032 ms] GPIO16 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
-[    34.032 ms] GPIO16 PWM 1000.00 Hz, duty 60.00% (600.01 us high)
-[    35.032 ms] GPIO16 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
-[    70.039 ms] GPIO17 low
-[    70.039 ms] GPIO18 high
-[   120.044 ms] GPIO17 high
-[   123.532 ms] GPIO16 PWM steady high
-[   170.049 ms] GPIO17 low
-[   170.049 ms] GPIO18 low
-[   173.532 ms] GPIO16 PWM steady low
-[   220.051 ms] GPIO17 high
-[   223.532 ms] GPIO16 PWM steady high
-[   400.000 ms] stopped: 400 ms of simulated time have passed
+booting {program} (21 UF2 blocks), running 10000 ms of simulated time
+[     0.123 ms] UART0 baud 116604
+[     0.123 ms] UART0 baud 115207
+[     0.123 ms] GPIO0 input pull-down
+[     0.126 ms] UART0: 1.5000000149011612
+[     0.141 ms] UART0: 0.1
+[     0.164 ms] UART0: 4.5
+[     0.203 ms] UART0: -6.75
+[     0.263 ms] UART0: 65.8125
+[     0.264 ms] UART0: True
+[     0.294 ms] UART0: -2.25
+[     0.297 ms] UART0: NaN
+[     0.317 ms] UART0: 9
+[     0.339 ms] UART0: 3.5
+[     0.365 ms] UART0: 2.25
+[     0.366 ms] UART0: -3
+[     0.395 ms] UART0: -0.75
+[     0.397 ms] UART0: -0
+[     0.435 ms] UART0: 1E-45
+[     0.549 ms] UART0: 3.4028235E+38
+[     0.579 ms] UART0: 0.375
+[     0.594 ms] UART0: 1
+[     0.597 ms] UART0: -Infinity
+[     0.621 ms] UART0: 2.5
+[     0.623 ms] UART0: 0
+[     0.747 ms] UART0: 1.3333333333333333
+[     0.748 ms] UART0: False
+[     0.748 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

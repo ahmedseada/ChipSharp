@@ -1,7 +1,2 @@
-no module
-0
-not named
-no address
-0
-0
-False
+1
+Unhandled exception. System.ArithmeticException: Function does not accept floating point Not-a-Number values.

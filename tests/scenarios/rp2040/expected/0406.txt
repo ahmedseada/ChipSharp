@@ -1,7 +1,9 @@
-booting {program} (31 UF2 blocks), running 10000 ms of simulated time
-[     0.029 ms] UART0 baud 116604
-[     0.030 ms] UART0 baud 115207
-[     0.030 ms] GPIO0 input pull-down
-[     0.030 ms] UART0: 1
-[     3.338 ms] UART0: Unhandled exception. System.OutOfMemoryException: Exception of type 'System.OutOfMemoryException' was thrown.
-[     3.338 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001c4c, e.g. a division by zero
+booting {program} (35 UF2 blocks), running 10000 ms of simulated time
+[    79.494 ms] UART0 baud 116604
+[    79.494 ms] UART0 baud 115207
+[    79.495 ms] GPIO0 input pull-down
+[    79.495 ms] UART0: 42
+[    79.515 ms] UART0: 640000
+[    79.517 ms] UART0: 0
+[    79.531 ms] UART0: 15616
+[    79.531 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

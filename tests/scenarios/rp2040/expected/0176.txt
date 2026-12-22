@@ -1,13 +1,6 @@
-booting {program} (14 UF2 blocks), running 10000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.024 ms] UART0: 2
-[     0.026 ms] UART0: 3
-[     0.028 ms] UART0: 4
-[     0.069 ms] UART0: 2147483654
-[     0.072 ms] UART0: 10
-[     0.462 ms] UART0: 610
-[     0.472 ms] UART0: 1973
-[     0.472 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (18 UF2 blocks), running 50 ms of simulated time
+[     0.023 ms] UART0 baud 116604
+[     0.023 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.054 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2040 is GPIO 0 to 29. (Parameter 'pin')
+[     0.054 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100006cc, e.g. a division by zero

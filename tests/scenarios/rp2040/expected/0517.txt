@@ -1,7 +1,7 @@
-booting {program} (41 UF2 blocks), running 10000 ms of simulated time
-[     0.072 ms] UART0 baud 116604
-[     0.072 ms] UART0 baud 115207
-[     0.072 ms] GPIO0 input pull-down
-[     0.073 ms] UART0: 1
-[     3.658 ms] UART0: Fatal error. The heap is corrupted: a reference into the middle of a block at 0x20009c24 (found before collection 1).
-[     3.658 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002430, e.g. a division by zero
+booting {program} (13 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: before
+[     0.036 ms] UART0: Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.
+[     0.036 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b30, e.g. a division by zero

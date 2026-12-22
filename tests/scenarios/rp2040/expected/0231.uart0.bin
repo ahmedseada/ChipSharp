@@ -1,7 +1,10 @@
-[next 1][next 2]1 and 2
-[next 3][next 4][flag]a3b4True
-4 5 7 7 6
-6 6 7
-[next 5][word 5][flag][next 6][next 7]odd True  |   6|007
-[next 8]8
-[next 9][next 10][next 11][next 12][word 12]v9101112even
+readings: 5, numbers: 5
+contains (3, 30): True, (3, 31): False
+contains 16: True, 17: False
+popped: 50 25
+array: 9 readings, total 204, past the end: True
+list: 9 readings, total 204, past the end: True
+new T(): sensor -1, 0
+equal: True False
+checksum: 120018
+4321

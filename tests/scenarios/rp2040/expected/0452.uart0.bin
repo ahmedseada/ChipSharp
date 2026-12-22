@@ -1,12 +1,16 @@
-squares: 36 25 16 9 4 1
-rectangle: 4 sides, 3 x 6 = 18, at (5, -1)
-triangle: 3 sides, at (1, 2)
-True
-False
-tree: 10 20 30 35 40 50 60 65 70 80, 10 keys, 4 deep
-100000 nodes made, their sum 250900000
-the squares still sum to 91, the tree still has 10 keys
-True
-36
-25
-1
+count: 3
+many: 250
+level: 1.5
+alarm: High
+sample on channel 2
+note: door open
+(nothing)
+other: x
+thermometer: 20 after 2 reads, the struct itself 0
+True False False True True
+True False True
+1 High False True
+average 23, missing [], or -1, above 22: True
+True 23 23
+ch2=3.25V |    Low | 23 | 00FF | thermometer
+3, 1.5, door open, 

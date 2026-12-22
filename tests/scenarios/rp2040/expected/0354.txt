@@ -1,41 +1,13 @@
-booting {program} (49 UF2 blocks), running 20000 ms of simulated time
-[     0.069 ms] UART0 baud 116604
-[     0.069 ms] UART0 baud 115207
-[     0.069 ms] GPIO0 input pull-down
-[     0.093 ms] UART0: 0: True True True False True False False False False an apple
-[     0.100 ms] UART0: 150
-[     0.102 ms] UART0: 1
-[     0.109 ms] UART0: 150
-[     0.137 ms] UART0: 1: True False False False True False False False False a big fruit
-[     0.144 ms] UART0: 200
-[     0.146 ms] UART0: -1
-[     0.153 ms] UART0: 200
-[     0.181 ms] UART0: 2: True False True False True False False False False a sour lemon
-[     0.184 ms] UART0: 3
-[     0.188 ms] UART0: 90
-[     0.215 ms] UART0: 3: False False True False True False False False False a name
-[     0.217 ms] UART0: 9
-[     0.219 ms] UART0: 0
-[     0.247 ms] UART0: 4: False False False False True False False False False something
-[     0.249 ms] UART0: -1
-[     0.250 ms] UART0: 0
-[     0.282 ms] UART0: 5: False False False False True True False False False three numbers
-[     0.284 ms] UART0: -1
-[     0.285 ms] UART0: 0
-[     0.317 ms] UART0: 6: False False False False True False True False True fruits
-[     0.319 ms] UART0: -1
-[     0.321 ms] UART0: 0
-[     0.351 ms] UART0: 7: False False False False True False True True True fruits
-[     0.353 ms] UART0: -1
-[     0.355 ms] UART0: 0
-[     0.380 ms] UART0: 8: False False False True False False False False False nothing
-[     0.381 ms] UART0: -1
-[     0.383 ms] UART0: 0
-[     0.391 ms] UART0: 10
-[     0.398 ms] UART0: 2
-[     0.401 ms] UART0: True
-[     0.404 ms] UART0: 9
-[     0.405 ms] UART0: True
-[     0.406 ms] UART0: True
-[     0.412 ms] UART0: True False False
-[     0.412 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (37 UF2 blocks), running 20000 ms of simulated time
+[     0.072 ms] UART0 baud 116604
+[     0.072 ms] UART0 baud 115207
+[     0.072 ms] GPIO0 input pull-down
+[     0.080 ms] UART0: cat 4 1 8
+[     0.102 ms] UART0: dog 4 2 110 3 11 8
+[     0.122 ms] UART0: puppy 1 120 19 8 3
+[     0.125 ms] UART0: 11
+[     0.137 ms] UART0: 10 10 5 3
+[     0.139 ms] UART0: 3
+[     0.140 ms] UART0: True
+[     0.142 ms] UART0: dog
+[     0.143 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

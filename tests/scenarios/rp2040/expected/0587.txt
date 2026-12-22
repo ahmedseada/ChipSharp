@@ -1,79 +1,42 @@
-booting {program} (33 UF2 blocks), running 200 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.025 ms] GPIO19 input pull-down
-[     0.025 ms] GPIO16 input pull-down
-[     0.026 ms] GPIO17 input pull-down
-[     0.026 ms] GPIO17 low
-[     0.026 ms] GPIO17 high
-[     0.026 ms] GPIO20 input pull-down
-[     0.026 ms] GPIO20 low
-[     0.027 ms] GPIO20 high
-[     0.027 ms] GPIO21 input pull-down
-[     0.027 ms] GPIO21 low
-[     0.027 ms] GPIO21 high
-[     0.028 ms] GPIO17 low
-[     0.029 ms] SPI0 mode 0, 7812500 Hz
-[     0.029 ms] GPIO17 high
-[     0.029 ms] GPIO17 low
-[     0.031 ms] GPIO17 high
-[     0.031 ms] GPIO17 low
-[     0.032 ms] GPIO17 high
-[     0.033 ms] GPIO17 low
-[     0.034 ms] GPIO17 high
-[     0.035 ms] GPIO20 low
-[     0.036 ms] GPIO20 high
-[     0.036 ms] GPIO20 low
-[     0.038 ms] GPIO20 high
-[     0.038 ms] GPIO20 low
-[     0.039 ms] GPIO20 high
-[     0.040 ms] GPIO20 low
-[     0.041 ms] GPIO20 high
-[     0.042 ms] GPIO21 low
-[     0.043 ms] GPIO21 high
-[     0.043 ms] GPIO21 low
-[     0.045 ms] GPIO21 high
-[     0.045 ms] GPIO21 low
-[     0.047 ms] GPIO21 high
-[     0.047 ms] UART0 baud 116604
-[     0.047 ms] UART0 baud 115207
-[     0.047 ms] GPIO0 input pull-down
-[     0.053 ms] UART0: True True False
-[     0.373 ms] GPIO17 low
-[     0.375 ms] GPIO17 high
-[     0.375 ms] GPIO17 low
-[     0.377 ms] GPIO17 high
-[     0.377 ms] GPIO17 low
-[     0.422 ms] GPIO17 high
-[     0.422 ms] SPI0 MB85RS64 write 0x1f00, 128 bytes
-[     0.426 ms] GPIO17 low
-[     0.427 ms] GPIO17 high
-[     0.427 ms] GPIO17 low
-[     0.429 ms] GPIO17 high
-[     0.429 ms] GPIO17 low
-[     0.456 ms] GPIO17 high
-[     0.456 ms] SPI0 MB85RS64 write 0x1f80, 72 bytes
-[     0.463 ms] GPIO17 low
-[     0.509 ms] GPIO17 high
-[     0.517 ms] GPIO17 low
-[     0.543 ms] GPIO17 high
-[     0.570 ms] UART0: True True True
-[     0.586 ms] GPIO20 low
-[     0.587 ms] GPIO20 high
-[     0.587 ms] GPIO20 low
-[     0.589 ms] GPIO20 high
-[     0.589 ms] GPIO20 low
-[     0.635 ms] GPIO20 high
-[     0.635 ms] SPI0 MB85RS2M write 0x03ff00, 128 bytes
-[     0.638 ms] GPIO20 low
-[     0.640 ms] GPIO20 high
-[     0.640 ms] GPIO20 low
-[     0.642 ms] GPIO20 high
-[     0.642 ms] GPIO20 low
-[     0.669 ms] GPIO20 high
-[     0.669 ms] SPI0 MB85RS2M write 0x03ff80, 72 bytes
-[     0.676 ms] GPIO20 low
-[     0.722 ms] GPIO20 high
-[     0.730 ms] GPIO20 low
-[     0.757 ms] GPIO20 high
-[     0.787 ms] UART0: True True True False
-[     0.787 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (94 UF2 blocks), running 6000 ms of simulated time
+[     0.031 ms] GPIO26 input pull-up
+[     0.031 ms] GPIO27 input pull-up
+[     0.033 ms] I2C1 399361 Hz
+[     0.033 ms] I2C1 0x68 write 00
+[     0.036 ms] I2C1 0x68 write 0f, read 00
+[     0.041 ms] I2C1 0x68 write 11, read 00 00
+[     0.042 ms] UART0 baud 116604
+[     0.042 ms] UART0 baud 115207
+[     0.042 ms] GPIO0 input pull-down
+[     0.048 ms] UART0: True False 0
+[     0.053 ms] I2C1 0x68 write 00, read 00 00 18 06 27 11 26
+[     0.413 ms] UART0: 2026-11-27 18:00:00 Friday
+[  2100.419 ms] I2C1 0x68 write 00, read 02 00 18 06 27 11 26
+[  2100.769 ms] UART0: 2026-11-27 18:00:02
+[  2100.772 ms] I2C1 0x68 write 0f 81 00 19 40
+[  2100.776 ms] I2C1 0x68 write 0f, read 81
+[  2100.780 ms] I2C1 0x68 write 11, read 19 40
+[  2100.784 ms] I2C1 0x68 write 11, read 19 40
+[  2100.837 ms] UART0: True 101 25.25
+[  2100.927 ms] DS1307 0x68 set to 2030-12-31 23:59:58 (Tuesday, day 3), running
+[  2100.927 ms] I2C1 0x68 write 00 58 59 23 03 31 12 30
+[  2100.931 ms] I2C1 0x68 write 0f, read 81
+[  2100.933 ms] I2C1 0x68 write 0f 01
+[  2100.935 ms] UART0: True
+[  2100.938 ms] I2C1 0x68 write 0f, read 01
+[  2100.942 ms] I2C1 0x68 write 0f, read 01
+[  2100.946 ms] I2C1 0x68 write 0f, read 01
+[  2100.949 ms] I2C1 0x68 write 0f 00
+[  2100.952 ms] I2C1 0x68 write 0f, read 00
+[  2100.959 ms] UART0: False True False
+[  2100.962 ms] I2C1 0x68 write 07 00 30 06 80
+[  2100.966 ms] I2C1 0x68 write 0e, read 00
+[  2100.968 ms] I2C1 0x68 write 0e 05
+[  2100.972 ms] I2C1 0x68 write 0f, read 00
+[  2100.975 ms] I2C1 0x68 write 0f 00
+[  2100.979 ms] UART0: True False
+[  4600.985 ms] I2C1 0x68 write 00, read 00 00 00 04 01 01 31
+[  4601.330 ms] UART0: 2031-01-01 00:00:00 Wednesday
+[  4601.331 ms] I2C1 0x50 write: no answer
+[  4601.341 ms] UART0: False 0 True False
+[  4601.341 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

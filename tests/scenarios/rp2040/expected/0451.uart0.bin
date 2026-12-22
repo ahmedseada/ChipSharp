@@ -1,15 +1,6 @@
-road : 1
-road : 2
-road  | cars|busy  | share
-north |   15|True  | 25.862068 %
-east  |    7|False | 12.068966 %
-south |   22|True  | 37.931034 %
-west  |   14|False | 24.137932 %
-against the average: 001 -007 008 000 
-sensors: 0x303A, 0xfffffffd, 0xFD
-[check 1] [check 2] checked 58 cars on 4 roads
-total 58, busiest south, a quiet day: False
-road 5 is [], [    ] wide
-at this rate: 30484800 cars a year, 0.9666666666666667 a second
-58
-103True
+array 61, slice 34, last two 23
+stackalloc 314, table 26
+packet 258: raw 0x1234, 23.5 degrees at 10000 ms, 256 readings, checksum ok
+reading: 8 bytes, checksum 42, same as the packet's: True
+5A 01 03 34 12 EB 00 0A 28 00 00 AD 
+time in the reply: 10250 ms

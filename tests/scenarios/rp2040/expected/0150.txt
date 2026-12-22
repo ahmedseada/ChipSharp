@@ -1,7 +1,22 @@
-booting {program} (21 UF2 blocks), running 100 ms of simulated time
-[     0.030 ms] UART0 baud 116604
-[     0.030 ms] UART0 baud 115207
-[     0.030 ms] GPIO0 input pull-down
-[     0.032 ms] UART0: start
-[     0.061 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 6 cannot be UART1's TX: on the RP2040 it is GPIO 4, 8, 20 or 24. (Parameter 'tx')
-[     0.061 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a84, e.g. a division by zero
+booting {program} (11 UF2 blocks), running 1000 ms of simulated time
+[     0.021 ms] GPIO2 input pull-down
+[     0.021 ms] GPIO2 low
+[     0.021 ms] GPIO2 high
+[     0.272 ms] GPIO2 low
+[     3.272 ms] GPIO2 high
+[     3.273 ms] UART0 baud 116604
+[     3.273 ms] UART0 baud 115207
+[     3.273 ms] GPIO0 input pull-down
+[     3.274 ms] UART0: 4
+[     3.274 ms] GPIO2 low
+[     3.275 ms] UART0: 0
+[     3.275 ms] GPIO2 input pull-down
+[     3.276 ms] GPIO2 input
+[     3.276 ms] GPIO3 input pull-down
+[     3.276 ms] GPIO3 input
+[     3.276 ms] GPIO4 input pull-down
+[     3.277 ms] GPIO4 input
+[     3.278 ms] UART0: True
+[     3.279 ms] UART0: False
+[     3.281 ms] UART0: False
+[     3.282 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,16 +1,15 @@
-booting {program} (73 UF2 blocks), running 20000 ms of simulated time
-[     0.104 ms] UART0 baud 116604
-[     0.104 ms] UART0 baud 115207
-[     0.104 ms] GPIO0 input pull-down
-[     0.109 ms] UART0: filter odd: True
-[     0.114 ms] UART0: inner caught 1
-[     0.139 ms] UART0: filter odd: False
-[     0.147 ms] UART0: filter outer: True
-[     0.151 ms] UART0: outer caught 2
-[     0.176 ms] UART0: filter odd: True
-[     0.181 ms] UART0: inner caught 3
-[     0.205 ms] UART0: filter odd: False
-[     0.211 ms] UART0: inner four code 4
-[     0.218 ms] UART0: filters ran 5 times
-[     0.245 ms] UART0: message filter code 9
-[     0.245 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (98 UF2 blocks), running 20000 ms of simulated time
+[     0.084 ms] UART0 baud 116604
+[     0.084 ms] UART0 baud 115207
+[     0.085 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: read 2
+[     0.118 ms] UART0: timed out on pin 3 (SensorTimeout)
+[     0.134 ms] UART0: bad reading at 4 (SensorException)
+[     0.195 ms] UART0: throw null: Object reference not set to an instance of an object.
+[     0.253 ms] UART0: attempt 2
+[     0.295 ms] UART0: NotImplementedException: The method or operation is not implemented.
+[     0.304 ms] UART0: no throw
+[     0.306 ms] UART0: fine
+[     0.399 ms] UART0: caught FormatException: The input string '?' was not in a correct format.
+[     0.426 ms] UART0: other InvalidCastException
+[     0.426 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

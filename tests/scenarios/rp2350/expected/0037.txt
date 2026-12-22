@@ -1,9 +1,10 @@
-booting {program} (22 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002e8
-[     2.253 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
-[    23.753 ms] GPIO15 PWM steady high
-[    30.258 ms] UART0 baud 115741
-[    30.258 ms] UART0 baud 115207
-[    30.266 ms] UART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[    30.268 ms] GPIO15 low
-[    30.270 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100004b0, e.g. its failure stop
+booting {program} (12 UF2 blocks), running 100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000318
+[     0.251 ms] GPIO10 low
+[     0.252 ms] GPIO11 low
+[     0.453 ms] GPIO10 high
+[     0.453 ms] GPIO11 high
+[     0.654 ms] GPIO10 low
+[     0.855 ms] GPIO10 high
+[     0.855 ms] GPIO11 low
+[     0.855 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

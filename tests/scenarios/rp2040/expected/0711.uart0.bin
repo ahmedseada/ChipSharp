@@ -1,25 +1,4 @@
-1:0 1:a 2:b 3:c 
-True 3 False
-(3, c) (1, 0)
--5 True 3
-ab False 4
-1,2=a 2,1=b 5,5=far 
-a: 3 4
-b: 2 3.5
-c: 1 4
-[a, (3, 12)]
-[b, (2, 7)]
-[c, (1, 4)]
-3 True False
-s9 (Lane n, 4)
-x 1
-(9, 27) 8
-one1
-42
-cba
-True
-True
--1
 1
-(Lane e, 1) (, 2) True
-abc
+Unhandled exception. System.InvalidOperationException: Failed to compare two elements in the array.
+ ---> System.ArgumentException: At least one object must implement IComparable.
+   --- End of inner exception stack trace ---

@@ -1,17 +1,10 @@
-booting {program} (28 UF2 blocks), running 10000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.025 ms] UART0: road : 2
-[     0.031 ms] UART0:     east -2
-[     1.259 ms] UART0: 4000000000 -9223372036854775808 18446744073709551615 True False 1.5 -0.1 200 -4 -300 65000 2147483647 -2147483648
-[     2.066 ms] UART0: NaN -Infinity -0 1E-07 5E-324 4.5 -0.03333333333333333
-[     2.083 ms] UART0: [north] [] [lit] [] [easteasteasteasteast]
-[     2.085 ms] UART0: 2
-[     2.087 ms] UART0: east
-[     2.088 ms] UART0: 
-[     2.089 ms] UART0: 
-[     2.099 ms] UART0: no end 2 2!east?
-[     2.110 ms] UART0: {braces} 2 34567
-[     2.111 ms] UART0: True (no line ending)
-[     2.111 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (5 UF2 blocks), running 2402000 ms of simulated time
+[     0.021 ms] GPIO2 input pull-down
+[     0.021 ms] GPIO2 low
+[     0.021 ms] GPIO2 high
+[     0.272 ms] GPIO2 low
+[     0.272 ms] GPIO2 high
+[     0.272 ms] GPIO2 low
+[  1500.273 ms] GPIO2 high
+[2401500.274 ms] GPIO2 low
+[2401500.274 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

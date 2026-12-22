@@ -1,20 +1,66 @@
-booting {program} (104 UF2 blocks), running 800 ms of simulated time
-[     0.313 ms] USB attached, full speed
-[     0.314 ms] GPIO15 input pull-down
-[     0.314 ms] GPIO15 input
-[     0.314 ms] GPIO15 input pull-up
-[   100.313 ms] USB bus reset
-[   120.383 ms] USB SET_ADDRESS 5
-[   122.417 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.553 ms] USB configuration: 3 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.553 ms] USB disk interface 2, bulk IN 0x84 and OUT 0x04 of 64 bytes
-[   122.716 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.754 ms] USB SET_CONFIGURATION 1
-[   122.754 ms] USB port opened: 115200 baud, DTR on
-[   122.834 ms] USB disk: "ChipShrp" "USB drive       " "1.00", type 0, removable
-[   300.000 ms] input: GPIO15 low
-[   300.044 ms] USB: the PC has the disk
-[   400.000 ms] input: GPIO15 high
-[   450.046 ms] USB disk 00 00 00 00 00 00: FAILED
-[   511.943 ms] USB disk: 64 blocks read
-[   800.000 ms] stopped: 800 ms of simulated time have passed
+booting {program} (41 UF2 blocks), running 2200 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.031 ms] GPIO25 input pull-down
+[     0.032 ms] GPIO25 low
+[     0.034 ms] I2C0 399361 Hz
+[     0.034 ms] I2C0 0x28 write: no answer
+[    20.037 ms] I2C0 0x28 write: no answer
+[    40.040 ms] I2C0 0x28 write: no answer
+[    60.043 ms] I2C0 0x28 write: no answer
+[    80.045 ms] I2C0 0x28 write: no answer
+[   100.047 ms] I2C0 0x28 write: no answer
+[   120.049 ms] I2C0 0x28 write: no answer
+[   140.052 ms] I2C0 0x28 write: no answer
+[   160.055 ms] I2C0 0x28 write: no answer
+[   180.058 ms] I2C0 0x28 write: no answer
+[   200.061 ms] I2C0 0x28 write: no answer
+[   220.063 ms] I2C0 0x28 write: no answer
+[   240.065 ms] I2C0 0x28 write: no answer
+[   260.067 ms] I2C0 0x28 write: no answer
+[   280.070 ms] I2C0 0x28 write: no answer
+[   300.073 ms] I2C0 0x28 write: no answer
+[   320.076 ms] I2C0 0x28 write: no answer
+[   340.079 ms] I2C0 0x28 write: no answer
+[   360.081 ms] I2C0 0x28 write: no answer
+[   380.083 ms] I2C0 0x28 write: no answer
+[   400.085 ms] I2C0 0x28 write: no answer
+[   420.088 ms] I2C0 0x28 write: no answer
+[   440.091 ms] I2C0 0x28 write: no answer
+[   460.094 ms] I2C0 0x28 write: no answer
+[   480.097 ms] I2C0 0x28 write: no answer
+[   500.099 ms] I2C0 0x28 write: no answer
+[   520.101 ms] I2C0 0x28 write 07 00
+[   520.105 ms] I2C0 0x28 write 00, read a0
+[   520.107 ms] BNO055 0x28 mode 0
+[   520.107 ms] I2C0 0x28 write 3d 00
+[   546.112 ms] I2C0 0x28 write 36, read 0f
+[   546.114 ms] I2C0 0x28 write 3b 01
+[   546.117 ms] BNO055 0x28 mode 12
+[   546.117 ms] I2C0 0x28 write 3d 0c
+[   576.121 ms] I2C0 0x28 write 39, read 00
+[   596.126 ms] I2C0 0x28 write 39, read 05
+[   596.141 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 30
+[   596.158 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 30
+[   596.161 ms] UART0 baud 116604
+[   596.162 ms] UART0 baud 115207
+[   596.162 ms] GPIO0 input pull-down
+[   596.193 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 0300
+[   796.209 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 30
+[   796.244 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 0300
+[   996.260 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 30
+[   996.294 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 0300
+[  1196.310 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 30
+[  1196.344 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 0300
+[  1396.359 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 30
+[  1396.394 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 0300
+[  1596.410 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 ff
+[  1596.444 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 3333
+[  1596.444 ms] GPIO25 high
+[  1796.460 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 ff
+[  1796.494 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 3333
+[  1996.510 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 ff
+[  1996.544 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 3333
+[  2196.560 ms] I2C0 0x28 write 14, read 02 00 ff ff 00 00 b6 07 18 00 e0 ff 57 1e 00 00 00 00 5a 38 03 00 fe ff 01 00 23 00 1a 00 e7 03 18 ff
+[  2196.595 ms] UART0: heading 123.3 roll 1.5 pitch -2.0  calibrated 3333
+[  2200.000 ms] stopped: 2200 ms of simulated time have passed

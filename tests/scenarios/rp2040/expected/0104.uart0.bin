@@ -1,10 +1,2 @@
--50
--7
-0
-3
-3
-19
-42
-100
-2470
-11122
+1
+Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.

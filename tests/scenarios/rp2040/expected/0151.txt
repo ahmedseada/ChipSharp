@@ -1,7 +1,24 @@
-booting {program} (19 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.096 ms] UART0: Unhandled exception. System.ArgumentException: '3.5' cannot be greater than 1.25.
-[     0.096 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001118, e.g. a division by zero
+booting {program} (45 UF2 blocks), running 1100 ms of simulated time
+[     0.033 ms] UART1 baud 9609
+[     0.033 ms] UART1 baud 9600
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[   310.276 ms] UART1: AT
+[   400.000 ms] input: UART1 "OK\r\n"
+[   403.366 ms] UART0 baud 116604
+[   403.366 ms] UART0 baud 115207
+[   403.366 ms] GPIO0 input pull-down
+[   403.368 ms] UART0: open
+[   403.369 ms] UART0: 2
+[   403.384 ms] UART1: AT+NAMEChipSharp
+[   500.000 ms] input: UART1 "+NAME=ChipSharp\r\nOK\r\n"
+[   521.514 ms] UART0: named
+[   521.518 ms] UART1: AT+LADDR
+[   600.000 ms] input: UART1 "+LADDR=00:18:30:EA:06:62\r\nOK\r\n"
+[   630.652 ms] UART0: address
+[   630.655 ms] UART0: 24
+[   630.659 ms] UART0: 98
+[   700.000 ms] input: UART1 "hello\n"
+[   705.210 ms] UART1: hello
+[  1000.002 ms] UART0: False
+[  1000.002 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

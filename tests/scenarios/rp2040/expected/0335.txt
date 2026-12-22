@@ -1,13 +1,12 @@
-booting {program} (70 UF2 blocks), running 20000 ms of simulated time
-[   105.103 ms] UART0 baud 116604
-[   105.103 ms] UART0 baud 115207
-[   105.103 ms] GPIO0 input pull-down
-[   105.104 ms] UART0: 1052660
-[   105.108 ms] UART0: number 0
-[   105.118 ms] UART0: 776 Index was outside the bounds of the array.
-[   105.129 ms] UART0: 1067 Index was outside the bounds of the array.
-[   105.139 ms] UART0: 1358 Index was outside the bounds of the array.
-[   105.143 ms] UART0: number 1500
-[   105.154 ms] UART0: 1552 Index was outside the bounds of the array.
-[   105.164 ms] UART0: 2813 Index was outside the bounds of the array.
-[   105.165 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (74 UF2 blocks), running 20000 ms of simulated time
+[     0.081 ms] UART0 baud 116604
+[     0.081 ms] UART0 baud 115207
+[     0.082 ms] GPIO0 input pull-down
+[     0.083 ms] UART0: before
+[     0.133 ms] UART0: caught System.DivideByZeroException: Attempted to divide by zero.
+[     0.140 ms] UART0: own message
+[     0.146 ms] UART0: InvalidOperationException
+[     0.162 ms] UART0: Operation is not valid due to the current state of the object.
+[     0.167 ms] UART0: nothing thrown
+[     0.169 ms] UART0: after
+[     0.170 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

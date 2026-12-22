@@ -1,7 +1,17 @@
-booting {program} (15 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.061 ms] UART0: Unhandled exception. System.ArgumentException: '-5' cannot be greater than -1000000.
-[     0.061 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b2c, e.g. a division by zero
+booting {program} (44 UF2 blocks), running 10000 ms of simulated time
+[     0.033 ms] GPIO17 input pull-down
+[     0.033 ms] GPIO17 low
+[     0.034 ms] GPIO17 high
+[     0.040 ms] GPIO18 input pull-down
+[     0.040 ms] GPIO19 input pull-down
+[     0.040 ms] GPIO16 input pull-down
+[     1.042 ms] SPI0 mode 0, 398089 Hz
+[     1.046 ms] GPIO17 low
+[  1048.853 ms] GPIO17 high
+[  1048.868 ms] UART0 baud 116604
+[  1048.868 ms] UART0 baud 115207
+[  1048.868 ms] GPIO0 input pull-down
+[  1048.876 ms] UART0: False 2 0 0
+[  1048.880 ms] UART0: False 1
+[  1048.903 ms] UART0: 1048
+[  1048.903 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

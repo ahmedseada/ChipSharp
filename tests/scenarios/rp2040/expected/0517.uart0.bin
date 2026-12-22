@@ -1,2 +1,2 @@
-1
-Fatal error. The heap is corrupted: a reference into the middle of a block at 0x20009c24 (found before collection 1).
+before
+Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.

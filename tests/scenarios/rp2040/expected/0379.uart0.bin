@@ -1,2 +1,4 @@
 1
-Unhandled exception. System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
+Unhandled exception. System.InvalidOperationException: outer
+ ---> System.FormatException: inner
+   --- End of inner exception stack trace ---

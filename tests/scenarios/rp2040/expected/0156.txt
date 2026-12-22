@@ -1,6 +1,15 @@
-booting {program} (15 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.023 ms] GPIO0 input pull-down
-[     0.046 ms] UART0: Unhandled exception. System.ArgumentException: SPI mode -1 does not exist: the mode is 0, 1, 2 or 3. (Parameter 'mode')
-[     0.046 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000ab4, e.g. a division by zero
+booting {program} (73 UF2 blocks), running 60000 ms of simulated time
+[     0.078 ms] UART0 baud 116604
+[     0.078 ms] UART0 baud 115207
+[     0.079 ms] GPIO0 input pull-down
+[     0.080 ms] UART0: 1024
+[     0.085 ms] UART0: 15
+[     0.099 ms] UART0: alarms: 3, other: 1
+[     0.118 ms] UART0: too hot: 35
+[     0.127 ms] UART0: too hot: 42
+[     0.139 ms] UART0: fan speed: 12
+[     0.156 ms] UART0: steps: 10
+[     0.264 ms] UART0: 30 27 25 22 21 19 18
+[     0.301 ms] UART0: warm: 5, first below 20 at 5
+[   129.735 ms] UART0: sum: 59997
+[   129.736 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

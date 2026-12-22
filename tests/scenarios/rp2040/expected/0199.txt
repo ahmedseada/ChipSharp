@@ -1,71 +1,19 @@
-booting {program} (32 UF2 blocks), running 400 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   200.105 ms] USB: line 00 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.145 ms] USB: line 01 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.187 ms] USB: line 02 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.230 ms] USB: line 03 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.273 ms] USB: line 04 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.316 ms] USB: line 05 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.359 ms] USB: line 06 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.402 ms] USB: line 07 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.446 ms] USB: line 08 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.489 ms] USB: line 09 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.531 ms] USB: line 10 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.574 ms] USB: line 11 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.617 ms] USB: line 12 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.660 ms] USB: line 13 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.703 ms] USB: line 14 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.745 ms] USB: line 15 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.789 ms] USB: line 16 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.832 ms] USB: line 17 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.875 ms] USB: line 18 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.918 ms] USB: line 19 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   200.961 ms] USB: line 20 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.004 ms] USB: line 21 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.047 ms] USB: line 22 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.090 ms] USB: line 23 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.133 ms] USB: line 24 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.176 ms] USB: line 25 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.220 ms] USB: line 26 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.263 ms] USB: line 27 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.306 ms] USB: line 28 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.349 ms] USB: line 29 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.392 ms] USB: line 30 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.435 ms] USB: line 31 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.478 ms] USB: line 32 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.521 ms] USB: line 33 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.565 ms] USB: line 34 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.608 ms] USB: line 35 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.651 ms] USB: line 36 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.694 ms] USB: line 37 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.737 ms] USB: line 38 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.780 ms] USB: line 39 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.824 ms] USB: line 40 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.867 ms] USB: line 41 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.910 ms] USB: line 42 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.953 ms] USB: line 43 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   201.996 ms] USB: line 44 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.040 ms] USB: line 45 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.083 ms] USB: line 46 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.126 ms] USB: line 47 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.169 ms] USB: line 48 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.212 ms] USB: line 49 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.256 ms] USB: line 50 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.299 ms] USB: line 51 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.342 ms] USB: line 52 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.385 ms] USB: line 53 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.428 ms] USB: line 54 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.471 ms] USB: line 55 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.515 ms] USB: line 56 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.558 ms] USB: line 57 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.601 ms] USB: line 58 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.644 ms] USB: line 59 0123456789abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
-[   202.664 ms] USB: end
-[   400.000 ms] stopped: 400 ms of simulated time have passed
+booting {program} (34 UF2 blocks), running 500 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.035 ms] I2C1 100000 Hz
+[     0.036 ms] I2C1 0x76 write d0, read 58
+[     0.039 ms] I2C1 0x76 write e0 b6
+[     2.044 ms] I2C1 0x76 write f3, read 00
+[     2.055 ms] I2C1 0x76 write 88, read 70 6b 43 67 18 fc 7d 8e 43 d6 d0 0b 27 0b 8c 00 f9 ff 8c 3c f8 c6 70 17
+[     2.058 ms] UART0 baud 116604
+[     2.058 ms] UART0 baud 115207
+[     2.058 ms] GPIO0 input pull-down
+[     2.063 ms] UART0: False True False
+[     2.065 ms] I2C1 0x76 write f4 25
+[     9.070 ms] I2C1 0x76 write f3, read 00
+[     9.075 ms] I2C1 0x76 write f7, read 65 5a c0 7e ed 00
+[     9.113 ms] UART0: True 2508 100656 0
+[     9.116 ms] I2C1 0x77 write: no answer
+[     9.123 ms] UART0: False False 0
+[     9.123 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

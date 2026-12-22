@@ -1,23 +1,52 @@
-booting {program} (35 UF2 blocks), running 700 ms of simulated time
-[     0.030 ms] USB attached, full speed
-[     0.030 ms] GPIO25 input pull-down
-[     0.030 ms] GPIO25 low
-[   100.030 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   300.000 ms] input: USB "\r"
-[   300.027 ms] USB: 
-[   300.076 ms] USB: ChipSharp on a Pico, over USB. Commands: on, off, status
-[   400.000 ms] input: USB "on\r"
-[   400.027 ms] GPIO25 high
-[   400.067 ms] USB: > on
-[   400.067 ms] USB: LED on
-[   500.000 ms] input: USB "status\r"
-[   500.088 ms] USB: > status
-[   500.108 ms] USB: LED on, 2 commands
-[   500.108 ms] USB: >  (no line ending)
-[   500.108 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (28 UF2 blocks), running 4500 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.025 ms] GPIO16 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO20 input pull-down
+[     0.026 ms] GPIO20 high
+[     0.028 ms] GPIO25 input pull-down
+[     0.028 ms] GPIO25 low
+[   200.030 ms] UART0 baud 116604
+[   200.030 ms] UART0 baud 115207
+[   200.031 ms] GPIO0 input pull-down
+[   200.033 ms] GPIO17 low
+[   200.033 ms] SPI0 mode 0, 3906250 Hz
+[   200.033 ms] SPI0 MAX31855 read 015c1810: 21.75 C, the chip 24.0625 C
+[   200.034 ms] GPIO17 high
+[   221.066 ms] GPIO20 low
+[   221.066 ms] SPI0 MAX6675 read 02c1: 22 C
+[   221.067 ms] GPIO20 high
+[   221.081 ms] UART0: MAX31855: 21.75 C (the chip 24.06 C), MAX6675: 22.00 C
+[  1221.085 ms] GPIO17 low
+[  1221.085 ms] SPI0 MAX31855 read fffcfd00: -0.25 C, the chip -3 C
+[  1221.087 ms] GPIO17 high
+[  1221.113 ms] GPIO20 low
+[  1221.113 ms] SPI0 MAX6675 read 02c1: 22 C
+[  1221.114 ms] GPIO20 high
+[  1221.129 ms] UART0: MAX31855: -0.25 C (the chip -3.00 C), MAX6675: 22.00 C
+[  2221.131 ms] GPIO17 low
+[  2221.132 ms] SPI0 MAX31855 read 04b81900: 75.5 C, the chip 25 C
+[  2221.133 ms] GPIO17 high
+[  2221.158 ms] GPIO25 high
+[  2221.164 ms] GPIO20 low
+[  2221.165 ms] SPI0 MAX6675 read 02c9: 22.25 C
+[  2221.166 ms] GPIO20 high
+[  2221.181 ms] UART0: MAX31855: 75.50 C (the chip 25.00 C), MAX6675: 22.25 C
+[  3221.185 ms] GPIO17 low
+[  3221.186 ms] SPI0 MAX31855 read 7ffd1901: open, the chip 25 C
+[  3221.187 ms] GPIO17 high
+[  3221.187 ms] GPIO25 low
+[  3221.198 ms] GPIO20 low
+[  3221.198 ms] SPI0 MAX6675 read 02c9: 22.25 C
+[  3221.199 ms] GPIO20 high
+[  3221.214 ms] UART0: MAX31855: no thermocouple, MAX6675: 22.25 C
+[  4221.218 ms] GPIO17 low
+[  4221.219 ms] SPI0 MAX31855 read 7ffd1901: open, the chip 25 C
+[  4221.220 ms] GPIO17 high
+[  4221.231 ms] GPIO20 low
+[  4221.231 ms] SPI0 MAX6675 read 02c9: 22.25 C
+[  4221.232 ms] GPIO20 high
+[  4221.248 ms] UART0: MAX31855: no thermocouple, MAX6675: 22.25 C
+[  4500.000 ms] stopped: 4500 ms of simulated time have passed

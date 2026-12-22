@@ -1,2 +1,11 @@
-start
-Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
+filter odd: True
+inner caught 1
+filter odd: False
+filter outer: True
+outer caught 2
+filter odd: True
+inner caught 3
+filter odd: False
+inner four code 4
+filters ran 5 times
+message filter code 9

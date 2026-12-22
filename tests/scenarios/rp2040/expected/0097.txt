@@ -1,8 +1,25 @@
-booting {program} (18 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.083 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: Month must be between one and twelve. (Parameter 'month')
-[     0.086 ms] UART0: Actual value was 13.
-[     0.086 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000fbc, e.g. a division by zero
+booting {program} (12 UF2 blocks), running 60000 ms of simulated time
+[     0.023 ms] UART0 baud 116604
+[     0.023 ms] UART0 baud 115207
+[     0.024 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: 12
+[     0.028 ms] UART0: 22
+[     0.032 ms] UART0: -85
+[     0.034 ms] UART0: -3
+[     0.036 ms] UART0: 2
+[     0.037 ms] UART0: -2
+[     0.039 ms] UART0: -1
+[     0.043 ms] UART0: -39
+[     0.044 ms] UART0: 
+[     0.085 ms] UART0: -2147483648
+[     0.127 ms] UART0: 2147483647
+[     0.128 ms] UART0: -2
+[     0.169 ms] UART0: 1410065408
+[     0.170 ms] UART0: 
+[     0.231 ms] UART0: 10000000000
+[     0.737 ms] UART0: -9223372036854775808
+[     0.778 ms] UART0: -1234567890
+[     0.784 ms] UART0: -123
+[     0.928 ms] UART0: -3703703670369
+[     1.070 ms] UART0: -2469135780253
+[     1.071 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

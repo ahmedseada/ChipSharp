@@ -1,4 +1,2 @@
-11
-160000
-0
-15616
+1
+Fatal error. The heap is corrupted: an object whose header is not the address of a type at 0x20009c20 (found before collection 1).

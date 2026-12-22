@@ -1,25 +1,6 @@
-booting {program} (103 UF2 blocks), running 60000 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.026 ms] GPIO19 input pull-down
-[     0.026 ms] GPIO16 input pull-down
-[     0.028 ms] GPIO20 input pull-down
-[     0.028 ms] GPIO20 low
-[     1.031 ms] GPIO20 high
-[     3.033 ms] SPI0 mode 0, 8928571 Hz
-[     3.034 ms] SPI0 W5500 reset
-[     3.046 ms] SPI0 W5500 02:0e:47:08:be:21 is 0.0.0.0, mask 0.0.0.0, router 0.0.0.0
-[     4.082 ms] SPI0 W5500 DHCP DISCOVER from 02:0e:47:08:be:21
-[     4.082 ms] SPI0 W5500 DHCP OFFER 10.0.2.15 for 3600 s
-[     6.302 ms] SPI0 W5500 DHCP REQUEST 10.0.2.15 from 02:0e:47:08:be:21
-[     6.302 ms] SPI0 W5500 DHCP ACK 10.0.2.15 for 3600 s
-[   407.602 ms] SPI0 W5500 socket 0: nobody answered for 10.0.2.15
-[   407.669 ms] SPI0 W5500 02:0e:47:08:be:21 is 0.0.0.0, mask 0.0.0.0, router 10.0.2.2
-[   407.673 ms] SPI0 W5500 02:0e:47:08:be:21 is 0.0.0.0, mask 255.255.255.0, router 10.0.2.2
-[   407.677 ms] SPI0 W5500 02:0e:47:08:be:21 is 10.0.2.15, mask 255.255.255.0, router 10.0.2.2
-[   407.761 ms] UART0 baud 116604
-[   407.761 ms] UART0 baud 115207
-[   407.761 ms] GPIO0 input pull-down
-[   407.766 ms] UART0: Open this address in a browser:
-[   407.789 ms] UART0: 10.0.2.15
-[   430.637 ms] SPI0 W5500 port 80 is 127.0.0.1:8080 on the PC
-[ 60000.000 ms] stopped: 60000 ms of simulated time have passed
+booting {program} (9 UF2 blocks), running 60000 ms of simulated time
+[     0.026 ms] UART0 baud 116604
+[     0.026 ms] UART0 baud 115207
+[     0.026 ms] GPIO0 input pull-down
+[     0.037 ms] UART0: Fill in your network's name and password: Network and Password in Program.cs
+[     0.037 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

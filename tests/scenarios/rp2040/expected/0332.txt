@@ -1,14 +1,20 @@
-booting {program} (81 UF2 blocks), running 20000 ms of simulated time
-[     0.100 ms] UART0 baud 116604
-[     0.100 ms] UART0 baud 115207
-[     0.101 ms] GPIO0 input pull-down
-[     0.114 ms] UART0: null name: Value cannot be null. (Parameter 'name')
-[     0.178 ms] UART0: range index 1: Too far. (Parameter 'index')
-[     0.181 ms] UART0: Actual value was 1.
-[     0.213 ms] UART0: argument value: Bad argument. (Parameter 'value')
-[     0.234 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
-[     0.258 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
-[     0.267 ms] UART0: system no
-[     0.277 ms] UART0: format, no variable
-[     0.286 ms] UART0: anything else
-[     0.286 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (69 UF2 blocks), running 20000 ms of simulated time
+[     0.139 ms] UART0 baud 116604
+[     0.140 ms] UART0 baud 115207
+[     0.140 ms] GPIO0 input pull-down
+[     0.143 ms] UART0: leaving 0
+[     0.149 ms] UART0: leaving 1
+[     0.155 ms] UART0: leaving 2
+[     0.164 ms] UART0: caught at 3: bottom
+[     0.168 ms] UART0: leaving 3
+[     0.172 ms] UART0: leaving 4
+[     0.176 ms] UART0: leaving 5
+[     0.183 ms] UART0: 102
+[     0.190 ms] UART0: inner finally
+[     0.195 ms] UART0: caught a
+[     0.199 ms] UART0: outer finally
+[     0.211 ms] UART0: outer caught in catch
+[     0.214 ms] UART0: try
+[     0.222 ms] UART0: caught in finally
+[     0.233 ms] UART0: caught replaces it
+[     0.234 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

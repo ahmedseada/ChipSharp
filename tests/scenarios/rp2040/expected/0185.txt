@@ -1,13 +1,28 @@
-booting {program} (20 UF2 blocks), running 400 ms of simulated time
-[     0.021 ms] GPIO15 input pull-down
-[     0.022 ms] GPIO15 low
-[     4.577 ms] GPIO15 PWM 440.00 Hz, duty 49.98% (1135.99 us high)
-[   103.871 ms] GPIO15 PWM 260.44 Hz, duty 75.10% (2883.58 us high)
-[   105.783 ms] GPIO15 PWM 523.00 Hz, duty 50.00% (956.01 us high)
-[   200.053 ms] GPIO15 input pull-down
-[   200.053 ms] GPIO15 low
-[   271.064 ms] GPIO15 PWM 1000.60 Hz, duty 74.98% (749.40 us high)
-[   271.564 ms] GPIO15 PWM 2000.00 Hz, duty 50.00% (250.00 us high)
-[   300.069 ms] GPIO15 input pull-down
-[   300.069 ms] GPIO15 low
-[   330.070 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (12 UF2 blocks), running 60000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 3
+[     0.026 ms] UART0: 25
+[     0.028 ms] UART0: 3
+[     0.031 ms] UART0: 13
+[     0.035 ms] UART0: 28
+[     0.037 ms] UART0: 0
+[     0.040 ms] UART0: 20
+[     0.044 ms] UART0: 30
+[     0.046 ms] UART0: 1
+[     0.047 ms] UART0: True
+[     0.048 ms] UART0: 0
+[     0.050 ms] UART0: True
+[     0.051 ms] UART0: False
+[     0.053 ms] UART0: 6
+[     0.054 ms] UART0: 2
+[     0.056 ms] UART0: 1
+[     0.059 ms] UART0: 13
+[     0.061 ms] UART0: 7
+[     0.062 ms] UART0: False
+[     0.064 ms] UART0: 0
+[     0.070 ms] UART0: 135
+[     0.072 ms] UART0: 4
+[     0.081 ms] UART0: 1000
+[     0.082 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

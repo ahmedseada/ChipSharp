@@ -1,7 +1,10 @@
-booting {program} (32 UF2 blocks), running 1000 ms of simulated time
-[     0.067 ms] UART0 baud 116604
-[     0.067 ms] UART0 baud 115207
-[     0.068 ms] GPIO0 input pull-down
-[     0.069 ms] UART0: False
-[     0.088 ms] UART0: Unhandled exception. System.InvalidCastException: Unable to cast object of type 'Circle' to type 'IShape'.
-[     0.089 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001c34, e.g. a division by zero
+booting {program} (46 UF2 blocks), running 20000 ms of simulated time
+[     0.085 ms] UART0 baud 116604
+[     0.085 ms] UART0 baud 115207
+[     0.085 ms] GPIO0 input pull-down
+[     0.098 ms] UART0: 5 150 50
+[     0.108 ms] UART0: 3 3 42 True
+[     0.139 ms] UART0: ring: 0 1 2 3 4 5, back: 5 4
+[     0.606 ms] UART0: tree: 13 high, 29394 in all, 116 at the root
+[     0.634 ms] UART0: 9 12 15 8
+[     0.634 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

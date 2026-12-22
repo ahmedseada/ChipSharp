@@ -1,19 +1,4 @@
-road : 1
-    green 4
-    green 3
-    green 2
-lane : 1 interrupted, move to lane 2
-    yellow 1
-    red 2
-    red 1
-road : 2
-    green 4
-    green 3
-    green 2
-    green 1
-    yellow 1
-    red 2
-    red 1
-road : 1
-    green 4
-    green 3
+False False False False False False
+False False False False False
+False False False -2147483648 -2147483648
+done

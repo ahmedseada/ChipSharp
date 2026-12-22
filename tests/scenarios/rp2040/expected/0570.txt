@@ -1,18 +1,9 @@
-booting {program} (95 UF2 blocks), running 60000 ms of simulated time
-[     0.084 ms] UART0 baud 116604
-[     0.084 ms] UART0 baud 115207
-[     0.084 ms] GPIO0 input pull-down
-[     0.102 ms] UART0: 1 squared is      1 or 0001
-[     0.126 ms] UART0: 22 squared is    484 or 0016
-[     0.162 ms] UART0: 333 squared is 110889 or 014D
-[     0.192 ms] UART0: a: 1
-[     0.217 ms] UART0: b: 2
-[     0.241 ms] UART0: [a=1] [b=2] 
-[     0.249 ms] UART0: inside 2 a=1
-[     0.252 ms] UART0: disposed
-[     0.364 ms] UART0: 1;<1>
-[     0.365 ms] UART0: 22;<22>
-[     0.367 ms] UART0: 333;<333>
-[     0.371 ms] UART0: nn1
-[     0.375 ms] UART0: 3 done 2
-[     0.376 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (57 UF2 blocks), running 10000 ms of simulated time
+[     0.076 ms] UART0 baud 116604
+[     0.076 ms] UART0 baud 115207
+[     0.076 ms] GPIO0 input pull-down
+[     0.077 ms] UART0: 1
+[     0.290 ms] UART0: Unhandled exception. System.InvalidOperationException: Failed to compare two elements in the array.
+[     0.300 ms] UART0:  ---> System.ArgumentException: At least one object must implement IComparable.
+[     0.307 ms] UART0:    --- End of inner exception stack trace ---
+[     0.307 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002d38, e.g. a division by zero

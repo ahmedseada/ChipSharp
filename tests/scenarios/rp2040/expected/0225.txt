@@ -1,22 +1,7 @@
-booting {program} (29 UF2 blocks), running 1000 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   150.076 ms] USB: count 3
-[   200.087 ms] USB: count 4
-[   250.100 ms] USB: count 5
-[   300.112 ms] USB: count 6
-[   350.124 ms] USB: count 7
-[   400.136 ms] USB: count 8
-[   450.148 ms] USB: count 9
-[   500.159 ms] USB: done
-[   700.000 ms] USB port: 1200 baud, DTR on
-[   701.000 ms] USB port: 1200 baud, DTR off
-[   701.068 ms] USB detached
-[   703.068 ms] reboot: reset_usb_boot(0x00000000, 0x00000000): the chip restarts in BOOTSEL mode, as the drive RPI-RP2
-[   703.068 ms] stopped: the program rebooted the chip into BOOTSEL (the boot ROM's reset_usb_boot), as the 1200-baud touch asks
+booting {program} (15 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.054 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 26 is not an analog input yet: call Adc.Input(26) first.
+[     0.054 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000091c, e.g. a division by zero

@@ -1,15 +1,19 @@
-booting {program} (29 UF2 blocks), running 700 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   275.000 ms] USB port opened: 115200 baud, DTR on
-[   300.085 ms] USB: count 6
-[   350.096 ms] USB: count 7
-[   400.109 ms] USB: count 8
-[   450.121 ms] USB: count 9
-[   500.132 ms] USB: done
-[   500.132 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (31 UF2 blocks), running 500 ms of simulated time
+[     0.031 ms] GPIO26 input pull-up
+[     0.031 ms] GPIO27 input pull-up
+[     0.033 ms] I2C1 399361 Hz
+[     0.034 ms] I2C1 0x48 write 01, read 00 00
+[     0.038 ms] I2C1 0x48 write 01 c3 e3
+[     1.326 ms] I2C1 0x48 write 01, read c3 e3
+[     1.330 ms] I2C1 0x48 write 00, read 00 c3
+[     1.333 ms] I2C1 0x48 write 01 b3 03
+[   138.841 ms] I2C1 0x48 write 01, read b3 03
+[   138.845 ms] I2C1 0x48 write 00, read 00 b3
+[   138.849 ms] I2C1 0x48 write 01 d3 a3
+[   143.257 ms] I2C1 0x48 write 01, read d3 a3
+[   143.261 ms] I2C1 0x48 write 00, read 00 d3
+[   143.262 ms] UART0 baud 116604
+[   143.262 ms] UART0 baud 115207
+[   143.262 ms] GPIO0 input pull-down
+[   143.283 ms] UART0: True 195 179 26
+[   143.283 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

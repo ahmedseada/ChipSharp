@@ -1,7 +1,1 @@
-ChipSharp on a Pico. Commands: led on, led off, status
-> LED on
-> LED on, 2 commands
-> you said: hello, Pico
-> LED off
-> LED off, 5 commands
-> 
+No DS1307 running: the clock starts at 2026-11-27 18:00:00

@@ -1,15 +1,31 @@
-Heat to 20.0 C
-Heat to 21.0 C
-'x' is no number
-Cool to 21.0 C
-Cool to 18.0 C
-unknown command: jump
-kitchen | 19.2 C|None
-attic   | 24.5 C|TooHot
-        | 12.0 C|TooCold, Sensor
-kitchen | 19.2 C|None | attic   | 24.5 C|TooHot |         | 12.0 C|TooCold, Sensor | 
-TooHot, Sensor
-ThErMoStAt has 1 capital, 10 letters, ends with 't'
-...Thermometer True True
-58890 characters, the last: reading 2999: 24.9 C
-10 parts in the log, still there
+5000000
+20000000
+2500
+90
+1
+-12
+1
+2
+3
+4
+5
+26.0511125
+93784005
+937845050000
+-937835050000
+-2
+3
+93783.505
+True
+True
+False
+-1
+833333
+187568.01
+0
+10675199
+-9223372036854775808
+3
+30
+25
+0.75

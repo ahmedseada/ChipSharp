@@ -1,24 +1,2 @@
-42 text [] circle Plain Point named 7 On Off
-<42|circle|42  ><|Point|    ><named 7|  2.5|named 7>
-42
-text Point
-circle  named 7
-1 c True On circle 00FF
-42 and circle
-1 2.5 three Point
-anamed 742PlainOff
-x42circlePointnamed 7
-42
-Point
-named 7
-circle
-Point 42
-12
-[      42]
-[    text]
-[  circle]
-[   Point]
-[ named 7]
-[      On]
-[    1.25]
-[        ]
+go
+Unhandled exception. System.InvalidCastException: Unable to cast object of type 'System.UInt32' to type 'System.Int32'.

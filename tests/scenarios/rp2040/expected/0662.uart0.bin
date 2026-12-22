@@ -1,19 +1,4 @@
-before False False False False False False False False False False False False False -1 -1
-qmc5883l True False 0 0 0
-hmc5883l True False 0 0 0
-adxl345 False False 0 0 0
-ina226 True False 0 0 0
-max17048 False False 0 0
-mcp9808 False False 0
-lm75 True True 2300
-sht4x False False -4500 0
-bmp180 False False 0 0
-vl53l0x True True False 8190
-max30102 True False False
-apds9960 True True 16
-tcs34725 False False 0 0 0
-mpr121 True 0 -1
-mcp4725 False False -1
-pcf8575 True 32767
-pcf8563 True True
-later Down 180
+47988
+12
+198852
+20 35764

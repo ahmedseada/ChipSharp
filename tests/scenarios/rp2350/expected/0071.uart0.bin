@@ -1,22 +1,9 @@
-System.IndexOutOfRangeException: Index was outside the bounds of the array.
-System.DivideByZeroException: Attempted to divide by zero.
-System.DivideByZeroException: Attempted to divide by zero.
-System.OverflowException: Arithmetic operation resulted in an overflow.
-System.NullReferenceException: Object reference not set to an instance of an object.
-System.InvalidCastException: Unable to cast object of type 'Cat' to type 'Dog'.
-System.FormatException: The input string '12x' was not in a correct format.
-System.OverflowException: Value was either too large or too small for an Int32.
-System.Collections.Generic.KeyNotFoundException: The given key '3' was not present in the dictionary.
-System.ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
-index
-System.ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
-startIndex
-System.ArgumentOutOfRangeException: length ('-1') must be a non-negative value. (Parameter 'length')
-Actual value was -1.
-length
-System.OverflowException: TimeSpan overflowed because the duration is too long.
-System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
-System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 15, inclusive. (Parameter 'digits')
-System.NullReferenceException: Object reference not set to an instance of an object.
-System.InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.String'.
-all caught
+null name: Value cannot be null. (Parameter 'name')
+range index 1: Too far. (Parameter 'index')
+Actual value was 1.
+argument value: Bad argument. (Parameter 'value')
+arithmetic DivideByZeroException: Attempted to divide by zero.
+arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+system no
+format, no variable
+anything else

@@ -1,1 +1,1 @@
-Unhandled exception. System.ArgumentException: An I2C clock of 5000000 Hz is not one the RP2040 makes: it is from 2000 to 1000000 Hz (100000 is standard mode, 400000 fast mode, 1000000 fast mode plus). (Parameter 'frequency')
+Unhandled exception. System.ArgumentException: GPIO 4 is not a TX pin of SPI0: its TX pins are GPIO 3, 7, 19 and 23 (-1 for none). (Parameter 'tx')
