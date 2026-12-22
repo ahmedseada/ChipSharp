@@ -74,6 +74,8 @@ namespace ChipSharp.Simulators.Renode.Core
         public void ScheduleAction(TimeInterval delay, Action<TimeInterval> action, string name = null)
         {
             // Renode first has the current CPU report its time (SyncTime); the chip's time is always current here
+            // Kept from Renode: the action is given the time it was scheduled (currentTime), not the time it runs, and a delay
+            // of 0 runs it at once (AddClockEntry with a period of 0).
             var currentTime = ElapsedVirtualTime;
             var startTime = currentTime + delay;
 

@@ -36,7 +36,8 @@
 // comment marks the Non-secure alias methods). Nothing else: the same registers, priorities, escalations, SysTick on a
 // LimitTimer, the same quirks (listed below the header).
 //
-// Where Renode's NVIC differs from the silicon, kept (each seen in the differential against Renode 1.17.1):
+// Kept from Renode, where its NVIC differs from the silicon (each seen in the differential against Renode 1.17.1;
+// this list is the NVIC's marking, one place rather than at each site):
 // - SysTick counts on a LimitTimer that starts at 0xFFFFFF after a reset: writing RELOAD does not load the counter, so
 //   until CURRENT is written (or the counter wraps) it counts down from 0xFFFFFF, not from RELOAD.
 // - Writing CURRENT loads RELOAD at once (the silicon clears it to 0 and loads RELOAD at the next tick), and the

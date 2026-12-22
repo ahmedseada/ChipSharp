@@ -110,6 +110,8 @@ namespace ChipSharp.Simulators.Renode.Peripherals.Miscellaneous
                     .WithValueField(27, 3, name: "MCO2PRE")
                     .WithValueField(30, 2, name: "MCO2")
                 },
+                // Kept from Renode: CIR, the clock interrupts, is not in the register map: the collection reads it as 0 and drops its
+                // writes, so no ready interrupt ever comes.
                 //ClockInterrupt not implemented
                 {(long)Registers.AHB1PeripheralReset, new DoubleWordRegister(this)
                     .WithValueField(0, 11, name: "GPIOxRST")

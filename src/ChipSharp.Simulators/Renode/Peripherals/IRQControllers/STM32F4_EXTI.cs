@@ -110,6 +110,7 @@ namespace ChipSharp.Simulators.Renode.Peripherals.IRQControllers
             Registers.InterruptMask.Define(this)
                 .WithValueField(0, 32, out core.InterruptMask, name: "IMR");
 
+            // Kept from Renode: EMR is a plain value with no effect: no event line, so a masked event never wakes a WFE.
             // Blank implementation to preserve backwards compatibility with the previous version of this model
             Registers.EventMask.Define(this)
                 .WithValueField(0, 32, name: "EMR");

@@ -287,6 +287,8 @@ namespace ChipSharp.Simulators.Renode.Peripherals.GPIOPort
                             }
                             return lockedPins;
                         })
+                    // Kept from Renode: once the lock sequence is armed, LCKK reads back the last value written; on the chip it reads 1
+                    // from the lock until the next reset (RM0383, GPIOx_LCKR).
                     .WithFlag(16, out var lockBit, name: "LCKK")
                     .WithReservedBits(17, 15)
                     .WithWriteCallback((_, __) =>

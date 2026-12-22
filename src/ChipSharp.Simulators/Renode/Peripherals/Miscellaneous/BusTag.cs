@@ -39,6 +39,8 @@ public sealed class BusTag : IBytePeripheral, IWordPeripheral, IDoubleWordPeriph
     /// connectivity line's PLL2RDY) set, HSEON and PLLON clear; RCC_CFGR with SW and SWS both PLL. The start-up's writes
     /// (HSEON, PLLON, SW) change nothing, and its waits end at once. Each with the address of its first byte.
     /// </summary>
+    // Kept from Renode: the STM32F103's RCC is not modelled, only these two tags (ChipSharp's overlay); the rest of the
+    // RCC reads 0, so the start-up's clock settings change nothing.
     public static IReadOnlyList<(ulong Address, BusTag Tag)> Stm32F103Rcc { get; } =
     [
         (0x40021000, new BusTag("RCC_CR", 4, 0x0A020083)),

@@ -168,6 +168,8 @@ namespace ChipSharp.Simulators.Renode.Peripherals.GPIOPort
                 .WithTag("Port", 3, 3)
                 .WithTaggedFlag("EVOE", 6)
                 .WithReservedBits(7, 25));
+            // Kept from Renode: in MAPR only the TIMx_REMAP fields act; SWJ_CFG and the other remaps (SPI1, I2C1, USART1 to 3,
+            // CAN and the rest) are tags, which keep their reset value and ignore writes, so they move no pin.
             RegistersCollection.AddRegister((long)Registers.Map1, new DoubleWordRegister(this)
                 .WithTaggedFlag("SPI1_REMAP", 0)
                 .WithTaggedFlag("I2C1_REMAP", 1)

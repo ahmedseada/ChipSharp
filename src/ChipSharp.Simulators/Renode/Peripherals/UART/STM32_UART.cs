@@ -183,6 +183,7 @@ namespace ChipSharp.Simulators.Renode.Peripherals.UART
                 {
                     if(intermediateReceiveQueue.Count == 0)
                     {
+                        // Kept from Renode: IDLE comes one frame after the last byte received, and reading DR clears it.
                         // Setup a timeout of 1 UART frame for Idle line detection
                         idleLineDetectedCancellationTokenSrc = new CancellationTokenSource();
                         var idleLineDetectedCancellationToken = idleLineDetectedCancellationTokenSrc.Token;
@@ -268,6 +269,7 @@ namespace ChipSharp.Simulators.Renode.Peripherals.UART
                 .WithEnumField(9, 1, out paritySelection, name: "PS")
                 .WithFlag(10, out parityControlEnabled, name: "PCE")
                 .WithTaggedFlag("WAKE", 11)
+                // Kept from Renode: M (9-bit words) is forced back to 0, with a warning: frames are 8 bits.
                 .WithFlag(12, out wordLength0, name: "M",
                     changeCallback: (_, __) =>
                     {
@@ -339,6 +341,8 @@ namespace ChipSharp.Simulators.Renode.Peripherals.UART
             CharacterTransmissionDelay = this.GetActualTransmissionDuration(CharacterLength) * DelayMultiplier;
         }
 
+        // Kept from Renode: the speed comes from the frequency the platform gives the model, not from the RCC's clock tree
+        // (USART2 and USART3 on the Blue Pill stay at 8 MHz whatever the start-up sets).
         private void UpdateBaudrate()
         {
             // OversamplingMode.By8 means we ignore the oldest bit of dividerFraction.Value
@@ -387,6 +391,8 @@ namespace ChipSharp.Simulators.Renode.Peripherals.UART
                 }
 
                 receiverThread?.Dispose();
+                // Kept from Renode: received bytes are paced one frame apart by a managed thread whose period is the frame, (1 +
+                // data + parity + stop bits) / baud rounded up to the nanosecond; the first comes one frame after the thread starts.
                 receiverThread = machine.ObtainManagedThread(
                     action: () =>
                     {
