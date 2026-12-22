@@ -261,7 +261,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false, "camera": false, "spiPeripheral": false,
+    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false, "camera": false, "spiPeripheral": false, "sdBus": false,
       // ChipSharp.Hardware.Net: lwIP's sockets, for a program that uses Net (networking's N2, EspIdfBuild.Net:
       // src/ChipSharp.Runtime.EspIdf/espidf_net.c under src/ChipSharp.Runtime.Shared/chipsharp_net.c)
       "net": true },
@@ -286,7 +286,7 @@
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids), the S3's: ESP-IDF,
   // its GCC for the Xtensa chips (the one xtensa-esp-elf archive has xtensa-esp32-elf-gcc beside xtensa-esp32s3-elf-gcc:
   // src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs names the compiler after "espIdf.target"), CMake, Ninja and its Python
-  "tools": { "wifi": ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python"] },
+  "tools": { "wifi": ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"] },
   "pinFunctions": {
     // the pins each peripheral can use on the chip: chipsharp check holds the constants a program gives to these (the
     // board narrows them to the pins it leaves a program). UART0's are its IO MUX pins (U0TXD, U0RXD), the console's; the
@@ -305,6 +305,11 @@
     // an RMT channel's output signal reaches any pin that can drive through the GPIO matrix (gpio_sig_map.h
     // RMT_SIG_OUT0_IDX-RMT_SIG_OUT7_IDX, 87-94): the outputs above
     "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+    // the SD bus's lines (SdBus, SdCardSdio): the second slot of the SD/MMC host, HS2, whose signals have these pads alone, by
+    // the IO MUX (TRM v5.9, Table 6.10-1, function 3; no signal of them in the GPIO matrix, Table 6.9-1). The first slot,
+    // HS1, is on GPIO 6-11, the SPI flash's. A board that has the bus says so in its "capabilities" ("sdBus")
+    "sdBus.clock": [14], "sdBus.command": [15],
+    "sdBus.data0": [2], "sdBus.data1": [4], "sdBus.data2": [12], "sdBus.data3": [13],
     // a PCNT unit's signal input reads any pin through the GPIO matrix (gpio_sig_map.h PCNT_SIG_CH0_IN0-7)
     "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]
   },

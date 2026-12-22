@@ -68,6 +68,27 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2350js, the PPB | NVIC_IPR and SysTick at offsets other than the M33's (rp2350-sim's run.mjs moves the accesses to them) | the ARMv8-M ARM's addresses | tools/rp2350-sim/run.mjs |
 | rp2350js, six instructions | SBC and SBCS's carry, VMOV on coprocessor 11, PKHBT and PKHTB, UMAAL: tools/rp2350-sim/setup.mjs fixes them, and the port has its fixes, marked | the ARMv8-M ARM | setup.mjs |
 
+| rp2040js, ASRS and LSRS by a register | with the register's low byte 0, set C from bit 31 | leave C as it was | the ARMv6-M ARM, ASR (register), LSR (register) |
+| rp2040js, LSLS by a register | by 33 to 255, sets C from bit (32 - n) mod 32 of the input | clears C | the ARMv6-M ARM, LSL (register) |
+| rp2040js, RORS | with Rm's low byte 0, sets C from bit 31 | leaves C | the ARMv6-M ARM, ROR (register) |
+| rp2040js, BLX LR | goes to the next instruction (LR is written before Rm is read) | goes to LR's old value | the ARMv6-M ARM, BLX (register) |
+| rp2040js, STM with Rn in the list | does not write back | writes back the base (UNKNOWN when Rn is not the lowest) | the ARMv6-M ARM, STM |
+| rp2040js, SEV | only logs | sets the event register | the ARMv6-M ARM, SEV |
+| rp2040js, MSR and MRS | MSR IPSR (any xPSR write) sets IPSR; MRS xPSR reads the T bit as 1; MRS of SYSm 1, 2, 6, 7 reads 0 with a warning, MSR of SYSm 1, 2 writes nothing | IPSR and EPSR are read-only, EPSR reads 0; those SYSm read and write the flags | the ARMv6-M ARM, MRS, MSR |
+| rp2040js, privilege | nPRIV is never checked, for MSR or CPS | unprivileged code may not change PRIMASK, CONTROL | the ARMv6-M ARM |
+| rp2040js, BKPT and UDF | call onBreak and go on | halt in debug, else a HardFault | the ARMv6-M ARM |
+| rp2040js, an encoding it does not decode | skipped, with two warnings | a HardFault | the ARMv6-M ARM |
+| rp2040js, exception entry and return | cost 0 cycles | entry takes 15 | the Cortex-M0+ Technical Reference Manual |
+| rp2040js, a GPIO pin's first update | calls its listeners with (InputPullDown, Input): lastValue starts as Input, as its field initializer runs before ctrl and padValue are set | no such event | rp2040js gpio-pin.ts |
+| rp2040js, the interpolator | lane 1's result ORs in lane 0's FORCE_MSB | lane 1's own | RP2040 datasheet 2.3.1.6 |
+| rp2040js, the boot ROM | bus writes change it | read-only | RP2040 datasheet 2.6 |
+| rp2040js, an unaligned word read of the boot ROM | gives 0 (undefined), after logger.error when the logger does not throw | a fault | RP2040 datasheet 2.6 |
+
+**One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
+4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
+from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
+silicon, reaches it.
+
 More are added as the pieces find them.
 
 **Not ported:** the RP2350's Hazard3 RISC-V cores. No scenario runs a program on them, and ChipSharp builds the RP2350's

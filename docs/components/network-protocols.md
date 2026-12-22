@@ -47,7 +47,8 @@ connection on an ESP32.
 |---|---|---|
 | `NetStack` | The PC (`-t host`, `host-c`) | Now, against servers on the PC or anywhere. The example is [`examples/pc-network`](../../examples/pc-network) |
 | `NetStack` | The ESP32-S3 and ESP32 boards, after `Wifi.Connect` | When [`Net`](../hardware/net.md#what-is-coming) is there |
-| `EspAtNet` | An ESP-AT modem on any board's serial port, after `EspAt.Connect` | Comes next |
+| `EspAtNet` | An ESP-AT modem on any board's serial port, after `EspAt.Connect` | Now, on the simulated Pico and Uno; not yet with a module |
+| `W5500` | A [W5500 Ethernet module](ethernet.md) on any board's SPI bus, after `Open` and `RequestAddress` | Now, in simulators; not yet tried with a real module |
 | Your own `struct : INetwork` | Any chip with a clock | Now |
 
 `chipsharp check` refuses `NetStack` where `Net` is refused, and says why. The interpreter build (`host-vm`) runs `Sntp`

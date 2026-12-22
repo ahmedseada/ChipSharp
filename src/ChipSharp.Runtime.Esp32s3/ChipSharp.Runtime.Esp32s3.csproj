@@ -24,7 +24,7 @@
     <!-- device mode, for a program that uses it: I2cTarget, and this chip's half of SpiPeripheral -->
     <EmbeddedResource Include="esp32s3_i2c_target.c" LogicalName="esp32s3_i2c_target.c" />
     <EmbeddedResource Include="esp32s3_device.h" LogicalName="esp32s3_device.h" />
-    <!-- the SD bus, only in a program that uses SdBus -->
+    <!-- the SD bus, only in a program that uses SdBus, with espressif_sdmmc.h, the host the ESP32 has too -->
     <EmbeddedResource Include="esp32s3_sdmmc.c" LogicalName="esp32s3_sdmmc.c" />
     <!-- the heap in the board's octal PSRAM (the N16R8's): only for a board whose "link.heap" is the data cache's window -->
     <EmbeddedResource Include="esp32s3_psram.c" LogicalName="esp32s3_psram.c" />

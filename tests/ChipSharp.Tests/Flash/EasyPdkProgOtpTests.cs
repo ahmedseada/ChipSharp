@@ -334,10 +334,13 @@ public sealed class EasyPdkProgOtpTests : IDisposable
         Assert.Equal(2, easypdkprog.Calls.Count);
     }
 
-    /// <summary>chipsharp flash of <paramref name="hex"/> on the OTP board, on COM7, with <paramref name="easypdkprog"/>.</summary>
+    /// <summary>
+    /// chipsharp flash of <paramref name="hex"/> on the OTP board, on COM7, with <paramref name="easypdkprog"/>: through
+    /// --flasher easypdkprog, since the board's own (the pfs154-bare's) is ChipSharp's client (W6c).
+    /// </summary>
     private Task<(int ExitCode, string Output, string Error)> Chipsharp(FakeEasyPdkProg easypdkprog, string hex) =>
         ChipSharpCli.RunWithAsync(_scratch, new Dictionary<string, string> { [EasyPdkProgFlasher.EasyPdkProgVariable] = easypdkprog.Path },
-            "flash", hex, "-t", Board, "--targets", _targetsFolder, "--port", "COM7");
+            "flash", hex, "-t", Board, "--targets", _targetsFolder, "--port", "COM7", "--flasher", "easypdkprog");
 
     /// <summary>The error of a flash of <paramref name="hex"/> on the OTP board, on COM7.</summary>
     private async Task<string> Refused(FakeEasyPdkProg easypdkprog, string hex) =>

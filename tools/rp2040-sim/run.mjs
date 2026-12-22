@@ -181,7 +181,7 @@ import { LCD_USAGE, LcdOnPins, parseLcdOption } from './devices/lcd-pins.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
 import { createI2sDevice, I2S_USAGE, parseI2sOption } from './devices/i2s.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
-import { parseDeviceAnalog } from './devices/catalog.mjs';
+import { parseDeviceAnalog, quietPins } from './devices/catalog.mjs';
 import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from './devices/padauk-socket.mjs';
 import { parseSerialOption, SERIAL_USAGE, startSerialDevices } from './devices/serial-devices.mjs';
 import { createPio } from './pio.mjs';
@@ -779,6 +779,7 @@ const i2sDevices = options.i2s.map((option) => createI2sDevice(option, clock,
   }));
 const i2sPins = new Map();
 options.i2s.forEach((option, n) => option.pins.forEach((pin) => i2sPins.set(pin, [...(i2sPins.get(pin) ?? []), i2sDevices[n]])));
+const quiet = new Set(quietPins(options.buses)); // (chip selects that would drown the rest)
 mcu.gpio.forEach((pin, index) => {
   pin.addListener((state) => {
     if (!driven.has(index) && (state === GPIOPinState.Input || state === GPIOPinState.InputPullUp
@@ -798,6 +799,10 @@ mcu.gpio.forEach((pin, index) => {
     if (pinDevices.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
       pinDevices.get(index).level(state === GPIOPinState.High);
       return; // a device's pin: its edges are the device's
+    }
+
+    if (quiet.has(index)) {
+      return;
     }
 
     console.log(`${milliseconds(clock.nanos)} GPIO${index} ${PIN_STATES[state] ?? `state ${state}`}`);

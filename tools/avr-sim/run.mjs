@@ -22,6 +22,7 @@
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
 //                                            [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
 //                                            [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+//                                            [--serial 0=<device>[@<option>]]
 //                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //                                            [--clock <hertz, default 16000000>]
 //                                            [--chip atmega32u4 [its USB options, at the end]]
@@ -85,6 +86,13 @@
 // --lcd puts a character LCD (an HD44780) on pins of its own, with no backpack: --lcd D12,D11,D5,D4,D3,D2=lcd1602 has
 // RS on D12, E on D11 and D4 to D7 on D5 to D2, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints
 // what it shows, and any pulse of E shorter than the datasheet's times (tools/rp2040-sim/devices/lcd-pins.mjs).
+//
+// --serial puts one of the Pico simulator's serial devices (tools/rp2040-sim/devices/serial-devices.mjs lists them) on
+// USART0's two wires, D1 (TX) and D0 (RX): --serial 0=espat an ESP-AT Wi-Fi modem whose connections are the PC's own
+// sockets (espat.mjs has its options), --serial 0=dfplayer@boot a DFPlayer Mini. Each byte takes its time at the port's
+// speed, both ways. The Uno has the one port, so the device gets the console's text too, as it does on the board, and
+// what the program sends it is printed as USART0's lines. A byte that comes before the program has read the one before
+// it is lost (the chip holds two).
 //
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
 // timers 0, 1 and 2, USART0, the TWI (I2C), the SPI controller and the ADC. The image is loaded at address 0 (no
@@ -175,10 +183,12 @@ import {
 import { Usb32u4 } from './usb32u4.mjs';
 import {
   busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption,
+  quietPins,
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
 import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-pins.mjs';
 import { PIN_DEVICES, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
+import { parseSerialOption, SERIAL_USAGE, startSerialDevices } from '../rp2040-sim/devices/serial-devices.mjs';
 
 // The clock: the Uno's 16 MHz, or --clock's (1 to 20 MHz, the ATmega328P's; parseArguments checks it).
 const CLOCK_HZ = (() => {
@@ -245,7 +255,7 @@ function usage(message) {
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
     '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
     `[--adc <A0-A7|temp|<address>:A<n>>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
-    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ${LCD_USAGE} ` +
+    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ${LCD_USAGE} ${SERIAL_USAGE} ` +
     '[--chip atmega32u4 [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
     '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]] ' +
     '[--uart-timing] [--break [@<milliseconds>ms]]...');
@@ -349,7 +359,7 @@ function parseArguments(args) {
   const options = {
     image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [], pins: [], profile: null,
     profileFrom: null, profileWaits: null, usbSends: [], usbFile: null, usbOpen: null, usbPorts: [], usbHost: true,
-    bootloader: null, uartTiming: false, breaks: [],
+    bootloader: null, uartTiming: false, breaks: [], serial: [],
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -399,6 +409,14 @@ function parseArguments(args) {
       }
 
       options.lcd = lcd;
+    } else if (arg === '--serial') {
+      // a device on the serial port (tools/rp2040-sim/devices/serial-devices.mjs)
+      const device = parseSerialOption(args[++i], [0]);
+      if (device.error !== undefined) {
+        usage(device.error);
+      }
+
+      options.serial.push(device);
     } else if (arg === '--chip') {
       const value = args[++i];
       if (value !== 'atmega328p' && value !== 'atmega32u4') {
@@ -803,6 +821,7 @@ function pwmEdge(name, high, level) {
 const driven = new Set(); // the pins an --input drives, from its time on
 const latches = new Map(); // port * 8 + bit: what to call when the pin goes high
 const chains = new Map(); // port * 8 + bit: the --pin chain of LEDs on the pin
+const quiet = new Set(quietPins(options.buses).map(placeOf).map(({ port, bit }) => port * 8 + bit)); // chip selects not printed
 const ports = PORTS.map(({ config, pins }, index) => {
   const port = new AVRIOPort(cpu, config);
   const states = pins.map(() => PinState.Input);
@@ -838,7 +857,9 @@ const ports = PORTS.map(({ config, pins }, index) => {
           pwmOutputs.delete(pins[bit]);
         }
 
-        print(`${pins[bit]} ${PIN_STATES[state] ?? `state ${state}`}`);
+        if (!quiet.has(index * 8 + bit)) {
+          print(`${pins[bit]} ${PIN_STATES[state] ?? `state ${state}`}`);
+        }
       }
 
       if (state === PinState.High && before !== PinState.High) {
@@ -991,6 +1012,26 @@ if (options.breaks.length > 0) {
   };
 }
 
+// --serial: the device on the port's wires, which take the USART as rp2040js's UART: its speed, its frame (LCR_H's PEN
+// and STP2) and its bytes both ways
+startSerialDevices(options.serial, {
+  uart: [{
+    get baudRate() {
+      return usart.baudRate;
+    },
+    get lineCtrlRegister() {
+      return (usart.parityEnabled ? 2 : 0) | (usart.stopBits === 2 ? 8 : 0);
+    },
+    get onByte() {
+      return usart.onByteTransmit;
+    },
+    set onByte(take) {
+      usart.onByteTransmit = take;
+    },
+    feedByte: (value) => usart.writeByte(value, true),
+  }],
+}, clock, print);
+
 if (options.sends.length > 0) {
   // one send after the other, in the order given, each from its time (or once the one before is done)
   const queue = [...options.sends];
@@ -1139,6 +1180,14 @@ const usb = U4 ? new Usb32u4(cpu, CLOCK_HZ, print, {
 // --profile: the cycles of each instruction, by its address in bytes (avr8js counts the pc in words)
 const profile = options.profile === null ? null : createProfile(options.profileFrom, options.profileWaits ?? []);
 
+// With a serial device: once interrupts are allowed again, the chip runs one more instruction before it takes one
+// (ATmega328P datasheet, Atmel-7810D 01/2015, 6.7: "the instruction following SEI will be executed before any pending
+// interrupts", and one more after an interrupt's return). avr8js takes it at once. Compiled code counts on the chip's way
+// after an OUT to SREG too: a function writes SPH, SREG, then SPL, and an interrupt between them, with the stack across a
+// 256-byte boundary, pushes over what is there. Bytes that come all the time hit that sooner or later. Without a serial
+// device a run is timed as it always was.
+const chipDelay = options.serial.length > 0;
+
 const end = Math.round((options.ms * CLOCK_HZ) / 1000);
 let reason = `${options.ms} ms of simulated time have passed`;
 let exitCode = 0;
@@ -1165,8 +1214,12 @@ while (cpu.cycles < end) {
 
   const before = cpu.cycles;
   const entered = profile === null ? 0 : cpu.SP;
+  const off = chipDelay && !(cpu.SREG & SREG_I);
   avrInstruction(cpu);
-  cpu.tick();
+  if (!off || !(cpu.SREG & SREG_I)) {
+    cpu.tick();
+  }
+
   profile?.executed(pc * 2, cpu.cycles - before, cpu.SP, (before * 1e9) / CLOCK_HZ, entered);
   if (U4 && (cpu.data[MCUSR] & WDRF)) {
     // the watchdog reset the chip (avr8js's AVRWatchdog: the CPU back at 0, WDRF set): what Caterina would find

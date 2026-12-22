@@ -69,7 +69,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         }
 
         Assert.Equal(["bluepill-usb", "bluepill", "stm32f103c8", "armv7m"], usb.InheritanceChain);
-        Assert.Equal(("probe-rs", "STM32F103C8", "Blue Pill"), (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
+        Assert.Equal(("stlink", "STM32F103C8", "Blue Pill"), (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
         Assert.Equal(("0x1209", "0x0001", "ChipSharp", "ChipSharp Blue Pill"),
             (usb.Setting("usb.vid"), usb.Setting("usb.pid"), usb.Setting("usb.manufacturer"), usb.Setting("usb.product")));
         Assert.Equal("ChipSharp STM32F103", Targets.Load("stm32f103c8").Setting("usb.product"));
@@ -305,7 +305,8 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         Assert.Equal(bluepill.Emulate, usb.Emulate);
         Assert.Equal(bluepill.Drivers, usb.Drivers);
         Assert.Equal(["llvm"], usb.Build);
-        Assert.Equal(["probe-rs"], usb.Flash);
+        Assert.Empty(usb.Flash);                      // stlink, ChipSharp's own
+        Assert.Equal(["probe-rs"], usb.Fallback);
         Assert.Equal(["renode"], usb.Emulate);
         Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], usb.Drivers);
 
@@ -328,13 +329,15 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
             Assert.Equal(0, ChipSharpSetup.Check(request, new FoundTools(found), new DriverCheck(Path.Combine(_scratch, "no-inf")), output));
 
             var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-            Assert.Equal($"Tools for bluepill-usb (build, flash{(withEmulators ? ", emulate" : "")}), the tools folder {root}:", lines[0]);
+            Assert.Equal($"Tools for bluepill-usb (build{(withEmulators ? ", emulate" : "")}), the tools folder {root}:", lines[0]);
             Assert.Equal(@"  llvm         build    found    C:\Program Files\LLVM\bin\clang.exe", lines[1]);
-            Assert.Equal(@"  probe-rs     flash    found    D:\Tools\probe-rs\probe-rs.exe", lines[2]);
+            // the tools found, then what --with-fallback (probe-rs, the outside tool stlink replaced) and --with-emulators add
+            const string Fallback = "  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the " +
+                "board's own flasher)";
             Assert.Equal(withEmulators
-                    ? @"  renode       emulate  found    D:\Tools\renode\renode.exe"
-                    : "  (--with-emulators adds renode: what the repository's simulators and emulators run on)",
-                lines[3]);
+                    ? new[] { @"  renode       emulate  found    D:\Tools\renode\renode.exe", Fallback }
+                    : new[] { Fallback, "  (--with-emulators adds renode: what the repository's simulators and emulators run on)" },
+                lines[2..4]);
             Assert.Equal(
                 [
                     "Drivers, which chipsharp setup does not install:",

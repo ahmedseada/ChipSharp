@@ -30,6 +30,13 @@
 //                                          pcf8563[@<date>|@halted]  a real-time clock; mcp4725  a 12-bit DAC;
 //                                                    mpr121[@<touched electrodes>|@overcurrent]  a touch controller;
 //                                                    pcf8575[@<pins held low>]  a 16-bit I/O expander (io-parts.mjs)
+//                                          scd4x[@fast|@badcrc], sgp30[@badcrc], ens160[@warm|@new|@invalid|@nomisr|@noise]
+//                                                    air sensors (air.mjs)
+//                                          mlx90614[@badpec|@flag]  an infrared thermometer; veml7700[@<lux>],
+//                                                    ltr390[@<lux>:<UV index x 100>]  light sensors (light-heat.mjs)
+//                                          mpu9250[@6500|@overflow], bno055[@running|@failed|@reset]  motion sensors
+//                                                    (motion-fusion.mjs)
+//                                          pn532[@<a card>]  an NFC reader and what it is held to (pn532.mjs)
 //     --spi <bus>=<device>[@<pin>]       a device on an SPI bus:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
@@ -67,7 +74,7 @@ import { Mcp2515, parseMcp2515 } from './mcp2515.mjs';
 import { SdCard, sdCardImageError } from './sd-card.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
-import { isSpiPart, makeSpiPart, parseSpiPart, SPI_PARTS_USAGE } from './spi-parts.mjs';
+import { isQuietSpiPart, isSpiPart, makeSpiPart, parseSpiPart, SPI_PARTS_USAGE } from './spi-parts.mjs';
 import { parseSx1276, Sx1276 } from './sx1276.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
 import { Ws2812 } from './ws2812.mjs';
@@ -76,6 +83,10 @@ import { Adxl345, Ina226, Max17048 } from './motion-power.mjs';
 import { Bmp180, Lm75, Mcp9808, Sht4x } from './temperature.mjs';
 import { Apds9960, Max30102, Tcs34725, Vl53l0x, parseRange, parseRate, parseSwipe } from './optical.mjs';
 import { Mcp4725, Mpr121, Pcf8563, Pcf8575, parsePins, parseTouched } from './io-parts.mjs';
+import { AIR_OPTIONS, Ens160, Scd4x, Sgp30 } from './air.mjs';
+import { Ltr390, Mlx90614, parseLux, parseSun, Veml7700 } from './light-heat.mjs';
+import { Bno055, FUSION_OPTIONS, Mpu9250 } from './motion-fusion.mjs';
+import { Pn532OnI2c, PN532_OPTIONS } from './pn532.mjs';
 
 // A device that answers its address, then never lets the clock go: every transfer on its bus waits for it from then on.
 class Stuck {
@@ -114,6 +125,15 @@ const I2C_DEVICES = {
   mcp4725: (address, clock, log) => new Mcp4725(address, clock, log),
   mpr121: (address, clock, log, at) => new Mpr121(address, clock, log, at),
   pcf8575: (address, clock, log, at) => new Pcf8575(address, log, at),
+  scd4x: (address, clock, log, at) => new Scd4x(address, clock, log, at),
+  sgp30: (address, clock, log, at) => new Sgp30(address, clock, log, at),
+  ens160: (address, clock, log, at) => new Ens160(address, clock, log, at),
+  mlx90614: (address, clock, log, at) => new Mlx90614(address, clock, at),
+  veml7700: (address, clock, log, at) => new Veml7700(address, clock, log, at),
+  ltr390: (address, clock, log, at) => new Ltr390(address, clock, log, at),
+  mpu9250: (address, clock, log, at) => new Mpu9250(address, clock, log, at),
+  bno055: (address, clock, log, at) => new Bno055(address, clock, log, at),
+  pn532: (address, clock, log, at) => new Pn532OnI2c(clock, log, at),
 };
 
 // An --adc value for a device's input (an ADS1115's: 0x48:A0=1.25V), which each simulator's --adc hands on to the
@@ -134,6 +154,15 @@ const I2C_AT = {
   pcf8563: (text) => parseStart(text) !== null,
   mpr121: (text) => parseTouched(text) !== null,
   pcf8575: (text) => parsePins(text) !== null,
+  scd4x: (text) => AIR_OPTIONS.scd4x.includes(text),
+  sgp30: (text) => AIR_OPTIONS.sgp30.includes(text),
+  ens160: (text) => AIR_OPTIONS.ens160.includes(text),
+  mlx90614: (text) => ['badpec', 'flag'].includes(text),
+  veml7700: (text) => parseLux(text) !== null,
+  ltr390: (text) => parseSun(text) !== null,
+  mpu9250: (text) => FUSION_OPTIONS.mpu9250.includes(text),
+  bno055: (text) => FUSION_OPTIONS.bno055.includes(text),
+  pn532: (text) => PN532_OPTIONS.includes(text),
 };
 
 // What the devices above take after '@', besides the DS1307 and the AS5600, for the message of one that is not valid.
@@ -148,6 +177,15 @@ const I2C_AT_TAKES = {
   pcf8563: 'a date from 2000 to 2099 (2026-12-22T18:00:00) or halted',
   mpr121: 'the touched electrodes as a number (0 to 4095: 5 for electrodes 0 and 2) or overcurrent',
   pcf8575: 'the pins held low as a number (0 to 65535: 32768 for P17)',
+  scd4x: 'fast or badcrc',
+  sgp30: 'badcrc',
+  ens160: 'warm, new, invalid, nomisr or noise',
+  mlx90614: 'badpec or flag',
+  veml7700: 'a light in lux (0 to 140000)',
+  ltr390: 'a light in lux and a UV index in hundredths (200:550)',
+  mpu9250: '6500 or overflow',
+  bno055: 'running, failed or reset',
+  pn532: `a card (${PN532_OPTIONS.join(', ')})`,
 };
 
 // The usage of the two options, for a chip with the buses given (e.g. [0, 1]).
@@ -158,9 +196,10 @@ export function busUsage(buses) {
     `[--spi ${bus}=<${SPI_PARTS_USAGE}>]...`;
 }
 
-// The devices from compasses.mjs, motion-power.mjs, temperature.mjs, optical.mjs and io-parts.mjs, for the usage.
+// The devices from compasses.mjs, motion-power.mjs, temperature.mjs, optical.mjs and io-parts.mjs, and from air.mjs,
+// light-heat.mjs, motion-fusion.mjs and pn532.mjs, for the usage.
 const I2C_MORE = 'qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|vl53l0x|' +
-  'pcf8563|mcp4725|mpr121|pcf8575';
+  'pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532';
 
 // "0 or 1", or "0".
 function busList(buses) {
@@ -299,6 +338,11 @@ export function makeSpiDevices(options, bus, report, watchLatch, clock, pins = n
   }
 
   return devices;
+}
+
+// The chip selects whose highs and lows a simulator does not print (spi-parts.mjs says of which parts), as pinOf gave them.
+export function quietPins(options) {
+  return options.filter((option) => option.kind === 'spi' && isQuietSpiPart(option.device)).map((option) => option.pin);
 }
 
 function hex(value) {

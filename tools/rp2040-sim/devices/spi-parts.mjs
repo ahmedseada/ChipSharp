@@ -14,6 +14,10 @@
 //                                                  it shows, written at each refresh
 //     --spi <bus>=gc9a01@<cs>,<dc>[,<reset>][=<file.png>]   a round 240x240 colour TFT (gc9a01.mjs), and a file for its
 //                                                  picture at the end of the run
+//     --spi <bus>=pn532@<ss>[=<card>]              an NFC reader (pn532.mjs), and what it is held to: ntag, none, classic, bank,
+//                                                  long, blank, evil, records, badsum or mute
+//     --spi <bus>=w5500@<cs>[,<reset>][=<word>,...]   an Ethernet chip whose sockets are sockets of the PC (w5500.mjs), with
+//                                                  its words: 80:8080,lease:20,unplug@2000ms,...
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -22,14 +26,16 @@
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
 import { Gc9a01 } from './gc9a01.mjs';
 import { Pcd8544 } from './pcd8544.mjs';
+import { Pn532OnSpi, PN532_OPTIONS } from './pn532.mjs';
 import { parseTimeline } from './timeline.mjs';
 import { Ssd1680 } from './ssd1680.mjs';
+import { parseW5500, W5500 } from './w5500.mjs';
 import { parseTouch, Xpt2046 } from './xpt2046.mjs';
 
 // Each part: its pins after '@' in order (one that ends with '?' may be left out), what its value may be (parse gives
-// null for one that is not valid; none: a file's name), how the usage shows it, and what makes it: with the option's pins
-// by name, the value's changes [{ at (ns), value }], the simulation ({ clock, report, watchLatch, pins }), and the file
-// (null for none).
+// null for one that is not valid; none: a file's name, or words of the part's own that valid takes), how the usage shows it,
+// and what makes it: with the option's pins by name, the value's changes [{ at (ns), value }], the simulation ({ clock,
+// report, watchLatch, pins }), and the file or the words (null for none).
 const PARTS = {
   max6675: {
     pins: ['cs'], parse: parseMax6675, initial: '25', usage: 'max6675@<cs>[=<celsius|open>[@<ms>ms],...]',
@@ -50,6 +56,16 @@ const PARTS = {
   gc9a01: {
     pins: ['cs', 'dc', 'reset?'], usage: 'gc9a01@<cs>,<dc>[,<reset>][=<file.png>]',
     make: (pins, changes, sim, file) => selected(sim, pins.cs, new Gc9a01(pins, file, sim.report, sim)),
+  },
+  pn532: {
+    pins: ['ss'], parse: (text) => (text === 'ntag' || PN532_OPTIONS.includes(text) ? text : null), initial: 'ntag',
+    usage: `pn532@<ss>[=<ntag|${PN532_OPTIONS.join('|')}>]`,
+    make: ({ ss }, changes, sim) => selected(sim, ss, new Pn532OnSpi(sim.clock, sim.report, changes[0].value)),
+  },
+  w5500: {
+    pins: ['cs', 'reset?'], quiet: true, valid: (words) => parseW5500(words) !== null,
+    usage: 'w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]',
+    make: (pins, changes, sim, words) => selected(sim, pins.cs, new W5500(parseW5500(words), pins, sim.clock, sim.report, sim)),
   },
   ...Object.fromEntries([['ssd1680-213', [122, 250]], ['ssd1680-290', [128, 296]]].map(([name, size]) => [name, {
     pins: ['cs', 'dc', 'reset', 'busy'], usage: `${name}@<cs>,<dc>,<reset>,<busy>[=<file.png>]`,
@@ -78,7 +94,7 @@ export function parseSpiPart(value, buses, pinOf) {
   const needed = part.pins.filter((name) => !name.endsWith('?')).length;
   const changes = part.parse === undefined ? [] : parseTimeline(match[4] ?? part.initial, part.parse);
   if (!buses.includes(Number(match[1])) || pins.length < needed || pins.length > part.pins.length || pins.includes(null) ||
-      changes === null) {
+      changes === null || (part.valid !== undefined && !part.valid(match[4]))) {
     return { error: `--spi takes for a ${match[2]} <bus>=${part.usage}, not '${value}'.` };
   }
 
@@ -87,6 +103,12 @@ export function parseSpiPart(value, buses, pinOf) {
     file: part.parse === undefined ? match[4] ?? null : null,
     pins: Object.fromEntries(part.pins.map((name, i) => [name.replace('?', ''), pins[i] ?? null])),
   };
+}
+
+// Whether the part's chip select goes unprinted: a part that a program asks many thousand times a second would leave
+// nothing else to see.
+export function isQuietSpiPart(device) {
+  return PARTS[device]?.quiet === true;
 }
 
 export function isSpiPart(device) {

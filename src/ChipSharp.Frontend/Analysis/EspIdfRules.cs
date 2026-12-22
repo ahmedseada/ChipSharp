@@ -88,7 +88,8 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Bitstream", null, ["bitstream"], true, "bit streams (Ws2812Pin's among them)"),
         new("ChipSharp.Hardware.Storage", null, ["storage"], true, "storage (ESP-IDF has the flash)"),
         new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
-        new("ChipSharp.Hardware.SdBus", null, ["sdBus"], true, "SD bus"),
+        // the SD/MMC host: the freestanding builds of the ESP32 and the ESP32-S3 have it (espressif_sdmmc.h), no ESP-IDF build
+        new("ChipSharp.Hardware.SdBus", null, ["sdBus"], false, "SD bus"),
         // ConsolePort on UART0 (and the S3's USB Serial/JTAG port): src/ChipSharp.Runtime.EspIdf/espidf_console_port.c (E3)
         new("ChipSharp.Hardware.ConsolePort", null, ["console"], true, "console port as bytes"),
         // I2S: the freestanding builds of the ESP32 and the ESP32-S3 have it (esp32_i2s.h, esp32s3_i2s.h); the ESP-IDF

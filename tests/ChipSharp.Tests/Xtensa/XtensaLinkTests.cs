@@ -96,7 +96,7 @@ public sealed class XtensaLinkTests : IDisposable
             // both chips' runtimes have the heap, the console, the clock and the events (wave 1)
             Assert.True(board.HasHeap);
             Assert.True(board.HasConsole);
-            Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
+            Assert.Equal(("esp", "esp-rom"), (board.Image, board.Flasher));   // ChipSharp's own (wave 6); esptool: --flasher esptool
             Assert.Equal(".esp_app_desc", HeadSection(board));
             // from the board
             Assert.Equal("40000000", board.Setting("clockHz"));
