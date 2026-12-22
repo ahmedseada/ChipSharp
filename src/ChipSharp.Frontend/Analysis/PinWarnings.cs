@@ -16,8 +16,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// <remarks>
 /// The pins are the constant arguments the target's rules check too (<see cref="SerialAnalogRules"/>,
 /// <see cref="HardwareBuses"/>): the pin of Pin's, Adc's, Pwm's, Dac's, PulseCounter's and Bitstream's methods (Gate's
-/// output too), the pins of Uart.Open, I2c.Open and Spi.Open, and the pin of ChipSharp.Components' Ws2812Pin, a bit
-/// stream's (<see cref="PartPins"/>). The program's own methods are looked at, not the library substitutes.
+/// output too), the pins of Uart.Open, I2c.Open, Spi.Open, I2cTarget.Open and SpiPeripheral.Open, and the pin of
+/// ChipSharp.Components' Ws2812Pin, a bit stream's (<see cref="PartPins"/>). The program's own methods are looked at, not
+/// the library substitutes.
 /// </remarks>
 internal static class PinWarnings
 {
@@ -112,6 +113,8 @@ internal static class PinWarnings
             ("I2c", "Open", 4) => [(1, "i2c"), (2, "i2c")],
             ("Spi", "Open", 6) => [(1, "spi"), (2, "spi"), (3, "spi")],
             ("I2s", "Open", 8) => [(1, "i2s"), (2, "i2s"), (3, "i2s"), (4, "i2s")],
+            ("I2cTarget", "Open", 6) => [(1, "i2c"), (2, "i2c")],
+            ("SpiPeripheral", "Open", 8) => [(1, "spi"), (2, "spi"), (3, "spi"), (4, "spi")],
             _ => [],
         };
 }

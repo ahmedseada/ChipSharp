@@ -105,13 +105,18 @@ public static partial class WholeProgramPass
         forTarget |= DoubleRules.Apply(target, methods, problems);
         forTarget |= ApplyClock(target, methods, problems);
         forTarget |= WifiRules.Apply(target, methods, problems);
+        forTarget |= NetRules.Apply(target, methods, problems);
+        forTarget |= AccessPointRules.Apply(target, methods, problems);
+        forTarget |= EspNowRules.Apply(target, methods, problems);
         forTarget |= EspIdfRules.Apply(target, methods, problems);
         forTarget |= BitstreamRules.Apply(target, methods, problems);
         forTarget |= I2sRules.Apply(target, methods, problems);
+        forTarget |= DeviceModeRules.Apply(target, methods, problems);
         forTarget |= ConsolePortRules.Apply(target, engine, methods, problems);
         forTarget |= StorageRules.Apply(target, methods, problems);
         forTarget |= ExternalFlashRules.Apply(target, methods, problems);
         forTarget |= BleRules.Apply(target, engine, methods, problems);
+        forTarget |= UsbClassRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);
         problems.AddRange(interruptProblems);

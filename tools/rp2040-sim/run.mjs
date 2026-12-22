@@ -96,6 +96,8 @@
 //     [--usb-open <ms>]                    the port opened at that time, not once the device is configured
 //     [--usb-port <baud>:<on|off>@<ms>ms]  SET_LINE_CODING and SET_CONTROL_LINE_STATE (DTR and RTS) at a time
 //     [--usb-touch <ms>]                   the 1200-baud touch at a time: the port at 1200 baud with DTR on, then off
+//     [--usb-lights, --usb-midi, --usb-scsi, --usb-disk-read, --usb-disk-raw, --usb-disk-reset, --usb-control]
+//                                          what the host does with the USB classes (usb-classes.mjs says each)
 //     [--no-usb-host]                      no host on the USB port
 //
 // The touch reboots the chip into BOOTSEL through the boot ROM's reset_usb_boot ('UB'), which the stand-in ROM has
@@ -722,6 +724,14 @@ if (actual !== expected) {
 console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.ms} ms of simulated time`);
 
 const { clock, core } = mcu;
+
+// rp2040js starts a handler at its vector's address with bit 0 still set, which the core drops (Armv6-M Architecture
+// Reference Manual, ExceptionTaken: the bit is the Thumb state); a jump table there, whose base is the PC, read a byte off
+const exceptionEntry = core.exceptionEntry.bind(core);
+core.exceptionEntry = (number) => {
+  exceptionEntry(number);
+  core.PC &= ~1;
+};
 // the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
 const pinDevices = new Map(options.pins.map(({ pin, device }) =>
   [pin, new Ws2812PinChain(device, pin, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));

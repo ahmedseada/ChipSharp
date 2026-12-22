@@ -75,6 +75,21 @@
 
 **ChipSharp.Hardware**
 
+- Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
+  own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
+  `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a
+  `NetError`: `Timeout`, `NotFound`, `Refused`, `Closed`, `NoNetwork`, `NoSocket`, ...) and `MaxSockets`; sockets are
+  numbers, every wait has a timeout, nothing allocates. `IpEndPoint` (an address and a port, printed `10.0.2.2:8080`
+  with no heap), `IpAddress.Loopback`, `Broadcast` and `TryParse`. `WifiAccessPoint` (`Start`, `Stop`, `IsStarted`,
+  `Address`, `Stations`), the radio as a network of the board's own; `EspNow` (`Start`, `Stop`, `Send`, `Receive`,
+  `Available`, `Address`) and `MacAddress` (printed `24:0a:c4:12:34:56`, `TryParse`, `Broadcast`), messages between
+  ESP32s by MAC address. ChipSharp.Components: `INetwork`, `Net`'s members as an interface, with `NetStack`, the
+  target's own stack; `IWifiAccessPoint`, which `WifiRadio` is too. `chipsharp check` refuses `Net`, `WifiAccessPoint`
+  and `EspNow` on every target, saying whether it has no radio, a radio ChipSharp does not drive yet, or Wifi but not
+  this yet, and refuses each member that waits in an interrupt handler (every member of `Net`). The PC's sockets,
+  ESP-IDF's lwIP on the ESP32-S3 and ESP32, ESP-AT modems, and HTTP, MQTT and SNTP clients come next. Every program
+  that does not use them builds as before, byte for byte (docs/hardware/net.md, wifi-access-point.md, esp-now.md).
+
 - I2S audio, step 1 (new): `I2s.Open(bus, sck, ws, dataIn, dataOut, sampleRate, bits, channels)` makes the chip the
   bus's controller in the Philips format, receiving and/or sending as the data pins say (-1 for none), 8 to 96 kHz,
   16- or 32-bit slots; `Read` and `Write` take spans of `short` or `int` (a sample left-aligned: a short a slot's top 16
@@ -88,6 +103,15 @@
   (`--i2s mic@...`, `--i2s speaker@...`). The ESP32 path builds but has not run (no emulator models its I2S); not yet
   tried on a real board. Every program that does not use `I2s` builds as before, byte for byte (docs/hardware/i2s.md).
 
+- USB device classes beside the console (new), on the boards whose console is the chip's own USB port (`pico-usb`,
+  `rp2350-zero-usb`, `bluepill-usb`, `blackpill-f411-usb`, `weact-h743-usb`, `nrf52840-supermini-usb`): `UsbKeyboard`
+  (`Press`, `Tap`, `Type` on the US English layout, the lights), `UsbMouse`, `UsbGamepad`, `UsbMidi` (notes, controls,
+  `TryRead`) and `UsbDisk` (a USB drive whose blocks the program serves). No heap; what the program holds is let go when
+  it ends or fails. `chipsharp check` refuses a target with no such USB port, and on the STM32F411, whose USB has
+  endpoints for one function only, two of them together. The device's ids are pid.codes' test ids: get your own before you
+  give a board away. A program that uses none of them is built as before, byte for byte. Checked in the RP2040's and the
+  RP2350's simulators and in Renode (STM32F411, H743); the Blue Pill and the nRF52840 built only. Not yet tried on a real
+  board (docs/hardware/usb-devices.md; the examples `pico-usb-keyboard`, `pico-usb-midi` and `pico-usb-drive`).
 - Names, not numbers (new): `I2c.ReadByte`, `WriteByte`, `ReadRegisters` and the 16- and 32-bit reads and writes with
   their byte order named (`ReadUInt16BigEndian`, `TryReadInt16LittleEndian`, `WriteUInt32BigEndian`, ...) give and take a
   register's value with no buffer of the program's (-1 or false when the device does not answer); `Spi.WriteByte`,
@@ -124,6 +148,18 @@
   `uno-ws2812-ring`: a ring of 16 LEDs on the Uno's D6 (5.6 KB). Every program that does not use it is built as before,
   byte for byte (every uno, nano, promicro, attiny85 and digispark example, and an empty program, compared with main's
   build). Not yet tried on a real board (docs/hardware/bitstream.md, "The AVRs").
+- `I2cTarget` and `SpiPeripheral` (new): the chip as a device on another board's I2C or SPI bus, at an address of its
+  own or behind a select pin, on the RP2040, the RP2350, the ATmega328P (Uno, Nano, on its own), the STM32F103 and the
+  STM32F411. `Open` takes two static buffers of the program's, the runtime's interrupt (DMA for the STM32s' SPI) moves
+  the bytes, and the program answers whole messages with `Read` and `Reply`, in an `[Interrupt(Event.I2cTarget)]` or
+  `[Interrupt(Event.SpiPeripheral)]` method or by asking in Main's loop. No heap. Bytes past a buffer's end are dropped,
+  never stored. A late answer holds the I2C clock; SPI cannot wait, so the answer to a transfer goes out in the next one,
+  once, and a late one shows as 255s. The RP2040's and RP2350's SPI takes modes 1 and 3 only, the others all four.
+  `chipsharp check` refuses both classes on every other target, and names reserved addresses, pins and modes the chip has
+  not, and buffers that do not last. `tools/rp2040-sim/two-chips.mjs` (new) runs two boards with their buses joined, and
+  `tools/stm32-sim/device-mode.mjs` (new) an STM32 as the device in Renode. Every program that does not use them is built
+  as before, byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/i2c-target.md and
+  spi-peripheral.md, both with the wiring of two boards).
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
@@ -292,6 +328,8 @@
   the I2S class-D amplifier: `Write`, `Tone` (a square wave from a stack buffer), `Silence`, `Mute` and `Unmute` on its
   SD pin, the GAIN pin's wiring in its notes. On ChipSharp.Hardware's I2s (docs/components/audio.md).
 
+- `UsbDrive` (new): any `IBlockDevice` (an SD card, `StorageBlocks`, `MemoryBlocks`, RAM) as a USB drive on the PC,
+  read-only or writable, over `UsbDisk`. The PC reaches the device's blocks and nothing else (docs/hardware/usb-devices.md).
 - Every I2C part takes its address by name (new): `Lcd.Open(bus)` (the usual backpack and a 16x2 by default) and
   `LcdAddress`; `Bme280Address`, `Mpu6050Address`, `Sht31Address`, `Bh1750Address`, `Ads1115Address`, `Ssd1306Address` by
   the level of their address pin; `AddressPins` (`A0` to `A5`, `[Flags]`) for `Pcf8574` (and `Pcf8574Chip`), `Mcp23017`,
@@ -918,6 +956,10 @@
   display was busy, and a pulse shorter than the datasheet's (docs/hardware/simulator.md#pins-in-the-simulator).
 - `--spi <bus>=sdcard@<chip select pin>=<disk image>` (new) in the same three: an SD card in its SPI mode over a file, which
   `SdCard`, `Fat` and `ExFat` run on (docs/hardware/simulator.md#buses-in-the-simulator).
+- The Pico's and the RP2350's simulators' USB host reads the USB classes (new): the reports of a keyboard, a mouse and a
+  gamepad, MIDI both ways, and the drive by the Bulk-Only Transport; `--usb-lights`, `--usb-midi`, `--usb-scsi`,
+  `--usb-disk-read`, `--usb-disk-raw`, `--usb-disk-reset` and `--usb-control` (docs/hardware/simulator.md). In the Pico's,
+  a `switch` compiled to a jump table works in an interrupt handler: rp2040js starts a handler with an odd PC.
 - chipsim's PFS154 is now one PDK14 chip of several to come: `Pdk14Chip` runs what a chip's model says
   (`Pdk14ChipModel`, one file a chip in `src/ChipSharp.Simulators/Pdk14/Models`: the PFS154's first): its program
   memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,

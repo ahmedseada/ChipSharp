@@ -275,6 +275,8 @@ chipsharp flash bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb     # the touc
   port, nor another board's) is opened at 1200 baud and closed, and the drive that comes within 10 s is taken; else it
   asks for BOOTSEL held while the board is plugged in, and waits 30 s more. `--port` gives the drive, or the program's
   port when it is no folder.
+- **More than a serial port.** A program can make the board a USB keyboard, mouse, gamepad, MIDI device or drive beside
+  the console, on all six boards: [USB devices](../hardware/usb-devices.md).
 - **UART0 and UART1** are the program's serial ports alone (`Uart.Open(0, 0, 1, 115200)`). A firmware with the live
   loader (`chipsharp run --live`) keeps the loader, and its console, on UART0 exactly as on the Pico.
 - **Its cost**: 4.3 KB of flash and 588 bytes of RAM in a program that writes nothing (the blink: 5,564 bytes and 596

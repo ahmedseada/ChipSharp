@@ -50,6 +50,38 @@ change (the example, `--i2c 1:0x27=lcd1602`):
 A write that comes while the HD44780 is busy (the datasheet's 37 us, 1.52 ms for a clear, 40 ms after power-up) is
 lost, as on a real one, and is a line too: `LCD 0x27 busy: lost a write 0.912 ms into power-up (40.000 ms)`.
 
+## Two boards in the simulator
+
+`tools/rp2040-sim/two-chips.mjs` runs two programs at once, each on a simulated board of its own, with the I2C or SPI
+controller of the first joined to the second's, which its program has made a device ([`I2cTarget`](i2c-target.md),
+[`SpiPeripheral`](spi-peripheral.md)). A `.uf2` runs on an RP2040 or an RP2350, a `.hex` on an Uno; each folder used
+(`tools/rp2040-sim`, `tools/rp2350-sim`, `tools/avr-sim`) needs its own `npm ci`.
+
+```powershell
+node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.uf2 --i2c 0=0 --ms 200         # the two boards' I2C0
+node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200   # a Pico's SPI0, an Uno's
+```
+
+| Option | What it joins |
+|---|---|
+| `--i2c 0=0` | The first board's bus 0 to the second's bus 0 |
+| `--spi 0=0@17=17` | The two SPI buses, TX to RX both ways, and the first board's pin 17 (its chip select) to the second's select pin 17 |
+| `--wire 15=14` | The first board's pin 15, an output, to the second's pin 14 |
+| `--late 300` | The second board starts 300 µs after the first |
+| `--ms 200` | How long it runs, in simulated time |
+
+The first board's lines begin with `A:`, the second's with `B:`. The device's side of the buses is in
+`device-mode.mjs` (here and in `tools/avr-sim`), as rp2040js, rp2350js and avr8js have only the controller's; it was
+written from the datasheets, and prints a line where a program does what they forbid. `run.mjs` is as it was.
+
+`tools/stm32-sim/device-mode.mjs` runs a Blue Pill's or a Black Pill's program as the device in Renode, with a script as
+the controller (`w 66 1 200` a write, `r 66 2` a read, `t 1000000 1 2 3` an SPI transfer at 1 MHz; its first lines list
+them all):
+
+```powershell
+node tools/stm32-sim/device-mode.mjs bluepill Device.elf --i2c script.txt --ms 50
+```
+
 ## Serial ports, analog inputs and PWM in the simulator
 
 `tools/rp2040-sim/run.mjs` plays the other end. `--send "0=led on\r@100ms"` sends text to UART0's RX (or UART1's, with
@@ -77,6 +109,15 @@ simulator's options: it enumerates the device, opens its CDC serial port (115200
 console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-open 300` opens the port then instead,
 `--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
 the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
+
+The host has a driver for the [USB classes](usb-devices.md) too (`tools/rp2040-sim/usb-classes.mjs`). It reads the
+report descriptor and prints each report by it (`USB keyboard: e1 0b`, `USB mouse: buttons 1, X 5, Y -5, Wheel 0`), and
+at the end what the keyboard typed on the US layout; prints each MIDI message; and checks each status of the drive.
+`--usb-lights 2@300ms` sets the keyboard's lights (Caps Lock), `--usb-midi "09 90 3c 64@300ms"` sends MIDI events,
+`--usb-scsi "28 00 00 00 00 00 00 00 01 00:in:512@300ms"` sends the drive a command (`:out:5a*512` with data, `:file:<path>`
+with a file's), `--usb-disk-read disk.img@500ms` reads the whole disk into a file, `--usb-disk-raw` sends a packet that is
+no command, `--usb-disk-reset 1@600ms` does a Reset Recovery, and `--usb-control "<setup bytes>[:<data>]@300ms"` sends
+any control transfer and prints the answer or `STALL`.
 
 chipsim's USB Serial/JTAG port (the ESP32-S3's, C3's, C5's and C6's console) has a host that takes each packet 50
 microseconds after it is ready, and sends its bytes while the OUT FIFO has room (64 bytes: it waits, as a PC's USB

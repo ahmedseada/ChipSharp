@@ -44,7 +44,7 @@ namespace ChipSharp.Runtime.Nrf52840;
 /// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
 /// board, its bootloader and its memory.
 /// </summary>
-public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
+public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from Nordic's SVD and chips/nrf52840.json).</summary>
     public const string RegistersFileName = "nrf52840_registers.h";
@@ -135,6 +135,12 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 
     /// <summary>
     /// The ARMv7-M start-up and helpers without its SysTick time, the chip's registers, interrupts and pins, its own

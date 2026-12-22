@@ -130,7 +130,8 @@ public static class UsbCdcConsole
         return new GeneratedFile(DescriptorsFileName, text.ToString());
     }
 
-    private static void Array(StringBuilder text, string name, byte[] bytes)
+    /// <summary>Appends <paramref name="bytes"/> to <paramref name="text"/> as the C array <paramref name="name"/>.</summary>
+    internal static void Array(StringBuilder text, string name, byte[] bytes)
     {
         text.Append("const unsigned char ").Append(name).Append('[')
             .Append(bytes.Length.ToString(CultureInfo.InvariantCulture)).Append("] = {");

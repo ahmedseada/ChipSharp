@@ -20,7 +20,9 @@ partial class Program
 ```
 
 `Pin.Watch`, `WatchRising` and `WatchFalling` run the `[Interrupt(Event.Pin)]` method when a pin changes (`Pin.Unwatch`
-stops it), `Uart.Watch` the `[Interrupt(Event.Uart)]` method when bytes arrive on a serial port. The target file says which interrupt each event uses; a PC has none, so such a program builds for a chip
+stops it), `Uart.Watch` the `[Interrupt(Event.Uart)]` method when bytes arrive on a serial port, and a chip that is a
+device on another board's bus runs `[Interrupt(Event.I2cTarget)]` ([I2C target](../hardware/i2c-target.md)) and
+`[Interrupt(Event.SpiPeripheral)]` ([SPI peripheral](../hardware/spi-peripheral.md)) for each message. The target file says which interrupt each event uses; a PC has none, so such a program builds for a chip
 only. `chipsharp check` enforces the rules, naming the place that breaks one:
 
 | Rule | Why |

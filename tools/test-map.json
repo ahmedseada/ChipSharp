@@ -390,6 +390,8 @@
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
     // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
     { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
+    // the STM32s' I2C1 and SPI1 as devices in Renode (I2cTarget, SpiPeripheral): run by hand, no test runs it yet
+    { "paths": ["tools/stm32-sim/**"], "tests": [] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },

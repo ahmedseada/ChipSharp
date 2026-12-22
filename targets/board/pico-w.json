@@ -35,6 +35,12 @@
       { "sck": [10, 14, 26], "tx": [11, 15, 27], "rx": [8, 12, 28] }
     ]
   },
+  "spiPeripheral": {
+    "buses": [
+      { "sck": [2, 6, 18, 22], "tx": [3, 7, 19], "rx": [0, 4, 16, 20], "select": [1, 5, 17, 21] },
+      { "sck": [10, 14, 26], "tx": [11, 15, 27], "rx": [8, 12, 28], "select": [9, 13] }
+    ]
+  },
   "pinUses": {
     "23": "the CYW43 radio's power switch (WL_ON)",
     "24": "the CYW43 radio's SPI data and interrupt line (WL_D)",

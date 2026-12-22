@@ -22,6 +22,9 @@
   "consolePort": "usb",
   "usb": { "product": "ChipSharp Blue Pill" },
   "capabilities": {
+    // the USB classes (UsbKeyboard, UsbMidi and the others) beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true,
     "pwm": 11 // TIM1's channel 4 is on PA11, the USB port's D-: the other eleven
   },
   "pinFunctions": {

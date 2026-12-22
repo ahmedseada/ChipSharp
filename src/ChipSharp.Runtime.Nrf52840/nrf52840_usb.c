@@ -67,6 +67,10 @@
 // and the next goes; a full packet that empties the console is followed by an empty one (MAXCNT 0), so that the PC's
 // read ends (TinyUSB's cdc_device.c, Arduino's USB_Send).
 //
+// A program with other USB classes beside the console (chipsharp_usb_class.h is in its build then) has their endpoints
+// too, chipsharp_usb_class.c's pipes, on endpoints 4 to 6 (USBD has 1 to 7 beside endpoint 0), each as
+// the console's: a packet that comes waits in USBD until the class has room for it.
+//
 // EasyDMA (PS "USBD", EasyDMA): "Only a single EasyDMA transfer can take place in USBD at any time", from and to the
 // Data RAM, the buffers "32-bit aligned in memory" (the descriptors are constants in flash: every packet goes through
 // one 64-byte buffer in RAM). Each transfer here is started and waited for to its END event (a few microseconds for 64
@@ -166,6 +170,16 @@ void chipsharp_usb_bus_reset(void);
 u32 chipsharp_usb_tx_take(volatile u8 *to, u32 max);
 int chipsharp_usb_rx_room(void);
 void chipsharp_usb_rx_put(const volatile u8 *from, u32 count);
+
+#if __has_include("chipsharp_usb_class.h")
+// chipsharp_usb_class.c, whose pipes have endpoints of their own (below)
+void chipsharp_usb_class_open(u32 on);
+int chipsharp_usb_class_halt(u32 endpoint, u32 set);
+int chipsharp_usb_class_halted(u32 endpoint);
+void chipsharp_usb_class_sent(u32 pipe);
+void chipsharp_usb_class_came(u32 pipe, const volatile u8 *from, u32 count);
+static void pipes_data(u32 status);
+#endif
 
 // Endpoint 0's stages
 #define STAGE_IDLE 0
@@ -444,6 +458,9 @@ void chipsharp_usb_configure(u32 on)
         toggle_data0(ENDPOINT_RECEIVE);
         REG(USBD_SIZE_EPOUT2_ADDRESS) = 0; // any value: the PC's next packet is taken
     }
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_open(on);
+#endif
 }
 
 // SET_FEATURE (set) and CLEAR_FEATURE of ENDPOINT_HALT on one of the function's endpoints: a STALL (EPSTALL), or none and
@@ -452,7 +469,11 @@ int chipsharp_usb_halt(u32 endpoint, u32 set)
 {
     if (!configured || (endpoint != ENDPOINT_ACM && endpoint != ENDPOINT_RECEIVE && endpoint != ENDPOINT_SEND))
     {
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halt(endpoint, set); // 0 while unconfigured, too
+#else
         return 0;
+#endif
     }
 
     if (endpoint == ENDPOINT_RECEIVE && set)
@@ -506,7 +527,11 @@ int chipsharp_usb_halted(u32 endpoint)
     case ENDPOINT_SEND:
         return send_halted;
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halted(endpoint);
+#else
         return -1;
+#endif
     }
 }
 
@@ -531,6 +556,117 @@ void chipsharp_usb_receive_ready(void)
 {
     receive_take();
 }
+
+// ---- The other USB classes' endpoints --------------------------------------------------------------------------------
+//
+// chipsharp_usb_class.c's pipes, whose endpoints it says when to arm, send on and halt: what it asks of a controller.
+// USBD takes an OUT packet by itself, armed or not, and NAKs the next until EasyDMA has moved it: "armed" is this
+// file's, and the packet waits in USBD until then.
+
+#if __has_include("chipsharp_usb_class.h")
+extern const u8 chipsharp_usb_class_endpoints[];
+
+#define PIPES 3u
+#define PIPE_IN(p) chipsharp_usb_class_endpoints[4u * (p)]
+#define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
+
+void chipsharp_usb_pipe_stall(u32 p, u32 in, u32 on);
+
+static u8 pipe_armed[PIPES], pipe_waiting[PIPES];
+
+void chipsharp_usb_pipe_open(u32 p, u32 on)
+{
+    pipe_armed[p] = 0;
+    pipe_waiting[p] = 0;
+    if (!on)
+    {
+        return; // chipsharp_usb_configure has just left the console's endpoints alone enabled
+    }
+
+    if (PIPE_IN(p) != 0)
+    {
+        REG(USBD_EPINEN_ADDRESS) |= 1u << PIPE_IN(p); // EPINEN's IN0 is bit 0, EPOUTEN's OUT0 too
+        chipsharp_usb_pipe_stall(p, 1, 0);
+    }
+
+    if (PIPE_OUT(p) != 0)
+    {
+        REG(USBD_EPOUTEN_ADDRESS) |= 1u << PIPE_OUT(p);
+        chipsharp_usb_pipe_stall(p, 0, 0);
+    }
+}
+
+volatile u8 *chipsharp_usb_pipe_buffer(u32 p)
+{
+    (void)p;
+    return buffer; // moved into USBD before anything else is sent
+}
+
+void chipsharp_usb_pipe_send(u32 p, u32 count)
+{
+    dma_in(PIPE_IN(p), count);
+}
+
+// The packet USBD holds for pipe p, moved to the class once it asked for one.
+static void pipe_take(u32 p)
+{
+    if (!pipe_armed[p] || !pipe_waiting[p])
+    {
+        return;
+    }
+
+    u32 count = REG(USBD_SIZE_EPOUT0_ADDRESS + 4u * PIPE_OUT(p));
+    count = count > PACKET ? PACKET : count;
+    pipe_armed[p] = 0;
+    pipe_waiting[p] = 0;
+    dma_out(PIPE_OUT(p), count);
+    chipsharp_usb_class_came(p, buffer, count);
+}
+
+void chipsharp_usb_pipe_receive(u32 p)
+{
+    pipe_armed[p] = 1;
+    pipe_take(p);
+}
+
+void chipsharp_usb_pipe_stall(u32 p, u32 in, u32 on)
+{
+    u32 endpoint = in ? PIPE_IN(p) | 0x80u : PIPE_OUT(p);
+    if (!on)
+    {
+        toggle_data0(endpoint);
+    }
+
+    REG(USBD_EPSTALL_ADDRESS) = (on ? USBD_EPSTALL_STALL_Stall : USBD_EPSTALL_STALL_UnStall) | endpoint;
+    if (!in)
+    {
+        pipe_armed[p] = 0;
+        if (!on)
+        {
+            pipe_waiting[p] = 0;
+            REG(USBD_SIZE_EPOUT0_ADDRESS + 4u * endpoint) = 0; // what it still holds dropped, the endpoint open
+        }
+    }
+}
+
+// EPDATA of the pipes' endpoints: EPDATASTATUS has EPIN1 at bit 1 and EPOUT1 at bit 17.
+static void pipes_data(u32 status)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        if (PIPE_IN(p) != 0 && (status >> PIPE_IN(p) & 1u) != 0)
+        {
+            chipsharp_usb_class_sent(p);
+        }
+
+        if (PIPE_OUT(p) != 0 && (status >> (16u + PIPE_OUT(p)) & 1u) != 0)
+        {
+            pipe_waiting[p] = 1;
+            pipe_take(p);
+        }
+    }
+}
+#endif
 
 // ---- The bus and the power -----------------------------------------------------------------------------------------
 
@@ -795,6 +931,9 @@ static void usb_interrupt(void)
             receive_waiting = 1;
             receive_take();
         }
+#if __has_include("chipsharp_usb_class.h")
+        pipes_data(status);
+#endif
     }
 }
 

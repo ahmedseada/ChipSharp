@@ -264,6 +264,33 @@ public static class HardwareContract
         Call("The SPI buses", "spi", "SpiTransfer", $"{ChipRuntime}.SpiTransfer", Void, ("bus", I32),
             ("write", HardwareType.Bytes), ("write_count", I32), ("read", HardwareType.WritableBytes), ("read_count", I32)),
 
+        // ChipSharp.Hardware.I2cTarget: the chip as a device on an I2C bus; the runtime keeps Open's two buffers, and its
+        // interrupt moves the bytes; none waits (a late program holds the bus's clock); the native code's only (see
+        // Interpreter), and only a program that calls them has their files (DeviceModeRuntime)
+        Call("The I2C target", "i2cTarget", "I2cTargetOpen", $"{ChipRuntime}.I2cTargetOpen", Void, ("bus", I32), ("sda", I32),
+            ("scl", I32), ("address", I32), ("received", HardwareType.WritableBytes), ("received_count", I32),
+            ("reply", HardwareType.WritableBytes), ("reply_count", I32)) with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetRead", $"{ChipRuntime}.I2cTargetRead", I32, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetRequested", $"{ChipRuntime}.I2cTargetRequested", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetReply", $"{ChipRuntime}.I2cTargetReply", I32, ("bus", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetClose", $"{ChipRuntime}.I2cTargetClose", Void, ("bus", I32))
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.SpiPeripheral: the chip as a device on an SPI bus, as the I2C target (but nothing holds the
+        // controller's clock: a late program's transfers get filler bytes)
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralOpen", $"{ChipRuntime}.SpiPeripheralOpen", Void, ("bus", I32),
+            ("sck", I32), ("tx", I32), ("rx", I32), ("select", I32), ("mode", I32), ("received", HardwareType.WritableBytes),
+            ("received_count", I32), ("reply", HardwareType.WritableBytes), ("reply_count", I32)) with { Interpreter = false },
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralRead", $"{ChipRuntime}.SpiPeripheralRead", I32, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralReply", $"{ChipRuntime}.SpiPeripheralReply", I32,
+            ("bus", I32), ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralClose", $"{ChipRuntime}.SpiPeripheralClose", Void,
+            ("bus", I32)) with { Interpreter = false },
+
         // ChipSharp.Hardware.Adc
         Call("Analog inputs", "adc", "AdcInput", $"{ChipRuntime}.AdcInput", Void, ("pin", I32)),
         Call("Analog inputs", "adc", "AdcRead", $"{ChipRuntime}.AdcRead", I32, ("pin", I32)),
@@ -392,6 +419,124 @@ public static class HardwareContract
             with { Interpreter = false },
         Call("Bluetooth LE serial", "ble", "BleSerialConnected", $"{ChipRuntime}.BleSerialConnected", I32)
             with { Interpreter = false },
+
+        // ChipSharp.Hardware.UsbKeyboard, UsbMouse and UsbGamepad (ChipSharp.Library's ChipRuntime.Usb...): the boards
+        // whose console is the chip's own USB port ("usbClasses": true in their files); a change waits until the one
+        // before it has gone to the PC; the native code's only (see Interpreter). A build adds their files for a program
+        // that uses one alone (UsbClassRuntime)
+        Wait("USB HID", "usbClasses", "UsbKeyboardKey", $"{ChipRuntime}.UsbKeyboardKey", Void, ("usage", I32), ("down", I32))
+            with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbKeyboardTap", $"{ChipRuntime}.UsbKeyboardTap", Void, ("usage", I32),
+            ("shift", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbKeyboardRelease", $"{ChipRuntime}.UsbKeyboardRelease", Void)
+            with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbKeyboardLights", $"{ChipRuntime}.UsbKeyboardLights", I32)
+            with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbKeyboardConnected", $"{ChipRuntime}.UsbKeyboardConnected", I32)
+            with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbMouseMove", $"{ChipRuntime}.UsbMouseMove", Void, ("x", I32), ("y", I32),
+            ("wheel", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbMouseButton", $"{ChipRuntime}.UsbMouseButton", Void, ("button", I32),
+            ("down", I32)) with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbMouseConnected", $"{ChipRuntime}.UsbMouseConnected", I32)
+            with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbGamepadButton", $"{ChipRuntime}.UsbGamepadButton", Void, ("button", I32),
+            ("down", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbGamepadStick", $"{ChipRuntime}.UsbGamepadStick", Void, ("stick", I32), ("x", I32),
+            ("y", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbGamepadHat", $"{ChipRuntime}.UsbGamepadHat", Void, ("direction", I32))
+            with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbGamepadConnected", $"{ChipRuntime}.UsbGamepadConnected", I32)
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.UsbMidi, on the same boards, its files added the same way: a message sent waits for room
+        // among those before it
+        Wait("USB MIDI", "usbClasses", "UsbMidiSend", $"{ChipRuntime}.UsbMidiSend", Void, ("message", I32))
+            with { Interpreter = false },
+        Call("USB MIDI", "usbClasses", "UsbMidiRead", $"{ChipRuntime}.UsbMidiRead", I32) with { Interpreter = false },
+        Call("USB MIDI", "usbClasses", "UsbMidiConnected", $"{ChipRuntime}.UsbMidiConnected", I32)
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.UsbDisk, on the same boards, its files added the same way: the PC's commands are answered in
+        // the USB interrupt, and a block of 512 bytes handed over, which none of these waits for
+        Call("USB disk", "usbClasses", "UsbDiskOpen", $"{ChipRuntime}.UsbDiskOpen", Void, ("blocks", I32),
+            ("writable", I32)) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskClose", $"{ChipRuntime}.UsbDiskClose", Void) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskRequest", $"{ChipRuntime}.UsbDiskRequest", I32) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskBlock", $"{ChipRuntime}.UsbDiskBlock", I32) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskTake", $"{ChipRuntime}.UsbDiskTake", I32,
+            ("data", HardwareType.WritableBytes)) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskGive", $"{ChipRuntime}.UsbDiskGive", I32, ("data", HardwareType.Bytes))
+            with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskComplete", $"{ChipRuntime}.UsbDiskComplete", Void, ("done", I32))
+            with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskConnected", $"{ChipRuntime}.UsbDiskConnected", I32)
+            with { Interpreter = false },
+        // ChipSharp.Hardware.Net (ChipSharp.Library's ChipRuntime.Net...): the network's sockets on the target's own IP
+        // stack, TCP both ways, UDP and names; every function waits for the stack or reads its state under the stack's
+        // lock, so none is reentrant and a handler calls none; no target has them yet (no file says "net": true); the
+        // native code's only (see Interpreter)
+        Wait("Networking", "net", "NetResolve", $"{ChipRuntime}.NetResolve", U32, ("host", HardwareType.Bytes),
+            ("host_count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetConnect", $"{ChipRuntime}.NetConnect", I32, ("address", U32), ("port", I32),
+            ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetListen", $"{ChipRuntime}.NetListen", I32, ("port", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetAccept", $"{ChipRuntime}.NetAccept", I32, ("listener", I32), ("timeout", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetWrite", $"{ChipRuntime}.NetWrite", I32, ("socket", I32), ("data", HardwareType.Bytes),
+            ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetRead", $"{ChipRuntime}.NetRead", I32, ("socket", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetAvailable", $"{ChipRuntime}.NetAvailable", I32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetConnected", $"{ChipRuntime}.NetConnected", I32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetRemoteAddress", $"{ChipRuntime}.NetRemoteAddress", U32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetRemotePort", $"{ChipRuntime}.NetRemotePort", I32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetOpenUdp", $"{ChipRuntime}.NetOpenUdp", I32, ("local_port", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetSend", $"{ChipRuntime}.NetSend", I32, ("socket", I32), ("address", U32), ("port", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetReceive", $"{ChipRuntime}.NetReceive", I32, ("socket", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetClose", $"{ChipRuntime}.NetClose", Void, ("socket", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetError", $"{ChipRuntime}.NetError", I32) with { Interpreter = false },
+        Wait("Networking", "net", "NetSockets", $"{ChipRuntime}.NetSockets", I32) with { Interpreter = false },
+
+        // ChipSharp.Hardware.WifiAccessPoint (ChipSharp.Library's ChipRuntime.AccessPoint...): the Wi-Fi radio as an access
+        // point; Start and Stop wait for the radio, the reads read static state; named AccessPoint, not Wifi..., so that
+        // the ESP-IDF build's Wifi feature (whose functions are those that start ChipSharp.Runtime.Wifi) does not need
+        // it; no target has them yet (no file says "wifiAccessPoint": true); the native code's only (see Interpreter)
+        Wait("Wi-Fi access point", "wifiAccessPoint", "AccessPointStart", $"{ChipRuntime}.AccessPointStart", I32,
+            ("name", HardwareType.Bytes), ("name_count", I32), ("password", HardwareType.Bytes), ("password_count", I32),
+            ("channel", I32), ("max_stations", I32)) with { Interpreter = false },
+        Wait("Wi-Fi access point", "wifiAccessPoint", "AccessPointStop", $"{ChipRuntime}.AccessPointStop", Void)
+            with { Interpreter = false },
+        Call("Wi-Fi access point", "wifiAccessPoint", "AccessPointStarted", $"{ChipRuntime}.AccessPointStarted", I32)
+            with { Interpreter = false },
+        Call("Wi-Fi access point", "wifiAccessPoint", "AccessPointAddress", $"{ChipRuntime}.AccessPointAddress", U32)
+            with { Interpreter = false },
+        Call("Wi-Fi access point", "wifiAccessPoint", "AccessPointStations", $"{ChipRuntime}.AccessPointStations", I32)
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.EspNow (ChipSharp.Library's ChipRuntime.EspNow...): messages between ESP32s by MAC address,
+        // a MAC as two numbers (its first two bytes, its last four); Start and Stop wait for the radio, Send for the
+        // peer's acknowledgement; Receive, Available and the reads take the glue's queue under a spinlock, which a handler
+        // may take; no target has them yet (no file says "espNow": true); the native code's only (see Interpreter)
+        Wait("ESP-NOW", "espNow", "EspNowStart", $"{ChipRuntime}.EspNowStart", I32, ("channel", I32))
+            with { Interpreter = false },
+        Wait("ESP-NOW", "espNow", "EspNowStop", $"{ChipRuntime}.EspNowStop", Void) with { Interpreter = false },
+        Wait("ESP-NOW", "espNow", "EspNowSend", $"{ChipRuntime}.EspNowSend", I32, ("peer_high", I32), ("peer_low", U32),
+            ("data", HardwareType.Bytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowReceive", $"{ChipRuntime}.EspNowReceive", I32,
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowSenderHigh", $"{ChipRuntime}.EspNowSenderHigh", I32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowSenderLow", $"{ChipRuntime}.EspNowSenderLow", U32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowAvailable", $"{ChipRuntime}.EspNowAvailable", I32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowAddressHigh", $"{ChipRuntime}.EspNowAddressHigh", I32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowAddressLow", $"{ChipRuntime}.EspNowAddressLow", U32) with { Interpreter = false },
 
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],

@@ -15,14 +15,17 @@ references (only what the program calls). A program references either or both.
 `ChipSharp.Hardware` is what a program references to use the chip: `Pin`, `Timing`, `Registers` and `[Interrupt]`
 (above), `Clock` (see [Date and time](../language/date-and-time.md)), `Interrupts` and the open-drain pins and pulses (see
 [below](interrupts-open-drain-pulses.md)), the serial ports, analog inputs, PWM outputs and buses below, the analog
-outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the bit streams, pins the chip times itself
-(`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)), the pulse counters, a pin's edges counted in hardware
+outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the chip as a device on another board's I2C or SPI
+bus (`I2cTarget`, `SpiPeripheral`: [I2C target](i2c-target.md), [SPI peripheral](spi-peripheral.md)), the bit
+streams, pins the chip times itself (`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)), the pulse counters, a pin's edges counted in hardware
 (`PulseCounter`: [Pulse counters](pulse-counter.md)), the console's own port as raw bytes (`ConsolePort`, for a
 binary link with a PC: [The console's port](console-port.md)), and the flash the program leaves free or the data
 EEPROM, for data that stays without power (`Storage`: [Storage](storage.md)), and the board's own flash chip that the
 chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)), and
 Bluetooth LE on the chip's own radio, a beacon or a GATT peripheral and the Nordic UART Service (`Ble`, `BleSerial`:
-[Bluetooth LE](ble.md); on the PC's stand-in, and on the nRF52840 SuperMini through its SoftDevice: beacons, the GATT peripheral and BleSerial). Every method is static and takes numbers and
+[Bluetooth LE](ble.md); on the PC's stand-in, and on the nRF52840 SuperMini through its SoftDevice: beacons, the GATT peripheral and BleSerial), and the
+board as a USB keyboard, mouse, gamepad, MIDI device or drive beside a console on the chip's own USB port
+(`UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk`: [USB devices](usb-devices.md)), the network's sockets (`Net`, `IpEndPoint`, `NetError`: [Networking](net.md)), the Wi-Fi radio as an access point (`WifiAccessPoint`: [Wi-Fi access point](wifi-access-point.md)) and ESP-NOW between ESP32s (`EspNow`, `MacAddress`: [ESP-NOW](esp-now.md)), the API and its check so far. Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
@@ -40,9 +43,14 @@ none`. So does one without `"bitstream"`, which the RP2040, the RP2350, the ESP3
 AVRs have: `ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'bluepill' has none`; one
 without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
+`"i2cTarget"` or `"spiPeripheral"`, which the RP2040, the RP2350, the ATmega328P, the STM32F103 and the STM32F411 have:
+`ChipSharp.Hardware.I2cTarget makes the chip a device on another chip's I2C bus, which ChipSharp does not do on the target
+'esp32-devkitc'`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)
 refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`.
+One without `"usbClasses"` (every board but the six whose console is the chip's own USB port) refuses the USB classes:
+`ChipSharp.Hardware.UsbKeyboard needs a USB port whose device classes ChipSharp runs, and the target 'uno' has none`.
 Every chip's file says `"ble": false` (the PC runs them on its stand-in, and the nRF52840 SuperMini runs every member of `Ble` and `BleSerial` in a build for its SoftDevice, on both its boards); elsewhere: `ChipSharp.Hardware.Ble needs
 Bluetooth LE, and the target 'uno' has no Bluetooth radio`, or, on the ESP32s and the Pico W, that
 ChipSharp does not drive their radio yet.
