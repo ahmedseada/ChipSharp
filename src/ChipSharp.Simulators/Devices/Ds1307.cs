@@ -66,11 +66,26 @@ public sealed partial class Ds1307 : RegisterDevice
             return (new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), true);
         }
 
-        return StartPattern().IsMatch(text) && DateTime.TryParse(text, CultureInfo.InvariantCulture,
-                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var time)
-            && time.Year is >= 2000 and < 2100
-            ? (time, false)
-            : null;
+        // as ds1307.mjs's Date.parse(`${text}Z`) takes it (ECMA-262's date time string format, as V8 reads it): a month
+        // from 1 to 12, a day from 1 to 31 whatever the month (31 February is 3 March), an hour from 0 to 24 (24 only on
+        // the hour: the next day's 0:00), minutes and seconds from 0 to 59; then from 2000 to 2099
+        var match = StartPattern().Match(text);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        int Part(int group) => match.Groups[group].Success ? int.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture) : 0;
+        var (year, month, day, hour, minute, second) = (Part(1), Part(2), Part(3), Part(4), Part(5), Part(6));
+        if (year < 1 || month is < 1 or > 12 || day is < 1 or > 31 || hour > 24 || minute > 59 || second > 59 ||
+            (hour == 24 && (minute != 0 || second != 0)))
+        {
+            return null;
+        }
+
+        var time = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(day - 1).AddHours(hour).AddMinutes(minute)
+            .AddSeconds(second);
+        return time.Year is >= 2000 and < 2100 ? (time, false) : null;
     }
 
     private static byte ToBcd(int value) => (byte)(((value / 10 % 10) << 4) | (value % 10));
@@ -162,6 +177,6 @@ public sealed partial class Ds1307 : RegisterDevice
             $"{(_halted ? "halted" : "running")}"));
     }
 
-    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$")]
+    [GeneratedRegex(@"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$")]
     private static partial Regex StartPattern();
 }
