@@ -72,6 +72,15 @@ array on the stack (`stackalloc`, a `new` of a constant length) is aligned as an
 that a cast of its span to `long` or `double` works there as it does on .NET; on RV32E, whose stack is 4-byte aligned,
 LLVM aligns such a frame itself (52 bytes more over the corpora's programs on the CH32V003, at `-O2`).
 
+An inline array (`[InlineArray(N)]`: what C# makes a collection expression into a span with, the arguments of a
+`params` span, ChipSharp.Hardware's `Bytes16`) is a struct whose one TIR field is `[N x T]` (`InlineArrays.cs`), a local
+like any struct's. Roslyn reaches its elements only through helpers it writes into the program's
+`<PrivateImplementationDetails>` (`InlineArrayAsSpan`, `InlineArrayElementRef`, ...), whose bodies use `Unsafe`; no
+reference is linked to them (`LibrarySubstitutes.Link`), and `Spans.Call` takes each for what it does: the span of the
+field, an element's address, element 0. .NET 10's `InlineArray2<T>` to `InlineArray16<T>` are substitutes in
+ChipSharp.Library. `StackBuffers.cs` sums the buffers along the program's calls for the memory report, and
+`StackBufferRules.cs` refuses them in a build for the interpreter.
+
 ## Math
 
 `Math` and `MathF` are runtime functions in C (`src/ChipSharp.Runtime.Shared/chipsharp_float_math.c` and
