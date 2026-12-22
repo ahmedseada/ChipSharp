@@ -1082,7 +1082,8 @@ void ChipSharp_Runtime_ThreadLeave(void);
 // ThreadNetwork.State and IsConnected: 0 off, 1 searching, 2 a child, 3 a router, 4 the leader.
 chipsharp_i32 ChipSharp_Runtime_ThreadState(void);
 
-// ThreadNetwork.Address: part 0 to 3 of the board's own address in the network; 0 while it is not connected.
+// ThreadNetwork.Address: part 0 to 3 of the board's own address in the network; 0 while it is not connected. Part 0 first:
+// the others are of the address it had then.
 chipsharp_u32 ChipSharp_Runtime_ThreadAddress(chipsharp_i32 part);
 
 // ThreadNetwork.Open: the UDP port opened, instead of one open before (its messages dropped); 0 when Thread itself uses it.

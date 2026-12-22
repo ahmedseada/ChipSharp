@@ -146,9 +146,11 @@ static s32 role = ROLE_NONE;      // the one asked for; none while the radio is 
 static s32 open_port;             // 0 with none open
 static s32 error;
 
-static volatile s32 state;        // as the port last said
+// The port may write these two from another task while the program reads them: only with __atomic_load_n and __atomic_store_n.
+static s32 state;                 // as the port last said
+static s32 answer;                // to the joining code: 0 none yet, 1 taken, 2 refused
 static u8 address[ADDRESS_BYTES];
-static volatile s32 answer;       // to the joining code: 0 none yet, 1 taken, 2 refused
+static u8 shown[ADDRESS_BYTES];   // the address as it was when the program asked for its part 0
 
 static u8 queue[QUEUE_BYTES];
 static u32 queue_first;           // where the oldest message starts
@@ -176,7 +178,7 @@ static s32 done(s32 why)
 
 static s32 connected(void)
 {
-    return state >= STATE_CHILD;
+    return __atomic_load_n(&state, __ATOMIC_RELAXED) >= STATE_CHILD;
 }
 
 static u32 part_of(const u8 *bytes, s32 part)
@@ -334,21 +336,22 @@ s32 ChipSharp_Runtime_ThreadJoinWithCode(const u8 *code, s32 code_count, s32 wan
     }
 
     u32 start = chipsharp_thread_port_now();
-    answer = 0;
+    __atomic_store_n(&answer, 0, __ATOMIC_RELAXED);
     if (!chipsharp_thread_port_admit(code, code_count))
     {
         return done(ERROR_FAILED);
     }
 
-    while (answer == 0 && !time_is_over(start, timeout))
+    while (__atomic_load_n(&answer, __ATOMIC_RELAXED) == 0 && !time_is_over(start, timeout))
     {
         chipsharp_thread_port_wait();
     }
 
     chipsharp_thread_port_admit_stop();
-    if (answer != 1)
+    s32 given = __atomic_load_n(&answer, __ATOMIC_RELAXED);
+    if (given != 1)
     {
-        return done(answer == 0 ? ERROR_TIMEOUT : ERROR_CODE_REFUSED);
+        return done(given == 0 ? ERROR_TIMEOUT : ERROR_CODE_REFUSED);
     }
 
     return join(wanted, start, timeout);
@@ -399,13 +402,33 @@ s32 ChipSharp_Runtime_ThreadState(void)
 {
     begin();
     chipsharp_thread_port_poll();
-    return state;
+    return __atomic_load_n(&state, __ATOMIC_RELAXED);
 }
 
 u32 ChipSharp_Runtime_ThreadAddress(s32 part)
 {
-    // connected only once the port has begun: nothing to begin here
-    return connected() ? part_of(address, part) : 0u;
+    // the four parts are of one address: part 0, which the program asks for first, takes it
+    if (part == 0)
+    {
+        // connected only once the port has begun: nothing to begin here
+        s32 has = connected();
+        if (has)
+        {
+            chipsharp_thread_port_lock();
+        }
+
+        for (s32 i = 0; i < ADDRESS_BYTES; i++)
+        {
+            shown[i] = has ? address[i] : 0;
+        }
+
+        if (has)
+        {
+            chipsharp_thread_port_unlock();
+        }
+    }
+
+    return part_of(shown, part);
 }
 
 s32 ChipSharp_Runtime_ThreadError(void)
@@ -519,18 +542,18 @@ void chipsharp_thread_changed(s32 now, const u8 *own)
         }
     }
 
-    state = now;
+    __atomic_store_n(&state, now, __ATOMIC_RELAXED);
     chipsharp_thread_port_unlock();
 }
 
 void chipsharp_thread_admitted(s32 taken)
 {
-    answer = taken ? 1 : 2;
+    __atomic_store_n(&answer, taken ? 1 : 2, __ATOMIC_RELAXED);
 }
 
 void chipsharp_thread_received(const u8 *from, s32 port, const u8 *data, s32 count)
 {
-    if (open_port == 0 || count < 0 || count > MESSAGE_BYTES)
+    if (count < 0 || count > MESSAGE_BYTES)
     {
         return;
     }
