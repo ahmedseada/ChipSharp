@@ -145,8 +145,9 @@ internal static class LlvmStackChecks
             // on an AVR also one that takes arguments on the stack: LLVM 22 can get such a call wrong (a struct of 96 bytes
             // came out changed), so none is added
             var byValue = function.Parameters.Select(parameter => parameter.Type).Append(function.ReturnType)
-                .Any(type => type.IsAggregate && layout.SizeOf(type) >= large)
-                || (isAvr && LlvmAvrCalls.PassesOnStack(function.ReturnType, [.. function.Parameters], types));
+                .Any(type => type.IsAggregate && layout.SizeOf(type) >= large && !types.IsInMemory(type))
+                || (isAvr && LlvmAvrCalls.PassesOnStack(function.ReturnType, [.. function.Parameters], types)
+                    && !LlvmAvrCalls.TakesBlock(function, types));
             checks[function] = byValue ? LlvmStackCheck.BeforeSlots : LlvmStackCheck.BeforeFrame;
         }
 
@@ -156,7 +157,8 @@ internal static class LlvmStackChecks
     /// <summary>
     /// The bytes of the arrays and structs of <paramref name="function"/> that are in its frame: those of
     /// <see cref="LargeSlot"/> or more. LLVM keeps numbers, references and small structs (a span) in registers, where it can:
-    /// counted, they would stop a program whose stack holds its frame. The margin has room for those it cannot.
+    /// counted, they would stop a program whose stack holds its frame. The margin has room for those it cannot. Nor do the
+    /// places of its values in memory count (<see cref="LlvmMemoryValues"/>), of which LLVM removes many.
     /// </summary>
     public static long FrameBytes(TirFunction function, TirLayout layout) => function.Slots
         .Where(slot => slot.Type.IsAggregate && layout.SizeOf(slot.Type) >= LargeSlot).Sum(slot => layout.SizeOf(slot.Type));
