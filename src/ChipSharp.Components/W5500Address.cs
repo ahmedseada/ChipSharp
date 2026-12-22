@@ -141,19 +141,14 @@ public partial struct W5500Core<TDevice>
     /// <inheritdoc cref="W5500.KeepAddress"/>
     public bool KeepAddress()
     {
-        if (!IsOpen)
-        {
-            return false;
-        }
-
-        if (_lease.State != DhcpLease.None)
+        if (_lease.State != DhcpLease.None && IsOpen)
         {
             var error = _error;
             Advance();
             _error = error;
         }
 
-        return Address != IpAddress.None;
+        return IsOpen && Address != IpAddress.None;
     }
 
     /// <inheritdoc cref="W5500.Resolve"/>
