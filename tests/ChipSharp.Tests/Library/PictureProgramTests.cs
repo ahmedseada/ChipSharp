@@ -177,6 +177,33 @@ public sealed class PictureProgramTests : IDisposable
     }
 
     /// <summary>
+    /// The bytes themselves (params) on the Pico: Uart.Write given its bytes one by one sends them as the span form does,
+    /// on UART0 with the console, and the checksums give their bytes.
+    /// </summary>
+    [SimulatorFact]
+    public async Task On_the_Pico_the_bytes_given_one_by_one_go_out_as_a_span_does()
+    {
+        const string Params = """
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            Uart.Open(0, tx: 0, rx: 1, baud: 115200);
+            byte h = 72;
+            Uart.Write(0, h, 105, 33, 13, 10);              // "Hi!" and a line end, the bytes themselves
+            Uart.Write(0, "ok\r\n"u8);                       // a span, as before
+            Console.WriteLine(Crc8.Sensirion(190, 239));
+            Console.WriteLine(Crc8.Maxim(1, 2, 3));
+            Console.WriteLine(Rc522.Bcc(1, 2, 4));
+            Console.WriteLine(SdCard.Crc7(64, 0, 0, 0, 0));
+            """;
+
+        var run = await Rp2040Simulator.RunAsync(Build(Params, "Params", "pico", Path.Combine(_scratch, "params")), 1000);
+
+        Assert.Equal("Hi!\r\nok\r\n146\r\n216\r\n7\r\n74\r\n", Encoding.UTF8.GetString(run.Uart0));
+    }
+
+    /// <summary>
     /// Picture.Row of literals is the numbers written by hand: the same image, byte for byte, and the rows' text is in
     /// neither; a static table of rows is the table of numbers, constant data as before.
     /// </summary>
