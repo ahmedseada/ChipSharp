@@ -257,8 +257,19 @@ null are 0. `Picture.Row(".##..##.")` is 102.
 **What it costs: nothing.** When the row is a string literal, ChipSharp works its byte out while it builds the
 program: the call becomes the constant (src/ChipSharp.Frontend/Pictures.cs), so the string is not in the image and the
 program is the one it would be with the numbers written by hand, byte for byte (checked on the Uno, the Pico, the
-STM8S103 and the PC). The rows of a picture passed one by one are on the stack, as any `params` call's are. A row that
-is not a literal (a string variable) is read char by char when the program runs, with no heap. It works on every chip
+STM8S103 and the PC). The rows of a picture passed one by one are on the stack, as any `params` call's are, and a
+table of pictures in a static field is constant data in flash, as one of numbers is (on the Uno too):
+
+```csharp
+static readonly byte[] Arrows =
+{
+    Picture.Row("...#...."), Picture.Row("..###..."), Picture.Row(".#####.."), Picture.Row("...#...."),   // up
+    Picture.Row("...#...."), Picture.Row(".#####.."), Picture.Row("..###..."), Picture.Row("...#...."),   // down
+};
+matrix.Show(Arrows.AsSpan(4 * which, 4));                 // 4 rows from the top, the rest blank
+```
+
+A row that is not a literal (a string variable) is read char by char when the program runs, with no heap. It works on every chip
 and on the interpreter, where a picture's rows go in a span (`stackalloc`) rather than one by one.
 
 ## Hints: chipsharp check names the numbers

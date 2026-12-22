@@ -38,8 +38,10 @@ namespace ChipSharp.Components;
 /// <para>
 /// What it costs: nothing. When the row is a string literal, as above, ChipSharp works the byte out while it builds
 /// the program (src/ChipSharp.Frontend/Pictures.cs): the call becomes the constant, the string is not in the image,
-/// and a picture of 8 rows is 8 bytes put where they are used, the same code as the numbers written by hand. A row
-/// that is not a literal (a string variable) is read char by char when the program runs, as below, with no heap.
+/// and a picture of 8 rows is 8 bytes put where they are used, the same code as the numbers written by hand. A table
+/// of pictures in a static field (<c>static readonly byte[] Digits = { Picture.Row("..##.."), ... };</c>) is constant
+/// data in flash, as one of numbers is. A row that is not a literal (a string variable) is read char by char when the
+/// program runs, as below, with no heap.
 /// </para>
 /// <para>
 /// Plain C# with no call into ChipSharp.Hardware: it runs on .NET as on a chip.
