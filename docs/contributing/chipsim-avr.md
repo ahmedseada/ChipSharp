@@ -151,10 +151,11 @@ record and replay) and the 32U4's USB console on it with the 1200-baud touch; Op
 through by avr-serial (tests/scenarios/avr-boot; the two GPL bootloaders read from setup's arduino-avr-core or a folder
 given, never committed); pack D, the W5500 with quiet pins, pack E2 and pack E in the shared catalog; main's run.mjs
 changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recorded again at main's run.mjs; `chipsharp
-setup --with-emulators` without Node.js for the AVR boards.
+setup --with-emulators` without Node.js for the AVR boards; the AVR commands' output in UTF-8 on every system, as
+Node writes it.
 
 Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
 guard that makes a shared device's use of SimulatedChip.At fail loudly on the AVR chips (whose loop never runs that
-queue); chipsim's output in UTF-8 on Windows (USART text with bytes from 128 to 255, as scenario 0105's); the SPI frame
+queue); the SPI frame
 width (above), once its Node change lands; the ATmega's fractional --clock; the tests moved from tools/avr-sim to
 chipsim (the test agent's).
