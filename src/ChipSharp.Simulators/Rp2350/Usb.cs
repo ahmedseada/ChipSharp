@@ -242,6 +242,8 @@ public sealed class RPUSBController : BasePeripheral<IRPChip>
         switch (offset)
         {
             case MAIN_CTRL:
+                // kept from rp2350js: HOST_NDEVICE is only kept; the controller has no host mode (the silicon's is a USB
+                // host then: RP2350 datasheet 12.7; rp2040js v1.4.1 models one)
                 _mainCtrl = bits & (SIM_TIMING | CONTROLLER_EN | HOST_NDEVICE);
                 if ((bits & CONTROLLER_EN) != 0 && (bits & HOST_NDEVICE) == 0)
                 {
