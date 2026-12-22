@@ -9,10 +9,10 @@ namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
 /// <c>chipsharp check</c> on a program that uses ChipSharp.Hardware's ThreadNetwork: the PC lets it use every member, on
-/// Windows and on Linux (<c>"thread": true</c> in host.json, the stand-in of <see cref="ThreadHostTests"/>); every other
-/// target refuses it with its reason (the ESP32-C6 too, until its radio is driven); a build for the interpreter and an
-/// interrupt handler refuse it; and a network's credentials or a joining code written in the program get a warning, which does
-/// not repeat them.
+/// Windows and on Linux (<c>"thread": true</c> in host.json, the stand-in of <see cref="ThreadHostTests"/>), and so does the
+/// ESP32-C6, whose ESP-IDF build has OpenThread; every other target refuses it with its reason; a build for the interpreter and
+/// an interrupt handler refuse it; a network's credentials or a joining code written in the program get a warning, which does
+/// not repeat them; and so does a router on the C6 in a program that uses Wi-Fi.
 /// </summary>
 public sealed class ThreadCheckTests
 {
@@ -91,8 +91,63 @@ public sealed class ThreadCheckTests
             && !line.StartsWith(' ') && !line.EndsWith(';')));
     }
 
+    [Fact]
+    public void The_ESP32_C6_lets_a_program_use_every_member_and_a_handler_none()
+    {
+        var target = Targets.Load("esp32c6-supermini");
+
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), target);
+
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        Assert.Empty(analysis.Warnings);
+        var handler = WholeProgramPass.Check(InterruptCheckTests.Load("""
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main() => Timing.EveryMilliseconds(100);
+
+                [Interrupt(Event.Timer)]
+                static void Tick() => ThreadNetwork.Leave();
+            }
+            """), target);
+        Assert.StartsWith("an interrupt handler cannot use the Thread network", Assert.Single(handler.Groups).Line);
+    }
+
     [Theory]
-    [InlineData("esp32c6-supermini")]
+    // what makes the board a router
+    [InlineData("ThreadNetwork.Create(\"Workshop\");", "Wifi.Disconnect();", true)]
+    [InlineData("ThreadNetwork.Join(ThreadRole.Router);", "Wifi.Disconnect();", true)]
+    [InlineData("ThreadNetwork.Join(ThreadRole.Router, 1000);", "Wifi.Connect(\"MyNetwork\", \"password\");", true)]
+    // an end device, and a router without Wi-Fi
+    [InlineData("ThreadNetwork.Join();", "Wifi.Disconnect();", false)]
+    [InlineData("ThreadNetwork.Join(ThreadRole.SleepyEndDevice);", "Wifi.Disconnect();", false)]
+    [InlineData("ThreadNetwork.Create(\"Workshop\");", "", false)]
+    public void On_the_ESP32_C6_a_router_in_a_program_that_uses_Wifi_gets_a_warning(string thread, string wifi, bool warned)
+    {
+        var program = InterruptCheckTests.Load(Program("", $"{thread} {wifi}"));
+
+        var analysis = WholeProgramPass.Check(program, Targets.Load("esp32c6-supermini"));
+
+        Assert.True(analysis.IsSupported, analysis.Summary);         // a warning: the program still builds
+        if (warned)
+        {
+            Assert.StartsWith("this board is a router of its Thread network in a program that uses Wi-Fi too, and loses the " +
+                "network's messages while Wi-Fi has the one radio they share: 1 place in Program.Main",
+                Assert.Single(analysis.WarningGroups).Line);
+        }
+        else
+        {
+            Assert.Empty(analysis.Warnings);
+        }
+
+        // the PC has no radio to share
+        Assert.Empty(WholeProgramPass.Check(program, Targets.Load("host")).Warnings);
+    }
+
+    [Theory]
+    [InlineData("esp32c5-devkitc")]
+    [InlineData("esp32c3-supermini")]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32-devkitc")]
     [InlineData("nrf52840-supermini")]
@@ -120,11 +175,12 @@ public sealed class ThreadCheckTests
         var line = Assert.Single(analysis.Groups).Line;
         Assert.StartsWith("ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target " +
             $"'{target}' has none: 2 places in Program.Main", line);
+        Assert.Contains("(-t esp32c6-supermini)", line, StringComparison.Ordinal);
         Assert.Contains("(-t host)", line, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Only_the_PC_says_it_has_Thread_and_an_Ipv6Address_alone_is_no_problem_on_a_chip()
+    public void Only_the_PC_has_Thread_without_ESP_IDF_and_an_Ipv6Address_alone_is_no_problem_on_a_chip()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "targets", "board");
         var with = Directory.EnumerateFiles(folder, "*.json").Select(file => Path.GetFileNameWithoutExtension(file))
