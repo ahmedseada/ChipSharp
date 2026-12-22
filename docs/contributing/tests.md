@@ -105,7 +105,7 @@ through the real bootloaders, recorded from chipsim and `chipsharp flash` and pl
 says how). The two GPL bootloaders are not in the repository: Arduino's AVR core holds them (setup/tools.json's tool
 `arduino-avr-core`, which `chipsharp setup` installs with the AVR boards' `--with-emulators` once the tests move from
 `tools/avr-sim` to chipsim; until then a runner is given the folder), and a scenario without them is skipped, saying
-which file it needs.
+which file it needs. No runner of these scenarios is in the repository yet: the tests' move to chipsim brings one.
 
 ## Espressif's QEMU: the ESP32 and the ESP32-S3
 
