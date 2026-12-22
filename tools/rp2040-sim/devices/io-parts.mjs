@@ -1,6 +1,6 @@
 // A clock, a DAC, a touch controller and an I/O expander, each as its datasheet describes it:
 //
-//   pcf8563    NXP's PCF8563 (Rev. 11), at 0x51: Control_status_1 (0x00, STOP bit 5) and _2 (0x01: AF bit 3, TF bit 2,
+//   pcf8563    NXP's PCF8563 (Rev. 11.1), at 0x51: Control_status_1 (0x00, STOP bit 5) and _2 (0x01: AF bit 3, TF bit 2,
 //              AIE bit 1; AF and TF only cleared by a 0), the time from 0x02 in BCD (VL_seconds with VL in bit 7,
 //              minutes, hours, days, weekdays 0 to 6, Century_months with C in bit 7, years), the alarm (0x09 to 0x0C,
 //              AE in bit 7: not compared) and CLKOUT_control (0x0D). It keeps time with the simulation's clock as the
@@ -9,13 +9,18 @@
 //              set, from 1 January 2000). AF is set when the hour and minute the alarm compares come round.
 //   mcp4725    Microchip's MCP4725 (DS22039D), at 0x60 to 0x67: the fast-mode write (two bytes, PD in bits 5:4), the
 //              write of the DAC register (0x40 + PD x 2, then two data bytes) and of the DAC and the EEPROM (0x60
-//              + PD x 2: RDY/BSY reads 0 for 25 ms), and the read (five bytes: status, the DAC register, the EEPROM).
-//              The EEPROM holds 0 from the factory.
-//   mpr121     NXP's MPR121 (Rev. 4), at 0x5A to 0x5D: 8-bit registers; the touch status (0x00, 0x01) and the filtered
-//              data (0x04 on: 200 for an electrode, 150 touched) and baselines (0x1E on: 50, 200 / 4) of the electrodes
-//              ECR (0x5E) runs; a soft reset (0x63 to 0x80) puts CONFIG1 (0x5C) at 0x10 and CONFIG2 (0x5D) at 0x24;
-//              registers 0x2B to 0x5D and 0x5F to 0x7F written while electrodes run are not taken (printed).
-//              mpr121@<touched electrodes, as a number: 5 for 0 and 2> (none unless given).
+//              + PD x 2: RDY/BSY reads 0 for 50 ms, the longest its datasheet gives, and a write in that time is not
+//              taken), and the read (five bytes: status, the DAC register, the EEPROM). The EEPROM holds 2048 from the
+//              factory, half the supply (table 5-3), and the output starts there.
+//   mpr121     NXP's MPR121 (Rev. 4), at 0x5A to 0x5D: 8-bit registers; the touch status (0x00, 0x01), the filtered
+//              data (0x04 on) and the baselines (0x1E on) of the electrodes ECR (0x5E) runs, from the first reading on
+//              (the samples of 0x5D's SFI x its ESI). With the auto-configuration on (0x7B's ACE) an untouched electrode
+//              reads its target (0x7F x 4), without it 800; a touched one 30 less, and it counts as touched when that is
+//              more than its touch threshold (0x41 on). A soft reset (0x63 to 0x80) puts CONFIG1 (0x5C) at 0x10 and
+//              CONFIG2 (0x5D) at 0x24; registers 0x2B to 0x5D and 0x5F to 0x7F written while electrodes run are not
+//              taken (printed). mpr121@<touched electrodes, as a number: 5 for 0 and 2> (none unless given), or
+//              mpr121@overcurrent: OVCF (0x01 bit 7) set and stop mode once it has run, as with REXT's current too
+//              high.
 //   pcf8575    NXP's or TI's PCF8575, at 0x20 to 0x27: a write is P07..P00 then P17..P10, and so on in pairs; a read
 //              gives the pins' levels in the same order: what was written, and 0 where pcf8575@<pins held low, as a
 //              number: 32768 for P17> pulls a pin written 1 low.
@@ -141,9 +146,9 @@ export class Mcp4725 {
     this.address = address;
     this.clock = clock;
     this.log = log;
-    this.dac = 0;
+    this.dac = 2048;
     this.powerDown = 0;
-    this.eeprom = 0;
+    this.eeprom = 2048;
     this.eepromPowerDown = 0;
     this.busyUntil = 0;
     this.bytes = [];
@@ -157,6 +162,10 @@ export class Mcp4725 {
   }
 
   write(value) {
+    if (this.clock.nanos < this.busyUntil) {
+      return true; // the EEPROM is being written: acknowledged, and not taken
+    }
+
     this.bytes.push(value & 0xff);
     const first = this.bytes[0];
     const fast = (first & 0xc0) === 0;
@@ -171,7 +180,7 @@ export class Mcp4725 {
       if ((first & 0xe0) === 0x60) {
         this.eeprom = step;
         this.eepromPowerDown = pd;
-        this.busyUntil = this.clock.nanos + 25e6;
+        this.busyUntil = this.clock.nanos + 50e6;
         this.log(`MCP4725 0x${this.address.toString(16)} stored ${step}`);
       }
 
@@ -201,20 +210,31 @@ export class Mcp4725 {
 }
 
 export function parseTouched(text) {
+  if (text === 'overcurrent') {
+    return text;
+  }
+
   return /^\d+$/.test(text) && Number(text) <= 4095 ? Number(text) : null;
 }
 
+const MPR_SAMPLES = [4, 6, 10, 18]; // SFI
+
 export class Mpr121 extends RegisterDevice {
-  constructor(address, log, at) {
+  constructor(address, clock, log, at) {
     super('MPR121');
     this.address = address;
+    this.clock = clock;
     this.log = log;
-    this.touched = at === null || at === undefined ? 0 : parseTouched(at);
+    const touched = at === null || at === undefined ? 0 : parseTouched(at);
+    this.overCurrent = touched === 'overcurrent';
+    this.touched = this.overCurrent ? 0 : touched;
+    this.since = 0;       // when it began to run
     this.reset();
   }
 
   reset() {
     this.registers.fill(0);
+    this.stopped = false; // by an over-current
     this.registers[0x5c] = 0x10;
     this.registers[0x5d] = 0x24;
   }
@@ -243,29 +263,44 @@ export class Mpr121 extends RegisterDevice {
       this.reset();
     } else if (register === 0x5e) {
       const count = this.running();
+      this.since = this.clock.nanos;
       this.log(`MPR121 0x${this.address.toString(16)} ${count > 0 ? `running ${count} electrodes` : 'stopped'}`);
     }
   }
 
   value(register) {
-    const count = this.running();
-    const mask = this.touched & ((1 << count) - 1);
+    const interval = MPR_SAMPLES[(this.registers[0x5d] >> 3) & 3] * 2 ** (this.registers[0x5d] & 7) * 1e6;
+    const ready = this.running() > 0 && this.clock.nanos - this.since >= interval;
+    if (this.overCurrent && ready) {
+      this.registers[0x5e] &= 0xc0; // stop mode
+      this.stopped = true;
+    }
+
+    const count = ready && !this.overCurrent ? this.running() : 0;
+    const target = (this.registers[0x7b] & 1) !== 0 ? this.registers[0x7f] * 4 : 800;
+    let mask = 0;
+    for (let electrode = 0; electrode < count; electrode++) {
+      if (((this.touched >> electrode) & 1) !== 0 && this.registers[0x41 + 2 * electrode] < 30) {
+        mask |= 1 << electrode;
+      }
+    }
+
     if (register === 0x00) {
       return mask & 0xff;
     }
 
     if (register === 0x01) {
-      return mask >> 8;
+      return (mask >> 8) | (this.stopped ? 0x80 : 0);
     }
 
     if (register >= 0x04 && register <= 0x1b) {
       const electrode = (register - 0x04) >> 1;
-      const data = electrode < count ? ((mask >> electrode) & 1 ? 150 : 200) : 0;
+      const data = electrode < count ? target - (((this.touched >> electrode) & 1) * 30) : 0;
       return register & 1 ? data >> 8 : data & 0xff;
     }
 
     if (register >= 0x1e && register <= 0x2a) {
-      return register - 0x1e < count ? 50 : 0;
+      return register - 0x1e < count ? target >> 2 : 0;
     }
 
     return this.registers[register];

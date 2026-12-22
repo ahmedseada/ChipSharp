@@ -2,16 +2,19 @@
 // that stays still:
 //
 //   mcp9808    Microchip's MCP9808 (DS20005095B), at 0x18 to 0x1F: 16-bit registers, most significant byte first
-//              (word-registers.mjs); CONFIG (0x01, SHDN bit 8), T_A (0x05: 24.625 C, 394 sixteenths, 0x018A, its low
-//              bits cleared below the resolution set), the manufacturer's id (0x06, 0x0054), the device id (0x07,
-//              0x0400) and the resolution (0x08, 8 bits, 3 at power-on).
-//   lm75       NXP's LM75B, at 0x48 to 0x4F: the temperature (0x00, 23.125 C: 0x1720, 11 bits), the configuration
-//              (0x01, 8 bits), T_hyst (0x02, 75 C) and T_os (0x03, 80 C).
-//   sht4x      Sensirion's SHT4x, at 0x44 (0x45, 0x46): one-byte commands; 0xFD, 0xF6 and 0xE0 measure (6.9, 3.7 and
-//              1.3 ms, the datasheet's typical durations), the heater's six commands (0x39, 0x32, 0x2F, 0x24, 0x1E,
-//              0x15) heat for 1 s or 0.1 s and then measure; 0x89 reads the serial number (0x1234, 0x5678); 0x94
-//              resets. Each answer is pairs of bytes with their CRC; a read before the answer is ready gets no answer
-//              (NACK), as on the chip. 25.00 C (26214) and 45.00 % (26739).
+//              (word-registers.mjs); CONFIG (0x01, SHDN bit 8), T_A (0x05: the datasheet's figure 5-5, 0xC194: 25.25 C,
+//              404 sixteenths, under two alert flags; its low bits cleared below the resolution set; 0 until a conversion
+//              has ended, 30, 65, 130 or 250 ms after the resolution was set), the manufacturer's id (0x06, 0x0054), the
+//              device id (0x07, 0x0400) and the resolution (0x08, 8 bits, 3 at power-on).
+//   lm75       NXP's LM75B (Rev. 6.1), at 0x48 to 0x4F: the temperature (0x00, 23.125 C: 0x1720, 11 bits; the first
+//              read after power-on gives a wrong one, 0x5000, as section 7.4.1 warns), the configuration (0x01, 8
+//              bits), T_hyst (0x02, 75 C) and T_os (0x03, 80 C). lm75@half: a 9-bit chip as TI's LM75A (SNOS808P), at
+//              23.0 C with its seven undefined bits 1 (0x177F).
+//   sht4x      Sensirion's SHT4x (Version 6.4), at 0x44 (0x45, 0x46): one-byte commands; 0xFD, 0xF6 and 0xE0 measure
+//              (8.3, 4.5 and 1.6 ms, the datasheet's longest durations), the heater's six commands (0x39, 0x32, 0x2F,
+//              0x24, 0x1E, 0x15) heat for 1 s or 0.1 s (at the longest 1.1 s or 0.11 s) and then measure; 0x89 reads
+//              the serial number (0x1234, 0x5678); 0x94 resets. Each answer is pairs of bytes with their CRC; a read
+//              before the answer is ready gets no answer (NACK), as on the chip. 25.00 C (26214) and 45.00 % (26739).
 //   bmp180     Bosch's BMP180 (BST-BMP180-DS000-09), at 0x77: the chip id (0xD0) 0x55; the data sheet's example
 //              calibration (section 3.5: AC1 408 ... MD 2868) from 0xAA, most significant byte first; the control
 //              register (0xF4: 0x2E a temperature, 0x34 + oss x 64 a pressure; SCO, bit 5, reads 1 until it is done)
@@ -24,10 +27,14 @@
 import { RegisterDevice, setBigEndian } from './registers.mjs';
 import { WordRegisterDevice, sensirionCrc } from './word-registers.mjs';
 
+const MCP9808_TIMES = [30, 65, 130, 250]; // milliseconds
+
 export class Mcp9808 extends WordRegisterDevice {
-  constructor(address, log) {
+  constructor(address, clock, log) {
     super('MCP9808', { 0x08: 1 });
     this.address = address;
+    this.clock = clock;
+    this.since = 0;       // when it began to convert
     this.log = log;
     this.words[0x08] = 3;
   }
@@ -39,6 +46,7 @@ export class Mcp9808 extends WordRegisterDevice {
   written(register, word) {
     const name = `MCP9808 0x${this.address.toString(16)}`;
     if (register === 0x08) {
+      this.since = this.clock.nanos;
       this.log(`${name} resolution ${[0.5, 0.25, 0.125, 0.0625][word & 3]} C`);
     } else if (register === 0x01) {
       this.log(`${name} ${(word & 0x0100) !== 0 ? 'shut down' : 'converting'}`);
@@ -48,7 +56,8 @@ export class Mcp9808 extends WordRegisterDevice {
   value(register) {
     switch (register) {
       case 0x05:
-        return 0x018a & ~((1 << (3 - (this.words[0x08] & 3))) - 1);
+        return this.clock.nanos - this.since < MCP9808_TIMES[this.words[0x08] & 3] * 1e6
+          ? 0 : 0xc194 & ~((1 << (3 - (this.words[0x08] & 3))) - 1);
       case 0x06:
         return 0x0054;
       case 0x07:
@@ -60,9 +69,11 @@ export class Mcp9808 extends WordRegisterDevice {
 }
 
 export class Lm75 extends WordRegisterDevice {
-  constructor(address, log) {
+  constructor(address, log, at) {
     super('LM75', { 0x01: 1 });
     this.address = address;
+    this.temperature = at === 'half' ? 0x177f : 0x1720;
+    this.reads = 0;       // the reads of the temperature so far
     this.log = log;
     this.words[0x02] = 0x4b00;
     this.words[0x03] = 0x5000;
@@ -79,11 +90,18 @@ export class Lm75 extends WordRegisterDevice {
   }
 
   value(register) {
-    return register === 0x00 ? 0x1720 : this.words[register & 3];
+    return register === 0x00 ? (this.reads === 0 ? 0x5000 : this.temperature) : this.words[register & 3];
+  }
+
+  stop() {
+    if (this.pointer === 0 && this.index > 0) {
+      this.reads++;
+      this.index = 0;
+    }
   }
 }
 
-const SHT4X_MEASURE = { 0xfd: 6.9, 0xf6: 3.7, 0xe0: 1.3 };
+const SHT4X_MEASURE = { 0xfd: 8.3, 0xf6: 4.5, 0xe0: 1.6 }; // milliseconds
 const SHT4X_HEATER = { 0x39: [200, 1], 0x32: [200, 0.1], 0x2f: [110, 1], 0x24: [110, 0.1], 0x1e: [20, 1], 0x15: [20, 0.1] };
 
 export class Sht4x {
@@ -127,7 +145,7 @@ export class Sht4x {
       const [milliwatts, seconds] = SHT4X_HEATER[value];
       this.log(`SHT4x 0x${this.address.toString(16)} heater ${milliwatts} mW for ${seconds} s`);
       this.answer = words(26214, 26739);
-      this.readyAt = this.clock.nanos + (seconds * 1000 + 6.9) * 1e6;
+      this.readyAt = this.clock.nanos + (seconds * 1100 + 8.3) * 1e6;
     } else if (value === 0x89) {
       this.answer = words(0x1234, 0x5678);
       this.readyAt = this.clock.nanos;

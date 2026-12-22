@@ -1,5 +1,5 @@
 // Four optical sensors, each as its datasheet (or, for the VL53L0X, ST's API) describes its registers, with readings
-// that stay still:
+// that stay still (but for the APDS-9960's gestures and the MAX30102's pulse):
 //
 //   tcs34725   ams's TCS34725 (TAOS135), at 0x29: each transfer's first byte is the command (bit 7 set; bits 6:5 01
 //              for registers one after another, 00 for the same one again; bits 4:0 the register); ENABLE (0x00: PON
@@ -9,15 +9,23 @@
 //   apds9960   Broadcom's APDS-9960 (AV02-4191EN), at 0x39: the id (0x92, 0xAB); ENABLE (0x80); STATUS (0x93: AVALID
 //              and PVALID once PON and AEN, PEN are on and a cycle of (256 - ATIME) x 2.78 ms has ended); clear, red,
 //              green, blue at 0x94 to 0x9B, least significant byte first: the same 2400, 1200, 600, 300; the proximity
-//              (0x9C) 42. The gesture engine's FIFO is not modelled: GFLVL and GSTATUS read 0.
+//              (0x9C) 42. Reading the counts clears AVALID, reading the proximity PVALID, until the next cycle ends.
+//              apds9960@up, @down, @left or @right: a hand that swipes over it that way once a second, 0.5 s after GEN
+//              is on, for 0.3 s, as the datasheet's figure 11 draws it (the photodiode opposite to the motion sees more
+//              of it as it enters, less as it leaves; 8 counts with nothing there). PDATA is then the four together / 2;
+//              GMODE (0xAB bit 0) is set when it reaches GPENTH (0xA0), a dataset (U, D, L, R from 0xFC) goes into the
+//              FIFO every 1.4 ms + GWTIME (0xA3), GFLVL (0xAE) counts them, 32 at most (the newest are lost), and GMODE
+//              is clear again once all four are below GEXTH (0xA1) as often as GEXPERS (0xA2) says. No swipe unless one
+//              is given: GFLVL reads 0.
 //   max30102   Maxim's MAX30102 (19-7740), at 0x57: the part id (0xFF, 0x15); MODE (0x09: RESET bit 6, which clears
 //              itself; MODE bits 2:0); the FIFO's pointers (0x04 to 0x06) and data (0x07, which does not move the
 //              register pointer: six bytes a sample in SpO2 mode, the red LED's then the infrared's, 18 bits each); the
-//              sample rate (0x0A's SPO2_SR) / the samples averaged (0x08's SMP_AVE) samples a second, 32 kept, the
-//              oldest dropped (rollover) or the new ones (without it), the overflow counter counting; a finger with a
+//              sample rate (0x0A's SPO2_SR) / the samples averaged (0x08's SMP_AVE) samples a second, 32 kept: a full
+//              FIFO loses the new ones, which the overflow counter counts until a sample is read (without rollover), or
+//              goes on round over the oldest (with it: the pointers of a full one are an empty one's); a finger with a
 //              pulse: infrared 120000 - 1500 sin(2 pi f t), red 90000 - 1000 sin(...), f the pulse's rate
-//              (max30102@<beats a minute>, 72 unless given); the die temperature (0x1F, 0x20) 25.5 C, ready (0x01's
-//              bit 1) when 0x21's TEMP_EN is written.
+//              (max30102@<beats a minute>, 72 unless given); the die temperature (0x1F, 0x20) -3.75 C (-4 and 4
+//              sixteenths), ready 29 ms after 0x21's TEMP_EN is written, which then reads 0 again.
 //   vl53l0x    ST's VL53L0X, at 0x29: its pages (0xFF chooses one; each its own registers); the model id (0xC0) 0xEE;
 //              the stop variable (0x91 on page 1) 0x3C; the SPAD information on page 7 (0x83 reads 0x10 once written
 //              0, 0x92 reads 0x85: five aperture SPADs) and the SPAD map at 0xB0 (all set); SYSRANGE_START (0x00 on
@@ -29,7 +37,7 @@
 //
 // Each prints a line of what a program changes or starts: "TCS34725 0x29 on, 50.4 ms, gain 4x", "APDS-9960 0x39
 // colour, proximity, wait", "MAX30102 0x57 SpO2, 100 samples a second, 7.0 mA", "VL53L0X 0x29 range: sequence e8, final
-// range timeout 02 94".
+// range timeout 02 90" (what ST's API works out for 33 ms).
 
 import { RegisterDevice } from './registers.mjs';
 
@@ -124,9 +132,24 @@ export class Tcs34725 {
   }
 }
 
+const APDS_WAITS = [0, 2.8, 5.6, 8.4, 14, 22.4, 30.8, 39.2]; // GWTIME, milliseconds
+const APDS_EXITS = [1, 2, 4, 7];                               // GEXPERS
+
+// Which way a hand swipes, for apds9960@<way>.
+export function parseSwipe(text) {
+  return ['up', 'down', 'left', 'right'].includes(text) ? text : null;
+}
+
 export class Apds9960 extends RegisterDevice {
-  constructor(address, clock, log) {
+  constructor(address, clock, log, at) {
     super('APDS-9960');
+    this.swipe = at === null || at === undefined ? null : parseSwipe(at);
+    this.fifo = [];           // datasets of four bytes
+    this.gestureMode = false;
+    this.below = 0;           // the datasets below GEXTH running
+    this.lookedAt = 0;        // the time up to which the gesture engine has run
+    this.colourRead = 0;      // the cycles ended when the counts, or the proximity, were last read
+    this.proximityRead = 0;
     this.address = address;
     this.clock = clock;
     this.log = log;
@@ -135,10 +158,89 @@ export class Apds9960 extends RegisterDevice {
     this.since = null;
   }
 
+  // The four photodiodes' counts at a time, with a hand coming by or nothing there.
+  photodiodes(nanos) {
+    const seconds = this.since === null ? 0 : (nanos - this.since) / 1e9 - 0.5;
+    const place = seconds < 0 ? -9 : ((seconds % 1) / 0.3) * 4 - 2; // the hand's place along its way: -2 to 2 over the sensor
+    const sees = (centre) => Math.round(8 + 90 * Math.exp(-(((place - centre) / 0.8) ** 2)));
+    const [first, last, side] = [sees(-0.25), sees(0.25), sees(0)];
+    switch (this.swipe) {
+      case 'down': return [first, last, side, side];
+      case 'up': return [last, first, side, side];
+      case 'right': return [side, side, first, last];
+      case 'left': return [side, side, last, first];
+      default: return [8, 8, 8, 8];
+    }
+  }
+
+  proximityAt(nanos) {
+    return this.swipe === null ? 42 : Math.min(this.photodiodes(nanos).reduce((sum, count) => sum + count, 0) >> 1, 255);
+  }
+
+  // Runs the gesture engine up to now, a dataset at a time.
+  runGestures() {
+    if (this.swipe === null || this.since === null || (this.registers[0x80] & 0x44) !== 0x44) {
+      this.lookedAt = this.clock.nanos;
+      return;
+    }
+
+    const step = (1.4 + APDS_WAITS[this.registers[0xa3] & 7]) * 1e6;
+    for (; this.lookedAt + step <= this.clock.nanos; this.lookedAt += step) {
+      const counts = this.photodiodes(this.lookedAt + step);
+      if (!this.gestureMode) {
+        this.gestureMode = this.proximityAt(this.lookedAt + step) >= this.registers[0xa0];
+        this.below = 0;
+        continue;
+      }
+
+      if (this.fifo.length < 32) {
+        this.fifo.push(counts);
+      }
+
+      this.below = counts.every((count) => count < this.registers[0xa1]) ? this.below + 1 : 0;
+      this.gestureMode = this.below < APDS_EXITS[this.registers[0xa2] & 3];
+    }
+  }
+
+  // The colour and proximity cycles ended since the chip was turned on.
+  cycles() {
+    return this.since === null ? 0
+      : Math.floor((this.clock.nanos - this.since - 7e6) / ((256 - this.registers[0x81]) * 2.78e6 + 3.5e6));
+  }
+
+  read() {
+    this.runGestures();
+    if (this.pointer < 0xfc) {
+      return super.read();
+    }
+
+    // the FIFO's oldest dataset, gone once its last byte is read; then its first byte again
+    const value = this.fifo.length > 0 ? this.fifo[0][this.pointer - 0xfc] : 0;
+    if (this.pointer === 0xff) {
+      this.fifo.shift();
+    }
+
+    this.pointer = this.pointer === 0xff ? 0xfc : this.pointer + 1;
+    return value;
+  }
+
   written(register, value) {
+    if (register === 0xab) {
+      if ((value & 0x04) !== 0) {
+        this.fifo = [];
+        this.registers[0xab] &= ~0x04;
+      }
+
+      this.gestureMode = (value & 0x01) !== 0;
+    }
+
     if (register !== 0x80) {
       return;
     }
+
+    this.colourRead = 0;
+    this.proximityRead = 0;
+    this.lookedAt = this.clock.nanos;
 
     const names = [[0x02, 'colour'], [0x04, 'proximity'], [0x08, 'wait'], [0x40, 'gestures']]
       .filter(([bit]) => (value & 0x01) !== 0 && (value & bit) !== 0).map(([, name]) => name);
@@ -148,19 +250,26 @@ export class Apds9960 extends RegisterDevice {
 
   value(register) {
     const enable = this.registers[0x80];
-    const cycled = this.since !== null && this.clock.nanos - this.since >= (256 - this.registers[0x81]) * 2.78e6;
+    const cycles = this.cycles();
+    const cycled = cycles > 0;
     switch (register) {
       case 0x92:
         return 0xab;
       case 0x93:
-        return cycled ? ((enable & 0x02) !== 0 ? 0x01 : 0) | ((enable & 0x04) !== 0 ? 0x02 : 0) : 0;
+        return ((enable & 0x02) !== 0 && cycles > this.colourRead ? 0x01 : 0) |
+          ((enable & 0x04) !== 0 && cycles > this.proximityRead ? 0x02 : 0);
       case 0x9c:
-        return cycled && (enable & 0x04) !== 0 ? 42 : 0;
+        this.proximityRead = cycles;
+        return cycled && (enable & 0x04) !== 0 ? this.proximityAt(this.clock.nanos) : 0;
+      case 0xab:
+        return (this.registers[0xab] & 0xfe) | (this.gestureMode ? 1 : 0);
       case 0xae:
+        return this.fifo.length;
       case 0xaf:
-        return 0;
+        return this.fifo.length > 0 ? 1 : 0;
       default:
         if (register >= 0x94 && register <= 0x9b) {
+          this.colourRead = cycles;
           if (!cycled || (enable & 0x02) === 0) {
             return 0;
           }
@@ -202,6 +311,7 @@ export class Max30102 extends RegisterDevice {
     this.overflow = 0;
     this.byteOfSample = 0;
     this.sampleBytes = null;
+    this.temperatureAt = null; // when the die's temperature will be ready
   }
 
   // The samples a second the FIFO gets, 0 unless in SpO2 or heart-rate mode.
@@ -271,9 +381,7 @@ export class Max30102 extends RegisterDevice {
       this.produced = 0;
       this.byteOfSample = 0;
     } else if (register === 0x21 && (value & 0x01) !== 0) {
-      this.registers[0x1f] = 25;
-      this.registers[0x20] = 8;
-      this.registers[0x01] |= 0x02;
+      this.temperatureAt = this.clock.nanos + 29e6;
     } else if (register === 0x0d) {
       const rate = this.rate();
       this.log(`MAX30102 0x${this.address.toString(16)} ${(this.registers[0x09] & 7) === 3 ? 'SpO2' : 'heart rate'}, ` +
@@ -283,14 +391,18 @@ export class Max30102 extends RegisterDevice {
 
   read() {
     this.catchUp();
+    if (this.temperatureAt !== null && this.clock.nanos >= this.temperatureAt) {
+      this.temperatureAt = null;
+      this.registers[0x1f] = 0xfc;
+      this.registers[0x20] = 4;
+      this.registers[0x21] = 0;
+      this.registers[0x01] |= 0x02;
+    }
+
     if (this.pointer !== 0x07) {
       const value = this.value(this.pointer);
       if (this.pointer === 0x01) {
         this.registers[0x01] = 0; // read clears the interrupt status
-      }
-
-      if (this.pointer === 0x21) {
-        this.registers[0x21] = 0;
       }
 
       this.pointer = (this.pointer + 1) & 0xff;
@@ -312,6 +424,7 @@ export class Max30102 extends RegisterDevice {
     if (this.byteOfSample === 6) {
       this.byteOfSample = 0;
       this.takenOut++;
+      this.overflow = 0; // a sample read out resets it
     }
 
     return value;
