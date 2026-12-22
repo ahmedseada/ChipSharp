@@ -1373,6 +1373,9 @@
   tools it installed stay, and what was half done is deleted: run it again to finish.`, and the exit code 130, where it
   ended in an unhandled OperationCanceledException. A pip installing ESP-IDF's Python packages is stopped too: it went
   on, and the Python it ran from could not be deleted (docs/tools/setup.md).
+- The STM32 boards' USB console docs: bytes the PC does not take are dropped after about 100 ms, up to about 230 ms on
+  the STM32F103 and F411 and about 130 ms on the H743, as the wait ends at the next SysTick interrupt; they said 100 ms
+  (docs/targets/bluepill.md, blackpill.md, h743.md).
 
 **ChipSharp.Components: serial and bus parts**
 
