@@ -42,6 +42,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
 /// header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out).</item>
+/// <item><see cref="SdBusFileName"/> with the Espressif layer's espressif_sdmmc.h, for a program that uses <c>SdBus</c>.</item>
 /// <item><see cref="DeviceHeaderFileName"/> with the Espressif layer's espressif_spi_peripheral.c, for a program that uses
 /// <c>SpiPeripheral</c>: SPI2 and SPI3 as another chip's device (<see cref="IDeviceModeRuntime"/>).</item>
 /// </list>
@@ -49,7 +50,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime, ICameraBusRuntime, IDeviceModeRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime, ICameraBusRuntime, ISdBusRuntime, IDeviceModeRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -200,6 +201,21 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(CameraBusFileName), Source(CameraFrameFileName)]);
+    }
+
+    /// <summary>
+    /// The SD bus (ChipSharp.Hardware.SdBus): the SD/MMC host's second slot on its own pins, its blocks by the host's own DMA,
+    /// its clock from the chip's PLL (<see cref="PllFileName"/>), so compiled in <see cref="PwmFileName"/>'s object with the
+    /// I2S buses; only a program that uses SdBus has it. What it shares with the ESP32-S3's is the Espressif layer's
+    /// (<see cref="EspressifRuntime.SdmmcFileName"/>).
+    /// </summary>
+    public const string SdBusFileName = "esp32_sdmmc.h";
+
+    /// <summary>The SD bus's files (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    public RuntimeSources SdBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.SdBus(Source(SdBusFileName));
     }
 
     /// <summary>The ESP32's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>

@@ -442,3 +442,8 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
 #if __has_include("esp32_camera.h")
 #include "esp32_camera.h"
 #endif
+
+// The SD bus (SdBus, on the SD/MMC host), only in the build of a program that uses it: esp32_sdmmc.h.
+#if __has_include("esp32_sdmmc.h")
+#include "esp32_sdmmc.h"
+#endif
