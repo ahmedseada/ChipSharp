@@ -163,7 +163,9 @@ public sealed partial class PadaukSocket
         var tau = option.RcMilliseconds * 1e6;
         _vddFilter = new RcFilter(option.Vdd.Pin is null ? 0 : tau);
         _vppFilter = new RcFilter(option.Vpp.Pin is null ? 0 : tau);
+        // a signal's alarm (pin-waves.mjs): it does not keep a program that has finished running
         _settle = chip.CreateAlarm(SettleCheck);
+        _settle.Signal = true;
         if (_model is not null)
         {
             _blank = (1 << _model.DataBits) - 1;
@@ -383,7 +385,7 @@ public sealed partial class PadaukSocket
     private int Input()
     {
         var (port, bit) = _kind!.Flash ? _pa6 : _pa4!.Value;
-        return (port.Levels >> bit) & 1;
+        return _chip.DrivenHigh(port, bit) ? 1 : 0;
     }
 
     // The chip drives PA6, once the instruction that made the edge is done (not from inside the port's own update).
@@ -391,7 +393,7 @@ public sealed partial class PadaukSocket
     {
         _session!.Driving = true;
         var (port, pin) = _pa6;
-        _chip.At(_chip.Ticks, () => port.DriveFromOutside(pin, bit != 0));
+        _chip.RunSoon(() => port.DriveFromOutside(pin, bit != 0));
     }
 
     private void Release()
@@ -400,7 +402,7 @@ public sealed partial class PadaukSocket
         {
             _session.Driving = false;
             var (port, pin) = _pa6;
-            _chip.At(_chip.Ticks, () => port.DriveFromOutside(pin, false));
+            _chip.RunSoon(() => port.DriveFromOutside(pin, false));
         }
     }
 
@@ -753,7 +755,7 @@ public sealed partial class PadaukSocket
         if (s.Driving)
         {
             var (port, pin) = _pa6;
-            _chip.At(_chip.Ticks, () => port.DriveFromOutside(pin, false));
+            _chip.RunSoon(() => port.DriveFromOutside(pin, false));
         }
 
         var model = _model!;
