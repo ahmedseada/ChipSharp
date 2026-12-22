@@ -1,0 +1,4 @@
+booting {program} (2115 bytes of flash), running 50 ms of simulated time on an ATtiny85 at 9 MHz (attiny85)
+[     0.312 ms] CONSOLE 130435 baud, 8N1 on PB3 (bit 7.667 us = 69.00 cycles, 13.2% fast)
+[     0.312 ms] CONSOLE error: the bits of a byte are 11.7% short of 115200 baud
+[     0.312 ms] stopped: the console's timing went wrong: the bits of a byte are 11.7% short of 115200 baud

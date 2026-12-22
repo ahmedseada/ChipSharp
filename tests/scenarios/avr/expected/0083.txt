@@ -1,0 +1,5 @@
+booting {program} (1698 bytes of flash), running 10000 ms of simulated time
+[     0.066 ms] USART0 baud 117647
+[     0.241 ms] USART0: 1
+[     7.238 ms] USART0: Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.
+[     7.323 ms] stopped: the program hit a breakpoint (break) at pc 0x0138, e.g. a division by zero

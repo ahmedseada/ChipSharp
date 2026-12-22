@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: Pin 18 (A4) is the I2C bus's (I2c.Open: SDA on A4, SCL on A5), so it cannot be an analog input. Use A0 to A3.

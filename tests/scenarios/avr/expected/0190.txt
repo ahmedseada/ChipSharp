@@ -1,0 +1,22 @@
+booting {program} (7896 bytes of flash), running 120000 ms of simulated time
+[     0.156 ms] USART0 baud 117647
+[     1.110 ms] USART0: crossroads
+[     1.282 ms] USART0: 
+[     2.841 ms] USART0: road : 1 (north)
+[     4.100 ms] USART0:     green 13
+[     5.902 ms] USART0:     cut short True
+[     9.390 ms] USART0: lane : 1 interrupted, move to lane 3
+[    10.864 ms] USART0: road : 2 (east)
+[    12.123 ms] USART0:     green 15
+[    14.012 ms] USART0:     cut short False
+[    15.571 ms] USART0: road : 3 (south)
+[    16.831 ms] USART0:     green 30
+[    18.720 ms] USART0:     cut short False
+[    20.193 ms] USART0: road : 4 (west)
+[    21.452 ms] USART0:     green 15
+[    23.340 ms] USART0:     cut short False
+[    26.738 ms] USART0: cycle 73 s, 18.25 s a road
+[    29.239 ms] USART0: against a 90 s cycle: -17
+[    32.005 ms] USART0: road 5 is [], no road at all
+[    32.524 ms] USART0: True
+[    32.609 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

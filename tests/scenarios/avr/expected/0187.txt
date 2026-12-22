@@ -1,0 +1,5 @@
+booting {program} (6865 bytes of flash), running 1000 ms of simulated time
+[     0.062 ms] D11 low
+[     0.087 ms] USART0 baud 117647
+[    17.635 ms] USART0: Unhandled exception. System.InvalidOperationException: Pin 11 (D11) is a PWM output, and while SPI0 is open it is the bus's TX (MOSI). Stop it first (Pwm.Stop(11)), or use another PWM pin: 3, 5, 6 or 9.
+[    17.721 ms] stopped: the program hit a breakpoint (break) at pc 0x09f4, e.g. a division by zero

@@ -1,0 +1,23 @@
+booting {program} (5364 bytes of flash), running 1000 ms of simulated time
+[     0.067 ms] A4 input pull-up
+[     0.067 ms] A5 input pull-up
+[     0.128 ms] I2C0 100000 Hz
+[     0.146 ms] I2C0 0x3f write 08
+[     5.138 ms] LCD 0x3f backlight on
+[     5.138 ms] LCD 0x3f display off
+[    50.223 ms] I2C0 0x3f write 38 3c 38
+[    54.852 ms] I2C0 0x3f write 38 3c 38
+[    55.082 ms] I2C0 0x3f write 38 3c 38
+[    55.207 ms] I2C0 0x3f write 28 2c 28
+[    55.348 ms] I2C0 0x3f write 28 2c 28 8c 88
+[    55.489 ms] I2C0 0x3f write 08 0c 08 8c 88
+[    55.631 ms] I2C0 0x3f write 08 0c 08 1c 18
+[    57.782 ms] I2C0 0x3f write 08 0c 08 6c 68
+[    57.923 ms] I2C0 0x3f write 08 0c 08 cc c8
+[    58.005 ms] USART0 baud 117647
+[    58.439 ms] USART0: True
+[    58.525 ms] LCD 0x3f: |                    |
+[    58.525 ms] LCD 0x3f: |                    |
+[    58.525 ms] LCD 0x3f: |                    |
+[    58.525 ms] LCD 0x3f: |                    |
+[    58.525 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

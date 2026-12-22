@@ -1,0 +1,4 @@
+ChipSharp on an Arduino Nano: the knobs on A6 and A7
+A6 204 (996 mV), A7 819 (3999 mV)
+A6 512 (2500 mV), A7 819 (3999 mV)
+A6 512 (2500 mV), A7 0 (0 mV)

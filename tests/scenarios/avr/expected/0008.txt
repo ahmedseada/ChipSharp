@@ -1,0 +1,7 @@
+booting {program} (5346 bytes of flash), running 2100 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     1.186 ms] CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)
+[     5.439 ms] CONSOLE: ChipSharp on an ATtiny85: a count every second
+[     9.316 ms] CONSOLE: count 0, 25 C
+[  1011.994 ms] CONSOLE: count 1, 25 C
+[  2014.658 ms] CONSOLE: count 2, 25 C
+[  2100.000 ms] stopped: 2100 ms of simulated time have passed

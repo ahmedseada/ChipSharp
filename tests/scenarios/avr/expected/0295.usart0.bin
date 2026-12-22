@@ -1,0 +1,14 @@
+road : 1 (north)
+    green 10
+road : 2 (east)
+    green 20
+road : 3 (south)
+    green 30
+road : 4 (unknown)
+    green 40
+    no name
+True
+False
+True
+False
+lane : 2 interrupted, move to lane 3

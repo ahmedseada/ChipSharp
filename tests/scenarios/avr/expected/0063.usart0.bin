@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: I2C bus 1 does not exist: the ATmega328P has bus 0 (I2C0, its TWI, on A4 and A5). (Parameter 'bus')

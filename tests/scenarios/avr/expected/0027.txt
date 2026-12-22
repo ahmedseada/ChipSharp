@@ -1,0 +1,7 @@
+booting {program} (1543 bytes of flash), running 1600 ms of simulated time on an ATtiny85 at 16.5 MHz (digispark)
+[     0.014 ms] PB1 low
+[     0.016 ms] PB1 high
+[   500.034 ms] PB1 low
+[  1000.053 ms] PB1 high
+[  1500.068 ms] PB1 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed

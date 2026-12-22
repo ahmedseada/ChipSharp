@@ -1,0 +1,16 @@
+# The AVR simulator's scenarios
+
+Every run of tools/avr-sim/run.mjs the tests made (354 runs: 319 on the ATmega328P, 20 on the ATtiny85, 15 on the
+ATmega32U4), recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit 9ba7abd) so that chipsim's AVR
+chips can be compared with avr-sim run for run (docs/contributing/chipsim-avr.md).
+
+- `scenarios.jsonl`: one run a line: its `id`, the `chip`, the `program` (a file of `programs/`, named by its SHA-256),
+  the `args` run.mjs got after the script (with `{program}`, `{usart0}`, `{usb-file}`, `{eeprom-file}` and
+  `{input:<name>}` in place of the files the test made), the `inputs` (files of `inputs/`), the `expected` files and the
+  `exit` code avr-sim gave.
+- `expected/<id>.txt`: what avr-sim printed, with the same placeholders in place of those files' paths;
+  `<id>.stderr.txt` what it wrote to standard error, when anything; `<id>.usart0.bin` (and `.usb-file.bin`,
+  `.eeprom.bin`) the bytes it wrote to those files.
+
+The tests themselves are not recorded: which test made a run is not kept, and a run's expected text is avr-sim's, not
+the test's verdict.

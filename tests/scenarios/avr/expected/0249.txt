@@ -1,0 +1,5 @@
+booting {program} (2496 bytes of flash), running 10000 ms of simulated time
+[     0.092 ms] USART0 baud 117647
+[     0.268 ms] USART0: 1
+[    15.989 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'startIndex')
+[    16.075 ms] stopped: the program hit a breakpoint (break) at pc 0x01c0, e.g. a division by zero

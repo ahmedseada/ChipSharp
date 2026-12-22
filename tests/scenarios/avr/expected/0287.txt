@@ -1,0 +1,4 @@
+booting {program} (2561 bytes of flash), running 10000 ms of simulated time
+[     0.083 ms] USART0 baud 117647
+[     3.540 ms] USART0: [  cafÃ©] [cafÃ©  ] [  ð] [æ¥æ¬ ]
+[     3.626 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

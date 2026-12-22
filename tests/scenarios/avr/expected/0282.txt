@@ -1,0 +1,22 @@
+booting {program} (12530 bytes of flash), running 500 ms of simulated time
+[     0.105 ms] USART0 baud 117647
+[     0.155 ms] A4 input pull-up
+[     0.155 ms] A5 input pull-up
+[     0.259 ms] I2C0 100000 Hz
+[     0.319 ms] I2C0 0x76 write d0, read 58
+[     0.380 ms] I2C0 0x76 write e0 b6
+[     2.489 ms] I2C0 0x76 write f3, read 00
+[     2.831 ms] I2C0 0x76 write 88, read 70 6b 43 67 18 fc 7d 8e 43 d6 d0 0b 27 0b 8c 00 f9 ff 8c 3c f8 c6 70 17
+[     3.005 ms] I2C0 0x76 write f4 25
+[    10.115 ms] I2C0 0x76 write f3, read 00
+[    10.270 ms] I2C0 0x76 write f7, read 65 5a c0 7e ed 00
+[    11.864 ms] USART0: TFT 2508 100656
+[    11.954 ms] I2C0 0x68 write 75, read 68
+[    12.015 ms] I2C0 0x68 write 6b 01
+[    12.077 ms] I2C0 0x68 write 1b 08 08
+[    12.321 ms] I2C0 0x68 write 3b, read 10 00 f8 00 20 00 ef 5c 02 8f fe b9 00 00
+[    14.819 ms] USART0: TT 68 4096 8192 -4260 655
+[    17.579 ms] USART0: 500 -250 1000 2400 10000
+[    17.651 ms] I2C0 0x77 write: no answer
+[    17.848 ms] USART0: FF
+[    17.934 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

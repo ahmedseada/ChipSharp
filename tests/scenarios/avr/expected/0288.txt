@@ -1,0 +1,8 @@
+booting {program} (3861 bytes of flash), running 1000 ms of simulated time
+[     0.043 ms] D10 input pull-up
+[     0.043 ms] D10 high
+[     0.044 ms] D11 low
+[     0.044 ms] D13 low
+[     0.066 ms] USART0 baud 117647
+[    12.947 ms] USART0: Unhandled exception. System.ArgumentException: Spi.Transfer receives a byte for each byte it sends: write has 3 bytes and read 2. (Parameter 'read')
+[    13.032 ms] stopped: the program hit a breakpoint (break) at pc 0x071a, e.g. a division by zero

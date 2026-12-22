@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: Spi.Transfer receives a byte for each byte it sends: write has 3 bytes and read 2. (Parameter 'read')

@@ -1,0 +1,4 @@
+booting {program} (2325 bytes of flash), running 100 ms of simulated time
+[     0.049 ms] USART0 baud 117647
+[     9.472 ms] USART0: Unhandled exception. System.InvalidOperationException: Pin 7 is not a bit stream: call Bitstream.Open first.
+[     9.558 ms] stopped: the program hit a breakpoint (break) at pc 0x0236, e.g. a division by zero

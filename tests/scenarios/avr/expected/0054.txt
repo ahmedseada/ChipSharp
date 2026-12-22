@@ -1,0 +1,35 @@
+booting {program} (4900 bytes of flash), running 500 ms of simulated time
+[     0.083 ms] USART0 baud 117647
+[     0.094 ms] D2 input pull-up
+[     0.116 ms] D3 input pull-up
+[     0.129 ms] D4 input pull-up
+[     0.136 ms] D13 low
+[   100.000 ms] input: D3 low
+[   100.000 ms] input: D2 low
+[   100.400 ms] input: D2 high
+[   100.900 ms] input: D2 low
+[   101.000 ms] input: D4 low
+[   101.300 ms] input: D2 high
+[   101.800 ms] input: D2 low
+[   102.000 ms] input: D3 high
+[   103.000 ms] input: D4 high
+[   103.152 ms] USART0: 1
+[   110.000 ms] input: D3 low
+[   111.000 ms] input: D4 low
+[   111.882 ms] D13 high
+[   112.000 ms] input: D3 high
+[   113.000 ms] input: D4 high
+[   113.214 ms] USART0: 2
+[   120.000 ms] input: D3 low
+[   121.000 ms] input: D4 low
+[   122.000 ms] input: D3 high
+[   123.000 ms] input: D4 high
+[   123.244 ms] USART0: 3
+[   130.000 ms] input: D4 low
+[   131.000 ms] input: D3 low
+[   132.000 ms] input: D4 high
+[   133.000 ms] input: D3 high
+[   133.273 ms] USART0: 2
+[   300.000 ms] input: D2 high
+[   310.254 ms] D13 low
+[   400.136 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

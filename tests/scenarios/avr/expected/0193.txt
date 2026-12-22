@@ -1,0 +1,2 @@
+booting {program} (2 bytes of flash), running 10 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[    10.000 ms] stopped: 10 ms of simulated time have passed

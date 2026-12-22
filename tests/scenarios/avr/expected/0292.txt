@@ -1,0 +1,14 @@
+booting {program} (4802 bytes of flash), running 200 ms of simulated time
+[     0.022 ms] D6 low
+[     0.028 ms] D7 low
+[     0.078 ms] A4 input pull-up
+[     0.078 ms] A5 input pull-up
+[     0.139 ms] I2C0 100000 Hz
+[     0.199 ms] I2C0 0x68 write 75, read 68
+[     0.214 ms] D6 high
+[     0.241 ms] I2C0 0x50 write: no answer
+[     0.257 ms] D6 low
+[     0.297 ms] I2C0 0x68 read 00
+[     0.334 ms] I2C0 0x69 read: no answer
+[     0.350 ms] D6 high
+[     0.355 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

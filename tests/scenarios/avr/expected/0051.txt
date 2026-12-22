@@ -1,0 +1,4 @@
+booting {program} (1878 bytes of flash), running 1000 ms of simulated time
+[     0.026 ms] USART0 baud 117647
+[    13.079 ms] USART0: Unhandled exception. System.ArgumentException: Pin 22 is not an analog input: on the Arduino Nano they are pins 14 to 21 (A0 to A7). (Parameter 'pin')
+[    13.165 ms] stopped: the program hit a breakpoint (break) at pc 0x022c, e.g. a division by zero

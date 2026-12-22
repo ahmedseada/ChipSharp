@@ -1,0 +1,4 @@
+ChipSharp on an ATtiny85: a count every second
+count 0, 25 C
+count 1, 25 C
+count 2, 25 C

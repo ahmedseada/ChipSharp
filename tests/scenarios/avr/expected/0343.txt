@@ -1,0 +1,52 @@
+booting {program} (8202 bytes of flash), running 1000 ms of simulated time
+[     0.068 ms] A4 input pull-up
+[     0.068 ms] A5 input pull-up
+[     0.133 ms] I2C0 100000 Hz
+[     0.193 ms] I2C0 0x68 write 75, read 68
+[     0.342 ms] USART0 baud 117647
+[     0.690 ms] USART0: 104
+[     0.726 ms] I2C0 0x69 write: no answer
+[     1.053 ms] USART0: -1
+[     1.104 ms] I2C0 0x68 write 6b 00
+[     1.571 ms] USART0: True
+[     1.674 ms] I2C0 0x68 write 3b, read 20 00
+[     2.301 ms] USART0: 8192
+[     2.404 ms] I2C0 0x68 write 3d, read f0 00
+[     3.118 ms] USART0: -4096
+[     3.221 ms] I2C0 0x68 write 3d, read f0 00
+[     3.975 ms] USART0: 61440
+[     4.075 ms] I2C0 0x68 write 3b, read 20 00
+[     4.443 ms] USART0: 32
+[     4.544 ms] I2C0 0x68 write 3d, read f0 00
+[     5.040 ms] USART0: 240
+[     5.100 ms] I2C0 0x68 write 13 12 34
+[     5.558 ms] USART0: True
+[     5.660 ms] I2C0 0x68 write 13, read 12 34
+[     6.286 ms] USART0: 4660
+[     6.346 ms] I2C0 0x68 write 13 34 12
+[     6.804 ms] USART0: True
+[     6.906 ms] I2C0 0x68 write 13, read 34 12
+[     7.660 ms] USART0: 13330
+[     7.737 ms] I2C0 0x68 write 13 04 03 02 01
+[     8.194 ms] USART0: True
+[     8.315 ms] I2C0 0x68 write 13, read 04 03 02 01
+[     9.452 ms] USART0: 16909060
+[     9.576 ms] I2C0 0x68 write 13, read 04 03 02 01
+[    10.719 ms] USART0: 67305985
+[    10.797 ms] I2C0 0x68 write 13 01 02 03 04
+[    11.254 ms] USART0: True
+[    11.377 ms] I2C0 0x68 write 13, read 01 02 03 04
+[    12.517 ms] USART0: 16909060
+[    12.660 ms] I2C0 0x68 write 3b, read 20 00 f0 00 40 00
+[    13.122 ms] USART0: True
+[    14.589 ms] USART0: 32 0 240 0 64 0
+[    14.632 ms] I2C0 0x68 write 75
+[    15.108 ms] USART0: True
+[    15.152 ms] I2C0 0x68 read 68
+[    15.644 ms] USART0: 104
+[    15.684 ms] I2C0 0x69 write: no answer
+[    15.929 ms] USART0: 0
+[    15.966 ms] I2C0 0x69 write: no answer
+[    16.533 ms] USART0: False
+[    17.138 ms] USART0: False
+[    17.224 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

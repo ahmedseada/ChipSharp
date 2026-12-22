@@ -1,0 +1,2 @@
+booting {program} (18874 bytes of flash), running 2000 ms of simulated time
+[    38.906 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: An I2C clock of 1000000 Hz is not one the ATmega328P makes: it is from 490 to 400000 Hz (100000 is standard mode, 400000 fast mode). (Parameter 'frequency')

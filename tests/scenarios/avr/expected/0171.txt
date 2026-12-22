@@ -1,0 +1,9 @@
+booting {program} (5238 bytes of flash), running 120000 ms of simulated time
+[     0.120 ms] USART0 baud 117647
+[     2.995 ms] USART0: array 61, slice 34, last two 23
+[     5.375 ms] USART0: stackalloc 314, table 26
+[    12.543 ms] USART0: packet 258: raw 0x1234, 23.5 degrees at 10000 ms, 256 readings, checksum ok
+[    17.978 ms] USART0: reading: 8 bytes, checksum 42, same as the packet's: True
+[    21.259 ms] USART0: 5A 01 03 34 12 EB 00 0A 28 00 00 AD 
+[    24.029 ms] USART0: time in the reply: 10250 ms
+[    24.115 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

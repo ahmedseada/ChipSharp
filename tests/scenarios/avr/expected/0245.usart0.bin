@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: Pin 9 is not a PWM output: call Pwm.Output(9, frequency) first.

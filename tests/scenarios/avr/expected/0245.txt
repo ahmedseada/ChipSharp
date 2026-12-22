@@ -1,0 +1,4 @@
+booting {program} (4271 bytes of flash), running 1000 ms of simulated time
+[     0.039 ms] USART0 baud 117647
+[    10.326 ms] USART0: Unhandled exception. System.InvalidOperationException: Pin 9 is not a PWM output: call Pwm.Output(9, frequency) first.
+[    10.412 ms] stopped: the program hit a breakpoint (break) at pc 0x03c8, e.g. a division by zero

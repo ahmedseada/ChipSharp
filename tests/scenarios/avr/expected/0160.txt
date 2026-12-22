@@ -1,0 +1,5 @@
+booting {program} (5886 bytes of flash), running 10000 ms of simulated time
+[     0.091 ms] USART0 baud 117647
+[     0.267 ms] USART0: 1
+[     8.802 ms] USART0: Unhandled exception. System.FormatException: The input string 'x1' was not in a correct format.
+[     8.888 ms] stopped: the program hit a breakpoint (break) at pc 0x0422, e.g. a division by zero

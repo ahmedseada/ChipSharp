@@ -1,0 +1,15 @@
+booting {program} (1251 bytes of flash), running 100 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.031 ms] PB0 low
+[     0.035 ms] PB1 low
+[     0.048 ms] PB2 input pull-up
+[     0.064 ms] PB4 input pull-up
+[    20.000 ms] input: PB2 low
+[    20.019 ms] PB0 high
+[    30.000 ms] input: PB2 high
+[    40.000 ms] input: PB4 low
+[    50.000 ms] input: PB4 high
+[    50.027 ms] PB1 high
+[    60.000 ms] input: PB4 low
+[    70.000 ms] input: PB4 high
+[    70.027 ms] PB1 low
+[   100.000 ms] stopped: 100 ms of simulated time have passed

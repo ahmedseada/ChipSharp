@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: Pin 4 is not the TX pin of SPI0: on the Arduino Uno it is pin 11 (D11, MOSI), or -1 for none. (Parameter 'tx')

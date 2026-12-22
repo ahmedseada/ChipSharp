@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: Pin 6 shares Timer0 with pin 5, which runs at 1000 Hz, and a timer runs at one frequency. Give both the same frequency, stop pin 5 first, or use a pin of another timer.

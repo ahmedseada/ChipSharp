@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: SPI0 is not open: call Spi.Open(0, 13, 11, 12, frequency, mode) first.

@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: An SPI clock of 100000 Hz is not one the ATmega328P makes: it is 16 MHz / 2 to 128, from 125000 to 8000000 Hz. (Parameter 'frequency')
