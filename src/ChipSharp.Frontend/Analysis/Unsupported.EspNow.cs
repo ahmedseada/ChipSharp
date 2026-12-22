@@ -2,26 +2,27 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// What a target does not have of ESP-NOW (see <see cref="EspNowRules"/>), in C# words: the heading says what the
-/// program needs and why the target does not give it, the hint what comes.
+/// program needs and why the target does not give it, the hint where it runs and what comes.
 /// </summary>
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// Where docs/hardware/esp-now.md says ESP-NOW is coming (the networking handoff of 2026-12-22, sections 7.2 and 9: a
-    /// stand-in on the PC with a scripted peer, then ESP-IDF on the ESP32-S3 and the ESP32).
+    /// Where ESP-NOW runs and where docs/hardware/esp-now.md says it comes (the networking handoff of 2026-12-22, sections
+    /// 7.2 and 9: a stand-in on the PC with scripted peers, then ESP-IDF on the ESP32-S3 and the ESP32).
     /// </summary>
-    private const string EspNowPlan = "ChipSharp's ESP-NOW is its API and these checks today: a stand-in on the PC with " +
-        "a scripted peer comes next (-t host), then the ESP32-S3 and ESP32 boards through ESP-IDF " +
+    private const string EspNowPlan = "The PC has a stand-in of it now (-t host), whose peers a script plays; the " +
+        "ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), through ESP-IDF " +
         "(docs/hardware/esp-now.md).";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.EspNow on a target without an ESP32's radio: no radio, or another maker's (the Pico
-    /// W's CYW43439), which does not speak ESP-NOW, Espressif's own protocol.
+    /// W's CYW43439), which does not speak ESP-NOW, Espressif's own protocol; or the ESP8266's, which ChipSharp does not
+    /// drive at all.
     /// </summary>
     public static Unsupported NoEspNow(string target) => Rule(
         $"ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target '{target}' has none",
-        $"ESP-NOW is Espressif's own protocol, which only the ESP32 family's radios speak (an ESP-AT modem does not). " +
-        $"No target runs it yet. {EspNowPlan}");
+        "ESP-NOW is Espressif's own protocol, for its own chips' radios, and an ESP-AT modem does not offer it. " +
+        EspNowPlan);
 
     /// <summary>
     /// A call of ChipSharp.Hardware.EspNow on an ESP32 whose radio ChipSharp does not drive yet (the target file's
@@ -30,16 +31,26 @@ internal sealed partial record Unsupported
     public static Unsupported EspNowRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target '{target}' has one ({radio}), which " +
         "ChipSharp does not drive yet",
-        $"No target runs it yet. {EspNowPlan}");
+        EspNowPlan);
 
     /// <summary>
-    /// A call of ChipSharp.Hardware.EspNow on a target where Wifi runs (the PC, the ESP32-S3 and ESP32 boards) but ESP-NOW
-    /// does not yet: no capability "espNow".
+    /// A call of ChipSharp.Hardware.EspNow on a target where Wifi runs (the ESP32-S3 and ESP32 boards) but ESP-NOW does not
+    /// yet: no capability "espNow".
     /// </summary>
     public static Unsupported EspNowNotYet(string target) => Rule(
         $"ChipSharp.Hardware.EspNow needs the radio for ESP-NOW, and ChipSharp has Wifi on the target '{target}' but not " +
         "ESP-NOW yet",
         EspNowPlan);
+
+    /// <summary>
+    /// A call of ChipSharp.Hardware.EspNow in a build of the PC's target for Linux (host.json's "linux" part, runtime
+    /// linux-x64), whose runtime has no stand-in of it yet.
+    /// </summary>
+    public static Unsupported EspNowOnLinux(string target) => Rule(
+        $"ChipSharp.Hardware.EspNow runs on the PC under Windows so far, and this build of the target '{target}' is a " +
+        "Linux program",
+        "Build the program on Windows, where -t host has a stand-in of it; the stand-in in a Linux build comes later " +
+        "(docs/hardware/esp-now.md).");
 
     /// <summary>
     /// EspNow.Start, Stop or Send in what an interrupt handler runs: they wait for the radio, Send for the peer's
