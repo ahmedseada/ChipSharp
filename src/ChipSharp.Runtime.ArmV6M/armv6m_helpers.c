@@ -356,48 +356,80 @@ u64 __aeabi_lasr(u64 value, int shift)
     return pair((v.low >> shift) | (v.high << (32 - shift)), (u32)(high >> shift));
 }
 
-// Memory: byte by byte, which is small and always correct for any alignment.
-void __aeabi_memcpy(void *target, const void *source, size_t count)
+// Memory: word by word where the two addresses are as far from a multiple of 4 as each other, but for the bytes past the
+// last one; else byte by byte, as a Cortex-M0+ faults on a word at an address that is no multiple of 4. From the end back, so
+// that the count is the offset too: 7 cycles a word or a byte. A struct of 256 bytes takes a third of the time so. Compiled
+// for size: clang unrolls such loops otherwise, those of bytes alone to 100 bytes and 76.
+#define FOR_SIZE __attribute__((minsize))
+
+FOR_SIZE void __aeabi_memcpy(void *target, const void *source, size_t count)
 {
     unsigned char *to = (unsigned char *)target;
     const unsigned char *from = (const unsigned char *)source;
+    if ((((size_t)to ^ (size_t)from) & 3u) == 0)
+    {
+        while (count > 0 && (((size_t)to + count) & 3u) != 0)
+        {
+            count--;
+            to[count] = from[count];
+        }
+
+        while (count >= 4u)
+        {
+            count -= 4u;
+            *(u32 *)(to + count) = *(const u32 *)(from + count);
+        }
+    }
+
+    while (count > 0)
+    {
+        count--;
+        to[count] = from[count];
+    }
+}
+
+// The copy above goes from the end back, which is right where the target is after the source, or the two do not overlap.
+FOR_SIZE void __aeabi_memmove(void *target, const void *source, size_t count)
+{
+    unsigned char *to = (unsigned char *)target;
+    const unsigned char *from = (const unsigned char *)source;
+    if (to >= from || to + count <= from)
+    {
+        __aeabi_memcpy(target, source, count);
+        return;
+    }
+
     while (count-- > 0)
     {
         *to++ = *from++;
     }
 }
 
-void __aeabi_memmove(void *target, const void *source, size_t count)
-{
-    unsigned char *to = (unsigned char *)target;
-    const unsigned char *from = (const unsigned char *)source;
-    if (to < from)
-    {
-        while (count-- > 0)
-        {
-            *to++ = *from++;
-        }
-    }
-    else
-    {
-        while (count-- > 0)
-        {
-            to[count] = from[count];
-        }
-    }
-}
-
 // The RTABI's memset takes the count before the value.
-void __aeabi_memset(void *target, size_t count, int value)
+FOR_SIZE void __aeabi_memset(void *target, size_t count, int value)
 {
     unsigned char *to = (unsigned char *)target;
-    while (count-- > 0)
+    u32 word = (unsigned char)value * 0x01010101u;
+    while (count > 0 && (((size_t)to + count) & 3u) != 0)
     {
-        *to++ = (unsigned char)value;
+        count--;
+        to[count] = (unsigned char)word;
+    }
+
+    while (count >= 4u)
+    {
+        count -= 4u;
+        *(u32 *)(to + count) = word;
+    }
+
+    while (count > 0)
+    {
+        count--;
+        to[count] = (unsigned char)word;
     }
 }
 
-void __aeabi_memclr(void *target, size_t count)
+FOR_SIZE void __aeabi_memclr(void *target, size_t count)
 {
     __aeabi_memset(target, count, 0);
 }
