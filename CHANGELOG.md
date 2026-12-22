@@ -4,6 +4,11 @@
 
 **The chipsharp command**
 
+- **Linux.** `chipsharp setup`, `build` and `flash` run on Linux x86-64: setup/tools.json has a `linux-x64` download
+  for every tool with an official portable Linux build (all but 7zr, which Linux does not need: its `xz` and `bzip2`
+  undo the tar.xz and tar.bz2 downloads), at the same versions as on Windows; `setup` explains the dialout group and
+  udev rules where Windows names drivers; `-t host` and `-t host-c` build a static Linux program (the new runtime
+  `linux-x64`, a target file's `"linux"` part) that prints what .NET prints on Linux. docs/tools/setup.md, On Linux.
 - `chipsharp check` writes hints (`hint: ...`, new) where a program passes a number that ChipSharp has a name for: an
   I2C part's address (`0x27 is LcdAddress.Pcf8574`), a colour given as red, green and blue (`255, 165, 0 is
   Color.Orange`), a Bluetooth UUID as text (`"180F" is BleService.Battery`) or manufacturer data that starts with a
