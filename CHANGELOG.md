@@ -544,6 +544,22 @@
     `0:0x57=max30102@72`, ...: docs/hardware/simulator.md). Six examples: `pico-compass`, `pico-environment`,
     `pico-distance-light`, `pico-battery-clock`, `pico-pulse` and `pico-touch-pads`. Every program that uses none of these
     parts is built as before, byte for byte (docs/components/i2c-sensors.md, i2c-spi-parts.md, ds1307.md).
+- Eleven more sensors (new), each a heap-free struct written from its maker's datasheet and run in the simulated Pico and Uno
+  against a model of it, as slow as the datasheet lets it be; none has been tried on a real board yet:
+  - Air, which are hobby sensors and not safety alarms: `Scd4x` (CO2, temperature, humidity), `MhZ19` (CO2, on a serial port),
+    `Pms5003` (dust, on a serial port), `Sgp30` and `Ens160` (volatile organic compounds). `Read` says `false` while one warms up.
+    No calibration starts by itself but the sensors' own: `Scd4x.Recalibrate` and `MhZ19.CalibrateZero` change a sensor for good
+    and are refused until it has run as long as its maker asks.
+  - `Mlx90614`, the temperature of a thing without touching it (not a medical thermometer; it never writes the chip's EEPROM);
+    `Veml7700`, light up to full sun; `Ltr390`, light and the UV index.
+  - `Mpu9250`, acceleration, rotation and the magnetic field, whose magnetometer it reaches through the chip's own bus; `Bno055`,
+    how a thing lies in the room, with its calibration to keep and give back.
+  - `Pn532` and `Pn532Spi`, an NFC reader on I2C or SPI: a card's id, and the pages and the NDEF message of a MIFARE Ultralight or
+    NTAG tag, which `Ndef` takes apart. Every length a tag gives is checked. A card's id can be copied: it is no key.
+  - `chipsharp check` names the addresses of the `Ens160`, `Mpu9250` and `Bno055`. The simulators have a model of each
+    (docs/hardware/simulator.md). Four examples: `pico-air-quality`, `pico-light-heat`, `pico-orientation` and `pico-nfc-reader`.
+    Every program that uses none of these parts is built as before, byte for byte (docs/components/i2c-sensors.md,
+    serial-bus-parts.md, radio-parts.md).
 - `Ds1302` (new): the DS1302 real-time clock of the starter kits on three plain pins (the module's CLK, DAT, RST), its
   3-wire bus made bit by bit at the 2.0 V times of Maxim's datasheet (REV 120208), so they hold at 3.3 V and 5 V and on
   every chip from 8 to 240 MHz. `Open`, then `Read`, `Write` and `Running` as `Ds1307` has them, so a program changes

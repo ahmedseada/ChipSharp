@@ -119,6 +119,10 @@
     <Project Path="examples/pico-environment/PicoEnvironment.csproj" />
     <Project Path="examples/pico-pulse/PicoPulse.csproj" />
     <Project Path="examples/pico-touch-pads/PicoTouchPads.csproj" />
+    <Project Path="examples/pico-air-quality/PicoAirQuality.csproj" />
+    <Project Path="examples/pico-light-heat/PicoLightHeat.csproj" />
+    <Project Path="examples/pico-nfc-reader/PicoNfcReader.csproj" />
+    <Project Path="examples/pico-orientation/PicoOrientation.csproj" />
     <Project Path="examples/padauk-blink/PadaukBlink.csproj" />
     <Project Path="examples/padauk-button/PadaukButton.csproj" />
     <Project Path="examples/padauk-hello/PadaukHello.csproj" />

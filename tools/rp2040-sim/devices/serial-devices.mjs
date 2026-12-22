@@ -4,11 +4,14 @@
 //     --serial 1=tmc2209[@1|@2|@3|@noisy|@deaf]    a TMC2209 stepper driver's one-wire port (tmc2209.mjs)
 //     --serial 1=modbus[@8n1|@echo|@junk|...]      a Modbus RTU unit, number 17 (modbus-unit.mjs has the options);
 //                                                  with --uart-timing, or Uart.WaitSent does not wait
+//     --serial 1=pms5003[@settled|@asleep|@noise|@silent]   a PMS5003 dust sensor (air-serial.mjs)
+//     --serial 1=mhz19[@settled|@noise|@silent]    an MH-Z19 CO2 sensor (air-serial.mjs)
 //
 // rp2040js hands a byte on the moment the program writes it; a wire takes its frame's bits' time for it (ten at 8N1,
 // eleven at 8E1). So a SerialWire gives each byte its time on the wire at the port's speed, one after another, and hands
 // the device a byte when its stop bit has ended; what the device sends reaches the chip's RX the same way.
 
+import { MhZ19, MHZ19_OPTIONS, Pms5003, PMS5003_OPTIONS } from './air-serial.mjs';
 import { DfPlayer, DFPLAYER_OPTIONS } from './dfplayer.mjs';
 import { MODBUS_OPTIONS, ModbusUnit } from './modbus-unit.mjs';
 import { Tmc2209, TMC2209_OPTIONS } from './tmc2209.mjs';
@@ -17,6 +20,8 @@ const DEVICES = {
   dfplayer: { options: DFPLAYER_OPTIONS, make: (wire, clock, report, option) => new DfPlayer(wire, clock, report, option) },
   tmc2209: { options: TMC2209_OPTIONS, make: (wire, clock, report, option) => new Tmc2209(wire, clock, report, option) },
   modbus: { options: MODBUS_OPTIONS, make: (wire, clock, report, option) => new ModbusUnit(wire, clock, report, option) },
+  pms5003: { options: PMS5003_OPTIONS, make: (wire, clock, report, option) => new Pms5003(wire, clock, report, option) },
+  mhz19: { options: MHZ19_OPTIONS, make: (wire, clock, report, option) => new MhZ19(wire, clock, report, option) },
 };
 
 export const SERIAL_USAGE = `[--serial <uart>=<${Object.keys(DEVICES).join('|')}>[@<option>]]...`;

@@ -43,6 +43,10 @@ in its folder. The Pico's:
 | `pico-battery-clock` | The date and time a PCF8563 kept (`Pcf8563`), how full a LiPo cell is (`Max17048`) and what a load takes (`Ina226`), once a second. No heap | 9.7 KB, 48 bytes of RAM |
 | `pico-pulse` | A finger's pulse on the LED and a minute's count on the console, from a MAX30102 (`Max30102`, `HeartBeat`). Not a medical device. No heap | 7.6 KB, 40 bytes of RAM |
 | `pico-touch-pads` | Twelve touch pads (`Mpr121`) that light LEDs (`Pcf8575`) and set a voltage (`Mcp4725`). No heap | 7.4 KB, 40 bytes of RAM |
+| `pico-air-quality` | The air of a room every 5 seconds from whichever of four sensors are there: CO2 (`Scd4x`), volatile organic compounds (`Ens160`, `Sgp30`) and dust (`Pms5003`, on UART1); the LED from 1000 ppm of CO2 on. Hobby sensors, not a safety alarm. No heap | 13.4 KB, 960 bytes of RAM |
+| `pico-light-heat` | Lux (`Veml7700`), the UV index (`Ltr390`) and the temperature of a thing without touching it (`Mlx90614`, not a medical thermometer), every two seconds. No heap | 9.5 KB, 40 bytes of RAM |
+| `pico-orientation` | How a board lies in the room, five times a second: heading, roll and pitch from a BNO055 (`Bno055`), or what an MPU-9250 measures (`Mpu9250`). No heap | 10.1 KB, 40 bytes of RAM |
+| `pico-nfc-reader` | The id of each NFC card held to a PN532 (`Pn532`) and the link or text a tag carries (`Ndef`). An id is no key. No heap | 11.3 KB, 40 bytes of RAM |
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
 | `pico-dmx-sender` | DMX512 through an RS485 transceiver: 24 slots, all 0 until a button raises slot 1, 40 frames a second. No heap | 7.6 KB, 960 bytes of RAM |
 | `pico-lin` | A LIN bus of two Picos with a transceiver each: the button on one switches the LED of the other. The same program on both, a pin says which is the commander. No heap | 9.3 KB, 960 bytes of RAM |

@@ -274,3 +274,69 @@ Modbus on RS485 needs only that and `Uart`.
 
 Sources: "MODBUS over Serial Line Specification and Implementation Guide" V1.02 and "MODBUS Application Protocol
 Specification" V1.1b3, both at [modbus.org](https://www.modbus.org).
+
+## Air sensors on a serial port
+
+> **Hobby sensors, not a safety alarm.** Neither can warn of a fire, carbon monoxide or gas, and nothing that somebody's health
+> depends on may be built on them.
+
+Two more parts on a serial port, both at 9600 baud, structs with no heap as the ones above. They need time after a start before
+their numbers mean something: `Read` says `false` until then (`WarmingUp`), or `true` with `early: true`. What each adds to a
+program's flash, in bytes, over the same program's own calls of `Uart` and `Timing`:
+
+| Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Pms5003` | 1096 | 1687 | 1468 | 1144 |
+| `MhZ19` | 396 | 880 | 652 | 380 |
+
+**Neither has been tried on a real part yet.** Both ran on the simulated Pico against a model written from the maker's manual, by the
+same author as the driver, and on the simulated Uno with the bytes such a sensor sends. On the Uno the one serial port is the
+console's too: the program prints at 9600 baud then, and the sensor must be off it while the board is flashed.
+[pico-air-quality](../../examples/pico-air-quality/README.md) has the wiring; the air sensors on I2C are in
+[I2C sensors](i2c-sensors.md#air-light-and-motion).
+
+### Dust sensor (PMS5003)
+
+```csharp
+Uart.Open(1, tx: 8, rx: 9, baud: 9600);
+var dust = new Pms5003(port: 1);
+dust.Open();                                     // true once a whole frame came, 5 s at most
+if (dust.Read()) Console.WriteLine($"PM2.5 {dust.Pm25}, PM10 {dust.Pm10} ug/m3");
+```
+
+| Member | What it does |
+|---|---|
+| `Open(milliseconds = 5000)`, `Read(early = false)`, `WarmingUp` | `Read` takes in what has come, without waiting: `true` when a new measurement was in it. The fan needs 30 s after a start |
+| `Pm1`, `Pm25`, `Pm10` | Micrograms in a cubic meter of the room's air |
+| `StandardPm1`, `StandardPm25`, `StandardPm10` | The same, reckoned for the maker's test dust |
+| `Particles(size)` | Grains in 0.1 l of air larger than `Pms5003Size.Above300Nanometers`, ..., `Above10Micrometers` |
+| `Sleep()`, `Wake()` | The fan and the laser off and on: they last some 3 years of running |
+
+The sensor sends by itself, every 0.2 to 2.3 s; every frame's length and sum are checked. **Wiring**: VCC 5 V (the fan), its TX to the
+board's RX; the board's TX to its RX only for `Sleep` and `Wake`, with a level shifter from a 5 V board. SET and RESET stay open. Fog
+and steam count as dust. There is nothing to calibrate.
+
+### CO2 sensor (MH-Z19)
+
+```csharp
+Uart.Open(1, tx: 8, rx: 9, baud: 9600);
+var air = new MhZ19(port: 1);
+air.Open();                                      // true once it answered, 1.5 s at most
+if (air.Read()) Console.WriteLine($"{air.Ppm} ppm");
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Read(early = false)`, `WarmingUp` | `Read` asks the sensor and waits for its answer, some 40 ms (0.5 s at most). It preheats for 3 minutes after a start |
+| `Ppm` | The CO2, in parts per million |
+| `SelfCalibration(on)` | The sensor's own calibration, which is on when it leaves the factory |
+| `CalibrateZero()` | Takes what it measures now for 400 ppm, for good. Refused until it has run for 20 minutes |
+
+**Its calibration.** By itself, the MH-Z19B and C set their zero every 24 hours, for a room that has had fresh air in that time. Where that
+is not so (a greenhouse, a cellar), turn it off with `SelfCalibration(false)` at each start, or the readings drift low.
+`CalibrateZero` belongs in the open air, after 20 minutes there: anywhere else it spoils every later reading. Only your program calls it.
+
+**Wiring**: VIN 4.5 to 5.5 V, 150 mA; its pins are 3.3 V logic and take 5 V. HD stays open: held low for 7 s it sets the zero too.
+
+Sources: Plantower, "PMS5003 series data manual" V2.3; Winsen, "MH-Z19B User's Manual" 1.2 and "MH-Z Series CO2 Sensor
+Communication Protocol" 1.0.

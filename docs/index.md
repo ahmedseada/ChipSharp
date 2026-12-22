@@ -93,15 +93,15 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [7-segment display](components/seven-segment.md): one digit on its own pins, and 2 to 8 digits lit one at a time (SevenSegmentDigits)
 - [Real-time clocks (DS1307, PCF8563)](components/ds1307.md)
 - [Real-time clock on three pins (DS1302)](components/ds1302.md)
-- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600, and QMC5883L and HMC5883L compasses, ADXL345, SHT4x, BMP180, MCP9808, LM75, VL53L0X, TCS34725, APDS-9960, MAX30102 (not a medical device), INA226, MAX17048
+- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600, and QMC5883L and HMC5883L compasses, ADXL345, SHT4x, BMP180, MCP9808, LM75, VL53L0X, TCS34725, APDS-9960, MAX30102 (not a medical device), INA226, MAX17048, and SCD4x (CO2), SGP30 and ENS160 (air quality), MLX90614 (not a medical thermometer), VEML7700, LTR-390UV, MPU-9250, BNO055
 - [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685, PCF8575, MPR121, MCP4725
 - [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
 - [Camera](components/camera.md): the OV2640, JPEG pictures of up to 400 x 296
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
-- [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
-- [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radio (SX1276, RFM95W), RS485 with Modbus RTU
+- [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
+- [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radio (SX1276, RFM95W), RS485 with Modbus RTU, dust (PMS5003) and CO2 (MH-Z19) sensors
 - [HTTP, MQTT and SNTP](components/network-protocols.md): a web server's pages, MQTT messages, and the clock from a time server, with no heap, over any network part
 - [DMX512 and LIN](components/dmx-lin.md): stage lighting, sent and received through an RS485 transceiver; the commander and responders of a LIN bus
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone

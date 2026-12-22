@@ -49,6 +49,9 @@ internal static class NameHints
         ["Adxl345"] = ("Adxl345Address", 0x53),
         ["Mpr121"] = ("Mpr121Address", 0x5A),
         ["Sht4x"] = ("Sht4xAddress", 0x44),
+        ["Bno055"] = ("Bno055Address", 0x28),
+        ["Ens160"] = ("Ens160Address", 0x52),
+        ["Mpu9250"] = ("Mpu9250Address", 0x68),
     };
 
     /// <summary>
