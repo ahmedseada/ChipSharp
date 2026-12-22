@@ -22,7 +22,7 @@ public enum FatType : byte
     Fat32 = 32,
 }
 
-/// <summary>Why the last call of a <see cref="Fat{TDevice}"/> failed.</summary>
+/// <summary>Why the last call of a <see cref="Fat{TDevice}"/> or an <see cref="ExFat{TDevice}"/> failed.</summary>
 public enum FatError : byte
 {
     /// <summary>It did not fail.</summary>
@@ -31,17 +31,18 @@ public enum FatError : byte
     /// <summary>A <see cref="IBlockDevice.ReadBlock"/> or <see cref="IBlockDevice.WriteBlock"/> said false: the device's own error says why.</summary>
     Device,
 
-    /// <summary>Block 0 is neither a FAT boot sector nor an MBR with a partition that holds one (a blank card).</summary>
+    /// <summary>Block 0 is neither a boot sector nor an MBR with a partition that holds one (a blank card).</summary>
     NoFileSystem,
 
     /// <summary>
-    /// A volume it does not read: exFAT, sectors of other than 512 bytes, or a boot sector whose numbers do not add up (a
-    /// damaged one); a device <see cref="Fat{TDevice}.Format"/> does not make one on (fewer than 4 blocks, more than about
-    /// 2 GB).
+    /// A volume it does not read: exFAT for a <see cref="Fat{TDevice}"/> (<see cref="ExFat{TDevice}"/> reads it), any other
+    /// file system for an <see cref="ExFat{TDevice}"/>, sectors of other than 512 bytes, or a FAT boot sector whose numbers
+    /// do not add up (a damaged one); a device <see cref="Fat{TDevice}.Format"/> does not make one on (fewer than 4 blocks,
+    /// more than about 2 GB).
     /// </summary>
     Unsupported,
 
-    /// <summary><see cref="Fat{TDevice}.Mount"/> has not succeeded.</summary>
+    /// <summary><see cref="Fat{TDevice}.Mount"/> (or <see cref="ExFat{TDevice}.Mount"/>) has not succeeded.</summary>
     NotMounted,
 
     /// <summary>A name in the path is not there.</summary>
@@ -56,7 +57,10 @@ public enum FatError : byte
     /// <summary>The path goes through a file, or names one where a directory was wanted.</summary>
     NotADirectory,
 
-    /// <summary>A name that is no 8.3 name (<see cref="Fat.ShortName"/>), or an empty one: a path that ends in a separator, or has two in a row.</summary>
+    /// <summary>
+    /// A name that is no 8.3 name (<see cref="Fat.ShortName"/>), or an empty one: a path that ends in a separator, or has two
+    /// in a row. On exFAT, a name of more than 255 chars, or with one that no name has.
+    /// </summary>
     BadName,
 
     /// <summary>No cluster is free: the volume is full.</summary>
@@ -68,13 +72,19 @@ public enum FatError : byte
     /// <summary><see cref="Fat{TDevice}.Delete"/> of a directory that has entries.</summary>
     NotEmpty,
 
-    /// <summary>The entry is READ_ONLY: it can be read, not written, cut or deleted.</summary>
+    /// <summary>
+    /// The entry is READ_ONLY: it can be read, not written, cut or deleted. On exFAT, every call that would write: an
+    /// <see cref="ExFat{TDevice}"/> only reads.
+    /// </summary>
     ReadOnly,
 
     /// <summary>A <see cref="FatFile"/> that is not open: made with <c>default</c>, closed, or whose open failed.</summary>
     Closed,
 
-    /// <summary>A cluster chain that ends before its file does, or points outside the volume: a damaged volume.</summary>
+    /// <summary>
+    /// A cluster chain that ends before its file does, or points outside the volume: a damaged volume. On exFAT, also a
+    /// chain that goes round, a boot region or a file's entries whose checksum is wrong, or numbers that cannot be.
+    /// </summary>
     Damaged,
 
     /// <summary><see cref="Fat{TDevice}.Seek"/> past the file's end.</summary>
