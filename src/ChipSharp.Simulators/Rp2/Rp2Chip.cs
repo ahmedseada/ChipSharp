@@ -309,6 +309,7 @@ public sealed class Rp2Chip : SimulatedChip
     {
         Driven.Add(pin);
         _model.SetInputValue(pin, high);
+        Pin(pin).Port.Update(); // (the port's levels, which the shared devices read, follow the pin's input)
     }
 
     /// <summary>

@@ -1434,14 +1434,23 @@ public static partial class Rp2040Run
         private static string? LaterOption(Options options)
         {
             // later: P3 (devices/i2s.mjs, profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing,
-            // devices/tm1638.mjs); pack E's catalog parts wait for the shared devices (MissingDevice)
-            return options.Tm1638 is not null ? "--tm1638"
-                : options.I2s.Count > 0 ? "--i2s"
+            // the I2S parts); a catalog part the shared devices do not have waits in MissingDevice
+            return options.I2s.Count > 0 ? "--i2s"
                 : options.Serial.Count > 0 ? "--serial"
                 : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
                 : options.UartTiming ? "--uart-timing"
                 : null;
         }
+
+        // run.mjs's TM1638_STATES: a pin's state as the TM1638 board takes it (a bus keeper's input as an input)
+        private static Simulators.PinState Tm1638State(GPIOPinState state) => state switch
+        {
+            GPIOPinState.Low => Simulators.PinState.Low,
+            GPIOPinState.High => Simulators.PinState.High,
+            GPIOPinState.InputPullUp => Simulators.PinState.InputPullUp,
+            GPIOPinState.InputPullDown => Simulators.PinState.InputPullDown,
+            _ => Simulators.PinState.Input,
+        };
 
         // A pin's number as the shared devices take it ("17": Rp2Chip.FindPin; not "GPIO17", which the shared Padauk socket
         // would take for the ESP32's DAC on GPIO25 and GPIO26)
@@ -1450,7 +1459,7 @@ public static partial class Rp2040Run
         // An --i2c or --spi option of devices/buses.mjs's parseBusOption as the shared devices take it (DeviceCatalog's
         // BusDevice): a part's values (spi-parts.mjs's changes) or file in File, as SpiParts.Attach reads them.
         private static BusDevice SharedDevice(BusOption option) => option.Kind == "i2c"
-            ? new BusDevice("i2c", option.Bus, option.Device, (int)option.Address!.Value, option.At)
+            ? new BusDevice("i2c", option.Bus, option.Device, (int)option.Address!.Value, option.At, File: option.File)
             : new BusDevice("spi", option.Bus, option.Device, Pin: option.Pin is { } pin ? PinText(pin) : null,
                 File: option.Pins is null ? option.File : option.Values,
                 Pins: option.Pins?.Select(part => part is { } number ? PinText(number) : null).ToList());
@@ -1462,8 +1471,10 @@ public static partial class Rp2040Run
         {
             string? Pin(int? pin) => pin is { } number ? PinText(number) : null;
             PadaukSupply Supply(PadaukSupplyOption supply) => new(Pin(supply.Pin), supply.Gain, supply.Volts);
-            PadaukSense? Sense(string name) => padauk.Senses.TryGetValue(name, out var sense)
-                ? new PadaukSense($"GPIO{(26 + sense.Adc!.Value).ToString(CultureInfo.InvariantCulture)}", sense.Divider, sense.Offset) : null;
+            // an analog input of the chip (26 to 29), or an ADS1115's channel (padauk-socket.mjs's analog-source entries)
+            PadaukSense? Sense(string name) => !padauk.Senses.TryGetValue(name, out var sense) ? null
+                : sense.Adc is { } adc ? new PadaukSense($"GPIO{(26 + adc).ToString(CultureInfo.InvariantCulture)}", sense.Divider, sense.Offset)
+                : new PadaukSense("", sense.Divider, sense.Offset) { Ads1115 = ((int)sense.Address!.Value, sense.Channel!.Value) };
             int? pa4 = padauk.Pins.TryGetValue("pa4", out var pin4) ? pin4 : null;
             foreach (var watched in new[] { padauk.Pins["pa3"], pa4, padauk.Vdd!.Pin, padauk.Vpp!.Pin, padauk.Boost })
             {
@@ -1474,7 +1485,8 @@ public static partial class Rp2040Run
             }
 
             var socket = PadaukSocket.Attach(chip, new PadaukSocketOption(padauk.Chip, PinText(padauk.Pins["pa3"]), PinText(padauk.Pins["pa6"]),
-                Pin(pa4), Supply(padauk.Vdd), Supply(padauk.Vpp), Pin(padauk.Boost), padauk.Rc, Sense("vdd"), Sense("vpp"), padauk.File),
+                Pin(pa4), Supply(padauk.Vdd), Supply(padauk.Vpp), Pin(padauk.Boost), padauk.Rc, Sense("vdd"), Sense("vpp"), padauk.File)
+                { VppSenseFirst = padauk.Senses.Keys.FirstOrDefault() == "vpp" },
                 chip.Pin)!;
             var adcSenses = padauk.Senses.Where(sense => sense.Value.Adc is not null).ToList();
             if (adcSenses.Count > 0)
@@ -1510,8 +1522,7 @@ public static partial class Rp2040Run
                 }
             }
 
-            return options.Padauk?.Senses.FirstOrDefault(sense => sense.Value.Adc is null) is { Key: { } name }
-                ? $"--padauk's {name}-sense on an ADS1115" : null;
+            return null;
         }
 
         // ---- the run ----------------------------------------------------------------------------------------------------
@@ -1588,6 +1599,13 @@ public static partial class Rp2040Run
             // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
             var driven = chip.Driven;
             // later: P3 (devices/i2s.mjs): the I2S parts (--i2s), each taking its pins' highs and lows
+            // a TM1638 board (--tm1638: devices/tm1638.mjs, the shared Tm1638OnPins): its three pins' states are the board's, not
+            // printed; it drives DIO's level from outside
+            var tm1638 = options.Tm1638 is { } board
+                ? new Tm1638OnPins(new Devices.Tm1638Option([.. board.Pins.Select(PinText)], [.. board.Changes.Select(change => (change.At, (int)(double)change.Value))]),
+                    chip, text => Log($"{Milliseconds(clock.Nanos)} {text}"), high => chip.Drive(board.Pins[2], high))
+                : null;
+            int[] tm1638Pins = [.. options.Tm1638?.Pins ?? []];
             var quiet = new HashSet<int>(QuietPins(options.Buses)); // (chip selects that would drown the rest)
             for (var index = 0; index < mcu.Gpio.Length; index++)
             {
@@ -1595,6 +1613,12 @@ public static partial class Rp2040Run
                 var pin = mcu.Gpio[index];
                 pin.AddListener((state, _) =>
                 {
+                    if (tm1638 is not null && Array.IndexOf(tm1638Pins, pinIndex) is var role and >= 0)
+                    {
+                        tm1638.Pin(role, Tm1638State(state));
+                        return; // a TM1638 board's pin: its states are the board's
+                    }
+
                     if (!driven.Contains(pinIndex) && (state == GPIOPinState.Input || state == GPIOPinState.InputPullUp ||
                         state == GPIOPinState.InputPullDown))
                     {
@@ -1661,6 +1685,18 @@ public static partial class Rp2040Run
             var finishBuses = Rp2Buses.Attach(chip, [.. options.Buses.OfType<BusOption>().Select(SharedDevice)],
                 [.. options.Buses.OfType<DeviceAnalogOption>().Select(input =>
                     new DeviceAnalogInput((int)input.Address, input.Channel, input.Volts, input.At))]);
+            // the Padauk socket's supplies measured on an ADS1115 (its sources, which run.mjs adds to the bus options): the buses
+            // come after the socket here, so the ADS1115s take them now (PadaukSocket.Sources)
+            foreach (var source in socket?.Sources ?? [])
+            {
+                foreach (var bus in chip.I2cBuses)
+                {
+                    if (bus.Devices.GetValueOrDefault(source.Address) is Ads1115 converter)
+                    {
+                        converter.Source(source.Channel, source.Volts);
+                    }
+                }
+            }
 
             // the levels from the start, then the changes at their times, as alarms of the simulated clock: a core asleep until
             // one of them wakes up for it, as the chip would
@@ -1668,16 +1704,14 @@ public static partial class Rp2040Run
             {
                 if (at is null)
                 {
-                    driven.Add(pinNumber);
-                    mcu.Gpio[pinNumber].SetInputValue(high);
+                    chip.Drive(pinNumber, high);
                 }
                 else
                 {
                     clock.CreateAlarm(() =>
                     {
                         Log($"{Milliseconds(clock.Nanos)} input: GPIO{pinNumber.ToString(CultureInfo.InvariantCulture)} {(high ? "high" : "low")}");
-                        driven.Add(pinNumber);
-                        mcu.Gpio[pinNumber].SetInputValue(high);
+                        chip.Drive(pinNumber, high);
                     }).Schedule(at.Value * 1e6);
                 }
             }
@@ -1836,6 +1870,7 @@ public static partial class Rp2040Run
             finishBuses();
             finishPins();
             finishLcd();
+            tm1638?.Finish();
             // later: P3: the I2S parts' (devices/i2s.mjs)
             socket?.Finish();
 
