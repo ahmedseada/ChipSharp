@@ -7,7 +7,7 @@ namespace ChipSharp.Tests.Setup;
 /// <summary>
 /// chipsharp setup for a program that uses Wifi on the RISC-V chips, the ESP32-C3, C6 and C5 (Wi-Fi wave 2's piece D2):
 /// their "tools.wifi", ESP-IDF's GCC for RISC-V (riscv32-esp-elf) in place of the Xtensa one, and esptool, which the ESP-IDF
-/// build runs; <c>--check</c> without <c>--with-wifi</c> says what the flag adds and that <c>--with-fallback</c> adds
+/// build runs, and for the C6 Espressif's Zigbee stack; <c>--check</c> without <c>--with-wifi</c> says what the flag adds and that <c>--with-fallback</c> adds
 /// esptool, and with it lists the six tools and no longer says <c>--with-fallback</c> adds esptool, which the Wi-Fi list
 /// installs already. The locator and the downloads are stand-ins: nothing is downloaded or installed.
 /// </summary>
@@ -29,13 +29,14 @@ public sealed class EspIdfRiscvSetupTests : IDisposable
     public void The_RISC_V_boards_list_the_Wi_Fi_build_tools_with_ESP_IDFs_GCC_for_RISC_V_and_esptool(string board)
     {
         var tools = TargetTools.Read(Shipped.Load(board));
+        string[] wifi = [.. WifiTools, .. board == "esp32c6-supermini" ? ["esp-zigbee-lib"] : (string[])[]];
 
-        Assert.Equal(WifiTools, tools.Wifi);
+        Assert.Equal(wifi, tools.Wifi);
         Assert.Equal(["llvm"], tools.Build);
         Assert.Equal(["esptool"], tools.Fallback);       // their flasher is esp-rom, ChipSharp's own
         Assert.Equal(["llvm"], tools.Needed(withEmulators: false));
-        Assert.Equal(["llvm", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true));
-        Assert.Equal(["llvm", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
+        Assert.Equal(["llvm", .. wifi], tools.Needed(withEmulators: false, withWifi: true));
+        Assert.Equal(["llvm", .. wifi], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
         Assert.Equal(["build", "wifi", "wifi"], new[] { "llvm", "riscv32-esp-elf", "esptool" }.Select(tools.Use));
     }
 
