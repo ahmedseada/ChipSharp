@@ -30,6 +30,7 @@ and license text as well.
  19. STMicroelectronics' VL53L0X API, by way of Pololu's vl53l0x-arduino: the VL53L0X's settings and set-up (BSD-3-Clause;
      MIT)
  20. avr8js: the AVR CPU, its instruction set and its peripherals, ported to C# in chipsim (MIT)
+ 23. Adafruit_SSD1327: the SSD1327 greyscale OLED's settings (BSD-3-Clause)
 
 
 1. LLVM compiler-rt
@@ -796,3 +797,60 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+23. Adafruit_SSD1327: the SSD1327 greyscale OLED's settings
+-----------------------------------------------------------
+
+Where: src/ChipSharp.Components/Ssd1327Settings.cs, the table Setup: the commands and values begin sends in Adafruit's
+SSD1327 library (github.com/adafruit/Adafruit_SSD1327, commit 6404a444267240bfc19f55c7080c36c9710d13b9:
+Adafruit_SSD1327.cpp, the table init_128x128, for a 128x128 panel), changed: written as C#, in one write with its control
+byte, the display left off (Ssd1327.Open clears the memory, then turns it on). The file keeps the license text below. A
+program that uses Ssd1327 contains them.
+License: BSD 3-clause, its license.txt (SPDX: BSD-3-Clause), here; and Adafruit_SSD1327.cpp's header, which asks that it
+be kept ("All text above, and the splash screen below must be included in any redistribution": ChipSharp has no splash
+screen), after it.
+
+Software License Agreement (BSD License)
+
+Copyright (c) 2012, Adafruit Industries
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holders nor the
+names of its contributors may be used to endorse or promote products
+derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ''AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+/*********************************************************************
+This is a library for our grayscale OLEDs based on SSD1327 drivers
+
+  Pick one up today in the adafruit shop!
+  ------> https://www.adafruit.com/products/4741
+
+These displays use I2C or SPI to communicate
+
+Adafruit invests time and resources providing this open source code,
+please support Adafruit and open-source hardware by purchasing
+products from Adafruit!
+
+Written by Limor Fried/Ladyada  for Adafruit Industries.
+BSD license, check license.txt for more information
+All text above, and the splash screen below must be included in any
+redistribution
+*********************************************************************/
