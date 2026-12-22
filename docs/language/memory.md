@@ -163,7 +163,19 @@ safe because of two rules for interrupt handlers (see [Interrupts](interrupts.md
 Cortex-M0+ cannot catch it by itself, so on a chip (`"stackCheck": true`) the functions through which the stack can
 grow without end check the stack pointer when they start (four instructions); the others cost nothing. A method with a big
 array on the stack checks before it has the array, so one too big for the stack stops the program with the static fields
-and the heap as they were.
+and the heap as they were. A method that copies big structs checks too, and so does every method that calls it.
+
+What the check does not catch, on a chip:
+
+- **The first instructions of a method with big structs**: one that copies a struct of 1 KB or more (32 bytes on the AVR
+  boards), or takes or returns one of 256 bytes or more. How much stack such a method needs is known only once the compiler
+  has left out the copies the program can do without, so it checks when its variables have their room already. When that
+  room is not there, an interrupt in the few instructions before the check still writes below the stack, over static fields
+  or the end of the heap; so may the method, which can put an argument or two away first (4 to 20 bytes where it was seen).
+  The program stops with `Stack overflow.` all the same. Arrays have no such gap.
+- **Methods that do not check**: those that do not call themselves and have less than 256 bytes of arrays and structs (64 on
+  the AVR boards). The check keeps 1 KB of the stack free for them, for the runtime and for an interrupt (128 bytes on the Uno and the CH32V003, 2 KB
+  in an ESP-IDF app). Calls that go deeper than that after the last check write below the stack unseen.
 
 **Stack buffers.** A collection expression as a span (`Span<byte> data = [1, 2, count];`), the arguments of a `params`
 span and ChipSharp.Hardware's `Bytes16` and the other buffers keep their elements on the stack of the method, like a
