@@ -19,6 +19,7 @@
 //                                              [--adc <address>:A<n>=<volts>V[@<...>ms]]...
 //                                              [--padauk <chip>,pa3=<pin>,pa6=<pin>,...]
 //                                              [--pin <pin>=<device>]...
+//                                              [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
 //                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
@@ -60,6 +61,10 @@
 // WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives
 // with ChipSharp.Hardware's Bitstream on PIO (devices/ws2812-pin.mjs: the colours of each frame, and any bit outside
 // the datasheets' times). The pin's highs and lows go to the device instead of being printed.
+//
+// --lcd puts a character LCD (an HD44780) on pins of its own, with no I2C backpack: --lcd 12,11,5,4,3,2=lcd1602 has RS
+// on GPIO 12, E on GPIO 11 and D4 to D7 on GPIO 5 to 2, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4).
+// It prints what it shows, and any pulse of E shorter than the datasheet's times (devices/lcd-pins.mjs).
 //
 // --wave 16=286000 drives a square wave on a pin, half high and half low, from the start (or @10ms, from a time on); 0
 // stops it, the pin low. --loop 16,17=2000000 runs a part on two pins as a Padauk chip runs its calibration loop on a
@@ -153,6 +158,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
+import { LCD_USAGE, LcdOnPins, parseLcdOption } from './devices/lcd-pins.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
 import { parseDeviceAnalog } from './devices/catalog.mjs';
@@ -182,7 +188,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${LCD_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     USB_USAGE);
   process.exit(2);
@@ -254,6 +260,14 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (arg === '--lcd') {
+      // a character LCD on pins of its own (devices/lcd-pins.mjs)
+      const lcd = parseLcdOption(args[++i], (text) => (/^\d+$/.test(text) && Number(text) < 30 ? Number(text) : null));
+      if (lcd.error !== undefined) {
+        usage(lcd.error);
+      }
+
+      options.lcd = lcd;
     } else if (arg === '--padauk') {
       // a Padauk chip in a programmer's socket (devices/padauk-socket.mjs)
       const socket = parsePadaukOption(args[++i], (text) => (/^\d+$/.test(text) && Number(text) <= 29 ? Number(text) : null),
@@ -695,6 +709,12 @@ const { clock, core } = mcu;
 // the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
 const pinDevices = new Map(options.pins.map(({ pin, device }) =>
   [pin, new Ws2812PinChain(device, pin, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));
+if (options.lcd !== undefined) {
+  // a character LCD's pins (--lcd): their edges are the display's, not printed
+  const lcd = new LcdOnPins(options.lcd, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+  lcd.parts.forEach((part) => pinDevices.set(part.pin, part));
+}
+
 // the pins an --input drives (from its time on): the others follow their pad's pull, as the chip's pads do (a pin with
 // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
 const driven = new Set();
