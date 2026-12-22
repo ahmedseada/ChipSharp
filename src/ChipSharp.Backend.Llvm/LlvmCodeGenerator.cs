@@ -149,17 +149,19 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
         foreach (var function in module.Functions.Where(f => f.Kind == TirFunctionKind.Defined))
         {
             text.Append('\n');
+            var check = stackChecks.GetValueOrDefault(function);
             new LlvmFunctionWriter(function, types, symbols, globalSymbols, typeSymbols, text, intrinsics)
             {
                 Flash = flash,
-                StackCheck = stackChecks.GetValueOrDefault(function),
+                StackCheck = check,
                 OverflowJump = isAvr ? LlvmStackChecks.AvrOverflowJump(target) : null,
                 ForgetRegisters = forgetRegisters,
                 TrappingDivisions = trappingDivisions,
                 ClearsNegativeZero = isXtensa,
                 HasFrame =isAvr && LlvmAvrCalls.NeedsFrame(function, types),
                 IsAvr = isAvr,
-                StaysOutOfLine = isAvr && LlvmAvrCalls.StaysOutOfLine(function),
+                StaysOutOfLine = (isAvr && LlvmAvrCalls.StaysOutOfLine(function))
+                    || (function == module.EntryPoint && heapStart is not null && LlvmStackChecks.HasCheckInFrame(check)),
                 AlignsArrays = alignsArrays,
             }.Write();
         }
