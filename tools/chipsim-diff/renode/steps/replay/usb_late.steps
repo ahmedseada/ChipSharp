@@ -1,0 +1,16 @@
+replay blackpill-usb
+register
+startup
+run 25000000
+run 975000000
+isr
+r 0x50000014
+run 500000000
+connect
+isr
+r 0x50000014
+run 499700000
+isr
+poll 12
+rxs usb_uart late
+poll 3

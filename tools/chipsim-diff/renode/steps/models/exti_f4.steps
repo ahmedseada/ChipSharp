@@ -1,0 +1,76 @@
+board blackpill
+# EXTI (0x40013C00, 24 lines; every port's pin n reaches line n): reset values
+r 0x40013C00
+r 0x40013C04
+r 0x40013C08
+r 0x40013C0C
+r 0x40013C10
+r 0x40013C14
+r 0x40013C18
+# PA0 rising (the runtime's order: RTSR, FTSR, PR, IMR)
+w 0x40013C08 0x00000001
+w 0x40013C0C 0x00000000
+w 0x40013C14 0x00000001
+w 0x40013C00 0x00000001
+pin gpioPortA 0 1
+r 0x40013C14
+pin gpioPortA 0 0
+w 0x40013C14 0x00000001
+r 0x40013C14
+# PB0 and PC0 reach line 0 as well (no SYSCFG in the platform)
+pin gpioPortB 0 1
+r 0x40013C14
+w 0x40013C14 0x00000001
+pin gpioPortC 0 1
+pin gpioPortB 0 0
+pin gpioPortC 0 0
+pin gpioPortB 0 1
+r 0x40013C14
+w 0x40013C14 0x00000001
+pin gpioPortB 0 0
+# falling on line 13 (the Black Pill's PC13 key), both edges on line 7
+w 0x40013C0C 0x00002080
+w 0x40013C08 0x00000081
+w 0x40013C00 0x00002081
+pin gpioPortC 13 1
+r 0x40013C14
+pin gpioPortC 13 0
+r 0x40013C14
+w 0x40013C14 0x00002000
+pin gpioPortA 7 1
+pin gpioPortA 7 0
+r 0x40013C14
+w 0x40013C14 0x00000080
+r 0x40013C14
+# an output pin's level reaches EXTI too
+w 0x40020000 0xA8004000
+w 0x40020018 0x00000080
+r 0x40013C14
+w 0x40020018 0x00800000
+w 0x40013C14 0x00000080
+# lines 16-23 driven directly: 16-22 configurable, 23 direct (it passes through, masked or not)
+pin exti 23 1
+pin exti 23 0
+pin exti 22 1
+w 0x40013C00 0x00FFFFFF
+w 0x40013C08 0x00FFFFFF
+pin exti 22 0
+pin exti 22 1
+pin exti 16 1
+r 0x40013C14
+w 0x40013C14 0x00FFFFFF
+pin exti 24 1
+# SWIER
+w 0x40013C10 0x00000003
+r 0x40013C10
+r 0x40013C14
+w 0x40013C14 0x00000003
+w 0x40013C10 0xFF000000
+r 0x40013C10
+# masked lines: no flag
+w 0x40013C00 0x00000000
+pin gpioPortA 1 1
+r 0x40013C14
+pin gpioPortA 1 0
+w 0x40013C04 0xFFFFFFFF
+r 0x40013C04

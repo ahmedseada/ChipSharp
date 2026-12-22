@@ -1,0 +1,1403 @@
+cfg kind=probe
+# field modes: reset value, reads, writes of all ones and zeros, mixtures
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0xffffffff
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0x0
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0xffff
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0xffff0000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0x12345678
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0x87654321
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0x1ff0
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0x2000003f
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0xc0000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+w 0x40000000 0x40
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000000
+call TakeTrace
+call Provide true
+call TakeTrace
+r 0x40000000
+call TakeTrace
+call Provide false
+call TakeTrace
+r 0x40000000
+call TakeTrace
+call Fields
+# indexed fields and their value providers
+r 0x40000004
+call TakeTrace
+w 0x40000004 0xffffffff
+call TakeTrace
+r 0x40000004
+call TakeTrace
+w 0x40000004 0xf1234
+call TakeTrace
+r 0x40000004
+call TakeTrace
+w 0x40000004 0x55000000
+call TakeTrace
+r 0x40000004
+call TakeTrace
+w 0x4000000c 0x500
+call TakeTrace
+r 0x40000004
+call TakeTrace
+# conditional registers
+r 0x40000008
+call TakeTrace
+w 0x40000008 0xdeadbeef
+call TakeTrace
+r 0x40000008
+call TakeTrace
+w 0x4000000c 0x1
+call TakeTrace
+r 0x40000008
+call TakeTrace
+w 0x40000008 0xcafef00d
+call TakeTrace
+r 0x40000008
+call TakeTrace
+w 0x4000000c 0x0
+call TakeTrace
+r 0x40000008
+call TakeTrace
+call Fields
+# soft reset keeps the fields that are not soft-resettable
+r 0x40000010
+call TakeTrace
+w 0x40000010 0xffffffff
+call TakeTrace
+r 0x40000010
+call TakeTrace
+w 0x4000000c 0x80000000
+call TakeTrace
+r 0x40000010
+call TakeTrace
+r 0x40000000
+call TakeTrace
+r 0x40000004
+call TakeTrace
+r 0x40000008
+call TakeTrace
+r 0x4000000c
+call TakeTrace
+# conditionally writable
+r 0x40000014
+call TakeTrace
+w 0x40000014 0x1ab
+call TakeTrace
+r 0x40000014
+call TakeTrace
+w 0x4000000c 0x2
+call TakeTrace
+w 0x40000014 0x1ab
+call TakeTrace
+r 0x40000014
+call TakeTrace
+w 0x4000000c 0x0
+call TakeTrace
+w 0x40000014 0x0
+call TakeTrace
+r 0x40000014
+call TakeTrace
+# offsets with no register
+r 0x40000080
+call TakeTrace
+w 0x40000080 0x1234
+call TakeTrace
+r 0x40000080
+call TakeTrace
+# LimitTimer
+call LtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000000500
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000000500
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000000999
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtLimit 300
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000150000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000150000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000300000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtAutoUpdate true
+call TakeTrace
+call LtLimit 50
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000049000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtDivider 3
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000050000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtFrequency 7000000
+call TakeTrace
+t 00:00:00.000010000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtDescending false
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000003000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000030000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtOneShot true
+call TakeTrace
+t 00:00:00.000030000
+call TakeTrace
+call LtRead
+call TakeTrace
+t 00:00:00.000030000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000030000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtClear
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtEvent false
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000030000
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtValue 10
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtResetValue
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtStep 125 7
+call TakeTrace
+call LtStep 3 200
+call TakeTrace
+call LtReset
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+call LtEvent true
+call TakeTrace
+t 00:00:00.000777777
+call TakeTrace
+call LtRead
+call TakeTrace
+call LtEnable false
+call TakeTrace
+# ComparingTimer
+call CtRead
+call TakeTrace
+call CtEnable true
+call TakeTrace
+t 00:00:00.015258788
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000030518
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000030517
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtCompare 1000
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.010000000
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.010000000
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtValue 900
+call TakeTrace
+t 00:00:00.003051758
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000030
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtDivider 2
+call TakeTrace
+call CtCompare 3000
+call TakeTrace
+t 00:00:00.123456789
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtEnable false
+call TakeTrace
+t 00:00:00.001000000
+call TakeTrace
+call CtRead
+call TakeTrace
+# ScheduleAction
+call Schedule 1000
+call TakeTrace
+call Schedule 1
+call TakeTrace
+call Schedule 0
+call TakeTrace
+t 00:00:00.000000999
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+t 00:00:00.000000005
+call TakeTrace
+call Schedule 250
+call TakeTrace
+t 00:00:00.000000100
+call TakeTrace
+call Schedule 100
+call TakeTrace
+t 00:00:00.000000100
+call TakeTrace
+t 00:00:00.000000100
+call TakeTrace
+t 00:00:00.000000100
+call TakeTrace
+# managed threads
+call ThreadCreate 10000 0
+call TakeTrace
+call ThreadRead
+call TakeTrace
+t 00:00:00.000050000
+call TakeTrace
+call ThreadRestart
+call TakeTrace
+t 00:00:00.000009999
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+t 00:00:00.000025000
+call TakeTrace
+call ThreadStop
+call TakeTrace
+t 00:00:00.000050000
+call TakeTrace
+call ThreadStart
+call TakeTrace
+t 00:00:00.000015000
+call TakeTrace
+call ThreadRestart
+call TakeTrace
+t 00:00:00.000015000
+call TakeTrace
+call ThreadCreate 3333 4
+call TakeTrace
+call ThreadRestart
+call TakeTrace
+t 00:00:00.000020000
+call TakeTrace
+call ThreadStart
+call TakeTrace
+t 00:00:00.000010000
+call TakeTrace
+call ThreadCreateHz 115200
+call TakeTrace
+call ThreadRead
+call TakeTrace
+call ThreadRestart
+call TakeTrace
+t 00:00:00.000050000
+call TakeTrace
+call ThreadStop
+call TakeTrace
+call ThreadDelayed 5000
+call TakeTrace
+t 00:00:00.000020000
+call TakeTrace
+call ThreadStop
+call TakeTrace
+call ThreadCreate 86806 0
+call TakeTrace
+call ThreadRestart
+call TakeTrace
+t 00:00:00.001000000
+call TakeTrace
+call ThreadStop
+call TakeTrace
+# GPIO and CombinedInput
+call GpioRead
+call TakeTrace
+call GpioSet true
+call TakeTrace
+call GpioSet true
+call TakeTrace
+call GpioSet false
+call TakeTrace
+call GpioBlink
+call TakeTrace
+call GpioToggle
+call TakeTrace
+call GpioToggle
+call TakeTrace
+call GpioRead
+call TakeTrace
+call CombinedRead
+call TakeTrace
+call CombinedSet 0 true
+call TakeTrace
+call CombinedSet 2 true
+call TakeTrace
+call CombinedSet 0 false
+call TakeTrace
+call CombinedRead
+call TakeTrace
+call CombinedSet 2 false
+call TakeTrace
+call CombinedSet 1 false
+call TakeTrace
+call CombinedSet 1 true
+call TakeTrace
+call CombinedReset
+call TakeTrace
+call CombinedRead
+call TakeTrace
+call CombinedSet 5 true
+call TakeTrace
+# a random walk over the registers and the timers
+r 0x40000010
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x79cb9e86
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 2
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000004
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x4000000c 0x76fa5db8
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x102b938b
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x19809225
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtCompare 5000
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 2
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x7ff12229
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable false
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x7ee5a5b2
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call Schedule 13
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000000
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x62f28d1a
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x6d52a241
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x45100358
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x3e0d681
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtCompare 1
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000000 0x2cdf2af
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x4000000c
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x4000000c
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000004
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x4ddc74c8
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x4000000c 0x7eef16e9
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000000
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000008
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000000 0x356f8bd1
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x7bd55ee6
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x4000000c 0x2ecdcc0a
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x515b77f2
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x2891dd3c
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 65535
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable false
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1000
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000000 0x329c05b
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x64409ddb
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x6de26c2e
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x274c4611
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 17
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call Schedule 0
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000004
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x5e68b7ca
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 2
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x4000000c
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000000 0x798c06fe
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call Schedule 0
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x51a3b990
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000008
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x3cb5d0e3
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x5a11cca5
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x61e09c2f
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 65535
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x1d96ac56
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1000
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000000
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x1ce606fd
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtCompare 65535
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x40f727ad
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable false
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000008
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 2
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x7f1876d3
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call Schedule 13
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x4000000c 0x4671120d
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 1000
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000000
+call TakeTrace
+t 00:00:00.000001000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable false
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000004 0x67ba7848
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0x3cc6d62d
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call CtCompare 1
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000010 0x27b0e693
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtEnable true
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000014 0x2c19aa9
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000000
+call TakeTrace
+t 00:00:00.000000013
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x40000008 0xa29110d
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000100000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+call LtLimit 2
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000014
+call TakeTrace
+t 00:00:00.000004321
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+w 0x4000000c 0x32668377
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+t 00:00:00.000000001
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace
+r 0x40000010
+call TakeTrace
+t 00:00:00.002500000
+call TakeTrace
+call LtRead
+call TakeTrace
+call CtRead
+call TakeTrace

@@ -31,13 +31,17 @@
 // ask the current CPU to sync its time first or to return from its block: the chip's time is current, and the clock
 // source sets its alarm again); the rest of the class is ChipSharp's: the machine of a chip (SimulatedChip), its clock
 // source a ChipClockSource, its bus a SystemBus, RequestReset and Pause raised as events (ResetRequested,
-// PauseRequested) for the chip; nullable annotations off.
+// PauseRequested) for the chip, RegisterAsAChildOf and UnregisterAsAChildOf kept as a list of who is whose child
+// (Children); nullable annotations off.
 //
 #nullable disable
 using System;
+using System.Collections.Generic;
 
+using ChipSharp.Simulators.Renode.Core.Structure;
 using ChipSharp.Simulators.Renode.Exceptions;
 using ChipSharp.Simulators.Renode.Logging;
+using ChipSharp.Simulators.Renode.Peripherals;
 using ChipSharp.Simulators.Renode.Peripherals.Bus;
 using ChipSharp.Simulators.Renode.Time;
 
@@ -95,6 +99,18 @@ namespace ChipSharp.Simulators.Renode.Core
             ClockSource.AddClockEntry(new ClockEntry(delay.Ticks, (long)TimeInterval.TicksPerSecond, clockEntryHandler, this, name, workMode: WorkMode.OneShot));
         }
 
+        public void RegisterAsAChildOf(IPeripheral peripheralParent, IPeripheral peripheralChild, IRegistrationPoint registrationPoint)
+        {
+            // Renode adds the child to the machine's tree of peripherals (its name, the monitor, the machine's reset);
+            // here the machine only keeps who is whose: a chip resets and names its peripherals itself
+            children.Add((peripheralParent, peripheralChild, registrationPoint));
+        }
+
+        public void UnregisterAsAChildOf(IPeripheral peripheralParent, IPeripheral peripheralChild)
+        {
+            children.RemoveAll(x => ReferenceEquals(x.Parent, peripheralParent) && ReferenceEquals(x.Child, peripheralChild));
+        }
+
         public void RequestReset()
         {
             ResetRequested?.Invoke();
@@ -117,6 +133,9 @@ namespace ChipSharp.Simulators.Renode.Core
 
         public TimeInterval ElapsedVirtualTime => clockSource.CurrentValue;
 
+        /// <summary>The peripherals registered under others (an I2C device under its controller), in that order.</summary>
+        public IReadOnlyList<(IPeripheral Parent, IPeripheral Child, IRegistrationPoint RegistrationPoint)> Children => children;
+
         /// <summary>A model asked for the machine's reset (Renode resets the whole machine).</summary>
         public event Action ResetRequested;
 
@@ -125,6 +144,7 @@ namespace ChipSharp.Simulators.Renode.Core
 
         private readonly ChipClockSource clockSource;
         private readonly SystemBus systemBus;
+        private readonly List<(IPeripheral Parent, IPeripheral Child, IRegistrationPoint RegistrationPoint)> children = new List<(IPeripheral, IPeripheral, IRegistrationPoint)>();
 
         private class ManagedThreadWrappingClockEntry : IManagedThread
         {

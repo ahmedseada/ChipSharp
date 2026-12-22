@@ -1,0 +1,20 @@
+replay blackpill-usb
+register
+startup
+run 25000000
+connect
+run 975000000
+isr
+poll 2
+call ep0_bulk
+run 999800000
+isr
+run 1000000000
+isr
+run 1000000000
+isr
+run 1000000000
+isr
+r 0x50000014
+run 1000000000
+isr

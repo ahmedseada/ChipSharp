@@ -1,0 +1,21 @@
+board bluepill
+# USART2 (0x40004400) at the platform's default clock, 8 MHz (the overlay sets USART1's only): BRR 0x45, 115942 baud
+w 0x40004408 0x00000045
+w 0x4000440C 0x0000203C
+w 0x40004404 0x00000055
+rx usart2 7
+run 86250
+r 0x40004400
+run 1
+r 0x40004400
+r 0x40004404
+run 86250
+r 0x40004400
+run 1
+r 0x40004400
+r 0x40004404
+r 0x40004400
+# USART3 untouched: its IRQ stays down
+rx usart3 9
+run 1000000
+r 0x40004800

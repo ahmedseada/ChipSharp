@@ -1,0 +1,37 @@
+board bluepill
+# The Blue Pill's RCC: two tags (RCC_CR, RCC_CFGR) from ChipSharp's overlay, the rest unmapped
+r 0x40021000
+r 0x40021004
+# the start-up: HSEON, HSERDY; CFGR; PLLON, PLLRDY; SW, SWS; APB2ENR
+w 0x40021000 0x0A030083
+r 0x40021000
+w 0x40021004 0x001D8400
+r 0x40021004
+w 0x40021000 0x0B030083
+r 0x40021000
+w 0x40021004 0x001D8402
+r 0x40021004
+r 0x40021018
+w 0x40021018 0x0000003D
+r 0x40021018
+# the rest of the RCC's registers: unmapped, read 0
+r 0x40021008
+r 0x4002100C
+r 0x40021010
+r 0x40021014
+r 0x4002101C
+r 0x40021020
+r 0x40021024
+r 0x400213FC
+# a byte of a tag: the tag's value cut to a byte, whatever the byte's place
+rb 0x40021000
+rb 0x40021001
+rb 0x40021002
+rb 0x40021003
+rb 0x40021004
+rb 0x40021007
+wb 0x40021001 0xFF
+r 0x40021000
+run 1000000
+r 0x40021000
+r 0x40021004
