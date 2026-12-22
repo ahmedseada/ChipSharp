@@ -6,15 +6,20 @@ namespace ChipSharp.Components;
 /// <summary>
 /// A Wi-Fi modem on a serial port: an ESP-01 module, or any ESP8266 or ESP32 with Espressif's AT firmware (ESP-AT), as
 /// <see cref="Wifi"/> with the same four members, so that a program moves between a chip's own radio and a modem by a
-/// using alias: <c>using Wifi = ChipSharp.Components.EspAt;</c>, the module's serial setup, and the rest as it is.
-/// Connect and address only, as <see cref="Wifi"/>: nothing sends or receives data over it yet.
+/// using alias: <c>using Wifi = ChipSharp.Components.EspAt;</c>, the module's serial setup, and the rest as it is. And with
+/// <see cref="Net"/>'s: TCP connections both ways, UDP and names over the modem's own IP stack, on a chip that has none.
 /// <code>
 /// using Wifi = ChipSharp.Components.EspAt;
 ///
 /// Uart.Open(1, tx: 4, rx: 5, baud: 115200);       // the module's RX on GPIO 4, its TX on GPIO 5
 /// EspAt.Open(1);                                  // finds the modem: AT, ATE0, AT+CWMODE=1
 /// if (Wifi.Connect("MyNetwork", "password"))      // AT+CWJAP, then AT+CIFSR
+/// {
 ///     Console.WriteLine(Wifi.Address);            // 192.168.1.42
+///     var Net = new EspAtNet();                   // Net's members, on the modem
+///     var socket = Net.Connect("example.com", 80);
+///     ...
+/// }
 /// </code>
 /// </summary>
 /// <remarks>
@@ -24,7 +29,7 @@ namespace ChipSharp.Components;
 /// the modem answers <c>OK</c> (it may still be starting: it says <c>ready</c> when it has), then <c>ATE0</c> (no echo),
 /// <c>AT+CWMODE=1</c> (station) and <c>AT+CWQAP</c>: it leaves any network the modem joined on its own (ESP-AT keeps
 /// the last one in its flash and joins it at power-up), so that the program starts on none, as <see cref="Wifi"/>
-/// does. It does not reset the module. <see cref="Connect"/> sends <c>AT+CWJAP="&lt;network&gt;","&lt;password&gt;"</c>,
+/// does. It does not reset the module. <see cref="Connect(string, string, int)"/> sends <c>AT+CWJAP="&lt;network&gt;","&lt;password&gt;"</c>,
 /// the name and password in UTF-8 with a backslash before each <c>"</c>, <c>,</c> and <c>\</c> (the user guide's note
 /// on AT+CWJAP), waits for its <c>OK</c> (<c>WIFI CONNECTED</c> and <c>WIFI GOT IP</c> come before it) or its
 /// <c>FAIL</c> (after <c>+CWJAP:&lt;n&gt;</c>, kept in <see cref="Reason"/>), then <c>AT+CIFSR</c> every 250 ms until
@@ -36,15 +41,15 @@ namespace ChipSharp.Components;
 /// the modem sends on its own: a <c>WIFI DISCONNECT</c> ends <see cref="IsConnected"/>). A modem still on the command
 /// before answers <c>busy p...</c> and drops the new one, which is sent again when the one before has ended (or after a
 /// second). The modem answers no command until a join has ended (ESP-AT's own limit: about 15 s), so a
-/// <see cref="Connect"/> whose time ran out first leaves it joining; it is not <see cref="IsConnected"/>, as
-/// <see cref="Wifi"/> says, and the next <see cref="Connect"/> or <see cref="Disconnect"/> leaves the network first,
+/// <see cref="Connect(string, string, int)"/> whose time ran out first leaves it joining; it is not <see cref="IsConnected"/>, as
+/// <see cref="Wifi"/> says, and the next <see cref="Connect(string, string, int)"/> or <see cref="Disconnect"/> leaves the network first,
 /// waiting for the join to end if it must. Waits are counted with <see cref="Stopwatch.GetTimestamp"/>, so
-/// <see cref="Connect"/> takes at most its timeout; the modem's replies are parsed byte by byte as they come
+/// <see cref="Connect(string, string, int)"/> takes at most its timeout; the modem's replies are parsed byte by byte as they come
 /// (<see cref="EspAtParser"/>), with no line buffer.
 /// </para>
 /// <para>
 /// Where <see cref="Wifi"/> stops the program (a name of more than 32 bytes of UTF-8, a password of more than 64, null,
-/// a timeout of 0 or less), <see cref="Connect"/> says false at once and sends nothing: a throw needs a heap, which the
+/// a timeout of 0 or less), <see cref="Connect(string, string, int)"/> says false at once and sends nothing: a throw needs a heap, which the
 /// small chips the modem is for have none of. So it does for a name or password with a control character (below U+0020):
 /// a CR LF would end the command, and what follows would be the modem's next one. Otherwise the members are <see cref="Wifi"/>'s, signature for signature:
 /// <see cref="Address"/> an <see cref="IpAddress"/>, <see cref="IpAddress.None"/> while not connected.
@@ -57,11 +62,30 @@ namespace ChipSharp.Components;
 /// program is built with ESP-IDF); the other ESP32s' radios come later.
 /// </para>
 /// <para>
+/// <b>Networking</b>: <see cref="Net"/>'s members, signature for signature, but for its <c>IsConnected(socket)</c>, which
+/// C# does not allow beside the property <see cref="IsConnected"/>: here it is <see cref="IsSocketConnected"/>, and
+/// <see cref="EspAtNet"/> has them all. The first call sets the modem up (several links, each keeping what it receives
+/// until it is asked for), so a program that only joins a network sends and holds nothing of it. That is what lets a
+/// chip with little memory take a page of any size: the bytes wait in the modem (5760 for a link, 2920 in AT 1.7),
+/// which stops the sender when it is full, and go from the port straight into the program's span: neither the program nor
+/// the port's 256 bytes has to hold more than the program reads at a time. It needs <c>AT+CIPRECVTYPE</c> (ESP-AT 3.3 and later) or <c>AT+CIPRECVMODE</c> (ESP-AT 2.1 to 3.2,
+/// and the ESP8266's AT 1.7); with neither, networking says <see cref="NetError.NotSupported"/> and joining still works.
+/// </para>
+/// <para>
+/// Where it differs from a chip's own stack: five links in all, for connections, the server's clients and UDP, and one
+/// server; a failed connection is <see cref="NetError.Failed"/>, as the modem says only <c>ERROR</c>; a call that finds
+/// the modem still on a command whose time ran out waits up to two seconds for it. On AT 1.7 UDP is not kept but sent
+/// at once: a datagram that comes while another command runs is lost, and one longer than the port holds may be. What
+/// the port loses, a connection notices and ends (<see cref="NetError.Closed"/>) rather than go on with a gap: a length
+/// comes with the data. A modem that starts again in the middle ends every socket and the join. No TLS.
+/// </para>
+/// <para>
 /// One modem at a time: the last <see cref="Open"/> chooses its port. Before an <see cref="Open"/> that succeeded,
-/// nothing is sent: <see cref="Connect"/> says false, <see cref="IsConnected"/> false, <see cref="Address"/> 0.0.0.0.
-/// The state is a static field of about 40 bytes; no heap, nothing allocates, nothing stops the program. Every member
-/// reads the port (and <see cref="Open"/>, <see cref="Connect"/> and <see cref="Disconnect"/> wait), so an interrupt
-/// handler calls none of them.
+/// nothing is sent: <see cref="Connect(string, string, int)"/> says false, <see cref="IsConnected"/> false,
+/// <see cref="Address"/> 0.0.0.0, a networking call <see cref="NetError.NoNetwork"/>. The state is a static field of about
+/// 40 bytes, and one of about 80 more once the program networks; no heap, nothing allocates, nothing stops the program.
+/// Every member reads the port (and <see cref="Open"/>, <see cref="Connect(string, string, int)"/>,
+/// <see cref="Disconnect"/> and all of networking wait), so an interrupt handler calls none of them.
 /// </para>
 /// <para>
 /// How it is proven, so far: the logic is <see cref="EspAtCore{TPort}"/>, which runs on .NET too, and PC unit tests drive
@@ -69,10 +93,12 @@ namespace ChipSharp.Components;
 /// line as the user guide has it): the commands of <see cref="Open"/>, an echo before <c>ATE0</c>, a modem that starts
 /// late and one that never answers; a join and its address, a wrong password, the escapes and UTF-8 of a name, the
 /// limits, an address that comes late, a join whose time ran out and the <c>busy p...</c> after it, a connection lost,
-/// a <see cref="Connect"/> while connected, <see cref="Disconnect"/>; the parser with every line it knows, split and
+/// a <see cref="Connect(string, string, int)"/> while connected, <see cref="Disconnect"/>; the parser with every line it knows, split and
 /// mixed. That the members are <see cref="Wifi"/>'s, by reflection; that a program with the alias passes the check for
-/// the Uno and the CH32V003 with no heap, where the same program with <see cref="Wifi"/> is refused there. Builds for
-/// each chip, their sizes, and runs with a module on a board come later.
+/// the Uno and the CH32V003 with no heap, where the same program with <see cref="Wifi"/> is refused there. Networking
+/// runs in the simulated Pico and Uno against a model of the modem written from Espressif's documents
+/// (tools/rp2040-sim/devices/espat.mjs), whose links are the PC's own sockets. No module on a board yet: the shape of
+/// AT 1.7's answers, and a UDP link started with no one to send to, wait for one.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="UartPort"/> (<see cref="Uart.ReadByte"/>, <see cref="Uart.WriteByte"/>) and
@@ -83,7 +109,10 @@ namespace ChipSharp.Components;
 /// </remarks>
 public static class EspAt
 {
-    private static EspAtCore<UartPort> _modem;
+    /// <summary>The modem's links, which the wire feeds: in a program that only joins a network nothing reaches them.</summary>
+    internal static EspAtLinks Links;
+
+    private static EspAtLogic<EspAtWire> _modem;
 
     /// <summary>
     /// The modem on UART <paramref name="port"/>, which <see cref="Uart.Open(int, int, int, int)"/> has set up (at 115200 baud unless the
@@ -92,7 +121,12 @@ public static class EspAt
     /// </summary>
     public static bool Open(int port, int timeoutMilliseconds = 3_000)
     {
-        _modem = new EspAtCore<UartPort>(new UartPort(port));
+        _modem = new EspAtLogic<EspAtWire>(new EspAtWire(port));
+        if (EspAtUse.Network)
+        {
+            Links = default;
+        }
+
         return _modem.Open(timeoutMilliseconds);
     }
 
@@ -105,39 +139,269 @@ public static class EspAt
     /// null, or a timeout of 0 or less.
     /// A Connect while connected leaves that network first.
     /// </summary>
-    public static bool Connect(string network, string password, int timeoutMilliseconds = 30_000) =>
-        _modem.Connect(network, password, timeoutMilliseconds);
+    public static bool Connect(string network, string password, int timeoutMilliseconds = 30_000)
+    {
+        if (EspAtUse.Network)
+        {
+            _modem.Settle(ref Links);
+        }
+
+        return _modem.Connect(network, password, timeoutMilliseconds);
+    }
 
     /// <summary>
-    /// True from a <see cref="Connect"/> that returned true until <see cref="Disconnect"/>, or until the modem says
+    /// True from a <see cref="Connect(string, string, int)"/> that returned true until <see cref="Disconnect"/>, or until the modem says
     /// <c>WIFI DISCONNECT</c> (the connection is lost); a connection lost is not taken back when the modem joins again on
-    /// its own: call <see cref="Connect"/>. It reads what the modem sent.
+    /// its own: call <see cref="Connect(string, string, int)"/>. It reads what the modem sent.
     /// </summary>
-    public static bool IsConnected => _modem.IsConnected;
+    public static bool IsConnected => EspAtUse.Network ? _modem.IsStillConnected(ref Links) : _modem.IsConnected;
 
     /// <summary>The address the network gave, e.g. 192.168.1.42, as <c>AT+CIFSR</c> said it; <see cref="IpAddress.None"/>, 0.0.0.0, while not <see cref="IsConnected"/>.</summary>
-    public static IpAddress Address => _modem.Address;
+    public static IpAddress Address => EspAtUse.Network && !IsConnected ? IpAddress.None : _modem.Address;
 
-    /// <summary>Leaves the network (<c>AT+CWQAP</c>): not <see cref="IsConnected"/> and no <see cref="Address"/> until the next <see cref="Connect"/>; nothing when not connected.</summary>
-    public static void Disconnect() => _modem.Disconnect();
+    /// <summary>Leaves the network (<c>AT+CWQAP</c>): not <see cref="IsConnected"/> and no <see cref="Address"/> until the next <see cref="Connect(string, string, int)"/>; nothing when not connected.</summary>
+    public static void Disconnect()
+    {
+        if (EspAtUse.Network)
+        {
+            _modem.Settle(ref Links);
+        }
 
-    /// <summary>Why the last <see cref="Connect"/> failed, as the modem said (<c>+CWJAP:&lt;n&gt;</c>): 1 a timeout, 2 a wrong password, 3 no such network, 4 another failure; 0 when it did not say.</summary>
+        _modem.Disconnect();
+    }
+
+    /// <summary>Why the last <see cref="Connect(string, string, int)"/> failed, as the modem said (<c>+CWJAP:&lt;n&gt;</c>): 1 a timeout, 2 a wrong password, 3 no such network, 4 another failure; 0 when it did not say.</summary>
     public static int Reason => _modem.Reason;
+
+    /// <summary>
+    /// The first IPv4 address of <paramref name="host"/>, as <see cref="Net.Resolve"/>: a dotted address is read with no
+    /// command, a name asked with <c>AT+CIPDOMAIN</c>, waiting at most <paramref name="timeoutMilliseconds"/>.
+    /// <see cref="IpAddress.None"/> when it has none: <see cref="Error"/> is <see cref="NetError.NotFound"/> (the modem
+    /// said <c>ERROR</c>, which it does too when no name server answered it), <see cref="NetError.Timeout"/>,
+    /// <see cref="NetError.NoNetwork"/> before a <see cref="Connect(string, string, int)"/>, or
+    /// <see cref="NetError.NotSupported"/> for a name of more than 239 bytes (a command has 256).
+    /// </summary>
+    public static IpAddress Resolve(string host, int timeoutMilliseconds = 10_000) => _modem.Resolve(ref Links, host, timeoutMilliseconds);
+
+    /// <summary>
+    /// A TCP connection to <paramref name="host"/> on <paramref name="port"/>, as <see cref="Net.Connect(string, int, int)"/>:
+    /// <see cref="Resolve"/>, then <see cref="Connect(IpAddress, int, int)"/> in what is left of the time.
+    /// </summary>
+    public static int Connect(string host, int port, int timeoutMilliseconds = 10_000) =>
+        _modem.Connect(ref Links, host, port, timeoutMilliseconds);
+
+    /// <summary>
+    /// A TCP connection to <paramref name="address"/> on <paramref name="port"/> (<c>AT+CIPSTART</c>), as
+    /// <see cref="Net.Connect(IpAddress, int, int)"/>: its socket, 0 to 4; -1 when it was not made: <see cref="Error"/> is
+    /// <see cref="NetError.Failed"/> when the modem said <c>ERROR</c> (it does not say whether nothing listens there or no
+    /// one is), <see cref="NetError.Timeout"/>, <see cref="NetError.NoNetwork"/>, <see cref="NetError.NoSocket"/> when its
+    /// five links are in use, or <see cref="NetError.NotSupported"/> for a firmware that does not keep what it receives
+    /// until it is asked for (before 1.7 on an ESP8266).
+    /// </summary>
+    public static int Connect(IpAddress address, int port, int timeoutMilliseconds = 10_000) =>
+        _modem.Connect(ref Links, address, port, timeoutMilliseconds);
+
+    /// <summary>
+    /// A listener for TCP connections on <paramref name="port"/> (<c>AT+CIPSERVER</c>), as <see cref="Net.Listen"/>: always
+    /// socket 5, as the modem has one server; -1 with <see cref="NetError.NotSupported"/> while it is open. Its clients
+    /// take the modem's links, and the modem closes one that says nothing for three minutes (its <c>AT+CIPSTO</c>).
+    /// </summary>
+    public static int Listen(int port) => _modem.Listen(ref Links, port);
+
+    /// <summary>The next connection to <paramref name="listener"/> as a new socket, 0 to 4, as <see cref="Net.Accept"/>; -1 with <see cref="NetError.Timeout"/>.</summary>
+    public static int Accept(int listener, int timeoutMilliseconds = 0) => _modem.Accept(ref Links, listener, timeoutMilliseconds);
+
+    /// <summary>
+    /// Sends <paramref name="data"/> on the TCP <paramref name="socket"/> (<c>AT+CIPSEND</c>, up to 2048 bytes each), as
+    /// <see cref="Net.Write"/>: how many bytes the modem took. A piece that has begun is seen through, up to two seconds
+    /// past <paramref name="timeoutMilliseconds"/>.
+    /// </summary>
+    public static int Write(int socket, ReadOnlySpan<byte> data, int timeoutMilliseconds = 10_000) =>
+        _modem.Write(ref Links, socket, data, timeoutMilliseconds);
+
+    /// <summary>
+    /// The bytes that have come on the TCP <paramref name="socket"/>, as <see cref="Net.Read"/>: the modem keeps them until
+    /// this asks (<c>AT+CIPRECVDATA</c>, up to 2048 bytes), and they go from the port straight into
+    /// <paramref name="buffer"/>. How many; 0 when none came in time; -1 when nothing more will come.
+    /// </summary>
+    public static int Read(int socket, Span<byte> buffer, int timeoutMilliseconds = 0) =>
+        _modem.Read(ref Links, socket, buffer, timeoutMilliseconds);
+
+    /// <summary>The bytes the modem holds for <paramref name="socket"/>, as <see cref="Net.Available"/>: the last <c>+IPD</c> less what was read since, or asked (<c>AT+CIPRECVLEN?</c>).</summary>
+    public static int Available(int socket) => _modem.Available(ref Links, socket);
+
+    /// <summary>
+    /// <see cref="Net.IsConnected"/> of the TCP <paramref name="socket"/>: true while more may come. By another name here,
+    /// as <see cref="IsConnected"/> is the network's (<see cref="Wifi.IsConnected"/>); <see cref="EspAtNet.IsConnected"/> is
+    /// this one.
+    /// </summary>
+    public static bool IsSocketConnected(int socket) => _modem.IsSocketConnected(ref Links, socket);
+
+    /// <summary>
+    /// The other end of <paramref name="socket"/>, as <see cref="Net.Remote"/>. A TCP connection's is asked of the modem
+    /// (<c>AT+CIPSTATE?</c>, or <c>AT+CIPSTATUS</c>), which forgets it when the connection ends: 0.0.0.0:0 then. A UDP
+    /// socket's is the sender of the last datagram <see cref="Receive"/> gave, until another socket's takes its place.
+    /// </summary>
+    public static IpEndPoint Remote(int socket) => _modem.Remote(ref Links, socket);
+
+    /// <summary>
+    /// A UDP socket on <paramref name="localPort"/> (0: one of 49152 to 65535), as <see cref="Net.OpenUdp"/>: 0 to 4. The
+    /// modem hears of it at the first <see cref="Send"/>, <see cref="Receive"/> or <see cref="Available"/>.
+    /// </summary>
+    public static int OpenUdp(int localPort = 0) => _modem.OpenUdp(ref Links, localPort);
+
+    /// <summary>Sends <paramref name="datagram"/>, of 1 to 1472 bytes, to <paramref name="to"/>, as <see cref="Net.Send"/>: true when the modem took it.</summary>
+    public static bool Send(int socket, IpEndPoint to, ReadOnlySpan<byte> datagram) => _modem.Send(ref Links, socket, to, datagram);
+
+    /// <summary>
+    /// The oldest datagram and its sender, as <see cref="Net.Receive"/>. Datagrams that wait together come as one from the
+    /// modem (ESP-AT 2.1 to 4.1 keep no boundary between them); on the AT firmware 1.x one that comes while another
+    /// command runs is lost.
+    /// </summary>
+    public static int Receive(int socket, Span<byte> buffer, out IpEndPoint from, int timeoutMilliseconds = 0) =>
+        _modem.Receive(ref Links, socket, buffer, out from, timeoutMilliseconds);
+
+    /// <summary>Closes <paramref name="socket"/> (<c>AT+CIPCLOSE</c>; the listener: <c>AT+CIPSERVER=0</c>), as <see cref="Net.Close"/>; nothing for one that is not open.</summary>
+    public static void Close(int socket) => _modem.Close(ref Links, socket);
+
+    /// <summary>
+    /// Why the last networking call did not do what it was asked, as <see cref="Net.Error"/>. Where <see cref="Net"/> stops
+    /// the program, the call here fails: <see cref="NetError.Closed"/> for a socket that is not open or of the wrong kind,
+    /// <see cref="NetError.Failed"/> for a port, a timeout or a datagram's length it cannot have, or no host.
+    /// </summary>
+    public static NetError Error => Links.Error;
+
+    /// <summary>6: the modem's five links and its server.</summary>
+    public static int MaxSockets => EspAtLinks.Listener + 1;
 }
 
 /// <summary>
-/// The logic of <see cref="EspAt"/> over any <see cref="ISerialPort"/>: the commands, the waits for their replies and
-/// what the modem says on its own. <see cref="EspAt"/> runs one over a <see cref="UartPort"/>; a test on .NET runs one
-/// over a fake modem. Its members do what <see cref="EspAt"/>'s say. It is an <see cref="IWifi"/>, as
-/// <see cref="WifiRadio"/> is, so that code written once over <c>TWifi : struct, IWifi</c> runs over the modem or the
-/// chip's own radio.
+/// <see cref="EspAt"/> over any <see cref="ISerialPort"/>, its state in the struct: the commands, the waits for their
+/// replies and what the modem says on its own. A second modem on a board with more UARTs is one of these over a
+/// <see cref="UartPort"/>; a test on .NET runs one over a fake modem. Its members do what <see cref="EspAt"/>'s say. It is
+/// an <see cref="IWifi"/>, as <see cref="WifiRadio"/> is, so that code written once over <c>TWifi : struct, IWifi</c> runs
+/// over the modem or the chip's own radio, and an <see cref="INetwork"/>, as <see cref="NetStack"/> is.
 /// </summary>
 /// <remarks>
-/// A struct of the port, an <see cref="EspAtParser"/> and a few fields; ChipSharp compiles it for each port type as a
-/// template, with no heap and no boxing (<c>where TPort : struct</c>). It keeps state, so code over
-/// <see cref="IWifi"/> takes it by <c>ref</c>: <c>Join(ref modem)</c>.
+/// A struct of the port, an <see cref="EspAtParser"/>, the modem's links and a few fields; ChipSharp compiles it for each
+/// port type as a template, with no heap and no boxing (<c>where TPort : struct</c>). It keeps state, so code over
+/// <see cref="IWifi"/> or <see cref="INetwork"/> takes it by <c>ref</c>: <c>Join(ref modem)</c>. Its links are in the
+/// struct whether the program networks or not (about 80 bytes); the static <see cref="EspAt"/>'s are not.
 /// </remarks>
-public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
+public struct EspAtCore<TPort> : IWifi, INetwork where TPort : struct, ISerialPort
+{
+    private EspAtLogic<EspAtTap<TPort>> _modem;
+
+    /// <summary>The modem on <paramref name="port"/>: nothing is sent until <see cref="Open"/>.</summary>
+    public EspAtCore(TPort port) => _modem = new EspAtLogic<EspAtTap<TPort>>(new EspAtTap<TPort>(port));
+
+    /// <inheritdoc cref="EspAt.Open"/>
+    public bool Open(int timeoutMilliseconds = 3_000)
+    {
+        if (EspAtUse.Network)
+        {
+            _modem.Wire.Links = default;
+        }
+
+        return _modem.Open(timeoutMilliseconds);
+    }
+
+    /// <inheritdoc cref="EspAt.Connect(string, string, int)"/>
+    public bool Connect(string network, string password, int timeoutMilliseconds = 30_000)
+    {
+        if (EspAtUse.Network)
+        {
+            _modem.Settle(ref _modem.Wire.Links);
+        }
+
+        return _modem.Connect(network, password, timeoutMilliseconds);
+    }
+
+    /// <inheritdoc cref="EspAt.IsConnected"/>
+    public bool IsConnected => EspAtUse.Network ? _modem.IsStillConnected(ref _modem.Wire.Links) : _modem.IsConnected;
+
+    /// <inheritdoc cref="EspAt.Address"/>
+    public IpAddress Address => EspAtUse.Network && !IsConnected ? IpAddress.None : _modem.Address;
+
+    /// <inheritdoc cref="EspAt.Reason"/>
+    public readonly int Reason => _modem.Reason;
+
+    /// <inheritdoc cref="EspAt.Disconnect"/>
+    public void Disconnect()
+    {
+        if (EspAtUse.Network)
+        {
+            _modem.Settle(ref _modem.Wire.Links);
+        }
+
+        _modem.Disconnect();
+    }
+
+    /// <inheritdoc cref="EspAt.Resolve"/>
+    public IpAddress Resolve(string host, int timeoutMilliseconds = 10_000) =>
+        _modem.Resolve(ref _modem.Wire.Links, host, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Connect(string, int, int)"/>
+    public int Connect(string host, int port, int timeoutMilliseconds = 10_000) =>
+        _modem.Connect(ref _modem.Wire.Links, host, port, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Connect(IpAddress, int, int)"/>
+    public int Connect(IpAddress address, int port, int timeoutMilliseconds = 10_000) =>
+        _modem.Connect(ref _modem.Wire.Links, address, port, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Listen"/>
+    public int Listen(int port) => _modem.Listen(ref _modem.Wire.Links, port);
+
+    /// <inheritdoc cref="EspAt.Accept"/>
+    public int Accept(int listener, int timeoutMilliseconds = 0) =>
+        _modem.Accept(ref _modem.Wire.Links, listener, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Write"/>
+    public int Write(int socket, ReadOnlySpan<byte> data, int timeoutMilliseconds = 10_000) =>
+        _modem.Write(ref _modem.Wire.Links, socket, data, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Read"/>
+    public int Read(int socket, Span<byte> buffer, int timeoutMilliseconds = 0) =>
+        _modem.Read(ref _modem.Wire.Links, socket, buffer, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Available"/>
+    public int Available(int socket) => _modem.Available(ref _modem.Wire.Links, socket);
+
+    /// <inheritdoc cref="EspAt.IsSocketConnected"/>
+    public bool IsSocketConnected(int socket) => _modem.IsSocketConnected(ref _modem.Wire.Links, socket);
+
+    /// <inheritdoc/>
+    bool INetwork.IsConnected(int socket) => IsSocketConnected(socket);
+
+    /// <inheritdoc cref="EspAt.Remote"/>
+    public IpEndPoint Remote(int socket) => _modem.Remote(ref _modem.Wire.Links, socket);
+
+    /// <inheritdoc cref="EspAt.OpenUdp"/>
+    public int OpenUdp(int localPort = 0) => _modem.OpenUdp(ref _modem.Wire.Links, localPort);
+
+    /// <inheritdoc cref="EspAt.Send"/>
+    public bool Send(int socket, IpEndPoint to, ReadOnlySpan<byte> datagram) =>
+        _modem.Send(ref _modem.Wire.Links, socket, to, datagram);
+
+    /// <inheritdoc cref="EspAt.Receive"/>
+    public int Receive(int socket, Span<byte> buffer, out IpEndPoint from, int timeoutMilliseconds = 0) =>
+        _modem.Receive(ref _modem.Wire.Links, socket, buffer, out from, timeoutMilliseconds);
+
+    /// <inheritdoc cref="EspAt.Close"/>
+    public void Close(int socket) => _modem.Close(ref _modem.Wire.Links, socket);
+
+    /// <inheritdoc cref="EspAt.Error"/>
+    public NetError Error => _modem.Wire.Links.Error;
+
+    /// <inheritdoc cref="EspAt.MaxSockets"/>
+    public int MaxSockets => EspAt.MaxSockets;
+}
+
+/// <summary>
+/// The modem's logic, for <see cref="EspAt"/> and <see cref="EspAtCore{TPort}"/> over their wires: here how it is found
+/// and joins a network; its networking, over the links the caller passes, in EspAtNet.cs.
+/// </summary>
+internal partial struct EspAtLogic<TWire> where TWire : struct, IEspAtWire
 {
     // the commands it sends
     private const int At = 0;
@@ -154,7 +418,9 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
     private const int CommandLimit = 2_000;     // a command that is not a join
     private const int JoinLimit = 20_000;       // a join the modem is still on: its own limit is about 15 s
 
-    private TPort _port;
+    /// <summary>The port, and the links on it.</summary>
+    public TWire Wire;
+
     private EspAtParser _parser;
     private IpAddress _address;                 // as the last +CIFSR:STAIP said
     private int _reason;
@@ -163,8 +429,8 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
     private bool _joined;                       // the modem said it joined a network, and has not left it
     private bool _joining;                      // a join ran out of time: the modem may still be on it
 
-    /// <summary>The logic over <paramref name="port"/>: nothing is sent until <see cref="Open"/>.</summary>
-    public EspAtCore(TPort port) => _port = port;
+    /// <summary>The logic over <paramref name="wire"/>: nothing is sent until <see cref="Open"/>.</summary>
+    public EspAtLogic(TWire wire) => Wire = wire;
 
     /// <inheritdoc cref="EspAt.Open"/>
     public bool Open(int timeoutMilliseconds = 3_000)
@@ -215,7 +481,7 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
         return true;
     }
 
-    /// <inheritdoc cref="EspAt.Connect"/>
+    /// <inheritdoc cref="EspAt.Connect(string, string, int)"/>
     public bool Connect(string network, string password, int timeoutMilliseconds = 30_000)
     {
         _connected = false;
@@ -351,7 +617,7 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
                 return EspAtReply.None;
             }
 
-            var c = _port.ReadByte();
+            var c = Wire.ReadByte();
             if (c < 0)
             {
                 if (!sent && now - since >= Ticks(Again))
@@ -385,7 +651,7 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
     /// <summary>Feeds the parser what the modem has sent: lines on its own, or the end of a command before.</summary>
     private void Drain()
     {
-        for (var c = _port.ReadByte(); c >= 0; c = _port.ReadByte())
+        for (var c = Wire.ReadByte(); c >= 0; c = Wire.ReadByte())
         {
             var reply = Note(_parser.Feed((byte)c));
             if (_joining && reply is EspAtReply.Ok or EspAtReply.Error or EspAtReply.Fail)
@@ -455,7 +721,7 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
     {
         for (var i = 0; i < bytes.Length; i++)
         {
-            _port.WriteByte(bytes[i]);
+            Wire.WriteByte(bytes[i]);
         }
     }
 
@@ -470,31 +736,31 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
             int c = text[i];
             if (c is '"' or ',' or '\\')
             {
-                _port.WriteByte((byte)'\\');
-                _port.WriteByte((byte)c);
+                Wire.WriteByte((byte)'\\');
+                Wire.WriteByte((byte)c);
                 continue;
             }
 
             if (c < 0x80)
             {
-                _port.WriteByte((byte)c);
+                Wire.WriteByte((byte)c);
                 continue;
             }
 
             if (c < 0x800)
             {
-                _port.WriteByte((byte)(0xC0 | c >> 6));
-                _port.WriteByte((byte)(0x80 | (c & 0x3F)));
+                Wire.WriteByte((byte)(0xC0 | c >> 6));
+                Wire.WriteByte((byte)(0x80 | (c & 0x3F)));
                 continue;
             }
 
             if (c is >= 0xD800 and <= 0xDBFF && i + 1 < text.Length && text[i + 1] is >= (char)0xDC00 and <= (char)0xDFFF)
             {
                 var point = 0x10000 + ((c - 0xD800) << 10) + (text[++i] - 0xDC00);
-                _port.WriteByte((byte)(0xF0 | point >> 18));
-                _port.WriteByte((byte)(0x80 | (point >> 12 & 0x3F)));
-                _port.WriteByte((byte)(0x80 | (point >> 6 & 0x3F)));
-                _port.WriteByte((byte)(0x80 | (point & 0x3F)));
+                Wire.WriteByte((byte)(0xF0 | point >> 18));
+                Wire.WriteByte((byte)(0x80 | (point >> 12 & 0x3F)));
+                Wire.WriteByte((byte)(0x80 | (point >> 6 & 0x3F)));
+                Wire.WriteByte((byte)(0x80 | (point & 0x3F)));
                 continue;
             }
 
@@ -503,9 +769,9 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
                 c = 0xFFFD;
             }
 
-            _port.WriteByte((byte)(0xE0 | c >> 12));
-            _port.WriteByte((byte)(0x80 | (c >> 6 & 0x3F)));
-            _port.WriteByte((byte)(0x80 | (c & 0x3F)));
+            Wire.WriteByte((byte)(0xE0 | c >> 12));
+            Wire.WriteByte((byte)(0x80 | (c >> 6 & 0x3F)));
+            Wire.WriteByte((byte)(0x80 | (c & 0x3F)));
         }
     }
 
