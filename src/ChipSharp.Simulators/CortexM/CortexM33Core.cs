@@ -15,8 +15,10 @@
 // ExecuteThumb32.Execute (C# does not allow a method named as its class); no save-state code (transferState). Moved
 // from src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, to share the core
 // with the ARMv7-M chips (docs/contributing/chipsim-arm.md): the chip it was given, the RP2350's IM33Chip, is now the
-// ICortexMChip that IM33Chip extends, and ppb() returns the CortexMCoreState the RP2350's M33CoreState derives from.
-// Nothing else: the same order of operations, the same cycle counts, the same memory accesses in the same order.
+// ICortexMChip that IM33Chip extends, and ppb() returns the CortexMCoreState the RP2350's M33CoreState derives from;
+// the constructor takes a CortexMProfile (ChipSharp's own, CortexMProfile.cs), the RP2350's being
+// CortexMProfile.Rp2350. Nothing else: the same order of operations, the same cycle counts, the same memory accesses in
+// the same order.
 //
 // The MIT License (MIT)
 //
@@ -97,9 +99,16 @@ public sealed class CortexM33Core
     private const uint SHCSR_BUSFAULTENA = 1u << 17;
     private const uint SHCSR_USGFAULTENA = 1u << 18;
 
-    public CortexM33Core(ICortexMChip chip, string coreLabel, int coreIndex)
+    /// <param name="chip">What the core reaches: memory, logger, PPB state, coprocessors.</param>
+    /// <param name="coreLabel">The core's name in log lines.</param>
+    /// <param name="coreIndex">Its index on the chip (the RP2350's two cores: 0 and 1).</param>
+    /// <param name="profile">What the core is (<see cref="CortexMProfile.Rp2350"/> for the RP2350's).</param>
+    public CortexM33Core(ICortexMChip chip, string coreLabel, int coreIndex, CortexMProfile profile)
     {
         ArgumentNullException.ThrowIfNull(chip);
+        ArgumentNullException.ThrowIfNull(profile);
+        profile.Validate();
+        Profile = profile;
         Chip = chip;
         CoreLabel = coreLabel;
         CoreIndex = coreIndex;
@@ -108,6 +117,9 @@ public sealed class CortexM33Core
         ImmCarryScratch = new ImmCarry();
         Mul64Scratch = new Mul64Result();
     }
+
+    /// <summary>What the core is: its architecture, quirks, FPU, coprocessors, NVIC, exceptions and timing.</summary>
+    public CortexMProfile Profile { get; }
 
     public M33Registers Regs { get; } = new();
 

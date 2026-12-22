@@ -134,8 +134,8 @@ internal sealed class HashChip : FakeChipBase, IM33Chip, IM33Sio, ILogger
     // the two cores, as the Node side's: core 0, which the differential runs, and core 1
     public CortexM33Core AddCores()
     {
-        var core = new CortexM33Core(this, "core0", 0);
-        var core1 = new CortexM33Core(this, "core1", 1);
+        var core = new CortexM33Core(this, "core0", 0, CortexMProfile.Rp2350);
+        var core1 = new CortexM33Core(this, "core1", 1, CortexMProfile.Rp2350);
         Cores.Add(core);
         Cores.Add(core1);
         core.SetOtherCore(core1);
