@@ -139,7 +139,9 @@ a PNG by its decoded content, the header and every pixel, never by its bytes (th
   table, not a reference to ChipSharp.Components: chipsim and the CLI then ship no library of the programs, and the tests,
   which see both assemblies, keep one public Font5x7. Change both tables together.
 - A Caterina run exits 3: Caterina stalls SET_CONTROL_LINE_STATE, and Usb32u4's third fix opens the port all the same
-  (as a PC's driver does) but still counts the stall as an error, as usb32u4.mjs counts every stall. Kept for now.
+  (as a PC's driver does) but still counts the stall as an error, as usb32u4.mjs counts every stall. Kept (the
+  coordinator's ruling): chipsim and the Node simulators print the same, and usb32u4.mjs has no third fix to change with
+  it (the bootloader scenarios run in chipsim only).
 
 ## The bootloader model's known gaps (`--boot`)
 
@@ -169,9 +171,11 @@ changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recor
 tool `arduino-avr-core` (Arduino's AVR core 1.8.8, pinned) for the GPL bootloaders; the AVR commands' output in UTF-8
 on every system, as Node writes it.
 
+After phase 3: the ATmega chips' fractional --clock; SimulatedChip.RunsTickEvents, false on the AVR chips, so a shared
+device's use of SimulatedChip.At throws at once there instead of queueing an event their loop never runs.
+
 Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
-guard that makes a shared device's use of SimulatedChip.At fail loudly on the AVR chips (whose loop never runs that
-queue); the SPI frame
+SPI frame
 width (above), once its Node change lands; the tests moved from tools/avr-sim to
 chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the
 setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's

@@ -540,6 +540,9 @@ public abstract class AtmegaChip : SimulatedChip
     /// <summary>A cancelled alarm's clock event leaves avr8js's list, as run.mjs's alarm.cancel (clearClockEvent) takes it.</summary>
     public override void Unschedule(Action action) => _cpu.ClearClockEvent(action);
 
+    /// <summary>False: run.mjs's loop runs this chip, not SimulatedChip.Run, so At's events would never happen.</summary>
+    protected override bool RunsTickEvents => false;
+
     /// <summary>run.mjs's pinState(select) === PinState.Low: the pin an output, low.</summary>
     public override bool DrivenLow(GpioPort port, int bit) => State(port, bit) == AvrPinState.Low;
 
