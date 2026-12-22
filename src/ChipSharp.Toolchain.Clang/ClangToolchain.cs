@@ -182,10 +182,21 @@ public sealed class ClangToolchain : IToolchain
             .. Compile(clang, flags, code, sources, folder),
             .. libraries,
             "-o", program,
-            $"-Wl,-entry:{settings.Entry}",
-            $"-Wl,-subsystem:{settings.Subsystem}",
-            // the same files make the same program: its header's timestamp is a hash of it, not the time it was linked
-            "-Wl,-Brepro",
+            .. isWindows
+                ? new[]
+                {
+                    $"-Wl,-entry:{settings.Entry}",
+                    $"-Wl,-subsystem:{settings.Subsystem}",
+                    // the same files make the same program: its header's timestamp is a hash of it, not the time it was linked
+                    "-Wl,-Brepro",
+                }
+                :
+                [
+                    // an ELF program (Linux, the linux-x64 runtime): static, with no C library or dynamic loader, starting at
+                    // the entry point; the sections no function the program runs needs are left out, as lld-link leaves them
+                    // out of a Windows program by itself; no build id, so the same files make the same program
+                    "-static", "-no-pie", $"-Wl,-e,{settings.Entry}", "-Wl,--gc-sections", "-Wl,--build-id=none",
+                ],
         ];
         return Link(clang, arguments, folder, program);
     }
