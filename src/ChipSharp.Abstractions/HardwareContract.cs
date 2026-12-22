@@ -414,6 +414,22 @@ public static class HardwareContract
         Call("USB MIDI", "usbClasses", "UsbMidiConnected", $"{ChipRuntime}.UsbMidiConnected", I32)
             with { Interpreter = false },
 
+        // ChipSharp.Hardware.UsbDisk, on the same boards, its files added the same way: the PC's commands are answered in
+        // the USB interrupt, and a block of 512 bytes handed over, which none of these waits for
+        Call("USB disk", "usbClasses", "UsbDiskOpen", $"{ChipRuntime}.UsbDiskOpen", Void, ("blocks", I32),
+            ("writable", I32)) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskClose", $"{ChipRuntime}.UsbDiskClose", Void) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskRequest", $"{ChipRuntime}.UsbDiskRequest", I32) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskBlock", $"{ChipRuntime}.UsbDiskBlock", I32) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskTake", $"{ChipRuntime}.UsbDiskTake", I32,
+            ("data", HardwareType.WritableBytes)) with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskGive", $"{ChipRuntime}.UsbDiskGive", I32, ("data", HardwareType.Bytes))
+            with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskComplete", $"{ChipRuntime}.UsbDiskComplete", Void, ("done", I32))
+            with { Interpreter = false },
+        Call("USB disk", "usbClasses", "UsbDiskConnected", $"{ChipRuntime}.UsbDiskConnected", I32)
+            with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),

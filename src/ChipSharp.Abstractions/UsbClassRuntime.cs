@@ -73,6 +73,7 @@ public static class UsbClassRuntime
         (UsbClassSet.Mouse, "ChipSharp.Hardware.UsbMouse", "ChipSharp.Runtime.UsbMouse"),
         (UsbClassSet.Gamepad, "ChipSharp.Hardware.UsbGamepad", "ChipSharp.Runtime.UsbGamepad"),
         (UsbClassSet.Midi, "ChipSharp.Hardware.UsbMidi", "ChipSharp.Runtime.UsbMidi"),
+        (UsbClassSet.Disk, "ChipSharp.Hardware.UsbDisk", "ChipSharp.Runtime.UsbDisk"),
     ];
 
     /// <summary>

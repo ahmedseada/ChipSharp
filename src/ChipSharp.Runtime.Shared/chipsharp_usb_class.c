@@ -1,6 +1,6 @@
 // ChipSharp runtime, shared by the chips whose console is their own USB port: the other device classes a program has
-// beside that console, in one composite device (ChipSharp.Hardware's UsbKeyboard, UsbMouse, UsbGamepad and UsbMidi). Only
-// the build of a program that uses one has this file (chipsharp_usb_class.h). Not yet tried on a real board.
+// beside that console, in one composite device (ChipSharp.Hardware's UsbKeyboard, UsbMouse, UsbGamepad, UsbMidi and
+// UsbDisk). Only the build of a program that uses one has this file (chipsharp_usb_class.h). Not yet tried on a real board.
 //
 // Include-free, like every chipsharp_*.c file. It stands between three others:
 //
@@ -8,7 +8,8 @@
 //                                and what is not for a class's interface goes on to the console's code, as before
 //   the controller's driver      (chipsharp_rp2_usb.c, chipsharp_dwc2_usb.c, stm32f103_usb.c, nrf52840_usb.c) moves the
 //                                packets of the classes' "pipes", each a function's IN endpoint, OUT endpoint or both
-//   the classes' own files       chipsharp_usb_hid.c, chipsharp_usb_midi.c, whose signs are their headers of the same names
+//   the classes' own files       chipsharp_usb_hid.c, chipsharp_usb_midi.c and chipsharp_usb_disk.c, whose signs are their
+//                                headers of the same names
 //
 // The pipes are numbered as chipsharp_usb_class_endpoints lists them (the runtime writes it for the target:
 // chipsharp_usb_class_descriptors.c): 0 HID, 1 MIDI, 2 the drive. This file says what each does next, as each driver does
@@ -37,6 +38,7 @@ void chipsharp_usb_pipe_stall(u32 pipe, u32 in, u32 on);
 #define PIPES 3u
 #define PIPE_HID 0u
 #define PIPE_MIDI 1u
+#define PIPE_DISK 2u
 #define PIPE_IN(p) chipsharp_usb_class_endpoints[4u * (p)]
 #define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
 #define PIPE_PACKET(p) chipsharp_usb_class_endpoints[4u * (p) + 3u]
@@ -73,6 +75,19 @@ void chipsharp_usb_midi_release(void);
 #define MIDI 0
 #endif
 
+#if __has_include("chipsharp_usb_disk.h")
+#define DISK 1
+int chipsharp_usb_disk_setup(const u8 *setup, const u8 **data, u32 *length);
+void chipsharp_usb_disk_configured(u32 on);
+u32 chipsharp_usb_disk_take(volatile u8 *to);
+int chipsharp_usb_disk_room(void);
+void chipsharp_usb_disk_put(const volatile u8 *from, u32 count);
+void chipsharp_usb_disk_again(void);
+void chipsharp_usb_disk_release(void);
+#else
+#define DISK 0
+#endif
+
 // The interface whose request's data stage is under way, + 1; 0 for none of the classes'
 static u8 receiving;
 
@@ -101,6 +116,12 @@ int chipsharp_usb_class_setup(const u8 *setup, const u8 **data, u32 *length, u8 
     {
         receiving = PIPE_HID + 1u;
         return chipsharp_usb_hid_setup(setup, data, length, receive);
+    }
+#endif
+#if DISK
+    if (interface == chipsharp_usb_class_interfaces[PIPE_DISK])
+    {
+        return chipsharp_usb_disk_setup(setup, data, length); // none with data from the PC
     }
 #endif
 
@@ -134,6 +155,9 @@ void chipsharp_usb_class_configured(u32 on)
 #if MIDI
     chipsharp_usb_midi_configured(on);
 #endif
+#if DISK
+    chipsharp_usb_disk_configured(on);
+#endif
     (void)on;
 }
 
@@ -155,6 +179,12 @@ static u32 take(u32 pipe, volatile u8 *to)
         return chipsharp_usb_midi_take(to);
     }
 #endif
+#if DISK
+    if (pipe == PIPE_DISK)
+    {
+        return chipsharp_usb_disk_take(to);
+    }
+#endif
     (void)pipe;
     (void)to;
     return NO_PACKET;
@@ -167,6 +197,12 @@ static int room(u32 pipe)
     if (pipe == PIPE_MIDI)
     {
         return chipsharp_usb_midi_room();
+    }
+#endif
+#if DISK
+    if (pipe == PIPE_DISK)
+    {
+        return chipsharp_usb_disk_room();
     }
 #endif
     (void)pipe;
@@ -182,13 +218,19 @@ static void put(u32 pipe, const volatile u8 *from, u32 count)
         chipsharp_usb_midi_put(from, count);
     }
 #endif
+#if DISK
+    if (pipe == PIPE_DISK)
+    {
+        chipsharp_usb_disk_put(from, count);
+    }
+#endif
     (void)pipe;
     (void)from;
     (void)count;
 }
 
-// The PC cleared pipe's IN endpoint's halt: a packet that waited there is gone.
-static void cleared(u32 pipe)
+// The PC cleared pipe's IN endpoint's halt: a packet that waited there (waited) is gone.
+static void cleared(u32 pipe, u32 waited)
 {
 #if HID
     if (pipe == PIPE_HID)
@@ -196,7 +238,14 @@ static void cleared(u32 pipe)
         chipsharp_usb_hid_again();
     }
 #endif
+#if DISK
+    if (pipe == PIPE_DISK && waited)
+    {
+        chipsharp_usb_disk_again();
+    }
+#endif
     (void)pipe;
+    (void)waited;
 }
 
 // A class has something new for its pipe: a packet to send, room for one, or a STALL.
@@ -273,12 +322,13 @@ int chipsharp_usb_class_halt(u32 endpoint, u32 set)
 
     if ((endpoint & 0x80u) != 0)
     {
+        u32 waited = pipes[p].in_busy;
         pipes[p].in_busy = 0;
         pipes[p].in_halted = (u8)set;
         chipsharp_usb_pipe_stall(p, 1, set);
         if (!set)
         {
-            cleared(p);
+            cleared(p, waited);
         }
     }
     else
@@ -322,8 +372,8 @@ void chipsharp_usb_class_came(u32 pipe, const volatile u8 *from, u32 count)
 // ---- The program's end -----------------------------------------------------------------------------------------------
 
 // The program ended, failed or stopped at a fault: nothing of it stays held on the PC (a key held down would repeat, a
-// note sound, for as long as the board is plugged in). It does not wait: the driver sends it as the chip goes on
-// answering the PC.
+// note sound, for as long as the board is plugged in), and a drive has no medium any more. It does not wait: the driver
+// sends it as the chip goes on answering the PC.
 void chipsharp_usb_class_release(void)
 {
 #if HID
@@ -331,5 +381,8 @@ void chipsharp_usb_class_release(void)
 #endif
 #if MIDI
     chipsharp_usb_midi_release();
+#endif
+#if DISK
+    chipsharp_usb_disk_release();
 #endif
 }

@@ -355,6 +355,30 @@ internal static class ChipRuntime
     /// <summary>UsbMidi.IsConnected: a PC has configured the USB device.</summary>
     public static bool UsbMidiConnected() => throw ChipOnly("UsbMidi.IsConnected");
 
+    /// <summary>UsbDisk.Open: the PC sees a medium of <paramref name="blocks"/> blocks of 512 bytes, 1 or more.</summary>
+    public static void UsbDiskOpen(int blocks, bool writable) => throw ChipOnly("UsbDisk.Open");
+
+    /// <summary>UsbDisk.Close: the PC sees no medium.</summary>
+    public static void UsbDiskClose() => throw ChipOnly("UsbDisk.Close");
+
+    /// <summary>UsbDisk.NextRequest: what the PC wants of the program (UsbDiskRequest's values), 0 for nothing.</summary>
+    public static int UsbDiskRequest() => throw ChipOnly("UsbDisk.NextRequest");
+
+    /// <summary>The block that request is about, on the medium.</summary>
+    public static int UsbDiskBlock() => throw ChipOnly("UsbDisk.NextRequest");
+
+    /// <summary>UsbDisk.TakeBlock: the 512 bytes to write, into <paramref name="data"/> on; false when the PC gave the request up.</summary>
+    public static bool UsbDiskTake(ref byte data) => throw ChipOnly("UsbDisk.TakeBlock");
+
+    /// <summary>UsbDisk.GiveBlock: the 512 bytes read, from <paramref name="data"/> on; false when the PC gave the request up.</summary>
+    public static bool UsbDiskGive(in byte data) => throw ChipOnly("UsbDisk.GiveBlock");
+
+    /// <summary>UsbDisk.Complete: the request is done, or has failed.</summary>
+    public static void UsbDiskComplete(bool done) => throw ChipOnly("UsbDisk.Complete");
+
+    /// <summary>UsbDisk.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbDiskConnected() => throw ChipOnly("UsbDisk.IsConnected");
+
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +
         "such as 'pico' and run it there (or in the rp2040js simulator).");

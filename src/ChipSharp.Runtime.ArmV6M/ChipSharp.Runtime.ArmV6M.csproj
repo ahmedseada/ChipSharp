@@ -14,6 +14,8 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_hid.c" LogicalName="chipsharp_usb_hid.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_midi.h" LogicalName="chipsharp_usb_midi.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_midi.c" LogicalName="chipsharp_usb_midi.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_disk.h" LogicalName="chipsharp_usb_disk.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_disk.c" LogicalName="chipsharp_usb_disk.c" />
     <EmbeddedResource Include="armv6m_startup.c" LogicalName="armv6m_startup.c" />
     <EmbeddedResource Include="armv6m_vectors.c" LogicalName="armv6m_vectors.c" />
     <EmbeddedResource Include="armv6m_helpers.c" LogicalName="armv6m_helpers.c" />

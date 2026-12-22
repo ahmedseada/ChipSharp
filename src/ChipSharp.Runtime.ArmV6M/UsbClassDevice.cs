@@ -6,7 +6,7 @@ namespace ChipSharp.Runtime.ArmV6M;
 
 /// <summary>
 /// The USB device of a program that has other classes beside the console's serial port (ChipSharp.Hardware's UsbKeyboard,
-/// UsbMouse, UsbGamepad, UsbMidi), on every chip whose console is its own USB port (<see cref="UsbCdcConsole"/>): one
+/// UsbMouse, UsbGamepad, UsbMidi, UsbDisk), on every chip whose console is its own USB port (<see cref="UsbCdcConsole"/>): one
 /// composite device, the console's two interfaces first and unchanged, then the classes'. Its descriptors as bytes
 /// (<see cref="Descriptors"/>) and the C files a build adds for it (<see cref="Sources"/>).
 /// <para>
@@ -23,6 +23,11 @@ namespace ChipSharp.Runtime.ArmV6M;
 /// endpoint each way and one cable: what the PC sends comes in at an embedded MIDI IN jack and leaves at an external MIDI
 /// OUT jack, and the other way round for what the program sends (its Appendix B is this device).
 /// </para>
+/// <para>
+/// The drive (Mass Storage Class, Bulk-Only Transport 1.0, https://www.usb.org/sites/default/files/usbmassbulk_10.pdf) is
+/// one interface of the SCSI transparent command set with a bulk endpoint each way (4.3, 4.4), one unit. The device has no
+/// serial number, which 4.1.1 asks for: it would have to differ from board to board.
+/// </para>
 /// </summary>
 public static class UsbClassDevice
 {
@@ -34,6 +39,9 @@ public static class UsbClassDevice
 
     /// <summary>The C file with the MIDI function, and the header that says the program has it.</summary>
     public const string MidiFileName = "chipsharp_usb_midi.c", MidiHeaderFileName = "chipsharp_usb_midi.h";
+
+    /// <summary>The C file with the drive, and the header that says the program has it.</summary>
+    public const string DiskFileName = "chipsharp_usb_disk.c", DiskHeaderFileName = "chipsharp_usb_disk.h";
 
     /// <summary>The C file with the device's descriptors, which <see cref="DescriptorsFile"/> writes for a target.</summary>
     public const string DescriptorsFileName = "chipsharp_usb_class_descriptors.c";
@@ -53,6 +61,9 @@ public static class UsbClassDevice
     /// </summary>
     public const byte MidiPacket = 16;
 
+    /// <summary>The bytes of the drive's packets, the most a full-speed bulk endpoint has (USB 2.0 5.8.3).</summary>
+    public const byte DiskPacket = 64;
+
     /// <summary>The files of the classes <paramref name="classes"/> on <paramref name="target"/>.</summary>
     /// <exception cref="ChipSharpException">The chip has too few endpoints for them.</exception>
     public static RuntimeSources Sources(TargetDescription target, UsbClassSet classes)
@@ -64,6 +75,7 @@ public static class UsbClassDevice
             Source(ClassFileName),
             .. (classes & UsbClassSet.Hid) != 0 ? new[] { Source(HidHeaderFileName), Source(HidFileName) } : [],
             .. (classes & UsbClassSet.Midi) != 0 ? new[] { Source(MidiHeaderFileName), Source(MidiFileName) } : [],
+            .. (classes & UsbClassSet.Disk) != 0 ? new[] { Source(DiskHeaderFileName), Source(DiskFileName) } : [],
             DescriptorsFile(target, classes),
         ]);
     }
@@ -109,6 +121,18 @@ public static class UsbClassDevice
             next += 2;
         }
 
+        byte diskInterface = None;
+        if ((classes & UsbClassSet.Disk) != 0)
+        {
+            diskInterface = next++;
+            configuration.AddRange(
+            [
+                9, 4, diskInterface, 0, 2, 0x08, 0x06, 0x50, 0, // the interface: Mass Storage, SCSI, Bulk-Only
+                7, 5, (byte)(0x80 | layout.DiskIn), Bulk, DiskPacket, 0, 0,
+                7, 5, (byte)layout.DiskOut, Bulk, DiskPacket, 0, 0,
+            ]);
+        }
+
         configuration[2] = (byte)configuration.Count;
         configuration[3] = (byte)(configuration.Count >> 8);
         configuration[4] = next;
@@ -119,9 +143,9 @@ public static class UsbClassDevice
         [
             (byte)layout.HidIn, 0, Interrupt, HidPacket,
             (byte)layout.MidiIn, (byte)layout.MidiOut, Bulk, MidiPacket,
-            (byte)layout.DiskIn, (byte)layout.DiskOut, Bulk, 0,
+            (byte)layout.DiskIn, (byte)layout.DiskOut, Bulk, DiskPacket,
         ];
-        return new UsbClassDescriptors(device, [.. configuration], report, hid, endpoints, [hidInterface, None, None],
+        return new UsbClassDescriptors(device, [.. configuration], report, hid, endpoints, [hidInterface, None, diskInterface],
             (byte)(classes & UsbClassSet.Hid));
     }
 

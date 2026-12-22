@@ -692,6 +692,14 @@ if (actual !== expected) {
 console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.ms} ms of simulated time`);
 
 const { clock, core } = mcu;
+
+// rp2040js starts a handler at its vector's address with bit 0 still set, which the core drops (Armv6-M Architecture
+// Reference Manual, ExceptionTaken: the bit is the Thumb state); a jump table there, whose base is the PC, read a byte off
+const exceptionEntry = core.exceptionEntry.bind(core);
+core.exceptionEntry = (number) => {
+  exceptionEntry(number);
+  core.PC &= ~1;
+};
 // the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
 const pinDevices = new Map(options.pins.map(({ pin, device }) =>
   [pin, new Ws2812PinChain(device, pin, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));

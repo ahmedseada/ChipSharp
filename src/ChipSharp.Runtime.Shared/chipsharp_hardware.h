@@ -683,6 +683,38 @@ chipsharp_i32 ChipSharp_Runtime_UsbMidiRead(void) CHIPSHARP_REENTRANT;
 // UsbMidi.IsConnected: as UsbKeyboardConnected.
 chipsharp_i32 ChipSharp_Runtime_UsbMidiConnected(void) CHIPSHARP_REENTRANT;
 
+// ---- USB disk: ChipSharp.Hardware.UsbDisk (usbClasses) --------------------------------------------------------------
+//
+// A USB drive beside the console on the chip's own USB port (chipsharp_usb_disk.c, the same on every chip that has it),
+// in the build of a program that uses it only. That file answers the PC's commands and checks every length and block
+// number in them; the program is asked for whole blocks of 512 bytes, always on the medium it opened, and no function
+// here waits. A request the PC gives up (a reset, the cable pulled) is over: Take, Give and Complete then do nothing.
+
+// UsbDisk.Open: the PC sees a medium of blocks blocks (1 or more), read-only unless writable; one there before is gone.
+void ChipSharp_Runtime_UsbDiskOpen(chipsharp_i32 blocks, chipsharp_i32 writable) CHIPSHARP_REENTRANT;
+
+// UsbDisk.Close: the PC sees no medium; a request under way fails.
+void ChipSharp_Runtime_UsbDiskClose(void) CHIPSHARP_REENTRANT;
+
+// UsbDisk.NextRequest: what the PC waits for: 0 nothing, 1 a block to read (Give), 2 one to write (Take, then
+// Complete), 3 what the program holds back to be stored (Complete), 4 the same, then the medium ejected (Complete).
+chipsharp_i32 ChipSharp_Runtime_UsbDiskRequest(void) CHIPSHARP_REENTRANT;
+
+// The block that request is about: 0 to blocks - 1.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskBlock(void) CHIPSHARP_REENTRANT;
+
+// UsbDisk.TakeBlock: the 512 bytes to write into data on: 1; 0 when there is no such request any more.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskTake(chipsharp_u8 *data) CHIPSHARP_REENTRANT;
+
+// UsbDisk.GiveBlock: the 512 bytes read, from data on, which ends the request: 1; 0 when there is none any more.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskGive(const chipsharp_u8 *data) CHIPSHARP_REENTRANT;
+
+// UsbDisk.Complete: the request is done (any done but 0), or failed: the PC is told a medium error.
+void ChipSharp_Runtime_UsbDiskComplete(chipsharp_i32 done) CHIPSHARP_REENTRANT;
+
+// UsbDisk.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskConnected(void) CHIPSHARP_REENTRANT;
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's
