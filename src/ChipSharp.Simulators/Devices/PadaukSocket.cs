@@ -133,8 +133,8 @@ public sealed record PadaukScrambling(int Length, int Period, IReadOnlyList<int>
 /// --padauk &lt;chip&gt;,pa3=&lt;pin&gt;,pa6=&lt;pin&gt;[,pa4=&lt;pin&gt;],vdd=&lt;source&gt;,vpp=&lt;source&gt;[,boost=&lt;pin&gt;][,rc=&lt;ms&gt;]
 ///          [,vdd-sense=&lt;input&gt;/&lt;divider&gt;[-&lt;volts&gt;]][,vpp-sense=...][,file=&lt;file&gt;]
 /// </code>
-/// A source is <c>GPIO26x2</c> (a DAC's output, or a PWM pin's level through two RC stages of <c>rc</c> milliseconds,
-/// times the stage's gain) or <c>5V</c>; a sense is an analog input (<c>GPIO34/6-0.142</c>: a sixth of the supply, less
+/// A source is <c>GPIO26x2</c> (a PWM pin's level through two RC stages of <c>rc</c> milliseconds, or on the ESP32 alone
+/// the DAC's output of GPIO25 or GPIO26, times the stage's gain) or <c>5V</c>; a sense is an analog input (<c>GPIO34/6-0.142</c>: a sixth of the supply, less
 /// the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does not) or an ADS1115's channel (<c>0x48:A0/6</c>, with
 /// <c>--i2c 0:0x48=ads1115</c>); padauk-socket.mjs says what the chip does.
 /// Written from the protocol as easypdkprog 1.3's firmware runs it (fpdk.c), as facts: no code of it or of PdkSharp
@@ -161,6 +161,7 @@ public sealed partial class PadaukSocket
     private readonly (GpioPort Port, int Bit)? _pa4, _boost, _vddPin, _vppPin;
     private readonly RcFilter _vddFilter, _vppFilter;
     private readonly double?[] _dac = [null, null];
+    private readonly bool _dacs; // the chip is chipsim's ESP32, whose DACs are on GPIO25 and GPIO26
     private readonly DeviceAlarm _settle;
     private bool _settling;
     private bool _boostOn;
@@ -182,6 +183,8 @@ public sealed partial class PadaukSocket
         _vddPin = option.Vdd.Pin is null ? null : pin(option.Vdd.Pin);
         _vppPin = option.Vpp.Pin is null ? null : pin(option.Vpp.Pin);
         _boostOn = _boost is null;
+        // chipsim's ESP32 (EspXtensaChip with the ESP32's map, its EspDac): the one chip named so
+        _dacs = chip.Name == "ESP32";
         var tau = option.RcMilliseconds * 1e6;
         _vddFilter = new RcFilter(option.Vdd.Pin is null ? 0 : tau);
         _vppFilter = new RcFilter(option.Vpp.Pin is null ? 0 : tau);
@@ -313,8 +316,9 @@ public sealed partial class PadaukSocket
             * source.Gain;
     }
 
-    // The ESP32's DAC channels: GPIO25 (0) and GPIO26 (1); another pin is a PWM pin's level.
-    private static int? DacChannel(string pin) => pin switch
+    // The ESP32's DAC channels: GPIO25 (0) and GPIO26 (1). On every other chip (the ESP32-S3 and the others have no DAC
+    // there; padauk-socket.mjs's RP2 chips have none), and for another pin, a supply's pin is a PWM pin's level.
+    private int? DacChannel(string pin) => !_dacs ? null : pin switch
     {
         "GPIO25" => 0,
         "GPIO26" => 1,
