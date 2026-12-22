@@ -275,8 +275,10 @@ internal static class Spans
 
     /// <summary>
     /// The uses of constant data in <paramref name="body"/> through <c>ldsflda</c>: <c>ldsflda field; ldc.i4 n; newobj
-    /// ReadOnlySpan&lt;T&gt;::.ctor(void*, int32)</c> (C#'s <c>new byte[] { ... }</c> as a span, a table of n elements), or
-    /// <c>ldsflda field; ldc.i4 size; [unaligned.] cpblk</c> in a stackalloc's initializer (the bytes it copies).
+    /// ReadOnlySpan&lt;T&gt;::.ctor(void*, int32)</c> (C#'s <c>new byte[] { ... }</c> or <c>[1, 2, 3]</c> as a span, a table
+    /// of n elements), the same with <c>call instance</c> of the constructor on a local's address pushed before (such a
+    /// span kept in a local), or <c>ldsflda field; ldc.i4 size; [unaligned.] cpblk</c> in a stackalloc's initializer (the
+    /// bytes it copies).
     /// </summary>
     public static IReadOnlyList<DataUse> FindDataUses(IlMethodBody body)
     {
@@ -291,7 +293,8 @@ internal static class Spans
                 continue;
             }
 
-            if (IsPointerConstructor(instructions[i + 2], out var element))
+            if (IsPointerConstructor(instructions[i + 2], out var element)
+                || IsPointerConstructorCall(instructions[i + 2], out element))
             {
                 found.Add(new DataUse(i, field, element, count, i + 2));
             }
@@ -309,14 +312,16 @@ internal static class Spans
     }
 
     /// <summary>True for <c>newobj Span&lt;T&gt;::.ctor(void*, int32)</c> (or ReadOnlySpan's); <paramref name="element"/> is T.</summary>
-    public static bool IsPointerConstructor(IlInstruction instruction, [NotNullWhen(true)] out IlType? element)
-    {
-        element = instruction is { OpCode: IlOpCode.Newobj, Operand: IlMethodOperand { Method: var method } }
-            && Call(method) is { Operation: SpanOperation.FromPointer } call
-                ? call.Element
-                : null;
-        return element is not null;
-    }
+    public static bool IsPointerConstructor(IlInstruction instruction, [NotNullWhen(true)] out IlType? element) =>
+        IsPointerConstructor(instruction, IlOpCode.Newobj, out element);
+
+    /// <summary>
+    /// True for <c>call instance void ReadOnlySpan&lt;T&gt;::.ctor(void*, int32)</c> (or Span's), the constructor called on
+    /// a local's address, as C# makes a local of constant data (<c>ReadOnlySpan&lt;byte&gt; table = [1, 2, 3];</c> used
+    /// more than once); <paramref name="element"/> is T.
+    /// </summary>
+    public static bool IsPointerConstructorCall(IlInstruction instruction, [NotNullWhen(true)] out IlType? element) =>
+        IsPointerConstructor(instruction, IlOpCode.Call, out element);
 
     /// <summary>The int32 an ldc.i4 instruction pushes, or null for any other instruction.</summary>
     public static int? Integer(IlInstruction instruction) => instruction switch
@@ -325,6 +330,15 @@ internal static class Spans
         { OpCode: IlOpCode.Ldc_I4_S or IlOpCode.Ldc_I4, Operand: IlInt32Operand constant } => constant.Value,
         _ => null,
     };
+
+    private static bool IsPointerConstructor(IlInstruction instruction, IlOpCode opCode, [NotNullWhen(true)] out IlType? element)
+    {
+        element = instruction.OpCode == opCode && instruction.Operand is IlMethodOperand { Method: var method }
+            && Call(method) is { Operation: SpanOperation.FromPointer } call
+                ? call.Element
+                : null;
+        return element is not null;
+    }
 
     private static bool IsSpanLike(IlType type, IlAssembly assembly, int depth) =>
         IsSpan(type)
