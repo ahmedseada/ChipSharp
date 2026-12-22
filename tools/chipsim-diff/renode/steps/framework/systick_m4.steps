@@ -1,0 +1,898 @@
+cfg kind=nvic cpu=cortex-m4 freq=100000000 mask=0xF0
+r 0xe000e01c
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# enabled with RELOAD written: Renode counts from its 24-bit start until CURRENT is written
+w 0xe000e014 0x3e8
+w 0xe000e010 0x1
+t 00:00:00.000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000123
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e018 0x55
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000005
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000005
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000005
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000027
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000013888
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000013889
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+r 0xe000e010
+r 0xe000e010
+# TICKINT: the exception pends at each wrap
+w 0xe000e010 0x3
+t 00:00:00.000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+ack
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+ack
+done 15
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# PENDSTCLR while the line is low
+t 00:00:00.000014
+w 0xe000ed04 0x2000000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# RELOAD 0 stops the counter at its next wrap; a RELOAD from 0 starts it again
+w 0xe000e014 0x0
+t 00:00:00.000020
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000020
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x1f4
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000003
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e018 0x0
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000003
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# disabled: CURRENT holds
+w 0xe000e010 0x2
+t 00:00:00.000050
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e010 0x3
+t 00:00:00.000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# RELOAD 1 and odd steps
+w 0xe000e014 0x1
+w 0xe000e018 0x7
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000028
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# a millisecond reload, run long
+w 0xe000e014 0x1869f
+w 0xe000e018 0x0
+ack
+done 15
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000999
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000500
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.002
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.0105
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+# random steps with random reloads
+ack
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x2
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e018 0x0
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e018 0x0
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000070000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x1
+t 00:00:00.000070000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e010 0x1
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x3
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000070000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x698
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000001000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x99c
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000027
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x3
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e018 0x0
+t 00:00:00.000001000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000070000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+ack
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000070000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000027
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x9e9
+t 00:00:00.000000027
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x3e7
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000001000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x3
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+t 00:00:00.000001000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0xffffff
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e010 0x1
+t 00:00:00.000000999
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000027
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000100
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000999
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0xa
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e014 0x3
+t 00:00:00.000000027
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e010 0x1
+t 00:00:00.000000999
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000070000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000013
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000012345
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+t 00:00:00.000000999
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+done 15
+t 00:00:00.000001000
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000001
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+w 0xe000e018 0x0
+t 00:00:00.000000014
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending
+t 00:00:00.000000007
+r 0xe000e010
+r 0xe000e018
+r 0xe000e014
+r 0xe000ed04
+find
+line
+pending

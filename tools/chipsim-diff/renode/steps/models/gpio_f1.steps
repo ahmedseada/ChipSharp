@@ -1,0 +1,163 @@
+board bluepill
+# The STM32F1's GPIO (port A at 0x40010800, B at 0x40010C00, C at 0x40011000) and AFIO (0x40010000)
+# reset values: CRL, CRH, IDR, ODR, BSRR, BRR, LCKR (not in the model's map), past the registers
+r 0x40010800
+r 0x40010804
+r 0x40010808
+r 0x4001080C
+r 0x40010810
+r 0x40010814
+r 0x40010818
+r 0x40010820
+r 0x40010C00
+r 0x40011000
+# AFIO's reset values: EVCR, MAPR, EXTICR1-4, (0x18 not in the map), MAPR2
+r 0x40010000
+r 0x40010004
+r 0x40010008
+r 0x4001000C
+r 0x40010010
+r 0x40010014
+r 0x40010018
+r 0x4001001C
+# PA0 output 2 MHz push-pull, PA1 output 50 MHz open-drain, PA2 AF push-pull 50 MHz, PA3 input pulled,
+# PA4 input floating, PA5 analog, PA6 input pulled, PA7 AF open-drain 10 MHz
+w 0x40010800 0xD8048B72
+r 0x40010800
+# ODR: drives every pin's line (inputs too), IDR does not follow
+w 0x4001080C 0x00000003
+r 0x4001080C
+r 0x40010808
+w 0x4001080C 0x000000F8
+r 0x4001080C
+r 0x40010808
+w 0x4001080C 0x00000000
+r 0x4001080C
+# BSRR: set PA0 and PA2 (outputs), PA4 (an input: skipped); reset bits; set and reset the same pin (BR first, then BS)
+w 0x40010810 0x00000015
+r 0x4001080C
+r 0x40010808
+w 0x40010810 0x00010000
+r 0x4001080C
+r 0x40010808
+w 0x40010810 0x00020002
+r 0x4001080C
+r 0x40010808
+w 0x40010810 0xFFFF0000
+r 0x4001080C
+r 0x40010808
+# BRR
+w 0x40010810 0x00000007
+w 0x40010814 0xFFFF0005
+r 0x4001080C
+r 0x40010808
+r 0x40010814
+r 0x40010810
+# inputs: PA3 (input) high and low, PA0 (an output: ignored), PA4
+pin gpioPortA 3 1
+r 0x40010808
+r 0x4001080C
+pin gpioPortA 0 1
+r 0x40010808
+pin gpioPortA 4 1
+pin gpioPortA 4 1
+r 0x40010808
+pin gpioPortA 3 0
+r 0x40010808
+r 0x4001080C
+# an input pin becomes an output: its level stays until written
+w 0x40010800 0xD8018B72
+r 0x40010808
+r 0x4001080C
+w 0x40010810 0x00100000
+r 0x40010808
+w 0x40010800 0xD8048B72
+pin gpioPortA 4 0
+# CRH: PA8 AF push-pull, PA9 AF push-pull, PA10 input floating, PA11 AF open-drain, PA12 output, PA15 input pulled
+w 0x40010804 0x84431FBB
+r 0x40010804
+w 0x40010C00 0x44444444
+w 0x40010C04 0xBBB44444
+# AF before AFIO_MAPR is written: no timer is any pin's function yet
+af gpioPortA 8 1 1
+r 0x40010808
+# AFIO_MAPR as the start-up writes it (SWJ_CFG 010, the timers' default mappings)
+w 0x40010004 0x02000000
+r 0x40010004
+af gpioPortA 8 1 1
+r 0x40010808
+r 0x4001080C
+af gpioPortA 8 1 0
+af gpioPortA 8 2 1
+af gpioPortA 9 1 1
+af gpioPortA 2 2 1
+af gpioPortA 2 3 1
+r 0x40010808
+r 0x4001080C
+af gpioPortB 13 1 1
+af gpioPortB 13 1 0
+af gpioPortB 14 1 0
+r 0x40010C08
+# TIM1_REMAP 01: PA7 gets TIM1 (its CH1N, inverted), PB13-15 lose it
+w 0x40010004 0x02000040
+r 0x40010004
+af gpioPortA 7 1 1
+af gpioPortA 7 1 0
+af gpioPortA 7 3 1
+af gpioPortB 13 1 1
+af gpioPortB 15 1 1
+r 0x40010808
+r 0x40010C08
+# PA7 an output: the AF no longer reaches it
+w 0x40010800 0x18048B72
+af gpioPortA 7 1 1
+r 0x40010808
+w 0x40010800 0xD8048B72
+# TIM2_REMAP 11, TIM3_REMAP 11, TIM4_REMAP 1, TIM1_REMAP 11
+w 0x40010004 0x02001FC0
+r 0x40010004
+af gpioPortA 0 2 1
+af gpioPortA 2 2 0
+af gpioPortA 15 2 1
+r 0x40010808
+# back to 0
+w 0x40010004 0x00000000
+r 0x40010004
+af gpioPortA 9 1 0
+r 0x40010808
+# EXTICR: line 3 from port B, then C, then A
+r 0x40010C08
+pin gpioPortB 3 1
+w 0x40010008 0x00001000
+r 0x40010008
+pin gpioPortB 3 0
+pin gpioPortB 3 1
+pin gpioPortA 3 1
+w 0x40010008 0x00002000
+w 0x40010008 0x00000000
+pin gpioPortA 3 0
+w 0x40010008 0x00001000
+pin gpioPortB 3 0
+# all four EXTICRs written whole, ports past G (7-15)
+w 0x40010008 0x0000FFFF
+w 0x4001000C 0x00006543
+w 0x40010010 0x00000210
+w 0x40010014 0x00007777
+r 0x40010008
+r 0x4001000C
+r 0x40010010
+r 0x40010014
+w 0x40010008 0x00000000
+w 0x4001000C 0x00000000
+w 0x40010010 0x00000000
+w 0x40010014 0x00000000
+# EVCR (tags) and the register past EXTICR4
+w 0x40010000 0x000000FF
+r 0x40010000
+w 0x40010018 0xFFFFFFFF
+r 0x40010018
+# MAPR2: TIM9, TIM10, TIM11, TIM13, TIM14 remapped
+w 0x40010004 0x02000000
+af gpioPortA 2 9 1
+r 0x40010808
+run 1000
