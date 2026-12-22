@@ -5,7 +5,7 @@ namespace ChipSharp.Library;
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
 /// (Storage.cs), of the board's external flash (ExternalFlash.cs), of the SD bus (SdBus.cs), of a camera's bus (CameraBus.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
-/// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
+/// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs), of Thread (ThreadNetwork.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
 /// rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c,
@@ -624,6 +624,74 @@ internal static class ChipRuntime
 
     /// <summary>EspNow.Address's last four bytes, the third in the highest 8 bits.</summary>
     public static uint EspNowAddressLow() => throw ChipOnly("EspNow.Address");
+
+    /// <summary>
+    /// ThreadNetwork.Create: a new network named by the <paramref name="nameCount"/> bytes of UTF-8 from
+    /// <paramref name="name"/> on (1 to 16), kept and started; true once it runs.
+    /// </summary>
+    public static bool ThreadCreate(in byte name, int nameCount, int timeout) => throw ChipOnly("ThreadNetwork.Create");
+
+    /// <summary>ThreadNetwork.Join: the network the board keeps, in <paramref name="role"/> (ThreadRole's number); true once in it.</summary>
+    public static bool ThreadJoin(int role, int timeout) => throw ChipOnly("ThreadNetwork.Join");
+
+    /// <summary>
+    /// ThreadNetwork.JoinWithCode: a network that lets the board in by the <paramref name="codeCount"/> characters from
+    /// <paramref name="code"/> on (upper case; 0 for text that is no code), then joined; true once in it.
+    /// </summary>
+    public static bool ThreadJoinWithCode(in byte code, int codeCount, int role, int timeout) =>
+        throw ChipOnly("ThreadNetwork.JoinWithCode");
+
+    /// <summary>ThreadNetwork.HasNetwork: the board keeps a network's credentials.</summary>
+    public static bool ThreadHasNetwork() => throw ChipOnly("ThreadNetwork.HasNetwork");
+
+    /// <summary>
+    /// ThreadNetwork.Import: the credentials, <paramref name="count"/> bytes from <paramref name="credentials"/> on (0 for
+    /// text that is none), kept; true once they are.
+    /// </summary>
+    public static bool ThreadImport(in byte credentials, int count) => throw ChipOnly("ThreadNetwork.Import");
+
+    /// <summary>ThreadNetwork.Export: the credentials into <paramref name="credentials"/> on (254 bytes of room); how many bytes, or 0.</summary>
+    public static int ThreadExport(ref byte credentials, int count) => throw ChipOnly("ThreadNetwork.Export");
+
+    /// <summary>ThreadNetwork.Forget: out of the network, its credentials erased.</summary>
+    public static void ThreadForget() => throw ChipOnly("ThreadNetwork.Forget");
+
+    /// <summary>ThreadNetwork.Leave: out of the network, the radio off.</summary>
+    public static void ThreadLeave() => throw ChipOnly("ThreadNetwork.Leave");
+
+    /// <summary>ThreadNetwork.State: ThreadNetworkState's number.</summary>
+    public static int ThreadState() => throw ChipOnly("ThreadNetwork.State");
+
+    /// <summary>ThreadNetwork.Address: its four bytes number <paramref name="part"/> (0 to 3), the first in the highest 8 bits.</summary>
+    public static uint ThreadAddress(int part) => throw ChipOnly("ThreadNetwork.Address");
+
+    /// <summary>ThreadNetwork.Open: the UDP port opened; false when Thread itself uses it.</summary>
+    public static bool ThreadOpen(int port) => throw ChipOnly("ThreadNetwork.Open");
+
+    /// <summary>ThreadNetwork.Close: the UDP port closed, the messages waiting dropped.</summary>
+    public static void ThreadClose() => throw ChipOnly("ThreadNetwork.Close");
+
+    /// <summary>
+    /// ThreadNetwork.Send: <paramref name="count"/> bytes from <paramref name="data"/> on to the address whose four parts are
+    /// <paramref name="to0"/> to <paramref name="to3"/> and its <paramref name="port"/>; true once on their way.
+    /// </summary>
+    public static bool ThreadSend(uint to0, uint to1, uint to2, uint to3, int port, in byte data, int count) =>
+        throw ChipOnly("ThreadNetwork.Send");
+
+    /// <summary>
+    /// ThreadNetwork.Receive: the oldest message, cut to <paramref name="count"/> bytes, into <paramref name="data"/> on, gone
+    /// from the queue; its length, -1 when none waits. Its sender: ThreadSender and ThreadSenderPort after it.
+    /// </summary>
+    public static int ThreadReceive(ref byte data, int count) => throw ChipOnly("ThreadNetwork.Receive");
+
+    /// <summary>The last message's sender: its address's four bytes number <paramref name="part"/> (0 to 3).</summary>
+    public static uint ThreadSender(int part) => throw ChipOnly("ThreadNetwork.Receive");
+
+    /// <summary>The UDP port the last message was sent from.</summary>
+    public static int ThreadSenderPort() => throw ChipOnly("ThreadNetwork.Receive");
+
+    /// <summary>ThreadNetwork.Error: why the last call that can fail did, ThreadError's number.</summary>
+    public static int ThreadError() => throw ChipOnly("ThreadNetwork.Error");
 
     /// <summary>Can.Open: the bus on its TX and RX pins at a bitrate, in a mode (0 normal, 1 loopback, 2 listen only), receiving from then on.</summary>
     public static void CanOpen(int bus, int tx, int rx, int bitrate, int mode) => throw ChipOnly("Can.Open");

@@ -1040,6 +1040,74 @@ chipsharp_i32 ChipSharp_Runtime_EspNowAddressHigh(void) CHIPSHARP_REENTRANT;
 // EspNow.Address: the last four bytes of this chip's station MAC address.
 chipsharp_u32 ChipSharp_Runtime_EspNowAddressLow(void) CHIPSHARP_REENTRANT;
 
+// ---- Thread: ChipSharp.Hardware.ThreadNetwork (thread) ---------------------------------------------------------------
+//
+// A Thread mesh network over the target's IEEE 802.15.4 radio: one network, whose credentials the board keeps, and one UDP
+// port over IPv6. An address goes over as four numbers of four bytes each, the first byte in the highest 8 bits. The core is
+// shared (chipsharp_thread.c, src/ChipSharp.Runtime.Shared, whose top says what each radio gives it); ChipSharp.Library
+// checks names, timeouts (above 0), roles (0 a sleepy end device, 1 an end device, 2 a router), ports (1 to 65535) and
+// lengths. Every function waits for Thread's software or takes its lock, so a handler calls none. A function that gives 1 or
+// 0 says why it gave 0 in ChipSharp_Runtime_ThreadError. The PC has a stand-in (host.json: "thread": true); a program that
+// never uses ThreadNetwork links none of it.
+
+// ThreadNetwork.Create: a new network with this name (1 to 16 bytes of UTF-8) and keys of its own, kept and started, this
+// board leading; 1 once it runs, 0 when the board keeps one already or it does not run within timeout milliseconds.
+chipsharp_i32 ChipSharp_Runtime_ThreadCreate(const chipsharp_u8 *name, chipsharp_i32 name_count, chipsharp_i32 timeout);
+
+// ThreadNetwork.Join: the network the board keeps, in this role; 1 once in it, 0 when it keeps none or the time is over (it
+// goes on looking).
+chipsharp_i32 ChipSharp_Runtime_ThreadJoin(chipsharp_i32 role, chipsharp_i32 timeout);
+
+// ThreadNetwork.JoinWithCode: a network that lets the board in by this code (6 to 32 upper-case letters and digits; none for
+// text that is no code), then joined in this role; 1 once in it.
+chipsharp_i32 ChipSharp_Runtime_ThreadJoinWithCode(const chipsharp_u8 *code, chipsharp_i32 code_count, chipsharp_i32 role, chipsharp_i32 timeout);
+
+// ThreadNetwork.HasNetwork: 1 when the board keeps a network's credentials.
+chipsharp_i32 ChipSharp_Runtime_ThreadHasNetwork(void);
+
+// ThreadNetwork.Import: the credentials, count bytes (an active operational dataset's TLVs; none for text that is no
+// credentials), kept; 1 once they are, 0 when the board keeps a network already or they are not a network's.
+chipsharp_i32 ChipSharp_Runtime_ThreadImport(const chipsharp_u8 *credentials, chipsharp_i32 count);
+
+// ThreadNetwork.Export: the credentials the board keeps into credentials, count bytes of room (254): how many bytes they
+// have, 0 when it keeps none.
+chipsharp_i32 ChipSharp_Runtime_ThreadExport(chipsharp_u8 *credentials, chipsharp_i32 count);
+
+// ThreadNetwork.Forget: out of the network, and its credentials erased.
+void ChipSharp_Runtime_ThreadForget(void);
+
+// ThreadNetwork.Leave: out of the network, the radio off; its credentials stay.
+void ChipSharp_Runtime_ThreadLeave(void);
+
+// ThreadNetwork.State and IsConnected: 0 off, 1 searching, 2 a child, 3 a router, 4 the leader.
+chipsharp_i32 ChipSharp_Runtime_ThreadState(void);
+
+// ThreadNetwork.Address: part 0 to 3 of the board's own address in the network; 0 while it is not connected.
+chipsharp_u32 ChipSharp_Runtime_ThreadAddress(chipsharp_i32 part);
+
+// ThreadNetwork.Open: the UDP port opened, instead of one open before (its messages dropped); 0 when Thread itself uses it.
+chipsharp_i32 ChipSharp_Runtime_ThreadOpen(chipsharp_i32 port);
+
+// ThreadNetwork.Close: the port closed, the messages waiting dropped; nothing when none is open.
+void ChipSharp_Runtime_ThreadClose(void);
+
+// ThreadNetwork.Send: count bytes (0 to 1232) from data on to that address and port, from the open port; 1 once on their
+// way, 0 when the board is not connected or has no memory for them now. Before Open it stops the program with a message.
+chipsharp_i32 ChipSharp_Runtime_ThreadSend(chipsharp_u32 to0, chipsharp_u32 to1, chipsharp_u32 to2, chipsharp_u32 to3, chipsharp_i32 port, const chipsharp_u8 *data, chipsharp_i32 count);
+
+// ThreadNetwork.Receive: the oldest message waiting into data on, cut to count bytes (the rest dropped), and gone from the
+// queue: its length, which may be 0; -1 when none waits. Its sender: ThreadSender and ThreadSenderPort after it.
+chipsharp_i32 ChipSharp_Runtime_ThreadReceive(chipsharp_u8 *data, chipsharp_i32 count);
+
+// Part 0 to 3 of the address of the last message ChipSharp_Runtime_ThreadReceive gave; 0 before one.
+chipsharp_u32 ChipSharp_Runtime_ThreadSender(chipsharp_i32 part);
+
+// The UDP port that message was sent from; 0 before one.
+chipsharp_i32 ChipSharp_Runtime_ThreadSenderPort(void);
+
+// ThreadNetwork.Error: why the last call that can fail did, ThreadError's number; 0 after one that did what it was asked.
+chipsharp_i32 ChipSharp_Runtime_ThreadError(void);
+
 // ---- CAN: ChipSharp.Hardware.Can (can) ------------------------------------------------------------------------------
 //
 // The chip's own CAN controllers, CAN 2.0 (classic): bus 0 to "can" - 1, a TX and an RX pin each, to a transceiver. From
