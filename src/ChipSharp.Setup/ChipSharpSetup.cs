@@ -90,6 +90,11 @@ public static class ChipSharpSetup
             {
                 missing.Add(entry);
                 output.WriteLine($"  {entry.Id.PadRight(width)}{use,-8} missing  {why}");
+                if (entry.Download is null && entry.Unavailable is { } reason)
+                {
+                    // no download for this computer (no official Linux build): setup cannot install it, and says why
+                    output.WriteLine($"  {new string(' ', width + 8)} setup has no {ToolManifest.Platform} download of it: {reason}");
+                }
             }
         }
 
@@ -176,8 +181,10 @@ public static class ChipSharpSetup
             if (entry.Download is null)
             {
                 problems++;
-                output.WriteLine($"  {entry.Id.PadRight(width)}missing: {request.Manifest.Source} has no {ToolManifest.Platform} " +
-                    $"download of it; install it by hand{(entry.Homepage is null ? "" : $" ({entry.Homepage})")}");
+                output.WriteLine(entry.Unavailable is { } reason
+                    ? $"  {entry.Id.PadRight(width)}missing: setup has no {ToolManifest.Platform} download of it: {reason}"
+                    : $"  {entry.Id.PadRight(width)}missing: {request.Manifest.Source} has no {ToolManifest.Platform} " +
+                      $"download of it; install it by hand{(entry.Homepage is null ? "" : $" ({entry.Homepage})")}");
                 continue;
             }
 
