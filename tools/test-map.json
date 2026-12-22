@@ -550,6 +550,7 @@
     { "paths": ["tests/ChipSharp.Tests/Memory/BigStructCopyTests.cs"], "tests": ["BigStructCopyTests"] },
     { "paths": ["tests/ChipSharp.Tests/Memory/StructSnapshotTests.cs"], "tests": ["StructSnapshotTests"] },
     { "paths": ["tests/ChipSharp.Tests/Memory/VolatileOrderTests.cs"], "tests": ["VolatileOrderTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Stm8/Stm8StackCopyTests.cs"], "tests": ["Stm8StackCopyTests"] },
     { "paths": ["tests/ChipSharp.Tests/Memory/ChipRuns.cs"], "tests": ["StackCheckFirstTests", "BigStructCopyTests", "StructSnapshotTests",
         "VolatileOrderTests"] },
     // Espressif's QEMU, the ESP32's and the ESP32-S3's simulator: its own tests, and every test that runs in it (the
