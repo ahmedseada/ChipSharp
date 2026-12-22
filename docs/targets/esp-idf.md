@@ -687,6 +687,16 @@ Measured with ESP-IDF v6.1.1 on 2026-12-22 (`esp_idf_size`; the internal RAM has
 `Memory.SystemFree` in QEMU, after the join over its Ethernet card: 226,668 bytes on the C3, 367,948 on the C6, 233,956 on
 the C5. With the radio it is the board's to measure.
 
+## Ethernet in the ESP-IDF build
+
+Native Ethernet A: a program that calls `ChipSharp.Hardware.Ethernet` on an ESP32 board with an Ethernet port of its own
+(`-t wt32-eth01`, `-t olimex-esp32-poe`, whose board file names the PHY and its pins in `"espIdf": { "ethernet": ... }`)
+is built as an ESP-IDF app with the feature `ethernet`: the ESP32's EMAC and ESP-IDF's generic IEEE 802.3 PHY driver
+(`src/ChipSharp.Runtime.EspIdf/espidf_ethernet.c`), esp_netif with lwIP's DHCP client, and `Net` over it. A program with
+`Net` and `Ethernet` has no Wi-Fi station; one with `Wifi` too has both interfaces, `Net` over Wi-Fi while it is up.
+`chipsharp build` says `... as the program uses net and ethernet`. Members, boards, sizes and what QEMU runs:
+[Ethernet](../hardware/ethernet.md).
+
 ## Bluetooth LE in the ESP-IDF build
 
 Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards (and since step 8
@@ -726,6 +736,15 @@ On the ESP32 the Bluetooth controller keeps 54.8 KB at the start of the static D
 alone keeps 64 KB, and so does the ESP32-CAM, whose heap is in its PSRAM. The first configuration of each kind
 (Bluetooth LE alone, with Wi-Fi) builds ESP-IDF's Bluetooth component, about two minutes here; the next programs of it
 only link.
+
+## Thread in the ESP-IDF build
+
+On the ESP32-C6, a program that uses `ThreadNetwork` is built with ESP-IDF too, alone or beside `Wifi`, `Net` and `Ble`: the core
+every Thread radio shares and its port over OpenThread, `espidf_thread.c`, which starts ESP-IDF's component `openthread` on the
+chip's IEEE 802.15.4 radio, and the lines of `sdkconfig.thread`. Four more files of lines are for what the program uses: a
+router's OpenThread or the smaller one of end devices, the joining codes, and whether the radio is shared. Such a build sets
+`SOURCE_DATE_EPOCH`, as OpenThread writes its build's time into the image otherwise. What the program can do, the sizes and what
+works beside what are in [Thread](../hardware/thread.md#on-the-esp32-c6). Every other program is the same app as before.
 
 ## In QEMU, without a board
 

@@ -80,10 +80,24 @@
     <EmbeddedResource Include="sdkconfig.ble.esp32" LogicalName="sdkconfig.ble.esp32" />
     <EmbeddedResource Include="sdkconfig.ble.alone" LogicalName="sdkconfig.ble.alone" />
     <EmbeddedResource Include="sdkconfig.ble.wifi" LogicalName="sdkconfig.ble.wifi" />
+    <!-- the board's own Ethernet port (native Ethernet A): its glue on esp_eth, and its sdkconfig lines -->
+    <EmbeddedResource Include="espidf_ethernet.c" LogicalName="espidf_ethernet.c" />
+    <EmbeddedResource Include="sdkconfig.ethernet" LogicalName="sdkconfig.ethernet" />
     <!-- the RISC-V chips' runtime, espidf-riscv (the ESP32-C3, C6 and C5: Wi-Fi wave 2, piece D2): its glue and its
          sdkconfig lines; the feature files, the peripherals' (with these chips' branches) and the portable ones are the
          Xtensa runtime's above -->
     <EmbeddedResource Include="espidf_riscv.c" LogicalName="espidf_riscv.c" />
     <EmbeddedResource Include="sdkconfig.runtime.riscv" LogicalName="sdkconfig.runtime.riscv" />
+    <!-- Thread on the ESP32-C6 (the feature Thread: EspIdfThreadRuntime.cs): the core every Thread radio shares, its port
+         over OpenThread, what that needs of ESP-IDF; OpenThread's sdkconfig lines, by what the program uses of it -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_thread.c" LogicalName="chipsharp_thread.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_thread_openthread.c" LogicalName="chipsharp_thread_openthread.c" />
+    <EmbeddedResource Include="espidf_thread.c" LogicalName="espidf_thread.c" />
+    <EmbeddedResource Include="sdkconfig.thread" LogicalName="sdkconfig.thread" />
+    <EmbeddedResource Include="sdkconfig.thread.router" LogicalName="sdkconfig.thread.router" />
+    <EmbeddedResource Include="sdkconfig.thread.end" LogicalName="sdkconfig.thread.end" />
+    <EmbeddedResource Include="sdkconfig.thread.codes" LogicalName="sdkconfig.thread.codes" />
+    <EmbeddedResource Include="sdkconfig.thread.alone" LogicalName="sdkconfig.thread.alone" />
+    <EmbeddedResource Include="sdkconfig.thread.shared" LogicalName="sdkconfig.thread.shared" />
   </ItemGroup>
 </Project>

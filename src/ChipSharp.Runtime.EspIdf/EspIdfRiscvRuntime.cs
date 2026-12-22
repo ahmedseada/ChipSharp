@@ -37,6 +37,7 @@ namespace ChipSharp.Runtime.EspIdf;
 /// (esp_timer, esp_hal_systimer, esp_hal_usb), and the peripherals' HAL components and esp_partition where the target
 /// has them, as the Xtensa runtime's (<see cref="EspIdfXtensaRuntime.Components"/>).</item>
 /// </list>
+/// A program that uses Thread (the ESP32-C6's) has <see cref="EspIdfThreadRuntime"/>'s files and lines as well.
 /// What the chip files' blocks turn off is not in it (Can, and Uart's line control, as on the Xtensa chips), and chipsharp
 /// check refuses it in a program built with ESP-IDF (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs). Bluetooth LE
 /// (step 8) is the Xtensa chips' too: for a program that uses Ble or BleSerial, the core every radio shares
@@ -133,6 +134,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             .. analog.Length > 0 ? new[] { Source(EspIdfXtensaRuntime.AnalogHeaderFileName) } : [],
             .. analog.Select(Source),
             .. more.Select(Source),
+            // Thread, in a program that uses it only
+            .. EspIdfThreadRuntime.Glue(target, features),
         ]);
     }
 
@@ -164,6 +167,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) ? Lines(EspIdfXtensaRuntime.WifiSdkconfigFileName) : [],
             // lwIP's options of a program that uses Net, and of no other (its own configured build)
             .. features.Contains(EspIdfBuild.Net) ? Lines(EspIdfXtensaRuntime.NetSdkconfigFileName) : [],
+            // OpenThread's, of a program that uses Thread (its own configured build)
+            .. EspIdfThreadRuntime.Sdkconfig(target, features).SelectMany(Lines),
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(EspIdfXtensaRuntime.OpenethFileName) : [],
             // Bluetooth LE (step 8): NimBLE, the chip's own lines where it has some, and the coexistence with Wi-Fi when
             // the program has both
@@ -186,7 +191,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
         [
             .. Lines(EspIdfXtensaRuntime.BleSdkconfigFileName),
             .. EmbeddedText.Exists(typeof(EspIdfRiscvRuntime), chip) ? Lines(chip) : [],
-            .. Lines(features.Any(feature => feature.UsesWifiRadio)
+            // with Thread the radio has a third user, and its lines say how it is shared (EspIdfThreadRuntime)
+            .. features.Contains(EspIdfBuild.Thread) ? [] : Lines(features.Any(feature => feature.UsesWifiRadio)
                 ? EspIdfXtensaRuntime.BleWifiSdkconfigFileName : EspIdfXtensaRuntime.BleAloneSdkconfigFileName),
         ];
     }

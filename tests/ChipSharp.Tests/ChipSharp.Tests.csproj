@@ -78,6 +78,9 @@
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.EspIdf\ChipSharp.Toolchain.EspIdf.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
+    <!-- the parts that wait, over a clock the tests move: "extern alias clocked;", since it has the types of
+         ChipSharp.Components once more -->
+    <ProjectReference Include="..\ChipSharp.Clocked\ChipSharp.Clocked.csproj" Aliases="clocked" />
   </ItemGroup>
 
   <ItemGroup>

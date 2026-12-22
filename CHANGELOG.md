@@ -113,6 +113,36 @@
 
 **ChipSharp.Hardware**
 
+- Thread, the mesh network of IEEE 802.15.4 radios (new): `ThreadNetwork` makes, joins or is given one network, which the
+  board keeps, and sends and receives UDP messages over IPv6; `Ipv6Address` is a board's address, or all of them. On
+  `esp32c6-supermini` it runs on the chip's radio through ESP-IDF's OpenThread, in the ESP-IDF build such a program is built
+  with by itself: 482 KB for an end device, 575 KB for a router; beside `Wifi`, `Net` and `Ble` too, which share the radio. On
+  `-t host` and `host-c`, on Windows and on Linux, it is a stand-in with a network that a script plays
+  (`CHIPSHARP_THREAD_SCRIPT`) and a trace (`CHIPSHARP_THREAD_TRACE`), which never shows credentials or codes. `chipsharp
+  check` refuses it on every other target, for the interpreter and in an interrupt handler, and warns of a network's
+  credentials or a joining code written in the program, and of a router in a program that uses Wi-Fi. A new example,
+  `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
+  and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/thread.md).
+- Zigbee, the radio network of many homes' lamps and sensors, on the PC (new): `Zigbee` makes the board one or more of its
+  standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
+  install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
+  values both ways. It runs on `-t host` and `host-c`, on Windows and on Linux, as a stand-in with a network that a script
+  plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a
+  Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
+  and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
+  that do not use it are unchanged (docs/hardware/zigbee.md).
+- Ethernet on the ESP32's own MAC (new, native Ethernet A): `ChipSharp.Hardware.Ethernet` (`Connect` with DHCP,
+  `Connect(address, subnetMask, gateway, nameServer)` with a fixed address in W5500.UseAddress's order, `IsConnected`,
+  `Address`, `Disconnect`), native-only, with `Net` unchanged over it, on two new boards: the WT32-ETH01 (`wt32-eth01`) and
+  the Olimex ESP32-POE (`olimex-esp32-poe`), each a LAN8720A whose address and pins are the board file's, every pin cited.
+  Built with ESP-IDF's esp_eth and its generic IEEE 802.3 PHY driver (nothing ported, nothing more to install): 327 KB
+  with Net, no Wi-Fi linked. A cable pulled and put back is connected again by itself. With Wifi too, Net goes over Wi-Fi
+  while it is up; on the Olimex board, whose ESP32 makes the Ethernet's clock, `chipsharp check` refuses the radio beside
+  Ethernet (Espressif's errata). Its code runs in QEMU over the OpenCores MAC (DHCP, a fixed address, Net to the PC); the
+  boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
+  `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
+
 - Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
   `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
   runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,
@@ -1348,8 +1378,8 @@
   avr-serial wrote, read back and started a program through Optiboot, ATmegaBOOT and Caterina
   (`tests/scenarios/avr-boot`; docs/tools/avr-serial.md). Caterina's binary is in the repository (LUFA's licence,
   entry 25); Optiboot and ATmegaBOOT, GPL-2.0-or-later, are not: setup/tools.json has Arduino's AVR core 1.8.8 for them
-  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), which becomes the AVR boards' emulator tool in
-  place of Node.js once the tests move from `tools/avr-sim` to chipsim.
+  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), the AVR boards' emulator tool in place of
+  Node.js: the AVR tests run chipsim, in process, and the recorded scenarios run as tests.
 - chipsim's shared device layer has every part of `tools/rp2040-sim/devices`' catalog (new on chipsim): the sensors of
   packs A and D, the PN532, the W5500 with the PC's sockets, the ST7796 and ILI9488 TFTs, the SX1262, the HT16K33, the
   SSD1309 and SSD1327 OLEDs, the APA102, and `--tm1638`, each checked against its .mjs step by step
@@ -1417,6 +1447,11 @@
 
 **The compiler**
 
+- Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
+  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is, or a recursion that passes a struct
+  of 64). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
+  caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
+  go in one block of memory. No example, sample or library method passes one (docs/targets/uno.md).
 - An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
   method with 256 bytes of arrays or more asks for their room before it has them, in a small function of its own. Until
   now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined

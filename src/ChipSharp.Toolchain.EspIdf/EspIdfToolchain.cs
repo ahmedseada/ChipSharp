@@ -342,6 +342,15 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
         {
             ["ESPTOOL_WRAPPER"] = Path.Combine(folder, WrapperFileName).Replace('\\', '/'),
         };
+        if (EspIdfBuild.FeaturesOf(target).Contains(EspIdfBuild.Thread))
+        {
+            // ESP-IDF's OpenThread compiles in when it was built and the commit of the Git repository it is in
+            // (components/openthread/CMakeLists.txt: string(TIMESTAMP), which takes the time from SOURCE_DATE_EPOCH, and git
+            // rev-parse): the same program gives the same image on another day, and whatever repository holds ESP-IDF's folder
+            variables["SOURCE_DATE_EPOCH"] = "0";
+            variables["GIT_CEILING_DIRECTORIES"] = tools.Idf;
+        }
+
         if (!File.Exists(Path.Combine(build, "build.ninja")))
         {
             string Slashes(string path) => path.Replace('\\', '/');

@@ -166,15 +166,17 @@ FIFO, the 328P's watchdog and resets that go on, all only with `--boot`; the ser
 record and replay) and the 32U4's USB console on it with the 1200-baud touch; Optiboot, ATmegaBOOT and Caterina flashed
 through by avr-serial (tests/scenarios/avr-boot; the two GPL bootloaders read from setup's arduino-avr-core or a folder
 given, never committed); pack D, the W5500 with quiet pins, pack E2 and pack E in the shared catalog; main's run.mjs
-changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recorded again at main's run.mjs; setup's
-tool `arduino-avr-core` (Arduino's AVR core 1.8.8, pinned) for the GPL bootloaders; the AVR commands' output in UTF-8
-on every system, as Node writes it.
+changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recorded again at main's run.mjs; `chipsharp
+setup --with-emulators` without Node.js for the AVR boards; the AVR commands' output in UTF-8 on every system, as
+Node writes it.
 
-After phase 3: the ATmega chips' fractional --clock; SimulatedChip.RunsTickEvents, false on the AVR chips, so a shared
-device's use of SimulatedChip.At throws at once there instead of queueing an event their loop never runs.
+After phase 3: run.mjs's `--serial 0=<device>` on the ATmega chips (Avr/AvrSerialPort.cs over chipsharp-Cloud-2's
+Devices/SerialDevices.cs; the 32U4's on USART1), with run.mjs's interrupt delay only when it is given; the ATmega chips'
+fractional --clock; SimulatedChip.RunsTickEvents, false on the AVR chips, so a shared device's use of SimulatedChip.At
+throws at once there instead of queueing an event their loop never runs. Then the AVR tests moved from tools/avr-sim to
+chipsim (AvrSimulator.RunAsync runs chipsim in process), targets/arch/avr.json's emulators' tool from node to
+arduino-avr-core with the setup tests that named node, and the recorded scenarios run as tests (Avr/AvrScenarioTests,
+Avr/AvrBootScenarioTests).
 
-Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
-tests moved from tools/avr-sim to chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from
-node to arduino-avr-core and the setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a
-tool only through a board's list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the
-folder of the GPL bootloaders from their runner.
+Left: the two-chip tests (tools/rp2040-sim's two-chips.mjs, which runs tools/avr-sim's device-mode) move with
+rp2040-sim; tools/avr-sim stays until then, and as the reference new scenarios are recorded from.

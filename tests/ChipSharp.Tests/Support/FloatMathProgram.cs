@@ -215,7 +215,7 @@ internal sealed class FloatMathProgram
         string[] actual = chipSharp.Split("\r\n");
         Assert.Equal(_lines.Count + 1, expected.Length); // the last line ends with \r\n too
         var mismatches = Enumerable.Range(0, Math.Max(expected.Length, actual.Length))
-            .Where(i => i >= expected.Length || i >= actual.Length || expected[i] != actual[i])
+            .Where(i => i >= expected.Length || i >= actual.Length || !FloatPrinting.IsRight(expected[i], actual[i]))
             .Select(i => $"{(i < _lines.Count ? _lines[i] : "(the end)")}: .NET {(i < expected.Length ? expected[i] : "-")}, " +
                 $"ChipSharp {(i < actual.Length ? actual[i] : "-")}")
             .ToList();

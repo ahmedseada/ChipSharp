@@ -101,6 +101,9 @@ public static class Interrupts
         // Wi-Fi waits for the network: Connect for its address, up to its timeout, Disconnect until it has left; the
         // radio's (or the PC's) events cannot come while a handler runs (HardwareContract's "Wi-Fi": both not reentrant)
         "ChipSharp.Runtime.WifiConnect", "ChipSharp.Runtime.WifiDisconnect",
+        // Ethernet waits likewise: the Connects for the link (and an address), up to their timeout, Disconnect until the
+        // port has stopped; its driver's events cannot come while a handler runs (HardwareContract's "Ethernet")
+        "ChipSharp.Runtime.EthernetConnect", "ChipSharp.Runtime.EthernetUseAddress", "ChipSharp.Runtime.EthernetDisconnect",
         // the USB classes wait until the PC has taken the change before
         "ChipSharp.Runtime.UsbKeyboardKey", "ChipSharp.Runtime.UsbKeyboardTap", "ChipSharp.Runtime.UsbKeyboardRelease",
         "ChipSharp.Runtime.UsbMouseMove", "ChipSharp.Runtime.UsbMouseButton", "ChipSharp.Runtime.UsbGamepadButton",
@@ -119,6 +122,20 @@ public static class Interrupts
         // ESP-NOW: Start and Stop wait for the radio, Send for the peer's acknowledgement; Receive, Available and Address
         // do not
         "ChipSharp.Runtime.EspNowStart", "ChipSharp.Runtime.EspNowStop", "ChipSharp.Runtime.EspNowSend",
+        // ThreadNetwork, every member: each waits for Thread's software or takes its lock, which an interrupt may not
+        // (HardwareContract's "Thread": none reentrant)
+        "ChipSharp.Runtime.ThreadCreate", "ChipSharp.Runtime.ThreadJoin", "ChipSharp.Runtime.ThreadJoinWithCode",
+        "ChipSharp.Runtime.ThreadHasNetwork", "ChipSharp.Runtime.ThreadImport", "ChipSharp.Runtime.ThreadExport",
+        "ChipSharp.Runtime.ThreadForget", "ChipSharp.Runtime.ThreadLeave", "ChipSharp.Runtime.ThreadState",
+        "ChipSharp.Runtime.ThreadAddress", "ChipSharp.Runtime.ThreadOpen", "ChipSharp.Runtime.ThreadClose",
+        "ChipSharp.Runtime.ThreadSend", "ChipSharp.Runtime.ThreadReceive", "ChipSharp.Runtime.ThreadSender",
+        "ChipSharp.Runtime.ThreadSenderPort", "ChipSharp.Runtime.ThreadError",
+        // Zigbee, every member: for the same reason (HardwareContract's "Zigbee": none reentrant)
+        "ChipSharp.Runtime.ZigbeeAddDevice", "ChipSharp.Runtime.ZigbeeHasNetwork", "ChipSharp.Runtime.ZigbeeJoin",
+        "ChipSharp.Runtime.ZigbeeJoinWithCode", "ChipSharp.Runtime.ZigbeeCreateCode", "ChipSharp.Runtime.ZigbeeAddress",
+        "ChipSharp.Runtime.ZigbeeForget", "ChipSharp.Runtime.ZigbeeLeave", "ChipSharp.Runtime.ZigbeeState",
+        "ChipSharp.Runtime.ZigbeeReport", "ChipSharp.Runtime.ZigbeeReadChange", "ChipSharp.Runtime.ZigbeeChangeValue",
+        "ChipSharp.Runtime.ZigbeeError",
     };
 
     /// <summary>

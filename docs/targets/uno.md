@@ -13,7 +13,7 @@ A program that makes objects is refused, place by place (see [What runs on the U
 ## Setting up for the Uno
 
 From ChipSharp 0.2.0, `chipsharp setup -t uno` installs Zig (and avrdude with `--with-fallback`), and with
-`--with-emulators` Node.js, for `tools/avr-sim`, which the tests run (chipsim needs no tool):
+`--with-emulators` Arduino's AVR core, whose bootloaders chipsim's bootloader scenarios run:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
@@ -231,6 +231,17 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   chips), 128 bytes above the static fields. A program with none of these has no check and is not a byte bigger. The 128
   bytes hold an interrupt and small calls, not the text of a `double`, which takes some 700: a recursion that prints one at
   each level still writes over the static fields before a check finds it out.
+- **How much stack a program has** before that: the RAM, less its static fields, less the 128 bytes. The line `chipsharp
+  build` ends with has the first two. A program that keeps 256 readings in a `static readonly short[]` says
+
+  ```
+  flash 5.0 KB of 31.5 KB (16.0%), RAM 580 bytes of 2 KB (stack 512 bytes reserved)
+  ```
+
+  so its static fields and the runtime's take 580 of the 2048 bytes, and 2048 - 580 - 128 = 1340 are for the methods that
+  run at one time, their arrays, variables and return addresses. In the simulator a `stackalloc` of 1327 bytes in a method
+  of that program works, and one of 1328 stops with `Stack overflow.` The 512 bytes in the line are not the stack's size: they
+  are what the static fields must leave, or the program does not build.
 
 ## How it works on an AVR
 
@@ -257,6 +268,11 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   inlined on an AVR (LLVM would merge every function called once into its caller), and the target turns LLVM's
   machine-sink pass off (`-mllvm -disable-machine-sink` in `avr.json`), where it showed in one such function too. LLVM
   itself is not changed. Each of these has a test on the Uno.
+- **Big structs and many arguments**: LLVM 22.1.8 also puts single bytes in the wrong place when a call passes more than 63
+  bytes of arguments on the stack (its `std` instruction reaches no further), so a `Bytes128` or a `Gps` passed by value
+  could arrive with wrong bytes. So on an AVR a struct of 32 bytes or more is copied with `memcpy` and passed and returned
+  by its address, as a copy of the caller's, and a call with more than 63 bytes of arguments all the same passes them in
+  one block of memory. What the program sees is C#'s: the method has a copy of its own.
 - **Zig**: the clang inside Zig compiles the runtime's C and the program's LLVM IR with `-mcpu=atmega328p
   -mmcu=atmega328p` (both: `-mmcu` alone would be the generic avr2, without `mul`, `jmp` and `movw`), and its ld.lld
   links them with the target's linker script.

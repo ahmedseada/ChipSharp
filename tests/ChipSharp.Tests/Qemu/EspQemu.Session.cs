@@ -299,12 +299,17 @@ internal static partial class EspQemu
                 arguments.AddRange(["-global", "driver=ssi_psram,property=is_octal,value=true"]);
             }
 
+            if (options.SdCard is { } card)
+            {
+                arguments.AddRange(["-drive", $"file={Option(Path.GetFullPath(card))},if=sd,format=raw"]);
+            }
+
             if (options.Efuse is { } efuse)
             {
                 var efuseFile = Path.Combine(folder, "efuse.bin");
                 File.WriteAllBytes(efuseFile, efuse);
                 arguments.AddRange(["-drive", $"file={Option(efuseFile)},if=none,format=raw,id=efuse",
-                    "-global", "driver=nvram.esp32.efuse,property=drive,value=efuse"]);
+                    "-global", $"driver=nvram.{(Machine == QemuMachine.Esp32s3 ? "esp32s3" : "esp32")}.efuse,property=drive,value=efuse"]);
             }
 
             if (options.Nic)
@@ -313,10 +318,6 @@ internal static partial class EspQemu
                     string.Create(CultureInfo.InvariantCulture, $",hostfwd=tcp:127.0.0.1:{forward.Host}-:{forward.Guest}")))]);
             }
 
-            if (options.SdCard is { } sdCard)
-            {
-                arguments.AddRange(["-drive", $"if=sd,format=raw,file={Option(Path.GetFullPath(sdCard))}"]);
-            }
 
             if (options.IcountShift is { } shift)
             {

@@ -14,7 +14,7 @@
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Catch", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c3", "Esp32c5", "Esp32c6", "Esp8266", "EspIdf", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
-    "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "Padauk", "Pico", "Qemu",
+    "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "OpenThread", "Padauk", "Pico", "Qemu",
     "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Setup", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
@@ -56,6 +56,9 @@
     { "paths": ["src/ChipSharp.Toolchain.EspIdf/**"], "tests": ["espidf:", "setup:", "flash:", "contract:"] },
     { "paths": ["src/ChipSharp.Runtime.EspIdf/espidf_wifi*", "src/ChipSharp.Runtime.EspIdf/sdkconfig.wifi",
         "src/ChipSharp.Runtime.EspIdf/sdkconfig.openeth"], "tests": ["espidf:", "WifiCheckTests"] },
+    // Thread on the ESP32-C6, through ESP-IDF's OpenThread: what of it a program gets, its files and lines, its runs in QEMU
+    { "paths": ["src/ChipSharp.Abstractions/EspIdfThread.cs", "src/ChipSharp.Runtime.EspIdf/EspIdfThreadRuntime.cs",
+        "src/ChipSharp.Runtime.EspIdf/espidf_thread.c", "src/ChipSharp.Runtime.EspIdf/sdkconfig.thread*"], "tests": ["EspIdfThread"] },
     { "paths": ["src/ChipSharp.Runtime.EspIdf/**"], "tests": ["espidf:", "contract:"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/WifiRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Wifi.cs",
         "src/ChipSharp.Frontend/Analysis/EspIdfRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.EspIdf.cs"],
@@ -71,6 +74,30 @@
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
         "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
+    // Thread: the core every Thread radio shares and the PC's stand-in (built in for a target with "thread", linked only into
+    // a program that calls ThreadNetwork), the classes and their twins: their runs, the PC runtime's file lists, the
+    // contract's, and the core's on OpenThread's simulated radio (Linux); its OpenThread port, which only those runs use;
+    // and their check
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread.c", "src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c"],
+        "tests": ["ThreadHostTests", "ThreadCheckTests", "openthread:", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread"] },
+    // Thread's example on the ESP32-C6 (before the C6's other examples)
+    { "paths": ["examples/esp32c6-thread-button/**"], "tests": ["EspIdfThreadExampleTests", "Esp32c6ExampleTests"] },
+    { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",
+        "src/ChipSharp.Library/Ipv6Address.cs"],
+        "tests": ["ThreadHostTests", "ThreadCheckTests", "Ipv6AddressTests", "LibrarySubstituteTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/ThreadRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Thread.cs"],
+        "tests": ["ThreadCheckTests", "ThreadHostTests", "analysis:"] },
+    // Zigbee: the core every Zigbee radio will share and the PC's stand-in (built in for a target with "zigbee", linked only
+    // into a program that calls Zigbee), the classes and their twins, and their check; and the finder of keys and codes
+    // written in a program, which Thread's check uses too
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_zigbee.c", "src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c"],
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Hardware/Zigbee*.cs", "src/ChipSharp.Library/Zigbee*.cs"],
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "LibrarySubstituteTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/ZigbeeRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Zigbee.cs"],
+        "tests": ["ZigbeeCheckTests", "ZigbeeHostTests", "analysis:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/WrittenTexts.cs"], "tests": ["ThreadCheckTests", "ZigbeeCheckTests", "analysis:"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
     // targets' and the contract's
@@ -163,6 +190,9 @@
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
         "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests",
         "Esp32DacTests"] },
+    // chipsim's AVR chips: every AVR test runs them (AvrSimulator.RunAsync), and the recorded runs of tests/scenarios
+    { "paths": ["src/ChipSharp.Simulators/Avr/**"], "tests": ["avr", "uno", "nano", "promicro", "attiny85", "digispark", "live:",
+      "AvrScenarioTests", "AvrBootScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
@@ -329,6 +359,11 @@
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
         "SetupTargetToolsTests", "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests", "Ws2812PinProgramTests",
         "Esp32BitstreamTests"] },
+    // the ESP32 boards with an Ethernet port (native Ethernet A): their tests and examples' tests, the boards with a bit
+    // stream and without DAC pins, the contract's sections, flash's messages and the boards with a flasher
+    { "paths": ["targets/board/wt32-eth01.json", "targets/board/olimex-esp32-poe.json"], "tests": ["EspIdfEthernetTests",
+        "EspIdfEthernetExampleTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "SetupTargetToolsTests",
+        "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests", "Ws2812PinProgramTests", "HardwareContractTests"] },
     // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
     // list of the boards with a flasher
     { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
@@ -367,6 +402,11 @@
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
     { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+    // the protocols' examples on the Pico with runs of their own: a DMX sender, a TFT on three wires, and a page and a
+    // request over an ESP-AT modem and over a W5500; and the lists of the Pico's examples
+    { "paths": ["examples/pico-dmx-sender/**", "examples/pico-espat-web/**", "examples/pico-ethernet-page/**",
+        "examples/pico-tft-3wire/**"], "tests": ["ProtocolExampleTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
+        "LiveExampleTests", "PinWarningCheckTests"] },
     // wave 3's parts examples on the Pico (pack A's I2C parts, pack B's SPI parts, pack C's serial and bus parts): their
     // builds and runs with the simulated parts their READMEs give
     { "paths": ["examples/pico-battery-clock/**", "examples/pico-compass/**", "examples/pico-distance-light/**",
@@ -419,6 +459,8 @@
     { "paths": ["examples/esp32c6-*/**"], "tests": ["Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
+    // the Ethernet boards' examples (native Ethernet A): ESP-IDF apps, their own tests
+    { "paths": ["examples/wt32-eth01-*/**", "examples/olimex-esp32-poe-*/**"], "tests": ["EspIdfEthernetExampleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
     { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
@@ -445,7 +487,13 @@
     { "paths": ["samples/**"], "tests": ["SampleFilesTests"] },
 
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
-    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "nano", "live:", "measurements:"] },
+    // tools/avr-sim: the two-chip runs (tools/rp2040-sim/two-chips.mjs runs its device-mode) and the measurements run it;
+    // the AVR tests run chipsim, which follows it (a change here is recorded into tests/scenarios/avr)
+    { "paths": ["tools/avr-sim/**"], "tests": ["DeviceModeSimulatorTests", "UartLinSimulatorTests", "UartPollingSimulatorTests",
+      "measurements:"] },
+    // the recorded runs chipsim's AVR chips are checked against
+    { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
+    { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },
     { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
     // the USB host both simulators run (on every program: it watches the USB controller's registers)
     { "paths": ["tools/rp2040-sim/usb-host.mjs"], "tests": ["pico", "rp2350", "live:", "measurements:"] },
@@ -478,6 +526,8 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c3ChipSimulator.cs"], "tests": ["esp32c3", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
+    // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own
+    { "paths": ["tests/ChipSharp.Clocked/**"], "tests": ["components:"] },
     { "paths": ["tests/**"], "full": true },
 
     // how everything builds: every test

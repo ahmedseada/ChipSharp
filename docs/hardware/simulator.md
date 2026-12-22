@@ -193,8 +193,10 @@ after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` te
 | `--serial 1=hc12@6`, `@6c21`, `@6none` | An HC-12 433 MHz radio module with its SET pin on GPIO 6 (`devices/hc12.mjs`): command mode 40 ms after SET falls, each command and its answer a line (`UART1 HC-12 AT+C001: OK+C001`), the settings when SET rises; in the air a second module on channel 1, FU3, 9600 baud (`c21`: on channel 21; `none`: no other module) that sends back each packet it hears (`UART1 HC-12 sent "..."`, `heard "..."`). A byte at another speed than the module's, a command too soon after SET falls or command mode too soon after it rose is said once. In `tools/avr-sim/run.mjs` (`--serial 0=hc12@6`) it has no SET pin: transparent mode only |
 
 `tools/avr-sim/run.mjs` has `--serial` too, for the Uno's one port: `--serial 0=espat`, with the same devices. The console's text
-goes to the device there, as on the board. chipsim has no `--serial`, on the AVR chips or any other (`chipsim atmega328p
---help`, `chipsim --help`).
+goes to the device there, as on the board. chipsim takes `--serial` with the same devices on `chipsim rp2040` and on
+the AVR chips (`chipsim atmega328p`, on the 32U4 its USART1; `chipsim atmega328p --help`), in
+src/ChipSharp.Simulators/Devices/SerialDevices.cs; the ATtiny85 has no USART, so neither attiny85.mjs nor chipsim
+gives it one.
 
 Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` and chipsim too: `--spi 0=mcp2515@17=8,500000` is
 an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
@@ -513,9 +515,8 @@ chipsim. The tests still run `tools/avr-sim`, which stays.
 | `chipsim attiny85 Name.hex --ms 2000` | An ATtiny85 on its own at 8 MHz, or the Digispark at 16.5 MHz (`--board digispark`) |
 | `chipsim atmega328p Name.hex --chip attiny85 ...` | The same as `chipsim attiny85`: the run is handed over, as run.mjs hands it to `attiny85.mjs` |
 
-`chipsim atmega328p --help` and `chipsim attiny85 --help` list the options. run.mjs's `--serial` is not in chipsim yet;
-the ATtiny85 has no `--lcd` and no `--tm1638`, in run.mjs or in chipsim. `examples/uno-blink`, built for the Uno, in its
-output folder:
+`chipsim atmega328p --help` and `chipsim attiny85 --help` list the options. The ATtiny85 has no `--lcd`, no `--tm1638`
+and no `--serial`, in run.mjs or in chipsim. `examples/uno-blink`, built for the Uno, in its output folder:
 
 ```
 > chipsim atmega328p UnoBlink.hex --ms 1600
@@ -529,6 +530,34 @@ booting UnoBlink.hex (1194 bytes of flash), running 1600 ms of simulated time
 ```
 
 run.mjs prints the same lines for the same `.hex` and options.
+
+`--serial 0=<device>[@<option>]` puts a device on the serial port's two wires, TX (D1) and RX (D0), as run.mjs's does:
+the ATmega328P's USART0, the ATmega32U4's USART1. The devices and their options are the Pico's
+([above](#devices-on-a-serial-port-a-can-bus-and-in-the-air)): `dfplayer`, `tmc2209`, `modbus`, `pms5003`, `mhz19`,
+`espat` and `hc12`. The board has the one port, so the device gets the console's text too, as on the board. As in run.mjs,
+the HC-12 has no SET pin here (transparent mode only), and the Modbus unit says it cannot read the port's format: run.mjs
+gives the devices the parity bit and the stop bits, and the unit reads the word length too. With a device on the port the
+chip runs one more instruction once interrupts are allowed again (SEI, RETI) before it takes one, as the ATmega328P
+does (its datasheet's 6.7) and run.mjs does with `--serial`; a run without `--serial` is timed as before. A program that
+opens a DFPlayer Mini (`DfPlayer` on port 0 at 9600 baud), sets its volume and plays the first track, then prints what it
+found:
+
+```
+> chipsim atmega328p UnoDf.hex --ms 4000 --serial 0=dfplayer@boot
+booting UnoDf.hex (7068 bytes of flash), running 4000 ms of simulated time
+[     0.109 ms] USART0 baud 9615
+[   900.000 ms] UART0 DFPlayer ready, sources 2
+[   920.859 ms] UART0 DFPlayer command 6, 20 (answer wanted)
+[   956.713 ms] UART0 DFPlayer command 18, 1 (answer wanted)
+[   956.713 ms] UART0 DFPlayer plays track 1 (folder MP3) at volume 20
+[  1256.713 ms] UART0 DFPlayer track 1 ended
+[  1283.134 ms] UART0 DFPlayer command 72, 0
+[  1309.697 ms] UART0 DFPlayer a stray byte 64
+...
+[  1375.301 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it
+```
+
+The stray bytes are the program's own console line, which reaches the player too. run.mjs prints the same lines.
 
 chipsim adds what run.mjs does not have: a board's real bootloader, so that ChipSharp's flasher can be tried against it
 ([avr-serial](../tools/avr-serial.md#what-has-been-tried)). `--boot <bootloader.hex>` puts the bootloader in the boot
