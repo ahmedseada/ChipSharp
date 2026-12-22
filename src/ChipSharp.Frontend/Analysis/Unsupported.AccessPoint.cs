@@ -34,6 +34,16 @@ internal sealed partial record Unsupported
         AccessPointRadios + AccessPointPlan);
 
     /// <summary>
+    /// A call of ChipSharp.Hardware.WifiAccessPoint on a target whose radio ChipSharp does not drive, with no plan to (the
+    /// target file's <c>"wifi": { "radio": ..., "planned": false }</c>): the ESP8266's. No "yet", as nothing is decided,
+    /// and no modem in the hint: ChipSharp.Components.EspAt joins a network, it does not make one.
+    /// </summary>
+    public static Unsupported AccessPointRadioNotPlanned(string target, string radio) => Rule(
+        $"ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
+        "ChipSharp does not drive",
+        AccessPointPlan);
+
+    /// <summary>
     /// A call of ChipSharp.Hardware.WifiAccessPoint on a target where Wifi runs as a station, but not as an access point:
     /// no capability "wifiAccessPoint", and no ESP-IDF build that has it. None so far: the PC and the ESP32-S3 and ESP32
     /// boards have both.
