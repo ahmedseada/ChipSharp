@@ -493,7 +493,8 @@ public static partial class Simulation
         chipsim atmega328p <image.hex> and chipsim atmega32u4 <image.hex> run an ATmega328P (the Uno's, the Nano's) or an
         ATmega32U4 (the Pro Micro's) image as tools/avr-sim/run.mjs runs it on avr8js, with run.mjs's options (--ms,
         --usart0, --input D2=high, --send, --send-file, --eeprom-file, --adc A0=2.5V, --i2c, --spi, --pin, --lcd,
-        --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says more.
+        --serial 0=dfplayer, --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says
+        more.
 
         chipsim rp2040 <image.uf2> runs a Raspberry Pi Pico's image as tools/rp2040-sim/run.mjs runs it on rp2040js, with
         every one of run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break,
