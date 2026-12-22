@@ -256,7 +256,7 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 
 | What | Where it stands |
 |---|---|
-| Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Wi-Fi and `Net` through ESP-IDF, whose drivers run the radio ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE not yet (step 8); Thread and Zigbee not yet |
+| Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Wi-Fi and `Net` through ESP-IDF, whose drivers run the radio ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE through ESP-IDF's NimBLE (step 8: [Bluetooth LE](../hardware/ble.md#the-esp32-c3-c6-and-c5-step-8)), built, not yet tried on a real board; Thread and Zigbee not yet |
 | The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000. A program that uses Wi-Fi runs at 160 MHz, ESP-IDF's start-up having done that ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)) |
 | The RGB LED (a WS2812 on GPIO 27) | Through `Ws2812Pin` on the RMT (a bit stream), not yet tried on a real board: it is not a pin to switch, and the examples use an external LED on GPIO 4. GPIO 27 is a strapping pin too: `chipsharp check` warns of any use of it but a bit stream (the board file's `"pinWarnings"`) |
 | The 8 MB of PSRAM | Unused: the heap lives in the SRAM |
