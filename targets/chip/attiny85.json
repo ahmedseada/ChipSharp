@@ -125,17 +125,18 @@
   // "stk500v1", at 19200 baud: the sketch's BAUDRATE), wired to the chip's RESET, MOSI, MISO and SCK (the Uno's D10, D11,
   // D12, D13), with a 10 uF capacitor from the Uno's RESET to GND, so that opening its port does not reset it. "isp": the
   // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
-  // programmer. Or through a USBASP (chipsharp flash --programmer usbasp: avrdude -c usbasp, no port). The fuses are
+  // programmer. Or through a USBASP (chipsharp flash --programmer usbasp: ChipSharp's own USBASP client, usbasp, no port;
+  // --flasher avrdude --programmer usbasp: avrdude -c usbasp). The fuses are
   // never written: docs/targets/attiny85.md has the avrdude lines
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
   // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus), and the USBASP's driver on Windows,
   // for --programmer usbasp (a USBasp is USB 16c0:05dc: avrdude.conf's "usbasp" entry, usbvid and usbpid)
-  // chipsharp setup: no tool through ArduinoISP (avr-serial is ChipSharp's own); --with-fallback adds avrdude, which
-  // chipsharp flash --flasher avrdude runs, and --programmer usbasp (a USBASP is avrdude's)
+  // chipsharp setup: no tool through ArduinoISP or a USBASP (avr-serial and usbasp are ChipSharp's own); --with-fallback
+  // adds avrdude, which chipsharp flash --flasher avrdude runs
   "tools": {
     "fallback": ["avrdude"],
-    "drivers": ["USBASP for chipsharp flash --programmer usbasp, USB 16c0:05dc: a libusb driver (libusb-win32) with Zadig"]
+    "drivers": ["USBASP for chipsharp flash --programmer usbasp, USB 16c0:05dc: WinUSB with Zadig for ChipSharp's own flasher (libusb-win32 only for --flasher avrdude with the Arduino IDE's older avrdude)"]
   },
   "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true },
   // the ISP lines' pins on the DIP-8 (DS 1: RESET is pin 1, MOSI PB0 pin 5, MISO PB1 pin 6, SCK PB2 pin 7, VCC pin 8, GND

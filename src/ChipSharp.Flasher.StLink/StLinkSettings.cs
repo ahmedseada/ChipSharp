@@ -31,9 +31,11 @@ public sealed record StLinkSettings(string Chip, StmFamily Family, bool ConnectU
     /// is "stlink.chip", else the chip target the board inherits (stm32f103c8), else "probeRs.chip"; the family is
     /// "stlink.family" ("stm32f1", "stm32f4", "stm32h7"), else follows from the chip's name; the reset pin is held when
     /// "stlink.connectUnderReset", else "probeRs.connectUnderReset", is true; the flash is the region "link.code" names,
-    /// else the region "flash".
+    /// else the region "flash". Messages name the flasher <paramref name="flasher"/> ("stlink", "cmsis-dap") and its
+    /// client <paramref name="client"/> ("ChipSharp's ST-LINK client").
     /// </summary>
-    public static StLinkSettings Read(TargetDescription target)
+    public static StLinkSettings Read(TargetDescription target, string flasher = StLinkFlasher.FlasherName,
+        string client = "ChipSharp's ST-LINK client")
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -42,13 +44,13 @@ public sealed record StLinkSettings(string Chip, StmFamily Family, bool ConnectU
                 ? inherited.ToUpperInvariant()
                 : target.Setting("probeRs.chip") is { Length: > 0 } probe ? probe
                 : throw new ChipSharpException(
-                    $"Target '{target.Name}' is flashed with stlink but does not say which chip it is (\"stlink\": " +
+                    $"Target '{target.Name}' is flashed with {flasher} but does not say which chip it is (\"stlink\": " +
                     "{ \"chip\": \"STM32F103C8\" }).");
 
         var family = target.Setting("stlink.family") switch
         {
             null => FamilyOf(chip) ?? throw new ChipSharpException(
-                $"Target '{target.Name}' is flashed with stlink, but ChipSharp's ST-LINK client does not know the flash of " +
+                $"Target '{target.Name}' is flashed with {flasher}, but {client} does not know the flash of " +
                 $"its chip, the {chip}: it writes the STM32F1 (and its GD32F1 clones), the STM32F4 and the STM32H742, " +
                 "H743, H750 and H753. Flash it with --flasher probe-rs."),
             var text => ParseFamily(text) ?? throw new ChipSharpException(
@@ -56,7 +58,7 @@ public sealed record StLinkSettings(string Chip, StmFamily Family, bool ConnectU
         };
 
         var underReset = Flag(target, "stlink.connectUnderReset") ?? Flag(target, "probeRs.connectUnderReset") ?? false;
-        var (flashName, flash) = FlashOf(target);
+        var (flashName, flash) = FlashOf(target, flasher);
         return new StLinkSettings(chip, family, underReset, flashName, flash);
     }
 
@@ -90,7 +92,7 @@ public sealed record StLinkSettings(string Chip, StmFamily Family, bool ConnectU
     };
 
     /// <summary>The flash: the memory region "link.code" names, else the region "flash"; else an error that says what to give.</summary>
-    private static (string Name, MemoryRegion Region) FlashOf(TargetDescription target)
+    private static (string Name, MemoryRegion Region) FlashOf(TargetDescription target, string flasher)
     {
         if (target.Setting("link.code") is { } code && target.Memory.TryGetValue(code, out var named))
         {
@@ -100,7 +102,7 @@ public sealed record StLinkSettings(string Chip, StmFamily Family, bool ConnectU
         return target.Memory.TryGetValue("flash", out var flash)
             ? ("flash", flash)
             : throw new ChipSharpException(
-                $"Target '{target.Name}' is flashed with stlink but has no flash region (\"memory\": {{ \"flash\": " +
+                $"Target '{target.Name}' is flashed with {flasher} but has no flash region (\"memory\": {{ \"flash\": " +
                 "{ \"origin\": ..., \"size\": ... } }).");
     }
 }

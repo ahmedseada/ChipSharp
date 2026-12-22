@@ -24,9 +24,11 @@ internal sealed class FlashImage
     /// <summary>
     /// The program in <paramref name="path"/> for <paramref name="target"/>'s flash (<paramref name="settings"/>): a .bin by
     /// its extension, Intel HEX by its first character, else an Arm .elf. Fails with a <see cref="ChipSharpException"/>
-    /// that says what is wrong: no bytes, two parts at the same address, bytes outside the flash.
+    /// that says what is wrong: no bytes, two parts at the same address, bytes outside the flash. Messages name the flasher
+    /// <paramref name="flasher"/> ("stlink", "cmsis-dap").
     /// </summary>
-    public static FlashImage Read(string path, TargetDescription target, StLinkSettings settings)
+    public static FlashImage Read(string path, TargetDescription target, StLinkSettings settings,
+        string flasher = StLinkFlasher.FlasherName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(target);
@@ -58,7 +60,7 @@ internal sealed class FlashImage
             if (elf.Machine != 40)
             {
                 throw new ChipSharpException($"'{name}' is not a program for an Arm chip (its ELF machine is {elf.Machine}, not " +
-                    $"Arm's 40): give stlink the .elf chipsharp build -t {target.Name} wrote.");
+                    $"Arm's 40): give {flasher} the .elf chipsharp build -t {target.Name} wrote.");
             }
 
             blocks = [.. elf.Sections.Where(section => section.IsAllocated && !section.NoBits && section.Data.Length > 0)
@@ -76,7 +78,7 @@ internal sealed class FlashImage
             if ((ulong)blocks[i - 1].Address + (ulong)blocks[i - 1].Data.Length > blocks[i].Address)
             {
                 throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
-                    $"'{name}' puts two different things at address {blocks[i].Address}: give stlink the .elf (or .hex) " +
+                    $"'{name}' puts two different things at address {blocks[i].Address}: give {flasher} the .elf (or .hex) " +
                     $"chipsharp build -t {target.Name} wrote."));
             }
         }
@@ -98,7 +100,7 @@ internal sealed class FlashImage
                     : string.Create(CultureInfo.InvariantCulture, $"and runs {end - flash.End} bytes past the end of the flash");
             throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                 $"'{name}' has {data.Length} bytes at address {address}, {where} ({Kilobytes(flash.Size)} from address " +
-                $"{flash.Origin}): stlink writes the flash only. Give it the .elf chipsharp build -t {target.Name} wrote; a " +
+                $"{flash.Origin}): {flasher} writes the flash only. Give it the .elf chipsharp build -t {target.Name} wrote; a " +
                 $".bin is written at the flash's start."));
         }
 
