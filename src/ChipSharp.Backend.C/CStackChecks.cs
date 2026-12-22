@@ -10,7 +10,7 @@ namespace ChipSharp.Backend.C;
 /// can grow without end check it themselves, as the llvm code generator's do (its LlvmStackChecks): every function that
 /// can call itself again (<see cref="CCallGraph.Recursive"/>), and on a compiler that keeps every frame on the stack every
 /// function whose slots, parameters and large copies (<see cref="CCopies.StackBytes"/>) take <see cref="LargeFrame"/> bytes
-/// or more, which could pass the margin at once;
+/// or more, or all that the limit leaves above the variables (<see cref="IsLarge"/>), which could pass it at once;
 /// the others go as deep as the program's code, which the margin is for. When one starts, it compares where its frame
 /// is, the address of a byte of it (portable C, which SDCC makes 4 instructions of on the STM8, 5 on the PDK14), with
 /// <see cref="LimitMacro"/>, the end of the stack's room less a margin, less what one more call of it takes
@@ -46,7 +46,10 @@ internal static class CStackChecks
     /// <summary>The macro of the limit, an address: the file defines it from the target.</summary>
     public const string LimitMacro = "CS_STACK_LIMIT";
 
-    /// <summary>The bytes of slots, parameters and large copies from which a function checks the stack, recursive or not.</summary>
+    /// <summary>
+    /// The bytes of slots, parameters and large copies from which a function checks the stack, recursive or not, where the
+    /// limit leaves more than that above the variables.
+    /// </summary>
     public const long LargeFrame = 256;
 
     /// <summary>The name of the byte whose address a checking function compares.</summary>
@@ -77,8 +80,8 @@ internal static class CStackChecks
         foreach (var function in module.Functions.Where(copies.ContainsKey))
         {
             var parameters = function.Parameters.Sum(parameter => types.Layout.SizeOf(parameter.Type));
-            var isLarge = framesOnStack && function.Slots.Sum(slot => types.Layout.SizeOf(slot.Type)) + parameters
-                + copies[function].StackBytes(pushesArguments: true) >= LargeFrame;
+            var isLarge = framesOnStack && IsLarge(function.Slots.Sum(slot => types.Layout.SizeOf(slot.Type)) + parameters
+                + copies[function].StackBytes(pushesArguments: true), limit, recursive.Contains(function));
             if (isLarge || recursive.Contains(function))
             {
                 checks[function] = new Check(limit, FrameBytes(function, types, copies[function], limit.Up, framesOnStack),
@@ -88,6 +91,15 @@ internal static class CStackChecks
 
         return (checks, limit);
     }
+
+    /// <summary>
+    /// Whether a frame of <paramref name="bytes"/> is large: <see cref="LargeFrame"/>, or on a chip with little RAM the two
+    /// margins the limit leaves above the variables (128 bytes on the STM8S103), which a function that does not check could
+    /// take whole. One that checks as it can call itself has a large frame from one margin: its frame, there when it checks,
+    /// may be past the limit by all of its bytes, and the call that stops the program needs the other.
+    /// </summary>
+    private static bool IsLarge(long bytes, Limit limit, bool isRecursive) =>
+        bytes >= Math.Min(LargeFrame, (long)limit.Margin * (isRecursive ? 1 : 2));
 
     /// <summary>Whether <paramref name="function"/> passes a large struct it takes by value to a call as it is.</summary>
     private static bool PassesOn(TirFunction function, CCopies copies) => copies.Liveness.Live
@@ -132,8 +144,8 @@ internal static class CStackChecks
     /// <summary>The most bytes of a frame's values below <see cref="CCopies.Large"/> that <see cref="FrameBytes"/> counts.</summary>
     private const long Temporaries = 8;
 
-    /// <summary>Where the stack's room ends, and which way it grows.</summary>
-    internal sealed record Limit(ulong Address, bool Up)
+    /// <summary>Where the stack's room ends, less the margin, and which way it grows.</summary>
+    internal sealed record Limit(ulong Address, bool Up, ulong Margin)
     {
         /// <summary>The definition of <see cref="LimitMacro"/>: <c>#define CS_STACK_LIMIT 0x0340u</c>.</summary>
         public string Definition =>
@@ -167,7 +179,7 @@ internal static class CStackChecks
         var margin = Math.Max(4UL, Math.Min(1024UL, stack / 4));
         var end = region.Origin + region.Size;
         return settings.StackGrowsUp
-            ? new Limit(end - margin, Up: true)
-            : new Limit(Math.Min(region.Origin + variables + 2 * margin, end - margin), Up: false);
+            ? new Limit(end - margin, Up: true, margin)
+            : new Limit(Math.Min(region.Origin + variables + 2 * margin, end - margin), Up: false, margin);
     }
 }

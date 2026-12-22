@@ -19,7 +19,7 @@
     "fpu": false,         // no float hardware: ChipSharp's IEEE 754 routines in software ("c.floatRoutines")
     "atomics": "none",    // no atomic read-modify-write: briefly disable interrupts (sim / rim) instead
     "unalignedAccess": true,  // any address will do
-    // the functions that may call themselves, or whose locals take 256 bytes or more, check that the stack (which
+    // the functions that may call themselves, or whose locals take 128 bytes or more, check that the stack (which
     // grows down from the end of RAM) is above the bottom of its room ("link.stack") and a margin, a quarter of it,
     // when they start: below, the program stops with "Stack overflow." (the runtime's chipsharp_stack_overflow)
     // rather than write over the variables
