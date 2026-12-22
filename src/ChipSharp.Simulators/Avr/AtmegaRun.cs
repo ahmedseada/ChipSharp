@@ -144,6 +144,9 @@ public sealed partial class AtmegaImage
         return new AtmegaImage(program, loaded, bytes);
     }
 
+    /// <summary>No program: the flash a --boot run starts with when only the bootloader is given (ChipSharp's own).</summary>
+    internal static AtmegaImage None() => new(new ushort[AtmegaChip.FlashBytes / 2], new bool[AtmegaChip.FlashBytes / 2], 0);
+
     [GeneratedRegex(@"^:([0-9A-Fa-f]{2})+\z")]
     private static partial Regex RecordPattern();
 }
@@ -211,6 +214,23 @@ public sealed partial class AtmegaOptions
     /// <summary>--break: the times, in milliseconds, of the breaks put in the receiver.</summary>
     public IReadOnlyList<double> Breaks { get; init; } = [];
 
+    // ChipSharp's own options, not run.mjs's: the board's bootloader (AvrBoot.cs, AvrSpm.cs, AvrUsartFifo.cs)
+
+    /// <summary>--boot: the bootloader's .hex, in the boot section; with it the run starts there (null: run.mjs's run).</summary>
+    public string? Boot { get; init; }
+
+    /// <summary>--boot-size: the boot section's size in bytes (BOOTSZ), or null for the smallest that holds the bootloader.</summary>
+    public int? BootSize { get; init; }
+
+    /// <summary>Whether the program image was given (a --boot run may have the bootloader alone).</summary>
+    public bool HasImage { get; init; } = true;
+
+    /// <summary>--reset: the times, in milliseconds, of external resets (the RESET pin).</summary>
+    public IReadOnlyList<double> Resets { get; init; } = [];
+
+    /// <summary>--flash-file: the file the flash (32 KB) is written to at the end.</summary>
+    public string? FlashFile { get; init; }
+
     /// <summary>
     /// The options after the command's chip (<paramref name="board"/>, the default of --chip), as run.mjs's
     /// parseArguments takes them (--clock and --chip found first, as run.mjs finds them in its arguments). Throws
@@ -253,6 +273,9 @@ public sealed partial class AtmegaOptions
         var usbHost = true;
         var uartTiming = false;
         var breaks = new List<double>();
+        string? boot = null, flashFile = null;
+        int? bootSize = null;
+        var resets = new List<double>();
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
@@ -402,6 +425,34 @@ public sealed partial class AtmegaOptions
                     i++;
                 }
             }
+            else if (arg == "--reset")
+            {
+                // ChipSharp's own: an external reset, from the start or at a time (the value is optional: "@10ms")
+                var match = BreakPattern().Match(i + 1 < args.Count ? args[i + 1] : "");
+                resets.Add(match.Success ? JsNumber(match.Groups[1].Value) : 0);
+                if (match.Success)
+                {
+                    i++;
+                }
+            }
+            else if (arg is "--boot" or "--boot-size" or "--flash-file")
+            {
+                // ChipSharp's own: the board's bootloader, the flash at the end
+                var value = Next() ?? throw new UsageException($"{arg} needs a value.");
+                switch (arg)
+                {
+                    case "--boot":
+                        boot = value;
+                        break;
+                    case "--boot-size":
+                        bootSize = value switch { "512" => 512, "1024" => 1024, "2048" => 2048, "4096" => 4096, _ => (int?)null } ??
+                            throw new UsageException($"--boot-size takes the boot section's bytes (BOOTSZ): 512, 1024, 2048 or 4096, not '{value}'.");
+                        break;
+                    default:
+                        flashFile = value;
+                        break;
+                }
+            }
             else if (arg is "--ms" or "--usart0" or "--input" or "--send" or "--send-file" or "--eeprom-file" ||
                 (u4 && arg == "--usart1"))
             {
@@ -469,11 +520,25 @@ public sealed partial class AtmegaOptions
             }
         }
 
+        // ChipSharp's own options need the bootloader
+        foreach (var (given, name) in new[] { (resets.Count > 0, "--reset"), (bootSize is not null, "--boot-size") })
+        {
+            if (given && boot is null)
+            {
+                throw new UsageException($"{name} needs --boot <bootloader.hex>: the board's reset is the bootloader's.");
+            }
+        }
+
         return new AtmegaOptions
         {
             Board = board,
             ClockHz = (long)clock,
-            Image = image ?? throw new UsageException("which .hex image?"),
+            Image = image ?? boot ?? throw new UsageException("which .hex image?"),
+            HasImage = image is not null,
+            Boot = boot,
+            BootSize = bootSize,
+            Resets = resets,
+            FlashFile = flashFile,
             Milliseconds = milliseconds,
             Usart0 = usart0,
             EepromFile = eepromFile,
@@ -661,6 +726,8 @@ public static class AtmegaRun
                                                            [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>]
                                                            [--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>]
                                                            [--bootloader lufa] [--no-usb-host] [--uart-timing] [--break [@<milliseconds>ms]]...
+                                                           [--boot <bootloader.hex> [--boot-size <512|1024|2048|4096>] [--reset [@<milliseconds>ms]]...]
+                                                           [--flash-file <file>]
 
         Runs an ATmega328P (the Uno's, the Nano's) or ATmega32U4 (the Pro Micro's) Intel HEX image as tools/avr-sim/run.mjs
         runs it on avr8js, with run.mjs's options and lines (tools/avr-sim/run.mjs says what each does and prints): the
@@ -668,6 +735,11 @@ public static class AtmegaRun
         (I2C0) and SPI0 with chipsim's devices on them, the ADC, the EEPROM, and on the 32U4 its USB port with a host
         (--usb-*). Exit code: 0 when the program ran, 1 when the image is not valid, 2 for wrong arguments, 3 when the
         program went wrong (BREAK, flash the image does not fill, a USB error).
+
+        ChipSharp's own, not run.mjs's: --boot puts a board's bootloader (Optiboot, ATmegaBOOT, Caterina) in the boot
+        section, where the run starts (BOOTRST); the image, if one is given, is the program already in the flash, the rest
+        erased. With it the chip self-programs (SPM), moves its vectors (IVSEL), holds two received bytes (the USART's
+        FIFO), and goes on after a watchdog reset and an external one (--reset). --flash-file writes the flash at the end.
         """;
 
     /// <summary>Whether <paramref name="chip"/> names one of these commands' chips.</summary>
@@ -682,7 +754,7 @@ public static class AtmegaRun
     {
         ArgumentNullException.ThrowIfNull(output);
         var options = AtmegaOptions.Parse(chip == "atmega32u4" ? Atmega32u4Chip.Board : Atmega328pChip.Board, arguments);
-        var image = AtmegaImage.Load(options.Image, options.Board.Name);
+        var image = options.HasImage ? AtmegaImage.Load(options.Image, options.Board.Name) : AtmegaImage.None();
         AtmegaChip machine = options.Board.U4
             ? new Atmega32u4Chip(options, image, output)
             : new Atmega328pChip(options, image, output);
