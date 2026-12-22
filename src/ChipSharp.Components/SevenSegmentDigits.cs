@@ -208,6 +208,12 @@ public struct SevenSegmentDigits
     /// </summary>
     public void Write(int position, int segments) => _scan.Show(position, segments);
 
+    /// <summary>
+    /// The segments named in <paramref name="segments"/> at <paramref name="position"/> (0 the leftmost digit), the
+    /// others off, as <see cref="Write(int, int)"/> does: <c>digits.Write(0, Segments.G)</c> shows a '-'.
+    /// </summary>
+    public void Write(int position, Segments segments) => _scan.Show(position, (int)segments);
+
     /// <summary>The point of the digit at <paramref name="position"/> on (true) or off; its segments stay.</summary>
     public void Point(int position, bool on)
     {

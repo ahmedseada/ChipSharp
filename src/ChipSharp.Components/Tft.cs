@@ -150,7 +150,7 @@ public readonly struct Tft
 
     /// <summary>
     /// Resets the panel (with its reset pin, if it has one), sends its <see cref="InitTable"/>, its rotation (MADCTL)
-    /// and, if it needs it, INVON. The panel then shows what its memory holds (noise, after power-up): <see cref="Fill"/>
+    /// and, if it needs it, INVON. The panel then shows what its memory holds (noise, after power-up): <see cref="Fill(ushort)"/>
     /// it.
     /// </summary>
     public void Open()
@@ -247,7 +247,7 @@ public readonly struct Tft
     /// <summary>
     /// A line from <paramref name="x0"/>, <paramref name="y0"/> to <paramref name="x1"/>, <paramref name="y1"/> in
     /// <paramref name="color"/>, pixel by pixel as Bresenham's algorithm chooses them (small, not fast: use
-    /// <see cref="Rect"/> for a straight one).
+    /// <see cref="Rect(int, int, int, int, ushort)"/> for a straight one).
     /// </summary>
     public void Line(int x0, int y0, int x1, int y1, ushort color)
     {
@@ -325,6 +325,34 @@ public readonly struct Tft
 
         Write(x, y, (ReadOnlySpan<char>)digits[at..], color, background, scale);
     }
+
+    /// <summary>The whole screen in <paramref name="color"/>: a name (<c>Color.Navy</c>), an <see cref="Rgb"/> or an <see cref="Hsv"/>.</summary>
+    public void Fill(Rgb color) => Fill(color.ToRgb565());
+
+    /// <summary>A filled rectangle as <see cref="Rect(int, int, int, int, ushort)"/> draws it, in <paramref name="color"/>.</summary>
+    public void Rect(int x, int y, int w, int h, Rgb color) => Rect(x, y, w, h, color.ToRgb565());
+
+    /// <summary>The pixel at <paramref name="x"/>, <paramref name="y"/> in <paramref name="color"/>; nothing off the screen.</summary>
+    public void Pixel(int x, int y, Rgb color) => Pixel(x, y, color.ToRgb565());
+
+    /// <summary>A line as <see cref="Line(int, int, int, int, ushort)"/> draws it, in <paramref name="color"/>.</summary>
+    public void Line(int x0, int y0, int x1, int y1, Rgb color) => Line(x0, y0, x1, y1, color.ToRgb565());
+
+    /// <summary>
+    /// Writes <paramref name="text"/> as <see cref="Write(int, int, ReadOnlySpan{char}, ushort, ushort, int)"/> does, its
+    /// glyphs in <paramref name="color"/> on <paramref name="background"/>: <c>tft.Write(0, 0, "Hi", Color.White,
+    /// Color.Black)</c>.
+    /// </summary>
+    public void Write(int x, int y, ReadOnlySpan<char> text, Rgb color, Rgb background, int scale = 1) =>
+        Write(x, y, text, color.ToRgb565(), background.ToRgb565(), scale);
+
+    /// <summary>Writes <paramref name="text"/> as the span overload does; nothing for null.</summary>
+    public void Write(int x, int y, string text, Rgb color, Rgb background, int scale = 1) =>
+        Write(x, y, text, color.ToRgb565(), background.ToRgb565(), scale);
+
+    /// <summary>Writes <paramref name="number"/> in decimal as text, with no string made.</summary>
+    public void Write(int x, int y, int number, Rgb color, Rgb background, int scale = 1) =>
+        Write(x, y, number, color.ToRgb565(), background.ToRgb565(), scale);
 
     /// <summary>
     /// <paramref name="r"/>, <paramref name="g"/> and <paramref name="b"/> (0 to 255; clamped) as RGB565, the colour the

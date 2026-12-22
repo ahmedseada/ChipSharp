@@ -26,7 +26,7 @@ namespace ChipSharp.Components;
 /// It shows the digits 0 to 9 and the chars '0' to '9', 'A' to 'F' (as A b C d E F, also for 'a' to 'f'), '-', '_' and
 /// ' '. A digit outside 0 to 9, or a char it has no shape for, shows as '-' (as <see cref="Lcd"/> shows a char it does
 /// not have as '?'): nothing stops the program. <see cref="Show(int)"/> sets A to G and leaves DP as it is, so a point
-/// stays on from digit to digit; <see cref="Write"/> and <see cref="Blank"/> set DP too.
+/// stays on from digit to digit; <see cref="Write(int)"/> and <see cref="Blank"/> set DP too.
 /// </para>
 /// <para>
 /// A struct of 9 bytes and no heap: several displays at once, on a chip without a heap too. The shapes are a constant
@@ -111,6 +111,12 @@ public readonly struct SevenSegment
         Pin.Write(_dp - 1, Lit(segments, 0x80));
     }
 
+    /// <summary>
+    /// Lights the segments named in <paramref name="segments"/> and turns the others off, as <see cref="Write(int)"/>
+    /// does: <c>display.Write(Segments.B | Segments.C)</c> shows a 1.
+    /// </summary>
+    public void Write(Segments segments) => Write((int)segments);
+
     /// <summary>Turns the decimal point on (true) or off; A to G stay. Nothing without a DP.</summary>
     public void Point(bool on) => Pin.Write(_dp - 1, on != _commonAnode);
 
@@ -170,4 +176,42 @@ public readonly struct SevenSegment
 
     /// <summary>A pin as the fields keep it: its number + 1; 0 for -1 and any other that is not 0 to 254.</summary>
     private static byte Stored(int pin) => (uint)pin < 255 ? (byte)(pin + 1) : (byte)0;
+}
+
+/// <summary>
+/// The segments of a 7-segment digit by name, combined with |: A at the top, then clockwise B, C, D (at the bottom), E
+/// and F, G in the middle, and the decimal point. As a number each is one bit, A bit 0 to G bit 6 and the point bit 7,
+/// the byte <see cref="SevenSegment.Pattern(int)"/> gives and a 74HC595 driving A to DP takes:
+/// <c>Segments.A | Segments.B | Segments.C</c> is a 7 (<c>(byte)(Segments.A | Segments.B | Segments.C)</c> where a byte
+/// is wanted).
+/// </summary>
+[Flags]
+public enum Segments
+{
+    /// <summary>No segment: the digit dark.</summary>
+    None = 0,
+
+    /// <summary>Segment A, the top.</summary>
+    A = 1,
+
+    /// <summary>Segment B, the top right.</summary>
+    B = 2,
+
+    /// <summary>Segment C, the bottom right.</summary>
+    C = 4,
+
+    /// <summary>Segment D, the bottom.</summary>
+    D = 8,
+
+    /// <summary>Segment E, the bottom left.</summary>
+    E = 16,
+
+    /// <summary>Segment F, the top left.</summary>
+    F = 32,
+
+    /// <summary>Segment G, the middle.</summary>
+    G = 64,
+
+    /// <summary>The decimal point (DP).</summary>
+    Point = 128,
 }
