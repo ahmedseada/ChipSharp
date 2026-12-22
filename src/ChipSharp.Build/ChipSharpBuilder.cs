@@ -253,6 +253,8 @@ public static class ChipSharpBuilder
             .. StorageRuntime.Files(parts.Runtime, module, linked),
             // a program that uses ExternalFlash: the chip's external flash files (only then, as Storage's)
             .. ExternalFlashRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses SdBus: the chip's SD host controller's files (only then, as Storage's)
+            .. SdBusRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         return (code, binary);
     }

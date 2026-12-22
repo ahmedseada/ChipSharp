@@ -343,7 +343,7 @@ internal static class SerialAnalogRules
     /// pins for the function, a constant its chip does not have (<see cref="ChipPins"/>: its "ports"). Null when it is
     /// not a constant, it is one of those, or the target says neither.
     /// </summary>
-    private static Unsupported? PinProblem(TargetDescription target, string function, int? pin, string role) =>
+    internal static Unsupported? PinProblem(TargetDescription target, string function, int? pin, string role) =>
         pin is not { } number ? null
         : Pins(target, function) is { } pins ? pins.Contains(number) ? null : Unsupported.WrongPin(target, number, role, pins)
         : ChipPins.Of(target) is { } chip && !chip.Contains(number) ? Unsupported.NoSuchPin(target, number, chip)

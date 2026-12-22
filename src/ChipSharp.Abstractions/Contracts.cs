@@ -133,3 +133,15 @@ public interface IExternalFlashRuntime
     /// <summary>The external flash's files, for <paramref name="target"/>.</summary>
     RuntimeSources ExternalFlash(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.SdBus (its target's <c>"sdBus"</c>): the files a program that calls SdBus
+/// adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_SdBus... functions. Only such a program has them (<see cref="SdBusRuntime.UsedBy"/>), so a program
+/// without SdBus is built from the same files as before.
+/// </summary>
+public interface ISdBusRuntime
+{
+    /// <summary>The SD bus's files, for <paramref name="target"/>.</summary>
+    RuntimeSources SdBus(TargetDescription target);
+}
