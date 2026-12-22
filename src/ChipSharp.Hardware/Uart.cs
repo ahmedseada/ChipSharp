@@ -34,7 +34,7 @@ public static class Uart
     public static void Open(int port, int tx, int rx, int baud) => throw ChipOnly.Method("Uart.Open");
 
     /// <summary>Sends <paramref name="bytes"/>, waiting while the port's 32-byte send FIFO is full.</summary>
-    public static void Write(int port, ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("Uart.Write");
+    public static void Write(int port, params ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("Uart.Write");
 
     /// <summary>Sends one byte, waiting while the port's send FIFO is full.</summary>
     public static void WriteByte(int port, byte value) => throw ChipOnly.Method("Uart.WriteByte");

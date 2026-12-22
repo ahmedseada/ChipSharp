@@ -107,7 +107,7 @@ public struct Nrf24
     /// and pipe 0's RX_ADDR_P0, where the acknowledgements come. RF24's <c>openWritingPipe</c> takes the same bytes. True
     /// when set; false for a span that is not 5 bytes, or before <see cref="Open"/>.
     /// </summary>
-    public bool Address(ReadOnlySpan<byte> five) => _core.Address(five);
+    public bool Address(params ReadOnlySpan<byte> five) => _core.Address(five);
 
     /// <summary>
     /// Opens <paramref name="pipe"/> (1 to 5) to receive packets sent to <paramref name="address"/> (5 bytes; pipes 2 to 5
@@ -115,14 +115,14 @@ public struct Nrf24
     /// <c>openReadingPipe</c>. True when set; false for another pipe, a span that is not 5 bytes, or before
     /// <see cref="Open"/>.
     /// </summary>
-    public bool Listen(int pipe, ReadOnlySpan<byte> address) => _core.Listen(pipe, address);
+    public bool Listen(int pipe, params ReadOnlySpan<byte> address) => _core.Listen(pipe, address);
 
     /// <summary>
     /// Sends <paramref name="payload"/> (1 to 32 bytes) to the <see cref="Address"/>: true when the other radio
     /// acknowledged it, false when 15 retries got no acknowledgement (the packet is dropped), for a payload of 0 or more
     /// than 32 bytes, or before <see cref="Open"/>. Listening stops for the send and starts again after it.
     /// </summary>
-    public bool Send(ReadOnlySpan<byte> payload) => _core.Send(payload);
+    public bool Send(params ReadOnlySpan<byte> payload) => _core.Send(payload);
 
     /// <summary>Starts listening on the pipes <see cref="Listen"/> opened: receive mode, CE high.</summary>
     public void StartListening() => _core.StartListening();
@@ -288,7 +288,7 @@ public struct Nrf24Core<TDevice> where TDevice : struct, ISpiDevice
     }
 
     /// <inheritdoc cref="Nrf24.Address"/>
-    public bool Address(ReadOnlySpan<byte> five)
+    public bool Address(params ReadOnlySpan<byte> five)
     {
         if ((_flags & Opened) == 0 || five.Length != 5)
         {
@@ -301,7 +301,7 @@ public struct Nrf24Core<TDevice> where TDevice : struct, ISpiDevice
     }
 
     /// <inheritdoc cref="Nrf24.Listen"/>
-    public bool Listen(int pipe, ReadOnlySpan<byte> address)
+    public bool Listen(int pipe, params ReadOnlySpan<byte> address)
     {
         if ((_flags & Opened) == 0 || pipe < 1 || pipe > 5 || address.Length != 5)
         {
@@ -322,7 +322,7 @@ public struct Nrf24Core<TDevice> where TDevice : struct, ISpiDevice
     }
 
     /// <inheritdoc cref="Nrf24.Send"/>
-    public bool Send(ReadOnlySpan<byte> payload)
+    public bool Send(params ReadOnlySpan<byte> payload)
     {
         if ((_flags & Opened) == 0 || payload.Length == 0 || payload.Length > 32)
         {

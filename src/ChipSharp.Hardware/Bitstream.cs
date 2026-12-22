@@ -8,9 +8,7 @@ namespace ChipSharp.Hardware;
 /// significant bit, and returns once the line has been low for <c>reset</c> after the last:
 /// <code>
 /// Bitstream.Open(16, zeroHigh: 300, oneHigh: 625, period: 1250, reset: 300_000);   // a WS2812B-V5's times
-/// Span&lt;byte&gt; grb = stackalloc byte[3];                                          // green, red, blue
-/// grb[1] = 255;                                                                    // red
-/// Bitstream.Write(16, grb);
+/// Bitstream.Write(16, 0, 255, 0);                                                 // green, red, blue: red
 /// </code>
 /// ChipSharp.Components' <c>Ws2812Pin</c> does this for a chain of LEDs.
 /// </summary>
@@ -61,5 +59,5 @@ public static class Bitstream
     /// most significant bit, and returns once the last bit has left and the line has been low for the reset time (at
     /// once for no bytes).
     /// </summary>
-    public static void Write(int pin, ReadOnlySpan<byte> data) => throw ChipOnly.Method("Bitstream.Write");
+    public static void Write(int pin, params ReadOnlySpan<byte> data) => throw ChipOnly.Method("Bitstream.Write");
 }

@@ -145,7 +145,7 @@ public static class Ds1302
     /// from byte 0, a byte a transfer from another. False, and nothing written, when the clock does not answer or the bytes
     /// go past byte 30.
     /// </summary>
-    public static bool WriteRam(int address, ReadOnlySpan<byte> data) => _clock.WriteRam(address, data);
+    public static bool WriteRam(int address, params ReadOnlySpan<byte> data) => _clock.WriteRam(address, data);
 
     /// <summary>
     /// Turns the trickle charger on with <paramref name="diodes"/> (1 or 2) and a resistor of <paramref name="kilohms"/>
@@ -393,7 +393,7 @@ public struct Ds1302Core<TPins> where TPins : struct, IPins
     }
 
     /// <summary>Writes RAM bytes (<see cref="Ds1302.WriteRam"/>).</summary>
-    public bool WriteRam(int address, ReadOnlySpan<byte> data)
+    public bool WriteRam(int address, params ReadOnlySpan<byte> data)
     {
         if ((uint)address >= Ds1302.RamSize || data.Length > Ds1302.RamSize - address || !Answers(out var control))
         {

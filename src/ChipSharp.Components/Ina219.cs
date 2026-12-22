@@ -10,7 +10,7 @@ namespace ChipSharp.Components;
 /// latest measurement:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);
-/// var power = new Ina219(bus: 1);                 // 0x40, 100 mΩ, up to 3.2 A
+/// var power = new Ina219(bus: 1);                 // A0 and A1 to GND, 100 mΩ, up to 3.2 A
 /// if (power.Open() &amp;&amp; power.Read())
 /// {
 ///     Console.WriteLine($"{power.BusMillivolts} mV {power.Milliamps} mA {power.Milliwatts} mW");   // 5000 mV 250 mA 1250 mW

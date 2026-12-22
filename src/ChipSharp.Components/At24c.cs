@@ -8,11 +8,11 @@ namespace ChipSharp.Components;
 /// an AT24C32, 256 for a 24C02); <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-/// var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 of a DS3231 module
+/// var memory = new At24c(bus: 0, AddressPins.A0 | AddressPins.A1 | AddressPins.A2, size: 4096);   // a DS3231 module's AT24C32
 /// if (memory.Open())
 /// {
-///     memory.Write(0x0100, 42);               // one byte; it waits for the chip to store it
-///     int value = memory.Read(0x0100);        // 42, or -1 when the chip does not answer
+///     memory.Write(256, 42);                  // one byte; it waits for the chip to store it
+///     int value = memory.Read(256);           // 42, or -1 when the chip does not answer
 /// }
 /// </code>
 /// </summary>
@@ -173,7 +173,7 @@ public readonly struct At24c : IByteMemory
     /// store each page (5 ms at most each). True when it took and stored every page; false for an empty span, one that
     /// goes past the memory's end, or when the chip does not answer.
     /// </summary>
-    public bool Write(int address, ReadOnlySpan<byte> data)
+    public bool Write(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

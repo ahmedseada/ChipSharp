@@ -14,7 +14,7 @@ public interface II2cDevice
     /// Sends <paramref name="bytes"/> to the chip, from a start to a stop (<see cref="I2c.Write"/>). True when the chip
     /// answered its address and took every byte.
     /// </summary>
-    bool Write(ReadOnlySpan<byte> bytes);
+    bool Write(params ReadOnlySpan<byte> bytes);
 
     /// <summary>
     /// Reads as many bytes as <paramref name="bytes"/> holds from the chip (<see cref="I2c.Read"/>). True when the chip
@@ -35,8 +35,8 @@ public interface II2cDevice
 /// its address (<c>new I2cMux(bus: 0, address: 0x70)</c>) makes one of these.
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
-/// var chip = new I2cDevice(bus: 0, address: 0x70, pin: 6);     // pin 6 an output, high
-/// bool answered = chip.Write(stackalloc byte[] { 0x01 });
+/// var chip = new I2cDevice(bus: 0, address: 112, pin: 6);      // pin 6 an output, high
+/// bool answered = chip.Write(1);                               // the bytes themselves, on the stack
 /// </code>
 /// </summary>
 /// <remarks>
@@ -75,7 +75,7 @@ public readonly struct I2cDevice : II2cDevice
     }
 
     /// <summary>Sends <paramref name="bytes"/>, from a start to a stop; false, and nothing sent, from one with no address.</summary>
-    public bool Write(ReadOnlySpan<byte> bytes) => _address != 0 && I2c.Write(_bus, _address, bytes);
+    public bool Write(params ReadOnlySpan<byte> bytes) => _address != 0 && I2c.Write(_bus, _address, bytes);
 
     /// <summary>Reads <paramref name="bytes"/>; false, and nothing read, from one with no address.</summary>
     public bool Read(Span<byte> bytes) => _address != 0 && I2c.Read(_bus, _address, bytes);

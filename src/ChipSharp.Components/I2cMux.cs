@@ -49,8 +49,8 @@ public enum I2cMuxChip : byte
 /// one-at-a-time PCA9544A (4), PCA9542A (2) and PCA9547 (8), chosen with <see cref="I2cMuxChip"/>:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
-/// var mux = new I2cMux(bus: 0, address: 0x70);     // a TCA9548A, A0 to A2 to GND
-/// var inside = new Bme280(bus: 0);                 // both at 0x76, on the same ChipSharp bus 0
+/// var mux = new I2cMux(bus: 0);                    // a TCA9548A, A0 to A2 to GND
+/// var inside = new Bme280(bus: 0);                 // both at Bme280Address.SdoLow, on the same ChipSharp bus 0
 /// var outside = new Bme280(bus: 0);
 /// mux.Select(0); inside.Open();                    // the one on the mux's SD0/SC0
 /// mux.Select(1); outside.Open();                   // the one on SD1/SC1

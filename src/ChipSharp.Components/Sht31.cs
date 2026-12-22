@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// <see cref="Read"/> measures once:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
-/// var air = new Sht31(bus: 1);                    // or new Sht31(1, address: 0x45)
+/// var air = new Sht31(bus: 1);                    // or new Sht31(1, Sht31Address.AddrHigh)
 /// if (air.Open() &amp;&amp; air.Read())
 /// {
 ///     Console.WriteLine($"{air.CelsiusHundredths} {air.HumidityHundredths}");     // 2499 4499: 24.99 °C, 44.99 %

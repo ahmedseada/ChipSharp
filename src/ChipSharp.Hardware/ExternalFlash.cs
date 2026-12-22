@@ -7,11 +7,11 @@ namespace ChipSharp.Hardware;
 /// the flash's start, 0 to <see cref="Size"/>:
 /// <code>
 /// if (ExternalFlash.Size == 0) { /* no flash answered */ }
-/// ExternalFlash.Erase(0, ExternalFlash.EraseSize);       // its first 4096 bytes to 0xFF
+/// ExternalFlash.Erase(0, ExternalFlash.EraseSize);       // its first 4096 bytes to ExternalFlash.Erased
 /// ExternalFlash.Write(0, "hello"u8);
-/// Span&lt;byte&gt; back = stackalloc byte[5];
-/// ExternalFlash.Read(0, back);                           // "hello"
-/// var word = Registers.Read(ExternalFlash.Address);      // the same bytes, read where the flash is mapped: 0x6C6C6568
+/// Bytes8 back = default;
+/// ExternalFlash.Read(0, back[..5]);                      // "hello"
+/// var word = Registers.Read(ExternalFlash.Address);      // the same bytes, read where the flash is mapped: 'h' the lowest
 /// </code>
 /// ChipSharp.Components' <c>ExternalFlashArea</c> puts it under <c>StorageBlocksCore</c> (a FAT file system) and
 /// <c>SettingsCore</c>, as <c>StorageArea</c> puts the chip's own <see cref="Storage"/> there.
@@ -50,6 +50,9 @@ namespace ChipSharp.Hardware;
 /// </remarks>
 public static class ExternalFlash
 {
+    /// <summary>What a byte of erased flash reads, every bit 1: 255. Only such a byte can be written.</summary>
+    public const byte Erased = 255;
+
     /// <summary>
     /// The flash's bytes, as its ID says: 8388608 (8 MB) on the WeAct MiniSTM32H743. 0 when no flash answers.
     /// </summary>
@@ -58,7 +61,7 @@ public static class ExternalFlash
     /// <summary>The bytes <see cref="Erase"/> works in: 4096, a sector of every SPI flash.</summary>
     public static int EraseSize => throw ChipOnly.Method("ExternalFlash.EraseSize");
 
-    /// <summary>The bytes <see cref="Write"/> works in: 1, any byte that reads 0xFF.</summary>
+    /// <summary>The bytes <see cref="Write"/> works in: 1, any byte that reads <see cref="Erased"/>.</summary>
     public static int WriteSize => throw ChipOnly.Method("ExternalFlash.WriteSize");
 
     /// <summary>
@@ -79,7 +82,7 @@ public static class ExternalFlash
     /// must read 0xFF (erased) first: when one does not, nothing is written and the result is false. False when a byte
     /// did not read back as written; true otherwise.
     /// </summary>
-    public static bool Write(int offset, ReadOnlySpan<byte> data) => throw ChipOnly.Method("ExternalFlash.Write");
+    public static bool Write(int offset, params ReadOnlySpan<byte> data) => throw ChipOnly.Method("ExternalFlash.Write");
 
     /// <summary>
     /// Erases <paramref name="length"/> bytes of the flash from <paramref name="offset"/> on: every byte becomes 0xFF.

@@ -329,7 +329,7 @@ public struct SdCard : IBlockDevice
     /// divided by x^7 + x^3 + 1 (the specification's section 4.5). A command's is of its first 5 bytes: 0x4A for CMD0
     /// with 0, sent as 0x95; a CSD's of its first 15.
     /// </summary>
-    public static byte Crc7(ReadOnlySpan<byte> bytes)
+    public static byte Crc7(params ReadOnlySpan<byte> bytes)
     {
         // a byte at a time, with no loop over its bits (a loop LLVM may make a table of 256 bytes, which on the Uno is
         // RAM): the register shifted by one with the byte in, u, times x^7 and reduced with x^7 = x^3 + 1 is
@@ -368,7 +368,7 @@ public struct SdCard : IBlockDevice
     /// The CRC16 a block of <paramref name="data"/> goes with, sent most significant byte first: CRC-16/XMODEM, of
     /// x^16 + x^12 + x^5 + 1 from 0 (the specification's section 4.5): 0x7FA1 for 512 bytes of 0xFF.
     /// </summary>
-    public static ushort Crc16(ReadOnlySpan<byte> data)
+    public static ushort Crc16(params ReadOnlySpan<byte> data)
     {
         // a byte at a time: the eight steps of the division folded into shifts of the byte that leaves the register
         // (x ^ x >> 4, then the polynomial's x^12, x^5 and 1), so no loop over the bits and no table

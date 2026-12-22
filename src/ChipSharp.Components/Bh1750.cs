@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// often as you like (it measures on its own, every 120 ms):
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
-/// var light = new Bh1750(bus: 1);                 // or new Bh1750(1, address: 0x5C)
+/// var light = new Bh1750(bus: 1);                 // or new Bh1750(1, Bh1750Address.AddrHigh)
 /// if (light.Open() &amp;&amp; light.Read())
 /// {
 ///     Console.WriteLine(light.Lux);               // 500: a bright room

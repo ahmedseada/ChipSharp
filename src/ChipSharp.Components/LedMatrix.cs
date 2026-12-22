@@ -9,7 +9,15 @@ namespace ChipSharp.Components;
 /// <see cref="Refresh()"/> over and over, so fast that the eye sees every row lit at once:
 /// <code>
 /// var matrix = new LedMatrix(firstRow: 2, firstColumn: 10);   // rows 1 to 8 on D2 to D9, columns 1 to 8 on D10 to A3
-/// matrix.Show(stackalloc byte[] { 0x00, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0x00 });   // a heart
+/// matrix.Show(                                               // a heart, drawn as text
+///     Picture.Row("........"),
+///     Picture.Row(".##..##."),
+///     Picture.Row("########"),
+///     Picture.Row("########"),
+///     Picture.Row(".######."),
+///     Picture.Row("..####.."),
+///     Picture.Row("...##..."),
+///     Picture.Row("........"));
 /// matrix.Pixel(0, 0, true);                                   // the top left corner too
 /// while (true)
 /// {
@@ -133,9 +141,10 @@ public struct LedMatrix
 
     /// <summary>
     /// A picture: 8 rows, top to bottom, bit 7 of each the leftmost pixel; blank where <paramref name="rows"/> is shorter,
-    /// as <see cref="Max7219.Show"/> takes a picture of one 8x8.
+    /// as <see cref="Max7219.Show"/> takes a picture of one 8x8. The rows may be given one by one, each drawn as text
+    /// with <see cref="Picture.Row"/>, as the example above does.
     /// </summary>
-    public void Show(ReadOnlySpan<byte> rows) => _scan.Show(rows);
+    public void Show(params ReadOnlySpan<byte> rows) => _scan.Show(rows);
 
     /// <summary><paramref name="character"/> as <see cref="Max7219.Char"/> draws it ('?' for a char the font does not have).</summary>
     public void Char(char character)

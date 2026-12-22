@@ -14,7 +14,7 @@ namespace ChipSharp.Components;
 /// {
 ///     Clock.Start(Ds3231.Read());             // DateTime.Now counts from the DS3231's time
 /// }
-/// int quarters = Ds3231.CelsiusQuarters;      // 0x19, 0x40: 101 quarters, 25.25 C
+/// int quarters = Ds3231.CelsiusQuarters;      // 101 quarters, 25.25 C (its registers read 25 and 64)
 /// </code>
 /// </summary>
 /// <remarks>

@@ -18,7 +18,7 @@ public interface IByteMemory
     /// Writes <paramref name="data"/> from <paramref name="address"/> on, any length (split at the chip's pages by the
     /// memory itself): true once the chip holds it.
     /// </summary>
-    bool Write(int address, ReadOnlySpan<byte> data);
+    bool Write(int address, params ReadOnlySpan<byte> data);
 }
 
 /// <summary>

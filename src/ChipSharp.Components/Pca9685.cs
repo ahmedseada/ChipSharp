@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it at a frequency:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-/// var servos = new Pca9685(bus: 0);           // 0x40
+/// var servos = new Pca9685(bus: 0);           // A0 to A5 to GND
 /// servos.Open(50);                            // 50 Hz, for servos
 /// servos.Pulse(0, 1500);                      // channel 0: a 1.5 ms pulse, a servo's middle
 /// servos.Duty(15, 1024);                      // channel 15: high a quarter of the time (of 4096)

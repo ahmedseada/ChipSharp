@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// choose. Make one, <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-/// var pins = new Mcp23017(bus: 0, address: 0x20);
+/// var pins = new Mcp23017(bus: 0);              // A0 to A2 to GND
 /// pins.Open();                                // every pin an input, as at power-on
 /// pins.Output(0);                             // GPA0 an output, low
 /// pins.Write(0, true);                        // GPA0 high

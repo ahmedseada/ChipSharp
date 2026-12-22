@@ -87,7 +87,7 @@ public static class Ble
     /// header takes 2 more of the 31. Outside that, or a null name, the program stops with an
     /// <see cref="ArgumentException"/>'s message (check refuses a constant name of more than 26 bytes).
     /// </remarks>
-    public static void Advertise(string name, ReadOnlySpan<byte> manufacturerData) => throw ChipOnly.Method("Ble.Advertise");
+    public static void Advertise(string name, params ReadOnlySpan<byte> manufacturerData) => throw ChipOnly.Method("Ble.Advertise");
 
     /// <summary>
     /// Advertises <paramref name="name"/> as a beacon, as <see cref="Advertise(string)"/> does, with manufacturer data
@@ -95,8 +95,8 @@ public static class Ble
     /// <paramref name="data"/>, your own bytes (a sensor's reading, a count; none is fine). Again sends the new name and
     /// data instead.
     /// <code>
-    /// Span&lt;byte&gt; count = stackalloc byte[1];
-    /// Ble.Advertise("ChipSharp", BleCompany.Testing, count);   // manufacturer data FF FF 00 in nRF Connect
+    /// byte count = 0;
+    /// Ble.Advertise("ChipSharp", BleCompany.Testing, count);   // nRF Connect shows the manufacturer data as FF FF 00
     /// </code>
     /// </summary>
     /// <remarks>
@@ -105,7 +105,7 @@ public static class Ble
     /// Outside that, or a null name, the program stops with an <see cref="ArgumentException"/>'s message (check refuses a
     /// constant name of more than 26 bytes).
     /// </remarks>
-    public static void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data) =>
+    public static void Advertise(string name, BleCompany company, params ReadOnlySpan<byte> data) =>
         throw ChipOnly.Method("Ble.Advertise");
 
     /// <summary>
@@ -196,7 +196,7 @@ public static class Ble
     /// <see cref="ArgumentOutOfRangeException"/>'s. Before <see cref="Start"/> it sets the first value a phone reads. It may
     /// wait, so an interrupt handler never calls it.
     /// </remarks>
-    public static void Write(int characteristic, ReadOnlySpan<byte> value) => throw ChipOnly.Method("Ble.Write");
+    public static void Write(int characteristic, params ReadOnlySpan<byte> value) => throw ChipOnly.Method("Ble.Write");
 
     /// <summary>
     /// Moves the oldest value the phone wrote to characteristic <paramref name="characteristic"/>, of those not read yet,

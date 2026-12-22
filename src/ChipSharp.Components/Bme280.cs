@@ -8,7 +8,7 @@ namespace ChipSharp.Components;
 /// <see cref="Read"/> measures once:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
-/// var sensor = new Bme280(bus: 1);                // or new Bme280(1, address: 0x77)
+/// var sensor = new Bme280(bus: 1);                // or new Bme280(1, Bme280Address.SdoHigh)
 /// if (sensor.Open() &amp;&amp; sensor.Read())
 /// {
 ///     Console.WriteLine($"{sensor.CelsiusHundredths} {sensor.Pascals} {sensor.HumidityHundredths}");   // 2508 100656 5499
