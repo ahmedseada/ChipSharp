@@ -83,7 +83,7 @@ public struct DmxReceiver
     /// lost. <paramref name="slots"/> holds as many slots as the program wants, from the first one on; give it the same
     /// buffer each time. It never waits. After <see cref="DmxEvent.Frame"/> the slots are one frame's, until the next call.
     /// </summary>
-    public DmxEvent Update(Span<byte> slots) => _core.Update(slots);
+    public DmxEvent Update(Span<byte> slots, bool inHandler = false) => _core.Update(slots, inHandler);
 
     /// <summary>True while frames of levels come, at most 1.25 seconds apart; false before the first one.</summary>
     public readonly bool HasSignal => _core.HasSignal;
@@ -111,14 +111,22 @@ public struct DmxReceiver
 /// The logic of <see cref="DmxReceiver"/> over any <see cref="IBreakPort"/>: the frames and their slots out of the breaks
 /// and bytes. Its members do what <see cref="DmxReceiver"/>'s say. A test on .NET runs one over a line of its own.
 /// </summary>
+/// <remarks>
+/// How it sees that the port's buffer ran over: the port does not say so, nor how many bytes it holds, which is 16, 32, 64
+/// or 256 by the chip. It was full when as many as one of these waited, never more, and the program had been away for as
+/// long as the line takes to fill it. The bytes that were in it are right, so they are used; what comes after them, up to
+/// the next break once the buffer has been read empty, is not. When in doubt a frame is given up, not shown wrong.
+/// </remarks>
 public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
 {
-    // _slot: the slots that have come since the start code, or
-    private const short AwaitBreak = -2;       // nothing to take until a break
-    private const short AwaitStartCode = -1;
+    // _slot: the slots that have come since the start code, or what it waits for
+    private const short AwaitBreak = -1;
+    private const short AwaitStartCode = -2;
+    private const short AwaitEmpty = -3;       // bytes were lost: nothing counts until the port's buffer is empty
 
     private const short AllGood = -1;          // _good: no byte was lost
-    private const int SmallestBuffer = 16;     // of the chips' receive buffers; the others hold 32, 64 and 256
+    private const uint Always = uint.MaxValue; // _away: for longer than the port's buffer lasts
+    private const int SmallestBuffer = 16;
     private const int BiggestBuffer = 256;
     private const int Fifo = 16;               // what the biggest one's chips may hold back in hardware
     private const int FastestSlot = 43;        // a slot's 44 us, from a sender whose clock is up to 2% fast
@@ -128,13 +136,14 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
     private readonly short _first;             // the buffer's first slot, counted from 0
     private short _slot;
     private short _good;                       // the bytes still to read before the place where some were lost
-    private ushort _count, _slots, _lost;
+    private ushort _taken;                     // the bytes read since the port's buffer was last empty
     private ushort _most;                      // the most bytes that have waited at once
+    private ushort _count, _slots, _lost;
     private byte _startCode;
     private bool _told;                        // this frame's Frame has been returned
     private bool _signal;
-    private bool _emptied;                     // the last Update left the port's buffer empty,
-    private int _left;                         // at this time
+    private uint _away;                        // the microseconds spent outside Update since the buffer was last empty
+    private int _left;                         // when Update last returned
     private int _heard;                        // when the last frame of levels began
 
     /// <summary>The logic over <paramref name="port"/>, for the slots from <paramref name="firstSlot"/> on.</summary>
@@ -144,6 +153,7 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
         _first = (short)(Math.Clamp(firstSlot, 1, Dmx.MaxSlots) - 1);
         _slot = AwaitBreak;
         _good = AllGood;
+        _away = Always;
     }
 
     /// <inheritdoc cref="DmxReceiver.HasSignal"/>
@@ -162,13 +172,34 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
     public readonly int Lost => _lost;
 
     /// <inheritdoc cref="DmxReceiver.Update"/>
-    public DmxEvent Update(Span<byte> slots)
+    public DmxEvent Update(Span<byte> slots, bool inHandler = false)
     {
-        var happened = Take(slots);
-        _emptied = happened == DmxEvent.None;
-        if (_emptied)
+        if (inHandler)
         {
-            _left = _port.Now();
+            // no clock, and 16 bytes at once are nothing special: the ports with a FIFO bring them so
+            _away = Always;
+            _most = (ushort)Math.Max((int)_most, SmallestBuffer + 1);
+            var what = Take(slots, true);
+            if (what == DmxEvent.None)
+            {
+                Emptied();
+            }
+
+            return what;
+        }
+
+        if (_away != Always)
+        {
+            _away += (uint)(_port.Now() - _left);
+        }
+
+        CheckLoss();
+        var happened = Take(slots, false);
+        _left = _port.Now();
+        if (happened == DmxEvent.None)
+        {
+            Emptied();
+            _away = 0;
             if (_signal && (uint)(_left - _heard) >= Dmx.SignalLostMicroseconds)
             {
                 _signal = false;
@@ -179,13 +210,10 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
         return happened;
     }
 
-    // Reads the bytes that wait, up to the first thing to tell.
-    private DmxEvent Take(Span<byte> slots)
+    // Reads the bytes that wait, up to the first thing to tell. (An Uno has 704 clock cycles for each byte: the slots
+    // nobody wants take the fewest.)
+    private DmxEvent Take(Span<byte> slots, bool inHandler)
     {
-        var end = Math.Min(_first + slots.Length, Dmx.MaxSlots);
-        var away = _emptied ? (uint)(_port.Now() - _left) : uint.MaxValue;
-        var taken = 0;
-        CheckLoss(taken, away);
         while (true)
         {
             var value = _port.ReadByte();
@@ -196,90 +224,119 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
                     return DmxEvent.None;
                 }
 
-                if (_good == 0)
+                if (Break())
                 {
-                    Lose();                    // what came right after this break is lost too
-                    continue;
-                }
-
-                CheckLoss(taken, away);
-                var ended = _slot;
-                _slot = AwaitStartCode;
-                if (ended >= 0)
-                {
-                    _slots = (ushort)ended;
-                    if (!_told)
-                    {
-                        _count = (ushort)Math.Max(ended - _first, 0);
-                        return DmxEvent.Frame;
-                    }
+                    return DmxEvent.Frame;
                 }
 
                 continue;
             }
 
-            taken++;
+            _taken++;
+            if (inHandler && _taken == SmallestBuffer + 1)
+            {
+                CheckLoss();
+            }
+
             if (_good >= 0 && _good-- == 0)
             {
                 Lose();                        // bytes are missing before this one: nobody knows which slot it is
             }
 
-            if (_slot >= 0)
+            var slot = _slot;
+            if (slot < 0)
             {
-                if (_slot == Dmx.MaxSlots)
+                if (slot == AwaitStartCode && !Begin((byte)value))
                 {
-                    continue;                  // a frame too long: past slot 512 nothing counts
+                    return DmxEvent.OtherFrame;
                 }
-
-                int slot = _slot++;
-                if (slot >= _first && slot < end)
+            }
+            else if (slot < Dmx.MaxSlots)      // (past slot 512 nothing counts)
+            {
+                _slot = (short)(slot + 1);
+                var index = (ushort)(slot - _first);
+                if (index < (uint)slots.Length)
                 {
-                    slots[slot - _first] = (byte)value;
-                    if (slot == end - 1)
+                    slots[index] = (byte)value;
+                    if (index + 1 == slots.Length || slot == Dmx.MaxSlots - 1)
                     {
                         _told = true;
-                        _count = (ushort)(end - _first);
+                        _count = (ushort)(index + 1);
                         return DmxEvent.Frame;
                     }
                 }
             }
-            else if (_slot == AwaitStartCode)
-            {
-                _startCode = (byte)value;
-                if (value != Dmx.Levels)
-                {
-                    _slot = AwaitBreak;
-                    return DmxEvent.OtherFrame;
-                }
-
-                _slot = 0;
-                _told = false;
-                _signal = true;
-                _heard = _port.Now();
-            }
         }
     }
 
-    // Whether the port's buffer was full when this Update came, so that the bytes after the ones in it are not the next
-    // ones of the frame; taken bytes of them have been read. The port does not say how many it holds (16, 32, 64 or 256,
-    // by the chip), so it was full when it held as many as one of these, has never held more, and the line had the time
-    // to fill it since it was empty (away, in microseconds; the most there is when it was not).
-    private void CheckLoss(int taken, uint away)
+    // A break: the frame before it is over, true when it is still to be told.
+    private bool Break()
     {
-        var waiting = _port.Available();       // (up to the next break)
-        if (taken + waiting < SmallestBuffer || _good >= 0)
+        if (_good == 0)
+        {
+            Lose();                            // what came right after this break is lost
+        }
+
+        if (_slot == AwaitEmpty)
+        {
+            return false;
+        }
+
+        CheckLoss();
+        var ended = _slot;
+        _slot = AwaitStartCode;
+        if (ended < 0)
+        {
+            return false;
+        }
+
+        _slots = (ushort)ended;
+        if (_told)
+        {
+            return false;
+        }
+
+        _count = (ushort)Math.Max(ended - _first, 0);
+        return true;
+    }
+
+    // The start code: false for a frame of another kind.
+    private bool Begin(byte startCode)
+    {
+        _startCode = startCode;
+        if (startCode != Dmx.Levels)
+        {
+            _slot = AwaitBreak;
+            return false;
+        }
+
+        _slot = 0;
+        _told = false;
+        _signal = true;
+        _heard = _port.Now();
+        return true;
+    }
+
+    // Whether the port's buffer may have run over since it was last empty (the type's remarks say how it is told): then
+    // _good says after how many more bytes. Asked before the first byte is read and at each break, as Available counts
+    // only up to one. The bytes read since count as ones that waited then, though some may have come later.
+    private void CheckLoss()
+    {
+        var waiting = _port.Available();
+        var held = _taken + waiting;
+        if (held < SmallestBuffer || _good >= 0)
         {
             return;
         }
 
         _most = (ushort)Math.Max(_most, waiting);
         var size = BufferSize(_most);
-        if (taken + waiting < size || away < (uint)((size == BiggestBuffer ? size - Fifo : size) * FastestSlot))
+        if (held < size || _away < (uint)((size == BiggestBuffer ? size - Fifo : size - 1) * FastestSlot))
         {
             return;
         }
 
-        if (waiting == size && size < BiggestBuffer)
+        if (_away != Always && waiting == size && size < BiggestBuffer)
         {
             // as many as a smaller chip's buffer holds may wait in a bigger one: that takes one more in a moment
             var from = _port.Now();
@@ -294,12 +351,12 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
             }
         }
 
-        _good = (short)(size - taken);         // (below 0, and so none lost, when more than a buffer has been read)
+        _good = (short)Math.Max(size - _taken, 0);
     }
 
     private static int BufferSize(int most) => most <= 16 ? 16 : most <= 32 ? 32 : most <= 64 ? 64 : BiggestBuffer;
 
-    // Gives up the frame under way, up to the next break.
+    // Gives up the frame under way, and what else is in the port's buffer.
     private void Lose()
     {
         if (_slot != AwaitBreak)
@@ -308,6 +365,21 @@ public struct DmxReceiverCore<TPort> where TPort : struct, IBreakPort
         }
 
         _good = AllGood;
-        _slot = AwaitBreak;
+        _slot = AwaitEmpty;
+    }
+
+    // The port's buffer has been read empty: the next byte is one that has just come.
+    private void Emptied()
+    {
+        if (_good >= 0)
+        {
+            Lose();                            // the lost ones are the next
+        }
+
+        _taken = 0;
+        if (_slot == AwaitEmpty)
+        {
+            _slot = AwaitBreak;
+        }
     }
 }

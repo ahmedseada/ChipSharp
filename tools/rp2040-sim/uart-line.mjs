@@ -73,7 +73,8 @@ function bitsOf(lcr) {
 
 /**
  * Watches the UARTs (uarts: rp2040js's or rp2350js's RPUART instances) for the line control, with the simulated clock
- * (clock.nanos, clock.createAlarm), printing with log(nanos, text).
+ * (clock.nanos, clock.createAlarm), printing with log(nanos, text). With options.onStart (uart-wire.mjs, for
+ * two-chips.mjs) it is told each byte and when its start bit begins.
  */
 export function attachUartLine(uarts, clock, options, log) {
   uarts.forEach((uart, port) => {
@@ -117,6 +118,7 @@ export function attachUartLine(uarts, clock, options, log) {
         const bitNanos = (16 * uart.baudDivider * 1e9) / chip.clkPeri;
         const start = Math.max(clock.nanos, end);
         starts.push(start);
+        options.onStart?.(value & 0xff, start);
         end = start + bitsOf(uart.lineCtrlRegister) * bitNanos;
         if (run.length === 0) {
           idle.schedule(end - clock.nanos);

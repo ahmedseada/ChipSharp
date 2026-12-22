@@ -230,12 +230,12 @@ public struct LinCommanderCore<TPort> where TPort : struct, IBreakPort
     // Compares what has come back with what was sent, heard bytes of which have come before: false at the first that differs.
     private bool Hear(ReadOnlySpan<byte> sent, ref int heard)
     {
-        while (true)
+        while (heard < sent.Length)
         {
             var value = _port.ReadByte();
             if (value >= 0)
             {
-                if (heard >= sent.Length || sent[heard] != value)
+                if (sent[heard] != value)
                 {
                     return false;
                 }
@@ -244,13 +244,15 @@ public struct LinCommanderCore<TPort> where TPort : struct, IBreakPort
             }
             else if (!_port.BreakReceived())
             {
-                return true;
+                break;
             }
             else if (heard > 0)
             {
                 return false;                  // another node's break (before the first byte it is its own)
             }
         }
+
+        return true;
     }
 
     // Whether one more byte comes in the next moment.

@@ -1,5 +1,5 @@
 // Runs two chips at once and wires them together: the first one's I2C or SPI controller to the second one's, which its
-// program has made a device (ChipSharp.Hardware's I2cTarget and SpiPeripheral). Each is an RP2040 (a .uf2; rp2040js), an
+// program has made a device (ChipSharp.Hardware's I2cTarget and SpiPeripheral), or a serial port of each (Uart). Each is an RP2040 (a .uf2; rp2040js), an
 // RP2350 (a .uf2; rp2350js, tools/rp2350-sim, whose folder needs its own npm ci) or an Arduino Uno or Nano (a .hex;
 // avr8js, tools/avr-sim, the same). The device's side, which none of the three simulators has, is in device-mode.mjs here
 // and in tools/avr-sim, which say how far to trust it. run.mjs runs one chip, and does not use this.
@@ -9,16 +9,25 @@
 //     node tools/rp2040-sim/two-chips.mjs <controller's image> <device's image> [--ms <simulated ms, default 100>]
 //                                         [--i2c <controller's bus>=<device's bus>]
 //                                         [--spi <controller's bus>=<device's bus>@<chip select>=<select>]
+//                                         [--uart <controller's port>=<device's port>]
+//                                         [--lin <controller's port>=<device's port>]
+//                                         [--low <microseconds>us@<milliseconds>ms]... [--show <A|B><pin>]...
 //                                         [--wire <controller's pin>=<device's pin>]... [--late <microseconds>]
 //
 //     --i2c 0=0             the two chips' I2C0 on one bus
 //     --spi 0=0@17=17       the two chips' SPI0, each TX to the other's RX; the controller's GPIO 17, an output of its
 //                           program, to the device's select pin, GPIO 17
+//     --uart 1=0            the first chip's UART1 to the second's UART0, each TX to the other's RX, as levels on a wire:
+//                           bits, breaks, disturbances (uart-wire.mjs). An Uno's one port is 0
+//     --lin 1=1             the two UARTs on one wire, as on a LIN bus: low when either holds it low, and each hears itself
+//     --low 60us@12.3ms     something else holds that line low from 12.3 ms on, for 60 us (noise, a short to GND)
+//     --show B13            prints each change of the second chip's pin 13: low, high, or input while it is no output
 //     --wire 15=14          the controller's GPIO 15, an output, to the device's GPIO 14 (an Uno's pins: 0 to 13 are D0 to
 //                           D13, 14 to 19 A0 to A5)
 //     --late 300            the device starts so many microseconds after the controller
 //
-// Output: each chip's lines on its first serial port ("A: " the controller's, "B: " the device's), the I2C transfers on the bus, what the
+// Output: each chip's lines on its first serial port ("A: " the controller's, "B: " the device's; not of a port --uart or
+// --lin wires), the I2C transfers on the bus, the frames on the serial line ("line: ", uart-wire.mjs says how), what the
 // device's model says is wrong, and why the run stopped. Exit code 0 when it ran for its time, 3 when a program went wrong
 // (a breakpoint, or an access the simulator stops on), 1 and 2 for a bad image or arguments.
 
@@ -27,6 +36,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as rp2040js from 'rp2040js';
 import { peripheralMode, resetBlocks, spiController, targetMode, wireI2c, wireSpi } from './device-mode.mjs';
+import { pl011End, usart0End, wireUarts } from './uart-wire.mjs';
 
 const FLASH_START = 0x10000000;
 const UF2_MAGIC = [0x0a324655, 0x9e5d5157, 0x0ab16f30];
@@ -42,7 +52,7 @@ function stop(message, code) {
 }
 
 function parse(args) {
-  const options = { images: [], ms: 100, i2c: null, spi: null, wires: [], late: 0 };
+  const options = { images: [], ms: 100, i2c: null, spi: null, uart: null, lows: [], shows: [], wires: [], late: 0 };
   const numbers = (text, pattern, what) => {
     const match = pattern.exec(text ?? '');
     return match ? match.slice(1).map(Number) : stop(`${what}: not '${text}' (see the comment at the top of the file).`, 2);
@@ -53,6 +63,15 @@ function parse(args) {
       case '--late': [options.late] = numbers(args[++i], /^(\d+)$/, '--late'); break;
       case '--i2c': options.i2c = numbers(args[++i], /^([01])=([01])$/, '--i2c'); break;
       case '--spi': options.spi = numbers(args[++i], /^([01])=([01])@(\d+)=(\d+)$/, '--spi'); break;
+      case '--uart':
+      case '--lin': options.uart = [...numbers(args[i + 1], /^([01])=([01])$/, args[i]), args[i++] === '--lin']; break;
+      case '--low': {
+        const [long, at] = numbers(args[++i], /^(\d+(?:\.\d+)?)us@(\d+(?:\.\d+)?)ms$/, '--low');
+        options.lows.push({ at: at * 1e6, long: long * 1e3 });
+        break;
+      }
+
+      case '--show': options.shows.push([args[++i]?.[0], ...numbers(args[i], /^[AB](\d+)$/, '--show')]); break;
       case '--wire': options.wires.push(numbers(args[++i], /^(\d+)=(\d+)$/, '--wire')); break;
       default: options.images.push(args[i]);
     }
@@ -148,6 +167,21 @@ class Rp2 extends Chip {
 
   spiController(bus) {
     return spiController(this.mcu.spi[bus], () => this.mcu.clkPeri);
+  }
+
+  // What it does with a pin, now and at each change
+  show(pin, changed) {
+    const gpio = this.mcu.gpio[pin];
+    const { Low, High } = rp2040js.GPIOPinState;
+    const follow = () => changed(gpio.value === Low ? 'low' : gpio.value === High ? 'high' : 'input');
+    gpio.addListener(follow);
+    follow();
+  }
+
+  // A serial port as an end of the line between the chips: what it sends is no longer printed as text
+  uartEnd(port) {
+    this.mcu.uart[port].onByte = () => {};
+    return pl011End(this.name, this.mcu.uart[port], this.clock, (text) => this.log(text));
   }
 
   // An output's level: low(true or false) now and at each change
@@ -300,7 +334,8 @@ class Uno extends Chip {
       });
       return port;
     });
-    new avr.AVRUSART(cpu, avr.usart0Config, UNO_HZ).onByteTransmit = this.serial;
+    this.usart = new avr.AVRUSART(cpu, avr.usart0Config, UNO_HZ);
+    this.usart.onByteTransmit = this.serial;
     this.twi = new avr.AVRTWI(cpu, avr.twiConfig, UNO_HZ);
     this.spi = new avr.AVRSPI(cpu, avr.spiConfig, UNO_HZ);
     this.targets = [avr.targetMode(cpu, this.twi, this.warn)];
@@ -350,6 +385,25 @@ class Uno extends Chip {
       },
       completeTransmit: (value) => spi.completeTransfer(value),
     };
+  }
+
+  show(pin, changed) {
+    const [port, bit] = this.place(pin);
+    const { Low, High } = this.avr.PinState;
+    const follow = () => {
+      const state = this.ports[port].pinState(bit);
+      changed(state === Low ? 'low' : state === High ? 'high' : 'input');
+    };
+    this.ports[port].addListener(follow);
+    follow();
+  }
+
+  uartEnd(port) {
+    const { PinState } = this.avr;
+    return port === 0
+      ? usart0End(this.name, this.usart, () => this.ports[0].pinState(1) !== PinState.Low, (changed) => this.ports[0].addListener(changed),
+        (text) => this.log(text))
+      : stop('an Uno has one serial port, 0.', 2);
   }
 
   watch(pin, low) {
@@ -406,6 +460,28 @@ if (options.spi !== null) {
   wireSpi(a.spiController(bus), peripheral, a.alarm);
 }
 
+let line = null;
+if (options.uart !== null) {
+  const [from, to, oneWire] = options.uart;
+  if (options.late > 0) {
+    stop('--late is not for a serial line: both ends keep one time.', 2);
+  }
+
+  line = wireUarts(a.uartEnd(from), b.uartEnd(to), oneWire, options.lows, (nanos, text) =>
+    console.log(`[${(nanos / 1e6).toFixed(3).padStart(10)} ms] ${text}`));
+}
+
+for (const [name, pin] of options.shows) {
+  const chip = name === 'A' ? a : b;
+  let was = null;
+  chip.show(pin, (state) => {
+    if (state !== was) {
+      was = state;
+      chip.log(`pin ${pin} ${state}`);
+    }
+  });
+}
+
 // in step: the chip that is behind goes on, an instruction at a time, asleep no more than 100 ns past the other
 const end = options.ms * 1e6;
 const late = options.late * 1000;
@@ -413,6 +489,7 @@ let reason = `${options.ms} ms of simulated time have passed`;
 while (a.clock.nanos < end) {
   const chip = a.clock.nanos <= b.clock.nanos + late ? a : b;
   const other = chip === a ? b.clock.nanos + late : a.clock.nanos - late;
+  line?.advance(Math.min(a.clock.nanos, b.clock.nanos));
   try {
     chip.step(other + 100);
   } catch (e) {
@@ -428,4 +505,5 @@ while (a.clock.nanos < end) {
   }
 }
 
+line?.end();
 console.log(`stopped: ${reason}`);
