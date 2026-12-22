@@ -173,7 +173,8 @@ public sealed partial class PadaukCoreAssemblyTests(ITestOutputHelper output) : 
     /// and since: the padauk-cores handoff's reference hashes, padauk-cores-programs.md): the five examples that run on
     /// every board and an empty program, each built for the six chips' 2 MHz boards as chipsharp build does, the .hex's
     /// SHA-256 and the memory report the same, or the same refusal where it does not fit. A change that moves a PDK14
-    /// image on purpose updates the table, saying why.
+    /// image on purpose updates the table, saying why. padauk-traffic-light, the one with a volatile field, has a word more
+    /// since the c code generator keeps ordinary accesses on their side of a volatile one: the ret of its cs_fence.
     /// </summary>
     [SdccTheory]
     [RunsLong]
@@ -208,25 +209,25 @@ public sealed partial class PadaukCoreAssemblyTests(ITestOutputHelper output) : 
         { "pfs154-bare", "padauk-button", "c5cce91b7b542fbfc70c7b9c442303e6696c512a83ee6ac4f66692a9e4af7659 program 425 words of 2016 words (21.1%), RAM 12 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs154-bare", "padauk-timer-blink", "dc49a792e8a3b6acc644246d0582bd63db9d7c3c98976250cfcc8df373848b3c program 602 words of 2016 words (29.9%), RAM 23 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs154-bare", "padauk-pwm-fade", "f9711abb25b4e5bae8a568f2ef4d8fc9b6224f613c06b1948d22a164f7916b33 program 868 words of 2016 words (43.1%), RAM 47 bytes of 128 bytes (stack 48 bytes reserved)" },
-        { "pfs154-bare", "padauk-traffic-light", "c06f79ebcfbc1846f14f8c614417c7ee2297896506cb6e732005ad3978ebd1d4 program 1422 words of 2016 words (70.5%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
+        { "pfs154-bare", "padauk-traffic-light", "9f157a9ab5d66efb49a2aecae7fd30e03f286fbfb04c6d29ab29646d32704932 program 1423 words of 2016 words (70.6%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs154-bare", "Empty", "2a83bcd004e59994a3f2c9fed0a5409f2e8d56f8308d6369b61baffd0f800949 program 112 words of 2016 words (5.6%), RAM 3 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs172-bare", "padauk-blink", "4cb41431c68102fcf900f477384633b5f05233cbab76bf0f37f44571d5e53ae1 program 268 words of 2016 words (13.3%), RAM 9 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs172-bare", "padauk-button", "3887e717a574ee113a1f5a59e3fc3cf508d2b1bb8afc3b06a9e7d6603c1e0a62 program 427 words of 2016 words (21.2%), RAM 12 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs172-bare", "padauk-timer-blink", "e3465ec6d40268c3d665c99a97ffe5037eebe2c465bc62241f90d96c52546268 program 604 words of 2016 words (30.0%), RAM 23 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs172-bare", "padauk-pwm-fade", "940074e5e96652f9b4f45b8929f6451200965759efefdc0c8708d16e86e4049b program 870 words of 2016 words (43.2%), RAM 47 bytes of 128 bytes (stack 48 bytes reserved)" },
-        { "pfs172-bare", "padauk-traffic-light", "2b109aa3b90e5b3be2a617fe02b743302a1992dec3e969f5794f6fc7ddd5587a program 1424 words of 2016 words (70.6%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
+        { "pfs172-bare", "padauk-traffic-light", "d0703314c1d0a636e80597cf6bd21fbf954499a83ec3f9758d28fd6a6327ac40 program 1425 words of 2016 words (70.7%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs172-bare", "Empty", "630bf6da7bb120ca60683022097968fa15598f9a718b1df5c4c12c177780002d program 114 words of 2016 words (5.7%), RAM 3 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs122-bare", "padauk-blink", "4cb41431c68102fcf900f477384633b5f05233cbab76bf0f37f44571d5e53ae1 program 268 words of 2016 words (13.3%), RAM 9 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs122-bare", "padauk-button", "3887e717a574ee113a1f5a59e3fc3cf508d2b1bb8afc3b06a9e7d6603c1e0a62 program 427 words of 2016 words (21.2%), RAM 12 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs122-bare", "padauk-timer-blink", "e3465ec6d40268c3d665c99a97ffe5037eebe2c465bc62241f90d96c52546268 program 604 words of 2016 words (30.0%), RAM 23 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs122-bare", "padauk-pwm-fade", "940074e5e96652f9b4f45b8929f6451200965759efefdc0c8708d16e86e4049b program 870 words of 2016 words (43.2%), RAM 47 bytes of 128 bytes (stack 48 bytes reserved)" },
-        { "pfs122-bare", "padauk-traffic-light", "2b109aa3b90e5b3be2a617fe02b743302a1992dec3e969f5794f6fc7ddd5587a program 1424 words of 2016 words (70.6%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
+        { "pfs122-bare", "padauk-traffic-light", "d0703314c1d0a636e80597cf6bd21fbf954499a83ec3f9758d28fd6a6327ac40 program 1425 words of 2016 words (70.7%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pfs122-bare", "Empty", "630bf6da7bb120ca60683022097968fa15598f9a718b1df5c4c12c177780002d program 114 words of 2016 words (5.7%), RAM 3 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pms154c-bare", "padauk-blink", "3128147e7623588f5d6efc8cd5eed72e8b711cdaaeca27d99c8538e6ef2c1aad program 264 words of 2024 words (13.0%), RAM 9 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pms154c-bare", "padauk-button", "6fdb3d0d5fff8cee074d8e18525362b702e9695d578e3adf70ed45bac0322d3c program 423 words of 2024 words (20.9%), RAM 12 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pms154c-bare", "padauk-timer-blink", "4e1af90a39df48a986aaed43f23045da85191ebaca064f07f627bd58a0da0d2f program 600 words of 2024 words (29.6%), RAM 23 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pms154c-bare", "padauk-pwm-fade", "d2d0699c9fcd52c1f07764b7aa42f9bcd4360ac9da1a21e3cb8bb1ef7db4bcf2 program 866 words of 2024 words (42.8%), RAM 47 bytes of 128 bytes (stack 48 bytes reserved)" },
-        { "pms154c-bare", "padauk-traffic-light", "803edbbaad249384c4725166d48a3d9c7b6b5bc472084e9b60174019560d734e program 1420 words of 2024 words (70.2%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
+        { "pms154c-bare", "padauk-traffic-light", "1a121bb8115a597796033e4cf48933fd7561fee967c4a3fea4111b65f6ce4c5b program 1421 words of 2024 words (70.2%), RAM 72 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pms154c-bare", "Empty", "2bfe2cf31d812e4a13d6acb7c2a16542ab577e26bbef7eb88d19bd2473f2d54f program 110 words of 2024 words (5.4%), RAM 3 bytes of 128 bytes (stack 48 bytes reserved)" },
         { "pms171b-bare", "padauk-blink", "476b843858330078709df27af56b0ec94085286a9dbea5a2f3b719bed3f7496d program 266 words of 1512 words (17.6%), RAM 9 bytes of 96 bytes (stack 48 bytes reserved)" },
         { "pms171b-bare", "padauk-button", "352bbab9de1527973e23d30a58b48a6ef2ea359aad33fc7be729a91479a64670 program 425 words of 1512 words (28.1%), RAM 12 bytes of 96 bytes (stack 48 bytes reserved)" },

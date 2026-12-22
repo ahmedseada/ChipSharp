@@ -336,7 +336,7 @@ every function. The ESP32-C5's examples build for both boards unchanged where th
 | `esp32c5-blink` | 2.1 KB, 2.3 KB | 3.7 KB, 568 bytes | 4.3 KB, 4.3 KB |
 | `esp32c5-button` | 2.0 KB, 2.3 KB | 4.1 KB, 588 bytes | 4.3 KB, 4.3 KB |
 | `esp32c5-timer-blink` | 13.3 KB, 13.7 KB + heap | 15.3 KB, 1.5 KB + heap | 17.6 KB, 17.7 KB + heap |
-| `esp32c5-serial` | 21.4 KB, 22.8 KB + heap | 20.8 KB, 6.5 KB + heap | 27.9 KB, 29.0 KB + heap |
+| `esp32c5-serial` | 21.4 KB, 22.7 KB + heap | 20.8 KB, 6.5 KB + heap | 27.9 KB, 29.0 KB + heap |
 | `esp32c5-classes` | 13.9 KB, 15.2 KB + heap | refused: its button is GPIO 9, the ESP32's flash | 18.3 KB, 19.4 KB + heap |
 | `esp32c5-servo` | 7.1 KB, 7.4 KB | refused: GPIO 6, the ESP32's flash | 10.3 KB, 10.4 KB |
 | `esp32c5-lcd-clock` | 25.8 KB, 26.2 KB + heap | 28.1 KB, 4.4 KB + heap | 32.6 KB, 32.8 KB + heap |
