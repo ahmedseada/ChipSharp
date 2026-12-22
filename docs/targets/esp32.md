@@ -88,6 +88,10 @@ ones `chipsharp check` takes (never the flash's GPIO 6-11; 34-39 only as inputs)
 of the strapping pins, GPIO 0, 2, 5, 12 and 15, and says what to mind (`esp32-devkitc`'s `"pinWarnings"`); GPIO 0
 read as an input, the Boot button's use, gets no warning.
 
+A card on the chip's 4-bit SD bus (`SdCardSdio`) goes on fixed pins, GPIO 14, 15, 2, 4, 12 and 13, and a pull-up on GPIO 12
+keeps the DevKitC from starting. Read [The ESP32's pins](../hardware/sd-bus.md#the-esp32s-pins) before you wire one, or put the
+card on an SPI bus with `SdCard`, on nearly any pins.
+
 ```csharp
 Uart.Open(1, tx: 27, rx: 26, baud: 115_200);                           // UART1, through the GPIO matrix
 I2c.Open(0, sda: 21, scl: 22, frequency: 400_000);                     // I2C0 on the DevKitC's usual pins
