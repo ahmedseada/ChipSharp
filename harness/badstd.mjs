@@ -1,0 +1,3 @@
+// node badstd.mjs <in.s> [out.s]: the std and ldd whose displacement does not fit in 6 bits; with a second file, each put right
+import fs from 'fs';let n=0;const seen=[];const t=fs.readFileSync(process.argv[2],'utf8').replace(/^\t(std|ldd)\t([^\n]*)$/gm,(all,op,a)=>{const m=a.match(/([YZ])\+(\d+)/);if(!m||+m[2]<=63)return all;n++;seen.push(op+' '+a.trim());const d=+m[2]-62,[lo]=m[1]==='Y'?['r28']:['r30'];return `\tin\tr0, 63\n\tadiw\t${lo}, ${d}\n\t${op}\t${a.replace('+'+m[2],'+62')}\n\tsbiw\t${lo}, ${d}\n\tout\t63, r0`;});
+console.log(`${process.argv[2]}: ${n} with a displacement over 63${n?': '+seen.slice(0,4).join('; '):''}`);if(process.argv[3])fs.writeFileSync(process.argv[3],t);
