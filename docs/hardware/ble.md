@@ -57,7 +57,9 @@ bootloader keeps ([The nRF52840 beacon](#the-nrf52840-beacon)); not yet tried on
 |---|---|
 | `Ble.Advertise(name)` | Advertises the name every 100 ms as a beacon: phones in reach see it in a scan, none can connect. Again sends the new name |
 | `Ble.Advertise(name, manufacturerData)` | The same with manufacturer-specific data: its first two bytes are the company's identifier, low byte first (0xFFFF, which the Bluetooth SIG keeps for tests, until you have one), then your own bytes. Name and data together at most 24 bytes |
+| `Ble.Advertise(name, company, data)` | The same, the company by name: `Ble.Advertise("ChipSharp", BleCompany.Testing, count)` puts the identifier's two bytes in front of your own (`BleCompany`: [Bluetooth's assigned numbers](names.md#bluetooths-assigned-numbers)). Name and data together at most 22 bytes |
 | `Ble.Characteristic(service, uuid, access, maxLength = 20)` | Adds a characteristic before `Start`, in its service (made the first time a characteristic names it). Returns its number, 0 for the first, then 1, 2 ..., as `Uart` ports are numbers. `access` is `BleAccess.Read`, `Write` and `Notify`, combined with `\|` |
+| `Ble.Characteristic(BleService, BleCharacteristic, access, maxLength = 20)`, `Ble.Characteristic(service, BleCharacteristic, ...)` | The same for the services and characteristics the Bluetooth SIG defines, by name: `Ble.Characteristic(BleService.Battery, BleCharacteristic.BatteryLevel, BleAccess.Read \| BleAccess.Notify, 1)`; the second in a service of your own (its UUID as text) |
 | `Ble.Start(name)` | Builds the GATT table and advertises the name, connectable. One phone at a time: while one is connected the chip does not advertise; when it goes the chip advertises again on its own. Again: nothing |
 | `Ble.Stop()` | Stops advertising, drops the phone, turns the radio off. The call that started it (`Start`, `BleSerial.Open` or `Advertise`) brings it up again, with the same table |
 | `Ble.IsConnected` | True while a phone is connected |
@@ -317,12 +319,12 @@ tried on a real board: it has run in Renode on ChipSharp's own stand-in for the 
 [`examples/nrf52840-ble-beacon`](../../examples/nrf52840-ble-beacon/README.md):
 
 ```csharp
-Span<byte> data = stackalloc byte[] { 0xFF, 0xFF, 0 };   // the test company id 0xFFFF, then a count
+Span<byte> count = stackalloc byte[1];
 while (true)
 {
-    Ble.Advertise("ChipSharp", data);                     // nRF Connect's scan lists "ChipSharp"
+    Ble.Advertise("ChipSharp", BleCompany.Testing, count);   // nRF Connect's scan lists "ChipSharp": FF FF and the count
     Timing.DelayMilliseconds(1000);
-    data[2]++;
+    count[0]++;
 }
 ```
 

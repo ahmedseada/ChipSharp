@@ -15,6 +15,7 @@ Pin.Write(17, true);
 | `Spi.Write(bus, data)` | Sends the bytes, and drops what comes back |
 | `Spi.Read(bus, data)` | Fills the span with what the device sends, sending zeros |
 | `Spi.Transfer(bus, write, read)` | Both at once, a byte back for each byte sent (the two spans may be one) |
+| `Spi.WriteByte(bus, value)`, `Spi.ReadByte(bus)`, `Spi.TransferByte(bus, value)` | One byte as a value, with no span: sent, read (0 to 255), or both at once ([Names, not numbers](names.md#bytes-on-the-spi-bus)) |
 
 SPI has no answer to wait for, so these return nothing. Chip select is a `Pin` the program drives, so one bus serves
 several devices: low before the transfer, high after it; the methods return once the last bit has left. A 74HC595

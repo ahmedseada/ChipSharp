@@ -19,6 +19,7 @@ byte bits = SevenSegment.Pattern(7);                 // 0x07, A, B and C: e.g. f
 | `new SevenSegment(a, b, c, d, e, f, g, dp = -1, commonAnode = false)` | The same on any pins, with DP on `dp` (-1: none) |
 | `Show(digit)`, `Show(character)` | A digit, 0 to 9, or a char: `'0'` to `'9'`, `'A'` to `'F'` (as A b C d E F; `'a'` to `'f'` too), `'-'`, `'_'`, `' '`; on A to G, DP stays as it is |
 | `Write(segments)` | Lights the segments whose bits are set, bit 0 for A to bit 6 for G and bit 7 for DP (`0b0111111`, 0x3F, is a 0), the others off |
+| `Write(Segments)` | The same, the segments by name: `Write(Segments.B \| Segments.C)` is a 1 (`Segments.A` to `G`, `Point`; [Named options](../hardware/names.md#named-options)) |
 | `Point(on)` | The decimal point on or off; nothing without a DP |
 | `Blank()` | Every segment off, DP too |
 | `SevenSegment.Pattern(digit)`, `Pattern(character)` | The bits alone: 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F for 0 to 9, the byte a 74HC595 takes when its Q0 to Q7 drive A to DP |
@@ -69,6 +70,7 @@ for (var ticks = 1; ; ticks++)
 | `Text(text)` | Chars from the left, a char a digit; a '.' lights the point of the digit before it ("1.2.3.4" fits 4 digits) |
 | `Digit(position, value, point = false)` | 0 to 9 (10 to 15 as A b C d E F) at a position, 0 the leftmost |
 | `Write(position, segments)` | Raw segments at a position, bit 0 for A to bit 7 for DP, as `SevenSegment.Pattern` gives them |
+| `Write(position, Segments)` | The same, by name: `Write(0, Segments.G)` is a '-' |
 | `Point(position, on)` | One digit's point on or off, its segments as they are |
 | `Blank()` | Every digit dark |
 | `Segments(position)`, `Count` | What a digit shows; the digits |

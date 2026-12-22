@@ -47,6 +47,10 @@ regulator and a level shifter; on the 3.3 V boards, a module whose pull-ups go t
 | `Ina219` | A load's current and power, and its bus voltage | 0x40 to 0x4F |
 | `Ads1115` | Four analog inputs, 16 bits (an ADS1015 too) | 0x48 to 0x4B |
 
+Each part with a choice of address takes it by name too, as its pins choose it: `new Bme280(bus, Bme280Address.SdoHigh)`,
+`new Ina219(bus, a0: Ina219Pin.Vs, a1: Ina219Pin.Gnd)` (the names below, and [Names, not numbers](../hardware/names.md#i2c-parts-by-name));
+left out, the address is the modules' usual one.
+
 What each adds to a program's flash, in bytes (IRAM on the ESP32 and the ESP32-S3, SRAM on the ESP32-C5), over the same
 program's own calls of `I2c` and `Timing` with no part, for a program that opens it, reads once and uses every integer
 it gives:
@@ -77,6 +81,7 @@ on every chip: no 64-bit arithmetic, and C#'s 32-bit integers give the same numb
 
 ```csharp
 new Bme280(bus, address = 0x76); Open(); Read(); HasHumidity;
+new Bme280(bus, Bme280Address.SdoHigh)   (SdoLow, SdoHigh: the SDO pin's level)
 CelsiusHundredths (2508), Pascals (100656), HumidityHundredths (5499); Celsius, Hectopascals, Humidity (NaN on a BMP280)
 ```
 
@@ -88,6 +93,7 @@ on its gyroscope's PLL and sets both ranges in one transfer; each `Read` takes t
 
 ```csharp
 new Mpu6050(bus, address = 0x68); Open(accelG = 2, gyroDegrees = 250); Read(); Id; AccelRange; GyroRange;
+new Mpu6050(bus, Mpu6050Address.Ad0High)   (Ad0Low, Ad0High: the AD0 pin's level)
 AccelX..Z, GyroX..Z, Temperature (raw); MilliG(raw), MilliDegreesPerSecond(raw), CelsiusHundredths; G(raw), DegreesPerSecond(raw), Celsius
 ```
 
@@ -110,6 +116,7 @@ a CRC for each pair; `Heater` turns its heater on or off.
 
 ```csharp
 new Sht31(bus, address = 0x44); Open(); Read(); Heater(on);
+new Sht31(bus, Sht31Address.AddrHigh)   (AddrLow, AddrHigh: the ADDR pin's level)
 CelsiusHundredths, HumidityHundredths; Celsius, Humidity
 ```
 
@@ -121,6 +128,7 @@ transfer and with no wait.
 
 ```csharp
 new Bh1750(bus, address = 0x23); Open(); Read();
+new Bh1750(bus, Bh1750Address.AddrHigh)   (AddrLow, AddrHigh: the ADDR pin's level)
 Lux (the count / 1.2, rounded: 0x8390 is 28067 lx, the datasheet's example), Count
 ```
 
@@ -134,6 +142,7 @@ reads the bus and shunt voltages, the current and the power.
 
 ```csharp
 new Ina219(bus, address = 0x40, shuntMilliohms = 100, maxMilliamps = 3200); Open(); Read();
+new Ina219(bus, a0: Ina219Pin.Vs, a1: Ina219Pin.Gnd, shuntMilliohms = 100, maxMilliamps = 3200)   (each pin to Gnd, Vs, Sda or Scl)
 BusMillivolts, ShuntMicrovolts, Milliamps, Milliwatts; Volts, Amps, Watts
 ```
 
@@ -146,6 +155,7 @@ and VDD).
 
 ```csharp
 new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
+new Ads1115(bus, Ads1115Address.Vdd, range = 4096)   (Gnd, Vdd, Sda, Scl: what ADDR is wired to)
 Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
 Read(channel, samplesPerSecond), ReadDifferential(positive, negative, samplesPerSecond), Millivolts(channel, samplesPerSecond)
 Ads1115.DataRate(samplesPerSecond), Ads1115.ConversionMicroseconds(samplesPerSecond)

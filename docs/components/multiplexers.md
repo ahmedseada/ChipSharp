@@ -193,8 +193,10 @@ run the bus at up to 400 kHz.
 | Member | What it does |
 |---|---|
 | `new I2cMux(bus, address = 0x70, chip = I2cMuxChip.Tca9548a, reset = -1)` | Keeps the bus and address; makes the RESET pin an output, high, if one is given. Writes nothing to the chip. An address the chip cannot have makes one that answers nothing |
+| `new I2cMux(bus, pins, chip = I2cMuxChip.Tca9548a, reset = -1)` | The same, the address by its pins: `AddressPins.A0 \| AddressPins.A2` for A0 and A2 high, A1 low ([Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
 | `Select(channel)` | Connects that bus alone, the others off |
 | `Connect(mask)` | Connects the buses whose bits are set (bit n for bus n); 0 connects none. A multiplexer takes one at most |
+| `Connect(channels)` | The same, the buses by name: `I2cMuxChannels.Channel0 \| I2cMuxChannels.Channel3` |
 | `Disconnect()` | No bus (writes 0) |
 | `Connected()` | The buses connected, read back: bit n for bus n; -1 when the chip does not answer |
 | `Interrupts()` | PCA9544A, PCA9545A, PCA9542A: which interrupt inputs are low (bit n for bus n), whatever bus is connected; 0 on the others |

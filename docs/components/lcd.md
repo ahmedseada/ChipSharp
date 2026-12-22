@@ -17,6 +17,7 @@ if (Lcd.Open(1, 0x27, columns: 16, rows: 2))         // false when nothing answe
 | Method | What it does |
 |---|---|
 | `Lcd.Open(bus, address, columns, rows)` | Waits for the display to power up (40 ms), sets it up in 4-bit mode as the HD44780's datasheet does, clears it, turns it and the backlight on (no cursor). `true` when the backpack answered; `false` at once when nothing answers or the size is not one an HD44780 has (1 to 4 rows, at most 40 columns, 20 on more than two rows) |
+| `Lcd.Open(bus, address = LcdAddress.Pcf8574, columns = 16, rows = 2)` | The same, the backpack named: `Lcd.Open(bus)` for a 1602 behind the usual backpack (a PCF8574), `Lcd.Open(bus, LcdAddress.Pcf8574A, columns: 20, rows: 4)` for a 2004 behind a PCF8574A one ([Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
 | `Lcd.Clear()` | Every character a space (it waits the 2 ms that takes) |
 | `Lcd.Write(column, row, text)` | Writes a string, a `ReadOnlySpan<char>`, a `char` or an `int` from the column on, columns and rows counting from 0 at the top left |
 | `Lcd.Line(row, text)` | Writes a string or a span as the whole row: from column 0, then spaces to its end, so nothing of what was there is left (a status line) |

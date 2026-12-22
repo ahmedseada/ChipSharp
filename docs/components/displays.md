@@ -42,6 +42,7 @@ oled.Show(frame);
 | Member | What it does |
 |---|---|
 | `new Ssd1306(bus, address = 0x3C, height = 64, sh1106 = false)` | The panel; sends nothing yet. Any height but 64 or 32 is no panel |
+| `new Ssd1306(bus, Ssd1306Address.Sa0High, height = 64, sh1106 = false)` | The same, the address by its SA0 pin's level (`Sa0Low`, `Sa0High`; [Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
 | `Open()` | Sends Adafruit's set-up (`Ssd1306.Init`), clears the panel, then turns it on: `true` when it answered |
 | `Write(column, row, text)`, `Line(row, text)`, `Clear()` | Text as `Lcd` writes it: columns 0 to 20, rows 0 to 7 (0 to 3), cut off at the edge |
 | `Show(frame)`, `Contrast(value)`, `Invert(on)`, `On(on)` | A whole picture; the brightness (0 to 255); inverse; the panel on or off |
@@ -266,6 +267,7 @@ tft.Write(10, 80, "Hello", Tft.White, Tft.Black, scale: 2);   // 6x8 cells times
 | `Open()`, `Width`, `Height` | Reset, set-up and rotation; the screen's size as the rotation turns it |
 | `Fill(color)`, `Rect(x, y, w, h, color)`, `Pixel(x, y, color)`, `Line(x0, y0, x1, y1, color)` | RGB565 colours; what is off the screen is not drawn |
 | `Write(x, y, text, color, background, scale = 1)` | A string, a span or an int, each char a cell of 6x8 pixels times the scale |
+| The same with an `Rgb` colour | `Fill(Color.Navy)`, `Rect(x, y, w, h, new Rgb(255, 128, 0))`, `Write(x, y, "Hi", Color.White, Color.Black)`: a `Color` name, an `Rgb` or an `Hsv` ([Colours](../hardware/names.md#colours)) |
 | `Tft.Rgb565`, `InitTable`, `Window`, `MemoryAccessFor`, `TextRow`, `WidthOf`, `HeightOf` | The colour and the bytes it sends |
 
 `TftPanel` names the panels and carries their size, their offsets in the chip's memory (which change with the
@@ -325,6 +327,7 @@ strip.Show();                            // sends the bits, then keeps the line 
 | `new Ws2812(bus, bits, order, timing)` | A chain as long as `bits` holds, every LED off. Sends nothing yet |
 | `Set(index, red, green, blue)`, `Set(index, red, green, blue, white)` | One LED, 0 to 255 a channel (clamped); an index outside the chain does nothing |
 | `Fill(red, green, blue)`, `Fill(..., white)`, `Clear()` | Every LED one colour; every LED off |
+| `Set(index, color)`, `Fill(color)` | The same with a colour: a `Color` name (`Color.Orange`), an `Rgb` or an `Hsv` (`new Hsv(hue: 200)`); [Colours](../hardware/names.md#colours). `Ws2812Pin` has them too |
 | `Brightness` | 0 to 255 (255 at first): each channel set from now on becomes value × (brightness + 1) / 256 |
 | `Show()` | Sends the whole buffer with one `Spi.Write`, then waits `Ws2812.ResetMicroseconds` (300) |
 | `Count` | The LEDs in the chain |
