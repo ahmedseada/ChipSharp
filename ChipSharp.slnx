@@ -179,6 +179,7 @@
     <Project Path="src/ChipSharp.Cli/ChipSharp.Cli.csproj" />
     <Project Path="src/ChipSharp.Components/ChipSharp.Components.csproj" />
     <Project Path="src/ChipSharp.Flasher.Avrdude/ChipSharp.Flasher.Avrdude.csproj" />
+    <Project Path="src/ChipSharp.Flasher.CmsisDap/ChipSharp.Flasher.CmsisDap.csproj" />
     <Project Path="src/ChipSharp.Flasher.EasyPdkProg/ChipSharp.Flasher.EasyPdkProg.csproj" />
     <Project Path="src/ChipSharp.Flasher.ProbeRs/ChipSharp.Flasher.ProbeRs.csproj" />
     <Project Path="src/ChipSharp.Flasher.Esptool/ChipSharp.Flasher.Esptool.csproj" />

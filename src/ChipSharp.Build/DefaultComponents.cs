@@ -4,6 +4,7 @@ using ChipSharp.Backend.Llvm;
 using ChipSharp.Backend.Vm;
 using ChipSharp.Bytecode;
 using ChipSharp.Flasher.Avrdude;
+using ChipSharp.Flasher.CmsisDap;
 using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.ProbeRs;
 using ChipSharp.Flasher.Esptool;
@@ -185,5 +186,6 @@ public static class DefaultComponents
         .Register(new MinichlinkFlasher())          // flasher "minichlink": the same, with ch32v003fun's minichlink
         .Register(new WchLinkFlasher())             // flasher "wch-link": the same, with ChipSharp's own WCH-LinkE client
         .Register(new ProbeRsFlasher())             // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
-        .Register(new StLinkFlasher());             // flasher "stlink": the .elf into an STM32 through an ST-LINK, ChipSharp's own client
+        .Register(new StLinkFlasher())              // flasher "stlink": the .elf into an STM32 through an ST-LINK, ChipSharp's own client
+        .Register(new CmsisDapFlasher());           // flasher "cmsis-dap": the same, through a CMSIS-DAP v2 probe (Pi Debug Probe, WCH-LinkE, DAPLink)
 }

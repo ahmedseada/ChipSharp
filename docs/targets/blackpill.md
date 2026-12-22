@@ -97,6 +97,12 @@ message says what is likely wrong: no ST-LINK, the driver, the ST-LINK's firmwar
 board's power, the wrong chip (an F401 is not taken for the F411), a read-protected or write-protected flash, a byte
 that reads back wrong.
 
+**Other probes.** A CMSIS-DAP v2 probe (a Raspberry Pi Debug Probe or debugprobe 2.2.0 or later, a WCH-LinkE in its Arm
+mode, a DAPLink with v2 firmware) writes the board too with ChipSharp's own client: `chipsharp flash ... --flasher
+cmsis-dap` (it reads the same settings; a probe with CMSIS-DAP v1 alone, and a J-Link, take `--flasher probe-rs`). On
+Windows its v2 interface gets WinUSB by itself; on Linux it needs a udev rule (the message gives the line). Not yet
+tried on a real probe: proven against a model of the probe and the chips.
+
 **Through USB, by hand.** The chip's ROM bootloader takes a program through the USB-C port in DFU mode, with no probe
 (RM0383 2.4: BOOT0 high, BOOT1 low, and an HSE of a whole number of MHz from 4 to 26, as the board's 25 MHz is; ST's
 AN2606): hold the board's BOOT0 button, press and let go of NRST, let go of

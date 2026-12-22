@@ -7,6 +7,7 @@
     <ProjectReference Include="..\ChipSharp.Backend.Vm\ChipSharp.Backend.Vm.csproj" />
     <ProjectReference Include="..\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Avrdude\ChipSharp.Flasher.Avrdude.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.CmsisDap\ChipSharp.Flasher.CmsisDap.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.EasyPdkProg\ChipSharp.Flasher.EasyPdkProg.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.ProbeRs\ChipSharp.Flasher.ProbeRs.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Esptool\ChipSharp.Flasher.Esptool.csproj" />
