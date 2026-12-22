@@ -22,6 +22,7 @@
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
 //                                            [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
 //                                            [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+//                                            [--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]
 //                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //                                            [--clock <hertz, default 16000000>]
 //                                            [--chip atmega32u4 [its USB options, at the end]]
@@ -85,6 +86,10 @@
 // --lcd puts a character LCD (an HD44780) on pins of its own, with no backpack: --lcd D12,D11,D5,D4,D3,D2=lcd1602 has
 // RS on D12, E on D11 and D4 to D7 on D5 to D2, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints
 // what it shows, and any pulse of E shorter than the datasheet's times (tools/rp2040-sim/devices/lcd-pins.mjs).
+//
+// --tm1638 puts a TM1638 LED and key board on three pins, as in tools/rp2040-sim (devices/tm1638.mjs): --tm1638 D2,D3,D4
+// has STB on D2, CLK on D3 and DIO on D4, and =0,1@500ms,0@600ms presses S1 from 500 ms to 600 ms. It prints its digits,
+// LEDs and brightness, and each key read that finds a key; the three pins' changes are not printed.
 //
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
 // timers 0, 1 and 2, USART0, the TWI (I2C), the SPI controller and the ADC. The image is loaded at address 0 (no
@@ -178,6 +183,7 @@ import {
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
 import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-pins.mjs';
+import { parseTm1638Option, Tm1638OnPins, TM1638_USAGE } from '../rp2040-sim/devices/tm1638.mjs';
 import { PIN_DEVICES, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 
 // The clock: the Uno's 16 MHz, or --clock's (1 to 20 MHz, the ATmega328P's; parseArguments checks it).
@@ -245,7 +251,7 @@ function usage(message) {
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
     '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
     `[--adc <A0-A7|temp|<address>:A<n>>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
-    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ${LCD_USAGE} ` +
+    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ${LCD_USAGE} ${TM1638_USAGE} ` +
     '[--chip atmega32u4 [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
     '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]] ' +
     '[--uart-timing] [--break [@<milliseconds>ms]]...');
@@ -399,6 +405,14 @@ function parseArguments(args) {
       }
 
       options.lcd = lcd;
+    } else if (arg === '--tm1638') {
+      // a TM1638 LED and key board on three pins (tools/rp2040-sim/devices/tm1638.mjs)
+      const board = parseTm1638Option(args[++i], unoPin);
+      if (board.error !== undefined) {
+        usage(board.error);
+      }
+
+      options.tm1638 = board;
     } else if (arg === '--chip') {
       const value = args[++i];
       if (value !== 'atmega328p' && value !== 'atmega32u4') {
@@ -803,6 +817,8 @@ function pwmEdge(name, high, level) {
 const driven = new Set(); // the pins an --input drives, from its time on
 const latches = new Map(); // port * 8 + bit: what to call when the pin goes high
 const chains = new Map(); // port * 8 + bit: the --pin chain of LEDs on the pin
+const boards = new Map(); // port * 8 + bit: the --tm1638 board on the pin, and the pin's number
+const BOARD_STATES = { [PinState.Low]: 'low', [PinState.High]: 'high', [PinState.InputPullUp]: 'pull-up', [PinState.Input]: 'input' };
 const ports = PORTS.map(({ config, pins }, index) => {
   const port = new AVRIOPort(cpu, config);
   const states = pins.map(() => PinState.Input);
@@ -823,6 +839,12 @@ const ports = PORTS.map(({ config, pins }, index) => {
 
       const before = states[bit];
       states[bit] = state;
+      const board = boards.get(index * 8 + bit);
+      if (board !== undefined) {
+        board.device.pin(board.pin, BOARD_STATES[state] ?? 'input'); // its states the board's, not printed
+        continue;
+      }
+
       const chain = chains.get(index * 8 + bit);
       if (chain !== undefined) {
         chain.level(state === PinState.High); // its bits decoded, not printed
@@ -861,6 +883,19 @@ if (options.lcd !== undefined) {
     const { port, bit } = placeOf(part.pin);
     chains.set(port * 8 + bit, part);
   });
+}
+
+// --tm1638: the board's three pins, their states its own; it drives DIO's level from outside (the chip's answer)
+if (options.tm1638 !== undefined) {
+  const dio = placeOf(options.tm1638.pins[2]);
+  const device = new Tm1638OnPins(options.tm1638, clock, print, (high) => {
+    driven.add(dio.port * 8 + dio.bit);
+    ports[dio.port].setPin(dio.bit, high);
+  });
+  for (const pin of options.tm1638.pins) {
+    const { port, bit } = placeOf(pin);
+    boards.set(port * 8 + bit, { device, pin });
+  }
 }
 
 // The state of a pin by its number.
