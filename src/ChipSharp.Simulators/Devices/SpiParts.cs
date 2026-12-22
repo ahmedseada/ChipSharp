@@ -113,7 +113,7 @@ public static partial class SpiParts
     }
 
     /// <summary>Whether the program drives a pin high (spi-parts.mjs's pins.level).</summary>
-    internal static bool Level((GpioPort Port, int Bit) pin) => (pin.Port.Levels & (1 << pin.Bit)) != 0;
+    internal static bool Level((GpioPort Port, int Bit) pin) => pin.Port.Chip.DrivenHigh(pin.Port, pin.Bit);
 
     /// <summary>Drives a pin from outside, as an --input does (spi-parts.mjs's pins.drive).</summary>
     internal static void Drive((GpioPort Port, int Bit) pin, bool high) => pin.Port.DriveFromOutside(pin.Bit, high);

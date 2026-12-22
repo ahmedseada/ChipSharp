@@ -61,6 +61,7 @@ public sealed class Ads1115 : II2cDevice
         _log = log;
         // the conversions' alarm: not an input from outside, so it does not keep a program that has finished running
         _alarm = chip.CreateAlarm(Converted);
+        _alarm.Signal = true;
         foreach (var option in analog.Where(option => option.Address == address))
         {
             if (option.AtMilliseconds is not { } at)

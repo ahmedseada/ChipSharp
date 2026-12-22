@@ -26,10 +26,11 @@ public sealed record PinLoop(string Clock, string Sample, double Hertz, double? 
 ///                                         each run of passes that saw it high is printed once it ends:
 ///                                         "loop: GPIO21 high in 16 passes"
 /// </code>
-/// Each change of a pin's level is the chip's input at once, as an --input's (GpioPort.DriveFromOutside), at its tick of
-/// the 16 MHz base clock (a frequency whose half period is no whole number of ticks has edges a tick early or late, never
-/// drifting). They are not the inputs that keep a sleeping chip's run going: a program that has finished stops the run
-/// while a wave goes on.
+/// Each change of a pin's level is the chip's input at once, as an --input's (GpioPort.DriveFromOutside), timed as
+/// tools/rp2040-sim/devices/pin-waves.mjs times it: each edge at its whole nanosecond from the start, never drifting, and
+/// the chip's time steps round that (on a chip that counts ticks of 16 MHz, the nearest tick). Their alarms are a
+/// signal's (<see cref="SimulatedChip.Schedule"/>'s signal), not the inputs that keep a sleeping chip's run going: a
+/// program that has finished stops the run while a wave goes on.
 /// </summary>
 public static partial class PinWaves
 {
@@ -75,7 +76,7 @@ public static partial class PinWaves
             var wave = new Wave(chip, pin(group.Key));
             foreach (var part in group)
             {
-                chip.At(Simulation.Tick(part.AtMilliseconds ?? 0), () => wave.Start(part.Hertz));
+                OptionTime.At(chip, part.AtMilliseconds ?? 0, () => wave.Start(part.Hertz), signal: true);
             }
         }
 
@@ -84,7 +85,7 @@ public static partial class PinWaves
             var loop = new Loop(chip, pin(group.Key.Clock), pin(group.Key.Sample));
             foreach (var part in group)
             {
-                chip.At(Simulation.Tick(part.AtMilliseconds ?? 0), () => loop.Start(part.Hertz));
+                OptionTime.At(chip, part.AtMilliseconds ?? 0, () => loop.Start(part.Hertz), signal: true);
             }
         }
     }
@@ -94,6 +95,20 @@ public static partial class PinWaves
 
     private static double? Time(Group group) =>
         group.Success ? double.Parse(group.Value, CultureInfo.InvariantCulture) : null;
+
+    // Runs the next step of a wave or loop at that many nanoseconds from the chip's time (pin-waves.mjs:
+    // alarm.schedule(Math.max(0, ...))): one already due runs as soon as the chip's time allows.
+    private static void After(SimulatedChip chip, double nanoseconds, Action step)
+    {
+        if (nanoseconds > 0)
+        {
+            chip.Schedule(nanoseconds, step, signal: true);
+        }
+        else
+        {
+            chip.RunSoon(step);
+        }
+    }
 
     /// <summary>A square wave on a pin: each part of it from its start (a rising edge) at its frequency, until the next.</summary>
     private sealed class Wave(SimulatedChip chip, (GpioPort Port, int Bit) pin)
@@ -109,8 +124,8 @@ public static partial class PinWaves
                 return;
             }
 
-            var start = chip.Ticks;
-            var half = SimulatedChip.TicksPerSecond / (2 * hertz);
+            var start = chip.Nanoseconds;
+            var half = 1e9 / (2 * hertz);
             long edge = 0;
             void Next()
             {
@@ -121,7 +136,7 @@ public static partial class PinWaves
 
                 pin.Port.DriveFromOutside(pin.Bit, edge % 2 == 0);
                 edge++;
-                chip.At(start + (long)Math.Round(edge * half), Next);
+                After(chip, start + JsText.Round(edge * half) - chip.Nanoseconds, Next);
             }
 
             Next();
@@ -145,16 +160,16 @@ public static partial class PinWaves
                 return;
             }
 
-            var start = chip.Ticks;
-            var cycle = SimulatedChip.TicksPerSecond / hertz;
+            var start = chip.Nanoseconds;
+            var cycle = 1e9 / hertz;
             long pass = 0;
-            long At(int at) => start + (long)Math.Round((pass * PassCycles + at) * cycle);
+            double At(int at) => start + JsText.Round((pass * PassCycles + at) * cycle) - chip.Nanoseconds;
             void Rise()
             {
                 if (version == _version)
                 {
                     clock.Port.DriveFromOutside(clock.Bit, true);
-                    chip.At(At(SampleCycle), Sample);
+                    After(chip, At(SampleCycle), Sample);
                 }
             }
 
@@ -165,7 +180,7 @@ public static partial class PinWaves
                     return;
                 }
 
-                if (((sample.Port.Levels >> sample.Bit) & 1) != 0)
+                if (chip.DrivenHigh(sample.Port, sample.Bit))
                 {
                     _seen++;
                 }
@@ -176,7 +191,7 @@ public static partial class PinWaves
                     _seen = 0;
                 }
 
-                chip.At(At(HighCycles), Fall);
+                After(chip, At(HighCycles), Fall);
             }
 
             void Fall()
@@ -185,7 +200,7 @@ public static partial class PinWaves
                 {
                     clock.Port.DriveFromOutside(clock.Bit, false);
                     pass++;
-                    chip.At(At(0), Rise);
+                    After(chip, At(0), Rise);
                 }
             }
 
