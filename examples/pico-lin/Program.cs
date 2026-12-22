@@ -1,12 +1,14 @@
 // A LIN bus of two Raspberry Pi Picos, each with a LIN transceiver: the button on one switches the LED of the other. Both
 // run this program; the one whose GPIO 14 is wired to GND is the responder, the other the commander.
 //
-// The commander sends frame 16, one byte (the lamp: 0 or 1), and asks for frame 17, eight bytes, fifty times a second,
-// and says on the console when what comes back changes. Its button is on GPIO 15 to GND. The responder answers from the
-// port's event, whatever Main does. Frame 17 is: the lamp as the responder has it, whether a frame went wrong since its
-// last answer (LIN's response_error), the frames 16 it has taken (0 to 255), and five bytes more: an RP2040's port event
-// comes 32 bits after a header, and only a response of 8 bytes has the time for that (docs/components/dmx-lin.md says how
-// to answer with fewer).
+// The commander sends frame 16, one byte (the lamp: 0 or 1), and asks for frame 17, three bytes, some eighty times a
+// second, and says on the console when what comes back changes. Its button is on GPIO 15 to GND. Frame 17 is: the lamp as
+// the responder has it, whether a frame went wrong since its last answer (LIN's response_error), and the frames 16 it has
+// taken (0 to 255).
+//
+// The responder looks at the port in the timer event, every 200 us, so it answers in time whatever Main does. It does not
+// watch the port (Uart.Watch): an RP2040 tells of a header in that event 32 bits late, and a response of three bytes must
+// begin within 16 (docs/components/dmx-lin.md).
 //
 // Bench use only, with a 12 V supply of its own: a second commander on a car's bus disturbs the car. README.md has the
 // wiring and the parts.
@@ -38,7 +40,7 @@ static void Command()
     byte lamp = 0;
     var before = LinStatus.Refused;            // (which no frame of these is)
     var lit = -1;
-    Bytes8 state = default;
+    Span<byte> state = stackalloc byte[3];
     while (true)
     {
         button.Update();
@@ -74,7 +76,7 @@ static void Command()
 static void Respond()
 {
     Console.WriteLine("LIN responder, 19200 baud");
-    Uart.Watch(1);
+    Timing.EveryMicroseconds(200);             // Node.Poll: under 4 of the 16 bits that an answer may begin late
     var seen = 0;
     var quiet = 0;
     while (true)
@@ -84,7 +86,13 @@ static void Respond()
         seen = Node.Commands;
         if (quiet == 100)
         {
-            Node.Lamp = 0;
+            var on = Interrupts.Off();         // no command comes between the look and the write
+            if (Node.Commands == seen)
+            {
+                Node.Lamp = 0;
+            }
+
+            Interrupts.Restore(on);
         }
 
         Pin.Write(Led, Node.Lamp != 0);
@@ -107,12 +115,12 @@ static class Node
     public static volatile int Lamp;
     public static volatile int Commands;
 
-    [Interrupt(Event.Uart)]
-    private static void Received()
+    [Interrupt(Event.Timer)]
+    private static void Poll()
     {
         while (true)
         {
-            switch (_node.Update(inHandler: true))
+            switch (_node.Update())
             {
                 case LinEvent.None:
                     return;
@@ -120,7 +128,7 @@ static class Node
                     _node.Receive(length: 1);
                     break;
                 case LinEvent.Header when _node.Id == Frame.State:
-                    _node.Respond((byte)Lamp, (byte)(_wrong ? 1 : 0), (byte)Commands, 0, 0, 0, 0, 0);
+                    _node.Respond((byte)Lamp, (byte)(_wrong ? 1 : 0), (byte)Commands);
                     break;
                 case LinEvent.Received:
                     Lamp = _node[0] & 1;
