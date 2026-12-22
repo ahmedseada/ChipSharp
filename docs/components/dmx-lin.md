@@ -16,9 +16,9 @@ yet in a program that uses `Wifi`, which `chipsharp check` says. What a small pr
 | | Uno (flash, RAM) | Pico (flash, RAM) | ESP32-S3 (IRAM) | nRF52840 (flash) |
 |---|---|---|---|---|
 | `DmxSender` | 5.4 KB, 86 bytes | 6.8 KB, 960 bytes | 9.1 KB | 8.3 KB |
-| `DmxReceiver` | 5.0 KB, 88 bytes | 5.9 KB, 960 bytes | 8.3 KB | 7.1 KB |
-| `LinCommander` | 6.9 KB, 88 bytes | 5.9 KB, 960 bytes | 9.3 KB | 7.4 KB |
-| `LinResponder` | 5.4 KB, 88 bytes | 6.1 KB, 960 bytes | 8.8 KB | 7.2 KB |
+| `DmxReceiver` | 5.0 KB, 88 bytes | 6.4 KB, 960 bytes | 8.9 KB | 7.1 KB |
+| `LinCommander` | 6.9 KB, 88 bytes | 6.1 KB, 960 bytes | 9.6 KB | 7.4 KB |
+| `LinResponder` | 5.4 KB, 88 bytes | 6.4 KB, 960 bytes | 9.1 KB | 7.2 KB |
 
 The slots come on top: a byte each.
 

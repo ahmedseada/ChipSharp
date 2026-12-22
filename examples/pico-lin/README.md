@@ -44,7 +44,7 @@ chipsharp build bin\Release\net10.0\PicoLin.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoLin.dll -t pico
 ```
 
-It takes 9.3 KB of flash and 960 bytes of RAM. The commander's console (UART0 on GPIO 0, 115200 baud) says what it finds:
+It takes 9.5 KB of flash and 960 bytes of RAM. The commander's console (UART0 on GPIO 0, 115200 baud) says what it finds:
 
 | What it prints | What to look at |
 |---|---|

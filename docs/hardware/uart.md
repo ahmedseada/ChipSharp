@@ -376,13 +376,13 @@ they add, measured on the Uno and the Pico (a program that opens a port and send
 
 | What the program adds | Uno (flash, RAM) | Pico (flash, RAM) |
 |---|---|---|
-| Nothing: `Open`, `Write` and `ReadByte` | 2,577 bytes, 86 bytes | 4,108 bytes, 960 bytes |
+| Nothing: `Open`, `Write` and `ReadByte` | 2,577 bytes, 86 bytes | 4,212 bytes, 960 bytes |
 | A frame format (`Open` with 8E1) | +687, +0 | +612, +0 |
 | `WaitSent` | +50, +0 | +116, +0 |
 | `SendBreak` | +390, +0 | +216, +0 |
-| `BreakReceived` | +166, +2 | +240, +0 |
+| `BreakReceived` | +166, +2 | +408, +0 |
 | `DriverEnable` | +842, +4 | +1,152, +0 |
-| All of them | +2,255, +6 | +2,372, +0 |
+| All of them | +2,255, +6 | +2,540, +0 |
 
 Most of a frame format's share is its runtime's messages for a format the chip does not send; `DriverEnable`'s brings
 in `Pin.Output` and `Pin.Write` and the interrupt that takes the pin low (on the Pico, the timer alarm's). The Pico's
