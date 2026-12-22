@@ -110,6 +110,12 @@ The first board's lines begin with `A:`, the second's with `B:`. The device's si
 `device-mode.mjs` (here and in `tools/avr-sim`), as rp2040js, rp2350js and avr8js have only the controller's; it was
 written from the datasheets, and prints a line where a program does what they forbid. `run.mjs` is as it was.
 
+`chipsim two-chips` runs the same pairs without Node.js, with the same options, lines and exit codes
+(`src/ChipSharp.Simulators/Rp2/TwoChips.cs`, the line's `UartWire.cs`, the devices' side in `Rp2/DeviceMode.cs` and
+`Avr/AvrDeviceMode.cs`): `chipsim two-chips Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200`. Its RP2350 boots
+through Raspberry Pi's boot ROM, the file `CHIPSHARP_RP2350_BOOTROM` names, as `chipsim rp2350`'s does; `chipsim
+two-chips --help` lists the options. The runs it is checked against are in `tests/scenarios/two-chips`.
+
 ### Two serial ports on one line
 
 With `--uart` or `--lin` the line has levels and times (`tools/rp2040-sim/uart-wire.mjs`): each UART puts its bits on it
