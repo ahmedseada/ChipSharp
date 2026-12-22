@@ -1,20 +1,21 @@
 using System.Globalization;
 using System.Text;
+using Font = ChipSharp.Components.Font5x7;
 
 namespace ChipSharp.Simulators.Devices;
 
 /// <summary>
-/// What an OLED controller on an I2C bus shares, as tools/rp2040-sim/devices/oleds.mjs models it, for
-/// --i2c &lt;bus&gt;:&lt;address&gt;=&lt;device&gt;[=&lt;file.png&gt;] (<see cref="DeviceCatalog"/>), at 0x3c or 0x3d (011110 and SA0):
-/// after the address a control byte, Co (bit 7: one byte, then another control byte) and D/C# (bit 6: data, else
-/// commands), then the bytes (SSD1309 section 8.1.5); commands with their values; data; and the print once the panel has
-/// settled (5 ms after the last write, or 50 ms after the first while writes go on, as <see cref="Lcd"/>). What each
-/// prints, a line for each change:
+/// What an OLED controller on an I2C bus shares, as tools/rp2040-sim/devices/oleds.mjs models it, for --i2c
+/// &lt;bus&gt;:&lt;address&gt;=&lt;device&gt;[=&lt;file.png&gt;] (<see cref="DeviceCatalog"/>), at 0x3c or 0x3d (011110
+/// and SA0): after the address a control byte, Co (bit 7: one byte, then another control byte) and D/C# (bit 6: data,
+/// else commands), then the bytes (SSD1309 section 8.1.5); commands with their values; data; and the print once the
+/// panel has settled (5 ms after the last write, or 50 ms after the first while writes go on, as <see cref="Lcd"/>).
+/// What each prints, a line for each change:
 /// <code>
 /// SSD1309 0x3c on, contrast 127                 the display's state: on or off, contrast, inverse, all on
-/// SSD1309 0x3c row 2: |up 5                 |   a row of text (8 pixels high, from column 0), read back from the memory
-///                                               with ChipSharp's font (ChipSharp.Components' Font5x7): only rows that are
-///                                               text all along, with no other pixels
+/// SSD1309 0x3c row 2: |up 5                 |   a row of text (8 pixels high, from column 0), read back from the
+///                                               memory with ChipSharp's font (ChipSharp.Components' Font5x7): only
+///                                               rows that are text all along, with no other pixels
 /// SSD1327 0x3d row 13 (grey 15): |brightest   |  the same, with the grey of its dots
 /// SSD1309 0x3c command 8d is not in its command table, refused
 /// </code>
@@ -45,7 +46,8 @@ public abstract class I2cOled : II2cDevice
     /// A controller named <paramref name="name"/> at <paramref name="address"/>, the values each of its commands takes
     /// after it (<paramref name="values"/>), and the file its picture goes to at the end (null: none).
     /// </summary>
-    protected I2cOled(string name, int address, SimulatedChip chip, Action<string> log, string? file, IReadOnlyDictionary<int, int> values)
+    protected I2cOled(string name, int address, SimulatedChip chip, Action<string> log, string? file,
+        IReadOnlyDictionary<int, int> values)
     {
         ArgumentNullException.ThrowIfNull(chip);
         Name = name;
@@ -78,7 +80,9 @@ public abstract class I2cOled : II2cDevice
 
     protected bool Inverse { get; set; }
 
-    /// <summary>A transfer's start: a write is answered; a read is not (the I2C mode has none, SSD1309 section 8.1.5).</summary>
+    /// <summary>
+    /// A transfer's start: a write is answered; a read is not (the I2C mode has none, SSD1309 section 8.1.5).
+    /// </summary>
     public bool Start(bool read)
     {
         if (read)
@@ -118,8 +122,8 @@ public abstract class I2cOled : II2cDevice
     }
 
     /// <summary>
-    /// Never asked: the controller answers no read (<see cref="Start"/>). oleds.mjs's models have no read at all; a read
-    /// after the refused address finds the bus let go, all ones.
+    /// Never asked: the controller answers no read (<see cref="Start"/>). oleds.mjs's models have no read at all; a
+    /// read after the refused address finds the bus let go, all ones.
     /// </summary>
     public byte Read() => 0xff;
 
@@ -211,8 +215,8 @@ public abstract class I2cOled : II2cDevice
         var now = _chip.Nanoseconds;
         if (now - _lastWrite < Settle && now - _firstWrite < SettleAtMost)
         {
-            // at least a microsecond on: the clock's times are not whole nanoseconds, and an alarm due at once would come
-            // round again with no time passing
+            // at least a microsecond on: the clock's times are not whole nanoseconds, and an alarm due at once would
+            // come round again with no time passing
             _settled.Schedule(Math.Max(1000, _lastWrite + Settle - now));
             return;
         }
@@ -243,8 +247,9 @@ public abstract class I2cOled : II2cDevice
         }
     }
 
-    // The text of a row of 8 pixels from column 0, as ": |text|", when every cell of 6 columns is a glyph of the font with
-    // its blank column, in one level, and the columns after the last cell blank; null otherwise, or for a blank row.
+    // The text of a row of 8 pixels from column 0, as ": |text|", when every cell of 6 columns is a glyph of the font
+    // with its blank column, in one level, and the columns after the last cell blank; null otherwise, or for a blank
+    // row.
     private string? RowText(int row)
     {
         var text = new StringBuilder();
@@ -300,16 +305,16 @@ public abstract class I2cOled : II2cDevice
         return Greys ? string.Create(CultureInfo.InvariantCulture, $" (grey {levels[0]}): |{text}|") : $": |{text}|";
     }
 
-    // The char whose 5 columns are these in ChipSharp.Components' Font5x7 (font5x7.mjs's charOf), the first from ' ' on; null
-    // for none (a space for 5 blank columns).
+    // The char whose 5 columns are these in ChipSharp.Components' Font5x7 (font5x7.mjs's charOf), the first from ' '
+    // on; null for none (a space for 5 blank columns).
     private static char? CharOf(ReadOnlySpan<int> columns)
     {
-        for (var character = ChipSharp.Components.Font5x7.First; character <= ChipSharp.Components.Font5x7.Last; character++)
+        for (var character = Font.First; character <= Font.Last; character++)
         {
             var same = true;
-            for (var i = 0; i < ChipSharp.Components.Font5x7.Width && same; i++)
+            for (var i = 0; i < Font.Width && same; i++)
             {
-                same = ChipSharp.Components.Font5x7.Column(character, i) == columns[i];
+                same = Font.Column(character, i) == columns[i];
             }
 
             if (same)
@@ -336,8 +341,8 @@ public abstract class I2cOled : II2cDevice
 /// Solomon Systech's SSD1309 (rev. 1.1, July 2011), a 128x64 monochrome OLED controller on I2C, --i2c 0:0x3c=ssd1309
 /// [=&lt;file.png&gt;], as tools/rp2040-sim/devices/oleds.mjs models it (<see cref="I2cOled"/> has what it shares): the
 /// commands of tables 9-1 to 9-5 with their values, any other refused ("patterns other than those given in the command
-/// table are prohibited", note 1 of table 9-6) and said once: the SSD1306's charge pump, 8D, among them. The memory is 128
-/// columns by 8 pages; page addressing from reset, horizontal or vertical with the windows of 21 and 22 (table 9-3,
+/// table are prohibited", note 1 of table 9-6) and said once: the SSD1306's charge pump, 8D, among them. The memory is
+/// 128 columns by 8 pages; page addressing from reset, horizontal or vertical with the windows of 21 and 22 (table 9-3,
 /// figures 10-1 to 10-4). It powers up with noise in its memory, off.
 /// </summary>
 public sealed class Ssd1309 : I2cOled
@@ -460,7 +465,8 @@ public sealed class Ssd1309 : I2cOled
     protected override string State() => string.Create(CultureInfo.InvariantCulture,
         $"{(On ? "on" : "off")}, contrast {Contrast}{(Inverse ? ", inverse" : "")}{(Mode == 0xa5 ? ", all on" : "")}");
 
-    // The level of the pixel at x, y of the memory (1 lit), as the drivers lay it out: column x, bit y % 8 of page y / 8.
+    // The level of the pixel at x, y of the memory (1 lit), as the drivers lay it out: column x, bit y % 8 of page
+    // y / 8.
     protected override int Level(int x, int y) => (_memory[((y >> 3) * 128) + x] >> (y & 7)) & 1;
 
     // What the panel shows at x, y: the modules' panels show column x at x with A1, and row y at y with C8; the other
@@ -505,26 +511,29 @@ public sealed class Ssd1309 : I2cOled
 }
 
 /// <summary>
-/// Solomon Systech's SSD1327 (rev. 1.1, December 2008), a 128x128 OLED controller in 16 greys on I2C, --i2c 0:0x3d=ssd1327
-/// [=&lt;file.png&gt;], as tools/rp2040-sim/devices/oleds.mjs models it (<see cref="I2cOled"/> has what it shares): the
-/// commands of table 9-1, with their values sent as commands; the memory is 128 rows of 64 bytes, two pixels a byte,
-/// filled in the window of 15 (columns) and 75 (rows), across first (A0's bit 2 clear) or down. The picture is drawn as
-/// the panel shows it with A0 51 (Adafruit_SSD1327's set-up, the panel its board has): the pixel at x, y from byte y x 64
-/// + x / 2, its high 4 bits for an even x; A0's column and nibble re-maps and its COM re-map are followed from there
-/// (section 8.7, tables 8-6 to 8-10).
+/// Solomon Systech's SSD1327 (rev. 1.1, December 2008), a 128x128 OLED controller in 16 greys on I2C, --i2c
+/// 0:0x3d=ssd1327 [=&lt;file.png&gt;], as tools/rp2040-sim/devices/oleds.mjs models it (<see cref="I2cOled"/> has what
+/// it shares): the commands of table 9-1, with their values sent as commands; the memory is 128 rows of 64 bytes, two
+/// pixels a byte, filled in the window of 15 (columns) and 75 (rows), across first (A0's bit 2 clear) or down. The
+/// picture is drawn as the panel shows it with A0 51 (Adafruit_SSD1327's set-up, the panel its board has): the pixel at
+/// x, y from byte y x 64 + x / 2, its high 4 bits for an even x; A0's column and nibble re-maps and its COM re-map are
+/// followed from there (section 8.7, tables 8-6 to 8-10).
 /// </summary>
 public sealed class Ssd1327 : I2cOled
 {
     // The values each command takes after it: table 9-1 (its values are commands too).
     private static readonly Dictionary<int, int> Values = new()
     {
-        [0x15] = 2, [0x75] = 2, [0x81] = 1, [0x84] = 0, [0x85] = 0, [0x86] = 0, [0xa0] = 1, [0xa1] = 1, [0xa2] = 1, [0xa4] = 0,
-        [0xa5] = 0, [0xa6] = 0, [0xa7] = 0, [0xa8] = 1, [0xab] = 1, [0xae] = 0, [0xaf] = 0, [0xb1] = 1, [0xb2] = 0, [0xb3] = 1,
-        [0xb5] = 1, [0xb6] = 1, [0xb8] = 15, [0xb9] = 0, [0xbc] = 1, [0xbe] = 1, [0xd5] = 1, [0xe3] = 0, [0xfd] = 1, [0x26] = 7,
-        [0x27] = 7, [0x2e] = 0, [0x2f] = 0,
+        [0x15] = 2, [0x75] = 2, [0x81] = 1, [0x84] = 0, [0x85] = 0, [0x86] = 0, [0xa0] = 1, [0xa1] = 1, [0xa2] = 1,
+        [0xa4] = 0, [0xa5] = 0, [0xa6] = 0, [0xa7] = 0, [0xa8] = 1, [0xab] = 1, [0xae] = 0, [0xaf] = 0, [0xb1] = 1,
+        [0xb2] = 0, [0xb3] = 1, [0xb5] = 1, [0xb6] = 1, [0xb8] = 15, [0xb9] = 0, [0xbc] = 1, [0xbe] = 1, [0xd5] = 1,
+        [0xe3] = 0, [0xfd] = 1, [0x26] = 7, [0x27] = 7, [0x2e] = 0, [0x2f] = 0,
     };
 
-    private static readonly Dictionary<int, string> Modes = new() { [0xa4] = "", [0xa5] = ", all on", [0xa6] = ", all off", [0xa7] = ", inverse" };
+    private static readonly Dictionary<int, string> Modes = new()
+    {
+        [0xa4] = "", [0xa5] = ", all on", [0xa6] = ", all off", [0xa7] = ", inverse",
+    };
 
     private readonly byte[] _memory = new byte[128 * 64];
     private (int X0, int X1, int Y0, int Y1) _window = (0, 63, 0, 127);
@@ -610,9 +619,9 @@ public sealed class Ssd1327 : I2cOled
         $"{(On ? "on" : "off")}, contrast {Contrast}{Modes[Mode]}") +
         (_remap != 0x51 ? $", re-map {JsText.Hex(_remap)} (drawn as the panel shows 51)" : "");
 
-    // The grey (0 to 15) of the pixel at x, y as the panel shows it, from the memory: with A0 51 the byte at y x 64 + x / 2,
-    // its high 4 bits for an even x. A column re-map (bit 0) and a nibble re-map (bit 1) other than 51's move the pixels
-    // across as tables 8-6 to 8-8 do, a COM re-map (bit 4) other than 51's turns the rows over.
+    // The grey (0 to 15) of the pixel at x, y as the panel shows it, from the memory: with A0 51 the byte at y x
+    // 64 + x / 2, its high 4 bits for an even x. A column re-map (bit 0) and a nibble re-map (bit 1) other than 51's
+    // move the pixels across as tables 8-6 to 8-8 do, a COM re-map (bit 4) other than 51's turns the rows over.
     protected override int Level(int x, int y)
     {
         // the segment the panel's pixel x is on: x = 127 - SEG, as with 51 the high nibble of column 0 is SEG127

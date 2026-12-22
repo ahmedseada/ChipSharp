@@ -14,7 +14,8 @@ public sealed record Tm1638Option(IReadOnlyList<string> Pins, IReadOnlyList<(dou
 /// TM1638 datasheet ("LED Driver Controller TM1638", www.titanmec.com) describes the chip, on the LED&amp;KEY board's
 /// wiring (Handson Technology's user guide, MDU1093), as tools/rp2040-sim/devices/tm1638.mjs models it:
 /// <code>
-/// --tm1638 &lt;stb&gt;,&lt;clk&gt;,&lt;dio&gt;[=&lt;buttons&gt;[@&lt;ms&gt;ms],...]    e.g. --tm1638 10,11,12=0,1@500ms,0@600ms
+/// --tm1638 &lt;stb&gt;,&lt;clk&gt;,&lt;dio&gt;[=&lt;buttons&gt;[@&lt;ms&gt;ms],...]
+/// e.g. --tm1638 10,11,12=0,1@500ms,0@600ms
 /// </code>
 /// <list type="bullet">
 /// <item>STB low starts a command; its first byte is the instruction; each byte goes least significant bit first, a bit
@@ -29,18 +30,18 @@ public sealed record Tm1638Option(IReadOnlyList<string> Pins, IReadOnlyList<(dou
 /// <item>the LED&amp;KEY board: the even addresses the 8 digits from the left (segments bit 0 A to bit 6 G, bit 7 the
 /// point), bit 0 of the odd ones the 8 LEDs</item>
 /// </list>
-/// The buttons: a number, bit 0 for S1 to bit 7 for S8, 1 while pressed; a list of them changes with the simulated time.
-/// DIO is open drain both ways: the program pulls it low or lets it go (its pull-up, and the board's, holding it high),
-/// and the chip pulls it low to answer. What it prints, a line when the board changes, at the end of a command:
+/// The buttons: a number, bit 0 for S1 to bit 7 for S8, 1 while pressed; a list of them changes with the simulated
+/// time. DIO is open drain both ways: the program pulls it low or lets it go (its pull-up, and the board's, holding it
+/// high), and the chip pulls it low to answer. What it prints, a line when the board changes, at the end of a command:
 /// <code>
-/// TM1638 |   -1250| LEDs *....... brightness 4      the digits as a 7-segment display draws them ('?' for a shape that
-///                                                   is no char, '.' after a digit for its point), the LEDs ('*' lit) and
-///                                                   the brightness (0 to 7; "off" when off)
+/// TM1638 |   -1250| LEDs *....... brightness 4      the digits as a 7-segment display draws them ('?' for a shape
+///                                                   that is no char, '.' after a digit for its point), the LEDs ('*'
+///                                                   lit) and the brightness (0 to 7; "off" when off)
 /// TM1638 keys 01 00 00 00                           each key read, with what it sent (when not all 0)
 /// </code>
-/// and once each: "CLK high 250 ns: the chip wants 400 ns" (PWCLK), "read 0.4 us after the read instruction: Twait is at
-/// least 1 us", "DIO driven high while the chip answered" (the program drove it, not let it go). Its three pins' changes
-/// are the board's, not printed.
+/// and once each: "CLK high 250 ns: the chip wants 400 ns" (PWCLK), "read 0.4 us after the read instruction: Twait is
+/// at least 1 us", "DIO driven high while the chip answered" (the program drove it, not let it go). Its three pins'
+/// changes are the board's, not printed.
 /// </summary>
 public sealed partial class Tm1638OnPins
 {
@@ -73,8 +74,8 @@ public sealed partial class Tm1638OnPins
     private int _keyBit;
 
     /// <summary>
-    /// The board of <paramref name="option"/>: <paramref name="drive"/>(high) sets the level the chip's DIO pin reads from
-    /// outside, low when the chip answers 0, else what the pull-up gives (it is called once at once, high).
+    /// The board of <paramref name="option"/>: <paramref name="drive"/>(high) sets the level the chip's DIO pin reads
+    /// from outside, low when the chip answers 0, else what the pull-up gives (it is called once at once, high).
     /// </summary>
     public Tm1638OnPins(Tm1638Option option, SimulatedChip chip, Action<string> log, Action<bool> drive)
     {
@@ -92,36 +93,43 @@ public sealed partial class Tm1638OnPins
     private bool High => _driven != false && !_chipLow;
 
     /// <summary>
-    /// What a --tm1638 value names, e.g. "10,11,12=0,1@500ms", for a chip whose pin <paramref name="pinOf"/>(text) gives
-    /// (as a name or number of its own, the same for the same pin; null when it has none); a <see cref="UsageException"/>
-    /// with tm1638.mjs's message when it is not valid (parseTm1638Option).
+    /// What a --tm1638 value names, e.g. "10,11,12=0,1@500ms", for a chip whose pin <paramref name="pinOf"/>(text)
+    /// gives (as a name or number of its own, the same for the same pin; null when it has none); a
+    /// <see cref="UsageException"/> with tm1638.mjs's message when it is not valid (parseTm1638Option).
     /// </summary>
     public static Tm1638Option Parse(string? value, Func<string, string?> pinOf)
     {
         ArgumentNullException.ThrowIfNull(pinOf);
         var match = OptionPattern().Match(value ?? "");
-        var pins = match.Success ? new[] { match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value }.Select(pinOf).ToList() : [];
+        var pins = match.Success
+            ? new[] { match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value }.Select(pinOf).ToList()
+            : [];
         var changes = match.Success
-            ? Timeline.Parse(match.Groups[4].Success ? match.Groups[4].Value : "0", text => ButtonsPattern().IsMatch(text) &&
-                double.Parse(text, CultureInfo.InvariantCulture) <= 255 ? text : null)
+            ? Timeline.Parse(match.Groups[4].Success ? match.Groups[4].Value : "0",
+                text => ButtonsPattern().IsMatch(text) && double.Parse(text, CultureInfo.InvariantCulture) <= 255
+                    ? text : null)
             : null;
         if (!match.Success || pins.Contains(null) || pins.Distinct().Count() != 3 || changes is null)
         {
             throw Wrong(value ?? "undefined");
         }
 
-        return new Tm1638Option(pins!, [.. changes.Select(change => (change.At, int.Parse(change.Value, CultureInfo.InvariantCulture)))]);
+        return new Tm1638Option(pins!,
+            [.. changes.Select(change => (change.At, int.Parse(change.Value, CultureInfo.InvariantCulture)))]);
     }
 
-    /// <summary>What a --tm1638 value names on a chip whose pins have names (PA3, GPIO18): each pin as the chip names it, upper case.</summary>
+    /// <summary>
+    /// What a --tm1638 value names on a chip whose pins have names (PA3, GPIO18): each pin as the chip names it, upper
+    /// case.
+    /// </summary>
     public static Tm1638Option Parse(string value) =>
         Parse(value, text => PinPattern().IsMatch(text) ? text.ToUpperInvariant() : null);
 
     /// <summary>
-    /// Puts the board of <paramref name="option"/> (none: nothing) on its pins of <paramref name="chip"/>, a chip whose ports
-    /// have registers of their own (<see cref="GpioPort.StateChanged"/>): each pin's state goes to the board, not printed,
-    /// and DIO's level from outside is the board's (<see cref="GpioPort.DriveFromOutside"/>). Returns what the run calls at
-    /// its end.
+    /// Puts the board of <paramref name="option"/> (none: nothing) on its pins of <paramref name="chip"/>, a chip whose
+    /// ports have registers of their own (<see cref="GpioPort.StateChanged"/>): each pin's state goes to the board, not
+    /// printed, and DIO's level from outside is the board's (<see cref="GpioPort.DriveFromOutside"/>). Returns what the
+    /// run calls at its end.
     /// </summary>
     public static Action Attach(SimulatedChip chip, Tm1638Option? option, Func<string, (GpioPort Port, int Bit)> pin)
     {
@@ -162,8 +170,8 @@ public sealed partial class Tm1638OnPins
     }
 
     /// <summary>
-    /// A pin's state changed (<see cref="Stb"/>, <see cref="Clk"/> or <see cref="Dio"/>): driven high or low, or let go (an
-    /// input, maybe with its pull-up).
+    /// A pin's state changed (<see cref="Stb"/>, <see cref="Clk"/> or <see cref="Dio"/>): driven high or low, or let go
+    /// (an input, maybe with its pull-up).
     /// </summary>
     public void Pin(int role, PinState state)
     {
@@ -180,8 +188,8 @@ public sealed partial class Tm1638OnPins
             return;
         }
 
-        // STB and CLK: low only when driven low; let go, the board's pull-ups hold them high (the datasheet's application
-        // circuits pull STB, CLK and DIO up with 10 kOhm)
+        // STB and CLK: low only when driven low; let go, the board's pull-ups hold them high (the datasheet's
+        // application circuits pull STB, CLK and DIO up with 10 kOhm)
         var high = state != PinState.Low;
         if (role == Stb)
         {
@@ -212,7 +220,8 @@ public sealed partial class Tm1638OnPins
         var width = now - _clkChanged;
         if (!_stb && width < 400)
         {
-            Once($"CLK {(_clk ? "high" : "low")} {JsText.Number(JsText.Round(width))} ns: the chip wants 400 ns (PWCLK)");
+            Once($"CLK {(_clk ? "high" : "low")} {JsText.Number(JsText.Round(width))} ns: the chip wants 400 ns " +
+                "(PWCLK)");
         }
 
         _clkChanged = now;
@@ -238,8 +247,8 @@ public sealed partial class Tm1638OnPins
     }
 
     private static UsageException Wrong(string value) =>
-        new("--tm1638 takes the pins of STB, CLK and DIO, all different, and maybe the buttons pressed as a number (bit 0 " +
-            $"for S1), each from a time on, e.g. 10,11,12=0,1@500ms,0@600ms, not '{value}'.");
+        new("--tm1638 takes the pins of STB, CLK and DIO, all different, and maybe the buttons pressed as a number " +
+            $"(bit 0 for S1), each from a time on, e.g. 10,11,12=0,1@500ms,0@600ms, not '{value}'.");
 
     private void Once(string text)
     {
@@ -280,7 +289,8 @@ public sealed partial class Tm1638OnPins
         // the chip's next bit of the keys, from this fall on
         if (_keyBit == 0 && now - _lastRise < 1000)
         {
-            Once($"read {JsText.Fixed((now - _lastRise) / 1000, 1)} us after the read instruction: Twait is at least 1 us");
+            Once($"read {JsText.Fixed((now - _lastRise) / 1000, 1)} us after the read instruction: Twait is at least " +
+                "1 us");
         }
 
         if (_keyBit < 32)
@@ -311,7 +321,8 @@ public sealed partial class Tm1638OnPins
                 }
                 else if ((value & 0x03) != 0)
                 {
-                    Once($"data instruction {value.ToString("x", CultureInfo.InvariantCulture)}: B1 B0 cannot be 01 or 11 (7.1)");
+                    var hex = value.ToString("x", CultureInfo.InvariantCulture);
+                    Once($"data instruction {hex}: B1 B0 cannot be 01 or 11 (7.1)");
                 }
             }
             else if ((value & 0xc0) == 0x80)
@@ -343,7 +354,8 @@ public sealed partial class Tm1638OnPins
         }
     }
 
-    // The keys at this time, as the chip sends them: the LED&KEY board's buttons, bit 0 of byte n S(n + 1), bit 4 S(n + 5).
+    // The keys at this time, as the chip sends them: the LED&KEY board's buttons, bit 0 of byte n S(n + 1), bit 4
+    // S(n + 5).
     private void StartRead()
     {
         var buttons = Timeline.ValueAt(_changes, _chip.Nanoseconds);
@@ -374,7 +386,7 @@ public sealed partial class Tm1638OnPins
             Once(string.Create(CultureInfo.InvariantCulture, $"STB high after {command.Bits} bits of a byte"));
         }
 
-        byte[] digits = [_memory[0], _memory[2], _memory[4], _memory[6], _memory[8], _memory[10], _memory[12], _memory[14]];
+        var digits = Enumerable.Range(0, 8).Select(i => _memory[2 * i]).ToArray();
         var leds = string.Concat(Enumerable.Range(0, 8).Select(i => (_memory[(2 * i) + 1] & 1) != 0 ? '*' : '.'));
         var shown = $"|{Ht16k33.DigitsText(digits)}| LEDs {leds} " +
             (_on ? string.Create(CultureInfo.InvariantCulture, $"brightness {_brightness}") : "off");
