@@ -592,6 +592,16 @@
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
   before, byte for byte.
+- HTTP, MQTT and SNTP clients (new), in plain C# over any network part (`INetwork`), with no heap. `HttpClient`:
+  HTTP/1.1, `Get`, `Post` and `Send` to one server, the header lines and the body handed out as they come, chunked
+  bodies too. `MqttClient`: MQTT 3.1.1 with QoS 0 and 1, a user and password, a will, `Publish`, `Subscribe`,
+  `Unsubscribe` and `Poll`, which keeps the connection alive; messages wait in a buffer of the program's. `Sntp`:
+  `Query`, the time from a time server, and `Sync`, which sets the clock to it. Each call has one timeout for all it
+  does, what a server sends is checked, and what the program passes cannot turn one request into two. None is encrypted:
+  TLS comes later. They run on the PC today, over `NetStack` (example `pc-network`), and over any `INetwork` on a chip;
+  a GET program takes 13.5 KB on the Uno, one that subscribes 14.9 KB. Checked on .NET over a scripted network, against
+  servers on the PC, and in the simulated Uno and Pico; not yet tried on a real board
+  (docs/components/network-protocols.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
