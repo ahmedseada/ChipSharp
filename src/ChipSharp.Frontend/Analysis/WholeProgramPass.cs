@@ -101,6 +101,7 @@ public static partial class WholeProgramPass
         }
 
         var forTarget = TargetRules.Apply(target, methods, problems);
+        SpiFrameRules.Apply(methods, problems);
         forTarget |= SerialAnalogRules.Apply(target, methods, problems);
         forTarget |= DoubleRules.Apply(target, methods, problems);
         forTarget |= ApplyClock(target, methods, problems);
