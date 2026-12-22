@@ -363,12 +363,14 @@ freestanding runtime gives it, on top of ESP-IDF:
 | The end of `Main` | The task is suspended; the program's events run on, as on the freestanding chips |
 | Watchdogs | ESP-IDF's task watchdog no longer watches core 1's idle task, nor its interrupt watchdog core 1's interrupts, so a C# loop that never waits and a long `Interrupts.Off` are left alone; both still watch core 0 |
 
-What a program that uses Wi-Fi does not have yet (wave 2): the pulse counters, bit streams (the
-RGB LED), `Storage`, `ExternalFlash` and `ConsolePort`; `chipsharp check` says so. The pins, open drain, `Pin.PulseIn`,
-`Registers`, the events, the clock, the console both ways, the heap and try/catch are all there, and on the S3 the serial
-ports with the uart event, I2C and SPI (wave 2's E1: `espidf_uart.c`, `espidf_i2c.c`, `espidf_spi.c`,
-[ESP-IDF builds](esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)); PWM, the ADC (ADC1 alone while Wi-Fi is on)
-and the S3's temperature sensor on both chips, and the ESP32's DAC (wave 2's E2a: `espidf_pwm.c`, `espidf_adc.c`,
+What a program that uses Wi-Fi does not have yet (wave 2): `Storage`, `ExternalFlash` and `ConsolePort`; `chipsharp check`
+says so. The pins, open drain, `Pin.PulseIn`, `Registers`, the events, the clock, the console both ways, the heap and
+try/catch are all there, the serial ports with the uart event, I2C and SPI (wave 2's E1 on the S3, E2b on the ESP32 with
+`Uart.Close` and `DetectBaud`: `espidf_uart.c`, `espidf_i2c.c`, `espidf_spi.c`,
+[ESP-IDF builds](esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)), on both chips the pulse counters and bit
+streams, the RGB LED among them (E2b: `espidf_pulse_counter.c`, `espidf_bitstream.c`,
+[ESP-IDF builds](esp-idf.md#pulse-counters-and-bit-streams-in-a-wi-fi-program)), PWM and the ADC (ADC1 alone while Wi-Fi
+is on) on both chips, the S3's temperature sensor and the ESP32's DAC (wave 2's E2a: `espidf_pwm.c`, `espidf_adc.c`,
 `espidf_dac.c`, [ESP-IDF builds](esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)). A failure inside an event's handler stops core 1 for good (it cannot be suspended there).
 
 Proven in Espressif's QEMU (the esp32s3 machine, the app booted from its flash image behind ESP-IDF's bootloader, the

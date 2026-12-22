@@ -50,6 +50,11 @@ It also refuses a constant pin the target does not list, and a constant `Gate` o
 pins. No other chip's runtime has any code for it, and a program that never uses `PulseCounter` links none of it. The
 interpreter (`--engine interpreter`) has none either: the pulse counter is the native code's alone.
 
+**In a program that uses Wi-Fi** on the ESP32 and ESP32-S3 boards, built with ESP-IDF (Wi-Fi wave 2, piece E2b:
+[ESP-IDF builds](../targets/esp-idf.md#pulse-counters-and-bit-streams-in-a-wi-fi-program)): the same units, pins,
+`Gate` and messages. `Measure`'s window and `Gate`'s timeout are ESP-IDF's microsecond timer there (`esp_timer`: the
+window exact to a microsecond), and the PCNT samples at ESP-IDF's 80 MHz APB, so it counts up to about 20 MHz.
+
 ## The ESP32
 
 The ESP32's pulse counter (PCNT; TRM chapter 23) has 8 units. `Open` gives the pin a unit: its channel 0 adds 1 at each

@@ -18,6 +18,22 @@ internal sealed partial record Unsupported
         $"these without {features}, built as before, or {features} without these.");
 
     /// <summary>
+    /// A constant clock of <paramref name="bus"/>'s Open ("I2C", "SPI"), <paramref name="hertz"/>, that <paramref name="target"/>
+    /// makes in its freestanding build but not in its ESP-IDF build, a program that uses <paramref name="features"/>
+    /// ("Wifi"), which makes <paramref name="lowest"/> to <paramref name="highest"/> Hz (the ESP32's: its buses count
+    /// ESP-IDF's 80 MHz APB, not the freestanding build's 40).
+    /// </summary>
+    public static Unsupported BusClockInEspIdfBuild(string bus, string features, string target, int hertz, int lowest,
+        int highest) => Rule(
+        $"an {bus} clock of {hertz.ToString(System.Globalization.CultureInfo.InvariantCulture)} Hz is not one '{target}' " +
+        $"makes in a program that uses {features}: such a program is built with ESP-IDF, whose {bus} clock is " +
+        $"{lowest.ToString(System.Globalization.CultureInfo.InvariantCulture)} to " +
+        $"{highest.ToString(System.Globalization.CultureInfo.InvariantCulture)} Hz",
+        "ESP-IDF runs the chip's APB, which the bus counts, at 80 MHz, twice the freestanding build's 40 MHz, so the " +
+        $"slowest clocks are twice as fast. Use {lowest.ToString(System.Globalization.CultureInfo.InvariantCulture)} Hz " +
+        $"or more, or the program without {features}, built as before.");
+
+    /// <summary>
     /// A constant pin of Adc.Input or Adc.Read that is one of ADC2's (<paramref name="pin"/>), in a program that uses Wifi
     /// on <paramref name="target"/>: ADC2 is the radio's while Wi-Fi is on. <paramref name="adc1"/> is ADC1's pins, which
     /// stay; none on a board that leaves a program no pin of ADC1 (the ESP32-CAM, whose analog pins are ADC2's GPIO 13 and
