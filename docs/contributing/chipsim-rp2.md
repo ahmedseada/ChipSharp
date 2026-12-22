@@ -125,6 +125,11 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2350js, the RP2350's I2C | IC_INTR_MASK has no write case, so the I2C's interrupts never fire; an abort clears bits 8:0 and ORs its count into bits 31:23 (both as rp2040js); IC_SDA_HOLD, IC_ENABLE_STATUS and IC_FS_SPKLEN are not modelled (a read warns and gives all ones, a write warns), where rp2040js 1.4.1 models them | the mask gates the interrupts; the abort source and count are separate fields; the three registers exist | RP2350 datasheet 12.2 |
 | rp2350js, the RP2350's USB | as rp2040js's USB row above (a buffer taken the moment it is AVAILABLE, the address, DATA PID, STALL and LAST ignored, ...), and no host mode: HOST_NDEVICE is only stored | the controller also works as a USB host | RP2350 datasheet 12.7 |
 
+| rp2350js, the RP2350's PWM | the RP2040's layout: eight slices, EN/INTR/INTE/INTF/INTS at 0xa0 to 0xb0, one wrap interrupt, each slice's pins at 16 + 2n past the first 16; EN reads 0; PH_ADV and PH_RET never move the counter (tested after they are cleared) | twelve slices, EN at 0xf0, two interrupts, slices 8 to 11 on GPIO 32 to 47; PH_ADV and PH_RET advance and retard the counter | RP2350 datasheet 12.5 |
+| rp2350js, the RP2350's DMA | the RP2040's write mask (BSWAP and SNIFF_EN cannot be set); transfers take no time and the DREQ counter is not modelled; INCR_READ_REV, INCR_WRITE_REV and the TRANS_COUNT modes but 1 and 15 are not modelled; the pacing timer's period is X/Y clk_sys cycles | those bits and modes exist; a transfer takes bus cycles, paced by the DREQ counter; the period is Y/X | RP2350 datasheet 12.6 |
+| rp2350js, the RP2350's PIO | RX PUTGET, FJOIN_RX_GET and FJOIN_RX_PUT, WAIT JMPPIN, MOV PINDIRS, MOV's IRQ STATUS and the state machines' IRQ flags 4 to 7 in INTR are not modelled; CLKDIV's INT 0 divides by FRAC/256; pins past 31 are dropped, not wrapped; a WAIT on a pin completes as that pin changes, matched without GPIOBASE; an EXEC runs its instruction inside itself, so one that executes itself recurses until Node's stack runs out (the port stops at depth 1000 with the same RangeError) | those features exist; INT 0 is a divider of 65536; pins wrap modulo 32 past GPIOBASE; an EXEC'd instruction runs in the next cycle | RP2350 datasheet 11 |
+| rp2350js, the RP2350's ADC | as rp2040js's ADC row above (AINSEL masked with 12, ERR_STICKY clearing FCS's UNDER, a FIFO read not rechecking the interrupt) | as there | RP2350 datasheet 12.4 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
@@ -141,6 +146,10 @@ are both NaN, where the other tiers return the product's. Node's own output then
 gives the unoptimised tiers' bits (the interpreter's, Sparkplug's and Maglev's on x64), whatever the host. The integers a
 quieted move changes are 2139095041 to 2143289343 and -8388607 to -4194305 moved into an S register before a VCVT; no
 recorded scenario reaches either case.
+
+The RP2350's DMA has a like one: copying a register JavaScript holds as a negative number (the PIO's IRQ after an
+IRQ_FORCE of bit 31), the port's bus carries the 32 unsigned bits, rp2350js the negative number; only an
+unimplemented-register warning's number shows it, and neither run.mjs nor two-chips.mjs prints warnings.
 
 More are added as the pieces find them.
 
