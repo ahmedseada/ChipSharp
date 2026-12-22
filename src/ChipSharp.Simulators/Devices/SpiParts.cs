@@ -29,6 +29,10 @@ namespace ChipSharp.Simulators.Devices;
 ///                                              and a file for its picture at the end of the run (ili9488-ips: an IPS panel)
 /// --spi &lt;bus&gt;=st7796@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   the same behind an ST7796S, two bytes a pixel (st7796-ips:
 ///                                              an IPS panel; st7796-mirrored: one whose columns run the other way too)
+/// --spi &lt;bus&gt;=ili9341@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   a smaller colour TFT (LargeTft.cs, whose Panels has them
+///                                              all: ili9341, st7789 and st7735, and their other glasses)
+/// --spi &lt;bus&gt;=ili9341-3wire@&lt;cs&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   the same by its 3-wire interface, with no D/C pin
+///                                              (ThreeWire.cs): each of those panels, with -3wire after its name
 /// --spi &lt;bus&gt;=sx1262@&lt;cs&gt;,&lt;busy&gt;[,&lt;reset&gt;[,&lt;dio1&gt;]]=&lt;hertz&gt;[,&lt;spreading factor&gt;,&lt;kHz&gt;][,tcxo&lt;millivolts&gt;]   a
 ///                                              LoRa radio and a second one in the air (Sx1262.cs): each packet a line
 /// </code>
@@ -47,7 +51,7 @@ public static partial class SpiParts
     private sealed record Part(string[] Pins, Func<string, bool>? Valid, string Initial, string Usage, Func<string?, bool>? Words = null,
         bool Quiet = false);
 
-    private static readonly Dictionary<string, Part> Parts = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Part> Parts = WithPanels(new(StringComparer.Ordinal)
     {
         ["max6675"] = new(["cs"], text => Timeline.Parse(text, Max6675.Parse) is not null, "25",
             "max6675@<cs>[=<celsius|open>[@<ms>ms],...]"),
@@ -71,10 +75,13 @@ public static partial class SpiParts
             "sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]", words => Sx1262.ParseOther(words) is not null),
         ["ssd1680-213"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
         ["ssd1680-290"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
-    };
+    });
 
-    /// <summary>The parts' usages, as the option's usage lists them.</summary>
-    public static string Usage { get; } = string.Join('|', Parts.Values.Select(part => part.Usage));
+    /// <summary>
+    /// The parts' usages, as the option's usage lists them: each once (the panels of LargeTft.cs share two), in the
+    /// parts' order (spi-parts.mjs's SPI_PARTS_USAGE).
+    /// </summary>
+    public static string Usage { get; } = string.Join('|', Once(Parts.Values.Select(part => part.Usage)));
 
     /// <summary>The parts by the names the option takes.</summary>
     public static IReadOnlyCollection<string> Names => Parts.Keys;
@@ -155,6 +162,9 @@ public static partial class SpiParts
             "st7796" or "st7796-ips" or "st7796-mirrored" => new LargeTft("ST7796",
                 new(Inverted: option.Device != "st7796", Mirrored: option.Device == "st7796-mirrored"), DcLevel(Role("dc")!.Value), Role("reset"),
                 option.File, chip, bus.Report),
+            var name when Panel(name) is { } panel => name.EndsWith("-3wire", StringComparison.Ordinal)
+                ? new ThreeWire(dc => new LargeTft(panel.Chip, panel.Glass, dc, Role("reset"), option.File, chip, bus.Report), bus.Report)
+                : new LargeTft(panel.Chip, panel.Glass, DcLevel(Role("dc")!.Value), Role("reset"), option.File, chip, bus.Report),
             "sx1262" => new Sx1262(Sx1262.ParseOther(option.File)!, Role("busy")!.Value, Role("reset"), Role("dio1"), chip, bus.Report),
             _ => new Ssd1680(option.Device == "ssd1680-213" ? (122, 250) : (128, 296), Role("dc")!.Value, Role("reset")!.Value,
                 Role("busy")!.Value, option.File, chip, bus.Report),
@@ -170,6 +180,50 @@ public static partial class SpiParts
 
     // A 320x480 TFT (LargeTft.cs): its pins and its usage, as spi-parts.mjs makes the five.
     private static Part Tft(string name) => new(["cs", "dc", "reset?"], null, "", $"{name}@<cs>,<dc>[,<reset>][=<file.png>]");
+
+    // The table with LargeTft.cs's panels after the 320x480 TFTs, each by its name with a D/C pin and by its name and -3wire
+    // with none (ThreeWire.cs), their usages naming them all (spi-parts.mjs's TFT_NAMES), as spi-parts.mjs makes them.
+    private static Dictionary<string, Part> WithPanels(Dictionary<string, Part> parts)
+    {
+        var names = $"<{string.Join('|', LargeTft.Panels.Select(panel => panel.Name))}>";
+        var all = new Dictionary<string, Part>(StringComparer.Ordinal);
+        foreach (var (name, part) in parts)
+        {
+            all.Add(name, part);
+            if (name == "st7796-mirrored")
+            {
+                foreach (var panel in LargeTft.Panels)
+                {
+                    all.Add(panel.Name, new(["cs", "dc", "reset?"], null, "", $"{names}@<cs>,<dc>[,<reset>][=<file.png>]"));
+                    all.Add($"{panel.Name}-3wire", new(["cs", "reset?"], null, "", $"{names}-3wire@<cs>[,<reset>][=<file.png>]"));
+                }
+            }
+        }
+
+        return all;
+    }
+
+    // The panel of LargeTft.cs a part's name is, with or without -3wire; null for another part.
+    private static (string Name, string Chip, TftGlass Glass)? Panel(string device)
+    {
+        var name = device.EndsWith("-3wire", StringComparison.Ordinal) ? device[..^"-3wire".Length] : device;
+        foreach (var panel in LargeTft.Panels)
+        {
+            if (panel.Name == name)
+            {
+                return panel;
+            }
+        }
+
+        return null;
+    }
+
+    // Each text once, where it first comes.
+    private static IEnumerable<string> Once(IEnumerable<string> texts)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return texts.Where(seen.Add);
+    }
 
     // What a display reads as its D/C pin's level: whether the program drives the pin high.
     private static Func<bool> DcLevel((GpioPort Port, int Bit) pin) => () => Level(pin);
