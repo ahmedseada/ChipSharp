@@ -447,6 +447,13 @@
   supply). Quarters and hundredths of a degree in whole numbers. Checked in the simulated Uno and Pico against models of
   the chips' datasheets (`--spi 0=max6675@17=25.75`, `--spi 0=max31855@17=-0.25/25`, new); not yet tried on a real
   board (docs/components/i2c-spi-parts.md).
+- `Xpt2046` (new): the touch controller of the resistive screens on TFT modules, on SPI: where the screen is pressed and
+  how hard (`Read`, `IsTouched`, with or without its T_IRQ pin), the middle one of three measurements each way, and no
+  touch when the finger lifts halfway. The pressure is the contact's resistance by the datasheet's equation 3, so it is
+  the same all over the screen. `TouchCalibration` turns the chip's measure into pixels in whole numbers, for a screen
+  turned any way, and works itself out from three presses (`FromTaps`). Checked in the simulated Uno and Pico against a
+  model of the chip and its panel (`--spi 0=xpt2046@17,22=1200/3000/400`, new); not yet tried on a real board
+  (docs/components/i2c-spi-parts.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

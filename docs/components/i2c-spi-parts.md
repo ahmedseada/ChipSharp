@@ -227,6 +227,69 @@ for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno a
 faults, the measurement time. The models were written from the same datasheets by the same hand as the drivers, so they
 show the two at work on a chip's bus, not that the datasheets were read right. Not yet tried on a real board.
 
+## Touch screen (XPT2046)
+
+`Xpt2046`, a readonly struct of 6 bytes: the touch controller of the resistive screens sold with TFT modules (the
+ILI9341 ones with a pen, their pins T_CLK, T_CS, T_DIN, T_DO and T_IRQ), on SPI with a chip select of its own. It says
+where the screen is pressed and how hard, in the chip's own measure; `TouchCalibration` turns that into pixels. TI's
+ADS7846 works the same.
+
+```csharp
+Spi.Open(1, sck: 10, tx: 11, rx: 12, frequency: 2_000_000, mode: 0);     // 2 MHz at most
+var screen = new Xpt2046(bus: 1, cs: 13, irq: 14);                       // (bus, cs, irq = -1, threshold = 400)
+screen.Open();
+var map = new TouchCalibration(left: 300, right: 3800, top: 3700, bottom: 250, width: 320, height: 240);
+if (screen.Read(out var touch)) tft.Pixel(map.X(touch), map.Y(touch), Color.White);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Puts the chip to sleep with T_IRQ on: needed when it is wired, harmless without |
+| `Read(out touch)` | True while the screen is pressed, with where and how hard; false, and zeros, when it is not |
+| `IsTouched` | The same question alone: by T_IRQ when it is wired (no traffic on the bus), else by a measurement |
+| `touch.X`, `touch.Y` | The place on the panel, 0 to 4095 each way, not pixels |
+| `touch.Pressure` | 0 for none, more the harder, up to 4095, the same all over the screen |
+| `touch.Ohms(plateOhms)` | The contact's resistance by the datasheet's equation 3, for a panel whose X plate you measured |
+| `Xpt2046.Command`, `Decode`, `Middle`, `TouchPoint.Press`, `TouchCalibration.Map` | The arithmetic, static |
+
+**Calibrate it once.** Every panel differs a little, and which way each axis runs depends on how the screen is turned.
+Draw three marks, `margin` pixels in from the top left, top right and bottom right corners, press each, and
+`TouchCalibration.FromTaps` works out the measurements at the four edges and whether the two axes are swapped. Print
+`map.Left`, `Right`, `Top`, `Bottom` and `Swapped`, and write them in the program: `examples/pico-touch-paint` does it.
+
+```csharp
+var map = TouchCalibration.FromTaps(topLeft, topRight, bottomRight, width: 320, height: 240, margin: 20);
+```
+
+How it measures (Xptek's "XPT2046 Data Sheet", 2007.5): a control byte, then 16 clocks that bring 12 bits, the most
+significant first (figure 12), with the panel itself as the reference, so the supply does not matter. A `Read` is 14 of
+them, 42 bytes, 0.17 ms at 2 MHz: the pressure, X, Y, and the pressure again, so that a finger that lifts halfway is no
+touch. The first of each kind is thrown away while the panel settles, with the panel kept on for the next ("Touch Screen
+Settling", option 2); X and Y are the middle one of three, which drops one spoiled by the display's noise.
+
+The pressure is the contact's resistance over the X plate's, r, turned round: 4095 / (1 + r), so 2047 is a contact of as
+many ohms as the plate. A `threshold` of 400, a light touch, is this driver's choice, not the datasheet's: take less for a
+panel that misses presses, more for one that reports touches by itself. T_IRQ also goes low during measurements, so a
+`Pin.WatchFalling` on it sees each `Read` too. With no chip there, nothing is ever touched.
+
+A display on the same bus runs far faster than 2 MHz: give each a bus of its own, as below, or call `Spi.Open` again with
+each one's clock before using it. On a board with one bus (the Uno) that is the way.
+
+| Module | Pico (bus 1) | Uno (bus 0) |
+|---|---|---|
+| T_CLK | GPIO 10 (SCK) | D13 |
+| T_DIN | GPIO 11 (TX) | D11 |
+| T_DO | GPIO 12 (RX) | D12 |
+| T_CS | GPIO 13 (`cs`) | D4 (`cs: 4`) |
+| T_IRQ | GPIO 14 (`irq`) | D2 (`irq: 2`), or not wired |
+
+The chip takes 2.7 to 5.5 V, but the display beside it is a 3.3 V part: on the Uno the module needs level shifters. Chips:
+every board with SPI. Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno
+and Pico against a model of the chip's conversions with a panel of two resistor plates (`--spi
+0=xpt2046@17,22=1200/3000/400@50ms,up@300ms`): presses from light to firm in the middle and in two corners, a press too
+light to count, none, and no chip at all. The model was written from the same datasheet by the same hand as the driver.
+Not yet tried on a real board.
+
 ## Real-time clock (DS3231)
 
 `Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 104, on 3.3 V or 5 V,

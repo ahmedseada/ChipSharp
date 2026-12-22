@@ -37,11 +37,12 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// The pressure comes from two measurements across both plates, Z1 and Z2 ("Pressure Measurement", figure 11): they are
-/// far apart while nothing presses (0 and 4095) and come together the harder the press.
-/// <see cref="TouchPoint.Pressure"/> is what they have come together by; at <c>threshold</c> or more the screen counts
-/// as touched (400 unless said otherwise: this driver's choice, not the datasheet's; a panel that needs a firm press
-/// takes less, one that reports touches by itself more). <see cref="TouchPoint.Ohms"/> is the datasheet's own formula,
-/// the resistance of the contact, for a program that knows its panel's X plate.
+/// far apart while nothing presses (0 and 4095) and come together the harder the press. With X they give the resistance
+/// of the contact (equation 3, <see cref="TouchPoint.Ohms"/>), which does not depend on the place;
+/// <see cref="TouchPoint.Pressure"/> turns it round, more for a harder press, and at <c>threshold</c> or more the
+/// screen counts as touched. 400, unless said otherwise, is a contact of about nine times the X plate, a light touch:
+/// this driver's choice, not the datasheet's. A panel that misses presses takes less, one that reports touches by
+/// itself more.
 /// </para>
 /// <para>
 /// T_IRQ (PENIRQ) is low while the screen is pressed and the chip asleep. With it wired, <see cref="IsTouched"/> and a
@@ -59,10 +60,9 @@ namespace ChipSharp.Components;
 /// nothing stops the program.
 /// </para>
 /// <para>
-/// Not finished: a firm press near the corner where X is 0 and Y is 4095 falls below the threshold and is missed (see
-/// <see cref="TouchPoint.Pressure"/>). How it is proven, for now: built for the Uno and the Pico, and run once in the
-/// simulator of each against a model of the datasheet's conversions with a panel of two resistor plates. Not built for
-/// other boards yet, not tried on a real one.
+/// How it is proven, for now: built for the Uno, the Pico, the ESP32-S3 and the nRF52840, and run in the Uno's and the
+/// Pico's simulators against a model of the datasheet's conversions with a panel of two resistor plates. Not yet tried
+/// on a real board.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi"/> and <see cref="Pin"/>: ChipSharp compiles what a program calls of it with the program,
@@ -137,9 +137,10 @@ public readonly struct Xpt2046
             }
 
             Pin.Write(_select - 1, false);
+            var x = Settled(TouchMeasurement.X);
             Press(out var z1, out var z2);
             Pin.Write(_select - 1, true);
-            return TouchPoint.Press(z1, z2) >= _threshold;
+            return TouchPoint.Press(x, z1, z2) >= _threshold;
         }
     }
 
@@ -157,13 +158,14 @@ public readonly struct Xpt2046
 
         Pin.Write(_select - 1, false);
         Press(out var z1, out var z2);
-        var pressed = TouchPoint.Press(z1, z2) >= _threshold;
+        var pressed = TouchPoint.Press(Highest, z1, z2) > 0;           // else nothing presses: no place to measure
         if (pressed)
         {
             var x = Settled(TouchMeasurement.X);
             var y = Settled(TouchMeasurement.Y);
+            pressed = TouchPoint.Press(x, z1, z2) >= _threshold;
             Press(out z1, out z2);
-            pressed = TouchPoint.Press(z1, z2) >= _threshold;
+            pressed &= TouchPoint.Press(x, z1, z2) >= _threshold;
             if (pressed)
             {
                 touch = new TouchPoint(x, y, z1, z2);
@@ -246,6 +248,8 @@ public enum TouchMeasurement : byte
 /// </summary>
 public readonly struct TouchPoint
 {
+    private const int Noise = 32;              // Z1 + (4095 - Z2) below this: nothing presses
+
     private readonly ushort _x;
     private readonly ushort _y;
     private readonly ushort _z1;
@@ -267,10 +271,10 @@ public readonly struct TouchPoint
     public int Y => _y;
 
     /// <summary>
-    /// How hard the press is, with no unit: Z1 + 4095 - Z2, 0 for none and more the harder, up to 4095. The same press
-    /// gives less near the corner where X is 0 and Y is 4095 than at the opposite one.
+    /// How hard the press is, the same wherever it is: 0 for none, 2047 for a contact of as many ohms as the X plate has,
+    /// more the harder, up to 4095 (<see cref="Press"/>).
     /// </summary>
-    public int Pressure => Press(_z1, _z2);
+    public int Pressure => Press(_x, _z1, _z2);
 
     /// <summary>
     /// The resistance of the contact in ohms, less the harder the press, for a panel whose X plate measures
@@ -281,10 +285,20 @@ public readonly struct TouchPoint
         _z1 == 0 || _z2 < _z1 ? -1 : ((plateOhms * _x) >> 8) * (_z2 - _z1) / _z1 >> 4;
 
     /// <summary>
-    /// The pressure of a <paramref name="z1"/> and a <paramref name="z2"/>: 0 when Z1 is 0 or not below Z2, which no press
-    /// gives (a missing chip reads so).
+    /// The pressure at <paramref name="x"/> with a <paramref name="z1"/> and a <paramref name="z2"/>: 4095 / (1 + r), where
+    /// r is the contact's resistance over the X plate's by the datasheet's equation 3, x / 4096 × (z2 / z1 - 1). 0 when the
+    /// two together are less than 32 from where they are with no press (0 and 4095), which is noise, and when Z1 is not
+    /// below Z2, which no press gives (a missing chip reads so).
     /// </summary>
-    public static int Press(int z1, int z2) => z1 == 0 || z1 >= z2 ? 0 : z1 + Xpt2046.Highest - z2;
+    public static int Press(int x, int z1, int z2)
+    {
+        if (z1 == 0 || z1 >= z2 || z1 + Xpt2046.Highest - z2 < Noise)
+        {
+            return 0;
+        }
+
+        return Xpt2046.Highest * 4096 / (4096 + x * (z2 - z1) / z1);
+    }
 }
 
 /// <summary>
