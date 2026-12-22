@@ -1084,6 +1084,12 @@
 
 **Small fixes**
 
+- Two `chipsharp setup` runs at once no longer break each other. Both could download the same tool into the same folder
+  (the `7zr` that a Pico's LLVM and an ESP32-S3's esp-clang both need), and one of them ended with an unhandled
+  IOException, its other tools not installed. Now one run installs a tool while the other says `another chipsharp setup is
+  installing it; waiting for it to finish` and then finds it installed. A run that is killed holds up nobody, and an old
+  copy it was replacing no longer counts as installed. A tools folder that cannot be written is an error that says so,
+  in place of an unhandled exception (docs/tools/setup.md).
 - ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
   that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
   again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the
