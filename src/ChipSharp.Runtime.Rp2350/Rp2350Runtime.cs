@@ -29,6 +29,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <item><see cref="BitstreamFileName"/>: the RP2040's bit streams (ChipSharp.Hardware.Bitstream), on the same PIO.</item>
 /// <item><see cref="PulseCounterFileName"/>: the pulse counters (ChipSharp.Hardware.PulseCounter), a pin's edges counted
 /// by PIO2's state machines.</item>
+/// <item><see cref="I2sFileName"/>: the RP2040's I2S bus (ChipSharp.Hardware.I2s), a state machine of PIO1 with DMA.</item>
 /// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
 /// the flash after the program.</item>
 /// <item><see cref="PsramFileName"/> and <see cref="PsramHeaderFileName"/>, for a board whose heap is in a PSRAM on the
@@ -81,6 +82,9 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the pulse counters (PulseCounter): PIO2's state machines counting a pin's edges.</summary>
     public const string PulseCounterFileName = "rp2350_pulse_counter.c";
+
+    /// <summary>The C file with the I2S bus (I2s): a state machine of PIO1 drives SCK and WS, DMA fills and empties rings.</summary>
+    public const string I2sFileName = "rp2350_i2s.c";
 
     /// <summary>
     /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
@@ -200,7 +204,7 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
             Source(ChipHeaderFileName), Source(SourceFileName), Source(PinsSourceFileName), Source(UartFileName),
             Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
-            Source(BitstreamFileName), Source(PulseCounterFileName),
+            Source(BitstreamFileName), Source(PulseCounterFileName), Source(I2sFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
             .. psram ? new[] { Source(PsramHeaderFileName), Source(PsramFileName), ArmV7MRuntime.HeapMemoryHeader } : [],
         ]);
