@@ -65,3 +65,16 @@ public sealed class RenodeFactAttribute : FactAttribute
         }
     }
 }
+
+/// <summary>Like <see cref="RenodeFactAttribute"/>, for a test that runs once per case.</summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
+public sealed class RenodeTheoryAttribute : TheoryAttribute
+{
+    public RenodeTheoryAttribute()
+    {
+        if ((Pico.PicoTools.MissingLlvm.Value ?? RenodeTools.Missing) is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}

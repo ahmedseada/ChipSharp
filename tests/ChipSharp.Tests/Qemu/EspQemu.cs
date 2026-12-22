@@ -136,6 +136,13 @@ internal sealed record QemuOptions
     public IReadOnlyList<(int Host, int Guest)> NicForwards { get; init; } = [];
 
     /// <summary>
+    /// An SD card: the path of its disk image (<c>-drive if=sd,format=raw,file=...</c>), which QEMU's SD card model (hw/sd/sd.c)
+    /// serves behind the machine's SD/MMC host, writing to the file as the card is written; its size a power of 2. Null for
+    /// none, the slot empty.
+    /// </summary>
+    public string? SdCard { get; init; }
+
+    /// <summary>
     /// An ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: a program that uses Wifi): both CPUs run (ESP-IDF starts
     /// the APP CPU, and the program's task is on it), so neither is parked; and the run ends where the program's glue
     /// reaches <see cref="HaltFunction"/> (Finished) or <see cref="FailureFunction"/> (Failed), at the functions' first

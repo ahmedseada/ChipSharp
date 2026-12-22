@@ -313,6 +313,11 @@ internal static partial class EspQemu
                     string.Create(CultureInfo.InvariantCulture, $",hostfwd=tcp:127.0.0.1:{forward.Host}-:{forward.Guest}")))]);
             }
 
+            if (options.SdCard is { } sdCard)
+            {
+                arguments.AddRange(["-drive", $"if=sd,format=raw,file={Option(Path.GetFullPath(sdCard))}"]);
+            }
+
             if (options.IcountShift is { } shift)
             {
                 arguments.AddRange(["-icount", string.Create(CultureInfo.InvariantCulture, $"shift={shift},align=off,sleep=off")]);
