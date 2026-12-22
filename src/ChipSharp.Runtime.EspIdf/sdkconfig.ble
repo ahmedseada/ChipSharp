@@ -1,0 +1,26 @@
+# The sdkconfig lines of a program that uses Bluetooth LE (Ble or BleSerial) in an ESP-IDF build, after the runtime's and
+# Wi-Fi's (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs returns them for the feature Ble, Bluetooth LE step 7); the
+# rest is ESP-IDF v6.1.1's defaults. Names and defaults checked in ESP-IDF v6.1.1's components/bt/Kconfig and
+# components/bt/host/nimble/Kconfig.in.
+#
+# Bluetooth on, its host NimBLE (not Bluedroid): the NimBLE examples' own three lines
+# (examples/bluetooth/nimble/bleprph/sdkconfig.defaults)
+CONFIG_BT_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+# a beacon and a peripheral: no central role and no scanning, their code left out (default y: BT_NIMBLE_ROLE_CENTRAL,
+# BT_NIMBLE_ROLE_OBSERVER; bleprph's sdkconfig.defaults.mini has the same), one phone at a time (default 3)
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+# no pairing, bonding or encryption (default y): every characteristic is open to any phone, and a phone's pairing request
+# is refused, as on the nRF52840 (docs/hardware/ble.md, "Not in it")
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+# the ATT MTU stays 23 (default 256): a value has at most 20 bytes, as the API says, and a phone that asks for more gets 23
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=23
+# legacy advertising (default n; under BT_NIMBLE_50_FEATURE_SUPPORT): ble_gap_adv_set_data and ble_gap_adv_start are its
+# calls (host/src/ble_gap.c: "NIMBLE_BLE_ADVERTISE && !MYNEWT_VAL(BLE_EXT_ADV)")
+CONFIG_BT_NIMBLE_EXT_ADV=n
+# NimBLE's own log at warnings and errors (default info, a line for each GAP procedure), so that the console has the
+# program's text, as the runtime's CONFIG_LOG_DEFAULT_LEVEL_WARN keeps ESP-IDF's
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y

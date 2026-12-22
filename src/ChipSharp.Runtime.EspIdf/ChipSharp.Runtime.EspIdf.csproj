@@ -60,5 +60,14 @@
     <EmbeddedResource Include="sdkconfig.psram" LogicalName="sdkconfig.psram" />
     <EmbeddedResource Include="sdkconfig.psram.octal" LogicalName="sdkconfig.psram.octal" />
     <EmbeddedResource Include="sdkconfig.psram.esp32s3" LogicalName="sdkconfig.psram.esp32s3" />
+    <!-- Bluetooth LE (step 7): the core every radio shares, which esp-clang compiles with the program; its radio layer on
+         ESP-IDF's NimBLE (the glue); the sdkconfig lines of a program that uses it, the ESP32's own, and the coexistence
+         with Wi-Fi (on with Wi-Fi, off without) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
+    <EmbeddedResource Include="espidf_ble.c" LogicalName="espidf_ble.c" />
+    <EmbeddedResource Include="sdkconfig.ble" LogicalName="sdkconfig.ble" />
+    <EmbeddedResource Include="sdkconfig.ble.esp32" LogicalName="sdkconfig.ble.esp32" />
+    <EmbeddedResource Include="sdkconfig.ble.alone" LogicalName="sdkconfig.ble.alone" />
+    <EmbeddedResource Include="sdkconfig.ble.wifi" LogicalName="sdkconfig.ble.wifi" />
   </ItemGroup>
 </Project>

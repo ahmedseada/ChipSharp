@@ -38,7 +38,11 @@ namespace ChipSharp.Runtime.EspIdf;
 /// watchdogs off core 1, floats in handlers, stdout's "\n" as it is), the chip's own (<see cref="ChipSdkconfigFileName"/>:
 /// the ESP32's FreeRTOS tick on core timer 1), a PSRAM's (<see cref="PsramSdkconfigFileName"/>: piece E3), then Wi-Fi's
 /// (<see cref="WifiSdkconfigFileName"/>)
-/// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>).</item>
+/// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>); then Bluetooth LE's for a
+/// program that uses Ble (<see cref="BleSdkconfigFileName"/>, the chip's, and the coexistence with Wi-Fi: step 7).</item>
+/// <item>Bluetooth LE (step 7), for a program that uses Ble or BleSerial alone: the core every radio shares
+/// (<see cref="BleFileName"/>) among <see cref="Startup"/>'s files and its radio layer on NimBLE (<see cref="BleGlueFileName"/>)
+/// in <see cref="Glue"/>; every other program's files are as they were.</item>
 /// <item><see cref="Components"/>: the HAL components of the peripherals' LL headers (esp_hal_i2c's hal/i2c_ll.h,
 /// esp_hal_gpspi's hal/spi_ll.h, esp_hal_pcnt's hal/pcnt_ll.h, esp_hal_rmt's hal/rmt_ll.h; hal/uart_ll.h and hal/gpio_ll.h
 /// come with esp_hw_support, which every component requires), on a target whose ESP-IDF build has I2C, SPI, the pulse
@@ -100,6 +104,39 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>The managed heap in the board's PSRAM, for a target whose "espIdf" block names one (piece E3).</summary>
     public const string PsramFileName = "espidf_psram.c";
+
+    /// <summary>
+    /// Bluetooth LE's radio layer on ESP-IDF's NimBLE host, under the core every radio shares (<see cref="BleFileName"/>),
+    /// for a program that uses Ble or BleSerial (the feature <see cref="EspIdfBuild.Ble"/>: Bluetooth LE step 7).
+    /// </summary>
+    public const string BleGlueFileName = "espidf_ble.c";
+
+    /// <summary>
+    /// Bluetooth LE's core shared with the other radios (src/ChipSharp.Runtime.Shared): esp-clang compiles it with the
+    /// program, for a target with the capability "ble" (the copy <see cref="EspIdfBuild.On"/> makes for a program that uses
+    /// Ble), as the nRF52840's and the PC's runtimes do.
+    /// </summary>
+    public const string BleFileName = "chipsharp_ble.c";
+
+    /// <summary>The sdkconfig lines of a program that uses Bluetooth LE (NimBLE on): Bluetooth LE step 7.</summary>
+    public const string BleSdkconfigFileName = "sdkconfig.ble";
+
+    /// <summary>The sdkconfig line of a program that uses Bluetooth LE without Wi-Fi (no coexistence).</summary>
+    public const string BleAloneSdkconfigFileName = "sdkconfig.ble.alone";
+
+    /// <summary>The sdkconfig line of a program that uses Bluetooth LE and Wi-Fi (ESP-IDF's software coexistence).</summary>
+    public const string BleWifiSdkconfigFileName = "sdkconfig.ble.wifi";
+
+    /// <summary>
+    /// The Bluetooth LE sdkconfig lines of one chip alone, after <see cref="BleSdkconfigFileName"/>'s: "sdkconfig.ble." and
+    /// the chip file's <c>"espIdf.target"</c>, when the runtime has such a file (the ESP32's: its controller in BLE mode
+    /// alone, one connection); none for the S3.
+    /// </summary>
+    public static string ChipBleSdkconfigFileName(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return BleSdkconfigFileName + "." + (target.Setting("espIdf.target") ?? "");
+    }
 
     /// <summary>
     /// The part esp-clang compiles with the program, in its folder, so that it sees the signs the code generators add for
@@ -198,6 +235,9 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             Source(HardwareContract.HeaderFileName), .. Portable.Select(Source), .. target.HasHeap ? Heap.Select(Source) : [],
             // what the glue cannot see (Wi-Fi wave 2, piece E3): an object with nothing in it for a program without a sign
             Source(ProgramFileName),
+            // Bluetooth LE's core, for a program that uses Ble (Bluetooth LE step 7: the copy's capability "ble"), after
+            // the rest, so that every other program's objects stay as they were
+            .. target.HasCapability("ble") ? new[] { Source(BleFileName) } : [],
         ]);
     }
 
@@ -237,6 +277,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         [
             TargetHeader(target), Source(GlueFileName),
             .. features.Contains(EspIdfBuild.Wifi) ? new[] { Source(WifiFileName) } : [],
+            // Bluetooth LE's radio layer on NimBLE, for a program that uses Ble (Bluetooth LE step 7)
+            .. features.Contains(EspIdfBuild.Ble) ? new[] { Source(BleGlueFileName) } : [],
             .. peripherals.Length > 0 ? new[] { Source(PeripheralsHeaderFileName) } : [],
             // Uart.Close and DetectBaud's shared part (src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h), where the
             // ESP-IDF build has them (the ESP32's: E2b), in every program of the target, as the files above
@@ -302,6 +344,24 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. Psram(target) is { } psram ? PsramLines(target, psram) : [],
             .. features.Contains(EspIdfBuild.Wifi) ? Lines(WifiSdkconfigFileName) : [],
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(OpenethFileName) : [],
+            // Bluetooth LE (step 7): NimBLE, the chip's own lines, and the coexistence with Wi-Fi when the program has both
+            .. features.Contains(EspIdfBuild.Ble) ? BleLines(target, features) : [],
+        ];
+    }
+
+    /// <summary>
+    /// The Bluetooth LE sdkconfig lines: <see cref="BleSdkconfigFileName"/>'s, the chip's
+    /// (<see cref="ChipBleSdkconfigFileName"/>), then <see cref="BleWifiSdkconfigFileName"/>'s for a program that uses Wi-Fi
+    /// too, else <see cref="BleAloneSdkconfigFileName"/>'s.
+    /// </summary>
+    private static IReadOnlyList<string> BleLines(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
+    {
+        var chip = ChipBleSdkconfigFileName(target);
+        return
+        [
+            .. Lines(BleSdkconfigFileName),
+            .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
+            .. Lines(features.Contains(EspIdfBuild.Wifi) ? BleWifiSdkconfigFileName : BleAloneSdkconfigFileName),
         ];
     }
 
