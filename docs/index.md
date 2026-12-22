@@ -76,7 +76,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped into the chip's memory and written through `ExternalFlash`
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
-- [SPI](hardware/spi.md): the bus, and frames of 1 to 16 bits (`SpiFrames`)
+- [SPI](hardware/spi.md): the bus, and frames of 1 to 16 bits (`Spi.WriteFrames`, `Spi.TransferFrames`, `SpiFrames`)
 - [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
 - [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411, the ESP32 and the ESP32-S3, under `SdCardSdio`
