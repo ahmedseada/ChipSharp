@@ -33,6 +33,19 @@ internal sealed partial record Unsupported
         $"boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. {NetModem}");
 
     /// <summary>
+    /// A call of ChipSharp.Hardware.Net on a target whose radio ChipSharp does not drive, with no plan to: the ESP8266's
+    /// (as <see cref="WifiRadioNotPlanned"/>). A modem needs firmware that keeps what it receives until it is asked for
+    /// (docs/components/radio-parts.md, "Which firmware").
+    /// </summary>
+    public static Unsupported NetRadioNotPlanned(string target, string radio) => Rule(
+        $"ChipSharp.Hardware.Net needs a network, and the target '{target}' has a radio ({radio}), which ChipSharp does " +
+        "not drive",
+        "Net runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses it is " +
+        "built with ESP-IDF, and on the PC (-t host, the PC's own sockets). On this board, an ESP-01S or another ESP-AT " +
+        "modem on the serial port, with AT firmware 1.7 or later, has Net's members: ChipSharp.Components.EspAtNet (an " +
+        $"INetwork). {ModemOnConsolePort}");
+
+    /// <summary>
     /// A call of ChipSharp.Hardware.Net on a target where Wifi runs but Net does not: no capability "net", and no ESP-IDF
     /// build that has it. None so far: the PC and the ESP32-S3 and ESP32 boards have both.
     /// </summary>
