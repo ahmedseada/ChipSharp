@@ -1471,7 +1471,7 @@
   puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
   built again (docs/targets/uno.md).
 - Fixed: on the AVR boards (the Uno, the Nano, the Pro Micro, the ATtiny85 and the others) a sum of `int`, `uint`, `long` or
-  `ulong` could come out wrong, without a message, since the first version. Two forms are hit. Only one byte of a sum's upper
+  `ulong` could come out wrong, without a message, in every version so far. Two forms are hit. Only one byte of a sum's upper
   part is kept, and the other number is small, a `ushort` say: `high[i] = (byte)((total + more) >> 16)` was 2 too low
   whenever the lower half carried. And a number is added whose lower 16 bits are a constant while its upper ones are not:
   `x + ((high << 16) | 1488)` was 65536 too high or too low, always. LLVM 22 adds a constant by subtracting its negative there

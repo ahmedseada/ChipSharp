@@ -306,10 +306,10 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     int sum = (x * 31 + mark) * 31 ^ mark;    // mark is used again, or LLVM adds its two parts one after the other
     ```
 
-    `long` and `ulong` have the same two forms further up. Numbers of 8 and 16 bits, two variables added and kept whole, a
-    variable and a constant, and comparisons are right. It shows for certain in the finished assembly, so `chipsharp build`
-    follows the carry through the assembly of every file and puts it right where it is wrong, for 2 to 8 bytes. A program
-    without such a place is the same to the byte.
+    `long` and `ulong` have the same two forms further up. Not hit are numbers of 8 and 16 bits, a sum of two variables that
+    is kept whole, and a variable with a constant. ChipSharp 0.2.0 has it, and every version before 0.3.0. It shows for
+    certain in the finished assembly, so `chipsharp build` follows the carry through the assembly of every file and puts it
+    right where it is wrong, for 2 to 8 bytes. A program without such a place is the same to the byte.
   - *An instruction the chip does not have.* The AVR's instructions with a constant take only the upper half of its 32
     registers. In a method with many variables LLVM may give one a register of the lower half, and then the instruction
     names another register, with no message: r21 for r5. One of 487 generated programs had such a line, where it did no harm;
