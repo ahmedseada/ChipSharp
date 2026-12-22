@@ -24,7 +24,8 @@
 // bee6f0a94e0e27786f6bc21aee3c775849fb50fd (tag v0.21.1). Changed: written as C#; the memory hooks are arrays of
 // delegates the size of the data space, not sparse arrays of functions; the program memory's bytes are read through
 // ProgByte, not a second view of its buffer; the GPIO ports are kept as IAvrGpioPort, so that the CPU does not depend on
-// the GPIO peripheral; the cycle counter is a long. The clock events, the interrupts and the order of everything in
+// the GPIO peripheral; the cycle counter is a long; an interrupt's pushes outside the data space are dropped, as avr8js's
+// typed array drops them; a clock event is found by its callback's reference, as avr8js compares functions. The clock events, the interrupts and the order of everything in
 // Tick are avr8js's, so that a program runs cycle for cycle as it does in tools/avr-sim.
 
 namespace ChipSharp.Simulators.Avr;
@@ -298,7 +299,7 @@ public sealed class AvrCpu
         ClockEvent? lastItem = null;
         while (clockEvent is not null)
         {
-            if (clockEvent.Callback == callback)
+            if (ReferenceEquals(clockEvent.Callback, callback))
             {
                 if (lastItem is not null)
                 {
@@ -360,17 +361,26 @@ public sealed class AvrCpu
     public void Interrupt(int address)
     {
         var sp = SP;
-        Data[sp] = (byte)Pc;
-        Data[sp - 1] = (byte)(Pc >> 8);
+        Push(sp, (byte)Pc);
+        Push(sp - 1, (byte)(Pc >> 8));
         if (Pc22Bits)
         {
-            Data[sp - 2] = (byte)(Pc >> 16);
+            Push(sp - 2, (byte)(Pc >> 16));
         }
 
         SP = sp - (Pc22Bits ? 3 : 2);
         Data[SregAddress] &= 0x7F;
         Cycles += 2;
         Pc = address;
+    }
+
+    // a write outside the data space is dropped, as a JavaScript typed array drops it (a stack run off its end)
+    private void Push(int address, byte value)
+    {
+        if ((uint)address < (uint)Data.Length)
+        {
+            Data[address] = value;
+        }
     }
 
     private sealed class ClockEvent

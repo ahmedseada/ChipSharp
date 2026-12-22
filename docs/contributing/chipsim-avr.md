@@ -9,7 +9,7 @@ version stays until the tests switch to chipsim. This page is the contract the p
 - **avr8js** (github.com/wokwi/avr8js), tag v0.21.1, commit `bee6f0a94e0e27786f6bc21aee3c775849fb50fd`, MIT
   ("Copyright (c) 2019-2025 Uri Shaked"): src/cpu and src/peripherals are ported to C#, file by file. Each ported file
   starts with avr8js's whole MIT text and a line "Ported to C# from avr8js (github.com/wokwi/avr8js) src/<path> at commit
-  bee6f0a..., changed: ...". THIRD-PARTY-NOTICES.txt has the entry.
+  bee6f0a..., changed: ...". THIRD-PARTY-NOTICES.txt has the entry (20).
 - **ChipSharp's own** (Apache-2.0): tools/avr-sim/run.mjs, usb32u4.mjs, attiny85.mjs, device-mode.mjs and
   tools/rp2040-sim (devices, profile). Their C# goes in files of their own, with no avr8js header.
 - **ChipSharp's fixes to avr8js's behaviour** (SPM, BOOTRST, IVSEL, the receiver's FIFO) and to usb32u4's host
@@ -23,7 +23,7 @@ version stays until the tests switch to chipsim. This page is the contract the p
 | src/ChipSharp.Simulators/Avr/AvrCpu.cs | the CPU: data space, hooks, clock events, interrupts | avr8js cpu.ts, interrupt.ts |
 | src/ChipSharp.Simulators/Avr/AvrGpioContract.cs | IAvrGpioPort, AvrPinOverrideMode | avr8js gpio.ts (part) |
 | src/ChipSharp.Simulators/Avr/AvrInstruction.cs | one instruction, with its cycles | avr8js instruction.ts |
-| src/ChipSharp.Simulators/Avr/Avr{Gpio,Timer,TimerAttiny,Clock,Watchdog,Eeprom,Usart,Spi,Twi,Adc,Usi}.cs | the peripherals and their configs | avr8js peripherals/*.ts |
+| src/ChipSharp.Simulators/Avr/Avr{Gpio,Timer,TimerAttiny,Clock,Watchdog,Eeprom,Usart,Spi,Twi,Adc}.cs | the peripherals and their configs | avr8js peripherals/*.ts |
 | src/ChipSharp.Simulators/Avr/Atmega328pChip.cs, Atmega32u4Chip.cs, Attiny85Chip.cs | the chips: chipsim's SimulatedChip, wired as avr-sim wires them | run.mjs, attiny85.mjs |
 | src/ChipSharp.Simulators/Avr/Usb32u4.cs | the ATmega32U4's USB device and the USB host | usb32u4.mjs |
 | src/ChipSharp.Simulators/Devices/*.cs | the devices, for every chip (not AVR only) | tools/rp2040-sim/devices |
@@ -80,10 +80,10 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 | 1 | W1 | the instructions; the differential trace | AvrInstruction.cs | phase 0 |
 | 1 | W2 | the device layer (the catalog's parts, LCD on pins, WS2812 on a pin, the profiler) | Devices/*.cs | |
 | 1 | W3 | GPIO, timers (and the ATtiny's), clock, watchdog, EEPROM | AvrGpio.cs ... AvrEeprom.cs | phase 0 |
-| 2 | W1 | USART, SPI, TWI, ADC, USI | AvrUsart.cs ... AvrUsi.cs | phase 1 |
+| 2 | W1 | USART, SPI, TWI, ADC; then device-mode.mjs (the TWI and SPI as a bus's device, ChipSharp's own) | AvrUsart.cs ... AvrAdc.cs, AvrDeviceMode.cs | phase 1 |
 | 2 | W2 | first, the shared layer chipsharp-Cloud-2 needs too: virtual time on SimulatedChip (nanoseconds, alarms with a "signal" flag, Print's time stamp), GpioPort's external-pin mode, a pin-level rule; the shared devices moved off Ticks and At. Then the ATmega328P chip, run.mjs's options and lines, device-mode, chipsim's AVR commands, the scenario comparison | SimulatedChip.cs, GpioPort.cs, Atmega328pChip.cs | phase 1; Cloud-2's interface spec |
 | 2 | W3 | the ATmega32U4 and usb32u4, with the host's three fixes | Atmega32u4Chip.cs, Usb32u4.cs | phase 1 |
-| 3 | W1 | the ATtiny85 | Attiny85Chip.cs | phase 2 |
+| 3 | W1 | the ATtiny85: attiny85.mjs's own Timer1 (it counts up to OCR1C, where avr8js's ATtinyTimer1 counts up and down in PWM mode) and its own USI, as ChipSharp's code; Timer0 is avr8js's AVRTimer. AvrTimerAttiny.cs (ported in phase 1) is not on avr-sim's path | Attiny85Chip.cs | phase 2 |
 | 3 | W2 | SPM, BOOTRST, IVSEL, the receiver's FIFO; the bootloader scenarios; a serial port on TCP | their own files | phase 2 |
 | 3 | W3 | every scenario compared (and the runs main's later tests add, recorded the same way); setup without Node for the AVR boards; docs; THIRD-PARTY-NOTICES entry 20 (avr8js) | | phase 2 |
 

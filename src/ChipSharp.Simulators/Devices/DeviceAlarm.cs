@@ -5,7 +5,9 @@ namespace ChipSharp.Simulators.Devices;
 /// has them: <see cref="Schedule"/> runs the callback once, that many nanoseconds from now, unless
 /// <see cref="Cancel"/> or another Schedule comes first. It wakes no sleeping chip: it is the device's, not the program's.
 /// The time is rounded to the nearest tick, a half up, and is at least one tick, as tools/avr-sim/run.mjs's clock rounds
-/// it to the CPU's cycles (Math.max(1, Math.round(...))): the devices' lines then come at the same times in both.
+/// it to the CPU's cycles (Math.max(1, Math.round(...))): at 16 MHz, where a tick is a cycle, the devices' lines then come
+/// at the same times in both; at another clock (8 MHz, the Digispark's 16.5 MHz) not yet, until chipsim's chips keep
+/// their own time.
 /// </summary>
 public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
 {
