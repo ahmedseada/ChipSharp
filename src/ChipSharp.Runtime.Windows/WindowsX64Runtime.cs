@@ -119,6 +119,20 @@ public sealed class WindowsX64Runtime : IArchRuntime
     public const string ThreadWindowsFileName = "chipsharp_thread_windows.c";
 
     /// <summary>
+    /// Zigbee's core (ChipSharp.Hardware.Zigbee; src/ChipSharp.Runtime.Shared), shared with the chips' runtimes to come, for
+    /// a target with the capability "zigbee": the devices and their values, the waits and the install codes' checksum, over
+    /// the radio of <see cref="ZigbeeWindowsFileName"/>.
+    /// </summary>
+    public const string ZigbeeFileName = "chipsharp_zigbee.c";
+
+    /// <summary>
+    /// The radio under <see cref="ZigbeeFileName"/> on a PC, which has none: the stand-in, with a network that a script plays
+    /// (the environment variable CHIPSHARP_ZIGBEE_SCRIPT) and a trace of what the program and the network did
+    /// (CHIPSHARP_ZIGBEE_TRACE).
+    /// </summary>
+    public const string ZigbeeWindowsFileName = "chipsharp_zigbee_windows.c";
+
+    /// <summary>
     /// The network's core (ChipSharp.Hardware.Net; src/ChipSharp.Runtime.Shared), shared with the chips' runtimes to come,
     /// for a target with the capability "net": the socket table, the numbers' checks, the errors and the deadlines, over
     /// the stack of <see cref="NetWindowsFileName"/>.
@@ -198,6 +212,13 @@ public sealed class WindowsX64Runtime : IArchRuntime
                 [
                     new GeneratedFile(ThreadFileName, Read(ThreadFileName)),
                     new GeneratedFile(ThreadWindowsFileName, Read(ThreadWindowsFileName)),
+                ]
+                : Array.Empty<GeneratedFile>(),
+            .. target.HasCapability("zigbee")
+                ?
+                [
+                    new GeneratedFile(ZigbeeFileName, Read(ZigbeeFileName)),
+                    new GeneratedFile(ZigbeeWindowsFileName, Read(ZigbeeWindowsFileName)),
                 ]
                 : Array.Empty<GeneratedFile>(),
             // before Net's files: an object linked after the program's last function, though none of it is used, rounds the

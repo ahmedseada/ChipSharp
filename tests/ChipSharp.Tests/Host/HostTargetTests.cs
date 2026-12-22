@@ -86,7 +86,8 @@ public sealed class HostTargetTests
                 "chipsharp_memory.c", "chipsharp_chkstk.S", "chipsharp_clock.c", "chipsharp_string.c",
                 "chipsharp_exceptions.c", "chipsharp_heap.c", "chipsharp_heap_windows.c", "chipsharp_heap_size.c",
                 "chipsharp_string_heap.c", "chipsharp_wifi.c", "chipsharp_ble.c", "chipsharp_ble_windows.c",
-                "chipsharp_thread.c", "chipsharp_thread_windows.c", "chipsharp_access_point_windows.c", "chipsharp_espnow_windows.c",
+                "chipsharp_thread.c", "chipsharp_thread_windows.c", "chipsharp_zigbee.c", "chipsharp_zigbee_windows.c",
+                "chipsharp_access_point_windows.c", "chipsharp_espnow_windows.c",
                 "chipsharp_net.c", "chipsharp_net_windows.c"],
             files.Select(f => f.FileName));
         var file = files[0];

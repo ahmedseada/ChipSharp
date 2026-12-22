@@ -19,6 +19,10 @@
     // (CHIPSHARP_THREAD_SCRIPT) and a trace of what the program and the network did (CHIPSHARP_THREAD_TRACE), over the core
     // the chips' radios will share; on Linux too (docs/hardware/thread.md)
     "thread": true,
+    // ChipSharp.Hardware.Zigbee: a stand-in too, with a network that a script plays (CHIPSHARP_ZIGBEE_SCRIPT) and a trace of
+    // what the program and the network did (CHIPSHARP_ZIGBEE_TRACE), over the core the chips' radios will share; on Linux
+    // too (docs/hardware/zigbee.md)
+    "zigbee": true,
     "clock": true,        // DateTime.Now from Windows' clock and time zone; Stopwatch from the performance counter
     "wifi": true,         // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
     // ChipSharp.Hardware.Net: Windows' own sockets (Winsock 2, ws2_32) under the core the chips' stacks will share; a
@@ -48,7 +52,8 @@
       // the clock, DateTime.Now and Stopwatch; Sleep: Timing.Delay's and Wifi.Connect's waits; VirtualFree: Wifi's list
       // of adapters;
       // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting;
-      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE, ESP-NOW and Thread stand-ins' scripts and traces,
+      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE, ESP-NOW, Thread and Zigbee stand-ins' scripts
+      // and traces,
       // and Net's CHIPSHARP_NET_LISTEN.
       // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses
       // is Wifi's, the PC's network adapters and their addresses; ws2_32's are Net's, the sockets and names)
@@ -75,7 +80,8 @@
     "clang": {
       // the host's, and: -fno-pie and -fno-stack-protector, as a static program with no C library has no loader to move
       // it and no __stack_chk_fail (distributions' clang turns both on); the windows-x64 runtime's portable files
-      // (chipsharp_failures.c, chipsharp_ble_windows.c, chipsharp_thread_windows.c) compiled as they are, their __declspec(x) a GCC attribute and
+      // (chipsharp_failures.c, chipsharp_ble_windows.c, chipsharp_thread_windows.c, chipsharp_zigbee_windows.c) compiled as
+      // they are, their __declspec(x) a GCC attribute and
       // their __stdcall nothing, without the warning a dllimport gives outside Windows; and CHIPSHARP_LF_LINES: lines
       // end with "\n", as .NET's on Linux (chipsharp_console.c)
       "flags": ["-O2", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections", "-Wno-override-module",
