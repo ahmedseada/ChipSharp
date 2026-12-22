@@ -37,7 +37,7 @@ power-up: a board that types as soon as it is plugged in is hard to stop, and to
 
 | Board | Console, and one class | All of them together |
 |---|---|---|
-| `pico-usb`, `rp2350-zero-usb` | yes | yes |
+| `pico-usb`, `rp2040-w25q128-usb`, `rp2350-zero-usb` | yes | yes |
 | `bluepill-usb`, `weact-h743-usb`, `nrf52840-supermini-usb` | yes | yes |
 | `blackpill-f411-usb` | yes | no: one of keyboard/mouse/gamepad, MIDI, or the drive |
 

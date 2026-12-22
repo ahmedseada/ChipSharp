@@ -104,6 +104,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `pico` Raspberry Pi Pico: the console on UART0; WS2812 LEDs through PIO
       - 🧪 `pico-w` Raspberry Pi Pico W: its LED is on the Wi-Fi chip, not a GPIO
       - 🧪 `pico-usb` Raspberry Pi Pico, its console on its own USB port
+      - 🧪 `rp2040-w25q128` a bare RP2040 board on Raspberry Pi's reference design: 16 MB of flash (W25Q128), no LED; `rp2040-w25q128-usb` its console on the USB port
   - **Arm: ARMv7-M and ARMv8-M**, one runtime base for these five chips
     - 🧪 `bluepill` Blue Pill ([STM32F103C8](docs/targets/bluepill.md)): Cortex-M3 at 72 MHz, a 12 KB heap
       - 🧪 `bluepill-usb` Blue Pill, its console on its own USB port (R10 must be 1.5 kohm)

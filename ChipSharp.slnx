@@ -156,6 +156,7 @@
     <Project Path="examples/pico-dmx-sender/PicoDmxSender.csproj" />
     <Project Path="examples/pico-lin/PicoLin.csproj" />
     <Project Path="examples/pico-usb-serial/PicoUsbSerial.csproj" />
+    <Project Path="examples/rp2040-w25q128-blink/Rp2040W25q128Blink.csproj" />
     <Project Path="examples/rp2350zero-adc-pwm/Rp2350ZeroAdcPwm.csproj" />
     <Project Path="examples/rp2350zero-blink/Rp2350ZeroBlink.csproj" />
     <Project Path="examples/rp2350zero-button/Rp2350ZeroButton.csproj" />
