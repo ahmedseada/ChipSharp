@@ -130,8 +130,8 @@ Fetch(new NetStack(), page);                             // the target's own IP 
 ```
 
 `NetStack` is the target's own stack: a readonly struct with no fields, each member `Net`'s, refused by `chipsharp
-check` where `Net` is. Coming behind the same interface: an ESP-AT modem on any serial port (`EspAtNet`, and
-`EspAtCore` as an `INetwork`). The HTTP, MQTT and SNTP clients that come in
+check` where `Net` is. Behind the same interface: an ESP-AT modem on a serial port, with AT firmware 1.7 or later (`EspAtNet`,
+and `EspAtCore` as an `INetwork`), and the W5500 Ethernet module (`W5500`). The HTTP, MQTT and SNTP clients of
 `ChipSharp.Components` keep the network they are given by value, so they take a part whose state is not in its struct:
 `NetStack`, `EspAtNet`, the W5500's.
 
@@ -210,7 +210,7 @@ QEMU's real time (no `-icount`), so a server on the PC answers within the progra
 `chipsharp check` refuses `Net` on every target without `"net"` whose ESP-IDF build has none either, with what it lacks:
 
 ```
-ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port gets Net's members next, on any board: ChipSharp.Components.EspAt (and EspAtNet, an INetwork) (docs/hardware/net.md).
+ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).
 ChipSharp.Hardware.Net needs a network, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ...
 ChipSharp.Hardware.Net needs a network, and the target 'd1-mini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive: ...
 ```

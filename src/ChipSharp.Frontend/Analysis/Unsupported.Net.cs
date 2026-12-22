@@ -7,11 +7,10 @@ namespace ChipSharp.Frontend.Analysis;
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// The ESP-AT modem, which any board with a serial port gets Net's members through next (the networking handoff of
-    /// 2026-12-22, section 4.3).
+    /// The ESP-AT modem, through which a board with a serial port has Net's members (src/ChipSharp.Components/EspAtNet.cs).
     /// </summary>
-    private const string NetModem = "An ESP-AT modem on a serial port gets Net's members next, on any board: " +
-        "ChipSharp.Components.EspAt (and EspAtNet, an INetwork) (docs/hardware/net.md).";
+    private const string NetModem = "An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: " +
+        "ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).";
 
     /// <summary>A call of ChipSharp.Hardware.Net on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoNet(string target) => Rule(
