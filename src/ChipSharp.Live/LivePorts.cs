@@ -38,7 +38,7 @@ public static class LivePorts
         {
             case "avrdude":
                 return ArduinoPorts.Choose(ports);
-            case "esptool":
+            case "esptool" or "esp-rom":
                 return EspPorts.Choose(ports, EspBoard.For(target));
             case "wlink" or "minichlink":
                 var links = WchLinks.ConsolePorts(ports);
