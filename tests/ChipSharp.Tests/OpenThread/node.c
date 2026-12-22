@@ -22,6 +22,7 @@
 //   hurry                            becomes a router within a second when the network wants one (it takes up to two minutes)
 
 #define _GNU_SOURCE
+#include <fcntl.h>
 #include <openthread-system.h>
 #include <openthread/commissioner.h>
 #include <openthread/dataset.h>
@@ -102,12 +103,15 @@ void chipsharp_openthread_lock(void)
 void chipsharp_openthread_unlock(void)
 {
     pthread_mutex_unlock(&mutex);
-    if (!pthread_equal(pthread_self(), loop))
-    {
-        // the program may have started something: the loop looks again at what it sleeps for
-        ssize_t written = write(wake[1], "", 1);
-        (void)written;
-    }
+}
+
+// OpenThread's hook, for its loop and for what the program starts: as ESP-IDF's (components/openthread/src/
+// esp_openthread_task_queue.c), one thing that ends the loop's sleep. A full pipe does already.
+void otTaskletsSignalPending(otInstance *signalled)
+{
+    (void)signalled;
+    ssize_t written = write(wake[1], "", 1);
+    (void)written;
 }
 
 void chipsharp_openthread_wait(void)
@@ -159,7 +163,7 @@ otInstance *chipsharp_openthread_begin(void)
     pthread_mutexattr_init(&attributes);
     pthread_mutexattr_settype(&attributes, PTHREAD_MUTEX_RECURSIVE);
     pthread_mutex_init(&mutex, &attributes);
-    if (pipe(wake) != 0)
+    if (pipe2(wake, O_NONBLOCK) != 0)
     {
         chipsharp_fail("no pipe");
     }
@@ -276,6 +280,7 @@ static void admit(const char *code)
     otError error = otCommissionerGetState(instance) == OT_COMMISSIONER_STATE_DISABLED
         ? otCommissionerStart(instance, 0, 0, 0)
         : OT_ERROR_NONE;
+    otTaskletsSignalPending(instance);
     chipsharp_openthread_unlock();
     for (int32_t i = 0; i < 100 && error == OT_ERROR_NONE; i++)
     {
@@ -292,6 +297,7 @@ static void admit(const char *code)
 
     chipsharp_openthread_lock();
     error = error == OT_ERROR_NONE ? otCommissionerAddJoiner(instance, 0, code, 600) : error;
+    otTaskletsSignalPending(instance);
     chipsharp_openthread_unlock();
     printf("%d %d\n", error == OT_ERROR_NONE, (int)error);
 }

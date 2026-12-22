@@ -12,10 +12,11 @@
 //                                    still off: OpenThread's instance. Once, before every other function here
 //   chipsharp_openthread_lock()      OpenThread for this task alone. The same task may take it again inside (OpenThread calls
 //   chipsharp_openthread_unlock()    the functions below with it held). It guards the core's state and messages as well
-//                                    Unlock from any task but OpenThread's own also wakes OpenThread's loop, which looks again
-//                                    at how long it may sleep: a timer started from here does not wake it (ESP-IDF's loop
-//                                    sleeps up to 10 seconds; otTaskletsSignalPending wakes it)
 //   chipsharp_openthread_wait()      a few milliseconds pass, in which OpenThread's loop runs; never with the lock held
+//   otTaskletsSignalPending()        OpenThread's own hook: ends the sleep of its loop, which then looks again at how long it
+//                                    may sleep. A timer that is started here does not (ESP-IDF's loop sleeps up to 10
+//                                    seconds), so what starts something calls it. ESP-IDF has it; OpenThread's own does
+//                                    nothing
 //
 // ---- What OpenThread does that a reader may not expect -----------------------------------------------------------------
 //
@@ -37,6 +38,7 @@
 #include <openthread/link.h>
 #include <openthread/message.h>
 #include <openthread/platform/alarm-milli.h>
+#include <openthread/tasklet.h>
 #include <openthread/thread.h>
 #include <openthread/thread_ftd.h>
 #include <openthread/udp.h>
@@ -78,6 +80,13 @@ static otUdpSocket own_socket;
 static u8 taken[MESSAGE_BYTES];           // the message being taken, only ever with the lock held
 static char joining_code[CODE_MAXIMUM + 1]; // and these two
 static s32 admitting;                     // a code is being tried: 1 the joiner runs, 2 it found nobody and starts again
+
+// The lock given back after something was started or stopped: OpenThread's loop has work now, or sleeps for another time.
+static void unlock_and_wake(void)
+{
+    otTaskletsSignalPending(thread);
+    chipsharp_openthread_unlock();
+}
 
 // ---- What OpenThread tells: with the lock held --------------------------------------------------------------------------
 
@@ -154,9 +163,16 @@ static s32 start_joiner(void)
 void chipsharp_thread_port_wait(void)
 {
     chipsharp_openthread_lock();
-    if (admitting == 2 && !start_joiner())
+    if (admitting == 2)
     {
-        admitting = 2; // at the next wait
+        if (start_joiner())
+        {
+            otTaskletsSignalPending(thread);
+        }
+        else
+        {
+            admitting = 2; // at the next wait
+        }
     }
 
     chipsharp_openthread_unlock();
@@ -234,7 +250,7 @@ void chipsharp_thread_port_forget(void)
 {
     chipsharp_openthread_lock();
     (void)otInstanceErasePersistentInfo(thread);
-    chipsharp_openthread_unlock();
+    unlock_and_wake();
 }
 
 s32 chipsharp_thread_port_start(s32 role)
@@ -252,7 +268,7 @@ s32 chipsharp_thread_port_start(s32 role)
 
     // at once, not when OpenThread's loop tells: a change of role may have taken the board out of the network
     tell_state();
-    chipsharp_openthread_unlock();
+    unlock_and_wake();
     return ok;
 }
 
@@ -262,7 +278,7 @@ void chipsharp_thread_port_stop(void)
     (void)otThreadSetEnabled(thread, false);
     (void)otIp6SetEnabled(thread, false);
     tell_state();
-    chipsharp_openthread_unlock();
+    unlock_and_wake();
 }
 
 s32 chipsharp_thread_port_admit(const u8 *code, s32 count)
@@ -276,7 +292,7 @@ s32 chipsharp_thread_port_admit(const u8 *code, s32 count)
     memcpy(joining_code, code, (size_t)count);
     joining_code[count] = 0;
     s32 ok = otIp6SetEnabled(thread, true) == OT_ERROR_NONE && start_joiner();
-    chipsharp_openthread_unlock();
+    unlock_and_wake();
     return ok;
 }
 
@@ -287,7 +303,7 @@ void chipsharp_thread_port_admit_stop(void)
     otJoinerStop(thread);
     (void)otIp6SetEnabled(thread, false);
     memset(joining_code, 0, sizeof joining_code);
-    chipsharp_openthread_unlock();
+    unlock_and_wake();
 }
 
 // ---- The messages -----------------------------------------------------------------------------------------------------
@@ -331,7 +347,7 @@ s32 chipsharp_thread_port_send(const u8 *to, s32 port, const u8 *data, s32 count
         otMessageFree(message); // otUdpSend keeps only what it sends
     }
 
-    chipsharp_openthread_unlock();
+    unlock_and_wake();
     return ok;
 }
 
