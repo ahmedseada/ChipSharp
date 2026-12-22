@@ -37,7 +37,7 @@ chipsharp flash bin\Release\net10.0\PicoDistanceLight.dll -t pico
 
 It takes 12.1 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
 
-The Uno has one I2C bus: there, use the VL53L0X or the TCS34725, not both. A program that uses `Vl53l0x` contains settings of STMicroelectronics' under their own license: pass its notice on with the program (section 15 of `THIRD-PARTY-NOTICES.txt`).
+The Uno has one I2C bus: there, use the VL53L0X or the TCS34725, not both. A program that uses `Vl53l0x` contains settings of STMicroelectronics' under their own license: pass its notice on with the program (section 16 of `THIRD-PARTY-NOTICES.txt`).
 
 ## Simulate
 

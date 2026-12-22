@@ -8,7 +8,7 @@
 // and the 0, 0, 0 after the last; their order and values are ST's. The order of the steps in Vl53l0x.cs follows the same
 // two sources.
 //
-// The notice of Pololu's library, which has ST's in it (section 15 of THIRD-PARTY-NOTICES.txt has it too):
+// The notice of Pololu's library, which has ST's in it (section 16 of THIRD-PARTY-NOTICES.txt has it too):
 //
 // Copyright (c) 2017-2022 Pololu Corporation.  For more information, see
 //

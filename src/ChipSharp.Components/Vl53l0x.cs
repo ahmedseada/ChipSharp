@@ -21,7 +21,7 @@ namespace ChipSharp.Components;
 /// "VL53L0X_DataInit", "VL53L0X_StaticInit" and "VL53L0X_PerformRefCalibration", with the user manual UM2039). What a
 /// program must send is what that API sends; Pololu's vl53l0x-arduino library boils it down to the shortest sequence
 /// that works, and this driver sends the same steps from its own code. ST's API is under the BSD 3-clause license and
-/// Pololu's library under the MIT license: Vl53l0xTuning.cs has both notices (and ST's table of settings), as section 15
+/// Pololu's library under the MIT license: Vl53l0xTuning.cs has both notices (and ST's table of settings), as section 16
 /// of THIRD-PARTY-NOTICES.txt does, and a program that uses this driver carries them.
 /// </para>
 /// <list type="number">

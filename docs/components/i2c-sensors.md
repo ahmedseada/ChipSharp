@@ -331,7 +331,7 @@ new Vl53l0x(bus); Open(); Read(); Millimeters; Valid; Status
 ST publishes no register map, only the source of its own library, so the driver sends what that library sends, in the
 order Pololu's Arduino library boiled it down to. **A program that uses `Vl53l0x` contains ST's table of 80 settings**, under
 the BSD 3-clause license, by way of Pololu's library, under the MIT license: both ask that their notices go with the program.
-They are in section 15 of [THIRD-PARTY-NOTICES.txt](../../THIRD-PARTY-NOTICES.txt). Left out: other timing budgets, the
+They are in section 16 of [THIRD-PARTY-NOTICES.txt](../../THIRD-PARTY-NOTICES.txt). Left out: other timing budgets, the
 long-range setting, continuous measuring, another address (for several sensors with XSHUT) and ST's calibrations for a cover
 glass.
 

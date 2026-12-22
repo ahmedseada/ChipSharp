@@ -21,7 +21,7 @@ and license text as well.
  11. STMicroelectronics: the STM32F411's SVD file, and the headers made from it (ST's SVD license)
  12. Nordic Semiconductor: the nRF52840's SVD file, and the headers made from it (BSD-3-Clause)
  13. STMicroelectronics: the STM32H743's SVD file, and the headers made from it (ST's SVD license)
- 15. STMicroelectronics' VL53L0X API, by way of Pololu's vl53l0x-arduino: the VL53L0X's settings and set-up (BSD-3-Clause;
+ 16. STMicroelectronics' VL53L0X API, by way of Pololu's vl53l0x-arduino: the VL53L0X's settings and set-up (BSD-3-Clause;
      MIT)
 
 
@@ -444,7 +444,7 @@ with. ST distributes its SVD files under the End User License Agreement for STMi
 text is in section 10 above (cmsis-svd-data's data/STMicro/License.html).
 
 
-15. STMicroelectronics' VL53L0X API and Pololu's vl53l0x-arduino
+16. STMicroelectronics' VL53L0X API and Pololu's vl53l0x-arduino
 ----------------------------------------------------------------
 
 Where: src/ChipSharp.Components/Vl53l0xTuning.cs, the VL53L0X's default tuning settings (80 register writes), which come
