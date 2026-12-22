@@ -42,7 +42,8 @@ public sealed class NanoBoardTests : IDisposable
         Assert.All(new[] { nano, old }, board =>
         {
             Assert.True(board.IsComplete);
-            Assert.Equal(("llvm", "zig", "atmega328p", "hex", "avrdude"),
+            // flashed by ChipSharp's own STK500 client (avr-serial), avrdude its fallback (--flasher avrdude)
+            Assert.Equal(("llvm", "zig", "atmega328p", "hex", "avr-serial"),
                 (board.Backend, board.Toolchain, board.Runtime, board.Image, board.Flasher));
             Assert.Equal(("16000000", "atmega328p"), (board.Setting("clockHz"), board.Setting("mmcu")));
             // 30 KB: the Nano's fuses keep a 2 KB boot section, whichever bootloader is in it (boards.txt: 30720)

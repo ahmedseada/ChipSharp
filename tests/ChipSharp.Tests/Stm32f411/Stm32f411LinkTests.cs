@@ -71,10 +71,11 @@ public sealed partial class Stm32f411LinkTests : IDisposable
         Assert.Equal(("[5861,400000]", "[375000,48000000]", "[1,48000000]", "[1465,6000000]"),
             (board.Settings["i2c"]!["frequency"]!.ToJsonString(), board.Settings["spi"]!["frequency"]!.ToJsonString(),
                 board.Settings["pwm"]!["frequency"]!.ToJsonString(), board.Settings["uart"]!["baud"]!.ToJsonString()));
-        // from the board: no image (the .elf is the program), probe-rs through SWD; the LED on PC13, KEY on PA0; not PB11
+        // from the board: no image (the .elf is the program), ChipSharp's own ST-LINK client (stlink) through SWD, probe-rs its
+        // fallback; the LED on PC13, KEY on PA0; not PB11
         // (the package has none), PC14 and PC15 (the 32.768 kHz crystal's)
         Assert.Null(board.Image);
-        Assert.Equal(("probe-rs", "STM32F411CE"), (board.Flasher, board.Setting("probeRs.chip")));
+        Assert.Equal(("stlink", "STM32F411CE"), (board.Flasher, board.Setting("probeRs.chip")));
         Assert.Equal(new ProbeRsSettings("STM32F411CE"), ProbeRsSettings.Read(board));
         Assert.Equal("96000000", board.Setting("clockHz"));
         Assert.Equal(("45", "0"), (board.Pins["LED"], board.Pins["KEY"]));

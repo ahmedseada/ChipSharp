@@ -96,9 +96,10 @@ public sealed partial class Stm32f103LinkTests : IDisposable
         Assert.Equal(("[4396,400000]", "[281250,18000000]", "[1,36000000]", "[1099,4500000]"),
             (board.Settings["i2c"]!["frequency"]!.ToJsonString(), board.Settings["spi"]!["frequency"]!.ToJsonString(),
                 board.Settings["pwm"]!["frequency"]!.ToJsonString(), board.Settings["uart"]!["baud"]!.ToJsonString()));
-        // from the board: no image (the .elf is the program), probe-rs through SWD; the LED on PC13; not PC14 and PC15
+        // from the board: no image (the .elf is the program), ChipSharp's own ST-LINK client (stlink) through SWD, probe-rs its
+        // fallback; the LED on PC13; not PC14 and PC15
         Assert.Null(board.Image);
-        Assert.Equal(("probe-rs", "STM32F103C8"), (board.Flasher, board.Setting("probeRs.chip")));
+        Assert.Equal(("stlink", "STM32F103C8"), (board.Flasher, board.Setting("probeRs.chip")));
         Assert.Equal("72000000", board.Setting("clockHz"));
         Assert.Equal("45", board.Pins["LED"]);
         var pins = board.Settings["pinFunctions"]!["pin"]!.AsArray().Select(n => (int)n!).ToList();

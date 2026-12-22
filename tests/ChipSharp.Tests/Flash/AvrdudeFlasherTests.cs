@@ -118,7 +118,8 @@ public sealed class AvrdudeFlasherTests : IDisposable
             "avrdude was not found (looked on the PATH and in the Arduino IDE's folders " +
             $"('{Path.Combine(local, "Arduino15", "packages", "arduino", "tools", "avrdude")}'",
             error.Message);
-        Assert.Contains("Get it with the Arduino IDE (https://www.arduino.cc/en/software", error.Message);
+        Assert.Contains("chipsharp setup -t <board> --with-fallback installs it; or get it with the Arduino IDE " +
+            "(https://www.arduino.cc/en/software", error.Message);
         Assert.Contains("https://github.com/avrdudes/avrdude/releases", error.Message);
         Assert.EndsWith("set CHIPSHARP_AVRDUDE to its avrdude.exe, or put its folder on the PATH.", error.Message);
         Assert.Equal(error.Message, (await Assert.ThrowsAsync<ChipSharpException>(() =>
@@ -202,7 +203,8 @@ public sealed class AvrdudeFlasherTests : IDisposable
         var nano = Shipped.Load("nano");
         var old = Shipped.Load("nano-old-bootloader");
 
-        Assert.Equal(("avrdude", "avrdude"), (nano.Flasher, old.Flasher));
+        // the boards' own flasher is ChipSharp's (avr-serial); avrdude, their fallback, with these arguments
+        Assert.Equal(("avr-serial", "avr-serial"), (nano.Flasher, old.Flasher));
         // optiboot, as on the Uno; ATmegaBOOT, the old one, at half the speed: both STK500 version 1
         Assert.Equal(
             ["-c", "arduino", "-p", "atmega328p", "-P", "COM9", "-b", "115200", "-D", "-U", @"flash:w:C:\Knob\Knob.hex:i"],

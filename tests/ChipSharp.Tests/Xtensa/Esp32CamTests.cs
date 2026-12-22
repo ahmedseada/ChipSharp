@@ -36,7 +36,7 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
         var board = XtensaBuild.Board(Target);
 
         Assert.Equal([Target, "esp32", "xtensa"], board.InheritanceChain);
-        Assert.Equal(("esp32", "esp", "esptool"), (board.Runtime, board.Image, board.Flasher));
+        Assert.Equal(("esp32", "esp", "esp-rom"), (board.Runtime, board.Image, board.Flasher));
         Assert.Equal("4MB", board.Setting("esp.flashSize"));
         Assert.Equal("40000000", board.Setting("clockHz"));
         Assert.Equal(("33", "4"), (board.Pins["LED"], board.Pins["FLASH_LED"]));

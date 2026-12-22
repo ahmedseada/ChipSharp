@@ -74,7 +74,8 @@ public sealed class Esp32c6LinkTests : IDisposable
             board.Setting("interrupts.uart.irq")));
         Assert.Equal("331K", board.Capabilities["heap"]);
         Assert.True(board.HasConsole);
-        Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
+        // flashed by ChipSharp's own ROM loader client (esp-rom), esptool its fallback (--flasher esptool)
+        Assert.Equal(("esp", "esp-rom"), (board.Image, board.Flasher));
         Assert.Equal(("13", "0x0", "esp32c6"), (board.Setting("esp.chipId"), board.Setting("esptool.offset"), board.Setting("esptool.chip")));
         Assert.Null(board.Setting("vm.stack")); // no interpreter engine on this chip
         // from the board

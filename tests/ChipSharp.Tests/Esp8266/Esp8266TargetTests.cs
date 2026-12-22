@@ -32,7 +32,7 @@ public sealed class Esp8266TargetTests : IDisposable
         Assert.Equal(["d1-mini", "esp8266", "xtensa"], board.InheritanceChain);
         Assert.True(board.IsComplete);
         Assert.Equal(("esp8266", "esp8266", "llvm", "xtensa-esp-unknown-elf"), (board.Runtime, board.Cpu, board.Backend, board.Triple));
-        Assert.Equal(("esp8266", "esptool", "52000000"), (board.Setting("image"), board.Setting("flasher"), board.Setting("clockHz")));
+        Assert.Equal(("esp8266", "esp-rom", "52000000"), (board.Setting("image"), board.Setting("flasher"), board.Setting("clockHz")));
         Assert.False(board.HasCapability("hwDivide"));
         Assert.False(board.HasCapability("fpu"));
         Assert.False(board.HasCapability("unalignedAccess"));

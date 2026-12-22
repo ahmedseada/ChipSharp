@@ -34,17 +34,17 @@ public sealed class FlashCliTests : IDisposable
         // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order
         (string Board, string Flasher)[] named =
         [
-            ("atmega328p-bare", "avrdude"), ("atmega328p-bare-16mhz", "avrdude"), ("attiny85", "avrdude"),
-            ("blackpill-f411", "probe-rs"), ("blackpill-f411-usb", "probe-rs"), ("bluepill", "probe-rs"), ("bluepill-usb", "probe-rs"),
-            ("ch32v003-core", "wlink"), ("ch32v003-evt", "wlink"),
-            ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"), ("esp32-devkitc", "esptool"),
-            ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
-            ("esp32c6-supermini", "esptool"), ("esp32s3-devkitc", "esptool"), ("esp32s3-n16r8", "esptool"),
-            ("nano", "avrdude"), ("nano-old-bootloader", "avrdude"), ("nrf52840-supermini", "uf2-copy"),
+            ("atmega328p-bare", "avr-serial"), ("atmega328p-bare-16mhz", "avr-serial"), ("attiny85", "avr-serial"),
+            ("blackpill-f411", "stlink"), ("blackpill-f411-usb", "stlink"), ("bluepill", "stlink"), ("bluepill-usb", "stlink"),
+            ("ch32v003-core", "wch-link"), ("ch32v003-evt", "wch-link"),
+            ("d1-mini", "esp-rom"), ("digispark", "micronucleus-usb"), ("esp32-cam", "esp-rom"), ("esp32-devkitc", "esp-rom"),
+            ("esp32c3-supermini", "esp-rom"), ("esp32c5-devkitc", "esp-rom"), ("esp32c5-mini", "esp-rom"),
+            ("esp32c6-supermini", "esp-rom"), ("esp32s3-devkitc", "esp-rom"), ("esp32s3-n16r8", "esp-rom"),
+            ("nano", "avr-serial"), ("nano-old-bootloader", "avr-serial"), ("nrf52840-supermini", "uf2-copy"),
             ("nrf52840-supermini-usb", "uf2-copy"), ("pico", "uf2-copy"),
-            ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avrdude"),
-            ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stm8flash"), ("uno", "avrdude"),
-            ("weact-h743", "probe-rs"), ("weact-h743-usb", "probe-rs"),
+            ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avr-serial"),
+            ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stm8flash"), ("uno", "avr-serial"),
+            ("weact-h743", "stlink"), ("weact-h743-usb", "stlink"),
         ];
         Assert.Contains("pfs154-bare", PadaukBoards.Names);
         var boards = "the boards with a flasher: " + string.Join(", ", named
@@ -74,7 +74,7 @@ public sealed class FlashCliTests : IDisposable
         var hex = Write("Blink.hex", ":00000001FF\r\n");
         var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude"), "avrdude");
 
-        var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", "uno", "--port", "COM42");
+        var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", "uno", "--port", "COM42", "--flasher", "avrdude");
 
         Assert.Equal("", error);
         Assert.Equal(0, exitCode);
@@ -92,7 +92,8 @@ public sealed class FlashCliTests : IDisposable
         {
             var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude-" + target), "avrdude");
 
-            var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", target, "--port", "COM42");
+            var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", target, "--port", "COM42", "--flasher",
+                "avrdude");
 
             Assert.Equal("", error);
             Assert.Equal(0, exitCode);
@@ -143,7 +144,7 @@ public sealed class FlashCliTests : IDisposable
         var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude"), "avrdude", 1,
             "avrdude: stk500_getsync() attempt 10 of 10: not in sync: resp=0x00");
 
-        var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", "uno", "--port", "COM42");
+        var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", "uno", "--port", "COM42", "--flasher", "avrdude");
 
         Assert.Equal(1, exitCode);
         Assert.Single(Lines(printed)); // the command line it ran
@@ -188,7 +189,7 @@ public sealed class FlashCliTests : IDisposable
         var output = Path.Combine(_scratch, "uno");
 
         var (exitCode, printed, error) = await Run(avrdude, "flash", dll, "-t", "uno", "--port", "COM42", "-o", output,
-            "--no-cache");
+            "--no-cache", "--flasher", "avrdude");
 
         Assert.Equal("", error);
         Assert.Equal(0, exitCode);
@@ -311,7 +312,7 @@ public sealed class FlashCliTests : IDisposable
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
             new Dictionary<string, string> { [EsptoolFlasher.EsptoolVariable] = esptool.Path },
-            "flash", bin, "-t", "esp32c5-devkitc", "--port", "COM42");
+            "flash", bin, "-t", "esp32c5-devkitc", "--port", "COM42", "--flasher", "esptool");
 
         Assert.Equal("", error);
         Assert.Equal(0, exitCode);
@@ -373,7 +374,7 @@ public sealed class FlashCliTests : IDisposable
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
             new Dictionary<string, string> { [EsptoolFlasher.EsptoolVariable] = esptool.Path },
-            "flash", dll, "-t", "esp32c5-devkitc", "--port", "COM42", "-o", output, "--no-cache");
+            "flash", dll, "-t", "esp32c5-devkitc", "--port", "COM42", "-o", output, "--no-cache", "--flasher", "esptool");
 
         Assert.True(exitCode == 0, error);
         // two images: the ESP-IDF app (Wokwi, 0x10000) and the ROM-direct one, which is what flash writes at 0x2000
@@ -461,8 +462,9 @@ public sealed class FlashCliTests : IDisposable
 
         Assert.Equal(2, exitCode);
         Assert.Contains("chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]", printed);
-        Assert.Contains("--port <port>           flash: the board's serial port (avrdude: COM5) or boot drive", printed);
-        Assert.Contains("[--programmer usbasp] [build's options, for a .dll]", printed);
+        Assert.Contains("--port <port>           flash: the board's serial port (an AVR or ESP board: COM5) or boot drive", printed);
+        Assert.Contains("[--programmer usbasp] [--flasher <name>] [build's options, for a .dll]", printed);
+        Assert.Contains("--flasher <name>        flash: another flasher in place of the target's: the outside tool its own", printed);
         Assert.Contains("--programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,", printed);
     }
 

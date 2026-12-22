@@ -37,7 +37,7 @@ public sealed class Esp32c5MiniBoardTests : IDisposable
         var tools = TargetTools.Read(board);
 
         Assert.Equal(["esp32c5-mini", "esp32c5", "riscv32"], board.InheritanceChain);
-        Assert.Equal(("esp", "esptool", "4MB", "48000000"),
+        Assert.Equal(("esp", "esp-rom", "4MB", "48000000"),
             (board.Image, board.Flasher, board.Setting("esp.flashSize"), board.Setting("clockHz")));
         Assert.Equal(("23", "28"), (board.Pins["LED"], board.Pins["BOOT"]));
         Assert.Equal(["esptool"], tools.Flash);

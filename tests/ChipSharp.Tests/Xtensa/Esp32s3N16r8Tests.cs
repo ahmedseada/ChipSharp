@@ -103,7 +103,8 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         var devkitc = XtensaBuild.Board(DevKitC);
 
         Assert.Equal([Target, DevKitC, "esp32s3", "xtensa"], board.InheritanceChain);
-        Assert.Equal(("esp32s3", "esp", "esptool"), (board.Runtime, board.Image, board.Flasher));
+        // the DevKitC-1's flasher, ChipSharp's own ROM loader client (esp-rom)
+        Assert.Equal(("esp32s3", "esp", "esp-rom"), (board.Runtime, board.Image, board.Flasher));
         Assert.Equal(("16MB", "8MB"), (board.Setting("esp.flashSize"), devkitc.Setting("esp.flashSize")));
         Assert.Equal("40000000", board.Setting("clockHz"));
         Assert.Equal("48", board.Pins["RGB_LED"]);

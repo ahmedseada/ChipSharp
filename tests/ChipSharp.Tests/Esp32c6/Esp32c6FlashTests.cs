@@ -31,7 +31,9 @@ public sealed class Esp32c6FlashTests : IDisposable
     {
         var board = Shipped.Load("esp32c6-supermini");
 
-        Assert.Equal("esptool", board.Flasher);
+        // ChipSharp's own ROM loader client (esp-rom) flashes it; esptool, its fallback, with these arguments
+        Assert.Equal("esp-rom", board.Flasher);
+        Assert.Equal("[\"esptool\"]", board.Settings["tools"]!["fallback"]!.ToJsonString());
         Assert.Equal(C6, EsptoolSettings.Read(board));
         Assert.Equal(["--chip", "esp32c6", "-p", "COM5", "-b", "460800", "write-flash", "0x0", @"C:\Blink\Blink.rom.bin"],
             EsptoolFlasher.Arguments(C6, 5, "COM5", @"C:\Blink\Blink.rom.bin"));
