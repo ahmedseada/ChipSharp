@@ -4,6 +4,11 @@
 
 **The chipsharp command**
 
+- `chipsharp flash` writes the AVR boards with ChipSharp's own clients, the flasher `avr-serial` (no avrdude): STK500
+  version 1 to the Uno's and the Nano's bootloaders (Optiboot, ATmegaBOOT) and to an Uno running ArduinoISP (the
+  ATtiny85, the ATmega328P on its own), AVR109 to the Pro Micro's Caterina after the 1200-baud touch; every page read
+  back. avrdude stays, as the flasher `avrdude` (`--flasher avrdude`), and writes through a USBASP. Tried with each
+  bootloader's real firmware in avr8js, and with a model of ArduinoISP; not yet on a board (docs/tools/avr-serial.md).
 - `chipsharp flash` writes the Espressif boards with ChipSharp's own client of the chip's ROM loader, the flasher
   `esp-rom` (no esptool, no Python): the same images and offsets as esptool's write-flash, compressed where the ROM
   inflates, each region's MD5 checked; `--port socket://host:port` writes through a TCP serial port (Espressif's QEMU in
