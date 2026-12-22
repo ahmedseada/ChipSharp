@@ -76,7 +76,10 @@ servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](../targets/
 IRAM) in [Examples for the ESP32](../targets/esp32.md#examples-for-the-esp32), and the same nine for the ESP32-S3
 (`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.5 KB of code) in
 [Examples for the ESP32-S3](../targets/esp32s3.md#examples-for-the-esp32-s3), with the first Wi-Fi example,
-`esp32s3-wifi` (an ESP-IDF app; its README is the checklist for the first join on a real board).
+`esp32s3-wifi` (an ESP-IDF app; its README is the checklist for the first join on a real board), and the networking ones:
+`esp32s3-web-get` (a page fetched), `esp32s3-access-point` (a page on a network of the board's own),
+`esp32s3-espnow-pair` (two boards over ESP-NOW), `esp32s3-clock-sync` (the time from a server) and `esp32s3-mqtt` (an LED
+and a counter over MQTT).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
 `chipsim` runs them (the backend conformance suite checks each against .NET's output); those that need no heap build

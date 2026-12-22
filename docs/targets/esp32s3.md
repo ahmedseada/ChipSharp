@@ -244,6 +244,17 @@ address and how long the join took, then the status every 10 s from the timer ev
 Espressif's QEMU over its Ethernet card (10.0.2.15 from QEMU's DHCP, the keys typed on UART0), and its README is the
 owner's checklist for the first join on a real board. Not yet tried on a real board.
 
+Five more use the network, each an ESP-IDF app with a README that is the checklist for its first run on a real board; none
+has been tried on one yet:
+
+| Example | What it does | App, internal RAM |
+|---|---|---|
+| `esp32s3-web-get` | Joins a network and fetches a web page with `Net`'s sockets | 784.8 KB, 133.2 KB |
+| `esp32s3-access-point` | Makes a Wi-Fi network of its own (`WifiAccessPoint`) and serves one page on it, at 192.168.4.1 | 773.9 KB, 132.0 KB |
+| `esp32s3-espnow-pair` | Two boards find each other and count to each other over ESP-NOW (`EspNow`), with no network | 657.9 KB, 131.2 KB |
+| `esp32s3-clock-sync` | Sets the clock from a time server (`Sntp`) once a day and prints it every second | 784.7 KB, 133.2 KB |
+| `esp32s3-mqtt` | Switches the LED on GPIO 4 by MQTT messages and publishes how long it has run (`MqttClient`) | 792.7 KB, 133.2 KB |
+
 One example uses Bluetooth LE: `esp32s3-ble-serial` advertises "ChipSharp S3", echoes what a phone's serial terminal
 sends (`BleSerial`, Nordic's UART Service) and counts the lines in a characteristic of its own that nRF Connect reads and
 subscribes to; the LED on GPIO 4 is on while a phone is connected. It is built as an ESP-IDF app too, through ESP-IDF's

@@ -182,11 +182,14 @@ ChipSharp.Hardware.Net runs on the PC under Windows so far, and this build of th
 On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
 that uses `Net` is built as an ESP-IDF app, as one that uses `Wifi` is ([ESP-IDF builds](../targets/esp-idf.md#the-networks-sockets-net)):
 `Net` is ESP-IDF's lwIP, under the same core as the PC's (`chipsharp_net.c`, over `src/ChipSharp.Runtime.EspIdf/espidf_net.c`).
-The example [esp32s3-web-get](../../examples/esp32s3-web-get/README.md) fetches a web page.
+The example [esp32s3-web-get](../../examples/esp32s3-web-get/README.md) fetches a web page,
+[esp32s3-access-point](../../examples/esp32s3-access-point/README.md) serves one on a network of the board's own, and
+[esp32s3-clock-sync](../../examples/esp32s3-clock-sync/README.md) and [esp32s3-mqtt](../../examples/esp32s3-mqtt/README.md)
+use the clients of `ChipSharp.Components`.
 
-- **Join first.** The network is the station's: `Wifi.Connect`, then `Net`. Before the first `Connect` there is no
-  network at all, and every member that needs one says `NoNetwork` (nothing stops). A server in the program listens on
-  every network the chip is on.
+- **Join first**, or make a network: `Wifi.Connect`, or `WifiAccessPoint.Start` for the board's own ([Wi-Fi access
+  point](wifi-access-point.md)), then `Net`. Before the first of either there is no network at all, and every member that
+  needs one says `NoNetwork` (nothing stops). A server in the program listens on every network the chip is on.
 - **Names are lwIP's**, asked of the DNS server the router's DHCP gave, waiting at most the call's timeout: no such
   name is `NotFound`, no answer in time `Timeout`.
 - **A refused connection** is `Refused` at once, on a real network (the server's RST).
@@ -221,8 +224,7 @@ HTTP/1.1, MQTT 3.1.1 and SNTP clients over `INetwork` are in `ChipSharp.Componen
 1. **ESP-AT modems** on any board's serial port: `ChipSharp.Components.EspAt` gets `Net`'s members, so a program moves
    between the chip's own stack and a modem by a using alias (`using Net = ChipSharp.Components.EspAt;`), as it does for
    `Wifi`.
-2. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md): on the PC as stand-ins so far; the ESP32-S3 and ESP32 boards next.
-3. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
+2. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
 
 Not in this round: TLS (HTTPS, MQTTS), which needs a certificate check, the time for it, and 25 to 32 KB of heap a
 connection on an ESP32; IPv6; multicast.
