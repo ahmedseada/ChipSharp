@@ -6,7 +6,8 @@
 // (devices/buses.mjs: Rp2Buses), --adc (rp2040js's ADC: GPIO26 to GPIO29, the temperature sensor; an ADS1115's inputs),
 // --padauk, --pin, --lcd, --wave and --loop. And (W6e P2) the USB port: the USB host (usb-host.mjs and usb-classes.mjs: UsbHost and
 // UsbClasses, whose options they parse) on rp2040js's USB controller, attached and finished as run.mjs does it, with every --usb-*
-// option and --no-usb-host. Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
+// option and --no-usb-host. And (W6e P3) the devices on the UARTs, --serial (devices/serial-devices.mjs and its devices: the
+// shared SerialDevices, which avr-sim's --serial will use too). Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
 // parts that are a later phase's are marked "// later: <phase>"; a run that asks for one of those stops with a message
 // (exit code 2) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
 //
@@ -103,13 +104,12 @@ public static partial class Rp2040Run
         "vpp=<pin>x<gain>|<volts>V[,boost=<pin>][,rc=<ms>][,vdd-sense=<input>/<divider>[-<volts>]]" +
         "[,vpp-sense=<input>/<divider>[-<volts>]][,file=<file>]]";
 
-    private const string SERIAL_USAGE = "[--serial <uart>=<dfplayer|tmc2209|modbus|pms5003|mhz19|espat|hc12>[@<option>]]..."; // devices/serial-devices.mjs's
-
     private const string UART_LINE_USAGE = "[--uart-timing] [--break <uart>[@<milliseconds>ms]]..."; // uart-line.mjs's
 
-    private const string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
+    // (devices/serial-devices.mjs's SERIAL_USAGE is SerialDevices.Usage, the shared devices')
+    private static readonly string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
         "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + BUS_USAGE + " " + PIN_USAGE + " " + LCD_USAGE + " " + TM1638_USAGE + " " + I2S_USAGE + " " +
-        WAVE_USAGE + " " + PADAUK_USAGE + " " + SERIAL_USAGE + " " +
+        WAVE_USAGE + " " + PADAUK_USAGE + " " + SerialDevices.Usage + " " +
         "[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] " +
         "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + UsbHost.USB_USAGE + " " + UART_LINE_USAGE;
 
@@ -259,25 +259,9 @@ public static partial class Rp2040Run
         ["FLASH_1"] = true, ["FLASH_2"] = true, ["OTP1_2"] = false, ["OTP2_1"] = false, ["OTP2_2"] = false,
     };
 
-    // devices/ws2812-pin.mjs's PIN_DEVICES, devices/lcd-pins.mjs's SIZES, devices/serial-devices.mjs's DEVICES' options
+    // devices/ws2812-pin.mjs's PIN_DEVICES, devices/lcd-pins.mjs's SIZES
     private static readonly string[] PIN_DEVICES = ["ws2812", "ws2812-classic", "sk6812rgbw"];
     private static readonly string[] LCD_SIZES = ["lcd1602", "lcd2004"];
-
-    // (devices/air-serial.mjs's PMS5003_OPTIONS and MHZ19_OPTIONS, devices/espat.mjs's ESPAT_USAGE, which its parseEspAt reads)
-    private static readonly (string Name, string[] Options, bool Parse)[] SERIAL_DEVICES =
-    [
-        ("dfplayer", ["boot", "nocard", "silent"], false),
-        ("tmc2209", ["1", "2", "3", "noisy", "deaf"], false),
-        ("modbus", ["8n1", "echo", "echoless", "junk", "wrong", "cut", "other", "fast", "slow", "noise"], false),
-        ("pms5003", ["settled", "asleep", "noise", "silent"], false),
-        ("mhz19", ["settled", "noise", "silent"], false),
-        ("espat", ["1.6", "1.7", "2.2", "3.3", "silent", "any", "restart=<ms>", "<name>=<address>[:<port>]"], true),
-        ("hc12", ["<set pin>[c<channel>][none]"], true), // devices/hc12.mjs's parseHc12 reads its option
-    ];
-
-    // devices/espat.mjs's FIRMWARE and HERE
-    private static readonly string[] ESPAT_FIRMWARE = ["1.6", "1.7", "2.2", "3.3"];
-    private const string ESPAT_HERE = "127.0.0.1";
 
     private const double MAX_HERTZ = 8_000_000; // devices/pin-waves.mjs's
 
@@ -333,8 +317,6 @@ public static partial class Rp2040Run
     private sealed record WaveOption(int Pin, double Hertz, double At);
 
     private sealed record LoopOption(int Clock, int Sample, double Hertz, double At);
-
-    private sealed record SerialOption(int Port, string Device, string? Option);
 
     private sealed record PadaukSenseOption(double? Address, int? Channel, int? Adc, double Divider, double Offset, string Text);
 
@@ -521,8 +503,16 @@ public static partial class Rp2040Run
                 }
                 else if (arg == "--serial")
                 {
-                    // a simulated device on a UART (devices/serial-devices.mjs)
-                    options.Serial.Add(ParseSerialOption(Next()));
+                    // a simulated device on a UART (devices/serial-devices.mjs: the shared SerialDevices, which avr-sim's
+                    // --serial parses too)
+                    try
+                    {
+                        options.Serial.Add(SerialDevices.Parse(Next(), [0, 1]));
+                    }
+                    catch (UsageException e)
+                    {
+                        throw Usage(e.Message);
+                    }
                 }
                 else if (arg == "--pin")
                 {
@@ -861,79 +851,6 @@ public static partial class Rp2040Run
             }
 
             return new DeviceAnalogOption(address, (int)JsNumber(match.Groups[2].Value), volts, TimeOf(match.Groups[4]));
-        }
-
-        // devices/serial-devices.mjs's parseSerialOption, for the RP2040's UARTs (0 and 1); a device with options of a kind of its
-        // own (the ESP-AT modem) reads them itself
-        private SerialOption ParseSerialOption(string? value)
-        {
-            int[] uarts = [0, 1];
-            var match = SerialPattern().Match(value ?? "");
-            var device = match.Success && uarts.Contains(BusNumber(match.Groups[1].Value))
-                ? Array.FindIndex(SERIAL_DEVICES, entry => entry.Name == match.Groups[2].Value) : -1;
-            var option = match.Success && match.Groups[3].Success ? match.Groups[3].Value : null;
-            if (device >= 0 && SERIAL_DEVICES[device].Parse)
-            {
-                var error = SERIAL_DEVICES[device].Name == "hc12" ? ParseHc12(option) : ParseEspAt(option);
-                return error is not null ? throw Usage($"--serial {value}: {error}")
-                    : new SerialOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value, option);
-            }
-
-            if (device < 0 || (option is not null && !SERIAL_DEVICES[device].Options.Contains(option)))
-            {
-                throw Usage($"--serial takes a UART ({string.Join(" or ", uarts)}), a device and maybe an option of its own: " +
-                    $"{string.Join(", ", SERIAL_DEVICES.Select(entry => $"{entry.Name}[@{string.Join('|', entry.Options)}]"))}, " +
-                    $"e.g. {uarts[^1]}=dfplayer, not '{Str(value)}'.");
-            }
-
-            return new SerialOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value, option);
-        }
-
-        // devices/hc12.mjs's parseHc12: the SET pin (0 to 29), maybe c and the other module's channel (1 to 127), maybe none;
-        // its error's text, or null
-        private static string? ParseHc12(string? text)
-        {
-            var match = Hc12Pattern().Match(text ?? "");
-            return !match.Success || JsNumber(match.Groups[1].Value) > 29
-                || (match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 1) is < 1 or > 127
-                ? "an hc12 takes its SET pin after '@' (0 to 29), maybe c and the other module's channel (1 to 127), " +
-                    "and maybe none for no other module: 1=hc12@6, 1=hc12@6c3, 1=hc12@6none"
-                : null;
-        }
-
-        // devices/espat.mjs's parseEspAt: the modem's options (a firmware, silent, any, restart=<ms>, names), with commas
-        // between them; its error's text, or null
-        private static string? ParseEspAt(string? text)
-        {
-            var any = false;
-            var names = new List<string>();
-            foreach (var part in text is null ? [] : text.Split(','))
-            {
-                var name = EspAtNamePattern().Match(part);
-                if (ESPAT_FIRMWARE.Contains(part) || EspAtRestartPattern().IsMatch(part))
-                {
-                    continue;
-                }
-
-                if (part is "silent" or "any")
-                {
-                    any |= part == "any";
-                }
-                else if (name.Success && name.Groups[2].Value.Split('.').All(n => JsNumber(n) < 256) &&
-                    (name.Groups[3].Success ? JsNumber(name.Groups[3].Value) : 1) is > 0 and < 65536)
-                {
-                    names.Add(name.Groups[2].Value);
-                }
-                else
-                {
-                    return $"espat takes a firmware ({string.Join(", ", ESPAT_FIRMWARE)}), silent, any, restart=<milliseconds> and names " +
-                        $"(example.com=127.0.0.1:8080), with commas between them, not '{part}'.";
-                }
-            }
-
-            var other = names.FirstOrDefault(address => address != ESPAT_HERE);
-            return other is not null && !any
-                ? $"espat reaches {ESPAT_HERE} alone, the PC itself, unless the option any is given: not {other}." : null;
         }
 
         // devices/ws2812-pin.mjs's parsePinOption
@@ -1433,10 +1350,9 @@ public static partial class Rp2040Run
         // The first option of a later phase's part that the run asks for, or null.
         private static string? LaterOption(Options options)
         {
-            // later: P3 (devices/i2s.mjs, profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing,
-            // the I2S parts); a catalog part the shared devices do not have waits in MissingDevice
+            // later: P3 (devices/i2s.mjs, profile.mjs, uart-line.mjs's --uart-timing, the I2S parts); a catalog part the
+            // shared devices do not have waits in MissingDevice
             return options.I2s.Count > 0 ? "--i2s"
-                : options.Serial.Count > 0 ? "--serial"
                 : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
                 : options.UartTiming ? "--uart-timing"
                 : null;
@@ -1718,7 +1634,11 @@ public static partial class Rp2040Run
 
             StartSerialAnalog(options);
             AttachUartLine(options);
-            // later: P3 (devices/serial-devices.mjs): the devices on the UARTs (--serial)
+            // the devices on the UARTs (--serial: devices/serial-devices.mjs, the shared SerialDevices): each takes its port's
+            // bytes, UART0's console still printing its lines; a device's own pin (the HC-12's SET) low when driven low, and
+            // let go, the module's pull-up holds it high
+            var finishSerial = SerialDevices.Start(options.Serial, [.. mcu.Uart.Select(uart => new UartPort(uart))], chip,
+                text => Log($"{Milliseconds(clock.Nanos)} {text}"), new SerialPins(mcu));
 
             // the waves and loops on pins (--wave, --loop: devices/pin-waves.mjs, the shared PinWaves): their pins driven as an
             // --input drives them, their edges not printed
@@ -1873,6 +1793,7 @@ public static partial class Rp2040Run
             tm1638?.Finish();
             // later: P3: the I2S parts' (devices/i2s.mjs)
             socket?.Finish();
+            finishSerial(); // (not run.mjs's: the ESP-AT modem's sockets of the PC closed, as Node.js's end closes them)
 
             if (uartLine.Count > 0)
             {
@@ -2024,6 +1945,42 @@ public static partial class Rp2040Run
                 }).Schedule(at * 1e6);
             }
         }
+    }
+
+    /// <summary>
+    /// A UART as the serial devices take it (run.mjs hands them rp2040js's: its baudRate, lineCtrlRegister, onByte and
+    /// feedByte).
+    /// </summary>
+    private sealed class UartPort(RPUART uart) : ISerialPort
+    {
+        public double BaudRate => uart.BaudRate;
+
+        public uint LineCtrlRegister => uart.LineCtrlRegister;
+
+        public Action<byte>? OnByte
+        {
+            get => uart.OnByte is { } take ? value => take(value) : null;
+            set => uart.OnByte = value is null ? null : bits => value(unchecked((byte)bits));
+        }
+
+        public void FeedByte(byte value) => uart.FeedByte(value);
+    }
+
+    /// <summary>
+    /// The chip's pins as a serial device reaches them (run.mjs's pins for startSerialDevices): low(pin), the pin's value is
+    /// Low; watch(pin, changed), changed(low) when "is Low" flips, from a listener of the pin's.
+    /// </summary>
+    private sealed class SerialPins(RP2040 mcu) : ISerialPins
+    {
+        public bool Low(int pin) => mcu.Gpio[pin].Value == GPIOPinState.Low;
+
+        public void Watch(int pin, Action<bool> changed) => mcu.Gpio[pin].AddListener((state, previous) =>
+        {
+            if ((state == GPIOPinState.Low) != (previous == GPIOPinState.Low))
+            {
+                changed(state == GPIOPinState.Low);
+            }
+        });
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------------------
@@ -2225,9 +2182,6 @@ public static partial class Rp2040Run
     [GeneratedRegex(@"^([A-Za-z0-9]+),([A-Za-z0-9]+),([A-Za-z0-9]+)(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex Tm1638Pattern();
 
-    [GeneratedRegex(@"^([0-9]{1,2})(?:c([0-9]{1,3}))?(none)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Hc12Pattern();
-
     [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex SpiPartPattern();
 
@@ -2239,15 +2193,6 @@ public static partial class Rp2040Run
 
     [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])=(-?[0-9]+(?:\.[0-9]+)?)V(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DeviceAnalogPattern();
-
-    [GeneratedRegex(@"^([01])=([a-z0-9]+)(?:@(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex SerialPattern();
-
-    [GeneratedRegex(@"^([a-z0-9.-]+)=([0-9]{1,3}(?:\.[0-9]{1,3}){3})(?::([0-9]+))?\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
-    private static partial Regex EspAtNamePattern();
-
-    [GeneratedRegex(@"^restart=([0-9]+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex EspAtRestartPattern();
 
     [GeneratedRegex(@"^[0-9]{1,6}\z", RegexOptions.CultureInvariant)]
     private static partial Regex LuxPattern();
