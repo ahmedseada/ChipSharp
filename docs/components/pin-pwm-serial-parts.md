@@ -45,7 +45,7 @@ What each takes, over the program's own calls of `Pin`, `Pwm` or `Uart`:
 | `Buzzer` | 72 | 414 | 76 | 68 | 152 | 152 (8) | 790 |
 | `Servo` | 48 | 368 | 48 | 44 | 76 | 76 (4) | 841 |
 | `Motor` | 132 | 480 | 116 | 92 | 244 | 244 (12) | 1290 |
-| `Gps` | 1496 | 2328 (20) | 1732 | 1640 | 1532 (120) | 1540 (116) | does not fit |
+| `Gps` | 1496 | 2328 (20) | 1732 | 1636 | 1532 (120) | 1540 (116) | does not fit |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
