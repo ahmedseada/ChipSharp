@@ -642,9 +642,12 @@ runs. Without the file, or with another, the run stops before it starts and says
 
 chipsim keeps rp2040js's and rp2350js's ways where they differ from the chips (the overflow flag of the M0+'s `SBCS`,
 the UARTs that send at once, ...), so that a program prints what it prints in Node.js; [the contract's
-list](../contributing/chipsim-rp2.md#where-rp2040js-and-rp2350js-differ-from-the-silicon-kept-for-now) has each, and
-the few places where the two still differ: where Node.js itself fails (an error it stops on, a loop it never leaves)
-or a message is V8's own. SPEED
+list](../contributing/chipsim-rp2.md#where-rp2040js-and-rp2350js-differ-from-the-silicon-kept-for-now) has each, and the
+few places where the two still differ: where Node.js itself fails (an error it stops on, a loop it never leaves) or a
+message is V8's own. As a command, chipsim takes about 30 % longer than Node.js over a short run, as most are, because
+.NET compiles the simulator's code as the run starts; a run of a second or more is 1.3 to 1.7 times faster. In one
+process, as the tests run it, the 909 recorded runs take 193 s, where Node.js takes 465 s ([Speed against
+Node](../contributing/chipsim-rp2.md#speed-against-node)).
 
 The Node.js simulators stay: they are the reference, and a new scenario is recorded from them before chipsim is
 compared with it (each scenario folder's `README.md` says how).

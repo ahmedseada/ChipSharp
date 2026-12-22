@@ -6,7 +6,7 @@ program and options give the same output, line for line and byte for byte. The N
 reference new scenarios are recorded from. The AVR half is [chipsim-avr.md](chipsim-avr.md); both build on chipsim's
 shared device layer. How to run the three commands is in [The RP2040 and RP2350 in
 chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim); this page is the contract the pieces were built
-against, what is left, and the API a test or a new part uses ([Handoff API](#handoff-api)).
+against, what is left, the speed, and the API a test or a new part uses ([Handoff API](#handoff-api)).
 
 ## Sources and licences
 
@@ -202,6 +202,60 @@ own:
 - An ESP-AT modem's lines against the bytes on the wire, on a loaded PC: their order follows the PC's sockets, in Node
   as in chipsim, so such runs are compared without times.
 
+## Speed against Node
+
+Every recorded run but the two on the PC's sockets (909 runs), timed alone on both sides: one process at a time, Node
+then chipsim for each run, so that what else the machine did fell on both alike; in two passes, each run's shorter time
+kept. Node: main's (89e475c8) tools/rp2040-sim/run.mjs, tools/rp2350-sim/run.mjs and two-chips.mjs (Node.js 22, rp2040js
+1.4.1, rp2350js bundled at b0d4cd4, avr8js 0.21.1); chipsim: the Release build's `chipsim rp2040`, `rp2350` and
+`two-chips` (.NET 10, compiled as it runs). Each time is the whole process's wall time, its start included: an empty run
+takes about 0.03 s on either side, and the usage error 0.08 s in run.mjs (its modules read) and 0.06 s in chipsim. The
+machine (Linux, 4 cores) was shared with three other sessions' builds, which made every time longer on both sides: a
+load average of 4.2 at the median and 10.9 at most. The part of pass 2 that ran during another worker's test run was
+timed again after it. The ratio held from pass to pass: Node's total over chipsim's was 1.19 in pass 1 and 1.21 in pass
+2. The last column is chipsim in one process, one run after another, as the tests run it (P6's comparer, one run at a
+time, its own reading and comparing of each run's files included).
+
+| Set | Runs | Node | chipsim | Node / chipsim | Median run, Node | Median run, chipsim | chipsim in one process |
+|---|---|---|---|---|---|---|---|
+| rp2040, the tests' runs | 720 | 373.0 s | 320.5 s | 1.16 | 0.15 s | 0.18 s | 162.2 s |
+| rp2040, the documented runs | 33 | 30.9 s | 22.5 s | 1.37 | 0.22 s | 0.23 s | 13.5 s |
+| rp2350, the tests' runs | 98 | 34.2 s | 31.2 s | 1.10 | 0.15 s | 0.20 s | 10.0 s |
+| rp2350, the documented runs | 17 | 7.4 s | 6.1 s | 1.21 | 0.17 s | 0.22 s | 2.8 s |
+| two-chips | 41 | 19.5 s | 15.7 s | 1.24 | 0.40 s | 0.31 s | 4.3 s |
+| all | 909 | 465.0 s | 396.0 s | 1.17 | | | 192.8 s |
+
+By how long a run takes on Node:
+
+| Runs that take, on Node | Runs | Node | chipsim | Node / chipsim |
+|---|---|---|---|---|
+| under 0.3 s | 706 | 104.2 s | 135.6 s | 0.77 |
+| 0.3 s to 1 s | 113 | 62.6 s | 70.1 s | 0.89 |
+| 1 s to 3 s | 54 | 90.2 s | 68.1 s | 1.33 |
+| 3 s or more | 36 | 208.1 s | 122.3 s | 1.70 |
+
+A short run, as most of the tests' are (706 of the 909 take Node under 0.3 s), is about 30 % slower in chipsim: its
+process spends the start of each run compiling the simulator's code (0.03 s more at the median). A run of a second or
+more is 1.3 to 1.7 times faster, the RP2350's longest about 2.9 times (rp2350's 0036, 9.75 s against 3.40 s). In one
+process, where the compiled code stays, the 909 runs take 193 s against Node's 465 s: 2.4 times faster.
+
+The ten slowest runs on each side, by their id in the scenario file, with the time on that side, then the other side's,
+in seconds:
+
+- rp2040, the tests' runs, Node's ten slowest: 0681 14.34/8.56, 0465 12.45/7.97, 0139 8.36/5.34, 0464 7.86/4.17, 0706 7.85/4.75, 0509 7.77/4.39, 0705 7.53/3.86, 0623 7.14/3.33, 0508 6.68/3.60, 0511 6.43/3.59
+- rp2040, the tests' runs, chipsim's ten slowest: 0681 8.56/14.34, 0465 7.97/12.45, 0139 5.34/8.36, 0706 4.75/7.85, 0509 4.39/7.77, 0464 4.17/7.86, 0705 3.86/7.53, 0508 3.60/6.68, 0511 3.59/6.43, 0604 3.41/4.74
+- rp2040, the documented runs, Node's ten slowest: d019 4.77/3.17, d028 4.68/2.70, d012 4.13/2.51, d030 3.63/1.95, d029 2.46/1.71, d031 2.12/1.48, d007 1.84/1.11, d015 1.02/0.67, d018 0.97/0.79, d025 0.76/1.00
+- rp2040, the documented runs, chipsim's ten slowest: d019 3.17/4.77, d028 2.70/4.68, d012 2.51/4.13, d030 1.95/3.63, d029 1.71/2.46, d031 1.48/2.12, d007 1.11/1.84, d025 1.00/0.76, d005 0.88/0.62, d018 0.79/0.97
+- rp2350, the tests' runs, Node's ten slowest: 0036 9.75/3.40, 0027 3.96/2.15, 0028 1.72/1.16, 0024 0.84/0.71, 0001 0.74/0.64, 0060 0.66/0.94, 0045 0.49/0.47, 0052 0.48/0.79, 0016 0.47/0.49, 0093 0.43/0.46
+- rp2350, the tests' runs, chipsim's ten slowest: 0036 3.40/9.75, 0027 2.15/3.96, 0028 1.16/1.72, 0060 0.94/0.66, 0052 0.79/0.48, 0024 0.71/0.84, 0001 0.64/0.74, 0040 0.52/0.28, 0068 0.49/0.36, 0016 0.49/0.47
+- rp2350, the documented runs, Node's ten slowest: d012 4.42/2.18, d003 0.45/0.54, d008 0.23/0.39, d013 0.22/0.23, d014 0.21/0.27, d004 0.19/0.23, d001 0.19/0.19, d005 0.18/0.23, d007 0.17/0.26, d011 0.15/0.22
+- rp2350, the documented runs, chipsim's ten slowest: d012 2.18/4.42, d003 0.54/0.45, d008 0.39/0.23, d014 0.27/0.21, d007 0.26/0.17, d013 0.23/0.22, d005 0.23/0.18, d004 0.23/0.19, d011 0.22/0.15, d016 0.21/0.14
+- two-chips, Node's ten slowest: 0027 2.15/1.22, 0028 2.12/1.27, 0030 1.37/0.98, 0029 1.05/0.88, 0031 0.89/0.81, 0016 0.75/0.49, 0009 0.72/0.53, 0002 0.67/0.49, 0025 0.66/0.72, 0012 0.58/0.47
+- two-chips, chipsim's ten slowest: 0028 1.27/2.12, 0027 1.22/2.15, 0030 0.98/1.37, 0029 0.88/1.05, 0031 0.81/0.89, 0025 0.72/0.66, 0009 0.53/0.72, 0011 0.51/0.52, 0024 0.51/0.47, 0002 0.49/0.67
+
+Each run's standard output and exit code were also checked against the recording on both sides, every time: all the
+same.
+
 ## Handoff API
 
 What a test, the command line or a new part uses. All of it is public in src/ChipSharp.Simulators, in the namespace
@@ -303,4 +357,4 @@ port; and two runs given the same file write it both.
 | P3 | rp2350js's Cortex-M33 with Thumb-32 and its FPU, the coprocessors and the PPB, with setup.mjs's six fixes; the rest of rp2040-sim's run.mjs: `--serial` and its devices (Devices/SerialDevices.cs, which the AVR chips take too), `--uart-timing`, `--profile`, `--i2s`, `--tm1638`, the bus parts through the shared DeviceCatalog | 720 of 720 RP2040 runs, 33 of 35 documented runs (the 2 left two-chips, P5); 5,003,119 instructions identical to the patched rp2350js; 2.5 million random-program steps and 24 million FPU and Thumb-32 cases; 303 timed serial-device runs |
 | P4 | rp2350js's chip from its Arm side: the bus, both cores, the interrupts, the SIO, GPIO, the UF2 loading and 19 peripherals; rp2350-sim's run.mjs (Rp2350Run) and the code both run.mjs files share (Rp2Options, Rp2Text, Rp2UartLine); the boot ROM as setup data (Rp2350BootRom, setup/tools.json's `rp2350-bootrom`); `chipsim rp2350` | the 61 RP2350 runs that need no P5 block identical, the 32 others stopped with their message; 69.0 million instructions and 216.8 million events identical to the patched rp2350js, through the boot ROM; the RP2040's 720 still identical |
 | P5 | the RP2350's PIO, DMA, PWM, ADC, I2C, SPI and USB (Rp2350UsbController) and psram.mjs (Rp2350Psram); two-chips.mjs with uart-wire.mjs and device-mode.mjs (TwoChips, UartWire, DeviceMode; the Uno from the AVR half); tests/scenarios/two-chips, 41 runs on 15 small programs, recorded from two-chips.mjs | RP2040 720 of 720 and 35 of 35, RP2350 98 of 98 and 17 of 17, two chips 41 of 41; block differentials against the patched rp2350js and device-mode.mjs (5.9 million operations); all 115 RP2350 runs identical after every instruction |
-| P6 | the tests' runs of the three .mjs files moved to chipsim, in process (W1, W2); every scenario swept once more, the speed against Node, the user docs (docs/hardware/simulator.md, the boards' pages) and this page's final state: the differences, the speed table, the handoff API (W3) | the sweep: 911 of 911 identical |
+| P6 | the tests' runs of the three .mjs files moved to chipsim, in process (W1, W2); every scenario swept once more, the speed against Node, the user docs (docs/hardware/simulator.md, the boards' pages) and this page's final state: the differences, the speed table, the handoff API (W3) | the sweep: 911 of 911 identical; the speed table above |
