@@ -1,21 +1,16 @@
-// Ported to C# from tools/rp2350-sim/run.mjs (ChipSharp's own), W6e P4: its options, usage text and messages (the
+// Ported to C# from tools/rp2350-sim/run.mjs (ChipSharp's own), W6e P4 and P5: its options, usage text and messages (the
 // modules' parsers it imports from tools/rp2040-sim are Rp2Options', which Rp2040Run takes too), the UF2 loading and its
 // checks, the boot through Raspberry Pi's A2 boot ROM (which Rp2350BootRom finds: not run.mjs's, as rp2350js embeds
 // it), the register answers (installAnswers: AnsweredBlock), the PPB's moved registers (fixSystemRegisters), WFI's wake
-// for an interrupt PRIMASK holds back (wakeForMaskedInterrupt), PIO stepped by the cycle (stepPiosByTheCycle, through
-// the chip's ReplacedStepThings), the pins' lines (a PWM output's edges measured: pwmEdge) and UART0's and UART1's,
-// --input, --send, --uart0, --flash-file, --ms, --lcd and --padauk (the shared LcdOnPins and PadaukSocket, through Rp2Chip
-// and Rp2350Model), --uart-timing and --break (uart-line.mjs's attachUartLine: Rp2UartLine), the boot ROM's reboot
-// watched, the main loop, its stop reasons and exit codes. The same lines, to the same streams, as run.mjs prints them.
-// And (W6e P5) --psram and --no-psram (psram.mjs's QmiPsram: Rp2350Psram.cs).
-//
-// Every option is parsed as run.mjs parses it (the same messages and exit codes); one that needs a block of the RP2350
-// not ported yet (PIO, PWM, the ADC, I2C, SPI or USB: P5's) then stops the run with a message (exit code 2) rather than
-// run without it: --adc, --i2c, --spi, --pin, --wave, --loop, the --usb-* options and --no-usb-host, and a --padauk
-// with a supply from a pin (a PWM output) or a measurement. What run.mjs does with those
-// blocks on every run waits for them too, each marked "later: P5": the PWM slice's period (pwmEdge's steady line), the
-// state machines PIO stepping looks at, the ADC's temperature sensor, attachBuses, the USB host and the reboot it
-// watches for.
+// for an interrupt PRIMASK holds back (wakeForMaskedInterrupt), PIO stepped by the cycle (pioBusy, stepPiosByTheCycle,
+// through the chip's ReplacedStepThings), the pins' lines (a PWM output's edges measured: pwmEdge) and UART0's and
+// UART1's, --input, --send, --adc (the chip's ADC and its temperature sensor, an ADS1115's inputs), --uart0,
+// --flash-file, --ms, --psram and --no-psram (psram.mjs's QmiPsram: Rp2350Psram.cs), the devices on the buses (--i2c,
+// --spi: attachBuses, Rp2Buses), on pins (--pin, --lcd, --wave, --loop: the shared Ws2812Pin, LcdOnPins and PinWaves),
+// --padauk (the shared PadaukSocket, its supplies from PWM outputs, its measurements on the ADC or an ADS1115), the USB
+// host and its --usb-* options (usb-host.mjs and usb-classes.mjs: UsbHost), --uart-timing and --break (uart-line.mjs's
+// attachUartLine: Rp2UartLine), all through Rp2Chip and Rp2350Model; the boot ROM's reboot watched once the USB host is
+// attached, the main loop, its stop reasons and exit codes. The same lines, to the same streams, as run.mjs prints them.
 //
 // Numbers are written as JavaScript writes them (Devices/JsText.cs), a line ends with "\n" as Node's console.log ends it.
 
@@ -31,6 +26,7 @@ using GPIOPinState = ChipSharp.Simulators.Rp2350.GPIOPinState;
 using IPeripheral = ChipSharp.Simulators.Rp2350.IPeripheral;
 using RP2350 = ChipSharp.Simulators.Rp2350.RP2350;
 using RP2350Options = ChipSharp.Simulators.Rp2350.RP2350Options;
+using WaitType = ChipSharp.Simulators.Rp2350.WaitType;
 
 namespace ChipSharp.Simulators.Rp2;
 
@@ -39,8 +35,8 @@ namespace ChipSharp.Simulators.Rp2;
 /// rp2350js, booted by Raspberry Pi's A2 boot ROM as the chip boots, and prints what the program does: every change of a
 /// GPIO pin and every line written to UART0 and UART1, each with the simulated time it happened at (see
 /// tools/rp2350-sim/run.mjs for the options and the lines). Exit code: 0 when the program ran, 1 when the image is not
-/// valid or does not boot, 2 for wrong arguments (and when the boot ROM's file is missing or wrong, or an option needs a
-/// block not ported yet), 3 when the program went wrong.
+/// valid or does not boot, 2 for wrong arguments (and when the boot ROM's file is missing or wrong), 3 when the program
+/// went wrong.
 /// </summary>
 public static partial class Rp2350Run
 {
@@ -138,12 +134,6 @@ public static partial class Rp2350Run
         public UartLineOptions UartLine { get; } = new(); // uart-line.mjs's uartLineOptions()
 
         public LcdOption? Lcd { get; set; }
-
-        /// <summary>
-        /// The first option given that needs a block of the RP2350 not ported yet (P5's), and what it needs: not run.mjs's,
-        /// chipsim's.
-        /// </summary>
-        public string? NotYet { get; set; }
     }
 
     /// <summary>One run: run.mjs's module state (its options, the chip).</summary>
@@ -266,7 +256,6 @@ public static partial class Rp2350Run
                 {
                     // a device's input (an ADS1115's: 0x48:A0=1.25V) goes to the device with the bus options
                     options.Buses.Add(ParseDeviceAnalog(Value())!);
-                    NotYet(options, arg); // (an ADS1115 on I2C)
                 }
                 else if (arg == "--padauk")
                 {
@@ -274,12 +263,6 @@ public static partial class Rp2350Run
                     var socket = ParsePadaukOption(Value(), text => DigitsPattern().IsMatch(text) && JsNumber(text) < PIN_COUNT ? (int)JsNumber(text) : null,
                         text => AnalogPinPattern().IsMatch(text) ? (int)JsNumber(text) - 26 : null);
                     options.Padauk = socket;
-                    if (socket.Vdd!.Pin is not null || socket.Vpp!.Pin is not null || socket.Senses.Count > 0)
-                    {
-                        // a supply a pin gives is a PWM output through its RC filters; a measurement is the ADC's or an
-                        // ADS1115's, on I2C (a socket with fixed supplies and no measurement needs only the GPIOs)
-                        NotYet(options, arg);
-                    }
                 }
                 else if (arg == "--adc")
                 {
@@ -306,19 +289,16 @@ public static partial class Rp2350Run
                         match.Groups[1].Value == "temp" ? $"temperature {JsText.Number(number)} C" : $"GPIO{match.Groups[1].Value} {JsText.Fixed(shown, 3)} V",
                         Math.Min(reading, 4095),
                         TimeOf(match.Groups[4])));
-                    NotYet(options, arg); // (the ADC)
                 }
                 else if (arg is "--i2c" or "--spi")
                 {
                     // (devices/catalog.mjs's parseI2cOption and parseSpiOption, as rp2040-sim's buses.mjs calls them, but with
                     // GPIO9 for the example's chip select)
                     options.Buses.Add(ParseBusOption(arg, Value(), "9"));
-                    NotYet(options, arg); // (I2C, SPI)
                 }
                 else if (arg == "--pin")
                 {
                     options.Pins.Add(ParsePinOption(Value(), PIN_COUNT));
-                    NotYet(options, arg); // (PIO: ChipSharp's WS2812 driver is a PIO state machine's bit stream)
                 }
                 else if (arg == "--lcd")
                 {
@@ -336,8 +316,6 @@ public static partial class Rp2350Run
                     {
                         options.Loops.Add(ParseLoopOption(Value(), PIN_COUNT));
                     }
-
-                    NotYet(options, arg); // (PIO: the signals ChipSharp's pulse counters count, PIO2's state machines)
                 }
                 else if (UsbHost.USB_OPTIONS.Contains(arg))
                 {
@@ -353,8 +331,6 @@ public static partial class Rp2350Run
                     {
                         throw Usage(error);
                     }
-
-                    NotYet(options, arg); // (USB)
                 }
                 else if (arg.StartsWith("--", StringComparison.Ordinal))
                 {
@@ -377,10 +353,6 @@ public static partial class Rp2350Run
 
             return options;
         }
-
-        // An option that needs a block of the RP2350 not ported yet (PIO, DMA, PWM, the ADC, I2C, SPI, USB or the PSRAM: P5's):
-        // the first one given is the one the run stops at, once every option is parsed as run.mjs parses it.
-        private static void NotYet(Options options, string arg) => options.NotYet ??= arg;
 
         // ---- the image -------------------------------------------------------------------------------------------------
 
@@ -493,15 +465,33 @@ public static partial class Rp2350Run
 
         // ---- PIO in time to the cycle -------------------------------------------------------------------------------------
 
+        private const WaitType WAIT_PIN = WaitType.Pin; // a WAIT on a pin or a GPIO stalled
+        private const WaitType WAIT_TX_FIFO = WaitType.TxFIFO; // a PULL stalled
+        private const WaitType WAIT_OUT = WaitType.Out; // an OUT with autopull stalled
+
         // pioBusy: true while a state machine runs and has something to do: not one stalled on an empty TX FIFO with no delay
         // left, which does nothing until the program writes it, nor one whose WAIT waits for a level its pin does not have,
         // which does nothing until the pin changes (rp2350js's gpioInputValueHasBeenSet then completes the WAIT itself: a
         // pulse counter's state machine, waiting for its pin's next edge).
         private bool PioBusy()
         {
-            // later: P5: rp2350js's PIO (mcu.pioActiveSms, their waiting, remainingDelay, waitType, txFIFO, waitIndex and
-            // waitPolarity); until then the chip has no state machine running (PioActiveSmCount is 0)
-            return _mcu.PioActiveSmCount != 0;
+            var mcu = _mcu;
+            for (var i = 0; i < mcu.PioActiveSmCount; i++)
+            {
+                var machine = mcu.PioActiveSms[i];
+                // (gpio[...]?.inputValue: a pin past the chip's is undefined, which no polarity is)
+                var index = (long)machine.WaitIndex + machine.Pio.Gpiobase;
+                var resting = machine.Waiting && machine.RemainingDelay == 0
+                    && (((machine.WaitType == WAIT_OUT || machine.WaitType == WAIT_TX_FIFO) && machine.TxFIFO.Empty)
+                        || (machine.WaitType == WAIT_PIN
+                            && !(index >= 0 && index < mcu.Gpio.Length && mcu.Gpio[index].InputValue == machine.WaitPolarity)));
+                if (!resting)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // stepPiosByTheCycle: rp2350js's stepThings, one cycle at a time while a PIO is busy: its state machines' cycle, then
@@ -603,9 +593,9 @@ public static partial class Rp2350Run
                 output.Fall = now;
             }
 
-            // later: P5: the slice's period, its counter's wraps through its divider (rp2350js's PWM, not ported yet):
-            // output.Steady.Schedule((2.5 * (slice.Timer.Top + 1) * slice.Timer.Prescaler * 1e9) / mcu.ClkSys), with
-            // slice = mcu.Pwm.Channels[(index >> 1) & 7]
+            // the slice's period: its counter's wraps, through its divider
+            var slice = _mcu.Pwm.Channels[(index >> 1) & 7];
+            output.Steady.Schedule((2.5 * (slice.Timer.Top + 1) * slice.Timer.Prescaler * 1e9) / _mcu.ClkSys);
             return true;
         }
 
@@ -656,9 +646,24 @@ public static partial class Rp2350Run
                 alarm.Schedule((queue.Peek().At ?? 0) * 1e6);
             }
 
-            // later: P5: rp2350js's ADC: its temperature sensor at 27 C (mcu.adc.channelValues[ADC_TEMPERATURE] =
-            // Math.round((0.706 / ADC_REFERENCE) * 4096)), then each --adc's reading, from its time on (an --adc stops the run
-            // until then: NotYet)
+            // the temperature sensor reads 27 C unless an --adc says otherwise (rp2350js starts every input at 0 V)
+            var adc = _mcu.Adc;
+            adc.ChannelValues[ADC_TEMPERATURE] = JsText.Round((0.706 / ADC_REFERENCE) * 4096);
+            foreach (var (input, what, reading, at) in options.Adc)
+            {
+                if (at is null)
+                {
+                    adc.ChannelValues[input] = reading;
+                }
+                else
+                {
+                    clock.CreateAlarm(() =>
+                    {
+                        Log($"{Milliseconds(clock.Nanos)} input: {what} ({JsText.Number(reading)})");
+                        adc.ChannelValues[input] = reading;
+                    }).Schedule(at.Value * 1e6);
+                }
+            }
         }
 
         // ---- the run ----------------------------------------------------------------------------------------------------
@@ -666,12 +671,6 @@ public static partial class Rp2350Run
         public int Execute(IReadOnlyList<string> args)
         {
             var options = ParseArguments(args);
-            if (options.NotYet is { } option)
-            {
-                // not run.mjs's: chipsim's RP2350 has not got the block this option needs yet
-                Error($"run.mjs: {option} is not in chipsim's RP2350 simulator yet (a later phase of its port).");
-                return 2;
-            }
 
             // the boot ROM rp2350js embeds, which ChipSharp does not include (not run.mjs's: chipsim's)
             var bootrom = Rp2350BootRom.Load(environment, out var missing);
@@ -792,15 +791,39 @@ public static partial class Rp2350Run
 
             // a Padauk chip in a programmer's socket (--padauk: devices/padauk-socket.mjs's attachPadaukRp2, the shared
             // PadaukSocket): the pins it drives are driven as an --input drives them; each watched pin's level changes go to it
-            // after run.mjs's own listener (ListenToLevels, below)
+            // after run.mjs's own listener (ListenToLevels, below); its supplies' measurements on the ADC are set as each
+            // conversion starts, those on an ADS1115 go to the device with the bus options
             var socket = options.Padauk is { } padauk ? AttachPadauk(chip, padauk) : null;
 
-            // later: P5: attachBuses, the devices on the I2C and SPI buses (--i2c, --spi, an ADS1115's --adc, a Padauk socket's
-            // measurements on one; Rp2Buses), which stop the run until then (NotYet)
+            // attachBuses: the devices on the I2C and SPI buses (--i2c, --spi, an ADS1115's --adc: Rp2Buses, as rp2040-sim's
+            // buses.mjs, but that an SPI device is given no clock), and what the buses do
+            var finishBuses = Rp2Buses.Attach(chip, [.. options.Buses.OfType<BusDevice>()],
+                [.. options.Buses.OfType<DeviceAnalogOption>().Select(input => new DeviceAnalogInput((int)input.Address, input.Channel, input.Volts, input.At))],
+                spiClockToDevices: false);
+            // the Padauk socket's supplies measured on an ADS1115 (its sources, which run.mjs adds to the bus options): the buses
+            // come after the socket here, so the ADS1115s take them now (PadaukSocket.Sources), as Rp2040Run does
+            foreach (var source in socket?.Sources ?? [])
+            {
+                foreach (var bus in chip.I2cBuses)
+                {
+                    if (bus.Devices.GetValueOrDefault(source.Address) is Ads1115 converter)
+                    {
+                        converter.Source(source.Channel, source.Volts);
+                    }
+                }
+            }
+
             ListenToLevels(chip, pinDevices);
 
-            // later: P5: the USB host on the USB controller (usb-host.mjs: UsbHost), which a program whose console is the USB
-            // port meets once its pull-up is on (and so rom.watching, the --usb-* options and the USB file)
+            // the USB host on the USB controller (tools/rp2040-sim/usb-host.mjs: UsbHost): a program whose console is the USB
+            // port meets it once its pull-up is on; any other never does
+            var usbHost = new UsbHost(new UsbHostIo(
+                new Rp2350UsbController(mcu.UsbCtrl),
+                mcu.UsbDPRAM,
+                () => clock.Nanos,
+                callback => clock.CreateAlarm(callback),
+                (endpoint, bytes) => mcu.UsbCtrl.EndpointReadDone(endpoint, [.. bytes.Select(value => unchecked((byte)value))], bytes.Count),
+                text => Log($"{Milliseconds(clock.Nanos)} {text}")), options.Usb);
 
             // the bootrom's reboot into BOOTSEL, as the program finds it (pico-sdk's rom_func_lookup: rom_table_lookup, its 16-bit
             // pointer at 0x16, called with the code 'RB' and RT_FLAG_FUNC_ARM_SEC): the lookup's answer is caught as it returns,
@@ -919,7 +942,7 @@ public static partial class Rp2350Run
                     break;
                 }
 
-                // later: P5: rom.watching ||= usbHost.attached (no USB host yet, so never)
+                romWatching = romWatching || usbHost.Attached;
                 if (romWatching)
                 {
                     WatchRom();
@@ -950,10 +973,30 @@ public static partial class Rp2350Run
                 exitCode = 1;
             }
 
-            // later: P5: what the USB controller had already sent when the run stopped, usbHost.finish(), the --usb-file and
-            // the USB host's errors (exit code 3)
+            // what the USB controller had already sent when the run stopped (the model hands an IN packet to the host 10
+            // microseconds after the program makes it AVAILABLE), for a program whose USB port is attached
+            if (usbHost.Attached)
+            {
+                var settled = clock.Nanos + 100e3;
+                while (clock.NanosToNextAlarm > 0 && clock.Nanos + clock.NanosToNextAlarm <= settled)
+                {
+                    clock.Tick(clock.NanosToNextAlarm);
+                }
+            }
+
+            usbHost.Finish();
+            if (options.Usb.File is not null)
+            {
+                File.WriteAllBytes(options.Usb.File, [.. usbHost.ConsoleBytes]);
+            }
+
+            if (usbHost.Errors > 0 && exitCode == 0)
+            {
+                exitCode = 3;
+            }
 
             // what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
+            finishBuses();
             finishPins();
             finishLcd();
             socket?.Finish();
@@ -980,12 +1023,17 @@ public static partial class Rp2350Run
         }
 
         // devices/padauk-socket.mjs's attachPadaukRp2, on the shared PadaukSocket: the socket on its pins (each watched at the
-        // changes of its level, Rp2Chip.LevelPins). (Its measurements on the ADC or an ADS1115, and a supply from a pin, a
-        // PWM output, stop the run until P5: NotYet.)
-        private static PadaukSocket AttachPadauk(Rp2Chip chip, PadaukOption padauk)
+        // changes of its level, Rp2Chip.LevelPins), and each measurement on the ADC set as a conversion starts (rp2350js's
+        // onADCRead wrapped: the measurement's volts, against the ADC's 3.3 V, as a reading of 4096, at most 4095), as
+        // Rp2040Run does it on rp2040js's ADC
+        private PadaukSocket AttachPadauk(Rp2Chip chip, PadaukOption padauk)
         {
             string? Pin(int? pin) => pin is { } number ? PinText(number) : null;
             PadaukSupply Supply(PadaukSupplyOption supply) => new(Pin(supply.Pin), supply.Gain, supply.Volts);
+            // an analog input of the chip (26 to 29), or an ADS1115's channel (padauk-socket.mjs's analog-source entries)
+            PadaukSense? Sense(string name) => !padauk.Senses.TryGetValue(name, out var sense) ? null
+                : sense.Adc is { } adc ? new PadaukSense($"GPIO{(26 + adc).ToString(CultureInfo.InvariantCulture)}", sense.Divider, sense.Offset)
+                : new PadaukSense("", sense.Divider, sense.Offset) { Ads1115 = ((int)sense.Address!.Value, sense.Channel!.Value) };
             int? pa4 = padauk.Pins.TryGetValue("pa4", out var pin4) ? pin4 : null;
             foreach (var watched in new[] { padauk.Pins["pa3"], pa4, padauk.Vdd!.Pin, padauk.Vpp!.Pin, padauk.Boost })
             {
@@ -995,10 +1043,27 @@ public static partial class Rp2350Run
                 }
             }
 
-            return PadaukSocket.Attach(chip, new PadaukSocketOption(padauk.Chip, PinText(padauk.Pins["pa3"]), PinText(padauk.Pins["pa6"]),
-                Pin(pa4), Supply(padauk.Vdd), Supply(padauk.Vpp), Pin(padauk.Boost), padauk.Rc, null, null, padauk.File)
+            var socket = PadaukSocket.Attach(chip, new PadaukSocketOption(padauk.Chip, PinText(padauk.Pins["pa3"]), PinText(padauk.Pins["pa6"]),
+                Pin(pa4), Supply(padauk.Vdd), Supply(padauk.Vpp), Pin(padauk.Boost), padauk.Rc, Sense("vdd"), Sense("vpp"), padauk.File)
                 { VppSenseFirst = padauk.Senses.Keys.FirstOrDefault() == "vpp" },
                 chip.Pin)!;
+            var adcSenses = padauk.Senses.Where(sense => sense.Value.Adc is not null).ToList();
+            if (adcSenses.Count > 0)
+            {
+                var adc = _mcu.Adc;
+                var start = adc.OnADCRead;
+                adc.OnADCRead = channel =>
+                {
+                    foreach (var (name, sense) in adcSenses)
+                    {
+                        adc.ChannelValues[sense.Adc!.Value] = Math.Min(4095, JsText.Round((socket.Sense(name) / 3.3) * 4096));
+                    }
+
+                    start(channel);
+                };
+            }
+
+            return socket;
         }
 
         // The listeners that hand each pin's changes to the shared devices that watch it, after run.mjs's own (as
