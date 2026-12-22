@@ -16,19 +16,8 @@
 //
 // The clock (TRM 12.3): PLL_D2_CLK, 160 MHz (CLKM_CONF's CLKA_ENA 0: not the APLL), divided by N + b/a (CLKM_DIV_NUM,
 // DIV_B, DIV_A: one divider for TX and RX on this chip) to MCLK, 256 times the sample rate (ESP-IDF's default
-// I2S_MCLK_MULTIPLE_256), then by 256 / (2 * bits) to SCK (TX_BCK_DIV_NUM, RX_BCK_DIV_NUM). PLL_D2_CLK needs the BBPLL
-// at 320 MHz, which ESP-IDF's bootloader starts but the ROM, which starts a program flashed at 0x1000 (this runtime's
-// usual image), may not: the first Open brings it up as ESP-IDF's rtc_clk_bbpll_enable and rtc_clk_bbpll_configure(40,
-// 320) do (esp_hw_support/port/esp32/rtc_clk.c; esp_hal_clock/esp32/include/hal/clk_tree_ll.h, clk_ll_i2c_pu,
-// clk_ll_bbpll_enable and clk_ll_bbpll_set_config for a 40 MHz crystal): the analog I2C bus and the BBPLL powered
-// (RTC_CNTL_OPTIONS0's BIAS_I2C_FORCE_PD, BB_I2C_FORCE_PD, BBPLL_FORCE_PD and BBPLL_I2C_FORCE_PD cleared), the bus's
-// access to the BBPLL on (ANA_CONFIG_REG 0x6000e044's bit 17 cleared: regi2c_ctrl_ll_i2c_bbpll_enable, soc/esp32
-// regi2c_defs.h), then its registers through the ROM's regi2c write (_regi2c_impl_write at 0x400041a4:
-// esp_hal_regi2c/esp32/rom.regi2c.ld; block I2C_BBPLL 0x66, host 4: soc/esp32 regi2c_bbpll.h): the calibration's reset
-// values (IR_CAL_DELAY 0x18, IR_CAL_EXT_CAP 0x20, OC_ENB_FCAL 0x9a, OC_ENB_VCON 0, BBADC_CAL_7_0 0), then 320 MHz
-// (ENDIV5 0x43, BBADC_DSMP 0x84, OC_LREF 0, OC_DIV_7_0 32, OC_DCUR 0xc6), then 160 us for it to lock
-// (SOC_DELAY_PLL_ENABLE_WITH_32K, the longer of the two). The core's voltage needs no change: 320 MHz takes
-// DIG_DBIAS_80M_160M, which is RTC_CNTL_DBIAS_1V10, the crystal's (esp32_runtime.c). The CPU stays on the crystal.
+// I2S_MCLK_MULTIPLE_256), then by 256 / (2 * bits) to SCK (TX_BCK_DIV_NUM, RX_BCK_DIV_NUM). PLL_D2_CLK needs the chip's PLL
+// at 320 MHz, which the first Open starts: esp32_pll.h, which the camera's bus shares. The CPU stays on the crystal.
 //
 // Both ways on one bus: TX the controller, RX its slave on TX's SCK and WS inside the chip (SIG_LOOPBACK, RX_SLAVE_MOD:
 // ESP-IDF's full duplex, i2s_ll_share_bck_ws, its later channel the slave); one way, that side the controller. The
@@ -82,14 +71,6 @@
 #define I2S_SIGNAL_DATA_OUT(i2s_bus) ((i2s_bus) == 0 ? 163u : 189u)
 #define I2S_SIGNAL_DATA_IN(i2s_bus) ((i2s_bus) == 0 ? 155u : 181u)
 
-// The BBPLL through the analog I2C bus (above)
-#define I2S_ANA_CONFIG_REG (*(volatile uint32_t *)0x6000e044u)
-#define I2S_ANA_CONFIG_I2C_BBPLL (1u << 17)
-typedef void (*i2s_rom_regi2c_write)(unsigned char block, unsigned char host, unsigned char reg, unsigned char data);
-#define I2S_ROM_REGI2C_WRITE ((i2s_rom_regi2c_write)0x400041a4u)
-#define I2S_I2C_BBPLL 0x66u
-#define I2S_I2C_BBPLL_HOST 4u
-
 // A descriptor (lldesc_t): dw0 SIZE 11-0, LENGTH 23-12, EOF 30, OWNER 31 (1: the DMA's)
 struct i2s_descriptor
 {
@@ -107,7 +88,6 @@ static struct i2s_descriptor i2s_rx_descriptors[I2S_BUSES][I2S_RX_BLOCKS];
 static struct i2s_descriptor i2s_tx_descriptors[I2S_BUSES][I2S_TX_BLOCKS];
 static uint32_t i2s_rx_ring[I2S_BUSES][I2S_RX_BLOCKS * I2S_BLOCK_BYTES / 4u];
 static uint32_t i2s_tx_ring[I2S_BUSES][I2S_TX_BLOCKS * I2S_BLOCK_BYTES / 4u];
-static unsigned char i2s_pll_started;
 
 // I2sChannels
 #define I2S_CHANNELS_STEREO 0u
@@ -128,35 +108,12 @@ static struct i2s_bus
     unsigned char filled[I2S_TX_BLOCKS]; // a block written and not yet sent
 } i2s_buses[I2S_BUSES];
 
-// The BBPLL powered and at 320 MHz, so that PLL_D2_CLK is 160 MHz (above)
-static void i2s_start_pll(void)
-{
-    unsigned int ps = esp32_interrupts_off();
-    RTC_CNTL_OPTIONS0 &= ~(RTC_CNTL_OPTIONS0_BIAS_I2C_FORCE_PD_MASK | RTC_CNTL_OPTIONS0_BB_I2C_FORCE_PD_MASK
-        | RTC_CNTL_OPTIONS0_BBPLL_FORCE_PD_MASK | RTC_CNTL_OPTIONS0_BBPLL_I2C_FORCE_PD_MASK);
-    I2S_ANA_CONFIG_REG &= ~I2S_ANA_CONFIG_I2C_BBPLL;
-    static const unsigned char writes[][2] =
-    {
-        { 0, 0x18 },   // I2C_BBPLL_IR_CAL_DELAY
-        { 1, 0x20 },   // I2C_BBPLL_IR_CAL_EXT_CAP
-        { 4, 0x9a },   // I2C_BBPLL_OC_ENB_FCAL
-        { 10, 0x00 },  // I2C_BBPLL_OC_ENB_VCON
-        { 12, 0x00 },  // I2C_BBPLL_BBADC_CAL_7_0
-        { 11, 0x43 },  // I2C_BBPLL_ENDIV5: 320 MHz
-        { 9, 0x84 },   // I2C_BBPLL_BBADC_DSMP: 320 MHz
-        { 2, 0x00 },   // I2C_BBPLL_OC_LREF: lref 0, div10_8 0, div_ref 0 (40 MHz crystal)
-        { 3, 32 },     // I2C_BBPLL_OC_DIV_7_0
-        { 5, 0xc6 },   // I2C_BBPLL_OC_DCUR: bw 3, dcur 6
-    };
-    for (unsigned int i = 0; i < sizeof writes / sizeof writes[0]; i++)
-    {
-        I2S_ROM_REGI2C_WRITE(I2S_I2C_BBPLL, I2S_I2C_BBPLL_HOST, writes[i][0], writes[i][1]);
-    }
+// i2s_start_pll and i2s_pll_started, the chip's PLL for the I2S modules' 160 MHz
+#include "esp32_pll.h"
 
-    esp32_interrupts_back(ps);
-    esp32_spin_microseconds(160);
-    i2s_pll_started = 1;
-}
+#if __has_include("esp32_camera.h")
+static unsigned char camera_opened; // the camera's bus is open, on I2S0 (esp32_camera.h, only in a program that uses it)
+#endif
 
 static void i2s_check_bus(int number)
 {
@@ -224,6 +181,14 @@ void ChipSharp_Runtime_I2sOpen(int number, int sck, int ws, int data_in, int dat
     int channels)
 {
     i2s_check_bus(number);
+#if __has_include("esp32_camera.h")
+    if (number == 0 && camera_opened)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: I2S bus 0 is the camera's bus on the ESP32, which "
+            "CameraBus has open: use I2S bus 1 beside a camera, or close the camera first.", 0, 0, 0, 0);
+    }
+#endif
+
     if (!esp32_output_pin(sck) || !esp32_output_pin(ws) || (data_out != -1 && !esp32_output_pin(data_out)))
     {
         chipsharp_hardware_failure("System.ArgumentException: GPIO {0}, {1} or {2} cannot drive: SCK, WS and the data out "

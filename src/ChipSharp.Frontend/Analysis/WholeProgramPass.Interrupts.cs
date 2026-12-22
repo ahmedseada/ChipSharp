@@ -180,6 +180,8 @@ public static partial class WholeProgramPass
                                             ? Unsupported.UsbClassInHandler
                                         : external.DisplayName.StartsWith(SdBusRuntime.FunctionPrefix, StringComparison.Ordinal)
                                             ? Unsupported.SdBusInHandler
+                                        : external.DisplayName.StartsWith(CameraBusRuntime.FunctionPrefix, StringComparison.Ordinal)
+                                            ? Unsupported.CameraInHandler
                                             : Unsupported.WaitInHandler));
                     }
                 }

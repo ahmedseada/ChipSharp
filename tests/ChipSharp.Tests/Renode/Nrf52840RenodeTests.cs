@@ -159,7 +159,7 @@ public sealed class Nrf52840RenodeTests(ITestOutputHelper output) : IDisposable
     {
         var run = await RunAsync("nrf52840-lcd-clock", 200);
 
-        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", run.Text());
+        Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", run.Text());
         Assert.Equal(RenodeStop.Finished, run.Stop);
     }
 

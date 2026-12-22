@@ -163,11 +163,13 @@ public sealed class InterruptCheckTests
     {
         var analysis = WholeProgramPass.Check(Load(BlinkSource), Targets.Load("host"));
 
+        // and its pin (wave 2's PC delays: Pin and Registers need a chip's pins and registers, which a PC has not)
         Assert.Equal(
             """
-            Test.dll uses 1 C# feature that ChipSharp does not compile yet (1 place):
+            Test.dll uses 2 C# features that ChipSharp does not compile yet (2 places):
+              ChipSharp.Hardware.Pin needs a chip's pins, and the target 'host' has none: 1 place in the top-level statements (IL_0002). Pins are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.
               [Interrupt] methods need interrupts, and target 'host' has none: 1 place in Program.Toggle(). Interrupts are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.
-            For every place, run: chipsharp check Test.dll --details
+            For every place, run: chipsharp check Test.dll -t host --details
             """.ReplaceLineEndings("\n"),
             analysis.Summary);
     }

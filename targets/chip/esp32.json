@@ -121,7 +121,11 @@
     // bytes arrived on a watched serial port: the runtime's handler of the UARTs' sources (34-36, routed to CPU interrupt
     // 13, esp32_uart.c) calls the entry once the bytes are in the port's buffer (18 is a CPU interrupt nothing raises: its
     // entry is the event's); nothing to clear
-    "uart": { "irq": 18 }
+    "uart": { "irq": 18 },
+    // a transfer that another chip's SPI controller made with this one is over: the runtime's handler of the select pins
+    // (the source GPIO_NMI, 23, routed to CPU interrupt 8: src/ChipSharp.Runtime.Espressif/espressif_spi_peripheral.c)
+    // calls the entry, an ordinary function numbered past the core's 32 interrupts; nothing to clear
+    "spiPeripheral": { "irq": 33 }
   },
   "xtensa": {
     // the core's level-1 interrupts, a bit each (core-isa.h XCHAL_INTLEVEL1_MASK): the level-1 interrupt entry
@@ -146,6 +150,12 @@
                               // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below, esp32_i2c.c)
     "spi": true,              // ChipSharp.Hardware.Spi: SPI2 (HSPI) and SPI3 (VSPI), buses 0 and 1 ("spi" below, esp32_spi.c)
+    // ChipSharp.Hardware.SpiPeripheral: either SPI controller as a device ("spiPeripheral" below, esp32_device.h). And no
+    // "i2cTarget": this chip's I2C controller cannot hold the clock as a device (ESP-IDF v6.1.1's docs/en/api-reference/
+    // peripherals/i2c.rst: "The ESP32 I2C controller does not support clock stretching when operating as a slave"; TRM v5.9,
+    // 21.3.3 and 21.4: SCL "becomes an input signal", and no register for it), so a late answer would be lost; the boards'
+    // files have the words chipsharp check says it with ("i2cTarget.why")
+    "spiPeripheral": true,
     "adc": 18,                // analog inputs for Adc: ADC1's 8 channels and ADC2's 10, 12 bits at 12 dB (esp32_adc.c)
     // and no temperature sensor: the ESP32's TRM documents none and ESP-IDF's driver does not support one on the ESP32
     // (soc_caps.h has no SOC_TEMP_SENSOR_SUPPORTED): chipsharp check refuses Adc.Temperature, and the runtime's stops
@@ -251,7 +261,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false, "camera": false, "spiPeripheral": false },
     "i2c": { "frequency": [2442, 1000000] },
     "spi": { "frequency": [153, 40000000] },
     "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]
@@ -315,6 +325,22 @@
       { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
         "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
         "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39] }
+    ]
+  },
+  // the SPI controllers as a device (esp32_device.h): TX still sends and RX receives, all four modes (TRM v5.9, table
+  // 20.4-2, without DMA), SCK and the select inputs, on pins with a pull-up of their own; every pin through the GPIO matrix
+  // but GPIO 6-11, every module's SPI flash. A transfer has 64 bytes at the most. The board's table narrows the pins
+  "spiPeripheral": {
+    "modes": [0, 1, 2, 3],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+        "tx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+        "rx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39],
+        "select": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33] },
+      { "sck": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+        "tx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+        "rx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39],
+        "select": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33] }
     ]
   },
   // the image ("esp": src/ChipSharp.Image.Esp, esptool's esp32 target): chip id 0 (IMAGE_CHIP_ID), the revisions esptool's

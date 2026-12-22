@@ -11,10 +11,12 @@ internal sealed partial record Unsupported
     /// <param name="capability">The capability, e.g. "i2cTarget".</param>
     /// <param name="target">The target's name.</param>
     /// <param name="controls">True when the target has the bus as its controller (I2c or Spi).</param>
-    public static Unsupported NoDeviceMode(string type, string bus, string capability, string target, bool controls) => Rule(
+    /// <param name="why">The reason, and what to do instead, from the target's file; null for the general advice.</param>
+    public static Unsupported NoDeviceMode(string type, string bus, string capability, string target, bool controls,
+        string? why) => Rule(
         $"ChipSharp.Hardware.{type} makes the chip a device on another chip's {bus} bus, which ChipSharp does not do on the " +
         $"target '{target}' (no \"{capability}\" in its file)",
-        $"Build the program for a chip that has it: docs/hardware/{(bus == "I2C" ? "i2c-target" : "spi-peripheral")}.md lists " +
+        why ?? $"Build the program for a chip that has it: docs/hardware/{(bus == "I2C" ? "i2c-target" : "spi-peripheral")}.md lists " +
         $"them, the Pico among them.{(controls ? $" '{target}' can be the bus's controller, with {(bus == "I2C" ? "I2c" : "Spi")}: the " +
         "other board is the device then." : "")}");
 

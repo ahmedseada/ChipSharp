@@ -54,10 +54,10 @@ The first build of a Wi-Fi program compiles ESP-IDF itself and takes a minute or
 
 ```
 esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
-ESP-IDF app 764.4 KB of its 8128 KB partition (9.4%): code 562.1 KB and constants 103.4 KB in flash, internal RAM 131.8 KB of 349.8 KB (37.7%) (the program's stack of 16 KB in it)
+ESP-IDF app 764.4 KB of its 1536 KB partition (49.8%): code 562.0 KB and constants 103.4 KB in flash, internal RAM 131.8 KB of 349.8 KB (37.7%) (the program's stack of 16 KB in it)
 ```
 
-(measured 2026-12-20). The four files are in `chipsharp-output\esp32s3-devkitc`: `Esp32s3Wifi.bin` (the app), `Esp32s3Wifi.bootloader.bin`, `Esp32s3Wifi.partitions.bin` and `Esp32s3Wifi.merged.bin` (the three in one, for QEMU). A `note:` about "a date or time written as text" may come first: it is about how the program prints the address, and changes nothing here. The USB-C ESP32-S3 N16R8 board builds the same program with `-t esp32s3-n16r8` (`ESP-IDF app 764.4 KB of its 16320 KB partition (4.7%)`, its flash being 16 MB) and is flashed through its port marked **COM** (a CH343P bridge on UART0); the steps are the same.
+(measured 2026-12-22: the app's partition is 1.5 MB, and Storage has the rest of the flash). The four files are in `chipsharp-output\esp32s3-devkitc`: `Esp32s3Wifi.bin` (the app), `Esp32s3Wifi.bootloader.bin`, `Esp32s3Wifi.partitions.bin` and `Esp32s3Wifi.merged.bin` (the three in one, for QEMU). A `note:` about "a date or time written as text" may come first: it is about how the program prints the address, and changes nothing here. The USB-C ESP32-S3 N16R8 board builds the same program with `-t esp32s3-n16r8` (the same 1536 KB partition for the app; its 16 MB of flash leave Storage 14784 KB after it) and is flashed through its port marked **COM** (a CH343P bridge on UART0); the steps are the same.
 
 **4. Plug in the UART port and flash.** Plug the board's Micro-USB port marked **UART** (the CP2102N bridge on UART0) into the PC, not the one marked **USB**. Its COM port is in Device Manager, under "Ports (COM & LPT)": "Silicon Labs CP210x USB to UART Bridge (COM7)". Then, with that number:
 

@@ -293,7 +293,7 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
         Assert.Contains("LCD 0x27: |18:00:01        |", halted.After("LCD 0x27: "));
 
         Assert.True(noLcd.ExitCode == 0, noLcd.ToString());
-        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", Encoding.ASCII.GetString(noLcd.SerialOf("USART1")));
+        Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", Encoding.ASCII.GetString(noLcd.SerialOf("USART1")));
         Assert.True(example.Flash <= 12 * 1024 && example.Ram <= 128, $"{example}");
     }
 

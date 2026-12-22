@@ -42,12 +42,14 @@ namespace ChipSharp.Runtime.Esp32;
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
 /// header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out).</item>
+/// <item><see cref="DeviceHeaderFileName"/> with the Espressif layer's espressif_spi_peripheral.c, for a program that uses
+/// <c>SpiPeripheral</c>: SPI2 and SPI3 as another chip's device (<see cref="IDeviceModeRuntime"/>).</item>
 /// </list>
 /// The program runs from IRAM and DRAM, where the ROM loads it: the image at flash offset 0x1000, every segment loaded where
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime, ICameraBusRuntime, IDeviceModeRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -105,6 +107,12 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
 
     /// <summary>The file with the I2S buses (I2s): I2S0 and I2S1, their rings filled and emptied by their own DMA; compiled in <see cref="PwmFileName"/>'s object.</summary>
     public const string I2sFileName = "esp32_i2s.h";
+
+    /// <summary>
+    /// The chip's PLL started for the I2S modules' 160 MHz clock, which <see cref="I2sFileName"/> includes (and the camera's
+    /// bus shares); the CPU stays on the crystal.
+    /// </summary>
+    public const string PllFileName = "esp32_pll.h";
 
     /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32_psram.c";
@@ -177,6 +185,23 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
         return EspressifRuntime.Storage(Rom);
     }
 
+    /// <summary>
+    /// The camera's bus (ChipSharp.Hardware.CameraBus): I2S0 in its camera mode with its own DMA, compiled in
+    /// <see cref="PwmFileName"/>'s object with the I2S buses; only a program that uses CameraBus has it, and the runtime's
+    /// other files ask whether it is there.
+    /// </summary>
+    public const string CameraBusFileName = "esp32_camera.h";
+
+    /// <summary>What a camera's frame is, from the words the DMA wrote: no registers, so it runs on a PC too.</summary>
+    public const string CameraFrameFileName = "esp32_camera_frame.h";
+
+    /// <summary>The camera's bus's files (<see cref="ICameraBusRuntime"/>), for a program that uses CameraBus.</summary>
+    public RuntimeSources CameraBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(CameraBusFileName), Source(CameraFrameFileName)]);
+    }
+
     /// <summary>The ESP32's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
     private static EspStorageRom Rom { get; } = new("ESP32", "esp32/ld/esp32.rom.ld", ImageOffset: 0x1000u,
         EraseSector: 0x40062CCCu, Write: 0x40062D50u, Read: 0x40062ED8u, Unlock: 0u, LegacyData: 0x3FFAE270u,
@@ -193,6 +218,19 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
         Cache = 2, CacheCtrl = 0x3FF00040u, CacheEnable = 0x8u, CacheState = 0x3FF003F0u, CacheStateMask = 0x0007FF80u,
         CacheStateIdle = 0x00000080u, PsramWindow = 0x3F800000u, PsramWindowEnd = 0x3FC00000u,
     };
+
+    /// <summary>This chip's half of ChipSharp.Hardware.SpiPeripheral: its controllers, pins and interrupt.</summary>
+    public const string DeviceHeaderFileName = "esp32_device.h";
+
+    /// <summary>
+    /// None: the ESP32's I2C controller cannot hold the clock as a target (ESP-IDF v6.1.1, api-reference/peripherals/i2c:
+    /// "does not support clock stretching when operating as a slave"), so a late answer would be lost, and ChipSharp has no
+    /// I2cTarget on it: its target has no <c>"i2cTarget"</c>, and nothing asks for these.
+    /// </summary>
+    public RuntimeSources I2cTarget(TargetDescription target) => new([]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) => EspressifRuntime.SpiPeripheral(Source(DeviceHeaderFileName));
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, its
@@ -218,7 +256,8 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
-            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName), Source(I2sFileName),
+            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName), Source(PllFileName),
+            Source(I2sFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
             .. optional is { } region

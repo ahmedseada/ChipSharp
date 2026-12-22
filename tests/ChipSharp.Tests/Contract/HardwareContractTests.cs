@@ -61,7 +61,8 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(112, declared.Count);
+        // 113 with Console.KeyAvailable (wave 2's gaps), 118 with I2S's five (wave 3, on main)
+        Assert.Equal(118, declared.Count);
     }
 
     [Fact]
@@ -110,7 +111,8 @@ public sealed partial class HardwareContractTests : IDisposable
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(72, chip.Count);
+        // 73 with Console.KeyAvailable (wave 2's gaps), 78 with I2S's five (wave 3, on main)
+        Assert.Equal(78, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -617,11 +619,13 @@ public sealed partial class HardwareContractTests : IDisposable
             .ToString();
         // a program that calls ConsolePort's functions has the runtime's sign of it, which the chips compile them with
         // (ConsolePortRuntime: without it, they are left out); one that calls Uart.Close or DetectBaud, theirs
-        // (UartControlRuntime)
+        // (UartControlRuntime); one that reads Console.KeyAvailable, its own (ConsoleKeyRuntime: the STM8S103 compiles
+        // the function only then, so that SDCC's linker, which takes a module whole, leaves it out of every other program)
         var code = new GeneratedCode(
         [
             .. RuntimeFiles(target),
             .. HardwareContract.Has(target, "console") ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
+            .. HardwareContract.Has(target, "consoleInput") ? ConsoleKeyRuntime.Files : Array.Empty<GeneratedFile>(),
             .. HardwareContract.Has(target, "uartControl") ? UartControlRuntime.Files : Array.Empty<GeneratedFile>(),
             new GeneratedFile("contract.c", program),
         ]);

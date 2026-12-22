@@ -173,7 +173,7 @@ public sealed class Rp2350SimulatorTests : IDisposable
         Assert.True(run.ExitCode == 0, run.ToString());
         const string Measured = "acceleration (mg): x 500, y -250, z 1000; rotation (degrees/s): x 10.0, y -5.0, z 0.0; " +
             "temperature 24.00 C\r\n";
-        Assert.Equal("MPU-6050 at 0x68, WHO_AM_I 0x68\r\n" + Measured + Measured + Measured,
+        Assert.Equal("MPU-6050 at address 104, WHO_AM_I 104\r\n" + Measured + Measured + Measured,
             Encoding.UTF8.GetString(run.Uart0));
         Assert.Contains("I2C0 0x68 write 75, read 68", run.Output, StringComparison.Ordinal);
         Assert.Contains("I2C0 400000 Hz", run.Output, StringComparison.Ordinal);

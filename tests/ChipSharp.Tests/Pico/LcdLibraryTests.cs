@@ -25,20 +25,28 @@ public sealed class LcdLibraryTests
         Assert.Equal("ChipSharp.Components", typeof(Lcd).Namespace);
         Assert.Equal(
             [
-                "Backlight(Boolean on)", "Clear()", "Line(Int32 row, ReadOnlySpan`1 text)", "Line(Int32 row, String text)",
+                "Backlight(Boolean on)",
+                "Character(Int32 code, ReadOnlySpan`1 rows)",                                    // the names sweep's: a character of one's own, params rows
+                "Clear()", "Line(Int32 row, ReadOnlySpan`1 text)", "Line(Int32 row, String text)",
                 "Open(Int32 bus, Int32 address, Int32 columns, Int32 rows)",
                 "Open(Int32 bus, LcdAddress address, Int32 columns, Int32 rows)",                // the no-hex wave's: its defaults 0x27, 16, 2
                 "Write(Int32 column, Int32 row, Char character)",
                 "Write(Int32 column, Int32 row, Int32 number)", "Write(Int32 column, Int32 row, ReadOnlySpan`1 text)",
                 "Write(Int32 column, Int32 row, String text)",
+                "WriteCharacter(Int32 column, Int32 row, Int32 code)",                           // the names sweep's: shows one of them
             ],
             LcdMethods.Select(m => $"{m.Name}({string.Join(", ", m.GetParameters().Select(p => $"{p.ParameterType.Name} {p.Name}"))})")
                 .Order(StringComparer.Ordinal));
 
-        // Open says whether the display answered; spans are of chars
+        // Open says whether the display answered; spans are of chars but a character's rows, which are bytes given as they
+        // are (params)
         Assert.All(LcdMethods, m => Assert.Equal(m.Name == "Open" ? typeof(bool) : typeof(void), m.ReturnType));
-        Assert.All(LcdMethods.SelectMany(m => m.GetParameters()).Where(p => p.ParameterType.IsGenericType),
+        Assert.All(LcdMethods.Where(m => m.Name != "Character").SelectMany(m => m.GetParameters())
+                .Where(p => p.ParameterType.IsGenericType),
             p => Assert.Equal(typeof(ReadOnlySpan<char>), p.ParameterType));
+        var rows = LcdMethods.Single(m => m.Name == "Character").GetParameters()[1];
+        Assert.Equal(typeof(ReadOnlySpan<byte>), rows.ParameterType);
+        Assert.True(rows.IsDefined(typeof(System.Runtime.CompilerServices.ParamCollectionAttribute), false));
     }
 
     [Fact]

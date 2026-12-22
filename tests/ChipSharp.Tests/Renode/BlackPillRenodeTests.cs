@@ -162,7 +162,7 @@ public sealed class BlackPillRenodeTests(ITestOutputHelper output) : IDisposable
     {
         var run = await RunAsync("blackpill-lcd-clock", 200);
 
-        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", run.Text());
+        Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", run.Text());
         Assert.Equal(RenodeStop.Finished, run.Stop);
         // I2c.Open's bus recovery, as the GPIO model sees OTYPER: PB7 (SDA) an open-drain output let go (an input's
         // level), driven low and let go again (a stop on the wire), then the controller's (AF4). (Not PB6: Renode's GPIO

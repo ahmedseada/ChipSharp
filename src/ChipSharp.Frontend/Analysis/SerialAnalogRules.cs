@@ -482,7 +482,7 @@ internal static class SerialAnalogRules
 
     /// <summary>The pins the target's "pinFunctions" gives <paramref name="function"/>, in order; null when it gives none.</summary>
     /// <exception cref="ChipSharpException">The entry is not a list of pin numbers.</exception>
-    private static IReadOnlyList<int>? Pins(TargetDescription target, string function)
+    internal static IReadOnlyList<int>? Pins(TargetDescription target, string function)
     {
         if (target.Settings["pinFunctions"]?[function] is not { } node)
         {

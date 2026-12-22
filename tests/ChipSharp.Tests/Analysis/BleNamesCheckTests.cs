@@ -8,12 +8,16 @@ namespace ChipSharp.Tests.Analysis;
 /// Ble.Advertise(name, BleCompany, data), Ble.Characteristic(BleService, BleCharacteristic, ...) and
 /// Ble.Characteristic(string, BleCharacteristic, ...)), in the whole-program pass: the rules the number overloads have
 /// hold them too. A constant maxLength outside 1 to 20 is a problem; a target without a radio refuses them at each place,
-/// in the line its number overloads get (BleCheckTests); the nRF52840 SuperMini runs the beacon's new overload and refuses
-/// the peripheral's in its beacons-so-far line (BleNrf52840CheckTests); a build for the interpreter refuses them as the
-/// native code's only (BleHostCheckTests).
+/// in the line its number overloads get (BleCheckTests); the nRF52840 SuperMini runs all three (the GATT peripheral of
+/// Bluetooth LE step 4), and a target of the beacon's role alone refuses the peripheral's in its beacons-so-far line
+/// (BleNrf52840CheckTests); a build for the interpreter refuses them as the native code's only (BleHostCheckTests).
 /// </summary>
-public sealed class BleNamesCheckTests
+public sealed class BleNamesCheckTests : IDisposable
 {
+    private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
+
+    public void Dispose() => Support.Scratch.Delete(_scratch);
+
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
     /// <summary>A program that calls the three overloads once each (three places).</summary>
@@ -68,18 +72,28 @@ public sealed class BleNamesCheckTests
             "3 places in Program.Main", line, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Bluetooth LE step 4: the SuperMini runs the peripheral, so the characteristics' overloads pass there with the
+    /// beacon's; a SuperMini of the beacon's role alone (a board of one's own, step 3's roles) still refuses the two
+    /// characteristics in its beacons-so-far line and lets the beacon's overload through.
+    /// </summary>
     [Fact]
-    public void On_the_nRF52840_SuperMini_the_beacons_overload_passes_and_the_characteristics_are_refused_as_beacons_so_far()
+    public void On_the_nRF52840_SuperMini_the_three_pass_and_with_the_beacons_role_alone_the_characteristics_are_refused_as_beacons_so_far()
     {
-        var target = Targets.Load("nrf52840-supermini");
+        var beaconOnly = BleNrf52840CheckTests.TargetsWith(_scratch, new()
+        {
+            ["nrf52840-beacon"] = """{ "inherits": "nrf52840-supermini", "ble": { "roles": ["beacon"] } }""",
+        }).Load("nrf52840-beacon");
+        var beaconSource = Program("Span<byte> count = stackalloc byte[1];\nBle.Advertise(\"ChipSharp\", BleCompany.Testing, count);\n");
 
-        var beacon = WholeProgramPass.Check(InterruptCheckTests.Load(Program(
-            "Span<byte> count = stackalloc byte[1];\nBle.Advertise(\"ChipSharp\", BleCompany.Testing, count);\n")), target);
-        var names = WholeProgramPass.Check(InterruptCheckTests.Load(Names), target);
+        var supermini = WholeProgramPass.Check(InterruptCheckTests.Load(Names), Targets.Load("nrf52840-supermini"));
+        Assert.True(supermini.IsSupported, supermini.Summary);
 
+        var beacon = WholeProgramPass.Check(InterruptCheckTests.Load(beaconSource), beaconOnly);
+        var names = WholeProgramPass.Check(InterruptCheckTests.Load(Names), beaconOnly);
         Assert.True(beacon.IsSupported, beacon.Summary);
         var line = Assert.Single(names.Groups).Line;
-        Assert.StartsWith("ChipSharp runs Bluetooth LE beacons on the target 'nrf52840-supermini' so far (Ble.Advertise and " +
+        Assert.StartsWith("ChipSharp runs Bluetooth LE beacons on the target 'nrf52840-beacon' so far (Ble.Advertise and " +
             "Ble.Stop), not yet a peripheral (Ble.Characteristic, Start, Write, Read, IsConnected and IsSubscribed) or " +
             "BleSerial: 2 places in Program.Main", line, StringComparison.Ordinal);
         Assert.Equal(2, names.Problems.Count);

@@ -105,6 +105,37 @@ public sealed class Stm8sProgramTests : IDisposable
         Assert.InRange(program.Memory.Data!.Used, 32ul, 80ul); // the receive buffer's 32 bytes among them
     }
 
+    /// <summary>
+    /// Wave 2's gaps: Console.KeyAvailable on the STM8S103, whose runtime compiles it only into a program that reads it
+    /// (the build's chipsharp_console_key.h, ConsoleKeyRuntime: SDCC's linker takes a module whole): the program links,
+    /// and says false before the keys come, true while each of "a", "b", "é" (two bytes of UTF-8) and "c" waits, then false.
+    /// </summary>
+    [SdccFact]
+    public void Console_KeyAvailable_links_and_says_whether_a_key_waits_on_UART1()
+    {
+        var program = Stm8sProgram.Build(_scratch, "Keys", """
+            using System;
+            using ChipSharp.Hardware;
+
+            Console.WriteLine(Console.KeyAvailable);
+            Timing.DelayMilliseconds(20);
+            var keys = 0;
+            while (Console.KeyAvailable)
+            {
+                Console.WriteLine(Console.Read());
+                keys++;
+            }
+
+            Console.WriteLine(keys);
+            Console.WriteLine(Console.KeyAvailable);
+            """);
+
+        var run = program.Run(100, "--send", @"ab\xc3\xa9c@5ms");
+
+        Assert.Contains(Finished, run.Stopped);
+        Assert.Equal("False\r\n97\r\n98\r\n233\r\n99\r\n4\r\nFalse\r\n", Encoding.ASCII.GetString(run.Serial));
+    }
+
     [SdccFact]
     public void A_servo_on_TIM2s_PD4_gets_its_pulses_at_50_Hz_to_the_microsecond()
     {

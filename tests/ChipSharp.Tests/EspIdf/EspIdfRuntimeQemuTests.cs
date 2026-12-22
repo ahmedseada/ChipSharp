@@ -66,6 +66,85 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.DoesNotContain("\r\r\n", printed, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Wave 2's gaps in an ESP-IDF app: Console.KeyAvailable is false before the keys come and true while each of "a",
+    /// "b", "é" (two bytes of UTF-8) and "c" waits, then false; Memory's numbers are those of the glue's heap block, and
+    /// SystemFree ESP-IDF's own free internal RAM, more than none.
+    /// </summary>
+    [EspIdfFact]
+    public async Task Console_KeyAvailable_says_whether_a_key_waits_and_Memory_has_ESP_IDFs_free_RAM_too()
+    {
+        var run = await RunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            _ = Wifi.IsConnected;
+            Console.WriteLine("ready " + Console.KeyAvailable);
+            var size = Memory.HeapSize;
+            Console.WriteLine("heap " + (size > 0 && size <= 65536) + " " + (Memory.HeapFree <= size) + " system " + (Memory.SystemFree > 0));
+            while (!Console.KeyAvailable)
+            {
+                Timing.DelayMilliseconds(1);
+            }
+
+            Timing.DelayMilliseconds(10);
+            var keys = 0;
+            while (Console.KeyAvailable)
+            {
+                Console.WriteLine(Console.Read());
+                keys++;
+            }
+
+            Console.WriteLine(keys + " " + Console.KeyAvailable);
+            """, "KeyAvailable", new IdfBoot
+        {
+            Sends = [new QemuSend(0, [97, 98, 0xC3, 0xA9, 99], 1500)],
+            Milliseconds = 10_000,
+        });
+
+        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        Assert.Equal("ready False\r\nheap True True system True\r\n97\r\n98\r\n233\r\n99\r\n4 False\r\n", Printed(run, "ready False"));
+    }
+
+    /// <summary>
+    /// Wave 2's gaps: an interrupt handler of an ESP-IDF app prints Wifi.Address, the IpAddress the join gave (slirp's
+    /// 10.0.2.15), with no heap of its own; after the join ESP-IDF's free internal RAM is more than none.
+    /// </summary>
+    [EspIdfFact]
+    public async Task A_handler_prints_the_address_the_join_gave_and_SystemFree_is_ESP_IDFs_free_RAM()
+    {
+        var run = await RunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Console.WriteLine("start");
+            Console.WriteLine(Wifi.Connect("MyNetwork", "password", 15_000));
+            Console.WriteLine("system " + (Memory.SystemFree > 0));
+            Timing.EveryMilliseconds(100);
+            while (Handlers.Ticks < 2)
+            {
+            }
+
+            Timing.Stop();
+            Console.WriteLine("done");
+
+            static class Handlers
+            {
+                public static volatile int Ticks;
+
+                [Interrupt(Event.Timer)]
+                private static void Tick()
+                {
+                    Console.WriteLine(Wifi.Address);
+                    Ticks++;
+                }
+            }
+            """, "HandlerAddress", new IdfBoot { Network = "openeth", Nic = true, Milliseconds = 20_000 });
+
+        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        Assert.Equal("start\r\nTrue\r\nsystem True\r\n10.0.2.15\r\n10.0.2.15\r\ndone\r\n", Printed(run, "start"));
+    }
+
     [EspIdfFact]
     public async Task Console_ReadLine_and_Read_take_what_the_terminal_sends_UART0_byte_for_byte()
     {

@@ -773,7 +773,13 @@ export async function runAttiny85(args) {
   const latches = new Map(); // pin: what to call when it goes high (a shift register's latch)
   const spiDevices = makeSpiDevices(options.buses, 0, (text) => print(`SPI0 ${text}`), (pin, latched) => {
     latches.set(pin, [...(latches.get(pin) ?? []), latched]);
-  }, clock);
+  }, clock, {
+    level: (pin) => port.pinState(pin) === PinState.High,
+    drive: (pin, high) => {
+      driven.add(pin);
+      port.setPin(pin, high);
+    },
+  });
   const usi = {
     sdaLatch: 1, // two-wire: USIDR's bit 7 as SDA's output latch holds it
     doLatch: 0, // three-wire: DO's

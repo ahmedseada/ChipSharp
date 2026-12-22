@@ -71,6 +71,8 @@
     <Project Path="examples/esp32c6-servo/Esp32c6Servo.csproj" />
     <Project Path="examples/esp32c6-timer-blink/Esp32c6TimerBlink.csproj" />
     <Project Path="examples/esp32cam-blink/Esp32CamBlink.csproj" />
+    <Project Path="examples/esp32cam-i2s-probe/Esp32CamI2sProbe.csproj" />
+    <Project Path="examples/esp32cam-snapshot/Esp32CamSnapshot.csproj" />
     <Project Path="examples/esp32s3-blink/Esp32s3Blink.csproj" />
     <Project Path="examples/esp32s3-button/Esp32s3Button.csproj" />
     <Project Path="examples/esp32s3-classes/Esp32s3Classes.csproj" />
@@ -119,7 +121,13 @@
     <Project Path="examples/padauk-traffic-light/PadaukTrafficLight.csproj" />
     <Project Path="examples/pico-blink/PicoBlink.csproj" />
     <Project Path="examples/pico-button/PicoButton.csproj" />
+    <Project Path="examples/pico-displays/PicoDisplays.csproj" />
+    <Project Path="examples/pico-lora-button/PicoLoraButton.csproj" />
+    <Project Path="examples/pico-modbus-can/PicoModbusCan.csproj" />
+    <Project Path="examples/pico-music-box/PicoMusicBox.csproj" />
+    <Project Path="examples/pico-thermocouple/PicoThermocouple.csproj" />
     <Project Path="examples/pico-timer-blink/PicoTimerBlink.csproj" />
+    <Project Path="examples/pico-touch-paint/PicoTouchPaint.csproj" />
     <Project Path="examples/pico-traffic-light/PicoTrafficLight.csproj" />
     <Project Path="examples/pico-traffic-light-m3/PicoTrafficLightM3.csproj" />
     <Project Path="examples/pico-usb-drive/PicoUsbDrive.csproj" />

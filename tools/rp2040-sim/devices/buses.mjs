@@ -108,7 +108,9 @@ function attachSpi(mcu, bus, devices, log) {
 // Puts the devices the options name on their buses; log prints a line with the simulated time. Returns what to call
 // when the run ends: the devices print what they have not printed yet (an LCD that has not settled), a flash writes its
 // file.
-export function attachBuses(mcu, options, log) {
+// (drive(pin, high) drives a pin from outside, as run.mjs's --input does: a part's busy or interrupt line.)
+export function attachBuses(mcu, options, log, drive) {
+  const pins = { level: (pin) => mcu.gpio[pin].value === GPIOPinState.High, drive };
   const all = [];
   for (const bus of BUSES) {
     const devices = makeI2cDevices(options, bus, mcu.clock, log);
@@ -121,7 +123,7 @@ export function attachBuses(mcu, options, log) {
           latched();
         }
       });
-    }, mcu.clock);
+    }, mcu.clock, pins);
     all.push(...spiDevices.map(({ device }) => device));
     attachSpi(mcu, bus, spiDevices, log);
   }

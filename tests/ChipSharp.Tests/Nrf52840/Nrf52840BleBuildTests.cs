@@ -184,6 +184,71 @@ public sealed partial class Nrf52840BleBuildTests(ITestOutputHelper output) : ID
             name => Assert.True(elf.Symbols.ContainsKey(name), $"{name} is not in the program"));
     }
 
+    /// <summary>A GATT peripheral (Bluetooth LE step 4): a characteristic of each kind, Start, every poll, Write, Stop.</summary>
+    private const string Peripheral = """
+        using System;
+        using ChipSharp.Hardware;
+
+        static class Program
+        {
+            static void Main()
+            {
+                var level = Ble.Characteristic(BleService.Battery, BleCharacteristic.BatteryLevel, BleAccess.Read | BleAccess.Notify, 1);
+                var led = Ble.Characteristic("6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001", "6E7C0002-2B5E-4C1A-9C33-5E1D0B7A0001",
+                    BleAccess.Write, 20);
+                Span<byte> value = stackalloc byte[20];
+                Ble.Start("ChipSharp");
+                while (!Ble.IsConnected || !Ble.IsSubscribed(level) || Ble.Read(led, value) == 0)
+                {
+                }
+
+                Ble.Write(level, value[..1]);
+                Ble.Stop();
+            }
+        }
+        """;
+
+    /// <summary>
+    /// Step 4: a GATT peripheral is linked for the SoftDevice as a beacon is, with the SoftDevice's event interrupt (SWI2,
+    /// IRQ 22: nrf_soc.h's SD_EVT_IRQn) in the program's table (vector 38, at 0x26098) and the GATT server's calls as SVC
+    /// instructions of S140 6.1.1's numbers: sd_softdevice_enable 0x10, sd_clock_hfclk_request 0x42, sd_evt_get 0x4B,
+    /// sd_ble_enable 0x60, sd_ble_evt_get 0x61, sd_ble_uuid_vs_add 0x62, sd_ble_user_mem_reply 0x66, sd_ble_cfg_set 0x69,
+    /// sd_ble_gap_adv_set_configure 0x72, sd_ble_gap_adv_start 0x73, sd_ble_gap_adv_stop 0x74 (Stop's),
+    /// sd_ble_gap_device_name_set 0x7C, sd_ble_gap_sec_params_reply 0x7F, sd_ble_gap_phy_update 0x8F,
+    /// sd_ble_gap_data_length_update 0x90, sd_ble_gatts_service_add 0xA8, sd_ble_gatts_characteristic_add 0xAA,
+    /// sd_ble_gatts_value_set 0xAC, sd_ble_gatts_hvx 0xAE, sd_ble_gatts_sys_attr_set 0xB1, sd_ble_gatts_exchange_mtu_reply
+    /// 0xB5, and sd_ble_gap_disconnect 0x76. A beacon has the pump too (its vector is a strong symbol) but nothing of the
+    /// peripheral's core: no chipsharp_ble_connected, chipsharp_ble_written or tell_core.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public void A_GATT_peripheral_is_linked_for_the_SoftDevice_with_its_event_interrupt_and_the_GATT_servers_calls()
+    {
+        var peripheral = Build(Peripheral, "Peripheral", "peripheral");
+        var elf = peripheral.Elf;
+        output.WriteLine($"{peripheral.Result.Memory}");
+
+        Assert.Equal(RamStart(), elf.Symbols[LinkerScript.DataStart]);
+        Assert.Equal(elf.Symbols["chipsharp_isr_irq22"] | 1, Word(elf, Nrf52840Build.FlashStart + 4 * (16 + 22)));
+        Assert.Equal(0x26098u, Nrf52840Build.FlashStart + 4 * (16 + 22));
+        var code = Stm32f103Build.Tool("llvm-objdump", "-d", "--no-show-raw-insn", peripheral.ElfPath);
+        var numbers = Svc().Matches(code).Select(m => Convert.ToInt32(m.Groups["n"].Value, 16)).ToHashSet();
+        Assert.Superset(new HashSet<int>
+            {
+                0x10, 0x42, 0x4B, 0x60, 0x61, 0x62, 0x66, 0x69, 0x72, 0x73, 0x74, 0x76, 0x7C, 0x7F, 0x8F, 0x90, 0xA8, 0xAA, 0xAC,
+                0xAE, 0xB1, 0xB5,
+            }, numbers);
+        Assert.All((string[])["chipsharp_ble_connected", "chipsharp_ble_written", "ChipSharp_Runtime_BleCharacteristic",
+                "ChipSharp_Runtime_BleStart", "ChipSharp_Runtime_BleWrite"],
+            name => Assert.True(elf.Symbols.ContainsKey(name), $"{name} is not in the program"));
+
+        var beacon = Build(Beacon, "Beacon", "beacon").Elf;
+        Assert.True(beacon.Symbols.ContainsKey("chipsharp_isr_irq22"));
+        Assert.Equal(beacon.Symbols["chipsharp_isr_irq22"] | 1, Word(beacon, Nrf52840Build.FlashStart + 4 * (16 + 22)));
+        Assert.All((string[])["chipsharp_ble_connected", "chipsharp_ble_written", "tell_core"],
+            name => Assert.False(beacon.Symbols.ContainsKey(name), $"{name} is in the beacon"));
+    }
+
     /// <summary>The heap of a beacon with objects: in the RAM the SoftDevice leaves, below the stack.</summary>
     [PicoFact]
     [RunsLong]

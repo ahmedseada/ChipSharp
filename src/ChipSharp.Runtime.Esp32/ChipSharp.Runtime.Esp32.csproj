@@ -31,8 +31,15 @@
     <EmbeddedResource Include="esp32_pulse_counter.h" LogicalName="esp32_pulse_counter.h" />
     <!-- the bit streams on the RMT, which esp32_pwm.c includes too: compiled in its object -->
     <EmbeddedResource Include="esp32_bitstream.h" LogicalName="esp32_bitstream.h" />
+    <!-- the chip's PLL started, for the I2S modules' clock: compiled with the I2S buses, which include it -->
+    <EmbeddedResource Include="esp32_pll.h" LogicalName="esp32_pll.h" />
     <!-- the I2S buses: I2S0 and I2S1 with their DMA (I2s) -->
     <EmbeddedResource Include="esp32_i2s.h" LogicalName="esp32_i2s.h" />
+    <!-- a camera's parallel bus on I2S0 (CameraBus), and what a frame is: only in a program that uses it -->
+    <EmbeddedResource Include="esp32_camera.h" LogicalName="esp32_camera.h" />
+    <EmbeddedResource Include="esp32_camera_frame.h" LogicalName="esp32_camera_frame.h" />
+    <!-- this chip's half of SpiPeripheral, for a program that uses it -->
+    <EmbeddedResource Include="esp32_device.h" LogicalName="esp32_device.h" />
     <!-- the heap in the board's PSRAM (the ESP32-CAM's): only for a board whose "link.heap" is the PSRAM's window -->
     <EmbeddedResource Include="esp32_psram.c" LogicalName="esp32_psram.c" />
     <!-- a program too big for the SRAM: its code and constants mapped from the flash at start-up (only such a build) -->
