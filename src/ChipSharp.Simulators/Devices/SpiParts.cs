@@ -150,10 +150,11 @@ public static partial class SpiParts
             "gc9a01" => new Gc9a01(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
             "pn532" => new Pn532OnSpi(chip, bus.Report, Timeline.Parse(values, Pn532Card)![0].Value),
             "w5500" => new W5500(W5500.ParseWords(option.File)!, Role("reset"), chip, bus.Report),
-            "ili9488" or "ili9488-ips" => new LargeTft("ILI9488", option.Device == "ili9488-ips", false, Role("dc")!.Value, Role("reset"),
+            "ili9488" or "ili9488-ips" => new LargeTft("ILI9488", new(Inverted: option.Device == "ili9488-ips"), DcLevel(Role("dc")!.Value),
+                Role("reset"), option.File, chip, bus.Report),
+            "st7796" or "st7796-ips" or "st7796-mirrored" => new LargeTft("ST7796",
+                new(Inverted: option.Device != "st7796", Mirrored: option.Device == "st7796-mirrored"), DcLevel(Role("dc")!.Value), Role("reset"),
                 option.File, chip, bus.Report),
-            "st7796" or "st7796-ips" or "st7796-mirrored" => new LargeTft("ST7796", option.Device != "st7796", option.Device == "st7796-mirrored",
-                Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
             "sx1262" => new Sx1262(Sx1262.ParseOther(option.File)!, Role("busy")!.Value, Role("reset"), Role("dio1"), chip, bus.Report),
             _ => new Ssd1680(option.Device == "ssd1680-213" ? (122, 250) : (128, 296), Role("dc")!.Value, Role("reset")!.Value,
                 Role("busy")!.Value, option.File, chip, bus.Report),
@@ -169,6 +170,9 @@ public static partial class SpiParts
 
     // A 320x480 TFT (LargeTft.cs): its pins and its usage, as spi-parts.mjs makes the five.
     private static Part Tft(string name) => new(["cs", "dc", "reset?"], null, "", $"{name}@<cs>,<dc>[,<reset>][=<file.png>]");
+
+    // What a display reads as its D/C pin's level: whether the program drives the pin high.
+    private static Func<bool> DcLevel((GpioPort Port, int Bit) pin) => () => Level(pin);
 
     // A card the PN532 on SPI may be held to (spi-parts.mjs's parse for it: ntag or one of PN532_OPTIONS); null for another.
     private static string? Pn532Card(string text) => text == "ntag" || Pn532.Options.Contains(text) ? text : null;
