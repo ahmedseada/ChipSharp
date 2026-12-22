@@ -128,4 +128,12 @@ internal sealed partial record Unsupported
         PinNames.Why(target, pin) + (pins.Count == 0
             ? $"No pin of the target can be {role}."
             : $"{char.ToUpperInvariant(role[0])}{role[1..]} can be {PinNames.List(target, pins, "or")}."));
+
+    /// <summary>
+    /// A pin, given as a constant, that the target's chip does not have (<see cref="ChipPins"/>, from its "ports"): "the
+    /// target 'pms150c-bare' has no pin 8", with the pins it has: "Its chip has pins 0 (PA0) and 3 to 7 (PA3 to PA7)."
+    /// </summary>
+    public static Unsupported NoSuchPin(TargetDescription target, int pin, IReadOnlyList<int> pins) => Rule(
+        $"the target '{target.Name}' has no {PinNames.Number(target, pin)}",
+        $"Its chip has {PinNames.List(target, pins, "and")}.");
 }

@@ -26,6 +26,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP32-C5-DevKitC's strapping, flash and USB pins), and "pinEvent", the pins Pin.Watch and its kin can watch on a chip
 /// that cannot watch every pin, the PFS154's PA0 and PB0): a pin or a port the program gives as a constant (C# passes it with ldc.i4) that the target does not have for it
 /// is a problem, before the program runs. The runtime checks every pin and port when it runs, constant or not.</item>
+/// <item>"ports", the chip's ports and the bits of each that are pins (<see cref="ChipPins"/>: the Padauk chips', the
+/// STM8S103's): where the target lists no pins for what the program does with a pin ("pinFunctions"), a constant pin its
+/// chip does not have is a problem: Pin.Output(8) on the PMS150C, which has no port B.</item>
 /// <item>"pwm.frequency" and "uart.baud", the lowest and highest a chip's PWM timers and serial ports make: a constant
 /// frequency (Pwm.Output's) or speed (Uart.Open's) outside is a problem.</item>
 /// <item>"dac" (how many DAC outputs), "pinFunctions.dac" and "dac.value", the DAC's steps: Dac on a chip without one,
@@ -336,13 +339,15 @@ internal static class SerialAnalogRules
 
     /// <summary>
     /// The problem with <paramref name="pin"/> as <paramref name="role"/> ("UART1's TX", "an analog input"), when it is
-    /// a constant the target's "pinFunctions.<paramref name="function"/>" does not list; null when it is not a
-    /// constant, the target lists no pins for the function, or it lists this one.
+    /// a constant the target's "pinFunctions.<paramref name="function"/>" does not list; or, where the target lists no
+    /// pins for the function, a constant its chip does not have (<see cref="ChipPins"/>: its "ports"). Null when it is
+    /// not a constant, it is one of those, or the target says neither.
     /// </summary>
     private static Unsupported? PinProblem(TargetDescription target, string function, int? pin, string role) =>
-        pin is { } number && Pins(target, function) is { } pins && !pins.Contains(number)
-            ? Unsupported.WrongPin(target, number, role, pins)
-            : null;
+        pin is not { } number ? null
+        : Pins(target, function) is { } pins ? pins.Contains(number) ? null : Unsupported.WrongPin(target, number, role, pins)
+        : ChipPins.Of(target) is { } chip && !chip.Contains(number) ? Unsupported.NoSuchPin(target, number, chip)
+        : null;
 
     /// <summary>
     /// The problem with a constant PWM frequency (Pwm.Output's second argument) that the target's "pwm.frequency" range

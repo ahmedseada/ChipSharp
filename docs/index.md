@@ -19,13 +19,15 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [ATmega32U4](targets/atmega32u4.md) (`promicro`): the Pro Micro, its USB console and 1200-baud reset, pins, the simulator's USB model, limits
 - [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP or a USBASP and the Digispark through micronucleus, the fuses, the Digispark bootloader on a bare ATtiny85, the console sent bit by bit, pins, the simulator's model, limits
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
-- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, its console on PA7, the 8 MHz boards (`<chip>-bare-8mhz`), and the Padauk examples (`examples/padauk-*`, one set for all six chips, `padauk-hello` for easypdkprog's run mode); not yet tried on a real board
+- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, its console on PA7, the 8 MHz boards (`<chip>-bare-8mhz`), and the Padauk examples (`examples/padauk-*`, one set for all eight chips, `padauk-hello` for easypdkprog's run mode); not yet tried on a real board
 - [Padauk cores: PDK13, PDK14 and PDK15](targets/padauk-cores.md): the cores the Padauk runtime builds for, what it does differently on each, the chip data (port B, PWM outputs, PADIER) and the address checks
 - [PFS172](targets/pfs172.md) (`pfs172-bare`): the PFS154's runtime as data, its own register map and pinouts, wiring it to the programmer; discontinued by Padauk; not yet tried on a real board
 - [PFS122](targets/pfs122.md) (`pfs122-bare`): the PFS172's replacement, what is assumed from the PFS172, flashing it as `PFS172`; not yet tried on a real board
 - [PMS154C](targets/pms154c.md) (`pms154c-bare`): the PFS154's one-time programmable twin, packages and pins, flashing it once; not yet tried on a real board
 - [PMS171B](targets/pms171b.md) (`pms171b-bare`): one-time programmable, 1.5K words and 96 bytes, its moved registers, PB0 open drain; not yet tried on a real board
 - [PMS152](targets/pms152.md) (`pms152-bare`): one-time programmable, 1.25K words and 80 bytes, no TM3; not yet tried on a real board
+- [PMS150C](targets/pms150c.md) (`pms150c-bare`): the PDK13 chip, one-time programmable, 1K words and 64 bytes, no port B, its 36 bytes of stack measured, wiring the SOP8/DIP8 and SOT23-6 to the programmer; not yet tried on a real board
+- [PFS173](targets/pfs173.md) (`pfs173-bare`): the PDK15 chip, 3K words of flash and 256 bytes, its register map above 0x3f, Pin.Toggle without xor io, a; discontinued by Padauk; not yet tried on a real board
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
 - [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`, `esp32c5-mini`): the chip, its examples and limits
 - [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board

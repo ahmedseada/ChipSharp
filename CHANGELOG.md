@@ -38,6 +38,14 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- `chipsharp check` refuses a constant pin the target's chip does not have, from the target file's `"ports"` (each
+  port with the bits of it that are pins, numbered port * 8 + bit), wherever the target lists no pins of its own for
+  what the program does with the pin (`"pinFunctions"`): `the target 'pms150c-bare' has no pin 8. Its chip has pins 0
+  (PA0) and 3 to 7 (PA3 to PA7).` Every Padauk chip (pins 1, 2 and 16 and up; 8 and up on the PMS150C, which has no
+  port B) and the STM8S103 (the 16 pins of its package) have it; before, such a pin built and the runtime ignored it.
+  A pin known only when the program runs is the runtime's to check, as before; a target whose file gives no `"ports"`
+  checks as before. Every example checks and builds as before, byte for byte (docs/targets/padauk-cores.md, "Pins the
+  chip does not have").
 - A program that uses Wifi on the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) is built as an ESP-IDF app
   (wave 1 of Wi-Fi): `chipsharp build` sees the calls to `ChipSharp.Hardware.Wifi` and switches by itself; every other
   program is the freestanding build, byte for byte as before. The build says which, with the CPU's clock
@@ -488,6 +496,23 @@
   the core's codes (`and a, #k` 0x1400 on the PDK13, 0x5400 on the PDK15; blank words 0x1FFF, 0x7FFF). Every PDK14
   board builds the same images as before, byte for byte. No PDK13 or PDK15 chip yet: their target files come next
   (docs/targets/padauk-cores.md).
+- `pms150c-bare` and `pms150c-bare-8mhz` (new): the Padauk PMS150C on its own, the first chip on the PDK13 core and the
+  smallest ChipSharp builds for: 1K words of one-time programmable memory (1008 for a program), 64 bytes of RAM, 6 pins
+  (PA0, PA3-PA7: no port B), T16 and TM2 (PWM on PA3 or PA4), the pin event on PA0, the console on PA7 (57600 baud at
+  2 MHz, 115200 at 8 MHz); no factory trim, no code options, no clock for `DateTime` and `Stopwatch` (`"clock":
+  false`). The target keeps 36 bytes of RAM for the stack, not 48, measured in chipsim with `--stack`: the timer blink
+  goes 38 bytes deep at worst and leaves 2 of the 64. The blink (247 words, 9 bytes), the button (362, 12), the timer
+  blink (585, 23) and the hello (435, 21 at 8 MHz) fit and run in `chipsim pms150c`; the PWM fade needs 17 bytes more
+  RAM, the traffic light 355 words and 44 bytes more. `chipsharp flash` runs easypdkprog with `-n PMS150C` after its
+  OTP check (the program run in chipsim, the chip read back as 13-bit words). **Each real write burns a chip.** The
+  SOP8 and DIP8 go into the programmer's socket as the PFS154's middle pins. Not yet tried on a real board
+  (docs/targets/pms150c.md).
+- `pfs173-bare` and `pfs173-bare-8mhz` (new): the Padauk PFS173 on its own, the chip of the PDK15 core: 3K words of
+  flash (3008 for a program), 256 bytes of RAM, the PFS154's pins, timers and 16-pin pinout, its own register map (PB at
+  0x13, TM2 at 0x30, ILRCR, BGTR and ROP at 0x60, 0x63 and 0x67), the factory's trim at word 0xBED; the start-up writes
+  its code options (ROP) 0. Every Padauk example fits, at the PFS172's sizes, 8 words more where it toggles a pin (the
+  PDK15's `Pin.Toggle` without `xor io, a`), and runs in `chipsim pfs173`. `chipsharp flash` runs easypdkprog with `-n
+  PFS173`. Discontinued by Padauk. Not yet tried on a real board (docs/targets/pfs173.md).
 - The Padauk examples are one set for every Padauk chip. `examples/pfs154-*` are now `examples/padauk-blink`,
   `padauk-button`, `padauk-timer-blink`, `padauk-pwm-fade` and `padauk-traffic-light` (projects `PadaukBlink`, ...):
   the same C#, built for a chip with its board (`-t pfs154-bare`, `-t pms171b-bare`, ...). Each README has a table, a

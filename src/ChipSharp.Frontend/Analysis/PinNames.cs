@@ -17,6 +17,13 @@ internal static class PinNames
         Name(Names(target), pin) is { } name ? $"pin {Text(pin)} ({name})" : $"GPIO {Text(pin)}";
 
     /// <summary>
+    /// A pin number as <see cref="Of"/> names it, but on a target whose file names its pins and not this one (a pin its
+    /// chip does not have: <see cref="ChipPins"/>), "pin 8" rather than "GPIO 8".
+    /// </summary>
+    public static string Number(TargetDescription target, int pin) =>
+        Names(target) is { } names && Name(names, pin) is null ? $"pin {Text(pin)}" : Of(target, pin);
+
+    /// <summary>
     /// What <paramref name="pin"/> is on the board, as a sentence a refusal's hint starts with ("GPIO 26 is the camera's
     /// SIOD. "), from the target's "pinUses"; empty when the file says nothing of the pin.
     /// </summary>
