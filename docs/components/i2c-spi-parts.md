@@ -156,6 +156,77 @@ LDAC as sections 3.5 and 5.2 have them, for all three chips, both outputs, both 
 output's volts by Equation 4-1; and `chipsharp check` passes it with no heap in a program for the Uno and the Pico.
 Builds, sizes and runs in the simulators and on a board come later.
 
+## Thermocouples (MAX6675, MAX31855)
+
+Two chips that turn a thermocouple's voltage into degrees, on SPI with a chip select of their own: the MAX6675 (type K,
+0 to 1023.75 °C) and the newer MAX31855 (type K, J, N, T, S, R or E by the last letter of its name, temperatures below
+0 °C too, and what is wrong with the wires). Both measure in steps of 0.25 °C and add their own temperature, the cold
+junction, by themselves. They only talk: the bus's TX is not wired to them.
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
+var oven = new Max6675(bus: 0, cs: 17);                    // a struct of 12 bytes; not in a readonly field
+if (oven.Read()) Console.WriteLine(oven.CelsiusHundredths);   // 2575: 25.75 °C
+else if (oven.IsOpen) Console.WriteLine("no thermocouple");
+```
+
+| `Max6675` member | What it does |
+|---|---|
+| `Read()` | Reads the last measurement and starts the next: true with a temperature, false when the thermocouple is open or no chip answers (the values stay) |
+| `CelsiusQuarters`, `CelsiusHundredths`, `Celsius` | The temperature: 103, 2575, 25.75 |
+| `IsOpen` | The chip answered, and its thermocouple is open (its T- pin must be tied to ground, as modules have it) |
+| `Max6675.Decode(answer, out quarters, out open)` | The two bytes taken apart, for a program that reads them itself |
+
+A MAX6675 measurement takes up to 0.22 s, starts when CS goes high and is stopped when CS goes low, so a program that
+read it in a fast loop would never see a new one. `Read` keeps that from happening: sooner than 0.22 s after the last it
+touches nothing and says what the last said, and the very first waits for the first measurement.
+
+```csharp
+var kiln = new Max31855(bus: 0, cs: 20);                   // a struct of 8 bytes
+if (kiln.Read())
+    Console.WriteLine($"{kiln.CelsiusHundredths} chip {kiln.ColdJunctionHundredths}");   // -2575 chip 2506
+else if (kiln.Faults == Max31855Faults.None) Console.WriteLine("no chip");
+else if ((kiln.Faults & Max31855Faults.Open) != 0) Console.WriteLine("no thermocouple");
+```
+
+| `Max31855` member | What it does |
+|---|---|
+| `Read()` | Reads the last measurement, never waiting: true with a temperature, false on a fault or when no chip answers |
+| `CelsiusQuarters`, `CelsiusHundredths`, `Celsius` | The thermocouple: -103, -2575, -25.75 |
+| `ColdJunctionSixteenths`, `ColdJunctionHundredths`, `ColdJunctionCelsius` | The chip's own temperature, right with a fault too: 401, 2506, 25.0625 |
+| `Faults` | `Open`, `ShortToGround`, `ShortToSupply`, one or more; `None` after a good read, and when no chip answers |
+| `Max31855.Decode(answer, out quarters, out sixteenths, out faults)` | The four bytes taken apart |
+
+It measures all the time, every 70 to 100 ms; give it 200 ms after power-up. It takes the thermocouple for a straight
+line, which none is, so far from room temperature the reading is some degrees off (the datasheet's "Temperature
+Conversion"); a program that needs better corrects it with NIST's tables for its thermocouple.
+
+What they send (Maxim's datasheets: MAX6675, 19-2235, Rev 1, "Serial Interface"; MAX31855, 19-5793, Rev 2, tables 2 to
+5), most significant bit first, CS low around it:
+
+| Chip | Bits |
+|---|---|
+| MAX6675, 16 | 15 always 0; 14 to 3 the temperature, quarters of a degree; 2 open; 1 always 0; 0 not driven |
+| MAX31855, 32 | 31 to 18 the thermocouple, signed quarters; 17 always 0; 16 any fault; 15 to 4 the chip, signed sixteenths; 3 always 0; 2 shorted to VCC; 1 shorted to GND; 0 open |
+
+A missing chip whose line reads high sets the bits that are always 0, and `Read` says false. One whose line reads low
+reads as 32 zeros on the MAX31855, which `Read` takes as no chip too; the MAX6675's 16 zeros are 0 °C, and cannot be
+told from it.
+
+| Module | Pico (3.3 V) | Uno (5 V) |
+|---|---|---|
+| VCC | 3V3 (pin 36) | 5V for a MAX6675; a MAX31855 takes 3.0 to 3.6 V: 3.3V, or a module with a regulator |
+| GND | GND | GND |
+| SCK | GPIO 18 | D13 (a bare MAX31855 needs a level shifter) |
+| CS | GPIO 17 (`cs`) | D10 (`cs: 10`; the same) |
+| SO (DO) | GPIO 16 (RX) | D12 (RX) |
+
+SPI mode 0, at most 4.3 MHz for the MAX6675 and 5 MHz for the MAX31855. Chips: every board with SPI. Proven so far: built
+for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno and Pico against models of the two chips
+(`--spi 0=max6675@17=25.75,open@700ms`, `--spi 0=max31855@17=-0.25/25.0625`): the datasheets' example temperatures, the
+faults, the measurement time. The models were written from the same datasheets by the same hand as the drivers, so they
+show the two at work on a chip's bus, not that the datasheets were read right. Not yet tried on a real board.
+
 ## Real-time clock (DS3231)
 
 `Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 104, on 3.3 V or 5 V,

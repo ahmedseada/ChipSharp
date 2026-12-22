@@ -320,6 +320,13 @@
   for a board without a DAC; `chipsharp check`'s message for `Dac` on such a board now names it. Checked on the PC
   against a model of the chip (DS20002249B, Register 5-1); not yet tried on a real board
   (docs/components/i2c-spi-parts.md).
+- `Max6675` and `Max31855` (new): the two thermocouple converters, on SPI with a chip select each. `Max6675`: type K, 0
+  to 1023.75 °C, and an open thermocouple told apart (`IsOpen`); it keeps the chip's 0.22 s between reads, since a read
+  stops the measurement under way. `Max31855`: temperatures below 0 °C too, the chip's own temperature (the cold
+  junction) and what is wrong with the thermocouple by name (`Max31855Faults`: open, shorted to ground, shorted to the
+  supply). Quarters and hundredths of a degree in whole numbers. Checked in the simulated Uno and Pico against models of
+  the chips' datasheets (`--spi 0=max6675@17=25.75`, `--spi 0=max31855@17=-0.25/25`, new); not yet tried on a real
+  board (docs/components/i2c-spi-parts.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
