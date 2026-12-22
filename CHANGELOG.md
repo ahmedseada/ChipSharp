@@ -113,6 +113,25 @@
 
 **ChipSharp.Hardware**
 
+- Thread, the mesh network of IEEE 802.15.4 radios (new): `ThreadNetwork` makes, joins or is given one network, which the
+  board keeps, and sends and receives UDP messages over IPv6; `Ipv6Address` is a board's address, or all of them. On
+  `esp32c6-supermini` it runs on the chip's radio through ESP-IDF's OpenThread, in the ESP-IDF build such a program is built
+  with by itself: 482 KB for an end device, 575 KB for a router; beside `Wifi`, `Net` and `Ble` too, which share the radio. On
+  `-t host` and `host-c`, on Windows and on Linux, it is a stand-in with a network that a script plays
+  (`CHIPSHARP_THREAD_SCRIPT`) and a trace (`CHIPSHARP_THREAD_TRACE`), which never shows credentials or codes. `chipsharp
+  check` refuses it on every other target, for the interpreter and in an interrupt handler, and warns of a network's
+  credentials or a joining code written in the program, and of a router in a program that uses Wi-Fi. A new example,
+  `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
+  and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/thread.md).
+- Zigbee, the radio network of many homes' lamps and sensors, on the PC (new): `Zigbee` makes the board one or more of its
+  standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
+  install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
+  values both ways. It runs on `-t host` and `host-c`, on Windows and on Linux, as a stand-in with a network that a script
+  plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a
+  Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
+  and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
+  that do not use it are unchanged (docs/hardware/zigbee.md).
 - Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
   `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
   runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,

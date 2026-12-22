@@ -19,6 +19,8 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_failures.c" LogicalName="chipsharp_failures.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_memory.c" LogicalName="chipsharp_memory.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_ble_windows.c" LogicalName="chipsharp_ble_windows.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_thread_windows.c" LogicalName="chipsharp_thread_windows.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Windows\chipsharp_zigbee_windows.c" LogicalName="chipsharp_zigbee_windows.c" />
     <!-- shared with the other runtimes, as the windows-x64 runtime has them -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
@@ -27,6 +29,8 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_musl.c" LogicalName="chipsharp_math_musl.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_amd.c" LogicalName="chipsharp_math_amd.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_thread.c" LogicalName="chipsharp_thread.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_zigbee.c" LogicalName="chipsharp_zigbee.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string.c" LogicalName="chipsharp_string.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string_heap.c" LogicalName="chipsharp_string_heap.c" />

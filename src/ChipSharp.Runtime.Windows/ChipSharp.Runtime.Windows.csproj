@@ -26,6 +26,13 @@
          its scripted phone and trace -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
     <EmbeddedResource Include="chipsharp_ble_windows.c" LogicalName="chipsharp_ble_windows.c" />
+    <!-- Thread (a target with "thread"): the core shared with the chips' runtimes, and the PC's stand-in radio with its
+         scripted network and trace -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_thread.c" LogicalName="chipsharp_thread.c" />
+    <EmbeddedResource Include="chipsharp_thread_windows.c" LogicalName="chipsharp_thread_windows.c" />
+    <!-- Zigbee (a target with "zigbee"): the same two parts -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_zigbee.c" LogicalName="chipsharp_zigbee.c" />
+    <EmbeddedResource Include="chipsharp_zigbee_windows.c" LogicalName="chipsharp_zigbee_windows.c" />
     <!-- the network's sockets (a target with "net"): the core shared with the chips' runtimes, and Windows' own sockets
          (Winsock 2) under it -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_net.c" LogicalName="chipsharp_net.c" />

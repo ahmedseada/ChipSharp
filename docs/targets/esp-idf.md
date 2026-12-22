@@ -727,6 +727,15 @@ alone keeps 64 KB, and so does the ESP32-CAM, whose heap is in its PSRAM. The fi
 (Bluetooth LE alone, with Wi-Fi) builds ESP-IDF's Bluetooth component, about two minutes here; the next programs of it
 only link.
 
+## Thread in the ESP-IDF build
+
+On the ESP32-C6, a program that uses `ThreadNetwork` is built with ESP-IDF too, alone or beside `Wifi`, `Net` and `Ble`: the core
+every Thread radio shares and its port over OpenThread, `espidf_thread.c`, which starts ESP-IDF's component `openthread` on the
+chip's IEEE 802.15.4 radio, and the lines of `sdkconfig.thread`. Four more files of lines are for what the program uses: a
+router's OpenThread or the smaller one of end devices, the joining codes, and whether the radio is shared. Such a build sets
+`SOURCE_DATE_EPOCH`, as OpenThread writes its build's time into the image otherwise. What the program can do, the sizes and what
+works beside what are in [Thread](../hardware/thread.md#on-the-esp32-c6). Every other program is the same app as before.
+
 ## In QEMU, without a board
 
 QEMU cannot run the radio (what one that uses `WifiAccessPoint` or `EspNow` does there is

@@ -14,7 +14,7 @@
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Catch", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c3", "Esp32c5", "Esp32c6", "Esp8266", "EspIdf", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
-    "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "Padauk", "Pico", "Qemu",
+    "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "OpenThread", "Padauk", "Pico", "Qemu",
     "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Setup", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
@@ -56,6 +56,9 @@
     { "paths": ["src/ChipSharp.Toolchain.EspIdf/**"], "tests": ["espidf:", "setup:", "flash:", "contract:"] },
     { "paths": ["src/ChipSharp.Runtime.EspIdf/espidf_wifi*", "src/ChipSharp.Runtime.EspIdf/sdkconfig.wifi",
         "src/ChipSharp.Runtime.EspIdf/sdkconfig.openeth"], "tests": ["espidf:", "WifiCheckTests"] },
+    // Thread on the ESP32-C6, through ESP-IDF's OpenThread: what of it a program gets, its files and lines, its runs in QEMU
+    { "paths": ["src/ChipSharp.Abstractions/EspIdfThread.cs", "src/ChipSharp.Runtime.EspIdf/EspIdfThreadRuntime.cs",
+        "src/ChipSharp.Runtime.EspIdf/espidf_thread.c", "src/ChipSharp.Runtime.EspIdf/sdkconfig.thread*"], "tests": ["EspIdfThread"] },
     { "paths": ["src/ChipSharp.Runtime.EspIdf/**"], "tests": ["espidf:", "contract:"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/WifiRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Wifi.cs",
         "src/ChipSharp.Frontend/Analysis/EspIdfRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.EspIdf.cs"],
@@ -71,6 +74,30 @@
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
         "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
+    // Thread: the core every Thread radio shares and the PC's stand-in (built in for a target with "thread", linked only into
+    // a program that calls ThreadNetwork), the classes and their twins: their runs, the PC runtime's file lists, the
+    // contract's, and the core's on OpenThread's simulated radio (Linux); its OpenThread port, which only those runs use;
+    // and their check
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread.c", "src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c"],
+        "tests": ["ThreadHostTests", "ThreadCheckTests", "openthread:", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread"] },
+    // Thread's example on the ESP32-C6 (before the C6's other examples)
+    { "paths": ["examples/esp32c6-thread-button/**"], "tests": ["EspIdfThreadExampleTests", "Esp32c6ExampleTests"] },
+    { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",
+        "src/ChipSharp.Library/Ipv6Address.cs"],
+        "tests": ["ThreadHostTests", "ThreadCheckTests", "Ipv6AddressTests", "LibrarySubstituteTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/ThreadRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Thread.cs"],
+        "tests": ["ThreadCheckTests", "ThreadHostTests", "analysis:"] },
+    // Zigbee: the core every Zigbee radio will share and the PC's stand-in (built in for a target with "zigbee", linked only
+    // into a program that calls Zigbee), the classes and their twins, and their check; and the finder of keys and codes
+    // written in a program, which Thread's check uses too
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_zigbee.c", "src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c"],
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Hardware/Zigbee*.cs", "src/ChipSharp.Library/Zigbee*.cs"],
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "LibrarySubstituteTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/ZigbeeRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Zigbee.cs"],
+        "tests": ["ZigbeeCheckTests", "ZigbeeHostTests", "analysis:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/WrittenTexts.cs"], "tests": ["ThreadCheckTests", "ZigbeeCheckTests", "analysis:"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
     // targets' and the contract's

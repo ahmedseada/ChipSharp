@@ -1,0 +1,21 @@
+# The sdkconfig lines of a program that uses Thread (ThreadNetwork) in an ESP-IDF build, after the runtime's own
+# (src/ChipSharp.Runtime.EspIdf/EspIdfThreadRuntime.cs): ESP-IDF's OpenThread on the chip's IEEE 802.15.4 radio, without what
+# a ChipSharp program cannot reach. Names and defaults are ESP-IDF v6.1.1's components/openthread/Kconfig and
+# components/ieee802154/Kconfig; what each leaves out was measured on the ESP32-C6.
+CONFIG_OPENTHREAD_ENABLED=y
+CONFIG_IEEE802154_ENABLED=y
+# above the program's task (priority 5, OpenThread's default too: a program that never waits would share the core with it a
+# tick at a time) and below lwIP's (18) and Wi-Fi's (23)
+CONFIG_OPENTHREAD_TASK_PRIORITY=6
+# ThreadNetwork's messages are OpenThread's own UDP: no lwIP over Thread
+CONFIG_OPENTHREAD_PLATFORM_NETIF=n
+# no command line on the console, which is the program's, and no radio test commands (default y, all three)
+CONFIG_OPENTHREAD_CONSOLE_ENABLE=n
+CONFIG_OPENTHREAD_CLI=n
+CONFIG_OPENTHREAD_DIAG=n
+# no texts of OpenThread's own log (default: the levels picked at run time, every text in the image)
+CONFIG_OPENTHREAD_LOG_LEVEL_DYNAMIC=n
+CONFIG_OPENTHREAD_LOG_LEVEL_NONE=y
+# no service registration and no DNS over Thread, which ThreadNetwork has no member for (default y)
+CONFIG_OPENTHREAD_SRP_CLIENT=n
+CONFIG_OPENTHREAD_DNS_CLIENT=n
