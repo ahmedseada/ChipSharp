@@ -24,9 +24,11 @@ namespace ChipSharp.Simulators.Renode.Peripherals.IRQControllers;
 /// <see cref="AttachCPU"/>. When PRIMASK, FAULTMASK or the core's state changes, the core calls
 /// <see cref="FindPendingInterrupt"/> again for <see cref="IRQ"/> to follow (tlib asks it at each check).</item>
 /// </list>
-/// The NVIC's other public methods are Renode's, for the same core: SetPendingIRQ (SVCall, PendSV and the faults the core
-/// raises), SetPendingSynchronousFault, SetPendingStackingFault, SetPendingVectorFault, SetPendingLazyFpFault,
-/// GetFpccrReadyBits, SetLockupState, EnterResetLockup and GetTargetInterruptSecurityState.
+/// The core also pends what it raises (<see cref="SetPendingIRQ"/>, <see cref="SetPendingSynchronousFault"/>), reads
+/// FPCCR's ready bits for lazy FP stacking (<see cref="GetFpccrReadyBits"/>) and enters or leaves Lockup
+/// (<see cref="SetLockupState"/>): Renode's NVIC methods with Renode's names, so the ported NVIC implements them as they
+/// are. Its other public methods are Renode's too, for the same core: SetPendingStackingFault, SetPendingVectorFault,
+/// SetPendingLazyFpFault, EnterResetLockup and GetTargetInterruptSecurityState.
 /// </summary>
 public interface INVIC
 {
@@ -53,4 +55,22 @@ public interface INVIC
 
     /// <summary>Attaches the core, once: the NVIC reads its masks and passes its registers through.</summary>
     void AttachCPU(CPU.ICortexM cpu);
+
+    /// <summary>Pends an exception the core raises that is not synchronous (Renode's tlib: SetPendingIRQ).</summary>
+    void SetPendingIRQ(int number);
+
+    /// <summary>
+    /// Pends a synchronous exception the core raises (SVCall, UsageFault, BusFault, MemManage), escalated to HardFault
+    /// when it cannot be taken, and to Lockup when even that cannot be.
+    /// </summary>
+    NVIC.SynchronousFaultResult SetPendingSynchronousFault(int number);
+
+    /// <summary>
+    /// FPCCR's HFRDY, MMRDY, BFRDY, MONRDY and UFRDY for lazy FP stacking, while entering
+    /// <paramref name="originalException"/>.
+    /// </summary>
+    uint GetFpccrReadyBits(int originalException, bool secure);
+
+    /// <summary>The core enters (true) or leaves (false) Lockup.</summary>
+    void SetLockupState(bool value);
 }
