@@ -73,7 +73,12 @@
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
         "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
-        "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
+        "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests", "EspIdfXtensaBleTests",
+        "EspIdfRiscvBleTests"] },
+    // the camera's bus in the whole-program pass (the ESP32-CAM's OV2640 on I2S0): its check, the board's tests (its camera
+    // part), the pin warnings of its examples, the analysis group
+    { "paths": ["src/ChipSharp.Frontend/Analysis/CameraBusRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Camera.cs"],
+        "tests": ["CameraBusCheckTests", "Esp32CamTests", "PinWarningCheckTests", "analysis:"] },
     // Zigbee on the ESP32-C6, through Espressif's Zigbee stack: which of it a program gets, its files and lines, its runs in QEMU
     { "paths": ["src/ChipSharp.Abstractions/EspIdfZigbee.cs", "src/ChipSharp.Runtime.EspIdf/EspIdfZigbeeRuntime.cs",
         "src/ChipSharp.Runtime.EspIdf/espidf_zigbee.c", "src/ChipSharp.Runtime.EspIdf/sdkconfig.zigbee*"], "tests": ["EspIdfZigbee"] },
@@ -164,6 +169,10 @@
     { "paths": ["src/ChipSharp.Runtime.Esp8266/**"], "tests": ["esp8266", "d1mini"] },
     // the RISC-V runtime's helpers are the Xtensa runtime's too
     { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "xtensa", "measurements:"] },
+    // the ESP32's camera bus (I2S0 in its camera mode), compiled only into a program that uses CameraBus: the ESP32-CAM's
+    // tests (the frame's C code on the PC, the RAM it keeps, the examples, QEMU), the camera's check, the contract's
+    { "paths": ["src/ChipSharp.Runtime.Esp32/esp32_camera.h", "src/ChipSharp.Runtime.Esp32/esp32_camera_frame.h"],
+        "tests": ["Esp32CamTests", "CameraBusCheckTests", "contract:"] },
     // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
       "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:", "esp8266", "d1mini"] },
@@ -233,6 +242,11 @@
     // Uart, the example on two Picos), the live firmware's examples
     { "paths": ["src/ChipSharp.Components/Lin.cs", "src/ChipSharp.Components/LinCommander.cs",
         "src/ChipSharp.Components/LinResponder.cs"], "tests": ["components:", "UartLinSimulatorTests", "LiveExampleTests"] },
+    // the OV2640 camera's driver and what it stands on (its module, the JPEG frame's check): its logic over a camera in the
+    // test, the camera's check, the ESP32-CAM's tests (its snapshot example), the components group
+    { "paths": ["src/ChipSharp.Components/Ov2640.cs", "src/ChipSharp.Components/Ov2640Settings.cs",
+        "src/ChipSharp.Components/ICameraModule.cs", "src/ChipSharp.Components/JpegFrame.cs"],
+        "tests": ["Ov2640LogicTests", "CameraBusCheckTests", "Esp32CamTests", "components:"] },
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "PartsPackExampleTests", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
@@ -496,6 +510,8 @@
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     // the Ethernet boards' examples (native Ethernet A): ESP-IDF apps, their own tests
     { "paths": ["examples/wt32-eth01-*/**", "examples/olimex-esp32-poe-*/**"], "tests": ["EspIdfEthernetExampleTests"] },
+    // the Bluetooth LE example (an ESP-IDF app of BleSerial): the S3's examples' list, and its builds for the S3 and the ESP32
+    { "paths": ["examples/esp32s3-ble-serial/**"], "tests": ["Esp32s3ExampleTests", "EspIdfXtensaBleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
     { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
