@@ -143,6 +143,13 @@
   boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
   `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
 
+- ESP-IDF builds: an app bigger than its 1536 KB partition stops with a plain message in place of ESP-IDF's log: the
+  sizes in KB, the target, what of ESP-IDF's the program uses that takes room (only what it uses), ESP-IDF's own line
+  and the log's path. Setup's `--with-wifi` line, the help and ESP-IDF's not-found messages name every feature built with
+  ESP-IDF ("Wifi, Ble, EspNow, ThreadNetwork or Ethernet"), not "Wifi or Ble". On a test board of QEMU's network, a
+  Disconnect and a Connect no longer lose frames (the MAC is started once; the images of real boards are unchanged).
+  The lwIP port's PC test gets an address from a stand-in DHCP server, renews the lease and releases it.
+
 - Ethernet on the STM32H743's own MAC (new, native Ethernet B): `Ethernet` and `Net` on two new boards, ST's
   NUCLEO-H743ZI2 (`nucleo-h743zi2`, its chip the STM32H743ZI, `targets/chip/stm32h743zi.json`: ports A to G; its console
   on the ST-LINK's virtual COM port, its clock the ST-LINK's 8 MHz, every fact from UM2407 Rev 6) and the WeAct

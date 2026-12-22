@@ -297,8 +297,8 @@ public sealed class EspIdfToolchainTests : IDisposable
         // another version of ESP-IDF than the chip file's is refused
         File.WriteAllText(Path.Combine(idf, "tools", "cmake", "version.cmake"),
             "set(IDF_VERSION_MAJOR 6)\nset(IDF_VERSION_MINOR 0)\nset(IDF_VERSION_PATCH 0)\n");
-        Assert.StartsWith($"ESP-IDF at '{idf}' is version 6.0.0; ChipSharp builds a program that uses Wifi or Ble on 'esp32s3-devkitc' with " +
-            "ESP-IDF 6.1.1", Assert.Throws<ChipSharpException>(() => EspIdfTools.Find(board, name => environment.GetValueOrDefault(name))).Message);
+        Assert.StartsWith($"ESP-IDF at '{idf}' is version 6.0.0; ChipSharp builds a program that uses Wifi, Ble, EspNow, " +
+            "ThreadNetwork or Ethernet on 'esp32s3-devkitc' with ESP-IDF 6.1.1", Assert.Throws<ChipSharpException>(() => EspIdfTools.Find(board, name => environment.GetValueOrDefault(name))).Message);
     }
 
     /// <summary>

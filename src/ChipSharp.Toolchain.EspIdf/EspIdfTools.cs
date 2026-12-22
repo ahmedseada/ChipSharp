@@ -39,6 +39,13 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     /// <summary>ESP-IDF's id in setup/tools.json.</summary>
     public const string IdfTool = "esp-idf";
 
+    /// <summary>
+    /// What a program uses for ChipSharp to build it with ESP-IDF, as setup's line and these messages say it: the classes
+    /// of ChipSharp.Hardware whose program is an ESP-IDF app (ChipSharp.Abstractions' EspIdfBuild.Features: Wifi and
+    /// WifiAccessPoint, Ble and BleSerial, EspNow, ThreadNetwork, the ESP32's Ethernet; Net goes with one of them).
+    /// </summary>
+    public const string Uses = "Wifi, Ble, EspNow, ThreadNetwork or Ethernet";
+
     /// <summary>The Xtensa GCC's id in setup/tools.json (ESP-IDF's own name of it, xtensa-esp-elf).</summary>
     public const string CompilerTool = "xtensa-esp-elf";
 
@@ -98,7 +105,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         var expected = target.Setting("espIdf.version");
         if (expected is not null && !string.Equals(expected, version, StringComparison.Ordinal))
         {
-            throw new ChipSharpException($"ESP-IDF at '{idf}' is version {version}; ChipSharp builds a program that uses Wifi or Ble on " +
+            throw new ChipSharpException($"ESP-IDF at '{idf}' is version {version}; ChipSharp builds a program that uses {Uses} on " +
                 $"'{target.Name}' with ESP-IDF {expected} (its chip file's \"espIdf.version\"): point {Variable(target)} at an " +
                 $"ESP-IDF {expected}, or {Setup(target)}.");
         }
@@ -214,7 +221,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
             places.Add($"and in {inTools}");
         }
 
-        throw new ChipSharpException($"ESP-IDF was not found ({string.Join(", ", places)}). A program that uses Wifi or Ble on " +
+        throw new ChipSharpException($"ESP-IDF was not found ({string.Join(", ", places)}). A program that uses {Uses} on " +
             $"'{target.Name}' is built with ESP-IDF {target.Setting("espIdf.version")}: {Setup(target)}.");
     }
 
@@ -309,7 +316,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         }
 
         throw new ChipSharpException($"{Name(id)} ({exe}) was not found (looked in {(looked.Count == 0 ? "no folder" : string.Join(" and in ", looked))}). " +
-            $"A program that uses Wifi or Ble on '{target.Name}' is built with it: {Setup(target)}.");
+            $"A program that uses {Uses} on '{target.Name}' is built with it: {Setup(target)}.");
     }
 
     /// <summary>The Python: an ESP-IDF tools folder's python_env, else setup's portable one.</summary>
@@ -346,7 +353,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         }
 
         throw new ChipSharpException($"The Python ESP-IDF's build runs was not found (looked in {string.Join(" and in ", looked)}). " +
-            $"A program that uses Wifi or Ble on '{target.Name}' is built with it: {Setup(target)}.");
+            $"A program that uses {Uses} on '{target.Name}' is built with it: {Setup(target)}.");
     }
 
     /// <summary>The recommended version of ESP-IDF's tool <paramref name="name"/> and its export path, from its tools/tools.json.</summary>
