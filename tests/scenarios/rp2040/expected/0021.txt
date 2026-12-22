@@ -1,16 +1,8 @@
-booting {program} (6 UF2 blocks), running 1600 ms of simulated time
-[     0.020 ms] GPIO25 input pull-down
-[     0.021 ms] GPIO25 low
-[     0.021 ms] GPIO15 input pull-down
-[     0.021 ms] GPIO15 input
-[     0.021 ms] GPIO15 input pull-down
-[   200.000 ms] input: GPIO15 high
-[   200.000 ms] GPIO25 high
-[   400.000 ms] input: GPIO15 low
-[   600.000 ms] input: GPIO15 high
-[   600.000 ms] GPIO25 low
-[   800.000 ms] input: GPIO15 low
-[  1000.000 ms] input: GPIO15 high
-[  1000.000 ms] GPIO25 high
-[  1200.000 ms] input: GPIO15 low
-[  1600.000 ms] stopped: 1600 ms of simulated time have passed
+booting {program} (9 UF2 blocks), running 700 ms of simulated time
+[     0.026 ms] UART0 baud 116604
+[     0.026 ms] UART0 baud 115207
+[     0.027 ms] GPIO0 input pull-down
+[     0.038 ms] UART0: Set the frequency in Program.cs to one you may use in your country (see README.md)
+[   200.000 ms] input: GPIO15 low
+[   300.000 ms] input: GPIO15 high
+[   300.000 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

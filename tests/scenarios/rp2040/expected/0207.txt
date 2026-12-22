@@ -1,18 +1,17 @@
-booting {program} (29 UF2 blocks), running 1000 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   150.076 ms] USB: count 3
-[   200.087 ms] USB: count 4
-[   250.100 ms] USB: count 5
-[   300.000 ms] USB port: 1200 baud, DTR on
-[   300.112 ms] USB: count 6
-[   301.000 ms] USB port: 1200 baud, DTR off
-[   301.068 ms] USB detached
-[   303.068 ms] reboot: reset_usb_boot(0x00000000, 0x00000000): the chip restarts in BOOTSEL mode, as the drive RPI-RP2
-[   303.068 ms] stopped: the program rebooted the chip into BOOTSEL (the boot ROM's reset_usb_boot), as the 1200-baud touch asks
+booting {program} (23 UF2 blocks), running 30000 ms of simulated time
+[     0.021 ms] UART0 baud 116604
+[     0.021 ms] UART0 baud 115207
+[     0.021 ms] GPIO0 input pull-down
+[     0.030 ms] UART0: True False True True 
+[     0.032 ms] UART0: -2
+[     0.047 ms] UART0: 65536
+[     0.090 ms] UART0: 4000000001
+[     0.156 ms] UART0: -35000000000
+[     0.673 ms] UART0: 18446744073709551612
+[     0.675 ms] UART0: -6
+[     0.712 ms] UART0: 1.25003
+[     0.713 ms] UART0: True
+[     0.714 ms] UART0: True
+[     0.716 ms] UART0: 2
+[     0.720 ms] UART0: 16
+[     0.720 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

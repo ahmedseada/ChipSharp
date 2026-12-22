@@ -1,2 +1,2 @@
 1
-Unhandled exception. Overheated: too hot: 90
+Unhandled exception. System.InvalidOperationException: Collection was modified after the enumerator was instantiated.

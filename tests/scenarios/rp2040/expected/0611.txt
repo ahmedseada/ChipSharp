@@ -1,22 +1,24 @@
-booting {program} (122 UF2 blocks), running 60000 ms of simulated time
-[     0.163 ms] UART0 baud 116604
-[     0.163 ms] UART0 baud 115207
-[     0.164 ms] GPIO0 input pull-down
-[     0.170 ms] UART0: session commands open
-[     0.626 ms] UART0: undo temp
-[     0.709 ms] UART0: undo fan 2
-[     0.857 ms] UART0: session commands closed
-[     0.862 ms] UART0: led: 4
-[     0.867 ms] UART0: temp: 3
-[     0.871 ms] UART0: beep: 2
-[     0.876 ms] UART0: undo: 2
-[     0.881 ms] UART0: fan: 1
-[     0.930 ms] UART0: jobs: [led on] [temp] [led off] [led on] [beep 3] [temp] [fan 2] [temp] [led off] [beep 1]
-[     0.939 ms] UART0: history 8, last beep 1
-[     0.962 ms] UART0: cellar 12
-[     0.969 ms] UART0: south 17
-[     0.976 ms] UART0: north 21
-[     0.982 ms] UART0: roof 30
-[     0.996 ms] UART0: warm: 2
-[   249.093 ms] UART0: total 64160
-[   249.093 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (44 UF2 blocks), running 1100 ms of simulated time
+[     0.033 ms] UART1 baud 9609
+[     0.033 ms] UART1 baud 9600
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[   310.273 ms] UART1: AT
+[   400.000 ms] input: UART1 "OK\r\n"
+[   403.361 ms] UART0 baud 116604
+[   403.361 ms] UART0 baud 115207
+[   403.361 ms] GPIO0 input pull-down
+[   403.362 ms] UART0: open
+[   403.364 ms] UART0: 2
+[   403.378 ms] UART1: AT+NAMEChipSharp
+[   500.000 ms] input: UART1 "+NAME=ChipSharp\r\nOK\r\n"
+[   521.510 ms] UART0: named
+[   521.514 ms] UART1: AT+LADDR
+[   600.000 ms] input: UART1 "+LADDR=00:18:30:EA:06:62\r\nOK\r\n"
+[   630.640 ms] UART0: address
+[   630.644 ms] UART0: 24
+[   630.648 ms] UART0: 98
+[   700.000 ms] input: UART1 "hello\n"
+[   705.210 ms] UART1: hello
+[  1000.002 ms] UART0: False
+[  1000.002 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

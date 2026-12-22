@@ -1,17 +1,79 @@
-booting {program} (44 UF2 blocks), running 10000 ms of simulated time
-[     0.033 ms] GPIO17 input pull-down
+booting {program} (33 UF2 blocks), running 200 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.025 ms] GPIO16 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO20 input pull-down
+[     0.026 ms] GPIO20 low
+[     0.027 ms] GPIO20 high
+[     0.027 ms] GPIO21 input pull-down
+[     0.027 ms] GPIO21 low
+[     0.027 ms] GPIO21 high
+[     0.028 ms] GPIO17 low
+[     0.029 ms] SPI0 mode 0, 7812500 Hz
+[     0.029 ms] GPIO17 high
+[     0.029 ms] GPIO17 low
+[     0.031 ms] GPIO17 high
+[     0.031 ms] GPIO17 low
+[     0.032 ms] GPIO17 high
 [     0.033 ms] GPIO17 low
 [     0.034 ms] GPIO17 high
-[     0.040 ms] GPIO18 input pull-down
-[     0.040 ms] GPIO19 input pull-down
-[     0.040 ms] GPIO16 input pull-down
-[     1.042 ms] SPI0 mode 0, 398089 Hz
-[     1.046 ms] GPIO17 low
-[  1048.853 ms] GPIO17 high
-[  1048.868 ms] UART0 baud 116604
-[  1048.868 ms] UART0 baud 115207
-[  1048.868 ms] GPIO0 input pull-down
-[  1048.876 ms] UART0: False 2 0 0
-[  1048.880 ms] UART0: False 1
-[  1048.903 ms] UART0: 1048
-[  1048.903 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.035 ms] GPIO20 low
+[     0.036 ms] GPIO20 high
+[     0.036 ms] GPIO20 low
+[     0.038 ms] GPIO20 high
+[     0.038 ms] GPIO20 low
+[     0.039 ms] GPIO20 high
+[     0.040 ms] GPIO20 low
+[     0.041 ms] GPIO20 high
+[     0.042 ms] GPIO21 low
+[     0.043 ms] GPIO21 high
+[     0.043 ms] GPIO21 low
+[     0.045 ms] GPIO21 high
+[     0.045 ms] GPIO21 low
+[     0.047 ms] GPIO21 high
+[     0.047 ms] UART0 baud 116604
+[     0.047 ms] UART0 baud 115207
+[     0.047 ms] GPIO0 input pull-down
+[     0.053 ms] UART0: True True False
+[     0.373 ms] GPIO17 low
+[     0.375 ms] GPIO17 high
+[     0.375 ms] GPIO17 low
+[     0.377 ms] GPIO17 high
+[     0.377 ms] GPIO17 low
+[     0.422 ms] GPIO17 high
+[     0.422 ms] SPI0 MB85RS64 write 0x1f00, 128 bytes
+[     0.426 ms] GPIO17 low
+[     0.427 ms] GPIO17 high
+[     0.427 ms] GPIO17 low
+[     0.429 ms] GPIO17 high
+[     0.429 ms] GPIO17 low
+[     0.456 ms] GPIO17 high
+[     0.456 ms] SPI0 MB85RS64 write 0x1f80, 72 bytes
+[     0.463 ms] GPIO17 low
+[     0.509 ms] GPIO17 high
+[     0.517 ms] GPIO17 low
+[     0.543 ms] GPIO17 high
+[     0.570 ms] UART0: True True True
+[     0.586 ms] GPIO20 low
+[     0.587 ms] GPIO20 high
+[     0.587 ms] GPIO20 low
+[     0.589 ms] GPIO20 high
+[     0.589 ms] GPIO20 low
+[     0.635 ms] GPIO20 high
+[     0.635 ms] SPI0 MB85RS2M write 0x03ff00, 128 bytes
+[     0.638 ms] GPIO20 low
+[     0.640 ms] GPIO20 high
+[     0.640 ms] GPIO20 low
+[     0.642 ms] GPIO20 high
+[     0.642 ms] GPIO20 low
+[     0.669 ms] GPIO20 high
+[     0.669 ms] SPI0 MB85RS2M write 0x03ff80, 72 bytes
+[     0.676 ms] GPIO20 low
+[     0.722 ms] GPIO20 high
+[     0.730 ms] GPIO20 low
+[     0.757 ms] GPIO20 high
+[     0.787 ms] UART0: True True True False
+[     0.787 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

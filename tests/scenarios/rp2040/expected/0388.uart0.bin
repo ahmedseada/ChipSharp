@@ -1,2 +1,19 @@
-1
-Unhandled exception. System.OutOfMemoryException: Exception of type 'System.OutOfMemoryException' was thrown.
+before False False False False False False False False False False False False False -1 -1
+qmc5883l True True 1200 -900 3233
+hmc5883l True True 436 -327 3233
+adxl345 True True 128 -64 222
+ina226 True True 11980 200 2395
+max17048 True True 3850 875
+mcp9808 True True 2525
+lm75 True True 2300
+sht4x True True 2500 4500
+bmp180 True True 1500 69962
+vl53l0x True True True 150
+max30102 True False False
+apds9960 True True 16
+tcs34725 True True 1200 600 300
+mpr121 True 0 9
+mcp4725 True True 1241
+pcf8575 True 65535
+pcf8563 True False
+later Left 72

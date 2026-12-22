@@ -1,4 +1,2 @@
-True 0D5D40 8388608 True
-True True True
-False False
-True True True True True
+start
+Unhandled exception. System.ArgumentOutOfRangeException: A pulse of -1 microseconds is shorter than none. (Parameter 'microseconds')

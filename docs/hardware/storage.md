@@ -70,8 +70,8 @@ over that part of the area, and the data there is gone. Flashing never touches t
 
 - a UF2 copy writes only the program's blocks;
 - esptool erases only the 4 KB sectors it writes;
-- avrdude through a bootloader, and stm8flash, write the flash, not the EEPROM. An ISP chip erase (the ATtiny85 on a
-  programmer) erases the EEPROM too, unless the EESAVE fuse is set.
+- ChipSharp's own AVR flasher (avr-serial) or avrdude through a bootloader, and stm8flash, write the flash, not the
+  EEPROM. An ISP chip erase (the ATtiny85 on a programmer) erases the EEPROM too, unless the EESAVE fuse is set.
 
 ## Rules
 

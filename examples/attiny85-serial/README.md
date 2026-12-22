@@ -35,11 +35,17 @@ chipsharp build bin\Release\net10.0\Attiny85Serial.dll -t attiny85
 chipsharp flash bin\Release\net10.0\Attiny85Serial.dll -t attiny85 --port COM5
 ```
 
-It takes **5.2 KB** of the ATtiny85's 8 KB of flash and **70 bytes** of its 512 bytes of RAM (`build` says `flash 5.2 KB of 8 KB (65.3%), RAM 70 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` runs avrdude through the Uno as ISP, as `examples/attiny85-blink` says.
+It takes **5.2 KB** of the ATtiny85's 8 KB of flash and **70 bytes** of its 512 bytes of RAM (`build` says `flash 5.2 KB of 8 KB (65.3%), RAM 70 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says.
 
 ## Simulate
 
-Without a chip (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs, through run.mjs):
+Without a chip, in the ATtiny85's model in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim attiny85 chipsharp-output\attiny85\Attiny85Serial.hex --ms 2100 --adc temp=25C
+```
+
+Or in tools/avr-sim's model (attiny85.mjs, through run.mjs; Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Serial.hex --chip attiny85 --ms 2100 --adc temp=25C

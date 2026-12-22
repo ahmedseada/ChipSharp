@@ -1,20 +1,9 @@
-booting {program} (113 UF2 blocks), running 60000 ms of simulated time
-[     0.085 ms] UART0 baud 116604
-[     0.086 ms] UART0 baud 115207
-[     0.086 ms] GPIO0 input pull-down
-[     0.092 ms] UART0: print scan 2
-[     0.197 ms] UART0: scan copy job0 job1 job2 job3 job4 
-[     0.245 ms] UART0: scan,copy,job0,job1,job2,job3,job4 True False
-[     0.279 ms] UART0: scan;copy;job0;job1;job2;job3;job4;late;
-[     0.285 ms] UART0: False True 0
-[     0.314 ms] UART0: 2 5 7
-[     0.316 ms] UART0: 0
-[     0.332 ms] UART0: delete type b 2
-[     0.344 ms] UART0: bold | type b | type a | 
-[     0.359 ms] UART0: bold type a True
-[     0.370 ms] UART0: bold;type b;type a;
-[     0.373 ms] UART0: False True
-[     0.393 ms] UART0: 9 7 9
-[     0.420 ms] UART0: 12 12 9
-[     0.429 ms] UART0: 12
-[     0.430 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (62 UF2 blocks), running 90003000 ms of simulated time
+[     0.348 ms] UART0 baud 116604
+[     0.348 ms] UART0 baud 115207
+[     0.349 ms] GPIO0 input pull-down
+[     0.357 ms] UART0: 2000-01-01 00:00:00 Local Utc
+[  1501.400 ms] UART0: 2026-11-27 18:00:01.50 2026-11-27T18:00:01Z 2026-11-27T00:00:00.0000000+00:00
+[90001502.149 ms] UART0: 2026-11-28 19:00:01 True +00:00
+[90001502.192 ms] UART0: 90001
+[90001502.192 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

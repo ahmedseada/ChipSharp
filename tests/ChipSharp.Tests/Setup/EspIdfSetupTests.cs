@@ -18,7 +18,8 @@ public sealed class EspIdfSetupTests : IDisposable
 {
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
-    private static readonly string[] WifiTools = ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python"];
+    // (esptool too: the ESP-IDF build runs it, elf2image, so --with-wifi installs it though the boards flash with esp-rom)
+    private static readonly string[] WifiTools = ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"];
 
     private readonly SetupScratch _scratch = new();
 
@@ -30,11 +31,13 @@ public sealed class EspIdfSetupTests : IDisposable
         var tools = TargetTools.Read(Shipped.Load("esp32s3-devkitc"));
 
         Assert.Equal(WifiTools, tools.Wifi);
-        // esptool is the S3's fallback (its flasher is esp-rom, ChipSharp's own): only --with-fallback installs it
+        // esptool is the S3's fallback (its flasher is esp-rom, ChipSharp's own) and one of the Wi-Fi build's tools: with
+        // --with-fallback or --with-wifi
         Assert.Equal(["esp-clang"], tools.Needed(withEmulators: false));
+        Assert.Equal(["esp-clang", "esptool"], tools.Needed(withEmulators: false, withWifi: false, withFallback: true));
         Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true));
-        Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
-        Assert.Equal(["wifi", "build", "fallback"], new[] { "cmake", "esp-clang", "esptool" }.Select(tools.Use));
+        Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
+        Assert.Equal(["wifi", "build", "wifi"], new[] { "cmake", "esp-clang", "esptool" }.Select(tools.Use));
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32s3-n16r8")).Wifi);
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-devkitc")).Wifi);
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-cam")).Wifi);
@@ -56,8 +59,8 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.Equal("  (--with-fallback adds esptool: what chipsharp flash --flasher esptool runs in place of the board's own " +
             "flasher)", lines[2]);
         var size = WifiTools.Sum(id => request.Manifest[id].Download!.TotalSize!.Value) + request.Manifest["esp-idf-python"].PackagesSize!.Value;
-        Assert.Contains($"  (--with-wifi adds esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi " +
-            $"builds with, {Sizes.Text(size)} to download)", lines);
+        Assert.Contains($"  (--with-wifi adds esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python, esptool: what a program that " +
+            $"uses Wifi or Ble builds with, {Sizes.Text(size)} to download)", lines);
         Assert.Equal("Every tool esp32s3-devkitc needs is here.", lines[^1]);
     }
 
@@ -81,7 +84,9 @@ public sealed class EspIdfSetupTests : IDisposable
                 "  esp-idf-python wifi     missing  esp-idf-python was not found.",
             ],
             lines[1..7]);
-        Assert.DoesNotContain(lines, line => line.StartsWith("  esptool ", StringComparison.Ordinal));   // esp-rom's fallback
+        // esptool, which the ESP-IDF build runs, with the Wi-Fi build's tools; not offered again as the fallback
+        Assert.Equal(@"  esptool        wifi     found    D:\Tools\esptool\Scripts\esptool.exe", lines[7]);
+        Assert.DoesNotContain(lines, line => line.Contains("--with-fallback adds", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, line => line.Contains("--with-wifi adds", StringComparison.Ordinal));
         var python = request.Manifest["esp-idf-python"].Download!.TotalSize!.Value + request.Manifest["esp-idf-python"].PackagesSize!.Value;
         Assert.StartsWith("3 tools are missing: chipsharp setup -t esp32s3-devkitc --with-wifi installs them, downloading ", lines[^1]);
@@ -180,7 +185,7 @@ public sealed class EspIdfSetupTests : IDisposable
         python["packagesSize"] = 2528063;
         return _scratch.Manifest(
             ("esp-clang", SetupScratch.Tool("esp-clang", "22.1.4", "bin/clang.exe", null, "CHIPSHARP_ESP_CLANG")),
-            ("esptool", SetupScratch.Tool("esptool", "5.7.0", "esptool.exe", null, "CHIPSHARP_ESPTOOL")),
+            ("esptool", SetupScratch.Tool("esptool", "5.7.0", "esptool.exe", Zipped("esptool", "esptool.exe"), "CHIPSHARP_ESPTOOL")),
             ("esp-qemu", SetupScratch.Tool("QEMU", "9.2.2", "bin/qemu-system-xtensa.exe", null)),
             ("esp-idf", SetupScratch.Tool("ESP-IDF", "6.1.1", "tools/idf.py", Zipped("esp-idf", "tools/idf.py"), "CHIPSHARP_ESP_IDF")),
             ("xtensa-esp-elf", SetupScratch.Tool("GCC", "15.2.0_20251204", "bin/xtensa-esp32s3-elf-gcc.exe",

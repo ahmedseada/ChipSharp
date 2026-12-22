@@ -24,8 +24,8 @@
 // bee6f0a94e0e27786f6bc21aee3c775849fb50fd (tag v0.21.1). Changed: written as C#; AVRTWI is AvrTwi, TWIConfig the
 // record AvrTwiConfig, TWIEventHandler the interface IAvrTwiEventHandler and NoopTWIEventHandler AvrNoopTwiEventHandler
 // (its methods virtual, so that a class can override them as a JavaScript subclass does); twiConfig is a static member
-// of AvrTwi; the base frequency is a long; busy, private in avr8js, is internal, because ChipSharp's device-mode.mjs
-// clears it as JavaScript can.
+// of AvrTwi; the base frequency is a double (a JavaScript number); busy, private in avr8js, is internal, because
+// ChipSharp's device-mode.mjs clears it as JavaScript can.
 
 namespace ChipSharp.Simulators.Avr;
 
@@ -138,13 +138,13 @@ public sealed class AvrTwi
 
     private readonly AvrCpu _cpu;
     private readonly AvrTwiConfig _config;
-    private readonly long _freqHz;
+    private readonly double _freqHz;
 
     // Interrupts
     private readonly AvrInterruptConfig TWI;
 
     /// <summary>The TWI on <paramref name="cpu"/>, with <paramref name="config"/>'s registers, clocked at <paramref name="freqHz"/>.</summary>
-    public AvrTwi(AvrCpu cpu, AvrTwiConfig config, long freqHz)
+    public AvrTwi(AvrCpu cpu, AvrTwiConfig config, double freqHz)
     {
         ArgumentNullException.ThrowIfNull(cpu);
         ArgumentNullException.ThrowIfNull(config);

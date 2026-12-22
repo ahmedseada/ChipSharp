@@ -1,9 +1,9 @@
-booting {program} (41 UF2 blocks), running 60000 ms of simulated time
-[   203.732 ms] UART0 baud 116604
-[   203.732 ms] UART0 baud 115207
-[   203.732 ms] GPIO0 input pull-down
-[   203.733 ms] UART0: 49976
-[   203.737 ms] UART0: 20
-[   203.752 ms] UART0: 59351
-[   203.763 ms] UART0: 5000
-[   203.763 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (40 UF2 blocks), running 10000 ms of simulated time
+[     0.073 ms] UART0 baud 116604
+[     0.073 ms] UART0 baud 115207
+[     0.073 ms] GPIO0 input pull-down
+[     0.074 ms] UART0: 1
+[     0.216 ms] UART0: Unhandled exception. System.InvalidOperationException: outer
+[     0.221 ms] UART0:  ---> System.FormatException: inner
+[     0.227 ms] UART0:    --- End of inner exception stack trace ---
+[     0.227 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002250, e.g. a division by zero

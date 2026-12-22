@@ -1,17 +1,8 @@
-counter 4
-counter 6
-0 6
-counter 13
-blinker 1
-counter 3
--1 0 1 True
-0 0 1 True
-1 0 1 True
-2 0 1 True
-1 0 1 True
--2 0 1 True
--1 0 1 True
--1 True False
-0 1
-True False True counter
-101 102 100
+after 0: 1020
+after 2: 3070
+6095 2 90 past the end at 5
+try again (1)
+try again (2)
+done after 3
+2
+-2

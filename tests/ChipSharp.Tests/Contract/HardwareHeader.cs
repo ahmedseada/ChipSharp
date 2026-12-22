@@ -27,9 +27,18 @@ internal static partial class HardwareHeader
     /// <summary>The header's text.</summary>
     public static string Text => File.ReadAllText(Path);
 
-    /// <summary>A runtime's C without its <c>#include</c> of the header, the one header ChipSharp's own C includes.</summary>
+    /// <summary>
+    /// A runtime's C without its <c>#include</c> of the header, the one header ChipSharp's own C includes always, and
+    /// without the includes of the headers a build adds for an optional part only, each behind its
+    /// <c>#if __has_include("...")</c> (chipsharp_uart_line.h for the serial line control, a chip's device mode header),
+    /// which a program without that part never compiles.
+    /// </summary>
     public static string WithoutInclude(string c) =>
-        c.Replace($"#include \"{HardwareContract.HeaderFileName}\"", "", StringComparison.Ordinal);
+        OptionalInclude().Replace(c.ReplaceLineEndings("\n"), "")
+            .Replace($"#include \"{HardwareContract.HeaderFileName}\"", "", StringComparison.Ordinal);
+
+    [GeneratedRegex("""#if __has_include\("(?<file>[^"]+)"\)\n#include "\k<file>"\n""")]
+    private static partial Regex OptionalInclude();
 
     /// <summary>The C types the contract uses, by their spelling in the header.</summary>
     private static readonly Dictionary<string, HardwareType> Types = new(StringComparer.Ordinal)
@@ -46,13 +55,16 @@ internal static partial class HardwareHeader
         ["chipsharp_count"] = HardwareType.Count,
     };
 
-    /// <summary>Every function the header declares, in its order.</summary>
+    /// <summary>
+    /// Every function the header declares, in its order: a prototype on a line of its own, or on more than one where its
+    /// parameters go on, indented, after a comma (SdBusOpen's).
+    /// </summary>
     public static IReadOnlyList<DeclaredFunction> Functions(string text)
     {
         var functions = new List<DeclaredFunction>();
         string? section = null;
         string? guard = null;
-        foreach (var raw in text.ReplaceLineEndings("\n").Split('\n'))
+        foreach (var raw in Continued().Replace(text.ReplaceLineEndings("\n"), ", ").Split('\n'))
         {
             var line = raw.TrimEnd();
             if (SectionLine().Match(line) is { Success: true } heading)
@@ -91,6 +103,9 @@ internal static partial class HardwareHeader
             ? type
             : throw new InvalidOperationException($"'{text}' is not one of the contract's types.");
     }
+
+    [GeneratedRegex(@"(?<=^[^/\n][^\n]*),[ \t]*\n[ \t]+(?=\S)", RegexOptions.Multiline)]
+    private static partial Regex Continued();
 
     [GeneratedRegex(@"^// ---- (?<title>[^()]+) \((?<guard>[^()]+)\) -+$")]
     private static partial Regex SectionLine();

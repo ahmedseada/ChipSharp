@@ -4,7 +4,7 @@ Blinks an LED on an ATtiny85's PB4: half a second on, half a second off, with a 
 
 **Not yet tried on a real chip.** It is built and checked on the PC only; the chips arrive later.
 
-This is the ATtiny85 on its own (an ATtiny85-20PU, the DIP-8, on a breadboard) at 8 MHz from its internal oscillator, the target `attiny85`, flashed through an **Arduino Uno as ISP**: the Uno runs Arduino's ArduinoISP sketch and avrdude talks to it. PB4 is free of the ISP wires (PB0, PB1, PB2, PB5), so the Uno can stay wired while the program runs.
+This is the ATtiny85 on its own (an ATtiny85-20PU, the DIP-8, on a breadboard) at 8 MHz from its internal oscillator, the target `attiny85`, flashed through an **Arduino Uno as ISP**: the Uno runs Arduino's ArduinoISP sketch and `chipsharp flash` talks to it. PB4 is free of the ISP wires (PB0, PB1, PB2, PB5), so the Uno can stay wired while the program runs.
 
 ## Wiring
 
@@ -41,7 +41,7 @@ chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --port COM5
 
 It takes **1.4 KB** of the ATtiny85's 8 KB of flash and **20 bytes** of its 512 bytes of RAM (`build` says `flash 1.4 KB of 8 KB (17.0%), RAM 20 bytes of 512 bytes (stack 256 bytes reserved)`).
 
-`flash` builds the program, then runs `avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Attiny85Blink.hex:i`: through ISP the flash is erased first, so there is no `-D`. `--port` is needed: ChipSharp never guesses which serial port is the programmer. It never writes the fuses.
+`flash` builds the program, then writes it through ArduinoISP with ChipSharp's own STK500 client (avr-serial, docs/tools/avr-serial.md): it checks the chip's signature, erases the chip (through ISP the flash is erased first), writes the pages and reads them back. `--flasher avrdude` runs `avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Attiny85Blink.hex:i` instead, with no `-D` for the same reason. `--port` is needed: ChipSharp never guesses which serial port is the programmer. It never writes the fuses.
 
 A new chip has its factory fuses: the internal 8 MHz oscillator divided by 8 (CKDIV8), 1 MHz (low fuse 0x62). The runtime sets the clock's prescaler to 1 as the program starts, so the program runs at 8 MHz all the same. To have 8 MHz from reset on, write the low fuse 0xE2 once (docs/targets/attiny85.md says more):
 
@@ -53,7 +53,13 @@ avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m
 
 ## Simulate
 
-Without a chip (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs, through run.mjs):
+Without a chip, in the ATtiny85's model in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim attiny85 chipsharp-output\attiny85\Attiny85Blink.hex --ms 1600
+```
+
+Or in tools/avr-sim's model (attiny85.mjs, through run.mjs; Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Blink.hex --chip attiny85 --ms 1600

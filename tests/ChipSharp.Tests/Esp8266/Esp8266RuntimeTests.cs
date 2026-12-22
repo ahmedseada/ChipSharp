@@ -148,8 +148,8 @@ public sealed class Esp8266RuntimeTests : IDisposable
     private static List<GeneratedFile> RuntimeFiles(TargetDescription target)
     {
         var runtime = new Esp8266Runtime();
-        // and a program that uses Storage has the storage area's file
+        // and a program that uses Storage has the storage area's file, one that uses the serial line control its part
         return [.. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
-            .. runtime.Storage(target).Files];
+            .. runtime.Storage(target).Files, .. Contract.ContractParts.Files(runtime, target)];
     }
 }

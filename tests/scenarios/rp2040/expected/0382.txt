@@ -1,7 +1,75 @@
-booting {program} (32 UF2 blocks), running 10000 ms of simulated time
-[     0.068 ms] UART0 baud 116604
-[     0.068 ms] UART0 baud 115207
-[     0.068 ms] GPIO0 input pull-down
-[     0.069 ms] UART0: 1
-[     0.202 ms] UART0: Unhandled exception. System.InvalidOperationException: An interrupt handler cannot create objects (new ...): the heap may be in the middle of an allocation or a collection when the interrupt comes. Create what the handler needs before, e.g. in a static field.
-[     0.202 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001cdc, e.g. a division by zero
+booting {program} (62 UF2 blocks), running 60000 ms of simulated time
+[     0.129 ms] UART0 baud 116604
+[     0.129 ms] UART0 baud 115207
+[     0.129 ms] GPIO0 input pull-down
+[     0.138 ms] UART0: System.Exception: Exception of type 'System.Exception' was thrown.
+[     0.176 ms] UART0: Exception of type 'System.Exception' was thrown.
+[     0.193 ms] UART0: System.Exception
+[     0.195 ms] UART0: 
+[     0.257 ms] UART0: System.InvalidOperationException: Operation is not valid due to the current state of the object.
+[     0.270 ms] UART0: Operation is not valid due to the current state of the object.
+[     0.332 ms] UART0: System.InvalidOperationException: Operation is not valid due to the current state of the object.
+[     0.345 ms] UART0: Operation is not valid due to the current state of the object.
+[     0.401 ms] UART0: System.ArgumentException: bad (Parameter 'value')
+[     0.419 ms] UART0: bad (Parameter 'value')
+[     0.497 ms] UART0: System.ArgumentException: Value does not fall within the expected range. (Parameter 'value')
+[     0.531 ms] UART0: Value does not fall within the expected range. (Parameter 'value')
+[     0.597 ms] UART0: System.ArgumentNullException: Value cannot be null. (Parameter 'name')
+[     0.622 ms] UART0: Value cannot be null. (Parameter 'name')
+[     0.684 ms] UART0: System.ArgumentNullException: given nothing (Parameter 'name')
+[     0.706 ms] UART0: given nothing (Parameter 'name')
+[     0.796 ms] UART0: System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'index')
+[     0.834 ms] UART0: Specified argument was out of the range of valid values. (Parameter 'index')
+[     0.899 ms] UART0: System.ArgumentOutOfRangeException: too big (Parameter 'index')
+[     0.919 ms] UART0: too big (Parameter 'index')
+[     1.006 ms] UART0: System.ArgumentOutOfRangeException: too big (Parameter 'index')
+[     1.010 ms] UART0: Actual value was seven.
+[     1.049 ms] UART0: too big (Parameter 'index')
+[     1.052 ms] UART0: Actual value was seven.
+[     1.120 ms] UART0: System.Collections.Generic.KeyNotFoundException: The given key was not present in the dictionary.
+[     1.131 ms] UART0: The given key was not present in the dictionary.
+[     1.180 ms] UART0: System.NotSupportedException: Specified method is not supported.
+[     1.188 ms] UART0: Specified method is not supported.
+[     1.242 ms] UART0: System.NotImplementedException: The method or operation is not implemented.
+[     1.252 ms] UART0: The method or operation is not implemented.
+[     1.307 ms] UART0: System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[     1.316 ms] UART0: Index was outside the bounds of the array.
+[     1.354 ms] UART0: System.FormatException: not a number
+[     1.358 ms] UART0: not a number
+[     1.408 ms] UART0: System.OverflowException: Arithmetic operation resulted in an overflow.
+[     1.418 ms] UART0: Arithmetic operation resulted in an overflow.
+[     1.465 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
+[     1.472 ms] UART0: Attempted to divide by zero.
+[     1.529 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
+[     1.541 ms] UART0: Object reference not set to an instance of an object.
+[     1.587 ms] UART0: System.InvalidCastException: Specified cast is not valid.
+[     1.594 ms] UART0: Specified cast is not valid.
+[     1.667 ms] UART0: System.ObjectDisposedException: Cannot access a disposed object.
+[     1.671 ms] UART0: Object name: 'sensor'.
+[     1.697 ms] UART0: Cannot access a disposed object.
+[     1.701 ms] UART0: Object name: 'sensor'.
+[     1.744 ms] UART0: System.TimeoutException: The operation has timed out.
+[     1.751 ms] UART0: The operation has timed out.
+[     1.797 ms] UART0: System.ApplicationException: Error in the application.
+[     1.803 ms] UART0: Error in the application.
+[     1.886 ms] UART0: System.SystemException: Exception of type 'System.SystemException' was thrown.
+[     1.927 ms] UART0: Exception of type 'System.SystemException' was thrown.
+[     1.974 ms] UART0: Overheated: too hot: 90
+[     1.978 ms] UART0: too hot: 90
+[     2.033 ms] UART0: Quiet: Exception of type 'Quiet' was thrown.
+[     2.063 ms] UART0: Exception of type 'Quiet' was thrown.
+[     2.123 ms] UART0: Range: [out of range (Parameter 'speed')]
+[     2.158 ms] UART0: [out of range (Parameter 'speed')]
+[     2.162 ms] UART0: shown!
+[     2.192 ms] UART0: Exception of type 'Shown' was thrown.
+[     2.316 ms] UART0: System.InvalidOperationException: outer
+[     2.323 ms] UART0:  ---> System.ArgumentException: inner (Parameter 'p')
+[     2.329 ms] UART0:    --- End of inner exception stack trace ---
+[     2.332 ms] UART0: outer
+[     2.349 ms] UART0: inner (Parameter 'p')
+[     2.367 ms] UART0: inner (Parameter 'p')
+[     2.370 ms] UART0: y
+[     2.394 ms] UART0: 70
+[     2.396 ms] UART0: True
+[     2.399 ms] UART0: left
+[     2.399 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

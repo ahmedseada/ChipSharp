@@ -4,8 +4,7 @@
 // gpioValue and gpioDirection are doubles, JavaScript's numbers, which the bitwise operators take through Rp2.Js, as
 // their != compares them (reset's 0xffffffff, then 0xffffffff | bit is -1: a change); tickCounter a double; the en setter
 // is a write-only property En taking the number, and EN's read, which reads each channel's missing en getter (undefined,
-// 0 to <<), is 0; the DMA's setDREQ for a channel's wrap is a placeholder until dma.ts is ported (rp2040js's
-// RP2040.dma). Nothing else.
+// 0 to <<), is 0. Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -495,7 +494,7 @@ public sealed class RPPWM : BasePeripheral
         CheckInterrupts();
 
         // We also set the DMA Request (DREQ) for the channel
-        // placeholder until dma.ts is ported: Rp2040.Dma.SetDREQ(DREQChannel.DREQ_PWM_WRAP0 + index);
+        Rp2040.Dma.SetDREQ(DREQChannel.DREQ_PWM_WRAP0 + index);
     }
 
     public void CheckInterrupts()

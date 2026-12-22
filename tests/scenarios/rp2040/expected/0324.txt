@@ -1,7 +1,8 @@
-booting {program} (65 UF2 blocks), running 20000 ms of simulated time
-[     0.192 ms] UART0 baud 116604
-[     0.192 ms] UART0 baud 115207
-[     0.192 ms] GPIO0 input pull-down
-[     0.195 ms] UART0: no pin: True
-[     0.197 ms] UART0: done
-[     0.197 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (20 UF2 blocks), running 200 ms of simulated time
+[     0.032 ms] GPIO15 input pull-down
+[     2.031 ms] GPIO15 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
+[    22.031 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    34.031 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.01 us high)
+[    35.031 ms] GPIO15 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    40.041 ms] GPIO15 input pull-down
+[    50.041 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

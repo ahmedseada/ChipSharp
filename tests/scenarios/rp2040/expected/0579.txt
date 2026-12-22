@@ -1,53 +1,30 @@
-booting {program} (33 UF2 blocks), running 200 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.025 ms] GPIO19 input pull-down
-[     0.025 ms] GPIO16 input pull-down
-[     0.026 ms] GPIO17 input pull-down
-[     0.026 ms] GPIO17 low
-[     0.026 ms] GPIO17 high
-[     0.026 ms] GPIO20 input pull-down
-[     0.026 ms] GPIO20 low
-[     0.027 ms] GPIO20 high
-[     0.027 ms] GPIO17 low
-[     0.028 ms] SPI0 mode 0, 15625000 Hz
-[     0.029 ms] GPIO17 high
-[     0.029 ms] SPI0 23LC1024 mode sequential
-[     0.029 ms] GPIO17 low
-[     0.030 ms] GPIO17 high
-[     0.031 ms] GPIO20 low
-[     0.033 ms] GPIO20 high
-[     0.033 ms] SPI0 23K256 mode sequential
-[     0.033 ms] GPIO20 low
-[     0.034 ms] GPIO20 high
-[     0.035 ms] UART0 baud 116604
-[     0.035 ms] UART0 baud 115207
-[     0.035 ms] GPIO0 input pull-down
-[     0.073 ms] UART0: True True 131072 32768
-[     0.583 ms] GPIO17 low
-[     0.628 ms] GPIO17 high
-[     0.628 ms] SPI0 23LC1024 write 0x01ff00, 128 bytes
-[     0.634 ms] GPIO17 low
-[     0.680 ms] GPIO17 high
-[     0.680 ms] SPI0 23LC1024 write 0x01ff80, 128 bytes
-[     0.687 ms] GPIO17 low
-[     0.733 ms] GPIO17 high
-[     0.742 ms] GPIO17 low
-[     0.788 ms] GPIO17 high
-[     0.823 ms] UART0: True True True
-[     0.833 ms] GPIO20 low
-[     0.878 ms] GPIO20 high
-[     0.878 ms] SPI0 23K256 write 0x7ed4, 128 bytes
-[     0.884 ms] GPIO20 low
-[     0.929 ms] GPIO20 high
-[     0.929 ms] SPI0 23K256 write 0x7f54, 128 bytes
-[     0.932 ms] GPIO20 low
-[     0.949 ms] GPIO20 high
-[     0.949 ms] SPI0 23K256 write 0x7fd4, 44 bytes
-[     0.957 ms] GPIO20 low
-[     1.002 ms] GPIO20 high
-[     1.011 ms] GPIO20 low
-[     1.056 ms] GPIO20 high
-[     1.064 ms] GPIO20 low
-[     1.081 ms] GPIO20 high
-[     1.120 ms] UART0: True True True False
-[     1.120 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (180 UF2 blocks), running 60000 ms of simulated time
+[     0.099 ms] UART0 baud 116604
+[     0.099 ms] UART0 baud 115207
+[     0.099 ms] GPIO0 input pull-down
+[     0.117 ms] UART0: 1:0 1:a 2:b 3:c 
+[     0.128 ms] UART0: True 3 False
+[     0.180 ms] UART0: (3, c) (1, 0)
+[     0.189 ms] UART0: -5 True 3
+[     0.281 ms] UART0: ab False 4
+[     0.309 ms] UART0: 1,2=a 2,1=b 5,5=far 
+[     0.801 ms] UART0: a: 3 4
+[     0.839 ms] UART0: b: 2 3.5
+[     0.871 ms] UART0: c: 1 4
+[     0.930 ms] UART0: [a, (3, 12)]
+[     0.988 ms] UART0: [b, (2, 7)]
+[     1.043 ms] UART0: [c, (1, 4)]
+[     1.099 ms] UART0: 3 True False
+[     1.144 ms] UART0: s9 (Lane n, 4)
+[     1.157 ms] UART0: x 1
+[     1.191 ms] UART0: (9, 27) 8
+[     1.195 ms] UART0: one1
+[     1.201 ms] UART0: 42
+[     1.219 ms] UART0: cba
+[     1.220 ms] UART0: True
+[     1.223 ms] UART0: True
+[     1.225 ms] UART0: -1
+[     1.227 ms] UART0: 1
+[     1.280 ms] UART0: (Lane e, 1) (, 2) True
+[     1.288 ms] UART0: abc
+[     1.288 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

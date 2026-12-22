@@ -17,7 +17,11 @@ namespace ChipSharp.Frontend.Analysis;
 /// problem: I2s.Open of the I2S bus the camera's is on (<c>"camera": { "i2s": 0 }</c>); a pin of the camera's lines that the
 /// board also gives a program (the ESP32-CAM's GPIO 0, XCLK), or that another class's own table has; and I2c.Open or
 /// I2cTarget.Open of the I2C bus a CameraModule keeps for the camera's registers;</item>
-/// <item>a program that is built with ESP-IDF (it uses Wifi) has no camera's bus (<see cref="EspIdfRules"/>).</item>
+/// <item>a program that is built with ESP-IDF (it uses Wifi) has no camera's bus (<see cref="EspIdfRules"/>);</item>
+/// <item>a build to native code: the interpreter (<c>--engine interpreter</c>) keeps the hardware functions it had (the
+/// contract's camera entries say <c>Interpreter = false</c>), so there each use is a problem that says the camera is the
+/// native code's only, before the bytecode is made (CameraBus.Open's thirteen parameters are more than a signature of the
+/// bytecode's holds).</item>
 /// </list>
 /// The whole-program pass applies it when it checks a program for a target; checked without one, a program may use a camera.
 /// </summary>
@@ -57,10 +61,10 @@ internal static class CameraBusRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that uses a camera's bus
-    /// <paramref name="target"/> does not have, gives one a pin it cannot be on, or opens the I2S bus it is on. True when
-    /// there is one.
+    /// <paramref name="target"/> (in a build with <paramref name="engine"/>) does not have, gives one a pin it cannot be on,
+    /// or opens the I2S bus it is on. True when there is one.
     /// </summary>
-    public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
+    public static bool Apply(TargetDescription? target, string? engine, IReadOnlyList<IlMethod> methods, List<Problem> problems)
     {
         if (target is null)
         {
@@ -78,6 +82,13 @@ internal static class CameraBusRules
         {
             var none = Unsupported.NoCamera(target.Name);
             problems.AddRange(uses.Select(use => Problem.At(use.Method, use.Method.Body!.Instructions[use.At], none)));
+            return true;
+        }
+
+        if (!ExceptionFrames.Compiles(target, engine))
+        {
+            var interpreted = Unsupported.CameraInterpreted(target.Name);
+            problems.AddRange(uses.Select(use => Problem.At(use.Method, use.Method.Body!.Instructions[use.At], interpreted)));
             return true;
         }
 

@@ -1,2 +1,17 @@
-booting {program} (12 UF2 blocks), running 50 ms of simulated time
-[    50.000 ms] stopped: the bootrom did not start the image: it found no valid IMAGE_DEF in the first 4 KB of flash
+booting {program} (35 UF2 blocks), running 1000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002cc
+[     0.258 ms] USB attached, full speed
+[   100.258 ms] USB bus reset
+[   120.323 ms] USB SET_ADDRESS 5
+[   122.356 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.487 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.646 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp RP2350-Zero"
+[   122.678 ms] USB SET_CONFIGURATION 1
+[   122.678 ms] USB port opened: 115200 baud, DTR on
+[   200.295 ms] USB: before
+[   200.335 ms] USB: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[   400.000 ms] USB port: 1200 baud, DTR on
+[   401.000 ms] USB port: 1200 baud, DTR off
+[   401.065 ms] USB detached
+[   403.066 ms] reboot: rom_reboot(0x00000102, 0x0000000a, 0x00000000, 0x00000000): the chip restarts in BOOTSEL mode, as the drive RP2350
+[   403.066 ms] stopped: the program rebooted the chip through the bootrom's reboot, as the 1200-baud touch asks

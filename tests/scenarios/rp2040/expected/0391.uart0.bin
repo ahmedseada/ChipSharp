@@ -1,31 +1,19 @@
-285
-7
-9
-6
-99
-True
-True
--1
-2
-True
-True
-99
--2
-205
--9223372036854775808
-True
-0.30000000000000004
--18
-14
-43
-103
-232
-True
-True
-5
-0
-False
-True
-0
-True
-26
+before False False False False False False False False False False False False False -1 -1
+qmc5883l False False 0 0 0
+hmc5883l False False 0 0 0
+adxl345 False False 0 0 0
+ina226 False False 0 0 0
+max17048 False False 0 0
+mcp9808 False False 0
+lm75 False False 0
+sht4x False False -4500 0
+bmp180 False False 0 0
+vl53l0x False False False 0
+max30102 False False False
+apds9960 False False 0
+tcs34725 False False 0 0 0
+mpr121 False -1 -1
+mcp4725 False False -1
+pcf8575 False -1
+pcf8563 False True
+later None 0

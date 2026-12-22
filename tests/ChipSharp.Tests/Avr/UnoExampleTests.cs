@@ -132,16 +132,22 @@ public sealed partial class UnoExampleTests : IDisposable
     public void There_are_examples_for_the_Uno_each_with_a_Wokwi_circuit()
     {
         Assert.Equal(
-            ["uno-blink", "uno-button", "uno-lcd-clock", "uno-serial", "uno-servo", "uno-timer-blink", "uno-traffic-light",
-                "uno-ws2812-ring"],
+            ["uno-apa102", "uno-blink", "uno-button", "uno-lcd-clock", "uno-led-keys", "uno-serial", "uno-servo", "uno-timer-blink",
+                "uno-traffic-light", "uno-ws2812-ring"],
             Examples());
-        Assert.All(Examples(), example => Assert.True(File.Exists(Path.Combine(Repository.Examples, example, "diagram.json"))));
+        Assert.All(Circuits(), example => Assert.True(File.Exists(Path.Combine(Repository.Examples, example, "diagram.json"))));
+        Assert.All(WithoutCircuit, example =>
+        {
+            Assert.False(File.Exists(Path.Combine(Repository.Examples, example, "diagram.json")), example);
+            Assert.Contains("so there is no `diagram.json`", File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md")),
+                StringComparison.Ordinal);
+        });
     }
 
     [Fact]
     public void Each_circuit_wires_the_pins_its_program_uses_directly_and_no_wire_crosses_a_part()
     {
-        foreach (var example in Examples())
+        foreach (var example in Circuits())
         {
             var diagram = Diagram.Read(Path.Combine(Repository.Examples, example, "diagram.json"));
 
@@ -291,6 +297,15 @@ public sealed partial class UnoExampleTests : IDisposable
     [
         .. Directory.GetDirectories(Repository.Examples, "uno-*").Select(folder => Path.GetFileName(folder)).Order(),
     ];
+
+    /// <summary>
+    /// The examples whose parts Wokwi has not (pack E's: the TM1638 and HT16K33 boards, the APA102 strip), which say so
+    /// in their README and have no diagram.json.
+    /// </summary>
+    private static readonly string[] WithoutCircuit = ["uno-apa102", "uno-led-keys"];
+
+    /// <summary>The examples with a Wokwi circuit: every one but <see cref="WithoutCircuit"/>.</summary>
+    private static string[] Circuits() => [.. Examples().Except(WithoutCircuit)];
 
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t uno; returns the .hex, after

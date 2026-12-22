@@ -1,15 +1,33 @@
-booting {program} (29 UF2 blocks), running 700 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   275.000 ms] USB port opened: 115200 baud, DTR on
-[   300.085 ms] USB: count 6
-[   350.096 ms] USB: count 7
-[   400.109 ms] USB: count 8
-[   450.121 ms] USB: count 9
-[   500.132 ms] USB: done
-[   500.132 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (10 UF2 blocks), running 40 ms of simulated time
+[     0.021 ms] GPIO15 input pull-down
+[     0.021 ms] GPIO15 input
+[    10.500 ms] input: GPIO15 high
+[    10.510 ms] input: GPIO15 low
+[    11.500 ms] input: GPIO15 high
+[    11.550 ms] input: GPIO15 low
+[    12.500 ms] input: GPIO15 high
+[    12.600 ms] input: GPIO15 low
+[    13.500 ms] input: GPIO15 high
+[    14.500 ms] input: GPIO15 low
+[    16.000 ms] input: GPIO15 high
+[    21.800 ms] input: GPIO15 low
+[    22.500 ms] input: GPIO15 high
+[    23.000 ms] input: GPIO15 low
+[    23.080 ms] input: GPIO15 high
+[    24.000 ms] input: GPIO15 low
+[    30.000 ms] input: GPIO15 high
+[    30.500 ms] input: GPIO15 low
+[    31.000 ms] input: GPIO15 high
+[    31.070 ms] input: GPIO15 low
+[    31.073 ms] UART0 baud 116604
+[    31.073 ms] UART0 baud 115207
+[    31.073 ms] GPIO0 input pull-down
+[    31.074 ms] UART0: 11
+[    31.078 ms] UART0: 50
+[    31.084 ms] UART0: 101
+[    31.094 ms] UART0: 1001
+[    31.104 ms] UART0: 5801
+[    31.108 ms] UART0: 80
+[    31.110 ms] UART0: 0
+[    31.113 ms] UART0: 69
+[    31.114 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

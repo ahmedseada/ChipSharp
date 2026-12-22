@@ -177,6 +177,6 @@ public sealed partial class Ds1307 : RegisterDevice
             $"{(_halted ? "halted" : "running")}"));
     }
 
-    [GeneratedRegex(@"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$")]
+    [GeneratedRegex(@"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?\z")]
     private static partial Regex StartPattern();
 }

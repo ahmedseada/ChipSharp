@@ -76,7 +76,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped into the chip's memory and written through `ExternalFlash`
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
-- [SPI](hardware/spi.md)
+- [SPI](hardware/spi.md): the bus, and frames of 1 to 16 bits (`SpiFrames`)
 - [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
 - [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411, the ESP32 and the ESP32-S3, under `SdCardSdio`
@@ -85,7 +85,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
 - [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32; since E3, Storage, ConsolePort and the heap in the PSRAM (targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program); since Bluetooth LE step 7 a program that calls Ble or BleSerial too (targets/esp-idf.md#bluetooth-le-in-the-esp-idf-build)
 - [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host), the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (Renode stand-in), and the ESP32-S3 and ESP32 through ESP-IDF's NimBLE (step 7, built, not run; example esp32s3-ble-serial)
-- [Hardware in the simulators](hardware/simulator.md): buses (an ADS1115 and an MCP4822 among the devices), serial ports, analog inputs and PWM in the simulator, DAC outputs, a Padauk chip in a programmer's socket (--padauk), serial line control (formats, breaks, --uart-timing, --break), MAX6675 and MAX31855 thermocouples, the XPT2046 touch screen, thermocouple converters, a touch controller and three displays whose pictures go to PNG files, a TM1638 board on three pins (--tm1638), the HT16K33, the SSD1309 and SSD1327 OLEDs (PNG), APA102 strips and the HC-12 radio
+- [Hardware in the simulators](hardware/simulator.md): buses (an ADS1115 and an MCP4822 among the devices), serial ports, analog inputs and PWM in the simulator, DAC outputs, a Padauk chip in a programmer's socket (--padauk), serial line control (formats, breaks, --uart-timing, --break), MAX6675 and MAX31855 thermocouples, the XPT2046 touch screen, thermocouple converters, a touch controller and three displays whose pictures go to PNG files, a TM1638 board on three pins (--tm1638), the HT16K33, the SSD1309 and SSD1327 OLEDs (PNG), APA102 strips and the HC-12 radio, and the AVR chips in chipsim (chipsim atmega328p, atmega32u4, attiny85; a board's real bootloader with --boot and --serial-tcp)
 
 ## Components
 
@@ -99,7 +99,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
 - [Camera](components/camera.md): the OV2640, JPEG pictures of up to 400 x 296
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
-- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT, ILI9488 and ST7796 TFTs of 320x480 pixels, SSD1309, the SSD1327 greyscale OLED, TM1638 LED and key boards, HT16K33 matrix and 7-segment backpacks, APA102 and SK9822 LEDs
+- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341 (by 4 or 3 wires, `Tft3Wire`), WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT, ILI9488 and ST7796 TFTs of 320x480 pixels, SSD1309, the SSD1327 greyscale OLED, TM1638 LED and key boards, HT16K33 matrix and 7-segment backpacks, APA102 and SK9822 LEDs
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
 - [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort); Wi-Fi modem (ESP-AT) with TCP, UDP, HTTP, MQTT and SNTP over it (example pico-espat-web); 433 MHz serial radio (HC-12)
 - [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radios (SX1276, RFM95W, SX1262), RS485 with Modbus RTU, dust (PMS5003) and CO2 (MH-Z19) sensors
@@ -116,7 +116,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Setting up the tools: `chipsharp setup`](tools/setup.md): a new PC in three steps, the options, `--check`, where the tools go, how each download is checked, the drivers it does not install, what each board needs and downloads, and how ChipSharp finds a tool (your own copies first)
 - [The tools `chipsharp setup` installs](tools/setup-tools.md): each tool's version, download and SHA-256, where each hash comes from, the list's format, and how to update an entry
 - [esp-rom: ChipSharp's own ESP flasher](tools/esp-rom.md): the Espressif boards written over the ROM's serial protocol by ChipSharp itself, without esptool (which stays registered)
-- [avr-serial: ChipSharp's own AVR flasher](tools/avr-serial.md): the Uno, Nano and Pro Micro bootloaders (STK500, AVR109) and ArduinoISP, written by ChipSharp itself, without avrdude (which stays registered)
+- [avr-serial: ChipSharp's own AVR flasher](tools/avr-serial.md): the Uno, Nano and Pro Micro bootloaders (STK500, AVR109) and ArduinoISP, written by ChipSharp itself, without avrdude (which stays registered); tried against the real bootloaders in chipsim, and how to do it by hand
 - [easypdk-client: ChipSharp's own Padauk flasher](tools/easypdk-client.md): every Padauk chip written, calibrated and run (chipsharp start) through the PdkSharp programmer by ChipSharp itself, without easypdkprog (which stays registered)
 - ChipSharp's own USB flashers, each with its outside tool as `--flasher <tool>`: stlink (the STM32 boards; probe-rs), cmsis-dap (the STM32 boards through a CMSIS-DAP v2 probe, by `--flasher cmsis-dap`), stlink-swim (stm8s103-board; stm8flash), wch-link (the CH32V003; wlink), micronucleus-usb (the Digispark; micronucleus), usbasp (`--programmer usbasp` on attiny85 and atmega328p-bare; avrdude): see [the chipsharp command](tools/chipsharp-command.md)
 - [Interpreter mode (experimental)](tools/interpreter-mode.md)
@@ -125,7 +125,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 ## Contributing
 
 - [A new chip: one contract, one suite, chips as data](contributing/new-chip.md)
-- [Tests](contributing/tests.md): `tools\test.ps1`, Espressif's QEMU, measurements
+- [Tests](contributing/tests.md): `tools\test.ps1`, the AVR scenarios chipsim is checked against, Espressif's QEMU, measurements
 - [How it works](contributing/how-it-works.md): the layout, the whole program, text, arrays and spans, math, narrowing, generics, objects, exceptions and collections, bytecode, the heap and the collector
 - [Roadmap](contributing/roadmap.md)
 - [Releasing](contributing/releasing.md): the version, the three NuGet packages, publishing them from a PC or through GitHub; and [the changes](../CHANGELOG.md) of each version

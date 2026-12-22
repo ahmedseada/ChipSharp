@@ -1,2 +1,15 @@
-go
-Unhandled exception. System.InvalidCastException: Unable to cast object of type 'System.UInt32' to type 'System.Int32'.
+leaving 0
+leaving 1
+leaving 2
+caught at 3: bottom
+leaving 3
+leaving 4
+leaving 5
+102
+inner finally
+caught a
+outer finally
+outer caught in catch
+try
+caught in finally
+caught replaces it

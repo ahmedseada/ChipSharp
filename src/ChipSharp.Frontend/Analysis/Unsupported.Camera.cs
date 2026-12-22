@@ -15,6 +15,12 @@ internal sealed partial record Unsupported
         "Build the program for the AI-Thinker ESP32-CAM, the one board that has it so far: -t esp32-cam " +
         "(docs/hardware/camera-bus.md).");
 
+    /// <summary>A use of the camera's bus in a build for the interpreter, which keeps the hardware functions it had.</summary>
+    public static Unsupported CameraInterpreted(string target) => Rule(
+        $"ChipSharp.Hardware.CameraBus is the native code's only, and this build of the target '{target}' is for the " +
+        "interpreter",
+        "Build the program to native code (--engine native, the default).");
+
     /// <summary>
     /// I2s.Open of the I2S bus that the camera's bus is on, in a program that uses the camera: the ESP32's I2S0, by the
     /// target's <c>"camera.i2s"</c>.

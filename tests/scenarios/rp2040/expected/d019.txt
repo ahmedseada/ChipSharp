@@ -1,10 +1,276 @@
-booting {program} (5 UF2 blocks), running 3000 ms of simulated time
-[     0.020 ms] GPIO25 input pull-down
-[     0.021 ms] GPIO25 low
-[     0.021 ms] GPIO25 high
-[   500.022 ms] GPIO25 low
-[  1000.021 ms] GPIO25 high
-[  1500.022 ms] GPIO25 low
-[  2000.023 ms] GPIO25 high
-[  2500.024 ms] GPIO25 low
-[  3000.000 ms] stopped: 3000 ms of simulated time have passed
+booting {program} (64 UF2 blocks), running 1700 ms of simulated time
+[     0.038 ms] USB attached, full speed
+[     0.038 ms] GPIO15 input pull-down
+[     0.038 ms] GPIO15 input
+[     0.038 ms] GPIO15 input pull-up
+[     0.038 ms] GPIO2 input pull-down
+[     0.039 ms] GPIO2 low
+[     0.039 ms] GPIO3 input pull-down
+[     0.039 ms] GPIO3 low
+[     0.039 ms] GPIO6 input pull-down
+[     0.039 ms] GPIO6 low
+[     0.040 ms] GPIO6 high
+[     0.044 ms] UART1 baud 9609
+[     0.044 ms] UART1 baud 9600
+[     0.044 ms] GPIO4 input pull-down
+[     0.044 ms] GPIO5 input pull-down
+[   100.038 ms] USB bus reset
+[   120.104 ms] USB SET_ADDRESS 5
+[   122.138 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.272 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.433 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
+[   122.466 ms] USB SET_CONFIGURATION 1
+[   122.466 ms] USB port opened: 115200 baud, DTR on
+[   900.000 ms] UART1 DFPlayer ready, sources 2
+[   920.836 ms] UART1 DFPlayer command 6, 15 (answer wanted)
+[   946.258 ms] UART0 baud 116604
+[   946.258 ms] UART0 baud 115207
+[   946.259 ms] GPIO0 input pull-down
+[   954.500 ms] UART0 TMC2209 write GCONF 000001c0
+[   960.226 ms] UART0 TMC2209 write SLAVECONF 00000200
+[   966.229 ms] UART0 TMC2209 write GSTAT 00000001
+[   974.885 ms] UART0 TMC2209 write CHOPCONF 10020053: run 979 mA, hold 31 mA, 256 microsteps
+[   980.888 ms] UART0 TMC2209 write IHOLD_IRUN 00020c05: run 398 mA, hold 184 mA, 256 microsteps
+[   989.544 ms] UART0 TMC2209 write CHOPCONF 14020053: run 398 mA, hold 184 mA, 16 microsteps
+[   990.841 ms] USB: Ready: press the button
+[  1200.000 ms] input: GPIO15 low
+[  1260.000 ms] input: GPIO15 high
+[  1290.418 ms] UART1 DFPlayer command 18, 1 (answer wanted)
+[  1290.418 ms] UART1 DFPlayer plays track 1 (folder MP3) at volume 15
+[  1315.848 ms] GPIO6 low
+[  1315.848 ms] GPIO3 high
+[  1315.853 ms] GPIO2 high
+[  1315.856 ms] GPIO2 low
+[  1315.873 ms] USB: Playing
+[  1318.353 ms] GPIO2 high
+[  1318.357 ms] GPIO2 low
+[  1320.853 ms] GPIO2 high
+[  1320.856 ms] GPIO2 low
+[  1323.353 ms] GPIO2 high
+[  1323.356 ms] GPIO2 low
+[  1325.853 ms] GPIO2 high
+[  1325.856 ms] GPIO2 low
+[  1328.353 ms] GPIO2 high
+[  1328.356 ms] GPIO2 low
+[  1330.853 ms] GPIO2 high
+[  1330.856 ms] GPIO2 low
+[  1333.353 ms] GPIO2 high
+[  1333.356 ms] GPIO2 low
+[  1335.853 ms] GPIO2 high
+[  1335.856 ms] GPIO2 low
+[  1338.353 ms] GPIO2 high
+[  1338.356 ms] GPIO2 low
+[  1340.853 ms] GPIO2 high
+[  1340.856 ms] GPIO2 low
+[  1343.353 ms] GPIO2 high
+[  1343.356 ms] GPIO2 low
+[  1345.853 ms] GPIO2 high
+[  1345.856 ms] GPIO2 low
+[  1348.353 ms] GPIO2 high
+[  1348.356 ms] GPIO2 low
+[  1350.853 ms] GPIO2 high
+[  1350.856 ms] GPIO2 low
+[  1353.353 ms] GPIO2 high
+[  1353.356 ms] GPIO2 low
+[  1355.853 ms] GPIO2 high
+[  1355.856 ms] GPIO2 low
+[  1358.353 ms] GPIO2 high
+[  1358.356 ms] GPIO2 low
+[  1360.853 ms] GPIO2 high
+[  1360.856 ms] GPIO2 low
+[  1363.353 ms] GPIO2 high
+[  1363.356 ms] GPIO2 low
+[  1365.853 ms] GPIO2 high
+[  1365.856 ms] GPIO2 low
+[  1368.353 ms] GPIO2 high
+[  1368.356 ms] GPIO2 low
+[  1370.853 ms] GPIO2 high
+[  1370.856 ms] GPIO2 low
+[  1373.353 ms] GPIO2 high
+[  1373.356 ms] GPIO2 low
+[  1375.853 ms] GPIO2 high
+[  1375.856 ms] GPIO2 low
+[  1378.353 ms] GPIO2 high
+[  1378.356 ms] GPIO2 low
+[  1380.853 ms] GPIO2 high
+[  1380.857 ms] GPIO2 low
+[  1383.353 ms] GPIO2 high
+[  1383.356 ms] GPIO2 low
+[  1385.853 ms] GPIO2 high
+[  1385.856 ms] GPIO2 low
+[  1388.353 ms] GPIO2 high
+[  1388.356 ms] GPIO2 low
+[  1390.853 ms] GPIO2 high
+[  1390.856 ms] GPIO2 low
+[  1393.353 ms] GPIO2 high
+[  1393.356 ms] GPIO2 low
+[  1395.853 ms] GPIO2 high
+[  1395.857 ms] GPIO2 low
+[  1398.353 ms] GPIO2 high
+[  1398.356 ms] GPIO2 low
+[  1400.853 ms] GPIO2 high
+[  1400.856 ms] GPIO2 low
+[  1403.353 ms] GPIO2 high
+[  1403.356 ms] GPIO2 low
+[  1405.853 ms] GPIO2 high
+[  1405.856 ms] GPIO2 low
+[  1408.353 ms] GPIO2 high
+[  1408.356 ms] GPIO2 low
+[  1410.853 ms] GPIO2 high
+[  1410.856 ms] GPIO2 low
+[  1413.353 ms] GPIO2 high
+[  1413.356 ms] GPIO2 low
+[  1415.853 ms] GPIO2 high
+[  1415.856 ms] GPIO2 low
+[  1418.353 ms] GPIO2 high
+[  1418.356 ms] GPIO2 low
+[  1420.853 ms] GPIO2 high
+[  1420.856 ms] GPIO2 low
+[  1423.353 ms] GPIO2 high
+[  1423.356 ms] GPIO2 low
+[  1425.853 ms] GPIO2 high
+[  1425.856 ms] GPIO2 low
+[  1428.353 ms] GPIO2 high
+[  1428.356 ms] GPIO2 low
+[  1430.853 ms] GPIO2 high
+[  1430.856 ms] GPIO2 low
+[  1433.353 ms] GPIO2 high
+[  1433.356 ms] GPIO2 low
+[  1435.853 ms] GPIO2 high
+[  1435.856 ms] GPIO2 low
+[  1438.353 ms] GPIO2 high
+[  1438.356 ms] GPIO2 low
+[  1440.853 ms] GPIO2 high
+[  1440.856 ms] GPIO2 low
+[  1443.353 ms] GPIO2 high
+[  1443.356 ms] GPIO2 low
+[  1445.853 ms] GPIO2 high
+[  1445.856 ms] GPIO2 low
+[  1448.353 ms] GPIO2 high
+[  1448.356 ms] GPIO2 low
+[  1450.853 ms] GPIO2 high
+[  1450.856 ms] GPIO2 low
+[  1453.353 ms] GPIO2 high
+[  1453.356 ms] GPIO2 low
+[  1455.853 ms] GPIO2 high
+[  1455.856 ms] GPIO2 low
+[  1458.353 ms] GPIO2 high
+[  1458.357 ms] GPIO2 low
+[  1460.853 ms] GPIO2 high
+[  1460.856 ms] GPIO2 low
+[  1463.353 ms] GPIO2 high
+[  1463.356 ms] GPIO2 low
+[  1465.853 ms] GPIO2 high
+[  1465.856 ms] GPIO2 low
+[  1468.353 ms] GPIO2 high
+[  1468.356 ms] GPIO2 low
+[  1470.853 ms] GPIO2 high
+[  1470.856 ms] GPIO2 low
+[  1473.353 ms] GPIO2 high
+[  1473.357 ms] GPIO2 low
+[  1475.853 ms] GPIO2 high
+[  1475.856 ms] GPIO2 low
+[  1478.353 ms] GPIO2 high
+[  1478.356 ms] GPIO2 low
+[  1480.853 ms] GPIO2 high
+[  1480.856 ms] GPIO2 low
+[  1483.353 ms] GPIO2 high
+[  1483.356 ms] GPIO2 low
+[  1485.853 ms] GPIO2 high
+[  1485.856 ms] GPIO2 low
+[  1488.353 ms] GPIO2 high
+[  1488.356 ms] GPIO2 low
+[  1490.853 ms] GPIO2 high
+[  1490.856 ms] GPIO2 low
+[  1493.353 ms] GPIO2 high
+[  1493.356 ms] GPIO2 low
+[  1495.853 ms] GPIO2 high
+[  1495.856 ms] GPIO2 low
+[  1498.353 ms] GPIO2 high
+[  1498.356 ms] GPIO2 low
+[  1500.853 ms] GPIO2 high
+[  1500.856 ms] GPIO2 low
+[  1503.353 ms] GPIO2 high
+[  1503.356 ms] GPIO2 low
+[  1505.853 ms] GPIO2 high
+[  1505.856 ms] GPIO2 low
+[  1508.353 ms] GPIO2 high
+[  1508.356 ms] GPIO2 low
+[  1510.853 ms] GPIO2 high
+[  1510.856 ms] GPIO2 low
+[  1513.353 ms] GPIO2 high
+[  1513.356 ms] GPIO2 low
+[  1515.853 ms] GPIO2 high
+[  1515.856 ms] GPIO2 low
+[  1518.353 ms] GPIO2 high
+[  1518.356 ms] GPIO2 low
+[  1520.853 ms] GPIO2 high
+[  1520.856 ms] GPIO2 low
+[  1523.353 ms] GPIO2 high
+[  1523.356 ms] GPIO2 low
+[  1525.853 ms] GPIO2 high
+[  1525.856 ms] GPIO2 low
+[  1528.353 ms] GPIO2 high
+[  1528.356 ms] GPIO2 low
+[  1530.853 ms] GPIO2 high
+[  1530.856 ms] GPIO2 low
+[  1533.353 ms] GPIO2 high
+[  1533.356 ms] GPIO2 low
+[  1535.853 ms] GPIO2 high
+[  1535.857 ms] GPIO2 low
+[  1538.353 ms] GPIO2 high
+[  1538.356 ms] GPIO2 low
+[  1540.853 ms] GPIO2 high
+[  1540.856 ms] GPIO2 low
+[  1543.353 ms] GPIO2 high
+[  1543.356 ms] GPIO2 low
+[  1545.853 ms] GPIO2 high
+[  1545.856 ms] GPIO2 low
+[  1548.353 ms] GPIO2 high
+[  1548.356 ms] GPIO2 low
+[  1550.853 ms] GPIO2 high
+[  1550.857 ms] GPIO2 low
+[  1553.353 ms] GPIO2 high
+[  1553.356 ms] GPIO2 low
+[  1555.853 ms] GPIO2 high
+[  1555.856 ms] GPIO2 low
+[  1558.353 ms] GPIO2 high
+[  1558.356 ms] GPIO2 low
+[  1560.853 ms] GPIO2 high
+[  1560.856 ms] GPIO2 low
+[  1563.353 ms] GPIO2 high
+[  1563.356 ms] GPIO2 low
+[  1565.853 ms] GPIO2 high
+[  1565.856 ms] GPIO2 low
+[  1568.353 ms] GPIO2 high
+[  1568.356 ms] GPIO2 low
+[  1570.853 ms] GPIO2 high
+[  1570.856 ms] GPIO2 low
+[  1573.353 ms] GPIO2 high
+[  1573.356 ms] GPIO2 low
+[  1575.853 ms] GPIO2 high
+[  1575.856 ms] GPIO2 low
+[  1578.353 ms] GPIO2 high
+[  1578.356 ms] GPIO2 low
+[  1580.853 ms] GPIO2 high
+[  1580.856 ms] GPIO2 low
+[  1583.353 ms] GPIO2 high
+[  1583.356 ms] GPIO2 low
+[  1585.853 ms] GPIO2 high
+[  1585.856 ms] GPIO2 low
+[  1588.353 ms] GPIO2 high
+[  1588.356 ms] GPIO2 low
+[  1590.418 ms] UART1 DFPlayer track 1 ended
+[  1590.853 ms] GPIO2 high
+[  1590.856 ms] GPIO2 low
+[  1593.353 ms] GPIO2 high
+[  1593.356 ms] GPIO2 low
+[  1595.853 ms] GPIO2 high
+[  1595.856 ms] GPIO2 low
+[  1598.353 ms] GPIO2 high
+[  1598.356 ms] GPIO2 low
+[  1600.837 ms] GPIO3 low
+[  1600.842 ms] GPIO6 high
+[  1600.877 ms] USB: Done
+[  1700.000 ms] UART0:  o  H    Àö      M      W  lÊ  ì S    F  lÊ  ì SÔ  (no line ending)
+[  1700.000 ms] stopped: 1700 ms of simulated time have passed

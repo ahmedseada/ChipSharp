@@ -314,7 +314,9 @@ Proven so far: the static members run on .NET; the simulated Pico runs the drive
 pins (`--tm1638 10,11,12=0,1@500ms`, tools/rp2040-sim/devices/tm1638.mjs), which decodes the edges, answers the key reads
 with the buttons the option presses, prints the digits, LEDs and brightness, and holds CLK's widths and the wait before
 the keys to the datasheet; `examples/pico-led-keys` runs there, and `examples/uno-led-keys` on the simulated Uno
-(tools/avr-sim, `--tm1638 D2,D3,D4`). A board will be its first real run.
+(tools/avr-sim, `--tm1638 D2,D3,D4`), and in chipsim, which prints the same with the model in
+`src/ChipSharp.Simulators/Devices/Tm1638.cs` (`chipsim atmega328p UnoLedKeys.hex --ms 1300 --tm1638
+D2,D3,D4=0,1@500ms,0@600ms,128@900ms,0@1000ms --i2c 0:112=ht16k33@digits`). A board will be its first real run.
 
 ## LED backpacks with key scan (HT16K33)
 
@@ -499,7 +501,8 @@ ST7789: the pins' log shows the reset pulse, then chip select low around each co
 and around each drawing, with DC low for each command byte only (one for a command, three for a drawing's window), and
 the simulators' 74HC595 model's latch on chip select shows the last byte of each transfer: each command's last
 parameter (or the command), MADCTL's value, a rectangle's and a pixel's colour, a char's background; a drawing off the
-screen sends nothing. No simulator shows the pixels: a board will be its first real run. What it adds to a program's
+screen sends nothing. The Pico's and the Uno's simulators also show the pixels (`--spi 0=ili9341@17,20,21=screen.png`): every panel in
+every rotation. A board will be its first real run. What it adds to a program's
 flash, in bytes, over the same program's own calls of `Spi`, `Pin` and `Timing` (an ILI9341 opened, filled, a
 rectangle, a line, text at two scales, a number; the font's 475 bytes and the three set-up tables in it):
 
@@ -510,6 +513,72 @@ rectangle, a line, text at two scales, a number; the font's 475 bytes and the th
 No RAM of its own; on the Uno a program with text has `string`'s type information in RAM (46 bytes) and the compiler's
 table of the rotations' MADCTL is there too (4 bytes), and on the ESP32 the font and the tables are in DRAM (872
 bytes).
+
+## Colour TFT on three wires (ST7735, ST7789, ILI9341)
+
+The same three chips have a second serial interface with no DC pin, "3-wire" or "3-line": chip select, clock and data. Each
+byte goes with a ninth bit before it that says command or data. `Tft3Wire` in `ChipSharp.Components`, a readonly struct of 10
+bytes, draws by it: one pin less, `Tft`'s members and the same picture:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 10_000_000, mode: 0);
+var tft = new Tft3Wire(bus: 0, cs: 17, reset: 21, panel: TftPanel.Ili9341, rotation: 1);      // 320x240, and no dc
+tft.Open();
+tft.Fill(Color.Black);
+tft.Write(10, 80, "Hello", Color.White, Color.Black, scale: 2);
+```
+
+`Open`, `Width`, `Height`, `Fill`, `Rect`, `Pixel`, `Line` and `Write` are [`Tft`](#colour-tft-st7735-st7789-ili9341)'s, and
+`TftPanel` names the panels. The chip select must be wired: its rise tells the chip where the next frame begins.
+
+**Can your board do it?** The chip's interface pins choose the mode, and most boards decide them for you. We believe that most
+cheap ILI9341, ST7789 and ST7735 modules are fixed to 4 wires, with no way to change it but their own board or flex: look for
+pins or jumpers named IM0 to IM3, and if there are none, use `Tft`.
+
+| Chip | 3-wire mode | From |
+|---|---|---|
+| ILI9341 | IM3 to IM0 = 1 1 0 1 (data in on SDI), or 0 1 0 1 (SDA) | datasheet V1.11, 7.1.1 |
+| ST7789VW | IM3 to IM0 = 1 1 0 1 or 0 1 0 1 | V1.0, 8.1, table 10 |
+| ST7735S | SPI4W = 0, with IM2 = 0 | V1.1, 13.3.9 |
+
+One board that brings its IM pins out is Adafruit's 2.8" and 3.2" ILI9341 breakout v2
+([its pins](https://learn.adafruit.com/adafruit-2-8-and-3-2-color-tft-touchscreen-breakout-v2/pinouts)). Adafruit describes
+4-wire SPI, with the jumpers IM1, IM2 and IM3 closed and IM0 open
+([its SPI page](https://learn.adafruit.com/adafruit-2-8-and-3-2-color-tft-touchscreen-breakout-v2/spi-wiring-and-test)), and the
+8-bit bus, not this mode. By the chip's datasheet it wants IM0, IM2 and IM3 at 3.3 V and IM1 at GND: the jumper IM1 open,
+IM2 and IM3 closed, and wires from the pin IM0 to 3.3 V and from IM1 to GND. We have not tried it.
+
+| Display | Pico (3.3 V) | Uno (5 V, through a level shifter unless the board has one) |
+|---|---|---|
+| VCC, GND | 3V3 or 5V as the board says, GND | 5V, GND |
+| SCK (CLK) | GPIO 18 (SCK) | D13 |
+| SDI (MOSI, SDA) | GPIO 19 (TX) | D11 |
+| CS | GPIO 17 (`cs`) | D10 |
+| RST | GPIO 21 (`reset`) | D8 |
+| D/C, SDO (MISO) | not wired | not wired |
+
+Nothing is read back, so a missing display, or one set to 4 wires, goes unnoticed. In the mode with one SDA the display would
+answer on the wire the chip sends on, which `Spi` cannot turn round.
+
+It sends an eighth more bits than `Tft`, and puts them together first. In the simulators:
+
+| | `Tft` | `Tft3Wire` |
+|---|---|---|
+| The whole 320x240 screen on an Uno, 8 MHz | 0.48 s | 0.54 s |
+| 9 chars at scale 2 there | 21 ms | 46 ms |
+| Flash of a program that fills, draws a rectangle, a line, text at two scales and a number: `uno` | 10.8 KB | 12.2 KB |
+| `pico` | 7.0 KB | 7.6 KB |
+| `nrf52840-supermini` | 8.7 KB | 9.2 KB |
+| `esp32s3-devkitc`, of its RAM | 11.4 KB | 12.0 KB |
+
+Chips: any with SPI and two or three free pins. The clock: 10 MHz at most for the ILI9341 on three lines (18.3.3: 100 ns), 15
+for the ST7735S (8.3: 66 ns), 62 for the ST7789VW (7.4.2: 16 ns). Proven so far: built for the Uno, the Pico, the ESP32-S3 and
+the nRF52840; run on the simulated Pico and Uno beside `Tft`, each of the ten panels in its four rotations, against a model of
+the chips' commands and memory: the same picture from both, to the pixel (`--spi 0=ili9341-3wire@17,21=screen.png`). The model
+was written by the same hand as the driver. **Not yet tried on a real panel.** Every program that uses `Tft` is built as before,
+byte for byte. The frames are [`SpiFrames`](../hardware/spi.md#frames-that-are-not-bytes)'s, which suit other 9-bit displays too.
+
+[pico-tft-3wire](../../examples/pico-tft-3wire/README.md) shows a knob's position with one.
 
 ## Nokia 5110 LCD (PCD8544)
 
@@ -979,6 +1048,8 @@ ESP chips' pins, the same on the ESP32 (`Esp32BitstreamTests`), the ESP32-S3 (`E
 the C6 SuperMini's `esp32c6-rgb-led`). In tools/avr-sim (`--pin D6=ws2812`: `AvrBitstreamSimulatorTests`), the AVRs'
 loops on the Uno, the ATmega328P at 8 MHz, the Pro Micro, the ATtiny85 and the Digispark, a `V5` chain and a `Classic`
 one, every bit one width and within the tables; and `uno-ws2812-ring`, a dot running round 16 LEDs on the Uno's D6.
+chipsim's AVR chips print the same for each of those runs (`chipsim atmega328p Name.hex --pin D6=ws2812`;
+`tests/scenarios/avr`).
 
 ## APA102 and SK9822 LEDs
 
@@ -1022,4 +1093,5 @@ program's own `Spi.Write` and `Spi.WriteByte` (llvm-size of the .elf, text and d
 Proven so far: everything but `Show` runs on .NET; the simulated Pico (and the Uno, whose avr-sim shares the device) runs
 the driver against a model of the chain (`--spi 0=apa102`, tools/rp2040-sim/devices/apa102.mjs), which finds each frame in
 the bus's bytes, prints each LED's colour and brightness, and says when the start or the end is too short;
-`examples/pico-apa102` and `examples/uno-apa102` run there. Real LEDs will be its first real run.
+`examples/pico-apa102` and `examples/uno-apa102` run there, and `uno-apa102` prints the same in chipsim (`chipsim
+atmega328p UnoApa102.hex --spi 0=apa102`, `src/ChipSharp.Simulators/Devices/Apa102.cs`). Real LEDs will be its first real run.

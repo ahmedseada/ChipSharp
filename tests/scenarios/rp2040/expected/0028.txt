@@ -1,20 +1,44 @@
-booting {program} (35 UF2 blocks), running 60000 ms of simulated time
+booting {program} (175 UF2 blocks), running 60000 ms of simulated time
 [     0.022 ms] UART0 baud 116604
 [     0.022 ms] UART0 baud 115207
 [     0.022 ms] GPIO0 input pull-down
-[     0.025 ms] UART0: road : 1
-[     0.029 ms] UART0: road : 2
-[     0.035 ms] UART0: road  | cars|busy  | share
-[     0.125 ms] UART0: north |   15|True  | 25.862068 %
-[     0.212 ms] UART0: east  |    7|False | 12.068966 %
-[     0.296 ms] UART0: south |   22|True  | 37.931034 %
-[     0.380 ms] UART0: west  |   14|False | 24.137932 %
-[     0.404 ms] UART0: against the average: 001 -007 008 000 
-[     0.420 ms] UART0: sensors: 0x303A, 0xfffffffd, 0xFD
-[     0.442 ms] UART0: [check 1] [check 2] checked 58 cars on 4 roads
-[     0.459 ms] UART0: total 58, busiest south, a quiet day: False
-[     0.471 ms] UART0: road 5 is [], [    ] wide
-[     0.681 ms] UART0: at this rate: 30484800 cars a year, 0.9666666666666667 a second
-[     0.684 ms] UART0: 58
-[     0.689 ms] UART0: 103True
-[     0.690 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.043 ms] UART0: Projectile at 20 m/s:
+[     0.642 ms] UART0:   15 degrees: 20.39 m in 1.055 s, 1.37 m high, 19.3 m/s across
+[     1.263 ms] UART0:   30 degrees: 35.31 m in 2.039 s, 5.1 m high, 17.3 m/s across
+[     1.950 ms] UART0:   45 degrees: 40.77 m in 2.883 s, 10.19 m high, 14.1 m/s across
+[     2.612 ms] UART0:   60 degrees: 35.31 m in 3.531 s, 15.29 m high, 10 m/s across
+[     3.284 ms] UART0:   75 degrees: 20.39 m in 3.939 s, 19.02 m high, 5.2 m/s across
+[     3.523 ms] UART0:   to land 30 m away, aim at 23.7 or 66.3 degrees
+[     3.639 ms] UART0: Pendulum of 0.75 m: a swing takes 1.7373 s
+[     3.684 ms] UART0:   after  0 swings: 10 degrees
+[     3.826 ms] UART0:   after  5 swings: 6.477 degrees
+[     3.962 ms] UART0:   after 10 swings: 4.195 degrees
+[     4.096 ms] UART0:   after 15 swings: 2.717 degrees
+[     4.224 ms] UART0:   after 20 swings: 1.76 degrees
+[     4.355 ms] UART0:   the swing halves every 13.86 s
+[     4.359 ms] UART0: Thermistor:
+[     4.859 ms] UART0:   ADC   20: 199 Ohm, 125 C (display 125 to 125, 257 F)
+[     5.375 ms] UART0:   ADC  180: 2135 Ohm, 68.9 C (display 68 to 69, 156 F)
+[     5.889 ms] UART0:   ADC  300: 4149 Ohm, 48.7 C (display 48 to 49, 119 F)
+[     6.365 ms] UART0:   ADC  512: 10020 Ohm, 24.6 C (display 24 to 25, 76 F)
+[     6.837 ms] UART0:   ADC  700: 21672 Ohm, 5.8 C (display 5 to 6, 42 F)
+[     7.303 ms] UART0:   ADC  900: 73171 Ohm, -20.4 C (display -21 to -20, -4 F)
+[     7.782 ms] UART0:   ADC 1010: 776923 Ohm, -40 C (display -40 to -40, -40 F)
+[     7.787 ms] UART0: Sound levels:
+[     7.827 ms] UART0:   2E-05 Pa: 0 dB, safe
+[     8.007 ms] UART0:   0.002 Pa: 40 dB, safe
+[     8.209 ms] UART0:   0.0632 Pa: 70 dB, safe
+[     8.406 ms] UART0:   1 Pa: 94 dB, harmful
+[     8.595 ms] UART0:   20 Pa: 120 dB, harmful
+[     8.768 ms] UART0:   2.5 dB shown: 2 (to even), 3 (away from zero), 2 (toward zero), 2.5 (down to a tenth), 2.5 (up to a tenth)
+[     8.949 ms] UART0:   3.5 dB shown: 4 (to even), 4 (away from zero), 3 (toward zero), 3.5 (down to a tenth), 3.5 (up to a tenth)
+[     9.122 ms] UART0:   -2.5 dB shown: -2 (to even), -3 (away from zero), -2 (toward zero), -2.5 (down to a tenth), -2.5 (up to a tenth)
+[     9.362 ms] UART0:   72.25 dB shown: 72 (to even), 72 (away from zero), 72 (toward zero), 72.2 (down to a tenth), 72.3 (up to a tenth)
+[     9.365 ms] UART0: Headings:
+[     9.426 ms] UART0:   (30, 0): 0 degrees, 30 uT
+[     9.621 ms] UART0:   (21.2, 21.2): 45 degrees, 29.98 uT
+[     9.707 ms] UART0:   (0, 30): 90 degrees, 30 uT
+[     9.917 ms] UART0:   (-18.4, 23.7): 127.8 degrees, 30 uT
+[    10.068 ms] UART0:   (-30, -0.5): 181 degrees, 30 uT
+[    10.295 ms] UART0:   (5.5, -29.1): 280.7 degrees, 29.62 uT
+[    10.295 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

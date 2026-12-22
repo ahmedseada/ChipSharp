@@ -427,7 +427,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     /// PWM0-PWM3, its analog inputs the SAADC.
     /// </summary>
     [Fact]
-    public void Beside_Ble_Storage_writes_and_the_temperature_are_refused_and_every_other_part_passes()
+    public void Beside_Ble_every_part_passes_Storage_writes_and_the_temperature_through_the_SoftDevice_since_step_5()
     {
         const string EveryPart = """
                     Pin.Output(15);
@@ -467,16 +467,20 @@ public sealed class BleNrf52840CheckTests : IDisposable
         var beside = WholeProgramPass.Check(InterruptCheckTests.Load(WithHandlers(EveryPart + Beacon)), Targets.Load("nrf52840-supermini"));
         Assert.True(beside.IsSupported, beside.Summary);
 
-        // the NVMC's and TEMP's three, beside a beacon: one line
-        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(WithHandlers(EveryPart + Restricted + Beacon)),
-            Targets.Load("nrf52840-supermini"));
-        Assert.False(analysis.IsSupported);
-        var line = Assert.Single(analysis.Groups).Line;
-        Assert.StartsWith("the SoftDevice keeps the nRF52840's flash controller (NVMC) and temperature sensor (TEMP) for itself in a " +
-            "program that uses Bluetooth LE, so Storage.Write, Storage.Erase and Adc.Temperature cannot use them on the target " +
-            "'nrf52840-supermini': 3 places in Program.Main", line);
-        Assert.EndsWith("Through the SoftDevice's own calls they come in a later step (docs/hardware/ble.md); Storage.Read and the " +
-            "analog inputs (Adc.Read, Adc.Volts) work beside Ble, and a program without Ble has all of them.", line);
+        // the NVMC's and TEMP's three, beside a beacon, the peripheral and BleSerial: no problem since step 5 (Storage's
+        // writes through sd_flash_write and sd_flash_page_erase, the temperature through sd_temp_get)
+        foreach (var ble in new[] { Beacon, "        Ble.Start(\"ChipSharp\");\n", "        BleSerial.Open(\"ChipSharp\");\n" })
+        {
+            var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(WithHandlers(EveryPart + Restricted + ble)),
+                Targets.Load("nrf52840-supermini"));
+            Assert.True(analysis.IsSupported, analysis.Summary);
+            Assert.DoesNotContain("the SoftDevice keeps", analysis.Summary, StringComparison.Ordinal);
+        }
+
+        // and on the board with the USB console, which runs beside the SoftDevice since step 5 too (POWER handed to it)
+        var usb = WholeProgramPass.Check(InterruptCheckTests.Load(WithHandlers(EveryPart + Restricted + Beacon)),
+            Targets.Load("nrf52840-supermini-usb"));
+        Assert.True(usb.IsSupported, usb.Summary);
 
         // and without Ble all of them pass, as before step 3
         var without = WholeProgramPass.Check(InterruptCheckTests.Load(WithHandlers(EveryPart + Restricted)), Targets.Load("nrf52840-supermini"));

@@ -1,13 +1,4 @@
-Green 4 True
-Yellow 1 False
-Red 2 False
-7
-10
-20
-21
-1..5
-10..15
-(1, 2)
-(-3, 4)
-(0, 0)
-13
+2
+1
+0
+Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.

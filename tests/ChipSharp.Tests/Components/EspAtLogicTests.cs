@@ -279,9 +279,11 @@ public sealed class EspAtLogicTests
         Assert.Equal("System.Boolean Connect(System.String network, System.String password, System.Int32 timeoutMilliseconds = 30000)",
             wifi["Connect"]);
         Assert.Equal("ChipSharp.Hardware.IpAddress Address { get; }", wifi["Address"]);
+        // (EspAt has Net's Connect beside it since the modem's TCP and UDP: Connect(host, port, timeout) and
+        // Connect(address, port, timeout); Wifi's is the one of its shape)
         foreach (var (name, shape) in wifi)
         {
-            Assert.Equal(shape, Shape(Assert.Single(typeof(EspAt).GetMember(name, Public))));
+            Assert.Single(typeof(EspAt).GetMember(name, Public), member => Shape(member) == shape);
         }
 
         Assert.True(typeof(EspAt).IsAbstract && typeof(EspAt).IsSealed);   // static, as Wifi

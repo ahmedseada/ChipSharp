@@ -1,31 +1,66 @@
-booting {program} (89 UF2 blocks), running 60000 ms of simulated time
-[     0.085 ms] UART0 baud 116604
-[     0.085 ms] UART0 baud 115207
-[     0.085 ms] GPIO0 input pull-down
-[     0.087 ms] UART0: (1, a)
-[     0.107 ms] UART0: (1, a)
-[     0.158 ms] UART0: t = (1, a), again       (1, a)|
-[     0.180 ms] UART0: kept (1, a)
-[     0.198 ms] UART0: (5)
-[     0.283 ms] UART0: (1, 2.5, c, True, Green, , -7)
-[     0.333 ms] UART0: (Lane north, 1/2, )
-[     0.424 ms] UART0: ((1, 2), (3, (4, 5)), x)
-[     0.503 ms] UART0: (1, 2, 3, 4, 5, 6, 7)
-[     0.615 ms] UART0: (1, 2, 3, 4, 5, 6, 7, 8)
-[     0.879 ms] UART0: (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
-[     0.934 ms] UART0: (a, b, c, d, e, f, g, h, i)
-[     0.952 ms] UART0: cars=3
-[     0.975 ms] UART0: (3, three)
-[     0.987 ms] UART0: True False False
-[     0.990 ms] UART0: three
-[     0.991 ms] UART0: False
-[     1.041 ms] UART0: ValueTuple`2 System.ValueTuple`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
-[     1.045 ms] UART0: True
-[     1.047 ms] UART0: 4
-[     1.068 ms] UART0: pair 3
-[     1.083 ms] UART0: color Red r
-[     1.100 ms] UART0: int 5
-[     1.112 ms] UART0: other text
-[     1.115 ms] UART0: 1
-[     1.118 ms] UART0: True
-[     1.118 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (79 UF2 blocks), running 60000 ms of simulated time
+[     0.066 ms] UART0 baud 116604
+[     0.066 ms] UART0 baud 115207
+[     0.066 ms] GPIO0 input pull-down
+[     0.097 ms] UART0: System.Int32 | Int32 | System.Int32 | System | v1 a0 e0 c0 i0 p1 g0
+[     0.130 ms] UART0: System.String | String | System.String | System | v0 a0 e0 c1 i0 p0 g0
+[     0.163 ms] UART0: System.Object | Object | System.Object | System | v0 a0 e0 c1 i0 p0 g0
+[     0.197 ms] UART0: System.Int32[] | Int32[] | System.Int32[] | System | v0 a1 e0 c1 i0 p0 g0
+[     0.231 ms] UART0: System.Int32[][] | Int32[][] | System.Int32[][] | System | v0 a1 e0 c1 i0 p0 g0
+[     0.265 ms] UART0: System.String[] | String[] | System.String[] | System | v0 a1 e0 c1 i0 p0 g0
+[     0.297 ms] UART0: Program+Node | Node | Program+Node | null | v0 a0 e0 c1 i0 p0 g0
+[     0.328 ms] UART0: TopLevel | TopLevel | TopLevel | null | v0 a0 e0 c1 i0 p0 g0
+[     0.355 ms] UART0: N.C | C | N.C | N | v0 a0 e0 c1 i0 p0 g0
+[     0.385 ms] UART0: N.C+Inner | Inner | N.C+Inner | N | v0 a0 e0 c1 i0 p0 g0
+[     0.413 ms] UART0: N.S | S | N.S | N | v1 a0 e0 c0 i0 p0 g0
+[     0.465 ms] UART0: Box`1[System.Int32] | Box`1 | Box`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+[     0.518 ms] UART0: Box`1[System.String] | Box`1 | Box`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+[     0.564 ms] UART0: Box`1[Program+Node] | Box`1 | Box`1[[Program+Node, Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | null | v0 a0 e0 c1 i0 p0 g1
+[     0.631 ms] UART0: Box`1[Box`1[System.Int32]] | Box`1 | Box`1[[Box`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | null | v0 a0 e0 c1 i0 p0 g1
+[     0.685 ms] UART0: Box`1[System.Int32][] | Box`1[] | Box`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]][] | null | v0 a1 e0 c1 i0 p0 g0
+[     0.760 ms] UART0: Pair`2[System.Int32,System.String] | Pair`2 | Pair`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+[     0.814 ms] UART0: Box`1+Cell[System.Int32] | Cell | Box`1+Cell[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+[     0.844 ms] UART0: Color | Color | Color | null | v1 a0 e1 c0 i0 p0 g0
+[     0.875 ms] UART0: Program+Mode | Mode | Program+Mode | null | v1 a0 e1 c0 i0 p0 g0
+[     0.905 ms] UART0: Point | Point | Point | null | v1 a0 e0 c0 i0 p0 g0
+[     0.933 ms] UART0: Rec | Rec | Rec | null | v0 a0 e0 c1 i0 p0 g0
+[     0.962 ms] UART0: RecS | RecS | RecS | null | v1 a0 e0 c0 i0 p0 g0
+[     0.992 ms] UART0: IShape | IShape | IShape | null | v0 a0 e0 c0 i1 p0 g0
+[     1.046 ms] UART0: IStore`1[System.Int32] | IStore`1 | IStore`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c0 i1 p0 g1
+[     1.079 ms] UART0: System.Action | Action | System.Action | System | v0 a0 e0 c1 i0 p0 g0
+[     1.136 ms] UART0: System.Action`1[System.Int32] | Action`1 | System.Action`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v0 a0 e0 c1 i0 p0 g1
+[     1.214 ms] UART0: System.Func`2[System.Int32,System.String] | Func`2 | System.Func`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v0 a0 e0 c1 i0 p0 g1
+[     1.273 ms] UART0: System.Nullable`1[System.Int32] | Nullable`1 | System.Nullable`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v1 a0 e0 c0 i0 p0 g1
+[     1.322 ms] UART0: System.Nullable`1[Point] | Nullable`1 | System.Nullable`1[[Point, Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | System | v1 a0 e0 c0 i0 p0 g1
+[     1.362 ms] UART0: System.Text.StringBuilder | StringBuilder | System.Text.StringBuilder | System.Text | v0 a0 e0 c1 i0 p0 g0
+[     1.396 ms] UART0: System.TimeSpan | TimeSpan | System.TimeSpan | System | v1 a0 e0 c0 i0 p0 g0
+[     1.463 ms] UART0: System.Collections.Generic.List`1[System.Int32] | List`1 | System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System.Collections.Generic | v0 a0 e0 c1 i0 p0 g1
+[     1.495 ms] UART0: System.Type | Type | System.Type | System | v0 a0 e0 c1 i0 p0 g0
+[     1.531 ms] UART0: System.RuntimeType | RuntimeType | System.RuntimeType | System | v0 a0 e0 c1 i0 p0 g0
+[     1.563 ms] UART0: MyDelegate | MyDelegate | MyDelegate | null | v0 a0 e0 c1 i0 p0 g0
+[     1.597 ms] UART0: System.Boolean | Boolean | System.Boolean | System | v1 a0 e0 c0 i0 p1 g0
+[     1.629 ms] UART0: System.Char | Char | System.Char | System | v1 a0 e0 c0 i0 p1 g0
+[     1.661 ms] UART0: System.Double | Double | System.Double | System | v1 a0 e0 c0 i0 p1 g0
+[     1.694 ms] UART0: System.IntPtr | IntPtr | System.IntPtr | System | v1 a0 e0 c0 i0 p1 g0
+[     1.726 ms] UART0: System.Void | Void | System.Void | System | v1 a0 e0 c0 i0 p0 g0
+[     1.759 ms] UART0: Program+Node[] | Node[] | Program+Node[] | null | v0 a1 e0 c1 i0 p0 g0
+[     1.790 ms] UART0: Color[] | Color[] | Color[] | null | v0 a1 e0 c1 i0 p0 g0
+[     1.864 ms] UART0: System.Collections.Generic.EqualityComparer`1[System.Int32] | EqualityComparer`1 | System.Collections.Generic.EqualityComparer`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System.Collections.Generic | v0 a0 e0 c1 i0 p0 g1
+[     1.907 ms] UART0: Box`1[N.C] | Box`1 | Box`1[[N.C, Types, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]] | null | v0 a0 e0 c1 i0 p0 g1
+[     1.984 ms] UART0: Box`1[System.Nullable`1[System.Int32]] | Box`1 | Box`1[[System.Nullable`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | null | v0 a0 e0 c1 i0 p0 g1
+[     2.019 ms] UART0: System.Int32 | Int32 | System.Int32 | System | v1 a0 e0 c0 i0 p1 g0
+[     2.052 ms] UART0: System.String | String | System.String | System | v0 a0 e0 c1 i0 p0 g0
+[     2.091 ms] UART0: System.Int32[] | Int32[] | System.Int32[] | System | v0 a1 e0 c1 i0 p0 g0
+[     2.125 ms] UART0: System.Action | Action | System.Action | System | v0 a0 e0 c1 i0 p0 g0
+[     2.156 ms] UART0: Color | Color | Color | null | v1 a0 e1 c0 i0 p0 g0
+[     2.202 ms] UART0: System.Text.StringBuilder | StringBuilder | System.Text.StringBuilder | System.Text | v0 a0 e0 c1 i0 p0 g0
+[     2.237 ms] UART0: System.ValueType | ValueType | System.ValueType | System | v0 a0 e0 c1 i0 p0 g0
+[     2.269 ms] UART0: System.Enum | Enum | System.Enum | System | v0 a0 e0 c1 i0 p0 g0
+[     2.301 ms] UART0: System.Array | Array | System.Array | System | v0 a0 e0 c1 i0 p0 g0
+[     2.335 ms] UART0: System.Delegate | Delegate | System.Delegate | System | v0 a0 e0 c1 i0 p0 g0
+[     2.395 ms] UART0: System.IComparable`1[System.Int32] | IComparable`1 | System.IComparable`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]] | System | v0 a0 e0 c0 i1 p0 g1
+[     2.399 ms] UART0: True
+[     2.401 ms] UART0: True
+[     2.402 ms] UART0: False
+[     2.403 ms] UART0: True
+[     2.404 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

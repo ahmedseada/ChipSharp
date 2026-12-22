@@ -1,2 +1,15 @@
-start
-Unhandled exception. System.ArgumentException: GPIO 25 is not an analog input: on the RP2040 they are GPIO 26, 27, 28 and 29. (Parameter 'pin')
+21
+11
+0
+15
+2
+False
+True
+3
+1004
+24
+-1
+103
+50
+42
+True

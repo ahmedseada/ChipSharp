@@ -33,7 +33,7 @@ public sealed class FlashCliTests : IDisposable
         var hex = Write("Blink.hex", ":00000001FF\r\n");
         // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order:
         // each board with ChipSharp's own flasher (wave 6: avr-serial, stlink, wch-link, esp-rom, micronucleus-usb,
-        // easypdk-client) but the Picos' and the nRF52840's drive copy and the STM8S103's stm8flash
+        // easypdk-client; stlink-swim, the STM8S103's) but the Picos' and the nRF52840's drive copy
         (string Board, string Flasher)[] named =
         [
             ("atmega328p-bare", "avr-serial"), ("atmega328p-bare-16mhz", "avr-serial"), ("attiny85", "avr-serial"),
@@ -45,7 +45,8 @@ public sealed class FlashCliTests : IDisposable
             ("nano", "avr-serial"), ("nano-old-bootloader", "avr-serial"), ("nrf52840-supermini", "uf2-copy"),
             ("nrf52840-supermini-usb", "uf2-copy"), ("pico", "uf2-copy"),
             ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avr-serial"),
-            ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stm8flash"), ("uno", "avr-serial"),
+            ("rp2040-w25q128", "uf2-copy"), ("rp2040-w25q128-usb", "uf2-copy"),
+            ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stlink-swim"), ("uno", "avr-serial"),
             ("weact-h743", "stlink"), ("weact-h743-usb", "stlink"),
         ];
         Assert.Contains("pfs154-bare", PadaukBoards.Names);
@@ -114,7 +115,9 @@ public sealed class FlashCliTests : IDisposable
         {
             var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude-" + target), "avrdude");
 
-            var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", target, "--programmer", "usbasp");
+            // (avrdude through the USBASP: --flasher avrdude; the USBASP's own flasher is ChipSharp's client)
+            var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", target, "--programmer", "usbasp",
+                "--flasher", "avrdude");
 
             Assert.Equal("", error);
             Assert.Equal(0, exitCode);
@@ -239,7 +242,7 @@ public sealed class FlashCliTests : IDisposable
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
             new Dictionary<string, string> { [Stm8FlashFlasher.Stm8FlashVariable] = stm8flash.Path },
-            "flash", hex, "-t", "stm8s103-board");
+            "flash", hex, "-t", "stm8s103-board", "--flasher", "stm8flash");   // stlink-swim's fallback
 
         // the board's ST-LINK (stlinkv2), unless this computer has another kind plugged in alone
         var programmer = StLinks.Programmer("stlinkv2",
@@ -286,7 +289,7 @@ public sealed class FlashCliTests : IDisposable
         foreach (var (board, (name, written), port, memory) in new (string, (string, Func<string?>), string[], string)[]
         {
             ("pfs154-bare", ("easypdkprog", () => easypdkprog.CommandLine), ["--port", "COM42", "--flasher", "easypdkprog"], @"^program \d+ words of 2016 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
-            ("stm8s103-board", ("stm8flash", () => stm8flash.Calls[^2].Arguments), [], @"^flash [\d.]+ (bytes|KB) of 8 KB \(\d+\.\d%\), RAM \d+ bytes of 1 KB"),
+            ("stm8s103-board", ("stm8flash", () => stm8flash.Calls[^2].Arguments), ["--flasher", "stm8flash"], @"^flash [\d.]+ (bytes|KB) of 8 KB \(\d+\.\d%\), RAM \d+ bytes of 1 KB"),
         })
         {
             var output = Path.Combine(_scratch, board);

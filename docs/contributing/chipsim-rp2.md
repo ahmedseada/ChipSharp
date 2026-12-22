@@ -92,6 +92,15 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2040js, the RTC | its alarm is not modelled | raises its interrupt | RP2040 datasheet 4.8 |
 | rp2040js, PWM | EN always reads 0 (each channel's en has no getter); a B pin's edges are counted only while gpioDirection is 0 (`&&` where `&` was meant) | EN reads back; B counts on its own pin's edges | RP2040 datasheet 4.5 |
 
+| rp2040js, I2C | IC_INTR_MASK has no write case, so the mask stays 0 and the I2C interrupts never fire; an abort clears the abort reasons (bits 8:0) in place of TX_FLUSH_CNT and ORs its count into bits 31:23 | the mask is written; an abort sets the reasons and TX_FLUSH_CNT | RP2040 datasheet 4.3 |
+| rp2040js, the ADC | the round robin masks the channel with CS_AINSEL_SHIFT (12), so AINSEL becomes 0 or 4; writing CS's ERR_STICKY clears FCS's UNDER; reading the FIFO does not check the interrupt again | the round robin walks the channels; ERR_STICKY clears itself | RP2040 datasheet 4.9 |
+| rp2040js, SPI | MasterMode reads MS from SSPCR0, and spiMode swaps modes 2 and 3 (nothing reads either) | MS is SSPCR1's | RP2040 datasheet 4.4 |
+
+| rp2040js, DMA | TIMER3's `>>> 36` shifts by 4; transfers take no simulated time; the DREQ counter is not modelled (CHn_DBG_CTDREQ reads 0) | X is bits 31:16; a transfer takes bus cycles, paced by the DREQ counter | RP2040 datasheet 2.5.3, 2.5.7 |
+| rp2040js, PIO | the FIFOs stay 4 deep (FJOIN ignored); CTRL's CLKDIV_RESTART only warns; pins past 31 are dropped, not wrapped; step() steps disabled state machines too (pio.mjs steps only the enabled ones, so run.mjs never shows it) | FJOIN gives 8 deep; the dividers restart; pins wrap modulo 32 | RP2040 datasheet 3.5.3, 3.5.6, 3.7 |
+
+| rp2040js, USB | device mode takes a buffer the moment it is AVAILABLE (BUFF_STATUS then, an IN packet's bytes at the host 10 µs later) and ignores the address, DATA PID, STALL and LAST; clearing BUS_RESET also sets line state J and CONNECTED; USB_MUXING with TO_DIGITAL_PAD but not TO_PHY sets CONNECTED; a double-buffered IN endpoint's buffer 0 sets BUFF_STATUS only with INTERRUPT_PER_BUFF; an endpointReadDone before the last one landed moves that endpoint's alarm, and each firing delivers one buffer | the controller waits for the host's token and answers by the buffer control's PID, STALL and LAST | RP2040 datasheet 4.1.2.5 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
@@ -109,7 +118,9 @@ programs for its Arm cores (targets/chip/rp2350.json).
   instruction, over millions of instructions of real programs and of random instructions.
 - **The chips:** every recorded scenario run by chipsim and compared with what the Node simulator printed: standard
   output byte for byte, every file it wrote (the UART's bytes, the USB file, the flash file, the profile), the exit code,
-  and standard error but for the wall-clock time; any difference listed with its reason.
+  and standard error but for the wall-clock time; any difference listed with its reason. A PNG file (a display's
+  picture) is compared by what it holds, its IHDR and every pixel, not by its bytes: .NET's deflate and Node's zlib
+  pack the same pixels differently (the coordinator's ruling).
 - **The recordings** (`tests/scenarios/rp2040`, `rp2350`, as `tests/scenarios/avr`): every run the tests make of the Node
   simulators, recorded once with the real Node simulator, the files of each run replaced by placeholders; a DS1307 that
   would read the PC's clock is given a fixed date, so that both sides read the same; a run where the Node harness itself

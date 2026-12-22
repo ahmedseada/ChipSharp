@@ -23,13 +23,19 @@ chipsharp build bin\Release\net10.0\NanoButton.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoButton.dll -t nano
 ```
 
-It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of RAM (`build` says `flash 1.6 KB of 30 KB (5.3%), RAM 26 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoButton.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of RAM (`build` says `flash 1.6 KB of 30 KB (5.3%), RAM 26 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoButton.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoButton.dll -t nano-old-bootloader
 ```
 
-Without a board, the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoButton.hex --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoButton.hex --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms

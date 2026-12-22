@@ -1,11 +1,9 @@
-booting {program} (6 UF2 blocks), running 100 ms of simulated time
-[     0.021 ms] GPIO10 input pull-down
-[     0.021 ms] GPIO10 low
-[     0.021 ms] GPIO11 input pull-down
-[     0.021 ms] GPIO11 low
-[     0.222 ms] GPIO10 high
-[     0.222 ms] GPIO11 high
-[     0.423 ms] GPIO10 low
-[     0.624 ms] GPIO10 high
-[     0.624 ms] GPIO11 low
-[     0.624 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (17 UF2 blocks), running 1000 ms of simulated time
+[     0.025 ms] GPIO10 input pull-down
+[     0.025 ms] GPIO11 input pull-down
+[     0.026 ms] GPIO12 input pull-down
+[     0.027 ms] UART0 baud 116604
+[     0.027 ms] UART0 baud 115207
+[     0.027 ms] GPIO0 input pull-down
+[     0.056 ms] UART0: Unhandled exception. System.ArgumentException: Spi.Transfer receives a byte for each byte it sends: write has 3 bytes and read 2. (Parameter 'read')
+[     0.056 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000acc, e.g. a division by zero

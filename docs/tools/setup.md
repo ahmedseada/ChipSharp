@@ -2,7 +2,8 @@
 
 ChipSharp turns a program into native code with tools it does not carry: LLVM's clang and ld.lld for the Arm and
 RISC-V boards and the PC, Zig for the AVR boards, Espressif's LLVM for the Xtensa chips, SDCC for the Padauk and STM8
-chips, and each board's flasher (avrdude, esptool, probe-rs, ...). `chipsharp setup -t <board>` downloads the ones a
+chips, and the boards' outside flashers (esptool, easypdkprog, ...; with `--with-fallback`, the outside tools
+ChipSharp's own flashers replaced: avrdude, probe-rs, ...). `chipsharp setup -t <board>` downloads the ones a
 board needs from their publishers and unpacks them into a folder of ChipSharp's own, where `chipsharp build` and
 `chipsharp flash` find them. It runs no installer, changes no PATH and needs no administrator.
 
@@ -46,9 +47,9 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `-t <board>`, `--target <board>` | The board whose tools to install: any target name (`uno`, `pico`, `esp32-devkitc`, the chip `attiny85`, the PC's `host`). One of `-t` and `--all` is needed, not both |
 | `--all` | Every target's tools together |
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
-| `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
+| `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`, which the tests run; chipsim itself needs no tool), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
 | `--with-wifi` | Also what a program that uses Wifi (or Ble, Bluetooth LE) builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
-| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
+| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: avrdude on the AVR boards (whose flasher is `avr-serial`, ChipSharp's own client of their bootloaders and of ArduinoISP), esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`), easypdkprog on the Padauk boards but the PMS150G's (`easypdk-client`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
 | `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
 
@@ -140,7 +141,7 @@ port, or WinUSB through the device's own descriptors) has no such file.
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
 | ST-LINK V2 (USB `0483:3748`) | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
 | WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt`, `ch32v003-core` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
-| The Digispark's bootloader (USB `16d0:0753`) | `digispark` | libusb-win32 with Zadig, within the 6 s the bootloader runs after a plug-in, or Digistump's drivers ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
+| The Digispark's bootloader (USB `16d0:0753`) | `digispark` | WinUSB with Zadig, within the 6 s the bootloader runs after a plug-in, for ChipSharp's own flasher (libusb-win32, or Digistump's drivers, only for `--flasher micronucleus`) ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
 
 The other boards need none: the Pico, the RP2350-Zero and the nRF52840 SuperMini are flashed by a copy onto the drive
 they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's ports, the USB consoles of `bluepill-usb`,
@@ -225,12 +226,11 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Nothing | 860.1 MB |
 | `ch32v003-evt`, `ch32v003-core` | LLVM | Nothing: ChipSharp's own WCH-LinkE client (`--with-fallback`: wlink) | Nothing | 860.1 MB |
 | `host`, `host-c`, `host-vm` | LLVM | Nothing: the program runs on the PC | Nothing | 860.1 MB |
-| `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `d1-mini` | Espressif's LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 435.2 MB (507.9 MB) |
-| `esp32s3-n16r8` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
-| `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
+| `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `esp32s3-n16r8`, `d1-mini` | Espressif's LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 435.2 MB (507.9 MB) |
+| `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | Nothing: ChipSharp's own client of the bootloader, or of the ISP programmer for the ATtiny85 (`--with-fallback`: avrdude) | Node.js | 95.7 MB (131.8 MB) |
 | `digispark` | Zig | Nothing: ChipSharp's own micronucleus client (`--with-fallback`: micronucleus) | Node.js | 95.7 MB (131.8 MB) |
 | `stm8s103-board` | SDCC | Nothing: ChipSharp's own ST-LINK client over SWIM (`--with-fallback`: stm8flash) | Nothing | 11.6 MB |
-| `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol (`--with-fallback`: easypdkprog) | Nothing | 11.6 MB |
 | `pms150g-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol | Nothing | SDCC's size |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
 | `--all` | All of the above | All of the above | Node.js, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
@@ -260,6 +260,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `7zr` | 7-Zip's 7zr.exe | 26.06 | 586 KB | |
 | `7zip` | 7-Zip | 26.06 | 1.6 MB | |
 | `node` (emulators) | Node.js | 24.23.0 | 36.1 MB | |
+| `arduino-avr-core` (emulators, in no board's list yet) | Arduino's AVR core, its bootloaders only (Optiboot, ATmegaBOOT): the AVR boards' emulators' tool in place of Node.js once the tests move to chipsim | 1.8.8 | 6.8 MB | |
 | `esp-qemu` (emulators) | Espressif's QEMU, xtensa and riscv32, two archives | esp-develop-9.2.2-20261109 | 72.7 MB | |
 | `renode` (emulators) | Renode, portable | 1.17.1 | 111.3 MB | |
 | `esp-idf` (`--with-wifi`) | ESP-IDF, with its submodules | 6.1.1 | 312.7 MB | about 751 MB |
@@ -319,7 +320,9 @@ is taken first; setup's copy is used when no other is found. So:
 | ESP-IDF's Python | | That ESP-IDF tools folder's `python_env\idf6.1_py*_env`, then the tools folder's `esp-idf-python` |
 
 The tests find Node.js, Espressif's QEMU (`CHIPSHARP_ESP_QEMU`) and Renode (`CHIPSHARP_RENODE`) the same way, the tools
-folder last. Running a simulator by hand is another matter: setup puts no Node.js on the PATH, so for `npm ci` and
+folder last; the AVR bootloader scenarios find Optiboot and ATmegaBOOT in `arduino-avr-core-1.8.8` there, once setup
+installs it (`tests/scenarios/avr-boot/README.md`). chipsim, which runs the AVR boards' programs, is built with ChipSharp and needs
+no tool of its own. Running a simulator by hand is another matter: setup puts no Node.js on the PATH, so for `npm ci` and
 `node tools\rp2040-sim\run.mjs ...` put setup's on the PATH of that terminal alone:
 
 ```powershell

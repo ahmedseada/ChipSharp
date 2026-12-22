@@ -1,10 +1,29 @@
-booting {program} (39 UF2 blocks), running 20000 ms of simulated time
-[    75.250 ms] UART0 baud 116604
-[    75.250 ms] UART0 baud 115207
-[    75.250 ms] GPIO0 input pull-down
-[    75.251 ms] UART0: 385001
-[    75.262 ms] UART0: 5000
-[    75.266 ms] UART0: 40
-[    75.273 ms] UART0: 201
-[    75.277 ms] UART0: 50
-[    75.277 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (71 UF2 blocks), running 60000 ms of simulated time
+[     0.096 ms] UART0 baud 116604
+[     0.096 ms] UART0 baud 115207
+[     0.096 ms] GPIO0 input pull-down
+[     0.106 ms] UART0: none has 4 has 5 none
+[     0.164 ms] UART0: has 7 none has -4 has 16
+[     0.175 ms] UART0: True False False True True True
+[     0.186 ms] UART0: 9 4 0 -1 4
+[     0.210 ms] UART0: 3 False
+[     0.217 ms] UART0: Amber |True False
+[     0.239 ms] UART0: reading 3||3
+[     0.244 ms] UART0: False False
+[     0.258 ms] UART0: 13 Green
+[     0.262 ms] UART0: 9 2
+[     0.278 ms] UART0: True 4 True False
+[     0.300 ms] UART0: 4 False 4 False
+[     0.311 ms] UART0: True False True False
+[     0.326 ms] UART0: 4 0 4||
+[     0.327 ms] UART0: 
+[     0.329 ms] UART0: 4
+[     0.331 ms] UART0: Amber
+[     0.350 ms] UART0: reading 3
+[     0.391 ms] UART0: [] [4] [   ] [4  ] [04] [Amber] [reading 3]
+[     0.419 ms] UART0: 4| Amber|9
+[     0.425 ms] UART0: -4-Amber
+[     0.437 ms] UART0: |True|False True
+[     0.505 ms] UART0: 2500000000 True
+[     0.507 ms] UART0: False
+[     0.507 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

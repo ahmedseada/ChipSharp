@@ -1,11 +1,2 @@
-2754
-172
-18382
-11234
-11325
-7267
-13089
-37103
-15965
-18600
-6.780015131343151E+32
+start
+Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 has no GPIO 30: its pins are GPIO 0 to 29. (Parameter 'pin')

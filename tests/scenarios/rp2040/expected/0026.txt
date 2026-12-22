@@ -1,32 +1,13 @@
-booting {program} (31 UF2 blocks), running 1000 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x27 write 08
-[     5.033 ms] LCD 0x27 backlight on
-[     5.033 ms] LCD 0x27 display off
-[    50.036 ms] I2C1 0x27 write 38 3c 38
-[    54.589 ms] I2C1 0x27 write 38 3c 38
-[    54.743 ms] I2C1 0x27 write 38 3c 38
-[    54.796 ms] I2C1 0x27 write 28 2c 28
-[    54.851 ms] I2C1 0x27 write 28 2c 28 8c 88
-[    54.906 ms] I2C1 0x27 write 08 0c 08 8c 88
-[    54.960 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    57.016 ms] I2C1 0x27 write 08 0c 08 6c 68
-[    57.070 ms] I2C1 0x27 write 08 0c 08 cc c8
-[    57.123 ms] UART0 baud 116604
-[    57.123 ms] UART0 baud 115207
-[    57.123 ms] GPIO0 input pull-down
-[    57.124 ms] UART0: True
-[    57.128 ms] I2C1 0x27 write c8 cc c8 3c 38
-[    57.182 ms] I2C1 0x27 write 49 4d 49 8d 89
-[    57.236 ms] I2C1 0x27 write 69 6d 69 9d 99
-[    57.290 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    59.344 ms] I2C1 0x27 write 00
-[    59.348 ms] I2C1 0x27 write 80 84 80 04 00
-[    59.403 ms] I2C1 0x27 write 41 45 41 15 11
-[    59.455 ms] I2C1 0x27 write 08
-[    59.458 ms] UART0: done
-[    64.455 ms] LCD 0x27: |A               |
-[    64.455 ms] LCD 0x27: |                |
-[    64.455 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (29 UF2 blocks), running 300 ms of simulated time
+[     0.029 ms] USB attached, full speed
+[   100.029 ms] USB bus reset
+[   120.096 ms] USB SET_ADDRESS 5
+[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
+[   122.458 ms] USB SET_CONFIGURATION 1
+[   122.458 ms] USB port opened: 115200 baud, DTR on
+[   150.076 ms] USB: count 3
+[   200.087 ms] USB: count 4
+[   250.100 ms] USB: count 5
+[   300.075 ms] stopped: 300 ms of simulated time have passed

@@ -1,94 +1,103 @@
-booting {program} (14 UF2 blocks), running 150 ms of simulated time
-[     0.021 ms] GPIO15 input pull-up
-[   100.004 ms] GPIO15 low
-[   101.103 ms] GPIO15 input pull-up
-[   101.133 ms] input: GPIO15 low
-[   101.213 ms] input: GPIO15 high
-[   101.293 ms] input: GPIO15 low
-[   101.343 ms] input: GPIO15 high
-[   101.370 ms] input: GPIO15 low
-[   101.420 ms] input: GPIO15 high
-[   101.447 ms] input: GPIO15 low
-[   101.497 ms] input: GPIO15 high
-[   101.524 ms] input: GPIO15 low
-[   101.574 ms] input: GPIO15 high
-[   101.601 ms] input: GPIO15 low
-[   101.651 ms] input: GPIO15 high
-[   101.678 ms] input: GPIO15 low
-[   101.728 ms] input: GPIO15 high
-[   101.755 ms] input: GPIO15 low
-[   101.805 ms] input: GPIO15 high
-[   101.832 ms] input: GPIO15 low
-[   101.882 ms] input: GPIO15 high
-[   101.952 ms] input: GPIO15 low
-[   102.002 ms] input: GPIO15 high
-[   102.072 ms] input: GPIO15 low
-[   102.122 ms] input: GPIO15 high
-[   102.192 ms] input: GPIO15 low
-[   102.242 ms] input: GPIO15 high
-[   102.269 ms] input: GPIO15 low
-[   102.319 ms] input: GPIO15 high
-[   102.346 ms] input: GPIO15 low
-[   102.396 ms] input: GPIO15 high
-[   102.423 ms] input: GPIO15 low
-[   102.473 ms] input: GPIO15 high
-[   102.500 ms] input: GPIO15 low
-[   102.550 ms] input: GPIO15 high
-[   102.620 ms] input: GPIO15 low
-[   102.670 ms] input: GPIO15 high
-[   102.697 ms] input: GPIO15 low
-[   102.747 ms] input: GPIO15 high
-[   102.774 ms] input: GPIO15 low
-[   102.824 ms] input: GPIO15 high
-[   102.851 ms] input: GPIO15 low
-[   102.901 ms] input: GPIO15 high
-[   102.928 ms] input: GPIO15 low
-[   102.978 ms] input: GPIO15 high
-[   103.005 ms] input: GPIO15 low
-[   103.055 ms] input: GPIO15 high
-[   103.082 ms] input: GPIO15 low
-[   103.132 ms] input: GPIO15 high
-[   103.159 ms] input: GPIO15 low
-[   103.209 ms] input: GPIO15 high
-[   103.236 ms] input: GPIO15 low
-[   103.286 ms] input: GPIO15 high
-[   103.313 ms] input: GPIO15 low
-[   103.363 ms] input: GPIO15 high
-[   103.433 ms] input: GPIO15 low
-[   103.483 ms] input: GPIO15 high
-[   103.553 ms] input: GPIO15 low
-[   103.603 ms] input: GPIO15 high
-[   103.673 ms] input: GPIO15 low
-[   103.723 ms] input: GPIO15 high
-[   103.750 ms] input: GPIO15 low
-[   103.800 ms] input: GPIO15 high
-[   103.870 ms] input: GPIO15 low
-[   103.920 ms] input: GPIO15 high
-[   103.947 ms] input: GPIO15 low
-[   103.997 ms] input: GPIO15 high
-[   104.067 ms] input: GPIO15 low
-[   104.117 ms] input: GPIO15 high
-[   104.187 ms] input: GPIO15 low
-[   104.237 ms] input: GPIO15 high
-[   104.307 ms] input: GPIO15 low
-[   104.357 ms] input: GPIO15 high
-[   104.384 ms] input: GPIO15 low
-[   104.434 ms] input: GPIO15 high
-[   104.504 ms] input: GPIO15 low
-[   104.554 ms] input: GPIO15 high
-[   104.581 ms] input: GPIO15 low
-[   104.631 ms] input: GPIO15 high
-[   104.701 ms] input: GPIO15 low
-[   104.751 ms] input: GPIO15 high
-[   104.821 ms] input: GPIO15 low
-[   104.871 ms] input: GPIO15 high
-[   104.941 ms] input: GPIO15 low
-[   104.991 ms] input: GPIO15 high
-[   105.018 ms] input: GPIO15 low
-[   105.025 ms] UART0 baud 116604
-[   105.025 ms] UART0 baud 115207
-[   105.025 ms] GPIO0 input pull-down
-[   105.026 ms] UART0: 235
-[   105.033 ms] UART0: 450
-[   105.068 ms] input: GPIO15 high
-[   105.068 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (29 UF2 blocks), running 200 ms of simulated time
+[     0.025 ms] GPIO10 input pull-down
+[     0.025 ms] GPIO11 input pull-down
+[     0.026 ms] GPIO12 input pull-down
+[     0.026 ms] GPIO14 input pull-down
+[     0.026 ms] GPIO14 low
+[     0.026 ms] GPIO14 high
+[     0.027 ms] GPIO14 low
+[     0.028 ms] GPIO14 high
+[     0.028 ms] SPI1 mode 0, 992063 Hz
+[     0.030 ms] UART0 baud 116604
+[     0.030 ms] UART0 baud 115207
+[     0.030 ms] GPIO0 input pull-down
+[     0.031 ms] UART0: 0
+[     0.031 ms] GPIO7 input pull-down
+[     0.031 ms] GPIO7 low
+[     0.031 ms] GPIO7 high
+[     0.031 ms] GPIO5 input pull-down
+[     0.032 ms] GPIO5 input
+[     0.032 ms] GPIO6 input pull-down
+[     0.032 ms] GPIO6 low
+[     0.032 ms] GPIO7 low
+[     0.034 ms] GPIO7 high
+[     0.035 ms] GPIO6 high
+[     0.035 ms] GPIO6 low
+[     0.035 ms] GPIO6 high
+[     0.035 ms] GPIO6 low
+[     0.036 ms] GPIO6 high
+[     0.036 ms] GPIO6 low
+[     0.036 ms] GPIO6 high
+[     0.036 ms] GPIO6 low
+[     0.037 ms] GPIO6 high
+[     0.037 ms] GPIO6 low
+[     0.037 ms] GPIO6 high
+[     0.037 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     0.038 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     0.038 ms] GPIO6 low
+[     0.039 ms] GPIO6 high
+[     0.039 ms] GPIO6 low
+[     0.039 ms] GPIO6 high
+[     0.040 ms] GPIO6 low
+[     0.040 ms] GPIO6 high
+[     0.040 ms] GPIO6 low
+[     0.040 ms] GPIO6 high
+[     0.041 ms] GPIO6 low
+[     0.041 ms] GPIO6 high
+[     0.041 ms] GPIO6 low
+[     0.041 ms] GPIO6 high
+[     0.042 ms] GPIO6 low
+[     0.042 ms] GPIO6 high
+[     0.042 ms] GPIO6 low
+[     0.042 ms] GPIO6 high
+[     0.043 ms] GPIO6 low
+[     0.043 ms] GPIO7 low
+[     0.045 ms] GPIO7 high
+[     0.045 ms] GPIO6 high
+[     0.046 ms] GPIO6 low
+[     0.046 ms] GPIO6 high
+[     0.046 ms] GPIO6 low
+[     0.046 ms] GPIO6 high
+[     0.047 ms] GPIO6 low
+[     0.047 ms] GPIO6 high
+[     0.047 ms] GPIO6 low
+[     0.047 ms] GPIO6 high
+[     0.048 ms] GPIO6 low
+[     0.048 ms] GPIO6 high
+[     0.048 ms] GPIO6 low
+[     0.048 ms] GPIO6 high
+[     0.049 ms] GPIO6 low
+[     0.049 ms] GPIO6 high
+[     0.049 ms] GPIO6 low
+[     0.050 ms] GPIO6 high
+[     0.050 ms] GPIO6 low
+[     0.050 ms] GPIO6 high
+[     0.050 ms] GPIO6 low
+[     0.051 ms] GPIO6 high
+[     0.051 ms] GPIO6 low
+[     0.051 ms] GPIO6 high
+[     0.051 ms] GPIO6 low
+[     0.052 ms] GPIO6 high
+[     0.052 ms] GPIO6 low
+[     0.052 ms] GPIO6 high
+[     0.052 ms] GPIO6 low
+[     0.053 ms] GPIO6 high
+[     0.053 ms] GPIO6 low
+[     0.053 ms] GPIO6 high
+[     0.053 ms] GPIO6 low
+[     0.059 ms] UART0: FFFF True
+[     0.059 ms] GPIO13 input pull-down
+[     0.059 ms] GPIO13 low
+[     0.059 ms] GPIO13 high
+[     0.060 ms] GPIO13 low
+[     0.062 ms] GPIO13 high
+[     0.062 ms] GPIO13 low
+[     0.064 ms] GPIO13 high
+[     0.064 ms] GPIO13 low
+[     0.066 ms] GPIO13 high
+[     0.066 ms] GPIO13 low
+[     0.068 ms] GPIO13 high
+[     0.079 ms] UART0: 0 0 0 0 -1
+[     0.079 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

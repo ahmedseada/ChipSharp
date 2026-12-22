@@ -1,14 +1,90 @@
-booting {program} (5 UF2 blocks), running 1600 ms of simulated time
-[     0.020 ms] GPIO25 input pull-down
-[     0.021 ms] GPIO25 low
-[     0.021 ms] GPIO25 high
-[   200.000 ms] input: GPIO15 high
-[   400.000 ms] input: GPIO15 low
-[   500.022 ms] GPIO25 low
-[   600.000 ms] input: GPIO15 high
-[   800.000 ms] input: GPIO15 low
-[  1000.000 ms] input: GPIO15 high
-[  1000.021 ms] GPIO25 high
-[  1200.000 ms] input: GPIO15 low
-[  1500.022 ms] GPIO25 low
-[  1600.000 ms] stopped: 1600 ms of simulated time have passed
+booting {program} (24 UF2 blocks), running 3000 ms of simulated time
+[     0.033 ms] GPIO22 input pull-down
+[     0.038 ms] UART0 baud 116604
+[     0.038 ms] UART0 baud 115207
+[     0.038 ms] GPIO0 input pull-down
+[     0.044 ms] UART0: servo at 0 degrees
+[    20.032 ms] GPIO6 input pull-down
+[    40.032 ms] GPIO22 PWM 50.00 Hz, duty 5.00% (999.90 us high)
+[    80.032 ms] GPIO22 PWM 50.00 Hz, duty 5.14% (1027.09 us high)
+[   120.031 ms] GPIO22 PWM 50.00 Hz, duty 5.27% (1054.89 us high)
+[   160.031 ms] GPIO22 PWM 50.00 Hz, duty 5.42% (1083.00 us high)
+[   200.031 ms] GPIO22 PWM 50.00 Hz, duty 5.56% (1111.10 us high)
+[   240.031 ms] GPIO22 PWM 50.00 Hz, duty 5.69% (1137.99 us high)
+[   280.030 ms] GPIO22 PWM 50.00 Hz, duty 5.83% (1166.09 us high)
+[   320.030 ms] GPIO22 PWM 50.00 Hz, duty 5.97% (1193.89 us high)
+[   360.030 ms] GPIO22 PWM 50.00 Hz, duty 6.11% (1222.00 us high)
+[   360.108 ms] UART0: servo at 45 degrees
+[   400.029 ms] GPIO22 PWM 50.00 Hz, duty 6.25% (1250.11 us high)
+[   440.029 ms] GPIO22 PWM 50.00 Hz, duty 6.38% (1276.99 us high)
+[   480.029 ms] GPIO22 PWM 50.00 Hz, duty 6.53% (1305.10 us high)
+[   520.029 ms] GPIO22 PWM 50.00 Hz, duty 6.66% (1332.90 us high)
+[   560.028 ms] GPIO22 PWM 50.00 Hz, duty 6.81% (1361.00 us high)
+[   600.028 ms] GPIO22 PWM 50.00 Hz, duty 6.94% (1387.89 us high)
+[   640.028 ms] GPIO22 PWM 50.00 Hz, duty 7.08% (1415.99 us high)
+[   680.028 ms] GPIO22 PWM 50.00 Hz, duty 7.22% (1444.10 us high)
+[   720.027 ms] GPIO22 PWM 50.00 Hz, duty 7.36% (1471.90 us high)
+[   720.175 ms] UART0: servo at 90 degrees
+[   760.027 ms] GPIO22 PWM 50.00 Hz, duty 7.50% (1500.01 us high)
+[   800.027 ms] GPIO22 PWM 50.00 Hz, duty 7.63% (1526.89 us high)
+[   840.026 ms] GPIO22 PWM 50.00 Hz, duty 7.78% (1554.99 us high)
+[   880.026 ms] GPIO22 PWM 50.00 Hz, duty 7.92% (1583.10 us high)
+[   920.026 ms] GPIO22 PWM 50.00 Hz, duty 8.05% (1610.90 us high)
+[   960.026 ms] GPIO22 PWM 50.00 Hz, duty 8.19% (1638.09 us high)
+[  1000.025 ms] GPIO22 PWM 50.00 Hz, duty 8.33% (1665.89 us high)
+[  1040.025 ms] GPIO22 PWM 50.00 Hz, duty 8.47% (1694.00 us high)
+[  1080.025 ms] GPIO22 PWM 50.00 Hz, duty 8.61% (1722.10 us high)
+[  1080.245 ms] UART0: servo at 135 degrees
+[  1120.025 ms] GPIO22 PWM 50.00 Hz, duty 8.75% (1749.90 us high)
+[  1160.024 ms] GPIO22 PWM 50.00 Hz, duty 8.89% (1777.09 us high)
+[  1200.024 ms] GPIO22 PWM 50.00 Hz, duty 9.02% (1804.89 us high)
+[  1240.024 ms] GPIO22 PWM 50.00 Hz, duty 9.17% (1833.00 us high)
+[  1280.023 ms] GPIO22 PWM 50.00 Hz, duty 9.31% (1861.11 us high)
+[  1320.023 ms] GPIO22 PWM 50.00 Hz, duty 9.44% (1887.99 us high)
+[  1360.023 ms] GPIO22 PWM 50.00 Hz, duty 9.58% (1916.10 us high)
+[  1400.023 ms] GPIO22 PWM 50.00 Hz, duty 9.72% (1943.90 us high)
+[  1440.022 ms] GPIO22 PWM 50.00 Hz, duty 9.86% (1972.00 us high)
+[  1440.317 ms] UART0: servo at 180 degrees
+[  1480.022 ms] GPIO22 PWM 50.00 Hz, duty 10.00% (2000.11 us high)
+[  1520.022 ms] GPIO22 PWM 50.00 Hz, duty 9.86% (1972.00 us high)
+[  1560.021 ms] GPIO22 PWM 50.00 Hz, duty 9.72% (1943.90 us high)
+[  1600.021 ms] GPIO22 PWM 50.00 Hz, duty 9.58% (1916.10 us high)
+[  1640.021 ms] GPIO22 PWM 50.00 Hz, duty 9.44% (1887.99 us high)
+[  1680.021 ms] GPIO22 PWM 50.00 Hz, duty 9.31% (1861.11 us high)
+[  1720.020 ms] GPIO22 PWM 50.00 Hz, duty 9.17% (1833.00 us high)
+[  1760.020 ms] GPIO22 PWM 50.00 Hz, duty 9.02% (1804.89 us high)
+[  1800.020 ms] GPIO22 PWM 50.00 Hz, duty 8.89% (1777.09 us high)
+[  1800.401 ms] UART0: servo at 135 degrees
+[  1840.020 ms] GPIO22 PWM 50.00 Hz, duty 8.75% (1749.90 us high)
+[  1880.019 ms] GPIO22 PWM 50.00 Hz, duty 8.61% (1722.10 us high)
+[  1920.019 ms] GPIO22 PWM 50.00 Hz, duty 8.47% (1694.00 us high)
+[  1960.019 ms] GPIO22 PWM 50.00 Hz, duty 8.33% (1665.89 us high)
+[  2000.018 ms] GPIO22 PWM 50.00 Hz, duty 8.19% (1638.09 us high)
+[  2040.018 ms] GPIO22 PWM 50.00 Hz, duty 8.05% (1610.90 us high)
+[  2080.018 ms] GPIO22 PWM 50.00 Hz, duty 7.92% (1583.10 us high)
+[  2120.018 ms] GPIO22 PWM 50.00 Hz, duty 7.78% (1554.99 us high)
+[  2160.017 ms] GPIO22 PWM 50.00 Hz, duty 7.63% (1526.89 us high)
+[  2160.481 ms] UART0: servo at 90 degrees
+[  2200.017 ms] GPIO22 PWM 50.00 Hz, duty 7.50% (1500.01 us high)
+[  2240.017 ms] GPIO22 PWM 50.00 Hz, duty 7.36% (1471.90 us high)
+[  2280.017 ms] GPIO22 PWM 50.00 Hz, duty 7.22% (1444.10 us high)
+[  2320.016 ms] GPIO22 PWM 50.00 Hz, duty 7.08% (1415.99 us high)
+[  2360.016 ms] GPIO22 PWM 50.00 Hz, duty 6.94% (1387.89 us high)
+[  2400.016 ms] GPIO22 PWM 50.00 Hz, duty 6.81% (1361.00 us high)
+[  2440.015 ms] GPIO22 PWM 50.00 Hz, duty 6.66% (1332.90 us high)
+[  2480.015 ms] GPIO22 PWM 50.00 Hz, duty 6.53% (1305.10 us high)
+[  2520.015 ms] GPIO22 PWM 50.00 Hz, duty 6.38% (1276.99 us high)
+[  2520.559 ms] UART0: servo at 45 degrees
+[  2560.015 ms] GPIO22 PWM 50.00 Hz, duty 6.25% (1250.11 us high)
+[  2600.014 ms] GPIO22 PWM 50.00 Hz, duty 6.11% (1222.00 us high)
+[  2640.014 ms] GPIO22 PWM 50.00 Hz, duty 5.97% (1193.89 us high)
+[  2680.014 ms] GPIO22 PWM 50.00 Hz, duty 5.83% (1166.09 us high)
+[  2720.014 ms] GPIO22 PWM 50.00 Hz, duty 5.69% (1137.99 us high)
+[  2760.013 ms] GPIO22 PWM 50.00 Hz, duty 5.56% (1111.10 us high)
+[  2800.013 ms] GPIO22 PWM 50.00 Hz, duty 5.42% (1083.00 us high)
+[  2840.013 ms] GPIO22 PWM 50.00 Hz, duty 5.27% (1054.89 us high)
+[  2880.012 ms] GPIO22 PWM 50.00 Hz, duty 5.14% (1027.09 us high)
+[  2880.623 ms] UART0: servo at 0 degrees
+[  2920.012 ms] GPIO22 PWM 50.00 Hz, duty 5.00% (999.90 us high)
+[  2960.012 ms] GPIO22 PWM 50.00 Hz, duty 5.14% (1027.09 us high)
+[  3000.000 ms] stopped: 3000 ms of simulated time have passed

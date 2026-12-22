@@ -1,7 +1,20 @@
-booting {program} (35 UF2 blocks), running 1000 ms of simulated time
-[     0.065 ms] UART0 baud 116604
-[     0.065 ms] UART0 baud 115207
-[     0.065 ms] GPIO0 input pull-down
-[     0.067 ms] UART0: go
-[     0.092 ms] UART0: Unhandled exception. System.InvalidCastException: Unable to cast object of type 'System.UInt32' to type 'System.Int32'.
-[     0.092 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001e80, e.g. a division by zero
+booting {program} (69 UF2 blocks), running 20000 ms of simulated time
+[     0.139 ms] UART0 baud 116604
+[     0.140 ms] UART0 baud 115207
+[     0.140 ms] GPIO0 input pull-down
+[     0.143 ms] UART0: leaving 0
+[     0.149 ms] UART0: leaving 1
+[     0.155 ms] UART0: leaving 2
+[     0.164 ms] UART0: caught at 3: bottom
+[     0.168 ms] UART0: leaving 3
+[     0.172 ms] UART0: leaving 4
+[     0.176 ms] UART0: leaving 5
+[     0.183 ms] UART0: 102
+[     0.190 ms] UART0: inner finally
+[     0.195 ms] UART0: caught a
+[     0.199 ms] UART0: outer finally
+[     0.211 ms] UART0: outer caught in catch
+[     0.214 ms] UART0: try
+[     0.222 ms] UART0: caught in finally
+[     0.233 ms] UART0: caught replaces it
+[     0.234 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

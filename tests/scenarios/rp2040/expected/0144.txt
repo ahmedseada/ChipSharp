@@ -1,6 +1,82 @@
-booting {program} (18 UF2 blocks), running 50 ms of simulated time
-[     0.023 ms] UART0 baud 116604
-[     0.023 ms] UART0 baud 115207
-[     0.023 ms] GPIO0 input pull-down
-[     0.079 ms] UART0: Unhandled exception. System.ArgumentException: A bit stream's times are 0 < zeroHigh < oneHigh < period <= 1000000 ns and a reset of 0 ns or more: not 625, 300, 1250 and 300000. (Parameter 'period')
-[     0.080 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100006cc, e.g. a division by zero
+booting {program} (10 UF2 blocks), running 1000 ms of simulated time
+[    10.027 ms] GPIO9 input pull-down
+[    10.027 ms] GPIO9 low
+[    10.028 ms] GPIO10 input pull-down
+[    10.028 ms] GPIO10 low
+[    10.028 ms] GPIO11 input pull-down
+[    10.028 ms] GPIO11 low
+[    10.028 ms] GPIO12 input pull-down
+[    10.029 ms] GPIO12 low
+[    10.029 ms] GPIO13 input pull-down
+[    10.029 ms] GPIO13 low
+[    10.029 ms] GPIO14 input pull-down
+[    10.029 ms] GPIO14 low
+[    10.029 ms] GPIO15 input pull-down
+[    10.030 ms] GPIO15 low
+[    10.030 ms] GPIO9 high
+[    10.030 ms] GPIO10 high
+[    10.030 ms] GPIO11 high
+[    10.030 ms] GPIO12 high
+[    10.030 ms] GPIO13 high
+[    10.031 ms] GPIO14 high
+[    10.031 ms] GPIO15 high
+[    10.031 ms] GPIO21 input pull-down
+[    10.031 ms] GPIO21 low
+[    10.032 ms] GPIO20 input pull-down
+[    10.032 ms] GPIO20 low
+[    10.032 ms] GPIO19 input pull-down
+[    10.032 ms] GPIO19 low
+[    10.032 ms] GPIO18 input pull-down
+[    10.032 ms] GPIO18 low
+[    10.033 ms] GPIO17 input pull-down
+[    10.033 ms] GPIO17 low
+[    10.033 ms] GPIO16 input pull-down
+[    10.033 ms] GPIO16 low
+[    10.033 ms] GPIO22 input pull-down
+[    10.033 ms] GPIO22 low
+[    10.034 ms] GPIO26 input pull-down
+[    10.034 ms] GPIO26 low
+[    20.035 ms] GPIO9 low
+[    20.035 ms] GPIO10 low
+[    20.035 ms] GPIO11 low
+[    20.036 ms] GPIO21 high
+[    20.036 ms] GPIO20 high
+[    20.036 ms] GPIO19 high
+[    30.037 ms] GPIO26 high
+[    40.038 ms] GPIO18 high
+[    40.038 ms] GPIO22 high
+[    40.038 ms] GPIO9 high
+[    40.038 ms] GPIO10 high
+[    40.039 ms] GPIO12 low
+[    40.039 ms] GPIO13 low
+[    40.039 ms] GPIO14 low
+[    40.039 ms] GPIO15 low
+[    50.040 ms] GPIO21 low
+[    50.040 ms] GPIO18 low
+[    50.041 ms] GPIO22 low
+[    50.041 ms] GPIO9 low
+[    50.041 ms] GPIO10 low
+[    50.041 ms] GPIO11 high
+[    50.042 ms] GPIO14 high
+[    60.043 ms] GPIO21 high
+[    60.044 ms] GPIO18 high
+[    60.044 ms] GPIO17 high
+[    60.044 ms] GPIO16 high
+[    60.044 ms] GPIO26 low
+[    70.045 ms] GPIO26 high
+[    70.045 ms] GPIO21 low
+[    70.045 ms] GPIO20 low
+[    70.046 ms] GPIO19 low
+[    70.046 ms] GPIO18 low
+[    70.046 ms] GPIO17 low
+[    70.046 ms] GPIO16 low
+[    70.046 ms] GPIO26 low
+[    70.046 ms] GPIO9 high
+[    70.047 ms] GPIO10 high
+[    70.047 ms] GPIO12 high
+[    70.047 ms] GPIO13 high
+[    70.047 ms] GPIO15 high
+[    80.048 ms] GPIO26 high
+[    80.049 ms] GPIO15 low
+[    90.050 ms] GPIO26 low
+[   100.051 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

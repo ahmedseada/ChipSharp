@@ -1,10 +1,7 @@
-2
-3
-2 2 2 8 8 0 
-0 2 2 8 8 2 
-3
-0 0 0 2 8 8 
-0 0 0 2 8 8 
-4
-0
--2
+before
+caught System.DivideByZeroException: Attempted to divide by zero.
+own message
+InvalidOperationException
+Operation is not valid due to the current state of the object.
+nothing thrown
+after

@@ -1,1 +1,3 @@
-No DS1307 running: the clock starts at 2026-11-27 18:00:00
+1
+-1
+Unhandled exception. System.ArgumentException: At least one object must implement IComparable.

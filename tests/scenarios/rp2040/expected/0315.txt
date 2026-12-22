@@ -1,7 +1,10 @@
-booting {program} (53 UF2 blocks), running 5000 ms of simulated time
-[     0.085 ms] UART0 baud 116604
-[     0.085 ms] UART0 baud 115207
-[     0.085 ms] GPIO0 input pull-down
-[     0.087 ms] UART0: start
-[     0.154 ms] UART0: Unhandled exception. System.InvalidOperationException: nobody catches this
-[     0.155 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002d76, e.g. a division by zero
+booting {program} (6 UF2 blocks), running 200 ms of simulated time
+[     0.021 ms] GPIO10 input pull-down
+[     0.021 ms] GPIO10 low
+[     5.021 ms] GPIO10 high
+[    10.021 ms] GPIO10 low
+[    15.021 ms] GPIO10 high
+[    20.021 ms] GPIO10 low
+[    25.021 ms] GPIO10 high
+[    30.022 ms] GPIO10 low
+[    50.023 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

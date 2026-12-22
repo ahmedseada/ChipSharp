@@ -442,6 +442,7 @@ In the simulators: `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` pri
 (`UART1 format 8E1`) and each break (`UART1 break`, `UART1 break ended, 176.352 us low`); with `--uart-timing` they time
 the bytes as the chip's UART does and print each run once its last stop bit has gone (`UART1 sent 8 bytes: 01 03 00 00
 00 02 c4 0b, the last stop bit at 4.625 ms`), next to the driver-enable pin's own lines; `--break 1@10ms` puts a break
-in UART1's receiver. `tools/avr-sim/run.mjs` does the same (its breaks are D1's own lines); chipsim's ESP32s, ESP8266,
+in UART1's receiver. `tools/avr-sim/run.mjs` does the same (its breaks are D1's own lines), and so do chipsim's
+ATmega328P and ATmega32U4, with the same options and lines (`chipsim atmega328p --help`); chipsim's ESP32s, ESP8266,
 CH32V003 and STM8S103 print the formats, the ESP32s the breaks, all the pins' lines. None checks a parity bit; see
 [Hardware in the simulators](simulator.md#serial-line-control-in-the-simulators).

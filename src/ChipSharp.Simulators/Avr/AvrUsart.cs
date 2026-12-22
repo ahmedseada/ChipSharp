@@ -21,12 +21,13 @@
 // THE SOFTWARE.
 //
 // Ported to C# from avr8js (github.com/wokwi/avr8js) src/peripherals/usart.ts at commit
-// bee6f0a94e0e27786f6bc21aee3c775849fb50fd (tag v0.21.1). Changed: written as C#; AVRUSART is AvrUsart and
-// USARTConfig the record AvrUsartConfig; usart0Config is a static member of AvrUsart; the callbacks are Action delegates
+// bee6f0a94e0e27786f6bc21aee3c775849fb50fd (tag v0.21.1). Changed: written as C#; AVRUSART is AvrUsart and USARTConfig
+// the record AvrUsartConfig; usart0Config is a static member of AvrUsart; the callbacks are Action delegates
 // (onByteTransmit an Action<byte>, onLineTransmit an Action<string>); the line buffer is a StringBuilder; writeByte
 // returns a bool?, null where avr8js returns undefined (a byte taken at once); the baud rate is a long, floored as
-// avr8js floors it; the base frequency is a long; the interrupts, the config and cyclesPerChar, private in avr8js, are
-// internal, because tools/avr-sim's run.mjs reaches them as JavaScript can.
+// avr8js floors it; the base frequency is a double (a fraction kept, as a JavaScript number); the interrupts, the
+// config and cyclesPerChar, private in avr8js, are internal, because tools/avr-sim's run.mjs reaches them as JavaScript
+// can.
 
 using System.Text;
 
@@ -93,13 +94,13 @@ public sealed class AvrUsart
     private const int UCSRC_UCPOL = 0x1; // Clock Polarity
 
     private readonly AvrCpu _cpu;
-    private readonly long _freqHz;
+    private readonly double _freqHz;
     private readonly StringBuilder _lineBuffer = new();
     private bool _rxBusyValue;
     private int _rxByte;
 
     /// <summary>A USART on <paramref name="cpu"/>, with <paramref name="config"/>'s registers, clocked at <paramref name="freqHz"/>.</summary>
-    public AvrUsart(AvrCpu cpu, AvrUsartConfig config, long freqHz)
+    public AvrUsart(AvrCpu cpu, AvrUsartConfig config, double freqHz)
     {
         ArgumentNullException.ThrowIfNull(cpu);
         ArgumentNullException.ThrowIfNull(config);

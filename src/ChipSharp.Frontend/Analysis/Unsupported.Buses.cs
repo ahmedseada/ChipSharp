@@ -20,4 +20,11 @@ internal sealed partial record Unsupported
     /// <param name="what">What is wrong, e.g. "GPIO 6 is not an SDA pin of I2C bus 0 (I2c.Open's sda) on target 'pico'".</param>
     /// <param name="hint">What the target has, e.g. "Its SDA pins are GPIO 0, 4, 8, 12, 16, 20, 24 and 28."</param>
     public static Unsupported BusArgument(string what, string hint) => Rule(what, hint);
+
+    /// <summary>A constant size of an SPI frame that is not 1 to 16 bits (<see cref="SpiFrameRules"/>), on any target.</summary>
+    /// <param name="bits">The size.</param>
+    /// <param name="where">Whose argument it is, e.g. "SpiFrames's bits".</param>
+    public static Unsupported SpiFrameBits(int bits, string where) => Rule(
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"SPI frames of {bits} bits ({where}) do not exist"),
+        "An SPI frame has 1 to 16 bits. SPI marks no frames on the wire, so a longer one is several in a row: 24 bits are 3 of 8.");
 }

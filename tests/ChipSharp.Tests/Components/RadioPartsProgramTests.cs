@@ -139,7 +139,8 @@ public sealed class RadioPartsProgramTests
         var types = program.Methods.Select(m => m.DeclaringType.FullName).ToHashSet();
         Assert.Contains(types, name => name.StartsWith("ChipSharp.Components.Rc522Core", StringComparison.Ordinal));
         Assert.Contains(types, name => name.StartsWith("ChipSharp.Components.Nrf24Core", StringComparison.Ordinal));
-        Assert.Contains(types, name => name.StartsWith("ChipSharp.Components.EspAtCore", StringComparison.Ordinal));
+        // (EspAt's static class over its logic since the modem's TCP and UDP: EspAtLogic, which EspAtCore wraps too)
+        Assert.Contains(types, name => name.StartsWith("ChipSharp.Components.EspAtLogic", StringComparison.Ordinal));
         Assert.Contains("ChipSharp.Components.EspAtParser", types);
 
         var llvm = string.Concat(new LlvmCodeGenerator().Generate(module, target.WithoutHeap()).Files.Select(f => f.Content));

@@ -2,7 +2,11 @@
 // messages, the UF2 loading and its checks, boot2 copied to RAM, the stand-in boot ROM and its flash functions, the pins'
 // lines (a PWM output's measured: pwmEdge; a quiet part's chip select not printed) and UART0's and UART1's, --input,
 // --send, --send-file, --uart0, --flash-file, --ms, the main loop, its stop reasons and exit codes. Of uart-line.mjs, what every run does (a frame format other than 8N1, a break sent) and --break, as the
-// UARTs' lines need them. Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
+// UARTs' lines need them. And (W6e P2) its devices, on chipsim's shared ones through Rp2Chip: --i2c and --spi
+// (devices/buses.mjs: Rp2Buses), --adc (rp2040js's ADC: GPIO26 to GPIO29, the temperature sensor; an ADS1115's inputs),
+// --padauk, --pin, --lcd, --wave and --loop. And (W6e P2) the USB port: the USB host (usb-host.mjs and usb-classes.mjs: UsbHost and
+// UsbClasses, whose options they parse) on rp2040js's USB controller, attached and finished as run.mjs does it, with every --usb-*
+// option and --no-usb-host. Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
 // parts that are a later phase's are marked "// later: <phase>"; a run that asks for one of those stops with a message
 // (exit code 2) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
 //
@@ -67,7 +71,8 @@ public static partial class Rp2040Run
     // ---- The usage: run.mjs's, with the parts its modules give ---------------------------------------------------------
     // devices/catalog.mjs's I2C_MORE, busUsage([0, 1]) (devices/buses.mjs's USAGE)
     private const string I2C_MORE = "qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|vl53l0x|" +
-        "pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532";
+        "pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532|" +
+        "ht16k33[@<rows|matrix|digits>[-k<line>:<key>]]|ssd1309[=<file.png>]|ssd1327[=<file.png>]";
 
     // devices/spi-parts.mjs's SPI_PARTS_USAGE
     private const string SPI_PARTS_USAGE = "max6675@<cs>[=<celsius|open>[@<ms>ms],...]|" +
@@ -75,16 +80,21 @@ public static partial class Rp2040Run
         "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]|pcd8544@<cs>,<dc>[,<reset>][=<file.png>]|" +
         "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]|pn532@<ss>[=<ntag|none|classic|bank|long|blank|evil|records|badsum|mute>]|" +
         "w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]|" +
+        "ili9488@<cs>,<dc>[,<reset>][=<file.png>]|ili9488-ips@<cs>,<dc>[,<reset>][=<file.png>]|" +
+        "st7796@<cs>,<dc>[,<reset>][=<file.png>]|st7796-ips@<cs>,<dc>[,<reset>][=<file.png>]|" +
+        "st7796-mirrored@<cs>,<dc>[,<reset>][=<file.png>]|" +
+        "sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]|" +
         "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]|ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]";
 
     private const string BUS_USAGE = "[--i2c <bus>:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|" +
         "mb85rc04..mb85rc1m|ads1115|" + I2C_MORE + ">]... " +
-        "[--spi <bus>=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|" +
+        "[--spi <bus>=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|apa102|<memory>@<pin>[=<file>]|" +
         "mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]..." +
         "[--spi <bus>=<" + SPI_PARTS_USAGE + ">]...";
 
     private const string PIN_USAGE = "[--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]..."; // devices/ws2812-pin.mjs's
     private const string LCD_USAGE = "[--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]"; // devices/lcd-pins.mjs's
+    private const string TM1638_USAGE = "[--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]"; // devices/tm1638.mjs's
     private const string I2S_USAGE = "[--i2s <mic|mic-right|speaker>@<sck>,<ws>,<data>[=<hertz>|=<file>]]..."; // devices/i2s.mjs's
     private const string WAVE_USAGE = "[--wave <pin>=<hertz>[@<milliseconds>ms]]... [--loop <pin>,<pin>=<hertz>[@<milliseconds>ms]]..."; // devices/pin-waves.mjs's
 
@@ -93,35 +103,21 @@ public static partial class Rp2040Run
         "vpp=<pin>x<gain>|<volts>V[,boost=<pin>][,rc=<ms>][,vdd-sense=<input>/<divider>[-<volts>]]" +
         "[,vpp-sense=<input>/<divider>[-<volts>]][,file=<file>]]";
 
-    private const string SERIAL_USAGE = "[--serial <uart>=<dfplayer|tmc2209|modbus|pms5003|mhz19|espat>[@<option>]]..."; // devices/serial-devices.mjs's
-
-    // usb-classes.mjs's CLASS_USAGE, usb-host.mjs's USB_USAGE
-    private const string CLASS_USAGE = "[--usb-lights <0-31>@<milliseconds>ms]... [--usb-midi <hex>@<milliseconds>ms]... " +
-        "[--usb-scsi <hex>[:in:<bytes>|:out:<hex>*<times>|:file:<path>]@<milliseconds>ms]... " +
-        "[--usb-disk-read <file>@<milliseconds>ms]... [--usb-disk-raw <hex>@<milliseconds>ms]... " +
-        "[--usb-disk-reset 1@<milliseconds>ms]... [--usb-control <hex>[:<hex>]@<milliseconds>ms]...";
-
-    private const string USB_USAGE = "[--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] " +
-        "[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-pause <milliseconds>[-<milliseconds>]] " +
-        "[--usb-touch <milliseconds>] [--no-usb-host] " + CLASS_USAGE;
+    private const string SERIAL_USAGE = "[--serial <uart>=<dfplayer|tmc2209|modbus|pms5003|mhz19|espat|hc12>[@<option>]]..."; // devices/serial-devices.mjs's
 
     private const string UART_LINE_USAGE = "[--uart-timing] [--break <uart>[@<milliseconds>ms]]..."; // uart-line.mjs's
 
     private const string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
-        "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + BUS_USAGE + " " + PIN_USAGE + " " + LCD_USAGE + " " + I2S_USAGE + " " +
+        "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + BUS_USAGE + " " + PIN_USAGE + " " + LCD_USAGE + " " + TM1638_USAGE + " " + I2S_USAGE + " " +
         WAVE_USAGE + " " + PADAUK_USAGE + " " + SERIAL_USAGE + " " +
         "[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] " +
-        "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + USB_USAGE + " " + UART_LINE_USAGE;
+        "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + UsbHost.USB_USAGE + " " + UART_LINE_USAGE;
 
-    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS, uart-line.mjs's UART_LINE_OPTIONS,
-    // usb-host.mjs's USB_OPTIONS with usb-classes.mjs's CLASS_OPTIONS)
+    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS, uart-line.mjs's UART_LINE_OPTIONS;
+    // usb-host.mjs's USB_OPTIONS are UsbHost's)
     private static readonly string[] PROFILE_OPTIONS = ["--profile", "--profile-from", "--profile-waits"];
     private static readonly string[] SERIAL_ANALOG_OPTIONS = ["--send", "--send-file", "--adc"];
     private static readonly string[] UART_LINE_OPTIONS = ["--uart-timing", "--break"];
-    private static readonly string[] CLASS_OPTIONS = ["--usb-lights", "--usb-midi", "--usb-scsi", "--usb-disk-read", "--usb-disk-raw",
-        "--usb-disk-reset", "--usb-control"];
-    private static readonly string[] USB_OPTIONS = ["--usb-send", "--usb-file", "--usb-open", "--usb-port", "--usb-pause", "--usb-touch",
-        "--no-usb-host", .. CLASS_OPTIONS];
 
     // ---- the devices the options name (their modules' tables, for the parsing) ----------------------------------------
     // devices/catalog.mjs's I2C_DEVICES, in its order
@@ -130,8 +126,11 @@ public static partial class Rp2040Run
         "mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", "mb85rc04", "mb85rc16", "mb85rc64", "mb85rc256",
         "mb85rc512", "mb85rc1m", "ads1115", "qmc5883l", "hmc5883l", "adxl345", "ina226", "max17048", "mcp9808", "lm75", "sht4x",
         "bmp180", "tcs34725", "apds9960", "max30102", "vl53l0x", "pcf8563", "mcp4725", "mpr121", "pcf8575", "scd4x", "sgp30", "ens160",
-        "mlx90614", "veml7700", "ltr390", "mpu9250", "bno055", "pn532",
+        "mlx90614", "veml7700", "ltr390", "mpu9250", "bno055", "pn532", "ht16k33", "ssd1309", "ssd1327",
     ];
+
+    // devices/catalog.mjs's I2C_FILES: the devices that take a file after a second '=' (the picture at the end of the run)
+    private static readonly string[] I2C_FILES = ["ssd1309", "ssd1327"];
 
     // devices/pn532.mjs's PN532_OPTIONS
     private static readonly string[] PN532_OPTIONS = ["none", "classic", "bank", "long", "blank", "evil", "records", "badsum", "mute"];
@@ -160,7 +159,13 @@ public static partial class Rp2040Run
         ["mpu9250"] = (text => text is "6500" or "overflow", "6500 or overflow"),
         ["bno055"] = (text => text is "running" or "failed" or "reset", "running, failed or reset"),
         ["pn532"] = (text => PN532_OPTIONS.Contains(text), $"a card ({string.Join(", ", PN532_OPTIONS)})"),
+        ["ht16k33"] = (ValidHt16k33, "rows, matrix or digits and keys held as k<line>:<key> (k0:1), joined by - (digits-k0:1)"),
     };
+
+    // devices/ht16k33.mjs's parseHt16k33, as a test: a view (rows, matrix or digits) and keys held (k<line>:<key>), joined by -
+    private static bool ValidHt16k33(string text) => text.Split('-').All(part =>
+        Ht16k33KeyPattern().Match(part) is { Success: true } key && JsNumber(key.Groups[2].Value) is >= 1 and <= 13
+        || part is "rows" or "matrix" or "digits");
 
     // devices/spi-parts.mjs's PARTS: each part's pins after '@' (one that ends with '?' may be left out), whether its value
     // is a timeline that must parse (Parse; null: a file's name, or words of the part's own that Valid takes), the value it
@@ -181,6 +186,14 @@ public static partial class Rp2040Run
             ["w5500"] = (["cs", "reset?"], null, "",
                 "w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]", true,
                 ValidW5500),
+            // devices/large-tft.mjs's TFTs (a file's name), devices/sx1262.mjs's radio (its words, which parseSx1262 takes)
+            ["ili9488"] = (["cs", "dc", "reset?"], null, "", "ili9488@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
+            ["ili9488-ips"] = (["cs", "dc", "reset?"], null, "", "ili9488-ips@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
+            ["st7796"] = (["cs", "dc", "reset?"], null, "", "st7796@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
+            ["st7796-ips"] = (["cs", "dc", "reset?"], null, "", "st7796-ips@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
+            ["st7796-mirrored"] = (["cs", "dc", "reset?"], null, "", "st7796-mirrored@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
+            ["sx1262"] = (["cs", "busy", "reset?", "dio1?"], null, "",
+                "sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]", false, ValidSx1262),
             ["ssd1680-213"] = (["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]", false, null),
             ["ssd1680-290"] = (["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]", false, null),
         };
@@ -218,11 +231,23 @@ public static partial class Rp2040Run
         return true;
     }
 
+    // devices/sx1262.mjs's parseSx1262(words) !== null: the other radio's frequency, maybe its spreading factor and bandwidth
+    // (devices/sx1276.mjs's parseSx1276), and maybe the TCXO's voltage in millivolts, one of the chip's
+    private static bool ValidSx1262(string? text)
+    {
+        var match = Sx1262Pattern().Match(text ?? "");
+        var tcxo = match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0;
+        return Sx1276.ParseOther(match.Groups[1].Value) is not null && (tcxo == 0 || SX1262_MILLIVOLTS.Contains(tcxo));
+    }
+
+    // devices/sx1262.mjs's MILLIVOLTS: the TCXO voltages SetDIO3AsTcxoCtrl takes
+    private static readonly double[] SX1262_MILLIVOLTS = [1600, 1700, 1800, 2200, 2400, 2700, 3000, 3300];
+
     // devices/catalog.mjs's parseSpiOption's names
     private static readonly string[] SPI_NAMES =
     [
-        "74hc595", "loopback", "w25q16", "w25q32", "w25q64", "w25q128", "ws2812", "sk6812rgbw", "mcp4822", "sdcard", "mcp2515", "sx1276",
-        .. SpiMemories.Names,
+        "74hc595", "loopback", "w25q16", "w25q32", "w25q64", "w25q128", "ws2812", "sk6812rgbw", "apa102", "mcp4822", "sdcard", "mcp2515",
+        "sx1276", .. SpiMemories.Names,
     ];
 
     private static readonly Regex SpiPattern = new(
@@ -247,6 +272,7 @@ public static partial class Rp2040Run
         ("pms5003", ["settled", "asleep", "noise", "silent"], false),
         ("mhz19", ["settled", "noise", "silent"], false),
         ("espat", ["1.6", "1.7", "2.2", "3.3", "silent", "any", "restart=<ms>", "<name>=<address>[:<port>]"], true),
+        ("hc12", ["<set pin>[c<channel>][none]"], true), // devices/hc12.mjs's parseHc12 reads its option
     ];
 
     // devices/espat.mjs's FIRMWARE and HERE
@@ -292,13 +318,15 @@ public static partial class Rp2040Run
     private sealed record AdcOption(int Input, string What, double Reading, double? At);
 
     private sealed record BusOption(string Kind, int Bus, string Device, double? Address = null, string? At = null, int? Pin = null,
-        string? File = null, IReadOnlyList<int?>? Pins = null);
+        string? File = null, IReadOnlyList<int?>? Pins = null, string? Values = null);
 
     private sealed record DeviceAnalogOption(double Address, int Channel, double Volts, double? At);
 
     private sealed record PinOption(int Pin, string Device);
 
     private sealed record LcdOption(IReadOnlyList<int> Pins, string Device);
+
+    private sealed record Tm1638Option(IReadOnlyList<int> Pins, IReadOnlyList<(double At, object Value)> Changes);
 
     private sealed record I2sOption(string Kind, IReadOnlyList<int> Pins, double? Hertz, string? File);
 
@@ -316,26 +344,6 @@ public static partial class Rp2040Run
         int? Boost, string? File, PadaukSupplyOption? Vdd, PadaukSupplyOption? Vpp);
 
     private sealed record BreakOption(int Port, double At);
-
-    private sealed record UsbPort(double Baud, bool Dtr, double At);
-
-    private sealed class UsbOptions
-    {
-        public bool Host { get; set; } = true;
-
-        public double? Open { get; set; }
-
-        public List<SendOption> Sends { get; } = [];
-
-        public List<UsbPort> Ports { get; } = [];
-
-        public (double From, double? To)? Pause { get; set; }
-
-        public string? File { get; set; }
-
-        // usb-classes.mjs's actions: the option and its parsed value, for the USB host's classes (a later phase's)
-        public List<(double At, string Option, object? Value)> Actions { get; } = [];
-    }
 
     private sealed class Options
     {
@@ -373,13 +381,15 @@ public static partial class Rp2040Run
 
         public JsonDocument? ProfileWaits { get; set; }
 
-        public UsbOptions Usb { get; } = new();
+        public UsbOptions Usb { get; } = new(); // usb-host.mjs's usbOptions()
 
         public bool UartTiming { get; set; }
 
         public List<BreakOption> Breaks { get; } = [];
 
         public LcdOption? Lcd { get; set; }
+
+        public Tm1638Option? Tm1638 { get; set; }
     }
 
     /// <summary>One run: run.mjs's module state (its options, the chip, the flags its ROM functions set).</summary>
@@ -398,6 +408,9 @@ public static partial class Rp2040Run
 
         private uint? _breakpoint;
         private string? _romFailure;
+
+        // the bytes of flash the image's blocks filled (Rp2Chip's ImageBytes)
+        private int _imageBytes;
 
         // console.log: a line to standard output
         private void Log(string line)
@@ -461,9 +474,9 @@ public static partial class Rp2040Run
                         throw Usage(error);
                     }
                 }
-                else if (USB_OPTIONS.Contains(arg))
+                else if (UsbHost.USB_OPTIONS.Contains(arg))
                 {
-                    var error = ParseUsbOption(arg, arg == "--no-usb-host" ? null : Next(), options);
+                    var error = UsbHost.ParseUsbOption(arg, arg == "--no-usb-host" ? null : Next(), options.Usb, Unescape, Escaped);
                     if (error is not null)
                     {
                         throw Usage(error);
@@ -520,6 +533,11 @@ public static partial class Rp2040Run
                 {
                     // a character LCD on pins of its own (devices/lcd-pins.mjs)
                     options.Lcd = ParseLcdOption(Next(), text => DigitsPattern().IsMatch(text) && JsNumber(text) < 30 ? (int)JsNumber(text) : null);
+                }
+                else if (arg == "--tm1638")
+                {
+                    // a TM1638 LED and key board on three pins (devices/tm1638.mjs)
+                    options.Tm1638 = ParseTm1638Option(Next(), text => DigitsPattern().IsMatch(text) && JsNumber(text) < 30 ? (int)JsNumber(text) : null);
                 }
                 else if (arg == "--i2s")
                 {
@@ -720,6 +738,11 @@ public static partial class Rp2040Run
             }
 
             var device = match.Groups[3].Value;
+            if (match.Groups[5].Success && !I2C_FILES.Contains(device))
+            {
+                throw Usage($"--i2c takes a file after a second '=' only for {string.Join(" and ", I2C_FILES)}, not '{value}'.");
+            }
+
             var at = match.Groups[4].Success ? match.Groups[4].Value : null;
             if (at is not null && I2C_AT_TAKES.TryGetValue(device, out var takes) && !takes.Valid(at))
             {
@@ -737,7 +760,8 @@ public static partial class Rp2040Run
                     $"or a magnet for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '{value}'.");
             }
 
-            return new BusOption("i2c", BusNumber(match.Groups[1].Value), device, address, at);
+            return new BusOption("i2c", BusNumber(match.Groups[1].Value), device, address, at,
+                File: match.Groups[5].Success ? match.Groups[5].Value : null);
         }
 
         // Number(text) of a bus's digits, as an int when it is one of the buses (else -1: no bus)
@@ -761,7 +785,7 @@ public static partial class Rp2040Run
             var pin = !match.Success || !match.Groups[3].Success ? null : pinOf(match.Groups[3].Value);
             var flash = match.Success && W25q.Devices.ContainsKey(name);
             var memory = match.Success && SpiMemories.Names.Contains(name);
-            var leds = match.Success && name is "ws2812" or "sk6812rgbw";
+            var leds = match.Success && name is "ws2812" or "sk6812rgbw" or "apa102";
             var card = match.Success && name == "sdcard";
             var controller = match.Success && name is "mcp2515" or "sx1276";
             var file = match.Success && match.Groups[4].Success ? match.Groups[4].Value : null;
@@ -776,7 +800,7 @@ public static partial class Rp2040Run
                     $"bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), maybe =<a file of its bytes>, " +
                     "mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=<its crystal, 8 or 16>," +
                     "<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other radio's hertz>, maybe " +
-                    ",<spreading factor>,<kHz>, or ws2812 or sk6812rgbw " +
+                    ",<spreading factor>,<kHz>, or ws2812, sk6812rgbw or apa102 " +
                     $"(no pin: the LEDs take every byte), e.g. {buses[0]}=74hc595@{example}, not '{value}'.");
             }
 
@@ -816,7 +840,7 @@ public static partial class Rp2040Run
             }
 
             return new BusOption("spi", BusNumber(match.Groups[1].Value), match.Groups[2].Value, Pin: pins[0],
-                File: part.Parse is null ? text : null, Pins: [.. part.Pins.Select((_, i) => i < pins.Count ? pins[i] : null)]);
+                File: part.Parse is null ? text : null, Pins: [.. part.Pins.Select((_, i) => i < pins.Count ? pins[i] : null)], Values: text);
         }
 
         // devices/ads1115.mjs's parseDeviceAnalog: null when the value names no device's input
@@ -850,7 +874,7 @@ public static partial class Rp2040Run
             var option = match.Success && match.Groups[3].Success ? match.Groups[3].Value : null;
             if (device >= 0 && SERIAL_DEVICES[device].Parse)
             {
-                var error = ParseEspAt(option);
+                var error = SERIAL_DEVICES[device].Name == "hc12" ? ParseHc12(option) : ParseEspAt(option);
                 return error is not null ? throw Usage($"--serial {value}: {error}")
                     : new SerialOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value, option);
             }
@@ -863,6 +887,18 @@ public static partial class Rp2040Run
             }
 
             return new SerialOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value, option);
+        }
+
+        // devices/hc12.mjs's parseHc12: the SET pin (0 to 29), maybe c and the other module's channel (1 to 127), maybe none;
+        // its error's text, or null
+        private static string? ParseHc12(string? text)
+        {
+            var match = Hc12Pattern().Match(text ?? "");
+            return !match.Success || JsNumber(match.Groups[1].Value) > 29
+                || (match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 1) is < 1 or > 127
+                ? "an hc12 takes its SET pin after '@' (0 to 29), maybe c and the other module's channel (1 to 127), " +
+                    "and maybe none for no other module: 1=hc12@6, 1=hc12@6c3, 1=hc12@6none"
+                : null;
         }
 
         // devices/espat.mjs's parseEspAt: the modem's options (a firmware, silent, any, restart=<ms>, names), with commas
@@ -926,6 +962,22 @@ public static partial class Rp2040Run
             }
 
             return new LcdOption([.. pins.Select(pin => pin!.Value)], match.Groups[2].Value);
+        }
+
+        // devices/tm1638.mjs's parseTm1638Option: the pins of STB, CLK and DIO, and the buttons pressed (0 to 255) from times on
+        private Tm1638Option ParseTm1638Option(string? value, Func<string, int?> pinOf)
+        {
+            var match = Tm1638Pattern().Match(value ?? "");
+            var pins = match.Success ? new[] { match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value }.Select(pinOf).ToList() : [];
+            var changes = match.Success ? Timeline.Parse(match.Groups[4].Success ? match.Groups[4].Value : "0",
+                text => DigitsPattern().IsMatch(text) && JsNumber(text) <= 255 ? (object)JsNumber(text) : null) : null;
+            if (!match.Success || pins.Contains(null) || pins.Distinct().Count() != 3 || changes is null)
+            {
+                throw Usage("--tm1638 takes the pins of STB, CLK and DIO, all different, and maybe the buttons pressed as a " +
+                    $"number (bit 0 for S1), each from a time on, e.g. 10,11,12=0,1@500ms,0@600ms, not '{Str(value)}'.");
+            }
+
+            return new Tm1638Option([.. pins.Select(pin => pin!.Value)], changes);
         }
 
         // devices/i2s.mjs's parseI2sOption
@@ -1155,167 +1207,6 @@ public static partial class Rp2040Run
             return null;
         }
 
-        // usb-host.mjs's parseUsbOption: null, or why it is wrong
-        private string? ParseUsbOption(string arg, string? value, Options options)
-        {
-            var usb = options.Usb;
-            if (arg == "--no-usb-host")
-            {
-                usb.Host = false;
-                return null;
-            }
-
-            if (value is null)
-            {
-                return $"{arg} needs a value.";
-            }
-
-            if (CLASS_OPTIONS.Contains(arg))
-            {
-                return ParseClassOption(arg, value, usb);
-            }
-
-            if (arg == "--usb-send")
-            {
-                var match = UsbSendPattern().Match(value);
-                var bytes = Unescape(match.Groups[1].Value);
-                usb.Sends.Add(new SendOption(0, bytes, match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0, $"\"{Escaped(bytes)}\""));
-            }
-            else if (arg == "--usb-file")
-            {
-                usb.File = value;
-            }
-            else if (arg == "--usb-pause")
-            {
-                var match = UsbPausePattern().Match(value);
-                if (!match.Success)
-                {
-                    return $"--usb-pause takes a time in milliseconds, or two, e.g. 300-900, not '{value}'.";
-                }
-
-                usb.Pause = (JsNumber(match.Groups[1].Value), match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : null);
-            }
-            else if (arg is "--usb-open" or "--usb-touch")
-            {
-                var at = JsNumber(value.EndsWith("ms", StringComparison.Ordinal) ? value[..^2] : value);
-                if (!double.IsFinite(at) || at < 0)
-                {
-                    return $"{arg} takes a time in milliseconds, not '{value}'.";
-                }
-
-                if (arg == "--usb-open")
-                {
-                    usb.Open = at;
-                }
-                else
-                {
-                    usb.Ports.Add(new UsbPort(1200, true, at));
-                    usb.Ports.Add(new UsbPort(1200, false, at + 1));
-                }
-            }
-            else
-            {
-                var match = UsbPortPattern().Match(value);
-                if (!match.Success)
-                {
-                    return $"--usb-port takes a speed, DTR on or off and a time, e.g. 1200:off@500ms, not '{value}'.";
-                }
-
-                usb.Ports.Add(new UsbPort(JsNumber(match.Groups[1].Value), match.Groups[2].Value == "on", JsNumber(match.Groups[3].Value)));
-            }
-
-            return null;
-        }
-
-        // usb-classes.mjs's parseHex: the bytes of pairs of hex digits (spaces between allowed), or null
-        private static byte[]? ParseHex(string text) =>
-            HexBytesPattern().IsMatch(text) ? Convert.FromHexString(JsSpacePattern().Replace(text, "")) : null;
-
-        // usb-classes.mjs's parseClassOption: null, or why it is wrong
-        private static string? ParseClassOption(string arg, string value, UsbOptions usb)
-        {
-            var match = ClassPattern().Match(value);
-            if (!match.Success)
-            {
-                return $"{arg} needs its time, e.g. ...@500ms, not '{value}'.";
-            }
-
-            var text = match.Groups[1].Value;
-            var at = JsNumber(match.Groups[2].Value);
-            if (arg == "--usb-lights")
-            {
-                var lights = JsNumber(text);
-                if (!IsInteger(lights) || lights < 0 || lights > 31)
-                {
-                    return $"--usb-lights takes a number from 0 to 31, not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, lights));
-                return null;
-            }
-
-            if (arg == "--usb-midi")
-            {
-                var bytes = ParseHex(text);
-                if (bytes is null)
-                {
-                    return $"--usb-midi takes bytes in hex, e.g. \"09 90 3c 64\", not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, bytes));
-                return null;
-            }
-
-            if (arg is "--usb-disk-read" or "--usb-disk-reset")
-            {
-                usb.Actions.Add((at, arg, text));
-                return null;
-            }
-
-            if (arg == "--usb-disk-raw")
-            {
-                var bytes = ParseHex(text);
-                if (bytes is null)
-                {
-                    return $"--usb-disk-raw takes bytes in hex, not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, bytes));
-                return null;
-            }
-
-            if (arg == "--usb-scsi")
-            {
-                var scsi = ScsiPattern().Match(text);
-                var command = ParseHex(scsi.Success ? scsi.Groups[1].Value : "x");
-                var kind = scsi.Success && scsi.Groups[2].Success ? scsi.Groups[2].Value : null;
-                var rest = scsi.Success && scsi.Groups[3].Success ? scsi.Groups[3].Value : null;
-                var repeat = ScsiRepeatPattern().Match(rest ?? "");
-                // (a file that cannot be read is an uncaught exception in Node, a crash of the harness: here a usage error)
-                byte[]? output = kind == "file" ? File.ReadAllBytes(rest!) : kind == "out" ? ParseHex(repeat.Success ? repeat.Groups[1].Value : "") : null;
-                if (command is null || command.Length < 1 || command.Length > 16 || (kind == "out" && output is null) ||
-                    (kind == "in" && !DigitsPattern().IsMatch(rest ?? "")))
-                {
-                    return "--usb-scsi takes a command of 1 to 16 bytes in hex, then \":in:<bytes>\", \":out:<hex>*<times>\" or \":file:<path>\", " +
-                        $"not '{text}'.";
-                }
-
-                usb.Actions.Add((at, arg, (command, kind, rest, output)));
-                return null;
-            }
-
-            var split = text.Split(':');
-            var setup = ParseHex(split[0]);
-            var data = split.Length > 1 ? ParseHex(split[1]) : null;
-            if (setup?.Length != 8 || (split.Length > 1 && data is null))
-            {
-                return $"--usb-control takes the 8 bytes of a SETUP packet in hex, and the data after a ':', not '{text}'.";
-            }
-
-            usb.Actions.Add((at, arg, (setup, data)));
-            return null;
-        }
-
         // ---- the image -------------------------------------------------------------------------------------------------
 
         // Writes every block's payload into flash; returns how many blocks there were.
@@ -1362,6 +1253,7 @@ public static partial class Rp2040Run
                 }
 
                 Array.Copy(data, at + 32, flash, address - FLASH_START, size);
+                _imageBytes += (int)size;
             }
 
             return blocks;
@@ -1541,23 +1433,85 @@ public static partial class Rp2040Run
         // The first option of a later phase's part that the run asks for, or null.
         private static string? LaterOption(Options options)
         {
-            // later: P2 (devices/buses.mjs, the shared devices; rp2040js's I2C, SPI, ADC), (pio.mjs and devices/ws2812-pin.mjs,
-            // devices/lcd-pins.mjs, devices/i2s.mjs, devices/pin-waves.mjs, devices/padauk-socket.mjs), (usb-host.mjs);
-            // later: P3 (profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing)
-            return options.Buses.Count > 0 ? options.Buses[0] is DeviceAnalogOption ? "--adc" : $"--{((BusOption)options.Buses[0]).Kind}"
-                : options.Adc.Count > 0 ? "--adc"
-                : options.Padauk is not null ? "--padauk"
-                : options.Pins.Count > 0 ? "--pin"
-                : options.Lcd is not null ? "--lcd"
+            // later: P3 (devices/i2s.mjs, profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing,
+            // devices/tm1638.mjs); pack E's catalog parts wait for the shared devices (MissingDevice)
+            return options.Tm1638 is not null ? "--tm1638"
                 : options.I2s.Count > 0 ? "--i2s"
-                : options.Waves.Count > 0 ? "--wave"
-                : options.Loops.Count > 0 ? "--loop"
                 : options.Serial.Count > 0 ? "--serial"
                 : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
                 : options.UartTiming ? "--uart-timing"
-                : options.Usb.Sends.Count > 0 || options.Usb.File is not null || options.Usb.Open is not null || options.Usb.Ports.Count > 0 ||
-                  options.Usb.Pause is not null || options.Usb.Actions.Count > 0 ? "the USB host's options"
                 : null;
+        }
+
+        // A pin's number as the shared devices take it ("17": Rp2Chip.FindPin; not "GPIO17", which the shared Padauk socket
+        // would take for the ESP32's DAC on GPIO25 and GPIO26)
+        private static string PinText(int pin) => pin.ToString(CultureInfo.InvariantCulture);
+
+        // An --i2c or --spi option of devices/buses.mjs's parseBusOption as the shared devices take it (DeviceCatalog's
+        // BusDevice): a part's values (spi-parts.mjs's changes) or file in File, as SpiParts.Attach reads them.
+        private static BusDevice SharedDevice(BusOption option) => option.Kind == "i2c"
+            ? new BusDevice("i2c", option.Bus, option.Device, (int)option.Address!.Value, option.At)
+            : new BusDevice("spi", option.Bus, option.Device, Pin: option.Pin is { } pin ? PinText(pin) : null,
+                File: option.Pins is null ? option.File : option.Values,
+                Pins: option.Pins?.Select(part => part is { } number ? PinText(number) : null).ToList());
+
+        // devices/padauk-socket.mjs's attachPadaukRp2, on the shared PadaukSocket: the socket on its pins (each watched at the
+        // changes of its level, Rp2Chip.LevelPins), and each measurement on the ADC set as a conversion starts (rp2040js's
+        // onADCRead wrapped: the measurement's volts, against the ADC's 3.3 V, as a reading of 4096, at most 4095)
+        private PadaukSocket AttachPadauk(Rp2Chip chip, PadaukOption padauk)
+        {
+            string? Pin(int? pin) => pin is { } number ? PinText(number) : null;
+            PadaukSupply Supply(PadaukSupplyOption supply) => new(Pin(supply.Pin), supply.Gain, supply.Volts);
+            PadaukSense? Sense(string name) => padauk.Senses.TryGetValue(name, out var sense)
+                ? new PadaukSense($"GPIO{(26 + sense.Adc!.Value).ToString(CultureInfo.InvariantCulture)}", sense.Divider, sense.Offset) : null;
+            int? pa4 = padauk.Pins.TryGetValue("pa4", out var pin4) ? pin4 : null;
+            foreach (var watched in new[] { padauk.Pins["pa3"], pa4, padauk.Vdd!.Pin, padauk.Vpp!.Pin, padauk.Boost })
+            {
+                if (watched is { } pin)
+                {
+                    chip.LevelPins.Add(pin);
+                }
+            }
+
+            var socket = PadaukSocket.Attach(chip, new PadaukSocketOption(padauk.Chip, PinText(padauk.Pins["pa3"]), PinText(padauk.Pins["pa6"]),
+                Pin(pa4), Supply(padauk.Vdd), Supply(padauk.Vpp), Pin(padauk.Boost), padauk.Rc, Sense("vdd"), Sense("vpp"), padauk.File),
+                chip.Pin)!;
+            var adcSenses = padauk.Senses.Where(sense => sense.Value.Adc is not null).ToList();
+            if (adcSenses.Count > 0)
+            {
+                var adc = _mcu.Adc;
+                var start = adc.OnADCRead;
+                adc.OnADCRead = channel =>
+                {
+                    foreach (var (name, sense) in adcSenses)
+                    {
+                        adc.ChannelValues[sense.Adc!.Value] = Math.Min(4095, JsText.Round((socket.Sense(name) / 3.3) * 4096));
+                    }
+
+                    start(channel);
+                };
+            }
+
+            return socket;
+        }
+
+        // A device the run asks for that chipsim's shared devices do not have yet (catalog.mjs's I2C devices from air.mjs,
+        // light-heat.mjs, motion-fusion.mjs and pn532.mjs; spi-parts.mjs's pn532, w5500, large-tft.mjs's TFTs and
+        // sx1262.mjs's radio), or a Padauk socket's measurement on an ADS1115, which the shared socket does not take: its
+        // option and name, or null.
+        private static string? MissingDevice(Options options)
+        {
+            foreach (var option in options.Buses.OfType<BusOption>())
+            {
+                if (option.Kind == "i2c" ? !DeviceCatalog.I2cDevices.Contains(option.Device)
+                    : !DeviceCatalog.SpiDevices.Contains(option.Device) && !SpiParts.IsPart(option.Device))
+                {
+                    return $"--{option.Kind} {option.Device}";
+                }
+            }
+
+            return options.Padauk?.Senses.FirstOrDefault(sense => sense.Value.Adc is null) is { Key: { } name }
+                ? $"--padauk's {name}-sense on an ADS1115" : null;
         }
 
         // ---- the run ----------------------------------------------------------------------------------------------------
@@ -1578,7 +1532,8 @@ public static partial class Rp2040Run
             }
 
             var blocks = LoadUf2(options.Image!, mcu.Flash);
-            // later: P2 (pio.mjs): the PIOs, run in simulated time (createPio); without them no PIO is ever busy
+            // the PIOs, run in simulated time (pio.mjs)
+            var pio = new Rp2040Pio(mcu);
 
             var boot2 = mcu.Flash.AsSpan(0, BOOT2_SIZE);
             var expected = BitConverter.ToUInt32(mcu.Flash, 252);
@@ -1596,6 +1551,13 @@ public static partial class Rp2040Run
                 return 2;
             }
 
+            if (MissingDevice(options) is { } missing)
+            {
+                // not run.mjs's: chipsim's shared devices have not got this one yet
+                Error($"run.mjs: {missing} is not in chipsim's RP2040 simulator yet (chipsim's shared devices do not have it).");
+                return 2;
+            }
+
             Log($"booting {options.Image} ({blocks.ToString(CultureInfo.InvariantCulture)} UF2 blocks), running {JsText.Number(options.Ms)} ms of simulated time");
 
             var core = _core = mcu.Core;
@@ -1609,13 +1571,23 @@ public static partial class Rp2040Run
                 exceptionEntry(number);
                 core.PC &= ~1u;
             };
-            // later: P2 (devices/ws2812-pin.mjs, devices/lcd-pins.mjs): the devices on pins (--pin, --lcd), each taking its pin's
-            // highs and lows, which are not printed
+
+            // the chip on chipsim's shared devices (Rp2Chip): their time is the clock's, their pins the GPIOs, their lines run.mjs's
+            var chip = new Rp2Chip(new Rp2040Model(mcu), _imageBytes, Log);
+
+            // the devices on pins (--pin: devices/ws2812-pin.mjs's chains, the shared Ws2812Pin): each takes its pin's highs and
+            // lows, which are not printed
+            var finishPins = Ws2812Pin.Attach(chip, [.. options.Pins.Select(pin => new PinDevice(PinText(pin.Pin), pin.Device))], chip.Pin);
+            options.Pins.ForEach(pin => chip.DevicePins.Add(pin.Pin));
+            // a character LCD's pins (--lcd: devices/lcd-pins.mjs, the shared LcdOnPins): their edges are the display's, not printed
+            var finishLcd = LcdOnPins.Attach(chip, options.Lcd is { } lcd ? new LcdPinsOption([.. lcd.Pins.Select(PinText)], lcd.Device) : null,
+                chip.Pin);
+            options.Lcd?.Pins.ToList().ForEach(pin => chip.DevicePins.Add(pin));
 
             // the pins an --input drives (from its time on): the others follow their pad's pull, as the chip's pads do (a pin with
             // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
-            var driven = new HashSet<int>();
-            // later: P2 (devices/i2s.mjs): the I2S parts (--i2s), each taking its pins' highs and lows
+            var driven = chip.Driven;
+            // later: P3 (devices/i2s.mjs): the I2S parts (--i2s), each taking its pins' highs and lows
             var quiet = new HashSet<int>(QuietPins(options.Buses)); // (chip selects that would drown the rest)
             for (var index = 0; index < mcu.Gpio.Length; index++)
             {
@@ -1634,7 +1606,12 @@ public static partial class Rp2040Run
                         return; // a PWM output: measured below, not printed edge by edge
                     }
 
-                    // later: P2: an I2S part's pin, a device's pin (--i2s, --pin, --lcd): its edges are the part's, not printed
+                    // later: P3: an I2S part's pin (--i2s): its edges are the part's, not printed
+
+                    if (chip.DevicePins.Contains(pinIndex) && (state == GPIOPinState.High || state == GPIOPinState.Low))
+                    {
+                        return; // a device's pin (--pin, --lcd): its edges are the device's (Rp2Chip.ListenToPins hands them on)
+                    }
 
                     if (quiet.Contains(pinIndex))
                     {
@@ -1644,6 +1621,10 @@ public static partial class Rp2040Run
                     Log($"{Milliseconds(clock.Nanos)} GPIO{pinIndex.ToString(CultureInfo.InvariantCulture)} {PinState(state)}");
                 });
             }
+
+            // each pin's changes to the devices that watch it (the devices on pins above, the Padauk socket's and the buses' below:
+            // padauk-socket.mjs's and buses.mjs's listeners, which come after run.mjs's own)
+            chip.ListenToPins();
 
             var uartBytes = new List<byte>();
             var uartLine = new List<byte>();
@@ -1662,9 +1643,24 @@ public static partial class Rp2040Run
             };
             mcu.Uart[0].OnBaudRateChange = baud => Log($"{Milliseconds(clock.Nanos)} UART0 baud {JsText.Number(baud)}");
 
-            // later: P2 (usb-host.mjs): the USB host on the USB controller, which a program whose console is the USB port meets
-            // once its pull-up is on
-            // later: P2 (devices/padauk-socket.mjs, devices/buses.mjs): the Padauk socket, the devices on the I2C and SPI buses
+            // the USB host on the USB controller (usb-host.mjs: UsbHost): a program whose console is the USB port meets it once its
+            // pull-up is on; any other never does
+            var usbHost = new UsbHost(new UsbHostIo(
+                mcu.UsbCtrl,
+                mcu.UsbDPRAM,
+                () => clock.Nanos,
+                clock.CreateAlarm,
+                (endpoint, bytes) => mcu.UsbCtrl.EndpointReadDone(endpoint, [.. bytes.Select(value => unchecked((byte)value))]),
+                text => Log($"{Milliseconds(clock.Nanos)} {text}")), options.Usb);
+
+            // a Padauk chip in a programmer's socket (--padauk: devices/padauk-socket.mjs, the shared PadaukSocket): the pins it
+            // drives are driven as an --input drives them; its supplies' measurements on the ADC are set as each conversion starts
+            var socket = options.Padauk is { } padauk ? AttachPadauk(chip, padauk) : null;
+
+            // the simulated devices on the I2C and SPI buses (--i2c, --spi: devices/buses.mjs, Rp2Buses), and what the buses do
+            var finishBuses = Rp2Buses.Attach(chip, [.. options.Buses.OfType<BusOption>().Select(SharedDevice)],
+                [.. options.Buses.OfType<DeviceAnalogOption>().Select(input =>
+                    new DeviceAnalogInput((int)input.Address, input.Channel, input.Volts, input.At))]);
 
             // the levels from the start, then the changes at their times, as alarms of the simulated clock: a core asleep until
             // one of them wakes up for it, as the chip would
@@ -1689,7 +1685,11 @@ public static partial class Rp2040Run
             StartSerialAnalog(options);
             AttachUartLine(options);
             // later: P3 (devices/serial-devices.mjs): the devices on the UARTs (--serial)
-            // later: P2 (devices/pin-waves.mjs): the waves and loops on pins (--wave, --loop)
+
+            // the waves and loops on pins (--wave, --loop: devices/pin-waves.mjs, the shared PinWaves): their pins driven as an
+            // --input drives them, their edges not printed
+            PinWaves.Attach(chip, [.. options.Waves.Select(wave => new PinWave(PinText(wave.Pin), wave.Hertz, wave.At))],
+                [.. options.Loops.Select(loop => new PinLoop(PinText(loop.Clock), PinText(loop.Sample), loop.Hertz, loop.At))], chip.Pin);
 
             // the boot ROM's part: boot2 copied to the top of RAM and run from there, as if called with lr = 0
             boot2.CopyTo(mcu.Sram.AsSpan((int)(BOOT2_RAM_ADDRESS - 0x20000000)));
@@ -1717,11 +1717,21 @@ public static partial class Rp2040Run
             var end = options.Ms * 1e6;
             var reason = $"{JsText.Number(options.Ms)} ms of simulated time have passed";
             var exitCode = 0;
+            var cycleNanos = 1e9 / mcu.ClkSys;
             while (clock.Nanos < end)
             {
-                // later: P2 (pio.mjs): asleep while a PIO has bits to send, its cycles until the next alarm (or the end); and
-                // after an instruction, a busy PIO's cycles one by one
-                if (core.Waiting)
+                if (core.Waiting && pio.Busy())
+                {
+                    // asleep while a PIO has bits to send: its cycles until the next alarm (or the end), or until it rests
+                    var until = Math.Min(clock.NextAlarm is null ? end : clock.Nanos + clock.NanosToNextAlarm, end);
+                    do
+                    {
+                        pio.Cycle();
+                        clock.Tick(cycleNanos);
+                    }
+                    while (clock.Nanos < until && core.Waiting && pio.Busy());
+                }
+                else if (core.Waiting)
                 {
                     if (clock.NextAlarm is null || OnlySignals(clock))
                     {
@@ -1748,7 +1758,19 @@ public static partial class Rp2040Run
                     try
                     {
                         var cycles = core.ExecuteInstruction();
-                        clock.Tick((cycles * 1e9) / mcu.ClkSys);
+                        if (pio.Busy())
+                        {
+                            // a PIO with bits to send: cycle by cycle, so each edge has its cycle's time
+                            for (var cycle = 0; cycle < cycles; cycle++)
+                            {
+                                pio.Cycle();
+                                clock.Tick(cycleNanos);
+                            }
+                        }
+                        else
+                        {
+                            clock.Tick((cycles * 1e9) / mcu.ClkSys);
+                        }
                     }
                     catch (Exception e) when (e is not ExitException)
                     {
@@ -1788,9 +1810,34 @@ public static partial class Rp2040Run
                 }
             }
 
-            // later: P2 (usb-host.mjs): what the USB controller had already sent when the run stopped, the host's last line, its
-            // console's bytes (--usb-file) and its errors (exit code 3)
-            // later: P2, P3: what the devices have not printed yet (finishBuses, the devices on pins, the I2S parts, the socket)
+            // what the USB controller had already sent when the run stopped (the model hands an IN packet to the host 10
+            // microseconds after the program makes it AVAILABLE), for a program whose USB port is attached
+            if (usbHost.Attached)
+            {
+                var settled = clock.Nanos + 100e3;
+                while (clock.NextAlarm is not null && clock.Nanos + clock.NanosToNextAlarm <= settled)
+                {
+                    clock.Tick(clock.NanosToNextAlarm);
+                }
+            }
+
+            usbHost.Finish();
+            if (options.Usb.File is not null)
+            {
+                File.WriteAllBytes(options.Usb.File, [.. usbHost.ConsoleBytes]);
+            }
+
+            if (usbHost.Errors > 0 && exitCode == 0)
+            {
+                exitCode = 3;
+            }
+
+            // what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
+            finishBuses();
+            finishPins();
+            finishLcd();
+            // later: P3: the I2S parts' (devices/i2s.mjs)
+            socket?.Finish();
 
             if (uartLine.Count > 0)
             {
@@ -1874,9 +1921,23 @@ public static partial class Rp2040Run
                 alarm.Schedule((queue.Peek().At ?? 0) * 1e6);
             }
 
-            // later: P2 (adc.ts): the temperature sensor reads 27 C unless an --adc says otherwise (rp2040js starts every input
-            // at 0 V): mcu.adc.channelValues[ADC_TEMPERATURE] = Math.round((0.706 / ADC_REFERENCE) * 4096); and each --adc's
-            // reading, from the start or from its time on ("input: GPIO26 1.650 V (2048)")
+            // the temperature sensor reads 27 C unless an --adc says otherwise (rp2040js starts every input at 0 V)
+            _mcu.Adc.ChannelValues[ADC_TEMPERATURE] = JsText.Round((0.706 / ADC_REFERENCE) * 4096);
+            foreach (var (input, what, reading, at) in options.Adc)
+            {
+                if (at is null)
+                {
+                    _mcu.Adc.ChannelValues[input] = reading;
+                }
+                else
+                {
+                    clock.CreateAlarm(() =>
+                    {
+                        Log($"{Milliseconds(clock.Nanos)} input: {what} ({JsText.Number(reading)})");
+                        _mcu.Adc.ChannelValues[input] = reading;
+                    }).Schedule(at.Value * 1e6);
+                }
+            }
         }
 
         // uart-line.mjs's attachUartLine, what every run does of it: a frame format other than the one printed last (8N1 to
@@ -2090,6 +2151,9 @@ public static partial class Rp2040Run
     // ---- the patterns: run.mjs's and its modules' regular expressions, as JavaScript reads them ([0-9] for \d, \z for $,
     // Dot for '.' without the s flag) --------------------------------------------------------------------------------------
 
+    [GeneratedRegex(@"^([^\n\r\u2028\u2029]*?)(?:,tcxo([0-9]+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Sx1262Pattern();
+
     [GeneratedRegex(@"^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DecimalLiteralPattern();
 
@@ -2117,8 +2181,17 @@ public static partial class Rp2040Run
     [GeneratedRegex(@"^(26|27|28|29)\z", RegexOptions.CultureInvariant)]
     private static partial Regex AnalogPinPattern();
 
-    [GeneratedRegex(@"^([0-9]+):(0x[0-9a-fA-F]+|[0-9]+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^([0-9]+):(0x[0-9a-fA-F]+|[0-9]+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex I2cPattern();
+
+    [GeneratedRegex(@"^k([0-2]):([0-9]{1,2})\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Ht16k33KeyPattern();
+
+    [GeneratedRegex(@"^([A-Za-z0-9]+),([A-Za-z0-9]+),([A-Za-z0-9]+)(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Tm1638Pattern();
+
+    [GeneratedRegex(@"^([0-9]{1,2})(?:c([0-9]{1,3}))?(none)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Hc12Pattern();
 
     [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex SpiPartPattern();
@@ -2188,31 +2261,4 @@ public static partial class Rp2040Run
 
     [GeneratedRegex(@"^([01])(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex BreakPattern();
-
-    [GeneratedRegex(@"^([\s\S]*?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UsbSendPattern();
-
-    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UsbPausePattern();
-
-    [GeneratedRegex(@"^([0-9]+):(on|off)@([0-9]+(?:\.[0-9]+)?)ms\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UsbPortPattern();
-
-    [GeneratedRegex(@"^([\s\S]*)@([0-9]+(?:\.[0-9]+)?)ms\z", RegexOptions.CultureInvariant)]
-    private static partial Regex ClassPattern();
-
-    [GeneratedRegex(@"^([^:]*)(?::(in|out|file):([\s\S]*))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex ScsiPattern();
-
-    [GeneratedRegex(@"^([^*]*)(?:\*([0-9]+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex ScsiRepeatPattern();
-
-    // JavaScript's \s: WhiteSpace and LineTerminator
-    private const string JsSpace = @"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]";
-
-    [GeneratedRegex(@"^(?:[0-9a-fA-F]{2}" + JsSpace + @"*)*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex HexBytesPattern();
-
-    [GeneratedRegex(JsSpace, RegexOptions.CultureInvariant)]
-    private static partial Regex JsSpacePattern();
 }

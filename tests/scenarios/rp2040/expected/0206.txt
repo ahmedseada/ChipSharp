@@ -1,19 +1,15 @@
-booting {program} (11 UF2 blocks), running 260 ms of simulated time
-[     0.021 ms] GPIO14 input pull-down
-[     0.021 ms] GPIO14 low
-[     0.021 ms] GPIO15 input pull-down
-[     0.021 ms] GPIO15 input
-[   100.001 ms] GPIO14 high
-[   100.011 ms] GPIO14 low
-[   100.500 ms] input: GPIO15 high
-[   106.327 ms] input: GPIO15 low
-[   106.337 ms] UART0 baud 116604
-[   106.337 ms] UART0 baud 115207
-[   106.337 ms] GPIO0 input pull-down
-[   106.338 ms] UART0: 5827
-[   106.347 ms] UART0: 100
-[   106.361 ms] UART0: 1000
-[   200.001 ms] GPIO14 high
-[   200.011 ms] GPIO14 low
-[   216.013 ms] UART0: 0
-[   216.013 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (61 UF2 blocks), running 500 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.033 ms] I2C1 100000 Hz
+[     0.033 ms] I2C1 0x68 write 00
+[     0.039 ms] I2C1 0x68 write 00, read 00 00 12 03 22 12 26
+[     0.378 ms] UART0 baud 116604
+[     0.378 ms] UART0 baud 115207
+[     0.378 ms] GPIO0 input pull-down
+[     0.382 ms] UART0: 2026-12-22 12:00
+[     0.384 ms] DS1307 0x68 set to 2026-12-22 12:00:12 (Tuesday, day 3), running
+[     0.384 ms] I2C1 0x68 write 3f ab 12
+[     0.388 ms] I2C1 0x68 write 3f, read ab 12
+[     0.398 ms] UART0: True True AB 12
+[     0.399 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

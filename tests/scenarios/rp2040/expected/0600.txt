@@ -1,128 +1,647 @@
-booting {program} (28 UF2 blocks), running 1000 ms of simulated time
-[     0.031 ms] GPIO4 input pull-up
-[     0.031 ms] GPIO5 input pull-up
-[     0.033 ms] I2C0 399361 Hz
-[     0.033 ms] I2C0 0x3f write 08
-[     5.033 ms] LCD 0x3f backlight on
-[     5.033 ms] LCD 0x3f display off
-[    50.036 ms] I2C0 0x3f write 38 3c 38
-[    54.590 ms] I2C0 0x3f write 38 3c 38
-[    54.744 ms] I2C0 0x3f write 38 3c 38
-[    54.798 ms] I2C0 0x3f write 28 2c 28
-[    54.853 ms] I2C0 0x3f write 28 2c 28 8c 88
-[    54.907 ms] I2C0 0x3f write 08 0c 08 8c 88
-[    54.962 ms] I2C0 0x3f write 08 0c 08 1c 18
-[    57.016 ms] I2C0 0x3f write 08 0c 08 6c 68
-[    57.070 ms] I2C0 0x3f write 08 0c 08 cc c8
-[    57.125 ms] I2C0 0x3f write 88 8c 88 0c 08
-[    57.180 ms] I2C0 0x3f write 79 7d 79 2d 29
-[    57.235 ms] I2C0 0x3f write 69 6d 69 fd f9
-[    57.290 ms] I2C0 0x3f write 79 7d 79 7d 79
-[    57.345 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.399 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.454 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.507 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.562 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.617 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.671 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.726 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.779 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.834 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.889 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.943 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    57.998 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.052 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.107 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.162 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.215 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.272 ms] I2C0 0x3f write 88 8c 88 4c 48
-[    58.326 ms] I2C0 0x3f write 39 3d 39 0d 09
-[    58.381 ms] I2C0 0x3f write c8 cc c8 0c 08
-[    58.436 ms] I2C0 0x3f write 79 7d 79 2d 29
-[    58.491 ms] I2C0 0x3f write 69 6d 69 fd f9
-[    58.546 ms] I2C0 0x3f write 79 7d 79 7d 79
-[    58.601 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.655 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.710 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.764 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.819 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.874 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.927 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    58.982 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.036 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.091 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.146 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.199 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.254 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.309 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.363 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.418 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.471 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.528 ms] I2C0 0x3f write c8 cc c8 4c 48
-[    59.582 ms] I2C0 0x3f write 39 3d 39 1d 19
-[    59.637 ms] I2C0 0x3f write 98 9c 98 4c 48
-[    59.692 ms] I2C0 0x3f write 79 7d 79 2d 29
-[    59.747 ms] I2C0 0x3f write 69 6d 69 fd f9
-[    59.802 ms] I2C0 0x3f write 79 7d 79 7d 79
-[    59.857 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.910 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    59.965 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.020 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.074 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.129 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.182 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.237 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.292 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.346 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.401 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.454 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.509 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.564 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.618 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.673 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.726 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    60.783 ms] I2C0 0x3f write 98 9c 98 8c 88
-[    60.837 ms] I2C0 0x3f write 39 3d 39 2d 29
-[    60.891 ms] I2C0 0x3f write d8 dc d8 4c 48
-[    60.946 ms] I2C0 0x3f write 79 7d 79 2d 29
-[    61.001 ms] I2C0 0x3f write 69 6d 69 fd f9
-[    61.056 ms] I2C0 0x3f write 79 7d 79 7d 79
-[    61.111 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.164 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.219 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.274 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.328 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.383 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.436 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.491 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.546 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.599 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.654 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.708 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.763 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.818 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.871 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.926 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    61.981 ms] I2C0 0x3f write 29 2d 29 0d 09
-[    62.037 ms] I2C0 0x3f write d8 dc d8 8c 88
-[    62.091 ms] I2C0 0x3f write 39 3d 39 3d 39
-[    62.146 ms] I2C0 0x3f write 88 8c 88 fc f8
-[    62.200 ms] I2C0 0x3f write 79 7d 79 3d 39
-[    62.254 ms] I2C0 0x3f write 79 7d 79 0d 09
-[    62.308 ms] I2C0 0x3f write 69 6d 69 9d 99
-[    62.362 ms] I2C0 0x3f write 69 6d 69 cd c9
-[    62.417 ms] I2C0 0x3f write 69 6d 69 cd c9
-[    62.472 ms] I2C0 0x3f write c8 cc c8 fc f8
-[    62.527 ms] I2C0 0x3f write 79 7d 79 3d 39
-[    62.582 ms] I2C0 0x3f write 79 7d 79 0d 09
-[    62.637 ms] I2C0 0x3f write 69 6d 69 9d 99
-[    62.692 ms] I2C0 0x3f write 69 6d 69 cd c9
-[    62.747 ms] I2C0 0x3f write 69 6d 69 cd c9
-[    62.805 ms] I2C0 0x3f write e8 ec e8 6c 68
-[    62.860 ms] I2C0 0x3f write 39 3d 39 9d 99
-[    62.915 ms] I2C0 0x3f write 39 3d 39 9d 99
-[    67.915 ms] LCD 0x3f: |row 0          spill|
-[    67.915 ms] LCD 0x3f: |row 1          spill|
-[    67.915 ms] LCD 0x3f: |row 2               |
-[    67.915 ms] LCD 0x3f: |row 3             99|
-[    67.915 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (44 UF2 blocks), running 500 ms of simulated time
+[     0.032 ms] GPIO18 input pull-down
+[     0.033 ms] GPIO19 input pull-down
+[     0.033 ms] GPIO16 input pull-down
+[     0.033 ms] GPIO17 input pull-down
+[     0.033 ms] GPIO17 low
+[     0.033 ms] GPIO17 high
+[     0.034 ms] GPIO17 low
+[     0.035 ms] SPI0 mode 0, 7812500 Hz
+[     0.035 ms] GPIO17 high
+[     0.039 ms] GPIO17 low
+[     0.041 ms] GPIO17 high
+[     0.042 ms] UART0 baud 116604
+[     0.042 ms] UART0 baud 115207
+[     0.042 ms] GPIO0 input pull-down
+[     0.075 ms] UART0: True EF4016 4194304
+[     0.278 ms] GPIO17 low
+[     0.279 ms] GPIO17 high
+[     0.279 ms] GPIO17 low
+[     0.281 ms] GPIO17 high
+[     0.281 ms] GPIO17 low
+[     0.284 ms] GPIO17 high
+[     0.284 ms] SPI0 W25Q32 erase sector 0x001000
+[     0.284 ms] GPIO17 low
+[     0.286 ms] GPIO17 high
+[     1.287 ms] GPIO17 low
+[     1.288 ms] GPIO17 high
+[     2.289 ms] GPIO17 low
+[     2.291 ms] GPIO17 high
+[     3.292 ms] GPIO17 low
+[     3.294 ms] GPIO17 high
+[     4.294 ms] GPIO17 low
+[     4.295 ms] GPIO17 high
+[     5.296 ms] GPIO17 low
+[     5.298 ms] GPIO17 high
+[     6.299 ms] GPIO17 low
+[     6.301 ms] GPIO17 high
+[     7.301 ms] GPIO17 low
+[     7.302 ms] GPIO17 high
+[     8.303 ms] GPIO17 low
+[     8.305 ms] GPIO17 high
+[     9.306 ms] GPIO17 low
+[     9.308 ms] GPIO17 high
+[    10.308 ms] GPIO17 low
+[    10.309 ms] GPIO17 high
+[    11.310 ms] GPIO17 low
+[    11.312 ms] GPIO17 high
+[    12.313 ms] GPIO17 low
+[    12.314 ms] GPIO17 high
+[    13.314 ms] GPIO17 low
+[    13.316 ms] GPIO17 high
+[    14.317 ms] GPIO17 low
+[    14.319 ms] GPIO17 high
+[    15.320 ms] GPIO17 low
+[    15.321 ms] GPIO17 high
+[    16.322 ms] GPIO17 low
+[    16.324 ms] GPIO17 high
+[    17.325 ms] GPIO17 low
+[    17.327 ms] GPIO17 high
+[    18.328 ms] GPIO17 low
+[    18.329 ms] GPIO17 high
+[    19.330 ms] GPIO17 low
+[    19.332 ms] GPIO17 high
+[    20.333 ms] GPIO17 low
+[    20.335 ms] GPIO17 high
+[    21.335 ms] GPIO17 low
+[    21.336 ms] GPIO17 high
+[    22.337 ms] GPIO17 low
+[    22.339 ms] GPIO17 high
+[    23.340 ms] GPIO17 low
+[    23.342 ms] GPIO17 high
+[    24.342 ms] GPIO17 low
+[    24.343 ms] GPIO17 high
+[    25.344 ms] GPIO17 low
+[    25.346 ms] GPIO17 high
+[    26.347 ms] GPIO17 low
+[    26.349 ms] GPIO17 high
+[    27.349 ms] GPIO17 low
+[    27.350 ms] GPIO17 high
+[    28.351 ms] GPIO17 low
+[    28.353 ms] GPIO17 high
+[    29.354 ms] GPIO17 low
+[    29.355 ms] GPIO17 high
+[    30.355 ms] GPIO17 low
+[    30.357 ms] GPIO17 high
+[    31.358 ms] GPIO17 low
+[    31.360 ms] GPIO17 high
+[    32.361 ms] GPIO17 low
+[    32.362 ms] GPIO17 high
+[    33.363 ms] GPIO17 low
+[    33.365 ms] GPIO17 high
+[    34.366 ms] GPIO17 low
+[    34.368 ms] GPIO17 high
+[    35.369 ms] GPIO17 low
+[    35.370 ms] GPIO17 high
+[    36.371 ms] GPIO17 low
+[    36.373 ms] GPIO17 high
+[    37.374 ms] GPIO17 low
+[    37.376 ms] GPIO17 high
+[    38.377 ms] GPIO17 low
+[    38.378 ms] GPIO17 high
+[    39.379 ms] GPIO17 low
+[    39.381 ms] GPIO17 high
+[    40.382 ms] GPIO17 low
+[    40.384 ms] GPIO17 high
+[    41.384 ms] GPIO17 low
+[    41.385 ms] GPIO17 high
+[    42.386 ms] GPIO17 low
+[    42.388 ms] GPIO17 high
+[    43.389 ms] GPIO17 low
+[    43.391 ms] GPIO17 high
+[    44.391 ms] GPIO17 low
+[    44.392 ms] GPIO17 high
+[    45.393 ms] GPIO17 low
+[    45.395 ms] GPIO17 high
+[    45.404 ms] GPIO17 low
+[    45.405 ms] GPIO17 high
+[    45.405 ms] GPIO17 low
+[    45.407 ms] GPIO17 high
+[    45.407 ms] GPIO17 low
+[    45.415 ms] GPIO17 high
+[    45.415 ms] SPI0 W25Q32 program 0x0010f0, 16 bytes
+[    45.415 ms] GPIO17 low
+[    45.417 ms] GPIO17 high
+[    45.518 ms] GPIO17 low
+[    45.520 ms] GPIO17 high
+[    45.620 ms] GPIO17 low
+[    45.621 ms] GPIO17 high
+[    45.722 ms] GPIO17 low
+[    45.724 ms] GPIO17 high
+[    45.825 ms] GPIO17 low
+[    45.826 ms] GPIO17 high
+[    45.838 ms] GPIO17 low
+[    45.840 ms] GPIO17 high
+[    45.840 ms] GPIO17 low
+[    45.841 ms] GPIO17 high
+[    45.842 ms] GPIO17 low
+[    45.930 ms] GPIO17 high
+[    45.930 ms] SPI0 W25Q32 program 0x001100, 256 bytes
+[    45.931 ms] GPIO17 low
+[    45.932 ms] GPIO17 high
+[    46.033 ms] GPIO17 low
+[    46.035 ms] GPIO17 high
+[    46.136 ms] GPIO17 low
+[    46.138 ms] GPIO17 high
+[    46.238 ms] GPIO17 low
+[    46.239 ms] GPIO17 high
+[    46.340 ms] GPIO17 low
+[    46.342 ms] GPIO17 high
+[    46.344 ms] GPIO17 low
+[    46.345 ms] GPIO17 high
+[    46.346 ms] GPIO17 low
+[    46.347 ms] GPIO17 high
+[    46.348 ms] GPIO17 low
+[    46.359 ms] GPIO17 high
+[    46.359 ms] SPI0 W25Q32 program 0x001200, 28 bytes
+[    46.360 ms] GPIO17 low
+[    46.361 ms] GPIO17 high
+[    46.462 ms] GPIO17 low
+[    46.464 ms] GPIO17 high
+[    46.565 ms] GPIO17 low
+[    46.567 ms] GPIO17 high
+[    46.668 ms] GPIO17 low
+[    46.669 ms] GPIO17 high
+[    46.770 ms] GPIO17 low
+[    46.772 ms] GPIO17 high
+[    46.775 ms] UART0: True True
+[    46.790 ms] GPIO17 low
+[    46.878 ms] GPIO17 high
+[    46.891 ms] GPIO17 low
+[    46.908 ms] GPIO17 high
+[    46.953 ms] GPIO17 low
+[    47.042 ms] GPIO17 high
+[    47.055 ms] GPIO17 low
+[    47.072 ms] GPIO17 high
+[    47.111 ms] UART0: True True True True
+[    47.112 ms] GPIO17 low
+[    47.113 ms] GPIO17 high
+[    47.114 ms] GPIO17 low
+[    47.115 ms] GPIO17 high
+[    47.116 ms] GPIO17 low
+[    47.117 ms] GPIO17 high
+[    47.117 ms] GPIO17 low
+[    47.119 ms] GPIO17 high
+[    47.119 ms] GPIO17 low
+[    47.121 ms] GPIO17 high
+[    47.121 ms] SPI0 W25Q32 status 1 = 1c
+[    47.122 ms] GPIO17 low
+[    47.123 ms] GPIO17 high
+[    47.224 ms] GPIO17 low
+[    47.226 ms] GPIO17 high
+[    47.327 ms] GPIO17 low
+[    47.328 ms] GPIO17 high
+[    47.428 ms] GPIO17 low
+[    47.430 ms] GPIO17 high
+[    47.531 ms] GPIO17 low
+[    47.533 ms] GPIO17 high
+[    47.634 ms] GPIO17 low
+[    47.635 ms] GPIO17 high
+[    47.736 ms] GPIO17 low
+[    47.738 ms] GPIO17 high
+[    47.839 ms] GPIO17 low
+[    47.841 ms] GPIO17 high
+[    47.942 ms] GPIO17 low
+[    47.943 ms] GPIO17 high
+[    48.044 ms] GPIO17 low
+[    48.046 ms] GPIO17 high
+[    48.147 ms] GPIO17 low
+[    48.149 ms] GPIO17 high
+[    48.249 ms] GPIO17 low
+[    48.250 ms] GPIO17 high
+[    48.351 ms] GPIO17 low
+[    48.353 ms] GPIO17 high
+[    48.454 ms] GPIO17 low
+[    48.456 ms] GPIO17 high
+[    48.556 ms] GPIO17 low
+[    48.557 ms] GPIO17 high
+[    48.658 ms] GPIO17 low
+[    48.660 ms] GPIO17 high
+[    48.761 ms] GPIO17 low
+[    48.763 ms] GPIO17 high
+[    48.863 ms] GPIO17 low
+[    48.864 ms] GPIO17 high
+[    48.965 ms] GPIO17 low
+[    48.967 ms] GPIO17 high
+[    49.068 ms] GPIO17 low
+[    49.069 ms] GPIO17 high
+[    49.169 ms] GPIO17 low
+[    49.171 ms] GPIO17 high
+[    49.272 ms] GPIO17 low
+[    49.274 ms] GPIO17 high
+[    49.375 ms] GPIO17 low
+[    49.376 ms] GPIO17 high
+[    49.477 ms] GPIO17 low
+[    49.479 ms] GPIO17 high
+[    49.580 ms] GPIO17 low
+[    49.582 ms] GPIO17 high
+[    49.683 ms] GPIO17 low
+[    49.684 ms] GPIO17 high
+[    49.785 ms] GPIO17 low
+[    49.787 ms] GPIO17 high
+[    49.888 ms] GPIO17 low
+[    49.890 ms] GPIO17 high
+[    49.991 ms] GPIO17 low
+[    49.992 ms] GPIO17 high
+[    50.093 ms] GPIO17 low
+[    50.095 ms] GPIO17 high
+[    50.196 ms] GPIO17 low
+[    50.198 ms] GPIO17 high
+[    50.298 ms] GPIO17 low
+[    50.299 ms] GPIO17 high
+[    50.400 ms] GPIO17 low
+[    50.402 ms] GPIO17 high
+[    50.503 ms] GPIO17 low
+[    50.505 ms] GPIO17 high
+[    50.605 ms] GPIO17 low
+[    50.606 ms] GPIO17 high
+[    50.707 ms] GPIO17 low
+[    50.709 ms] GPIO17 high
+[    50.810 ms] GPIO17 low
+[    50.811 ms] GPIO17 high
+[    50.911 ms] GPIO17 low
+[    50.913 ms] GPIO17 high
+[    51.014 ms] GPIO17 low
+[    51.016 ms] GPIO17 high
+[    51.117 ms] GPIO17 low
+[    51.118 ms] GPIO17 high
+[    51.219 ms] GPIO17 low
+[    51.221 ms] GPIO17 high
+[    51.322 ms] GPIO17 low
+[    51.324 ms] GPIO17 high
+[    51.425 ms] GPIO17 low
+[    51.426 ms] GPIO17 high
+[    51.527 ms] GPIO17 low
+[    51.529 ms] GPIO17 high
+[    51.630 ms] GPIO17 low
+[    51.632 ms] GPIO17 high
+[    51.733 ms] GPIO17 low
+[    51.734 ms] GPIO17 high
+[    51.835 ms] GPIO17 low
+[    51.837 ms] GPIO17 high
+[    51.938 ms] GPIO17 low
+[    51.940 ms] GPIO17 high
+[    52.040 ms] GPIO17 low
+[    52.041 ms] GPIO17 high
+[    52.142 ms] GPIO17 low
+[    52.144 ms] GPIO17 high
+[    52.245 ms] GPIO17 low
+[    52.247 ms] GPIO17 high
+[    52.347 ms] GPIO17 low
+[    52.348 ms] GPIO17 high
+[    52.449 ms] GPIO17 low
+[    52.451 ms] GPIO17 high
+[    52.552 ms] GPIO17 low
+[    52.554 ms] GPIO17 high
+[    52.654 ms] GPIO17 low
+[    52.655 ms] GPIO17 high
+[    52.756 ms] GPIO17 low
+[    52.758 ms] GPIO17 high
+[    52.859 ms] GPIO17 low
+[    52.860 ms] GPIO17 high
+[    52.961 ms] GPIO17 low
+[    52.963 ms] GPIO17 high
+[    53.064 ms] GPIO17 low
+[    53.066 ms] GPIO17 high
+[    53.167 ms] GPIO17 low
+[    53.168 ms] GPIO17 high
+[    53.269 ms] GPIO17 low
+[    53.271 ms] GPIO17 high
+[    53.372 ms] GPIO17 low
+[    53.374 ms] GPIO17 high
+[    53.475 ms] GPIO17 low
+[    53.476 ms] GPIO17 high
+[    53.577 ms] GPIO17 low
+[    53.579 ms] GPIO17 high
+[    53.680 ms] GPIO17 low
+[    53.682 ms] GPIO17 high
+[    53.782 ms] GPIO17 low
+[    53.783 ms] GPIO17 high
+[    53.884 ms] GPIO17 low
+[    53.886 ms] GPIO17 high
+[    53.987 ms] GPIO17 low
+[    53.989 ms] GPIO17 high
+[    54.089 ms] GPIO17 low
+[    54.090 ms] GPIO17 high
+[    54.191 ms] GPIO17 low
+[    54.193 ms] GPIO17 high
+[    54.294 ms] GPIO17 low
+[    54.296 ms] GPIO17 high
+[    54.396 ms] GPIO17 low
+[    54.397 ms] GPIO17 high
+[    54.498 ms] GPIO17 low
+[    54.500 ms] GPIO17 high
+[    54.601 ms] GPIO17 low
+[    54.602 ms] GPIO17 high
+[    54.702 ms] GPIO17 low
+[    54.704 ms] GPIO17 high
+[    54.805 ms] GPIO17 low
+[    54.807 ms] GPIO17 high
+[    54.908 ms] GPIO17 low
+[    54.909 ms] GPIO17 high
+[    55.010 ms] GPIO17 low
+[    55.012 ms] GPIO17 high
+[    55.113 ms] GPIO17 low
+[    55.115 ms] GPIO17 high
+[    55.216 ms] GPIO17 low
+[    55.217 ms] GPIO17 high
+[    55.318 ms] GPIO17 low
+[    55.320 ms] GPIO17 high
+[    55.421 ms] GPIO17 low
+[    55.423 ms] GPIO17 high
+[    55.523 ms] GPIO17 low
+[    55.524 ms] GPIO17 high
+[    55.625 ms] GPIO17 low
+[    55.627 ms] GPIO17 high
+[    55.728 ms] GPIO17 low
+[    55.730 ms] GPIO17 high
+[    55.830 ms] GPIO17 low
+[    55.831 ms] GPIO17 high
+[    55.932 ms] GPIO17 low
+[    55.934 ms] GPIO17 high
+[    56.035 ms] GPIO17 low
+[    56.037 ms] GPIO17 high
+[    56.137 ms] GPIO17 low
+[    56.138 ms] GPIO17 high
+[    56.239 ms] GPIO17 low
+[    56.241 ms] GPIO17 high
+[    56.342 ms] GPIO17 low
+[    56.343 ms] GPIO17 high
+[    56.443 ms] GPIO17 low
+[    56.445 ms] GPIO17 high
+[    56.546 ms] GPIO17 low
+[    56.548 ms] GPIO17 high
+[    56.649 ms] GPIO17 low
+[    56.650 ms] GPIO17 high
+[    56.751 ms] GPIO17 low
+[    56.753 ms] GPIO17 high
+[    56.854 ms] GPIO17 low
+[    56.856 ms] GPIO17 high
+[    56.957 ms] GPIO17 low
+[    56.958 ms] GPIO17 high
+[    57.059 ms] GPIO17 low
+[    57.061 ms] GPIO17 high
+[    57.162 ms] GPIO17 low
+[    57.164 ms] GPIO17 high
+[    57.164 ms] GPIO17 low
+[    57.166 ms] GPIO17 high
+[    57.166 ms] GPIO17 low
+[    57.168 ms] GPIO17 high
+[    57.176 ms] GPIO17 low
+[    57.177 ms] GPIO17 high
+[    57.177 ms] GPIO17 low
+[    57.179 ms] GPIO17 high
+[    57.179 ms] GPIO17 low
+[    57.183 ms] GPIO17 high
+[    57.183 ms] SPI0 W25Q32 program 0x002000 refused: protected
+[    57.184 ms] GPIO17 low
+[    57.185 ms] GPIO17 high
+[    57.185 ms] GPIO17 low
+[    57.187 ms] GPIO17 high
+[    57.188 ms] GPIO17 low
+[    57.189 ms] GPIO17 high
+[    57.189 ms] GPIO17 low
+[    57.191 ms] GPIO17 high
+[    57.191 ms] GPIO17 low
+[    57.193 ms] GPIO17 high
+[    57.193 ms] SPI0 W25Q32 erase sector 0x001000 refused: protected
+[    57.194 ms] GPIO17 low
+[    57.195 ms] GPIO17 high
+[    57.196 ms] GPIO17 low
+[    57.197 ms] GPIO17 high
+[    57.206 ms] UART0: True 1C False False
+[    57.206 ms] GPIO17 low
+[    57.208 ms] GPIO17 high
+[    57.208 ms] GPIO17 low
+[    57.210 ms] GPIO17 high
+[    57.210 ms] GPIO17 low
+[    57.212 ms] GPIO17 high
+[    57.212 ms] GPIO17 low
+[    57.213 ms] GPIO17 high
+[    57.214 ms] GPIO17 low
+[    57.215 ms] GPIO17 high
+[    57.215 ms] SPI0 W25Q32 status 1 = 00
+[    57.216 ms] GPIO17 low
+[    57.217 ms] GPIO17 high
+[    57.318 ms] GPIO17 low
+[    57.320 ms] GPIO17 high
+[    57.421 ms] GPIO17 low
+[    57.423 ms] GPIO17 high
+[    57.524 ms] GPIO17 low
+[    57.525 ms] GPIO17 high
+[    57.626 ms] GPIO17 low
+[    57.628 ms] GPIO17 high
+[    57.729 ms] GPIO17 low
+[    57.731 ms] GPIO17 high
+[    57.832 ms] GPIO17 low
+[    57.833 ms] GPIO17 high
+[    57.934 ms] GPIO17 low
+[    57.936 ms] GPIO17 high
+[    58.037 ms] GPIO17 low
+[    58.039 ms] GPIO17 high
+[    58.139 ms] GPIO17 low
+[    58.140 ms] GPIO17 high
+[    58.241 ms] GPIO17 low
+[    58.243 ms] GPIO17 high
+[    58.344 ms] GPIO17 low
+[    58.346 ms] GPIO17 high
+[    58.446 ms] GPIO17 low
+[    58.447 ms] GPIO17 high
+[    58.548 ms] GPIO17 low
+[    58.550 ms] GPIO17 high
+[    58.651 ms] GPIO17 low
+[    58.652 ms] GPIO17 high
+[    58.752 ms] GPIO17 low
+[    58.754 ms] GPIO17 high
+[    58.855 ms] GPIO17 low
+[    58.857 ms] GPIO17 high
+[    58.958 ms] GPIO17 low
+[    58.959 ms] GPIO17 high
+[    59.060 ms] GPIO17 low
+[    59.062 ms] GPIO17 high
+[    59.163 ms] GPIO17 low
+[    59.165 ms] GPIO17 high
+[    59.266 ms] GPIO17 low
+[    59.267 ms] GPIO17 high
+[    59.368 ms] GPIO17 low
+[    59.370 ms] GPIO17 high
+[    59.471 ms] GPIO17 low
+[    59.473 ms] GPIO17 high
+[    59.574 ms] GPIO17 low
+[    59.575 ms] GPIO17 high
+[    59.676 ms] GPIO17 low
+[    59.678 ms] GPIO17 high
+[    59.779 ms] GPIO17 low
+[    59.781 ms] GPIO17 high
+[    59.881 ms] GPIO17 low
+[    59.882 ms] GPIO17 high
+[    59.983 ms] GPIO17 low
+[    59.985 ms] GPIO17 high
+[    60.086 ms] GPIO17 low
+[    60.088 ms] GPIO17 high
+[    60.188 ms] GPIO17 low
+[    60.189 ms] GPIO17 high
+[    60.290 ms] GPIO17 low
+[    60.292 ms] GPIO17 high
+[    60.393 ms] GPIO17 low
+[    60.395 ms] GPIO17 high
+[    60.495 ms] GPIO17 low
+[    60.496 ms] GPIO17 high
+[    60.597 ms] GPIO17 low
+[    60.599 ms] GPIO17 high
+[    60.700 ms] GPIO17 low
+[    60.701 ms] GPIO17 high
+[    60.802 ms] GPIO17 low
+[    60.804 ms] GPIO17 high
+[    60.905 ms] GPIO17 low
+[    60.907 ms] GPIO17 high
+[    61.008 ms] GPIO17 low
+[    61.009 ms] GPIO17 high
+[    61.110 ms] GPIO17 low
+[    61.112 ms] GPIO17 high
+[    61.213 ms] GPIO17 low
+[    61.215 ms] GPIO17 high
+[    61.316 ms] GPIO17 low
+[    61.317 ms] GPIO17 high
+[    61.418 ms] GPIO17 low
+[    61.420 ms] GPIO17 high
+[    61.521 ms] GPIO17 low
+[    61.523 ms] GPIO17 high
+[    61.623 ms] GPIO17 low
+[    61.624 ms] GPIO17 high
+[    61.725 ms] GPIO17 low
+[    61.727 ms] GPIO17 high
+[    61.828 ms] GPIO17 low
+[    61.830 ms] GPIO17 high
+[    61.930 ms] GPIO17 low
+[    61.931 ms] GPIO17 high
+[    62.032 ms] GPIO17 low
+[    62.034 ms] GPIO17 high
+[    62.135 ms] GPIO17 low
+[    62.137 ms] GPIO17 high
+[    62.237 ms] GPIO17 low
+[    62.238 ms] GPIO17 high
+[    62.339 ms] GPIO17 low
+[    62.341 ms] GPIO17 high
+[    62.442 ms] GPIO17 low
+[    62.443 ms] GPIO17 high
+[    62.543 ms] GPIO17 low
+[    62.545 ms] GPIO17 high
+[    62.646 ms] GPIO17 low
+[    62.648 ms] GPIO17 high
+[    62.749 ms] GPIO17 low
+[    62.750 ms] GPIO17 high
+[    62.851 ms] GPIO17 low
+[    62.853 ms] GPIO17 high
+[    62.954 ms] GPIO17 low
+[    62.956 ms] GPIO17 high
+[    63.057 ms] GPIO17 low
+[    63.058 ms] GPIO17 high
+[    63.159 ms] GPIO17 low
+[    63.161 ms] GPIO17 high
+[    63.262 ms] GPIO17 low
+[    63.264 ms] GPIO17 high
+[    63.364 ms] GPIO17 low
+[    63.365 ms] GPIO17 high
+[    63.466 ms] GPIO17 low
+[    63.468 ms] GPIO17 high
+[    63.569 ms] GPIO17 low
+[    63.571 ms] GPIO17 high
+[    63.671 ms] GPIO17 low
+[    63.672 ms] GPIO17 high
+[    63.773 ms] GPIO17 low
+[    63.775 ms] GPIO17 high
+[    63.876 ms] GPIO17 low
+[    63.878 ms] GPIO17 high
+[    63.978 ms] GPIO17 low
+[    63.979 ms] GPIO17 high
+[    64.080 ms] GPIO17 low
+[    64.082 ms] GPIO17 high
+[    64.183 ms] GPIO17 low
+[    64.184 ms] GPIO17 high
+[    64.284 ms] GPIO17 low
+[    64.286 ms] GPIO17 high
+[    64.387 ms] GPIO17 low
+[    64.389 ms] GPIO17 high
+[    64.490 ms] GPIO17 low
+[    64.491 ms] GPIO17 high
+[    64.592 ms] GPIO17 low
+[    64.594 ms] GPIO17 high
+[    64.695 ms] GPIO17 low
+[    64.697 ms] GPIO17 high
+[    64.798 ms] GPIO17 low
+[    64.799 ms] GPIO17 high
+[    64.900 ms] GPIO17 low
+[    64.902 ms] GPIO17 high
+[    65.003 ms] GPIO17 low
+[    65.005 ms] GPIO17 high
+[    65.106 ms] GPIO17 low
+[    65.107 ms] GPIO17 high
+[    65.208 ms] GPIO17 low
+[    65.210 ms] GPIO17 high
+[    65.311 ms] GPIO17 low
+[    65.313 ms] GPIO17 high
+[    65.413 ms] GPIO17 low
+[    65.414 ms] GPIO17 high
+[    65.515 ms] GPIO17 low
+[    65.517 ms] GPIO17 high
+[    65.618 ms] GPIO17 low
+[    65.620 ms] GPIO17 high
+[    65.720 ms] GPIO17 low
+[    65.721 ms] GPIO17 high
+[    65.822 ms] GPIO17 low
+[    65.824 ms] GPIO17 high
+[    65.925 ms] GPIO17 low
+[    65.926 ms] GPIO17 high
+[    66.027 ms] GPIO17 low
+[    66.028 ms] GPIO17 high
+[    66.129 ms] GPIO17 low
+[    66.131 ms] GPIO17 high
+[    66.232 ms] GPIO17 low
+[    66.233 ms] GPIO17 high
+[    66.334 ms] GPIO17 low
+[    66.336 ms] GPIO17 high
+[    66.437 ms] GPIO17 low
+[    66.439 ms] GPIO17 high
+[    66.540 ms] GPIO17 low
+[    66.541 ms] GPIO17 high
+[    66.642 ms] GPIO17 low
+[    66.644 ms] GPIO17 high
+[    66.745 ms] GPIO17 low
+[    66.747 ms] GPIO17 high
+[    66.848 ms] GPIO17 low
+[    66.849 ms] GPIO17 high
+[    66.950 ms] GPIO17 low
+[    66.952 ms] GPIO17 high
+[    67.053 ms] GPIO17 low
+[    67.055 ms] GPIO17 high
+[    67.155 ms] GPIO17 low
+[    67.156 ms] GPIO17 high
+[    67.257 ms] GPIO17 low
+[    67.259 ms] GPIO17 high
+[    67.259 ms] GPIO17 low
+[    67.261 ms] GPIO17 high
+[    67.262 ms] GPIO17 low
+[    67.263 ms] GPIO17 high
+[    67.263 ms] GPIO17 low
+[    67.265 ms] GPIO17 high
+[    67.265 ms] GPIO17 low
+[    67.267 ms] GPIO17 high
+[    67.278 ms] UART0: True 00 02 60
+[    67.279 ms] GPIO17 low
+[    67.280 ms] GPIO17 high
+[    67.281 ms] GPIO17 low
+[    67.283 ms] GPIO17 high
+[    67.286 ms] UART0: False False
+[    67.286 ms] GPIO17 low
+[    67.288 ms] GPIO17 high
+[    67.288 ms] SPI0 W25Q32 power-down
+[    67.291 ms] GPIO17 low
+[    67.292 ms] GPIO17 high
+[    67.292 ms] SPI0 W25Q32 released
+[    67.296 ms] GPIO17 low
+[    67.299 ms] GPIO17 high
+[    67.307 ms] GPIO17 low
+[    67.311 ms] GPIO17 high
+[    67.319 ms] UART0: False True True 3
+[    67.320 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

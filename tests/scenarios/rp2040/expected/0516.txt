@@ -1,9 +1,7 @@
-booting {program} (37 UF2 blocks), running 20000 ms of simulated time
-[   428.346 ms] UART0 baud 116604
-[   428.346 ms] UART0 baud 115207
-[   428.346 ms] GPIO0 input pull-down
-[   428.348 ms] UART0: 449985000
-[   428.362 ms] UART0: 12000
-[   428.363 ms] UART0: True
-[   428.370 ms] UART0: 201
-[   428.370 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (15 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: before
+[     0.034 ms] UART0: Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.
+[     0.034 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000dbc, e.g. a division by zero

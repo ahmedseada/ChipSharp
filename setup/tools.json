@@ -614,6 +614,34 @@
       },
       "exe": "node.exe"
     },
+    "arduino-avr-core": {
+      "name": "Arduino's AVR core (its bootloaders only: Optiboot and ATmegaBOOT, which the AVR bootloader scenarios run)",
+      "version": "1.8.8",
+      "homepage": "https://github.com/arduino/ArduinoCore-avr",
+      "license": "GPL-2.0-or-later (Optiboot, ATmegaBOOT)",
+      "optional": true,
+      "windows-x64": {
+        "url": "https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2",
+        "sha256": "a234c2a43dcd01ce54be665806f183b8e6ec4e966d2e3e0c3358b63023d6390c",
+        "hashSource": "published",
+        "archive": "tar.bz2",
+        "root": "ArduinoCore-avr-1.8.8",
+        "size": 7162150,
+        "exclude": ["firmwares", "drivers", "cores", "libraries", "variants", "extras"],
+        "note": "Only for chipsim's AVR bootloader scenarios (tests/scenarios/avr-boot): Optiboot (bootloaders/optiboot/optiboot_atmega328.hex) and ATmegaBOOT (bootloaders/atmega/ATmegaBOOT_168_atmega328.hex), which are GPL-2.0-or-later and so not in the repository. The hash is the one Arduino's package index (downloads.arduino.cc/packages/package_index.json, the platform arduino:avr 1.8.8) gives, with the size. Left out: the USB drivers (setup installs no driver), the firmwares and the core's sources. The tool 7zip undoes its bzip2 layer."
+      },
+      "linux-x64": {
+        "url": "https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2",
+        "sha256": "a234c2a43dcd01ce54be665806f183b8e6ec4e966d2e3e0c3358b63023d6390c",
+        "hashSource": "published",
+        "archive": "tar.bz2",
+        "root": "ArduinoCore-avr-1.8.8",
+        "size": 7162150,
+        "exclude": ["firmwares", "drivers", "cores", "libraries", "variants", "extras"],
+        "note": "As on Windows; the system's bzip2 undoes its bzip2 layer."
+      },
+      "exe": "bootloaders/optiboot/optiboot_atmega328.hex"
+    },
     "esp-qemu": {
       "name": "Espressif's QEMU (qemu-system-xtensa and qemu-system-riscv32, with the chips' ROMs)",
       "version": "esp-develop-9.2.2-20261109",

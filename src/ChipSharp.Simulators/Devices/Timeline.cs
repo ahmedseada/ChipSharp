@@ -55,9 +55,11 @@ public static partial class Timeline
     public static double ParseNumber(string text) =>
         NumberPattern().IsMatch(text) ? double.Parse(text, CultureInfo.InvariantCulture) : double.NaN;
 
-    [GeneratedRegex(@"^([^@]+)(?:@(\d+(?:\.\d+)?)ms)?$")]
+    // timeline.mjs's patterns: JavaScript's \d is an ASCII digit only (.NET's takes any Unicode digit, which double.Parse
+    // would then refuse)
+    [GeneratedRegex(@"^([^@]+)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z")]
     private static partial Regex ItemPattern();
 
-    [GeneratedRegex(@"^-?\d+(?:\.\d+)?$")]
+    [GeneratedRegex(@"^-?[0-9]+(?:\.[0-9]+)?\z")]
     private static partial Regex NumberPattern();
 }
