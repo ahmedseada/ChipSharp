@@ -881,6 +881,13 @@
 
 **Small fixes**
 
+- ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
+  that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
+  again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the
+  objects: `objects\objects.rsp` lists them for the linker (`-Wl,@`, in the same place on the link line) and the link
+  depends on `objects\objects.stamp`, their hash. The app's code and data are the same as before; ESP-IDF's image
+  holds its ELF's SHA-256, which a change of the glue's sources changes (docs/targets/esp-idf.md, "What the build
+  does").
 - `Spi.Open` with an RX pin the chip does not have, fixed: on the ESP32-C3, C5, C6 and S3 (and in the S3's ESP-IDF
   build) it stopped the program saying `GPIO 22 is not a TX pin: ... (Parameter 'tx')`; it now names the RX pin, `GPIO
   22 is not an RX pin: SPI2 can use GPIO0 to GPIO21 and GPIO26 to GPIO48, or -1 for none. (Parameter 'rx')`. Only the

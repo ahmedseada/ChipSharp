@@ -16,9 +16,11 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// components/chipsharp/
 ///   CMakeLists.txt                   the glue's C files; REQUIRES the features' components and the runtime's
 ///                                    (IEspIdfRuntime.Components); WHOLE_ARCHIVE; the network's
-///                                    CHIPSHARP_NET_&lt;network&gt;=1; the objects linked as they are
+///                                    CHIPSHARP_NET_&lt;network&gt;=1; the objects linked as they are, through
+///                                    objects/objects.rsp, so that it is the same for every program of the configuration
 ///   include/                         chipsharp_hardware.h, chipsharp_espidf.h, the glue's headers
-///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup)
+///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup);
+///                                    objects.rsp, their list for the linker, and objects.stamp, their hash
 ///   *.c                              the runtime's glue (IEspIdfRuntime.Glue), built by ESP-IDF's GCC
 /// </code>
 /// A runtime's glue file goes where <see cref="PathOf"/> says: a .c file in the component, a header in its include folder.
@@ -36,6 +38,15 @@ public static class EspIdfProject
 
     /// <summary>esp-clang's objects of the program and the runtime's portable files.</summary>
     public const string ObjectsFolder = ComponentFolder + "/objects";
+
+    /// <summary>
+    /// The linker's response file in <see cref="ObjectsFolder"/>: the objects (<see cref="ObjectsResponse"/>), which the
+    /// component's CMakeLists.txt links with <c>-Wl,@</c>.
+    /// </summary>
+    public const string ObjectsResponseFileName = "objects.rsp";
+
+    /// <summary>The objects' hash in <see cref="ObjectsFolder"/> (<see cref="ObjectsStamp"/>), on which the link depends.</summary>
+    public const string ObjectsStampFileName = "objects.stamp";
 
     /// <summary>The main component: app_main.</summary>
     public const string MainFolder = "main";
@@ -106,8 +117,14 @@ public static class EspIdfProject
     /// <summary>
     /// components/chipsharp/CMakeLists.txt: the glue's C files (<paramref name="glueSources"/>, file names), the components
     /// it requires, the whole component linked in (WHOLE_ARCHIVE: nothing in ESP-IDF calls the glue but main), the
-    /// network's define on the glue, and <paramref name="objects"/> (file names in <see cref="ObjectsFolder"/>) linked as
-    /// they are.
+    /// network's define on the glue, and the objects in <see cref="ObjectsFolder"/> linked as they are. The objects
+    /// (<paramref name="objects"/>, file names, only checked here) are not named in it: <see cref="ObjectsResponse"/>
+    /// lists them for the linker, read where this component's libraries are on the link line (GNU ld's response file,
+    /// <c>-Wl,@</c>: each object in the place listing it here put it, so the link is the same), and the link depends on
+    /// <see cref="ObjectsStamp"/>, which changes with any object. So the text, and CMake's configuration with it, is the
+    /// same for every program of a configuration: a program whose objects are others (one that makes objects after one
+    /// that makes none: chipsharp_heap.c's object) is only linked again, where a changed CMakeLists.txt made CMake
+    /// configure the folder again (34-56 s).
     /// </summary>
     public static string ComponentCMakeLists(IReadOnlyList<string> glueSources, IReadOnlyList<string> objects,
         IReadOnlyList<string> requires, string network)
@@ -115,7 +132,7 @@ public static class EspIdfProject
         ArgumentNullException.ThrowIfNull(glueSources);
         ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(requires);
-        var text = new StringBuilder()
+        return new StringBuilder()
             .Append("# The ChipSharp program as an ESP-IDF component (written by chipsharp build: ")
             .Append("src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs).\n")
             .Append("# objects/: the program and the runtime's portable files, compiled by esp-clang, linked as they are;\n")
@@ -126,16 +143,48 @@ public static class EspIdfProject
             .Append("                       WHOLE_ARCHIVE)\n")
             .Append("target_compile_definitions(${COMPONENT_LIB} PRIVATE ").Append(Define).Append(" CHIPSHARP_NET_")
             .Append(network.ToLowerInvariant()).Append("=1)\n")
-            .Append("foreach(object\n");
-        foreach (var name in objects)
+            .Append("# the objects: objects/objects.rsp lists them for the linker (paths from the build folder, where the link\n")
+            .Append("# runs), read here on the link line; the link depends on objects/objects.stamp, their hash. This file is the\n")
+            .Append("# same for every program, so a program with other objects is only linked again.\n")
+            .Append("target_link_libraries(${COMPONENT_LIB} INTERFACE \"-Wl,@").Append(ObjectsFromBuild).Append('/')
+            .Append(ObjectsResponseFileName).Append("\")\n")
+            .Append("set_property(TARGET ${COMPONENT_LIB} APPEND PROPERTY INTERFACE_LINK_DEPENDS ")
+            .Append("\"${CMAKE_CURRENT_LIST_DIR}/objects/").Append(ObjectsStampFileName).Append("\")\n")
+            .ToString();
+    }
+
+    /// <summary>
+    /// <see cref="ObjectsFolder"/> from the project's build folder (CMake's <c>-B build</c>), where Ninja runs the link: the
+    /// response file and the paths in it are relative to it, so they need no quotes whatever the project's folder is.
+    /// </summary>
+    private const string ObjectsFromBuild = "../" + ObjectsFolder;
+
+    /// <summary>
+    /// <see cref="ObjectsResponseFileName"/>: each of <paramref name="objects"/> (file names in <see cref="ObjectsFolder"/>),
+    /// in order, a line of its own, as a path from the build folder.
+    /// </summary>
+    public static string ObjectsResponse(IReadOnlyList<string> objects)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        return string.Concat(objects.Select(name => ObjectsFromBuild + "/" + name + "\n"));
+    }
+
+    /// <summary>
+    /// <see cref="ObjectsStampFileName"/>: a SHA-256 of <paramref name="objects"/>' names and bytes (<paramref name="bytes"/>,
+    /// each object's, in the same order), so that it changes when any object or the list does and the link runs again.
+    /// </summary>
+    public static string ObjectsStamp(IReadOnlyList<string> objects, IReadOnlyList<byte[]> bytes)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bytes);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        for (var i = 0; i < objects.Count; i++)
         {
-            text.Append("        ").Append(Quote(name)).Append('\n');
+            hash.AppendData(Encoding.UTF8.GetBytes(objects[i] + "\0"));
+            hash.AppendData(bytes[i]);
         }
 
-        return text.Append("        )\n")
-            .Append("    target_link_libraries(${COMPONENT_LIB} INTERFACE \"${CMAKE_CURRENT_LIST_DIR}/objects/${object}\")\n")
-            .Append("endforeach()\n")
-            .ToString();
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant() + "\n";
     }
 
     /// <summary>The glue's own define: <see cref="EspIdfBuild.Define"/>, as esp-clang's objects have it.</summary>
