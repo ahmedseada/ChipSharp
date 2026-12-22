@@ -16,8 +16,11 @@ namespace ChipSharp.Hardware;
 /// WT32-ETH01 (<c>-t wt32-eth01</c>) and the Olimex ESP32-POE (<c>-t olimex-esp32-poe</c>). A program that uses Ethernet
 /// is built as an ESP-IDF app there, as one that uses Wifi is: the ESP32's Ethernet MAC and the board's PHY chip (a
 /// LAN8720A on both) through ESP-IDF's esp_eth, and lwIP's DHCP client
-/// (src/ChipSharp.Runtime.EspIdf/espidf_ethernet.c). The PHY's address and pins are the board file's, never the
-/// program's. On every other board <c>chipsharp check</c> refuses Ethernet and says where it runs; any board with an SPI
+/// (src/ChipSharp.Runtime.EspIdf/espidf_ethernet.c). And the STM32H743 boards with one (<c>"ethernet": true</c>): the
+/// NUCLEO-H743ZI2 (<c>-t nucleo-h743zi2</c>) and the WeAct MiniSTM32H743 with a LAN8720 module wired to it
+/// (<c>-t weact-h743-lan8720</c>), the chip's MAC under lwIP, which works only inside the program's calls of Ethernet and
+/// Net (call one of them, Ethernet.IsConnected for instance, every few hundred milliseconds at least while a connection
+/// is open). The PHY's address and pins are the board file's, never the program's. On every other board <c>chipsharp check</c> refuses Ethernet and says where it runs; any board with an SPI
 /// bus can have a W5500 module (<c>ChipSharp.Components.W5500</c>, docs/components/w5500.md), whose
 /// <c>UseAddress</c> takes the fixed address's arguments in the same order.
 /// </para>

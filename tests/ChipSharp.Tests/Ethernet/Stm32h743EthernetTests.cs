@@ -1,12 +1,17 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Runtime.Stm32h743;
+using ChipSharp.Setup;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Build;
+using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Renode;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace ChipSharp.Tests.Ethernet;
 
@@ -17,7 +22,7 @@ namespace ChipSharp.Tests.Ethernet;
 /// and DMA memory), that the WeAct boards' builds have no board header (so their images are as before), and the Nucleo's
 /// console on USART3 at 400 MHz from its 8 MHz bypass clock in Renode's STM32H743.
 /// </summary>
-public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposable
+public sealed partial class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
@@ -52,6 +57,23 @@ public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposab
         Assert.Contains($"#define STM32H743_ETH_TX_EN {port[6]}\n#define STM32H743_ETH_TXD0 {port[7]}\n#define STM32H743_ETH_TXD1 {port[8]}\n",
             header, StringComparison.Ordinal);
         Assert.Contains("#define STM32H743_ETH_PHY_ADDRESS -1\n#define STM32H743_ETH_RAM 0x30040000u\n", header, StringComparison.Ordinal);
+        // chipsharp setup -t <board> installs lwIP's sources with the compiler
+        Assert.Equal(["llvm", "lwip"], TargetTools.Read(target).Build);
+    }
+
+    [Fact]
+    public void lwIPs_includes_name_the_flat_files_a_header_beside_its_includer_first()
+    {
+        var known = new HashSet<string>(StringComparer.Ordinal) { "lwip/def.h", "lwip/opt.h", "lwip/priv/tcp_priv.h", "netif/ppp/ppp_opts.h" };
+
+        // lwip/ip6_addr.h's own: "def.h" beside it is lwip/def.h; a path from src/include as it is; cc.h and the C library's
+        Assert.Equal("#include \"lwip_lwip_def.h\"\n#include \"lwip_lwip_opt.h\"\n#include \"chipsharp_lwip_arch.h\"\n" +
+            "#include \"chipsharp_lwip_libc.h\"\n#include <stddef.h>\n",
+            LwipSources.Rewrite("#include \"def.h\"\n#include \"lwip/opt.h\"\n#include \"arch/cc.h\"\n#include <string.h>\n" +
+                "#include <stddef.h>\n", known, "lwip"));
+        Assert.Equal("#include \"lwip_lwip_def.h\"\n#include \"lwip_netif_ppp_ppp_opts.h\"\n",
+            LwipSources.Rewrite("#include \"../def.h\"\n#include \"netif/ppp/ppp_opts.h\"\n", known, "lwip/priv"));
+        Assert.Equal("lwip_lwip_priv_tcp_priv.h", LwipSources.FlatName("lwip/priv/tcp_priv.h"));
     }
 
     [Fact]
@@ -163,7 +185,7 @@ public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposab
     /// goes through the boards' ETH, its DMA's descriptors and the PHY's link, lwIP's ARP, IP, TCP and UDP, and ChipSharp's
     /// Net over the port.
     /// </summary>
-    [RenodeFact]
+    [LwipRenodeFact]
     public async Task Two_Nucleos_on_a_switch_talk_TCP_and_UDP_over_their_Ethernet_ports()
     {
         var folder = Path.Combine(_scratch, "switch");
@@ -252,6 +274,91 @@ public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposab
         Assert.Equal("client True 10.0.0.2\r\nconnect 0 None 5\r\nread 5 ho\r\nudp 4 from 10.0.0.1:7001\r\nclosed\r\n", clientText);
     }
 
+    /// <summary>The STM32H743 Ethernet boards' examples: a web page with DHCP and with a fixed address, on each board.</summary>
+    public static IReadOnlyList<string> Examples { get; } =
+    [
+        "nucleo-h743zi2-fixed-address", "nucleo-h743zi2-web-get", "weact-h743-lan8720-fixed-address", "weact-h743-lan8720-web-get",
+    ];
+
+    public static TheoryData<string> ExampleNames => [.. Examples];
+
+    private static string BoardOf(string example) =>
+        example.StartsWith("nucleo-h743zi2-", StringComparison.Ordinal) ? "nucleo-h743zi2" : "weact-h743-lan8720";
+
+    [Fact]
+    public void Each_examples_README_is_the_checklist_with_lwIPs_notice_and_its_program_names_no_pin_of_the_port()
+    {
+        Assert.Equal(Examples, ((string[])["nucleo-h743zi2-*", "weact-h743-lan8720-*"])
+            .SelectMany(pattern => Directory.GetDirectories(Repository.Examples, pattern)).Select(Path.GetFileName)
+            .Order(StringComparer.Ordinal));
+        foreach (var example in Examples)
+        {
+            var folder = Path.Combine(Repository.Examples, example);
+            var readme = File.ReadAllText(Path.Combine(folder, "README.md"));
+            var words = Whitespace().Replace(readme, " ");
+            var board = BoardOf(example);
+            var project = Path.GetFileNameWithoutExtension(ExampleProjects.Project(example));
+            foreach (var text in new[]
+            {
+                $"chipsharp setup -t {board}", $@"chipsharp build bin\Release\net10.0\{project}.dll -t {board}",
+                $@"chipsharp flash bin\Release\net10.0\{project}.dll -t {board}", "not yet tried on a real board",
+                "## The checklist", "## When it does not work", "The cable is out", "The cable is back: address",
+                "THIRD-PARTY-NOTICES.txt, entry 28", "calls `Ethernet.IsConnected` every 250 ms",
+            })
+            {
+                Assert.Contains(text, words, StringComparison.Ordinal);
+            }
+
+            var program = File.ReadAllText(Path.Combine(folder, "Program.cs"));
+            Assert.Contains($"-t {board}", program, StringComparison.Ordinal);
+            var code = string.Join('\n', program.Split('\n').Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            Assert.DoesNotContain("0x", code, StringComparison.Ordinal);
+            Assert.Contains("Ethernet.IsConnected", code, StringComparison.Ordinal);
+            Assert.Equal(example.EndsWith("-fixed-address", StringComparison.Ordinal),
+                code.Contains("Ethernet.Connect(address, subnetMask, gateway, nameServer)", StringComparison.Ordinal));
+        }
+
+        // the wiring guide's 50 MHz caution, on the board that has wires
+        var lan = Whitespace().Replace(File.ReadAllText(Path.Combine(Repository.Examples, "weact-h743-lan8720-web-get", "README.md")), " ");
+        Assert.Contains("**Keep the wires short: 10 cm at most.**", lan, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// <c>dotnet build</c>, then <c>chipsharp build bin\Release\net10.0\Name.dll -t board</c>, as each README says: the ELF,
+    /// and the README's flash and DTCM those of this build within 5%.
+    /// </summary>
+    [LwipTheory]
+    [MemberData(nameof(ExampleNames))]
+    public async Task Each_example_builds_through_the_CLI_with_lwIP_as_its_README_says(string example)
+    {
+        var dll = await ExampleProjects.DotnetBuildAsync(ExampleProjects.Project(example), _scratch);
+        var board = BoardOf(example);
+
+        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", board, "-o", Path.Combine(_scratch, board));
+
+        Assert.True(exitCode == 0, error);
+        var size = Assert.Single(printed.Split(Environment.NewLine), line => line.StartsWith("flash ", StringComparison.Ordinal));
+        output.WriteLine(size);
+        var built = BuildSize().Match(size);
+        var quoted = ReadmeSize().Match(Whitespace().Replace(File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md")), " "));
+        Assert.True(built.Success && quoted.Success, size);
+        foreach (var part in (string[])["flash", "dtcm"])
+        {
+            var said = double.Parse(quoted.Groups[part].Value, CultureInfo.InvariantCulture);
+            var made = double.Parse(built.Groups[part].Value, CultureInfo.InvariantCulture);
+            Assert.True(Math.Abs(said - made) <= made * 0.05, $"the README says {said} KB of {part}, the build {made} KB:\n{size}");
+        }
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    [GeneratedRegex(@"^flash (?<flash>\d+(\.\d)?) KB of 2048 KB \([^)]*\), dtcm (?<dtcm>\d+(\.\d)?) KB of 128 KB")]
+    private static partial Regex BuildSize();
+
+    [GeneratedRegex(@"\*\*(?<flash>\d+(\.\d)?) KB\*\* of the 2 MB of flash, \*\*(?<dtcm>\d+(\.\d)?) KB\*\* of the DTCM's 128 KB")]
+    private static partial Regex ReadmeSize();
+
     /// <summary>Compiles <paramref name="source"/> and builds it for <paramref name="board"/>: the ELF's path.</summary>
     private static string BuildFor(string board, string folder, string name, string source)
     {
@@ -273,5 +380,39 @@ public sealed class Stm32h743EthernetTests(ITestOutputHelper output) : IDisposab
         var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
         probe.Stop();
         return port;
+    }
+}
+
+/// <summary>Why a test that builds a program of Ethernet or Net for an STM32H743 board cannot run here: lwIP or clang missing.</summary>
+internal static class LwipBuild
+{
+    public static string? Missing => Lwip.Folder is null
+        ? $"lwIP 2.1.3 was not found: set {Lwip.Variable} to its folder, or install it with chipsharp setup -t nucleo-h743zi2."
+        : PicoTools.MissingLlvm.Value;
+}
+
+/// <summary>A test that builds such a program, once per case; skipped, saying why, where lwIP or clang is missing.</summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
+public sealed class LwipTheoryAttribute : TheoryAttribute
+{
+    public LwipTheoryAttribute()
+    {
+        if (LwipBuild.Missing is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}
+
+/// <summary>A test that builds such programs and runs them in Renode; skipped, saying why, where lwIP, clang or Renode is missing.</summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionFactDiscoverer", "ChipSharp.Tests")]
+public sealed class LwipRenodeFactAttribute : FactAttribute
+{
+    public LwipRenodeFactAttribute()
+    {
+        if ((LwipBuild.Missing ?? RenodeTools.Missing) is { } reason)
+        {
+            Skip = reason;
+        }
     }
 }

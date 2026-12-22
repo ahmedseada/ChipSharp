@@ -59,7 +59,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
-- [Ethernet](hardware/ethernet.md): the board's own port on the ESP32's MAC (WT32-ETH01, Olimex ESP32-POE), DHCP or a fixed address, Net over it
+- [Ethernet](hardware/ethernet.md): the board's own port on the ESP32's MAC (WT32-ETH01, Olimex ESP32-POE) and the STM32H743's under lwIP (NUCLEO-H743ZI2, WeAct H743 with a LAN8720 module), DHCP or a fixed address, Net over it
 - [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: on the PC (Winsock) so far; the ESP32-S3 and ESP32 next
 - [Wi-Fi access point](hardware/wifi-access-point.md): `WifiAccessPoint` and `IWifiAccessPoint`: a Wi-Fi network of the board's own on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC
 - [ESP-NOW](hardware/esp-now.md): `EspNow` and `MacAddress`, messages between ESP32s: on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC with scripted peers and a trace

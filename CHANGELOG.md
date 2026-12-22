@@ -143,6 +143,17 @@
   boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
   `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
 
+- Ethernet on the STM32H743's own MAC (new, native Ethernet B): `Ethernet` and `Net` on two new boards, ST's
+  NUCLEO-H743ZI2 (`nucleo-h743zi2`, its chip the STM32H743ZI, `targets/chip/stm32h743zi.json`: ports A to G; its console
+  on the ST-LINK's virtual COM port, its clock the ST-LINK's 8 MHz, every fact from UM2407 Rev 6) and the WeAct
+  MiniSTM32H743 with a LAN8720 module (`weact-h743-lan8720`, with a wiring guide and its 50 MHz caution). Built with lwIP
+  2.1.3, which `chipsharp setup -t <board>` downloads (pinned by SHA-256, never in the repository; THIRD-PARTY-NOTICES.txt
+  entry 28), ChipSharp's port of its raw API (`NO_SYS`: lwIP runs only inside the program's calls of Ethernet and Net, so
+  a program calls one of them often) and a polled MAC driver of ChipSharp's own: 57.4 KB of flash and 50.7 KB of DTCM.
+  Two Nucleos talk TCP and UDP over Renode's switch; the port is tested on the PC as well. The WeAct boards' images are
+  unchanged. Four examples: `nucleo-h743zi2-web-get`, `nucleo-h743zi2-fixed-address`, `weact-h743-lan8720-web-get`,
+  `weact-h743-lan8720-fixed-address` (docs/hardware/ethernet.md).
+
 - Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
   `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
   runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,

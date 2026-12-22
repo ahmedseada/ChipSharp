@@ -359,7 +359,7 @@
     // native Ethernet B's chip and boards: their tests, the boards with a flasher, the contract's sections
     { "paths": ["targets/chip/stm32h743zi.json", "targets/board/nucleo-h743zi2.json", "targets/board/weact-h743-lan8720.json"],
       "tests": ["Stm32h743EthernetTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "SetupTargetToolsTests",
-        "HardwareContractTests", "Ws2812PinProgramTests", "DacCheckTests"] },
+        "HardwareContractTests", "Ws2812PinProgramTests", "DacCheckTests", "Stm32h743LinkTests"] },
     { "paths": ["targets/chip/stm32h743vi.json", "targets/board/weact-h743.json"],
       "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
