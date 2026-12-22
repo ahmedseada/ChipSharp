@@ -1,0 +1,85 @@
+{
+  "about": [
+    "The Padauk chips a programmer finds in its socket, for the simulators' socket device: tools/rp2040-sim/devices/padauk-socket.mjs",
+    "(rp2040-sim, rp2350-sim) and src/ChipSharp.Simulators/Devices/PadaukSocket.cs (chipsim) both read this file.",
+    "Each chip's facts are easypdkprog 1.3's table of chips (free-pdk/easy-pdk-programmer-software, tag 1.3, fpdkicdata.c;",
+    "its line of the chip in 'source'), as a programmer meets them: the programming algorithm ('kind', fpdkicdata.h's",
+    "FPDKICTYPE: FLASH_1 0xF1, FLASH_2 0xF2, OTP1_2 0x12, OTP2_1 0x21, OTP2_2 0x22), the 12-bit id its key answers with,",
+    "the address and data bits of a word, the words, the words easypdkprog leaves alone ('excluded': from the first to",
+    "before the second), VDD and VPP in volts for each operation (after its command's: 'commandVolts'), the write's",
+    "block (words a write takes at once, groups of pulses, pulses a group) and the erase's clocks. 'factoryWords' are",
+    "the factory's IHRC and bandgap trims of the flash chips, each a 'ret k' (PDK14 and PDK15: 0x0200 | k) of",
+    "chipsim's own value, 0x80, at the words chipsim's Pdk14 models put them (src/ChipSharp.Simulators/Pdk14/Models);",
+    "the OTP chips' are not modelled. 'like' takes every fact of another chip but its name."
+  ],
+  "chips": [
+    {
+      "name": "PFS154", "kind": "FLASH_1", "core": "PDK14", "id": "0xAA1", "addressBits": 13, "dataBits": 14,
+      "words": 2048, "excluded": ["0x7E0", "0x7F0"], "factoryWords": { "0x7ED": "0x0280", "0x7EE": "0x0280" },
+      "commandVolts": { "read": [2.5, 5.5], "write": [2.5, 5.5], "erase": [2.5, 5.5] },
+      "volts": { "read": [2.5, 5.5], "write": [5.8, 8.5], "erase": [3.0, 9.0] },
+      "block": { "words": 4, "groups": 1, "pulses": 8 }, "eraseClocks": 2,
+      "source": "fpdkicdata.c line 172"
+    },
+    {
+      "name": "PFS173", "kind": "FLASH_1", "core": "PDK15", "id": "0xEA2", "addressBits": 13, "dataBits": 15,
+      "words": 3072, "excluded": ["0xBE0", "0xBF0"], "factoryWords": { "0xBED": "0x0280", "0xBEE": "0x0280" },
+      "commandVolts": { "read": [2.5, 5.5], "write": [2.5, 6.5], "erase": [2.5, 5.5] },
+      "volts": { "read": [2.5, 5.5], "write": [5.8, 9.0], "erase": [3.0, 9.0] },
+      "block": { "words": 4, "groups": 1, "pulses": 8 }, "eraseClocks": 4,
+      "source": "fpdkicdata.c line 251"
+    },
+    {
+      "name": "PFS172", "kind": "FLASH_2", "core": "PDK14", "id": "0xCA6", "addressBits": 13, "dataBits": 14,
+      "words": 2048, "excluded": ["0x7E0", "0x7F0"], "factoryWords": { "0x7ED": "0x0280", "0x7EE": "0x0280" },
+      "commandVolts": { "read": [2.5, 5.5], "write": [2.5, 5.5], "erase": [2.5, 5.5] },
+      "volts": { "read": [2.5, 0.0], "write": [5.3, 0.0], "erase": [5.3, 0.0] },
+      "block": { "words": 4, "groups": 1, "pulses": 4 }, "eraseClocks": 14,
+      "source": "fpdkicdata.c line 223"
+    },
+    {
+      "name": "PFS122", "like": "PFS172",
+      "source": "not in easypdkprog 1.3: ChipSharp writes it as a PFS172 (targets/chip/pfs122.json), its id assumed the PFS172's; easypdkprog's development table names it under the PFS172's entry"
+    },
+    {
+      "name": "PMS150C", "kind": "OTP1_2", "core": "PDK13", "id": "0xA16", "addressBits": 12, "dataBits": 13,
+      "words": 1024, "excluded": ["0x3F6", "0x400"],
+      "commandVolts": { "read": [3.0, 5.0], "write": [4.3, 8.0] },
+      "volts": { "read": [3.0, 5.0], "write": [5.8, 10.5] },
+      "block": { "words": 2, "groups": 1, "pulses": 8 },
+      "source": "fpdkicdata.c line 100"
+    },
+    {
+      "name": "PMS154C", "kind": "OTP1_2", "core": "PDK14", "id": "0xE06", "addressBits": 12, "dataBits": 14,
+      "words": 2048, "excluded": ["0x7E8", "0x800"],
+      "commandVolts": { "read": [3.0, 5.0], "write": [4.3, 8.0] },
+      "volts": { "read": [3.0, 5.0], "write": [5.8, 11.0] },
+      "block": { "words": 2, "groups": 1, "pulses": 8 },
+      "source": "fpdkicdata.c line 147 (PMS154B, PMS154C its variant)"
+    },
+    {
+      "name": "PMS171B", "kind": "OTP2_2", "core": "PDK14", "id": "0xD36", "addressBits": 12, "dataBits": 14,
+      "words": 1536, "excluded": ["0x5F6", "0x600"],
+      "commandVolts": { "read": [3.0, 5.0], "write": [4.3, 8.0] },
+      "volts": { "read": [3.0, 5.0], "write": [5.8, 10.5] },
+      "block": { "words": 2, "groups": 1, "pulses": 8 },
+      "source": "fpdkicdata.c line 200"
+    },
+    {
+      "name": "PMS152", "kind": "OTP2_2", "core": "PDK14", "id": "0xA27", "addressBits": 12, "dataBits": 14,
+      "words": 1280, "excluded": ["0x4F6", "0x500"],
+      "commandVolts": { "read": [3.0, 5.0], "write": [4.3, 8.0] },
+      "volts": { "read": [3.0, 5.0], "write": [5.8, 10.5] },
+      "block": { "words": 2, "groups": 1, "pulses": 8 },
+      "source": "fpdkicdata.c line 124"
+    },
+    {
+      "name": "PMS133", "kind": "OTP2_1", "core": "PDK15", "id": "0xC19", "addressBits": 12, "dataBits": 15,
+      "words": 4096, "excluded": ["0xFF6", "0x1000"],
+      "commandVolts": { "read": [3.0, 5.0] },
+      "volts": { "read": [3.0, 5.0] },
+      "block": { "words": 1, "groups": 0, "pulses": 0 },
+      "source": "fpdkicdata.c line 74 (read only in easypdkprog 1.3: its write data commented out; a block of 1 word, as its id frame's 15 + 12 bits)"
+    }
+  ]
+}

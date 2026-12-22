@@ -818,6 +818,20 @@
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made
   for, not the end of the instruction during which they came.
+- An ADS1115 and an MCP4822 on the Pico, RP2350 and AVR simulators' buses (new; tools/rp2040-sim/devices):
+  `--i2c 0:0x48=ads1115`, a 16-bit converter whose inputs' voltages `--adc` gives by its address (`--adc
+  0x48:A0=1.25V`, or from a time on), with its registers, single-shot and continuous conversions at the data rate's
+  time and its six ranges; `--spi 0=mcp4822@17`, a two-channel DAC whose every write is a line (channel, code, gain, on
+  or shut down). Checked with `Ads1115` and `Mcp4822` programs on the simulated Pico, RP2350-Zero and Uno
+  (docs/hardware/simulator.md, "Buses in the simulator").
+- `--padauk` (new): a Padauk chip in a programmer's socket, in programming mode, in the Pico and RP2350 simulators and
+  in chipsim's ESP32, for checking a programmer's firmware end to end: the PFS154, PFS173, PFS172, PFS122, PMS150C,
+  PMS154C, PMS171B, PMS152 and PMS133 (or an empty socket), each answering easypdkprog 1.3's key with its id, read,
+  written (a word's bits only going from 1 to 0, an OTP chip's once) and, the flash chips, erased; the supplies worked
+  out from the programmer's DAC or PWM outputs, and a write or erase at other voltages than the chip's refused with a
+  line. Its measurement can feed the programmer's ADC or an ADS1115, so the firmware's regulation runs as on a board.
+  PdkSharp's ESP32, Pico and RP2350-Zero firmware find every chip with it; not a model of the silicon beyond the
+  protocol (docs/hardware/simulator.md, "A Padauk chip in a programmer's socket").
 
 **The compiler**
 

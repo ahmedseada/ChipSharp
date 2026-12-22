@@ -161,7 +161,7 @@ import {
 } from 'avr8js';
 import { Usb32u4 } from './usb32u4.mjs';
 import {
-  busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption,
+  busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption,
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
 import { PIN_DEVICES, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
@@ -230,7 +230,7 @@ function usage(message) {
   console.error('Usage: node run.mjs <image.hex> [--ms <simulated milliseconds>] [--usart0 <output file>] ' +
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
     '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
-    `[--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
+    `[--adc <A0-A7|temp|<address>:A<n>>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
     `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ` +
     '[--chip atmega32u4 [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
     '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]]');
@@ -353,7 +353,18 @@ function parseArguments(args) {
 
       options.buses.push(device);
     } else if (arg === '--adc') {
-      options.adc.push(parseAdc(args[++i]));
+      // a device's input (an ADS1115's: 0x48:A0=1.25V) goes to the device with the bus options; a pin's to the ADC
+      const value = args[++i];
+      const device = parseDeviceAnalog(value);
+      if (device?.error !== undefined) {
+        usage(device.error);
+      }
+
+      if (device !== null) {
+        options.buses.push(device);
+      } else {
+        options.adc.push(parseAdc(value));
+      }
     } else if (arg === '--pin') {
       // a chain of LEDs on a pin the program times itself (tools/rp2040-sim/devices/ws2812-pin.mjs)
       const value = args[++i] ?? '';

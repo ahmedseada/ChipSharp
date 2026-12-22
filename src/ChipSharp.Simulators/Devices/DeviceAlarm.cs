@@ -32,6 +32,7 @@ public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
 public sealed class AnalogInputs(IReadOnlyList<string> pins, double referenceVolts, int fullScale)
 {
     private readonly Dictionary<string, double> _volts = pins.ToDictionary(pin => pin, _ => 0.0, StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<double>> _followed = new(StringComparer.Ordinal);
 
     /// <summary>The pins with an analog input.</summary>
     public IReadOnlyList<string> Pins { get; } = pins;
@@ -42,7 +43,13 @@ public sealed class AnalogInputs(IReadOnlyList<string> pins, double referenceVol
     /// <summary>One more than the highest reading: 1024 for 10 bits.</summary>
     public int FullScale { get; } = fullScale;
 
-    public double Volts(string pin) => _volts.GetValueOrDefault(pin);
+    public double Volts(string pin) => _followed.TryGetValue(pin, out var volts) ? volts() : _volts.GetValueOrDefault(pin);
+
+    /// <summary>
+    /// Has <paramref name="pin"/> read what <paramref name="volts"/> gives at each conversion, over what --adc set: a
+    /// device's output on the pin that changes with the run (the Padauk socket's supply, through a divider).
+    /// </summary>
+    public void Follow(string pin, Func<double> volts) => _followed[pin] = volts;
 
     public void Set(string pin, double volts) => _volts[pin] = volts;
 
