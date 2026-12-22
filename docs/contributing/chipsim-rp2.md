@@ -113,7 +113,9 @@ programs for its Arm cores (targets/chip/rp2350.json).
   instruction, over millions of instructions of real programs and of random instructions.
 - **The chips:** every recorded scenario run by chipsim and compared with what the Node simulator printed: standard
   output byte for byte, every file it wrote (the UART's bytes, the USB file, the flash file, the profile), the exit code,
-  and standard error but for the wall-clock time; any difference listed with its reason.
+  and standard error but for the wall-clock time; any difference listed with its reason. A PNG file (a display's
+  picture) is compared by what it holds, its IHDR and every pixel, not by its bytes: .NET's deflate and Node's zlib
+  pack the same pixels differently (the coordinator's ruling).
 - **The recordings** (`tests/scenarios/rp2040`, `rp2350`, as `tests/scenarios/avr`): every run the tests make of the Node
   simulators, recorded once with the real Node simulator, the files of each run replaced by placeholders; a DS1307 that
   would read the PC's clock is given a fixed date, so that both sides read the same; a run where the Node harness itself
