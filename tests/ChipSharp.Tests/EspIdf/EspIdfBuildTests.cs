@@ -23,11 +23,12 @@ public sealed class EspIdfBuildTests : IDisposable
     public void Dispose() => Scratch.Delete(_scratch);
 
     [Fact]
-    public void Wave_1_has_one_feature_Wifi_whose_names_are_the_contracts_and_the_hardware_class()
+    public void The_features_are_Wifi_Ble_and_Net_and_Wifis_names_are_the_contracts_and_the_hardware_class()
     {
-        var wifi = Assert.Single(EspIdfBuild.Features);
+        // Wifi (wave 1), Ble (Bluetooth LE step 7, NimBLE) and Net (networking, over lwIP), in the build's order
+        Assert.Equal([EspIdfBuild.Wifi, EspIdfBuild.Ble, EspIdfBuild.Net], EspIdfBuild.Features);
+        var wifi = EspIdfBuild.Wifi;
 
-        Assert.Same(EspIdfBuild.Wifi, wifi);
         Assert.Equal(("wifi", "ChipSharp.Runtime.Wifi", "ChipSharp.Hardware.Wifi"), (wifi.Name, wifi.FunctionPrefix, wifi.HardwareClass));
         Assert.Equal(["esp_wifi", "esp_netif", "esp_event", "nvs_flash"], wifi.Components);
         Assert.Equal(typeof(ChipSharp.Hardware.Wifi).FullName, wifi.HardwareClass);

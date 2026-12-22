@@ -209,6 +209,10 @@
     { "paths": ["src/ChipSharp.Flasher.StLink/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "bluepill",
         "blackpill", "h743", "setup:"] },
     { "paths": ["src/ChipSharp.Flasher.Usb/**"], "tests": ["flash:", "setup:", "ch32v003:", "digispark", "stm32f103:"] },
+    // ChipSharp's own CMSIS-DAP client (cmsis-dap, the STM32 boards through such a probe) and USBASP client (--programmer
+    // usbasp: the ATtiny85, the ATmega328P on its own)
+    { "paths": ["src/ChipSharp.Flasher.CmsisDap/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "setup:"] },
+    { "paths": ["src/ChipSharp.Flasher.UsbAsp/**"], "tests": ["flash:", "setup:", "AvrdudeUsbaspTests", "attiny85", "atmega328p-bare"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
@@ -352,6 +356,15 @@
         "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
         "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
         "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
+    // the networking's and packs D and E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples
+    // (the RP2350-Zero's twins, the interpreter's), and the live firmware's
+    { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
+        "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
+        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lin/**", "examples/pico-lora-sx1262/**",
+        "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
+      "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
+    // the PC's network example (MQTT over Net)
+    { "paths": ["examples/pc-network/**"], "tests": ["host:"] },
     // the WS2812 strip on PIO: its run, and the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the
     // native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",

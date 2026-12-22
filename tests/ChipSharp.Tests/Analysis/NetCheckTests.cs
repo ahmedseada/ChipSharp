@@ -83,9 +83,9 @@ public sealed class NetCheckTests : IDisposable
         var line = Line(Check(Every, Targets.Load(target)), "Net needs a network");
 
         Assert.StartsWith($"ChipSharp.Hardware.Net needs a network, and the target '{target}' has none: ", line);
-        Assert.EndsWith("Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets; the " +
-            "ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built " +
-            "with ESP-IDF. An ESP-AT modem on a serial port gets Net's members next, on any board: ChipSharp.Components.EspAt (and " +
+        Assert.EndsWith("Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an " +
+            "ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with " +
+            "ESP-IDF. An ESP-AT modem on a serial port gets Net's members next, on any board: ChipSharp.Components.EspAt (and " +
             "EspAtNet, an INetwork) (docs/hardware/net.md).", line);
     }
 
@@ -105,14 +105,13 @@ public sealed class NetCheckTests : IDisposable
     [Theory]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32-devkitc")]
-    public void The_ESP32_S3_and_ESP32_boards_have_Wifi_and_Net_next(string target)
+    public void The_ESP32_S3_and_ESP32_boards_let_a_program_use_every_member_built_with_ESP_IDF(string target)
     {
-        var line = Line(Check(Every, Targets.Load(target)), "Net needs the network's sockets");
+        // since N2: Net through ESP-IDF's lwIP, in the ESP-IDF build a program that uses it is built with
+        var analysis = Check(Every, Targets.Load(target));
 
-        Assert.StartsWith($"ChipSharp.Hardware.Net needs the network's sockets, and ChipSharp has Wifi on the target '{target}' " +
-            "but not Net yet: ", line);
-        Assert.EndsWith("Net on the ESP32-S3 and ESP32 boards comes next, through ESP-IDF's lwIP in the same ESP-IDF build as Wifi. " +
-            "The PC has it now (-t host, the PC's own sockets) (docs/hardware/net.md).", line);
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        Assert.DoesNotContain(analysis.Groups, group => group.Line.Contains("ChipSharp.Hardware.Net", StringComparison.Ordinal));
     }
 
     [Fact]

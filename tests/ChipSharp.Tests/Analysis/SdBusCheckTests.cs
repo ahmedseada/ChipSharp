@@ -9,10 +9,9 @@ using ChipSharp.Targets;
 namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
-/// SdBus (S1) in the whole-program pass and the build: the STM32H743 board, the Black Pill with the USB console and the
-/// ESP32-S3 boards let a program use it, on the pins of their tables; the ESP32 boards refuse it with the reason (the
-/// ESP32-CAM pointing at its slot on SPI), the Black Pill on USART1 too (its data line 2 is the console's TX), every other
-/// with the general words; a program that uses Wifi on the S3 has no SD bus; a handler cannot use it; and only a program
+/// SdBus (S1) in the whole-program pass and the build: the STM32H743 board, the Black Pill with the USB console, the
+/// ESP32-S3 boards and (since the ESP32's SD bus) the ESP32 boards let a program use it, on the pins of their tables; the
+/// Black Pill on USART1 refuses it with the reason (its data line 2 is the console's TX), every other with the general words; a program that uses Wifi on the S3 has no SD bus; a handler cannot use it; and only a program
 /// that uses it gets the chip's SD host file.
 /// </summary>
 public sealed class SdBusCheckTests
@@ -57,6 +56,8 @@ public sealed class SdBusCheckTests
     [InlineData("blackpill-f411-usb", "31, 6, 23, 8, 9, 21")]
     [InlineData("esp32s3-devkitc", "14, 15, 2, 4, 12, 13")]
     [InlineData("esp32s3-n16r8", "14, 15, 2, 4, 12, 13")]
+    [InlineData("esp32-devkitc", "14, 15, 2, 4, 12, 13")]   // since the ESP32's SD bus: the host's second slot, its own pins
+    [InlineData("esp32-cam", "14, 15, 2, 4, 12, 13")]
     public void The_boards_with_an_SD_host_let_a_program_use_it_on_their_pins(string target, string pins)
     {
         var analysis = Check(Program(pins), target);
@@ -66,11 +67,6 @@ public sealed class SdBusCheckTests
     }
 
     [Theory]
-    [InlineData("esp32-devkitc", "The chip has one, but ChipSharp does not drive it on the ESP32 yet. Use the card on an SPI " +
-        "bus: ChipSharp.Components' SdCard, with Fat and ExFat over it as they are.")]
-    [InlineData("esp32-cam", "The chip has one, but ChipSharp does not drive it on the ESP32 yet. Use the card in the board's " +
-        "slot on an SPI bus: ChipSharp.Components' SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13), with Fat and ExFat " +
-        "over it as they are.")]
     [InlineData("blackpill-f411", "The chip has one, but its data line 2 can only be PA9, this board's console (USART1's TX): " +
         "build the program for blackpill-f411-usb, the same board with its console on the USB port. An SdCard on the SPI bus " +
         "works on both.")]
@@ -159,7 +155,8 @@ public sealed class SdBusCheckTests
         Assert.Equal([Stm32f411Runtime.SdBusFileName],
             SdBusRuntime.Files(new Stm32f411Runtime(), uses, Targets.Load("blackpill-f411-usb")).Select(file => file.FileName));
         Assert.Empty(SdBusRuntime.Files(new Stm32f411Runtime(), uses, Targets.Load("blackpill-f411")));
-        Assert.Equal([Esp32s3Runtime.SdBusFileName],
+        // the ESP32-S3's and the ESP32's: the Espressif layer's two headers they share, then the chip's own
+        Assert.Equal(["espressif_sdmmc.h", "espressif_sdmmc_bus.h", Esp32s3Runtime.SdBusFileName],
             SdBusRuntime.Files(new Esp32s3Runtime(), uses, Targets.Load("esp32s3-devkitc")).Select(file => file.FileName));
     }
 }

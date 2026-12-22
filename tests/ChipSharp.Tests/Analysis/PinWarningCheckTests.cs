@@ -206,6 +206,15 @@ public sealed class PinWarningCheckTests : IDisposable
                 continue;
             }
 
+            if (example == "esp32cam-sd-card")
+            {
+                // the ESP32-CAM's microSD slot on the SD bus: the board's own warnings of its lines (the "sdBus" block's
+                // "pinWarnings": CMD, D0 and D2 strapping pins, D1 the flash LED's), which its README is about
+                Assert.Equal(["GPIO 15", "GPIO 2", "GPIO 4", "GPIO 12"], analysis.WarningGroups.Select(group => group.Api));
+                Assert.All(analysis.WarningGroups, group => Assert.Contains("microSD slot", group.Line, StringComparison.Ordinal));
+                continue;
+            }
+
             Assert.True(analysis.Warnings.Count == 0, $"{example}: {string.Join("\n", analysis.WarningGroups)}");
         }
     }

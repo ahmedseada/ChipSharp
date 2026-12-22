@@ -364,13 +364,14 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.Equal(Sections(Targets.Load("uno")).IndexOf("The SPI buses") + 1, Sections(Targets.Load("uno")).IndexOf("The I2C target"));
 
         // the SD bus: the STM32H743's, the F411's on blackpill-f411-usb (on blackpill-f411 its data line 2 is the console's
-        // TX) and the ESP32-S3's; every function waits
+        // TX), the ESP32-S3's and the ESP32's; every function waits
         var sd = Of("weact-h743", "SD bus");
         Assert.Equal(["ChipSharp_Runtime_SdBusOpen", "ChipSharp_Runtime_SdBusClose", "ChipSharp_Runtime_SdBusClock",
             "ChipSharp_Runtime_SdBusWidth", "ChipSharp_Runtime_SdBusCommand", "ChipSharp_Runtime_SdBusResponse",
             "ChipSharp_Runtime_SdBusRead", "ChipSharp_Runtime_SdBusWrite"], sd.Select(f => f.Name));
         Assert.All(sd, f => Assert.Equal(("sdBus", false, false), (f.Guard, f.Interpreter, f.Reentrant)));
-        Only("SD bus", ["weact-h743", "weact-h743-usb", "blackpill-f411-usb", "esp32s3-devkitc", "esp32s3-n16r8"]);
+        Only("SD bus", ["weact-h743", "weact-h743-usb", "blackpill-f411-usb", "esp32-devkitc", "esp32-cam", "esp32s3-devkitc",
+            "esp32s3-n16r8"]);
 
         // CAN: the chips with a controller ("can": how many buses); every function may run in a handler
         var can = Of("weact-h743", "CAN");
@@ -403,13 +404,14 @@ public sealed partial class HardwareContractTests : IDisposable
             Only(section, usb);
         }
 
-        // networking: the PC's (Winsock, "net": true) so far; Wi-Fi's access point and ESP-NOW no target's yet
+        // networking: the PC's (Winsock, "net": true; the ESP32s' in their ESP-IDF build alone); Wi-Fi's access point and
+        // ESP-NOW the PC's stand-ins' too
         var net = Of("host", "Networking");
         Assert.Equal(16, net.Count);
         Assert.All(net, f => Assert.Equal(("net", false, false), (f.Guard, f.Interpreter, f.Reentrant)));
         Only("Networking", ["host", "host-c", "host-vm"]);
-        Only("Wi-Fi access point", []);
-        Only("ESP-NOW", []);
+        Only("Wi-Fi access point", ["host", "host-c", "host-vm"]);
+        Only("ESP-NOW", ["host", "host-c", "host-vm"]);
     }
 
     [Theory]
