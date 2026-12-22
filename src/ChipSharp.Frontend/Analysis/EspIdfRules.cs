@@ -37,8 +37,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP-IDF v6.1.1's adc_oneshot.rst, "Hardware Limitations": "ADC2 is also used by Wi-Fi" (adc_oneshot_read then fails
 /// with ESP_ERR_TIMEOUT: components/esp_adc/adc_oneshot.c, lines 228-230).</item>
 /// </list>
-/// Written over <see cref="EspIdfBuild.Features"/>, so that the next feature (Bluetooth LE) needs no change here. The
-/// whole-program pass applies it; checked without a target, nothing is built with ESP-IDF.
+/// Written over <see cref="EspIdfBuild.Features"/>, so that the next feature (Bluetooth LE, step 7) needed no change here
+/// but its second class (<see cref="EspIdfFeature.HardwareClasses"/>). The whole-program pass applies it; checked without
+/// a target, nothing is built with ESP-IDF.
 /// </summary>
 internal static class EspIdfRules
 {
@@ -206,7 +207,10 @@ internal static class EspIdfRules
         return found;
     }
 
-    /// <summary>The features whose ChipSharp.Hardware class <paramref name="methods"/> call, in <see cref="EspIdfBuild.Features"/>' order.</summary>
+    /// <summary>
+    /// The features whose ChipSharp.Hardware classes <paramref name="methods"/> call (Bluetooth LE's: Ble or BleSerial), in
+    /// <see cref="EspIdfBuild.Features"/>' order.
+    /// </summary>
     private static List<EspIdfFeature> Reached(IReadOnlyList<IlMethod> methods)
     {
         var called = new HashSet<string>(StringComparer.Ordinal);
@@ -222,7 +226,7 @@ internal static class EspIdfRules
             }
         }
 
-        return [.. EspIdfBuild.Features.Where(feature => called.Contains(feature.HardwareClass))];
+        return [.. EspIdfBuild.Features.Where(feature => feature.HardwareClasses.Any(called.Contains))];
     }
 
     /// <summary>

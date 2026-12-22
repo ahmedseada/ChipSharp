@@ -5,9 +5,10 @@ using ChipSharp.Ir;
 namespace ChipSharp.Abstractions;
 
 /// <summary>
-/// A part of ESP-IDF a program can reach, which makes its build an ESP-IDF app (<see cref="EspIdfBuild"/>): wave 1 has
-/// Wi-Fi (<see cref="EspIdfBuild.Wifi"/>); Bluetooth LE will be the second (the BLE study, 2026-12-20, section 3.1:
-/// "uses Wifi or Ble", its components and sdkconfig lines "without reshaping the generator").
+/// A part of ESP-IDF a program can reach, which makes its build an ESP-IDF app (<see cref="EspIdfBuild"/>): Wi-Fi
+/// (<see cref="EspIdfBuild.Wifi"/>, wave 1) and Bluetooth LE (<see cref="EspIdfBuild.Ble"/>, Bluetooth LE step 7: the BLE
+/// study, 2026-12-20, section 3.1: "uses Wifi or Ble", its components and sdkconfig lines "without reshaping the
+/// generator").
 /// </summary>
 /// <param name="Name">The feature's name in a target's <c>"espIdf.features"</c> and in messages: "wifi".</param>
 /// <param name="FunctionPrefix">
@@ -19,13 +20,24 @@ namespace ChipSharp.Abstractions;
 /// The ESP-IDF components it needs, the generated component's REQUIRES (the prototype's
 /// components/chipsharp/CMakeLists.txt: esp_wifi, esp_netif, esp_event, nvs_flash).
 /// </param>
-public sealed record EspIdfFeature(string Name, string FunctionPrefix, string HardwareClass, IReadOnlyList<string> Components);
+public sealed record EspIdfFeature(string Name, string FunctionPrefix, string HardwareClass, IReadOnlyList<string> Components)
+{
+    /// <summary>
+    /// The other C# classes whose calls reach the feature, besides <see cref="HardwareClass"/>: Bluetooth LE's
+    /// "ChipSharp.Hardware.BleSerial" (its runtime functions start with the same <see cref="FunctionPrefix"/>); none for Wi-Fi.
+    /// </summary>
+    public IReadOnlyList<string> OtherClasses { get; init; } = [];
+
+    /// <summary>Every C# class whose calls reach the feature: <see cref="HardwareClass"/>, then <see cref="OtherClasses"/>.</summary>
+    public IReadOnlyList<string> HardwareClasses => [HardwareClass, .. OtherClasses];
+}
 
 /// <summary>
-/// Which programs are built as ESP-IDF apps: those that reach an <see cref="EspIdfFeature"/> (call Wifi), on a target whose
-/// file has an <c>"espIdf"</c> block (the ESP32-S3's in wave 1). The owner's decision of 2026-11-29 (the Wi-Fi study's
-/// note at its top): no board of its own; <c>chipsharp build -t esp32s3-devkitc</c> builds on ESP-IDF when the program uses
-/// Wifi, and the freestanding build otherwise. Every other program is built exactly as before: the build switches after
+/// Which programs are built as ESP-IDF apps: those that reach an <see cref="EspIdfFeature"/> (call Wifi; since Bluetooth LE
+/// step 7 Ble or BleSerial too), on a target whose file has an <c>"espIdf"</c> block (the ESP32-S3's in wave 1, the
+/// ESP32's since wave 2). The owner's decision of 2026-11-29 (the Wi-Fi study's note at its top): no board of its own;
+/// <c>chipsharp build -t esp32s3-devkitc</c> builds on ESP-IDF when the program uses Wifi (or Ble), and the freestanding
+/// build otherwise. Every other program is built exactly as before: the build switches after
 /// the program is translated (src/ChipSharp.Build/ChipSharpBuilder.cs), and only for such a program.
 /// <para>
 /// The chip's block (targets/chip/esp32s3.json) says what the switch makes of the target (<see cref="On"/>): the runtime
@@ -76,8 +88,21 @@ public static class EspIdfBuild
     public static EspIdfFeature Wifi { get; } = new("wifi", "ChipSharp.Runtime.Wifi", "ChipSharp.Hardware.Wifi",
         ["esp_wifi", "esp_netif", "esp_event", "nvs_flash"]);
 
-    /// <summary>Every feature, in the order the build lists them: wave 1 has <see cref="Wifi"/> alone.</summary>
-    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi];
+    /// <summary>
+    /// Bluetooth LE: ChipSharp.Hardware.Ble and BleSerial (the hardware contract's "Bluetooth LE" and "Bluetooth LE serial"
+    /// sections), through ESP-IDF's NimBLE host (Bluetooth LE step 7): the bt component (the controller and NimBLE: ESP-IDF
+    /// v6.1.1's components/bt/CMakeLists.txt) and nvs_flash, which the start initializes for the PHY's calibration data,
+    /// as ESP-IDF's examples/bluetooth/nimble/bleprph/main/main.c does. Only on a target whose block says what its build
+    /// drives (<c>"espIdf.ble"</c>: its roles, <see cref="BleRoles"/>); the copy for such a program has the capability "ble"
+    /// (<see cref="On"/>).
+    /// </summary>
+    public static EspIdfFeature Ble { get; } = new("ble", "ChipSharp.Runtime.Ble", "ChipSharp.Hardware.Ble", ["bt", "nvs_flash"])
+    {
+        OtherClasses = ["ChipSharp.Hardware.BleSerial"],
+    };
+
+    /// <summary>Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>.</summary>
+    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble];
 
     /// <summary>
     /// The networks a build's Wi-Fi glue can run on (<c>"espIdf.network"</c>; the generated component defines
@@ -152,6 +177,30 @@ public static class EspIdfBuild
         return [.. Features.Where(feature => named.Contains(feature.Name, StringComparer.OrdinalIgnoreCase))];
     }
 
+    /// <summary>
+    /// The roles of Bluetooth LE that <paramref name="target"/>'s ESP-IDF build drives (<c>"espIdf.ble.roles"</c>, the
+    /// names <see cref="SoftDeviceBuild.RoleMembers"/> has: "beacon", "peripheral", "serial"); none when its block names
+    /// none (the build has no Bluetooth LE: a program that uses Ble is refused as before).
+    /// </summary>
+    /// <exception cref="ChipSharpException">They are not a list of those roles.</exception>
+    public static IReadOnlyList<string> BleRoles(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Settings[Key]?[Ble.Name] is not JsonObject ble || ble["roles"] is null)
+        {
+            return [];
+        }
+
+        if (ble["roles"] is not JsonArray roles || roles.Any(role => role is not JsonValue value
+                || !value.TryGetValue(out string? name) || !SoftDeviceBuild.RoleMembers.ContainsKey(name)))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': '{Key}.{Ble.Name}.roles' must list what the ESP-IDF " +
+                $"build drives on the radio, of {string.Join(", ", SoftDeviceBuild.RoleMembers.Keys.Select(role => $"\"{role}\""))}.");
+        }
+
+        return [.. roles.Select(role => role!.GetValue<string>())];
+    }
+
     /// <summary>The network of <paramref name="target"/>'s ESP-IDF build (<c>"espIdf.network"</c>): "wifi" unless it says another.</summary>
     /// <exception cref="ChipSharpException">It names none of <see cref="Networks"/>.</exception>
     public static string Network(TargetDescription target)
@@ -173,7 +222,8 @@ public static class EspIdfBuild
     /// app, from its <c>"espIdf"</c> block (as <see cref="CodeInFlashRuntime.On"/> makes its copy). Its toolchain
     /// <see cref="Toolchain"/>, its runtime the block's <c>"runtime"</c>, its image <see cref="Image"/>, its flasher the same
     /// (esptool writes the three files); its capabilities the target's with the block's <c>"capabilities"</c> laid over them
-    /// (Wi-Fi on; what an ESP-IDF build has no runtime for yet off), and a heap of the block's <c>"heap"</c> for a target
+    /// (Wi-Fi on; what an ESP-IDF build has no runtime for yet off; then a feature the program does not reach off, and
+/// Bluetooth LE on for a program that reaches it where the block names its roles, <see cref="BleRoles"/>), and a heap of the block's <c>"heap"</c> for a target
     /// with one (a program that makes no object stays without); its <c>"clockHz"</c> the block's (ESP-IDF runs the CPU on
     /// the PLL); no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
     /// PSRAM), but on a board whose block names a PSRAM (<c>"psram"</c>: Wi-Fi wave 2, piece E3) its first region alone, the
@@ -256,12 +306,36 @@ public static class EspIdfBuild
             }
         }
 
+        // a feature the program does not reach is off in the copy (a program that uses Ble alone has no Wi-Fi), and Bluetooth
+        // LE on for one that reaches it, where the block names what its build drives ("ble": Bluetooth LE step 7)
+        foreach (var other in Features.Where(feature => !features.Contains(feature)
+                     && values.TryGetValue(feature.Name, out var on) && string.Equals(on, "true", StringComparison.OrdinalIgnoreCase)))
+        {
+            capabilities[other.Name] = false;
+            values[other.Name] = "false";
+        }
+
+        if (features.Contains(Ble) && BleRoles(target).Count > 0)
+        {
+            capabilities[Ble.Name] = true;
+            values[Ble.Name] = "true";
+        }
+
         ulong? heap = null;
         if (target.HasHeap)
         {
-            heap = Size(target, "heap", Text("heap"));
-            capabilities["heap"] = Text("heap");
-            values["heap"] = Text("heap");
+            // a program that uses Wi-Fi and Bluetooth LE together has the block's "ble.heapWithWifi" where it gives one and
+            // the heap is static DRAM (the ESP32's: its controller keeps 54.8 KB of the static DRAM, and 64 KB beside Wi-Fi's
+            // and NimBLE's data overflowed dram0_0_seg by 8,040 bytes; a board whose heap is in its PSRAM, the ESP32-CAM's,
+            // keeps its own), else the block's "heap" as every other program
+            var (key, size) = features.Contains(Wifi) && features.Contains(Ble) && block["psram"] is null
+                && block[Ble.Name]?["heapWithWifi"] is JsonValue withWifi && withWifi.TryGetValue(out string? smaller)
+                && smaller.Length > 0
+                    ? ($"{Ble.Name}.heapWithWifi", smaller)
+                    : ("heap", Text("heap"));
+            heap = Size(target, key, size);
+            capabilities["heap"] = size;
+            values["heap"] = size;
         }
 
         block["features"] = new JsonArray([.. features.Select(feature => (JsonNode)JsonValue.Create(feature.Name))]);
