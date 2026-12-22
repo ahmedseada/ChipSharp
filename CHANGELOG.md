@@ -352,6 +352,15 @@
   Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
   reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
   volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
+- `Ov2640` (new): the ESP32-CAM's camera, JPEG pictures of up to 400 x 296 into a buffer of the program's, in the board's
+  PSRAM too. A picture that is too big and one that is damaged are told apart, one that lost bytes is never given as good,
+  and a camera that is not there is said so in words. The camera makes the JPEG; its start-up settings are Espressif's, from
+  esp32-camera (Apache-2.0), with their licence. `CameraBus` in ChipSharp.Hardware (new) is the parallel bus under it, on
+  the ESP32's I2S0 in its camera mode: a frame of up to 32 KB goes whole into 64 KB of internal RAM by DMA, so the program
+  never has to keep up. It takes I2S bus 0 (`I2s` keeps bus 1) and, with `Ov2640`, one I2C bus. `chipsharp check` refuses
+  both on every other board, and beside `Wifi`. An example, `esp32cam-snapshot`. Checked on the PC over a made-up camera
+  and in Espressif's QEMU, which has none; **no real picture has been taken yet**. Every program without a camera is built
+  as before, byte for byte (docs/components/camera.md, docs/hardware/camera-bus.md).
 - `esp32cam-i2s-probe` (new example): checks on the ESP32-CAM, with no parts, that the I2S clock runs and at the right
   speed, and prints `PASSED` or which check failed. The ESP32's I2S audio takes that clock from the chip's PLL, which
   ChipSharp starts itself and which no ChipSharp program has started on a real board yet. Not yet tried on a real board;
