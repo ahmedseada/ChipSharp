@@ -1480,6 +1480,14 @@
   `x + ((high << 16) | 1488)` was 65536 too high or too low, always. LLVM 22 adds a constant by subtracting its negative there
   and takes the borrow for the carry. `chipsharp build` now finds that in the assembly and puts it right, for 2 to 8 bytes of
   flash where it is; every other program is the same. Programs built before should be built again (docs/targets/uno.md).
+- Fixed: on the AVR boards a number, mostly a `long` or `ulong`, compared with some constants gave the wrong answer, without
+  a message, in every version so far, where the comparison chooses a `byte`, a `bool` or another number of 8 or 16 bits: those whose lower 32
+  bits are all ones or all zeros, `(byte)(v > uint.MaxValue ? 1 : 2)` was 1 for 5, and those near the largest number,
+  `v > long.MaxValue - 5`. LLVM 22 compares the halves and turns "more than the largest" into "at least the smallest".
+  `chipsharp build` finds such a comparison in what LLVM makes of the program and has it compiled in another form; every other
+  program is the same. A comparison that LLVM keeps as a branch was right. Smaller numbers were wrong only in
+  `x < y ? -1 : x > y ? 1 : 0` with the largest number as y, where LLVM finds that out late, as for the first of a loop's
+  values. Programs built before should be built again (docs/targets/uno.md).
 - Fixed: on the AVR boards LLVM 22 can write an instruction with a constant for a register it does not take, in a method with
   many variables, and then names another register without a word (1 of 487 generated programs, where it did no harm).
   `chipsharp build` looks for those too, and for loads and stores out of reach, puts them right for 6 bytes, and stops with a

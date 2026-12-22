@@ -463,20 +463,22 @@ public sealed class ClangToolchain : IToolchain
     }
 
     /// <summary>
-    /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it carries an addition wrong
-    /// (<see cref="AvrCarries"/>), has an instruction the chip has not (<see cref="AvrOperands"/>) or loses a product
-    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where a product cannot be or <paramref name="mode"/> says
-    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when there is nothing
-    /// wrong with it: then it is compiled as ever.
+    /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's code of it compares wrong
+    /// (<see cref="AvrComparisons"/>), carries an addition wrong (<see cref="AvrCarries"/>), has an instruction the chip has not
+    /// (<see cref="AvrOperands"/>) or loses a product (<see cref="AvrProducts"/>): from the assembly put right, or, where a
+    /// product cannot be or <paramref name="mode"/> says so, without LLVM's register coalescer, that assembly put right too and
+    /// the object marked. False when there is nothing wrong with it: then it is compiled as ever.
     /// </summary>
     private static async Task<bool> MakeFromAssembly(string clang, IReadOnlyList<string> flags, string source, string target,
         string folder, AvrProducts.Mode mode)
     {
         var assembly = target + ".s";
         string? method = null;
+        (source, flags, var written, var isRewritten) = await WithComparisons(clang, flags, source, assembly, folder).ConfigureAwait(false);
         if (mode == AvrProducts.Mode.Repair)
         {
-            var (text, isChanged) = await ReadAssembly(clang, flags, source, assembly, folder).ConfigureAwait(false);
+            var (text, isChanged) = await PutRight(clang, flags, source, written, assembly, folder).ConfigureAwait(false);
+            isChanged |= isRewritten;
             if (!AvrProducts.Repair(text, out var repaired, out method))
             {
                 if (!isChanged)
@@ -495,7 +497,8 @@ public sealed class ClangToolchain : IToolchain
         }
 
         IReadOnlyList<string> without = [.. flags, .. AvrProducts.WithoutCoalescer];
-        var (other, _) = await ReadAssembly(clang, without, source, assembly, folder).ConfigureAwait(false);
+        written = await WriteAssembly(clang, without, source, assembly, folder).ConfigureAwait(false);
+        var (other, _) = await PutRight(clang, without, source, written, assembly, folder).ConfigureAwait(false);
         if (AvrProducts.Repair(other, out var right, out _))
         {
             other = right ?? throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
@@ -509,23 +512,80 @@ public sealed class ClangToolchain : IToolchain
     }
 
     /// <summary>
-    /// The assembly clang makes of <paramref name="source"/>, its additions (<see cref="AvrCarries"/>) and the instructions the
-    /// chip does not have (<see cref="AvrOperands"/>) put right, and whether there were any.
+    /// LLVM's print of the instructions of <paramref name="functions"/> of <paramref name="source"/> at the point
+    /// <paramref name="when"/>. Zig keeps what it has compiled and does not run LLVM for the same command again, which would then
+    /// print nothing: so each command has a name of its own, and a function that is not in the print stops the build.
     /// </summary>
-    private static async Task<(string Text, bool IsChanged)> ReadAssembly(string clang, IReadOnlyList<string> flags, string source,
-        string assembly, string folder)
+    private static async Task<string> Print(string clang, IReadOnlyList<string> flags, string when, IReadOnlyCollection<string> functions,
+        string source, string folder)
     {
-        async Task<string> Write(IReadOnlyList<string> arguments)
+        var listing = await RunAsync(clang,
+        [
+            .. flags, "-mllvm", when, "-mllvm", $"-filter-print-funcs={string.Join(',', functions)}",
+            $"-DCHIPSHARP_PRINT={Guid.NewGuid():N}", "-S", source, "-o", source + ".print.s",
+        ], folder).ConfigureAwait(false);
+        return functions.FirstOrDefault(name => !listing.Contains($"# Machine code for function {name}:", StringComparison.Ordinal)) is { } missing
+            ? throw new ChipSharpException($"clang did not print its code for {missing} ('{source}'), which ChipSharp looks through for faults " +
+                "of LLVM's AVR code generator. The build cannot tell whether the program is right.")
+            : listing;
+    }
+
+    /// <summary>The assembly clang makes of <paramref name="source"/>, in the file <paramref name="assembly"/> too.</summary>
+    private static async Task<string> WriteAssembly(string clang, IReadOnlyList<string> flags, string source, string assembly, string folder)
+    {
+        await RunAsync(clang, [.. flags, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
+        return await File.ReadAllTextAsync(Path.Combine(folder, assembly)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The source and clang's flags for <paramref name="source"/> without a wrong comparison (<see cref="AvrComparisons"/>), and
+    /// the assembly clang makes with them: themselves, or LLVM's optimized form of it with those comparisons written otherwise,
+    /// to be compiled as it is.
+    /// </summary>
+    private static async Task<(string Source, IReadOnlyList<string> Flags, string Assembly, bool IsRewritten)> WithComparisons(
+        string clang, IReadOnlyList<string> flags, string source, string assembly, string folder)
+    {
+        async Task<IReadOnlyCollection<string>> Faulty(string from, IReadOnlyList<string> arguments, string text)
         {
-            await RunAsync(clang, [.. arguments, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
-            return await File.ReadAllTextAsync(Path.Combine(folder, assembly)).ConfigureAwait(false);
+            var suspects = AvrComparisons.Suspects(text);
+            return suspects.Count == 0 ? suspects : AvrComparisons.Faulty(await Print(clang, arguments, AvrComparisons.Selected, suspects,
+                from, folder).ConfigureAwait(false));
         }
 
-        var text = await Write(flags).ConfigureAwait(false);
+        var written = await WriteAssembly(clang, flags, source, assembly, folder).ConfigureAwait(false);
+        var functions = await Faulty(source, flags, written).ConfigureAwait(false);
+        if (functions.Count == 0)
+        {
+            return (source, flags, written, false);
+        }
+
+        var optimized = source + ".optimized.ll";
+        await RunAsync(clang, [.. flags, "-S", "-emit-llvm", source, "-o", optimized], folder).ConfigureAwait(false);
+        var path = Path.Combine(folder, optimized);
+        var code = AvrComparisons.Rewrite(await File.ReadAllTextAsync(path).ConfigureAwait(false), functions);
+        await File.WriteAllTextAsync(path, code).ConfigureAwait(false);
+        IReadOnlyList<string> asItIs = [.. flags, .. AvrComparisons.AsItIs];
+        written = await WriteAssembly(clang, asItIs, optimized, assembly, folder).ConfigureAwait(false);
+        functions = await Faulty(optimized, asItIs, written).ConfigureAwait(false);
+        return functions.Count > 0
+            ? throw new ChipSharpException($"LLVM's code for the AVR compares a number wrong in {functions.First()} ('{source}'), a fault of its " +
+                "AVR code generator that ChipSharp cannot put right here. An if statement around the comparison, or a comparison " +
+                "of a 64-bit number's upper 32 bits, avoids it.")
+            : (optimized, asItIs, written, true);
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, the assembly clang makes of <paramref name="source"/>, with its additions
+    /// (<see cref="AvrCarries"/>) and the instructions the chip does not have (<see cref="AvrOperands"/>) put right, and whether
+    /// there were any.
+    /// </summary>
+    private static async Task<(string Text, bool IsChanged)> PutRight(string clang, IReadOnlyList<string> flags, string source,
+        string text, string assembly, string folder)
+    {
         var isChanged = AvrCarries.Repair(text, out var right, out var method);
         if (isChanged && right is null)
         {
-            text = await Write([.. flags, .. AvrCarries.WithoutTailMerging]).ConfigureAwait(false);
+            text = await WriteAssembly(clang, [.. flags, .. AvrCarries.WithoutTailMerging], source, assembly, folder).ConfigureAwait(false);
             right = !AvrCarries.Repair(text, out right, out method) ? text
                 : right ?? throw new ChipSharpException($"LLVM's code for the AVR adds two numbers of 32 or 64 bits with the wrong " +
                     $"carry in {method} ('{source}'), a fault of its AVR code generator that ChipSharp cannot put right here. A " +
@@ -602,7 +662,7 @@ public sealed class ClangToolchain : IToolchain
         Task.Run(() => RunAsync(tool, arguments, folder)).GetAwaiter().GetResult();
 
     /// <summary>Runs a tool in <paramref name="folder"/>; a failure reports the command and the tool's output.</summary>
-    private static async Task RunAsync(string tool, IReadOnlyList<string> arguments, string folder)
+    private static async Task<string> RunAsync(string tool, IReadOnlyList<string> arguments, string folder)
     {
         var start = new ProcessStartInfo(tool)
         {
@@ -640,8 +700,9 @@ public sealed class ClangToolchain : IToolchain
                 $"{toolName} failed (exit code {process.ExitCode}) in '{folder}':\n" +
                 $"  {CommandLine(tool, arguments)}\n{messages}");
         }
-    }
 
+        return messages;
+    }
 
     private static string CommandLine(string tool, IEnumerable<string> arguments) =>
         string.Join(' ', arguments.Prepend(tool).Select(a => a.Length == 0 || a.Contains(' ') ? $"\"{a}\"" : a));

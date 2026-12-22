@@ -273,10 +273,10 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   write the code of one called from one place into its caller, and many such methods would become one with hundreds of
   bytes of variables on the stack. That takes stack: a recursion that goes 59 calls deep in 917 bytes stopped at 24 so. It
   takes flash, up to 17% more in programs of large methods, as what is more than 63 bytes away takes five instructions to
-  reach (the examples and samples would be 0.4% smaller). And it brings out the first of the two faults below, twice as
+  reach (the examples and samples would be 0.4% smaller). And it brings out the first of the faults below, twice as
   often in generated programs. LLVM's machine-sink pass is off (`-disable-machine-sink` in `targets/arch/avr.json`) for the
   last reason too.
-- **Four faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
+- **Five faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
   such a program again):
   - *A lost product.* The AVR leaves the result of a multiplication in the register r0, and LLVM may let it stay there until
     it is needed; but a variable more than 63 bytes into the method's stack is read through r0 too. A method with many
@@ -288,7 +288,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     longer, one with the build cache 0.15.
     What cannot be put right that way (in 1 of 495 generated programs) is compiled without the part of LLVM that mostly
     does it, its register coalescer, and looked through again. The build says so in a note, as the file is then some 10 to
-    20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`, for the two faults below too), to
+    20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`, for the faults below too), to
     see whether a later LLVM still needs it: it does while a program prints right numbers without that and wrong ones with it.
   - *A carry the wrong way round.* The AVR adds numbers of 32 and 64 bits in parts, each with the carry of the one before. It
     has no instruction that adds a constant, so LLVM subtracts the constant's negative, and in the middle of an addition it
@@ -310,6 +310,23 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     is kept whole, and a variable with a constant. ChipSharp 0.2.0 has it, and every version before 0.3.0. It shows for
     certain in the finished assembly, so `chipsharp build` follows the carry through the assembly of every file and puts it
     right where it is wrong, for 2 to 8 bytes. A program without such a place is the same to the byte.
+  - *A comparison that is always true.* To choose a number of 8 or 16 bits by a comparison of 64, LLVM compares the upper and
+    the lower halves, and writes "more than c" as "at least c + 1" for each. For the largest number of 32 bits, c + 1 is the
+    smallest, and what is never true becomes always true:
+
+    ```csharp
+    kinds[i] = (byte)(v > uint.MaxValue ? 1 : 2);   // v is a long: 1 for 5
+    byte room = v > long.MaxValue - 5 ? none : some;
+    ```
+
+    It takes a `long` or a `ulong`, and a constant whose lower 32 bits are all ones, or with `>=` and `<` all zeros, or whose
+    upper 32 bits are the largest number; LLVM makes such constants of `v + 5 < v` and of `checked` sums as well. An `if` that
+    LLVM keeps as a branch is right. So are smaller numbers, but for `x < y ? -1 : x > y ? 1 : 0` with the largest number as
+    y, `int.MaxValue` for an `int`, if LLVM learns only late that y is it: in a loop it has unrolled, whose first y is that
+    number, it was 0 for -1. ChipSharp 0.2.0 has the fault, and every version before 0.3.0.
+    LLVM prints the instructions it chooses, and there it shows for certain. `chipsharp build` asks for that print where the
+    assembly may have one, takes the program in the form LLVM has optimized it to, and compiles it with the comparisons of
+    that method written with 32-bit ones. A program without one is the same to the byte.
   - *An instruction the chip does not have.* The AVR's instructions with a constant take only the upper half of its 32
     registers. In a method with many variables LLVM may give one a register of the lower half, and then the instruction
     names another register, with no message: r21 for r5. One of 487 generated programs had such a line, where it did no harm;
