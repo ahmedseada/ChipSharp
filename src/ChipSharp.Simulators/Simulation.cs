@@ -490,6 +490,11 @@ public static partial class Simulation
         run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break) and run.mjs's lines;
         its devices, PIO, the USB host, --profile and --uart-timing are not in it yet.
 
+        chipsim attiny85 <image.hex> runs an ATtiny85 image (the chip on its own at 8 MHz, or --board digispark at
+        16.5 MHz) as run.mjs --chip attiny85 runs it (tools/avr-sim/attiny85.mjs), with its options (--board, --clock,
+        --console, --ms, --usart0, --input PB2=low, --adc PB4=2.5V, --i2c, --spi, --pin, --eeprom-file) and its lines:
+        chipsim attiny85 --help says more.
+
         --input drives a pin from outside, as a button or another chip would, e.g. --input PA3=high, or
         --input PA3=low@100ms (the pin changes then, and the change is printed). Give a pin several times to change it
         several times. A pin no --input drives reads high when the program turns its pull-up on, else low.
@@ -810,6 +815,18 @@ public static partial class Simulation
                 using var utf8 = ReferenceEquals(output, Console.Out)
                     ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
                 return Rp2.Rp2040Run.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
+            }
+
+            if (arguments[0] == "attiny85")
+            {
+                // the ATtiny85: tools/avr-sim/attiny85.mjs's options and lines (Avr/Attiny85Run.cs)
+                if (arguments.Length == 2 && arguments[1] is "-h" or "--help")
+                {
+                    output.WriteLine(Avr.Attiny85Run.Usage);
+                    return 0;
+                }
+
+                return Avr.Attiny85Run.Command(arguments, output, errors);
             }
 
             var options = SimulationOptions.Parse(arguments[0], arguments[1..]);
