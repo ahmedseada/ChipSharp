@@ -29,7 +29,7 @@ public enum LinEvent
 /// the ones that are its own and takes the data of those it wants. Open the port at the bus's speed, make one, and call
 /// <see cref="Update"/> often:
 /// <code>
-/// Uart.Open(1, tx: 4, rx: 5, Lin.Baud);                 // a TJA1021's TXD and RXD
+/// Uart.Open(1, tx: 4, rx: 5, Lin.Baud);                 // a LIN transceiver's TXD and RXD
 /// var node = new LinResponder(port: 1);
 /// while (true)
 /// {
@@ -290,7 +290,7 @@ public struct LinResponderCore<TPort> where TPort : struct, IBreakPort
             return false;
         }
 
-        // The next frame's break comes no sooner than 1.4 times this frame's own time after its header began (2.3.2): a
+        // The next frame's break comes no sooner than 1.4 times this frame's own time after its header began (2.4.2): a
         // response that begins 13 bits late, and 4 more for each of its bytes, still ends before it. How late it is
         // nobody knows but by when Update last left; a handler comes by itself in time.
         _length = (byte)data.Length;

@@ -7,7 +7,7 @@ namespace ChipSharp.Components;
 /// serial port. It begins every frame, and either sends its data or lets a responder answer. Open the port at the bus's
 /// speed, make one, and send or request:
 /// <code>
-/// Uart.Open(1, tx: 4, rx: 5, Lin.Baud);                 // a TJA1021's TXD and RXD
+/// Uart.Open(1, tx: 4, rx: 5, Lin.Baud);                 // a LIN transceiver's TXD and RXD
 /// var bus = new LinCommander(port: 1);
 /// Span&lt;byte&gt; state = stackalloc byte[2];
 /// while (true)

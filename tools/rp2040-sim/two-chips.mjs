@@ -12,6 +12,7 @@
 //                                         [--uart <controller's port>=<device's port>]
 //                                         [--lin <controller's port>=<device's port>]
 //                                         [--low <microseconds>us@<milliseconds>ms]... [--show <A|B><pin>]...
+//                                         [--input <A|B><pin>=<high|low>[@<milliseconds>ms]]...
 //                                         [--wire <controller's pin>=<device's pin>]... [--late <microseconds>]
 //
 //     --i2c 0=0             the two chips' I2C0 on one bus
@@ -22,6 +23,7 @@
 //     --lin 1=1             the two UARTs on one wire, as on a LIN bus: low when either holds it low, and each hears itself
 //     --low 60us@12.3ms     something else holds that line low from 12.3 ms on, for 60 us (noise, a short to GND)
 //     --show B13            prints each change of the second chip's pin 13: low, high, or input while it is no output
+//     --input B14=low       drives the second chip's pin 14 from outside, as a button would; with @100ms from then on
 //     --wire 15=14          the controller's GPIO 15, an output, to the device's GPIO 14 (an Uno's pins: 0 to 13 are D0 to
 //                           D13, 14 to 19 A0 to A5)
 //     --late 300            the device starts so many microseconds after the controller
@@ -52,7 +54,7 @@ function stop(message, code) {
 }
 
 function parse(args) {
-  const options = { images: [], ms: 100, i2c: null, spi: null, uart: null, lows: [], shows: [], wires: [], late: 0 };
+  const options = { images: [], ms: 100, i2c: null, spi: null, uart: null, lows: [], shows: [], inputs: [], wires: [], late: 0 };
   const numbers = (text, pattern, what) => {
     const match = pattern.exec(text ?? '');
     return match ? match.slice(1).map(Number) : stop(`${what}: not '${text}' (see the comment at the top of the file).`, 2);
@@ -68,6 +70,13 @@ function parse(args) {
       case '--low': {
         const [long, at] = numbers(args[++i], /^(\d+(?:\.\d+)?)us@(\d+(?:\.\d+)?)ms$/, '--low');
         options.lows.push({ at: at * 1e6, long: long * 1e3 });
+        break;
+      }
+
+      case '--input': {
+        const match = /^([AB])(\d+)=(high|low)(?:@(\d+(?:\.\d+)?)ms)?$/.exec(args[++i] ?? '');
+        options.inputs.push(match ? { name: match[1], pin: Number(match[2]), high: match[3] === 'high', at: Number(match[4] ?? 0) * 1e6 }
+          : stop(`--input: not '${args[i]}' (see the comment at the top of the file).`, 2));
         break;
       }
 
@@ -180,8 +189,12 @@ class Rp2 extends Chip {
 
   // A serial port as an end of the line between the chips: what it sends is no longer printed as text
   uartEnd(port) {
+    const { clock, alarm } = this;
     this.mcu.uart[port].onByte = () => {};
-    return pl011End(this.name, this.mcu.uart[port], this.clock, (text) => this.log(text));
+    return pl011End(this.name, this.mcu.uart[port], {
+      get nanos() { return clock.nanos; },
+      createAlarm: (callback) => ({ schedule: (nanos) => alarm(nanos, callback) }), // (rp2350js takes its callbacks otherwise)
+    }, (text) => this.log(text));
   }
 
   // An output's level: low(true or false) now and at each change
@@ -469,6 +482,18 @@ if (options.uart !== null) {
 
   line = wireUarts(a.uartEnd(from), b.uartEnd(to), oneWire, options.lows, (nanos, text) =>
     console.log(`[${(nanos / 1e6).toFixed(3).padStart(10)} ms] ${text}`));
+}
+
+for (const { name, pin, high, at } of options.inputs) {
+  const chip = name === 'A' ? a : b;
+  if (at === 0) {
+    chip.drive(pin, high);
+  } else {
+    chip.alarm(at, () => {
+      chip.log(`input: pin ${pin} ${high ? 'high' : 'low'}`);
+      chip.drive(pin, high);
+    });
+  }
 }
 
 for (const [name, pin] of options.shows) {

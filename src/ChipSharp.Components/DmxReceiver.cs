@@ -54,12 +54,13 @@ public enum DmxEvent
 /// <see cref="Update"/> less often than that loses bytes, and the slots after them would come out in the wrong places:
 /// Update sees that the buffer was full, drops the rest of that frame, and counts it in <see cref="Lost"/>. A program
 /// that is busy for longer calls it from the port's event instead (<c>Uart.Watch</c>, <c>[Interrupt(Event.Uart)]</c>),
-/// with the receiver in a static field its handler alone uses.
+/// with the receiver in a static field its handler alone uses. There it does not see that a buffer of 16 bytes was full,
+/// as 16 bytes at once are what a port with a FIFO brings: on the CH32V003 no other handler may take more than 0.6 ms.
 /// </para>
 /// <para>
 /// A UART takes a line that stays low for a whole character as a break, not only one of 88 us, and it does not tell the
-/// program which bytes came damaged. So noise can change a level for a frame, and noise that looks like a break cuts a
-/// frame in two; the next frame, 23 ms later, is right again.
+/// program which bytes came damaged. So noise can change a level, and noise that looks like a break or hides a byte moves
+/// the slots after it, until the next frame 23 ms later.
 /// </para>
 /// <para>
 /// A struct of a few fields, no heap. On .NET itself it reaches ChipSharp.Hardware, which throws
@@ -82,6 +83,8 @@ public struct DmxReceiver
     /// Takes the bytes that have come, until something happens: a frame of levels, one of another kind, or the signal
     /// lost. <paramref name="slots"/> holds as many slots as the program wants, from the first one on; give it the same
     /// buffer each time. It never waits. After <see cref="DmxEvent.Frame"/> the slots are one frame's, until the next call.
+    /// In the port's event call it with <paramref name="inHandler"/> true, until it returns <see cref="DmxEvent.None"/>:
+    /// it then reads no clock, so <see cref="DmxEvent.SignalLost"/> never comes there.
     /// </summary>
     public DmxEvent Update(Span<byte> slots, bool inHandler = false) => _core.Update(slots, inHandler);
 
