@@ -135,6 +135,7 @@
     <Project Path="examples/pico-button/PicoButton.csproj" />
     <Project Path="examples/pico-displays/PicoDisplays.csproj" />
     <Project Path="examples/pico-espat-web/PicoEspAtWeb.csproj" />
+    <Project Path="examples/pico-ethernet-page/PicoEthernetPage.csproj" />
     <Project Path="examples/pico-lora-button/PicoLoraButton.csproj" />
     <Project Path="examples/pico-modbus-can/PicoModbusCan.csproj" />
     <Project Path="examples/pico-music-box/PicoMusicBox.csproj" />

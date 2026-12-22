@@ -183,6 +183,7 @@ import {
 import { Usb32u4 } from './usb32u4.mjs';
 import {
   busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption,
+  quietPins,
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
 import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-pins.mjs';
@@ -820,6 +821,7 @@ function pwmEdge(name, high, level) {
 const driven = new Set(); // the pins an --input drives, from its time on
 const latches = new Map(); // port * 8 + bit: what to call when the pin goes high
 const chains = new Map(); // port * 8 + bit: the --pin chain of LEDs on the pin
+const quiet = new Set(quietPins(options.buses).map(placeOf).map(({ port, bit }) => port * 8 + bit)); // chip selects not printed
 const ports = PORTS.map(({ config, pins }, index) => {
   const port = new AVRIOPort(cpu, config);
   const states = pins.map(() => PinState.Input);
@@ -855,7 +857,9 @@ const ports = PORTS.map(({ config, pins }, index) => {
           pwmOutputs.delete(pins[bit]);
         }
 
-        print(`${pins[bit]} ${PIN_STATES[state] ?? `state ${state}`}`);
+        if (!quiet.has(index * 8 + bit)) {
+          print(`${pins[bit]} ${PIN_STATES[state] ?? `state ${state}`}`);
+        }
       }
 
       if (state === PinState.High && before !== PinState.High) {
