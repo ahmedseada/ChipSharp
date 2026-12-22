@@ -81,8 +81,11 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 | 1 | W2 | the device layer (the catalog's parts, LCD on pins, WS2812 on a pin, the profiler) | Devices/*.cs | |
 | 1 | W3 | GPIO, timers (and the ATtiny's), clock, watchdog, EEPROM | AvrGpio.cs ... AvrEeprom.cs | phase 0 |
 | 2 | W1 | USART, SPI, TWI, ADC, USI | AvrUsart.cs ... AvrUsi.cs | phase 1 |
-| 2 | W2 | the ATmega328P chip, run.mjs's options and lines, chipsim's AVR commands, the scenario comparison | Atmega328pChip.cs | phase 1 |
+| 2 | W2 | first, the shared layer chipsharp-Cloud-2 needs too: virtual time on SimulatedChip (nanoseconds, alarms with a "signal" flag, Print's time stamp), GpioPort's external-pin mode, a pin-level rule; the shared devices moved off Ticks and At. Then the ATmega328P chip, run.mjs's options and lines, device-mode, chipsim's AVR commands, the scenario comparison | SimulatedChip.cs, GpioPort.cs, Atmega328pChip.cs | phase 1; Cloud-2's interface spec |
 | 2 | W3 | the ATmega32U4 and usb32u4, with the host's three fixes | Atmega32u4Chip.cs, Usb32u4.cs | phase 1 |
 | 3 | W1 | the ATtiny85 | Attiny85Chip.cs | phase 2 |
 | 3 | W2 | SPM, BOOTRST, IVSEL, the receiver's FIFO; the bootloader scenarios; a serial port on TCP | their own files | phase 2 |
-| 3 | W3 | every scenario compared; setup without Node for the AVR boards; docs; notices | | phase 2 |
+| 3 | W3 | every scenario compared (and the runs main's later tests add, recorded the same way); setup without Node for the AVR boards; docs; THIRD-PARTY-NOTICES entry 20 (avr8js) | | phase 2 |
+
+Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
+given to a later worker or to chipsharp-Cloud-2, one owner each.
