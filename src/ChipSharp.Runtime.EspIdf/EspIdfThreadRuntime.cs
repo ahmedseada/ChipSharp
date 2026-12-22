@@ -75,6 +75,6 @@ internal static class EspIdfThreadRuntime
     }
 
     /// <summary>Whether the program may have Wi-Fi on: Net alone never starts it, but only runs over it.</summary>
-    private static bool UsesWifi(IReadOnlyList<EspIdfFeature> features) =>
+    internal static bool UsesWifi(IReadOnlyList<EspIdfFeature> features) =>
         features.Any(feature => feature.UsesWifiRadio) || features.Contains(EspIdfBuild.Net);
 }

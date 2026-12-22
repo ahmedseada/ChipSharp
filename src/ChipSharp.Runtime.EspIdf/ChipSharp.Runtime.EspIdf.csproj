@@ -96,5 +96,12 @@
     <EmbeddedResource Include="sdkconfig.thread.codes" LogicalName="sdkconfig.thread.codes" />
     <EmbeddedResource Include="sdkconfig.thread.alone" LogicalName="sdkconfig.thread.alone" />
     <EmbeddedResource Include="sdkconfig.thread.shared" LogicalName="sdkconfig.thread.shared" />
+    <!-- Zigbee (the ESP32-C6's IEEE 802.15.4 radio): the core every radio shares, with the PC's stand-in; its port over
+         Espressif's Zigbee stack; the sdkconfig lines of a program that uses it, and of the radio shared with another or not -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_zigbee.c" LogicalName="chipsharp_zigbee.c" />
+    <EmbeddedResource Include="espidf_zigbee.c" LogicalName="espidf_zigbee.c" />
+    <EmbeddedResource Include="sdkconfig.zigbee" LogicalName="sdkconfig.zigbee" />
+    <EmbeddedResource Include="sdkconfig.zigbee.alone" LogicalName="sdkconfig.zigbee.alone" />
+    <EmbeddedResource Include="sdkconfig.zigbee.shared" LogicalName="sdkconfig.zigbee.shared" />
   </ItemGroup>
 </Project>

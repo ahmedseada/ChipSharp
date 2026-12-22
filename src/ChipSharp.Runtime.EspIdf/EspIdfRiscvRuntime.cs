@@ -136,6 +136,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             .. more.Select(Source),
             // Thread, in a program that uses it only
             .. EspIdfThreadRuntime.Glue(target, features),
+            // Zigbee, in a program that uses it only
+            .. EspIdfZigbeeRuntime.Glue(features),
         ]);
     }
 
@@ -169,6 +171,8 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             .. features.Contains(EspIdfBuild.Net) ? Lines(EspIdfXtensaRuntime.NetSdkconfigFileName) : [],
             // OpenThread's, of a program that uses Thread (its own configured build)
             .. EspIdfThreadRuntime.Sdkconfig(target, features).SelectMany(Lines),
+            // the radio's and mbedTLS's for Zigbee, of a program that uses it (its own configured build)
+            .. EspIdfZigbeeRuntime.Sdkconfig(features).SelectMany(Lines),
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(EspIdfXtensaRuntime.OpenethFileName) : [],
             // Bluetooth LE (step 8): NimBLE, the chip's own lines where it has some, and the coexistence with Wi-Fi when
             // the program has both
@@ -191,8 +195,9 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
         [
             .. Lines(EspIdfXtensaRuntime.BleSdkconfigFileName),
             .. EmbeddedText.Exists(typeof(EspIdfRiscvRuntime), chip) ? Lines(chip) : [],
-            // with Thread the radio has a third user, and its lines say how it is shared (EspIdfThreadRuntime)
-            .. features.Contains(EspIdfBuild.Thread) ? [] : Lines(features.Any(feature => feature.UsesWifiRadio)
+            // with Thread or Zigbee the radio has another user, and its lines say how it is shared (EspIdfThreadRuntime,
+            // EspIdfZigbeeRuntime)
+            .. features.Contains(EspIdfBuild.Thread) || features.Contains(EspIdfBuild.Zigbee) ? [] : Lines(features.Any(feature => feature.UsesWifiRadio)
                 ? EspIdfXtensaRuntime.BleWifiSdkconfigFileName : EspIdfXtensaRuntime.BleAloneSdkconfigFileName),
         ];
     }
