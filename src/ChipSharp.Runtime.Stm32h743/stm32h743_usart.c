@@ -537,7 +537,8 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 //                                       then the mark's time
 //   ChipSharp_Runtime_UartBreakReceived a 0 received with ISR's FE set (no stop bit) is a break; the receive interrupt
 //                                       above keeps its place
-//   ChipSharp_Runtime_UartDriverEnable  on PA12, USART1's own DE pin (its AF7, USART1_RTS/USART1_DE: DS12110 Table 10),
+//   ChipSharp_Runtime_UartDriverEnable  on PA12, USART1's own DE pin (its AF7, USART1_RTS/USART1_DE: DS12110 Table 10;
+//                                       Linux's pinctrl-stm32h743.c has PA12's USART1_RTS at PA9's USART1_TX's AF),
 //                                       the USART switches it: CR3's DEM on, DEP 0 (high while sending), CR1's DEAT and
 //                                       DEDT 0 (no extra time before the start bit or after the last stop bit), with UE
 //                                       off for the write (RM0433 48.5, "RS485 driver enable"); PA12 is the WeAct board's

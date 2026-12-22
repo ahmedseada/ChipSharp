@@ -16,8 +16,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// <remarks>
 /// The pins are the constant arguments the target's rules check too (<see cref="SerialAnalogRules"/>,
 /// <see cref="HardwareBuses"/>): the pin of Pin's, Adc's, Pwm's, Dac's, PulseCounter's and Bitstream's methods (Gate's
-/// output too), the pins of Uart.Open, I2c.Open and Spi.Open, and the pin of ChipSharp.Components' Ws2812Pin, a bit
-/// stream's (<see cref="PartPins"/>). The program's own methods are looked at, not the library substitutes.
+/// output too), the pins of Uart.Open, I2c.Open and Spi.Open, Uart.DriverEnable's pin, and the pin of
+/// ChipSharp.Components' Ws2812Pin, a bit stream's (<see cref="PartPins"/>). The program's own methods are looked at, not
+/// the library substitutes.
 /// </remarks>
 internal static class PinWarnings
 {
@@ -94,7 +95,7 @@ internal static class PinWarnings
     /// <summary>
     /// The arguments of a call of ChipSharp.Hardware's <paramref name="type"/> that are pins, each with its use (see
     /// <see cref="PinNames.WarningUses"/>): the first of the pins' classes (and Gate's output, the second), the pins of
-    /// Uart's, I2c's and Spi's Open; none for the others.
+    /// Uart's (with a frame format too), I2c's and Spi's Open, and Uart.DriverEnable's pin, an output; none for the others.
     /// </summary>
     private static (int Argument, string Use)[] PinArguments(string type, IlMethodReference callee) =>
         (type, callee.Name, callee.ParameterTypes.Count) switch
@@ -108,7 +109,8 @@ internal static class PinWarnings
             ("Pwm", _, >= 1) => [(0, "pwm")],
             ("Dac", _, >= 1) => [(0, "dac")],
             ("Bitstream", _, >= 1) => [(0, "bitstream")],
-            ("Uart", "Open", 4) => [(1, "uart"), (2, "uart")],
+            ("Uart", "Open", 4 or 7) => [(1, "uart"), (2, "uart")],
+            ("Uart", "DriverEnable", 2) => [(1, "output")],
             ("I2c", "Open", 4) => [(1, "i2c"), (2, "i2c")],
             ("Spi", "Open", 6) => [(1, "spi"), (2, "spi"), (3, "spi")],
             _ => [],
