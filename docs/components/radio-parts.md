@@ -307,10 +307,10 @@ Arduino library WiFiEspAT, as is `"0.0.0.0"` for a UDP socket that receives befo
 
 ### On the Uno: one port for the console and the modem
 
-The Uno and the CH32V003 have one serial port, so **the modem gets what the program prints**. It takes each line for a
-command and answers it, `ERROR` mostly ("any serial port input is considered a command input", Espressif's AT FAQ). On port 0
-a join and every networking call therefore end the line, send `AT` and wait for its `OK` first, so that no such answer is
-taken for their own. Two things to mind:
+The Uno and the CH32V003 have one serial port, and the D1 Mini one that also receives, so there **the modem gets what the
+program prints**. It takes each line for a command and answers it, `ERROR` mostly ("any serial port input is considered a
+command input", Espressif's AT FAQ). On port 0 a join and every networking call therefore end the line, send `AT`
+and wait for its `OK` first, so that no such answer is taken for their own. Two things to mind:
 
 - **Never print there what came from the network.** A line that begins with `AT` is a command to the modem: whoever wrote the
   page could make it join another network or send something.

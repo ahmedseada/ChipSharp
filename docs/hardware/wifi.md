@@ -101,9 +101,15 @@ SPI beside the RP2040, through the CYW43 driver of the Pico SDK). Their files sa
 have (`"wifi": { "radio": ... }`), and `chipsharp check` refuses `Wifi` there, saying so:
 `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio,
 802.11 b/g/n), which ChipSharp does not drive yet`, then what is planned, that the ESP32-S3 and the ESP32 have it
-now, and the modem below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`. `Connect` and
-`Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it may read,
-and print (`Console.WriteLine(Wifi.Address)` makes no object).
+now, and the modem below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`.
+
+**The ESP8266** (`d1-mini`) has a radio too, which ChipSharp does not drive, and whether it will is not decided. Its file
+says so (`"wifi": { "radio": ..., "planned": false }`), and check says `the target 'd1-mini' has a radio (the chip's own
+2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive`, then where `Wifi` runs and what the modem below means on
+that board, whose one full serial port is the console's ([its limits](../targets/esp8266.md#the-esp8266-limits)).
+
+`Connect` and `Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it
+may read, and print (`Console.WriteLine(Wifi.Address)` makes no object).
 
 ## Any Wi-Fi part: IWifi
 
