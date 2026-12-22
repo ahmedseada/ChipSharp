@@ -2,7 +2,7 @@
   // The common blue STM8S103F3P6 board ("STM8S103F3P6 minimum system development board"): the chip at 16 MHz from its
   // internal oscillator (HSI; after reset it runs at HSI / 8, 2 MHz, until the runtime clears CLK_CKDIVR), a 3.3 V
   // regulator, the LED on PB5 (to 3.3 V through a resistor: on when PB5 is low; PB5 is also I2C's SDA), and the SWIM
-  // header (3.3 V, SWIM = PD1, GND, NRST) for an ST-LINK V2, which stm8flash writes the .hex through
+  // header (3.3 V, SWIM = PD1, GND, NRST) for an ST-LINK V2, which ChipSharp's own ST-LINK client writes the .hex through
   "name": "stm8s103-board",
   "inherits": "stm8s103f3",
   "clockHz": 16000000,
@@ -11,12 +11,15 @@
     "LED": 13                     // PB5
   },
   "ledActiveLow": true,
-  // chipsharp flash -t stm8s103-board: stm8flash writes the .hex through an ST-LINK V2 (-c stlinkv2: the clones too)
-  // into the chip (-p, as stm8flash names it); another kind of ST-LINK, alone, is taken instead
-  "flasher": "stm8flash",
-  // chipsharp setup -t stm8s103-board: stm8flash, and the ST-LINK's driver
+  // chipsharp flash -t stm8s103-board: ChipSharp's own ST-LINK client over SWIM (stlink-swim:
+  // src/ChipSharp.Flasher.StLink, the SWIM and the flash as UM0470, PM0051 and RM0016 describe them) writes the .hex
+  // through an ST-LINK V2 (the clones too; an STM8 board's V2-1, a V3SET with its MB1440) into the chip, reads it back
+  // and restarts it; --flasher stm8flash runs stm8flash instead (-c stlinkv2, -p as stm8flash names the chip: the
+  // "stm8flash" settings below, which stlink-swim takes the chip's name from too)
+  "flasher": "stlink-swim",
+  // chipsharp setup -t stm8s103-board: no tool to flash, and the ST-LINK's driver; --with-fallback adds stm8flash
   "tools": {
-    "flash": ["stm8flash"],
+    "fallback": ["stm8flash"],
     "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
   },
   "stm8flash": { "programmer": "stlinkv2", "part": "stm8s103f3" }

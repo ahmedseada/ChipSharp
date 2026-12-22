@@ -199,7 +199,7 @@ Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the Xtensa chips (the ESP32, the ESP32-S3, the ESP8266): LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)) |
 | [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an Espressif board (`chipsharp flash -t esp32-devkitc`) |
 | [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt` or `-t ch32v003-core`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |
-| Other boards' tools | SDCC for the Padauk chips and the STM8S103, probe-rs for the STM32 boards, micronucleus for the Digispark, ...: each board's page, linked from [the chip tree](#chips-and-boards), says what it needs |
+| Other boards' tools | SDCC for the Padauk chips and the STM8S103, and nothing more to flash the STM32 boards, the STM8S103, the CH32V003, the Digispark, the AVR boards (USBASP too), the Padauk chips and the ESP boards: ChipSharp's own flashers (the outside tools with `--flasher <tool>` after `chipsharp setup -t <board> --with-fallback`); each board's page, linked from [the chip tree](#chips-and-boards), says what it needs |
 | A Raspberry Pi Pico, an Arduino Uno or an Arduino Nano | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 
 ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windows x64 programs.

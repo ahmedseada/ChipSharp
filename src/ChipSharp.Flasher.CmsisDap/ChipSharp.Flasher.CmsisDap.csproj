@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The flasher "cmsis-dap": ChipSharp's own CMSIS-DAP v2 client, which writes a program into an STM32F1, STM32F4 or
+       STM32H7 (the Blue Pill, the Black Pill, the WeAct H743) through a CMSIS-DAP probe on the chip's SWD pins (a
+       Raspberry Pi Debug Probe, a WCH-LinkE in its ARM mode, a DAPLink), with no outside tool; the STM32 code is the
+       flasher "stlink"'s -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- ChipSharp's own USB access: the probe's bulk endpoints through usbfs and WinUSB -->
+    <ProjectReference Include="..\ChipSharp.Flasher.Usb\ChipSharp.Flasher.Usb.csproj" />
+    <!-- the STM32 code (flash controllers, the Cortex-M core, the session's steps and messages, the image), shared
+         with the flasher "stlink" through its InternalsVisibleTo -->
+    <ProjectReference Include="..\ChipSharp.Flasher.StLink\ChipSharp.Flasher.StLink.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

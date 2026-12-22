@@ -7,7 +7,7 @@
 //                                    STK500 client, through its USB port; the Pico: a copy to its RPI-RP2 drive; the
 //                                    PFS154: ChipSharp's own Easy PDK client, in a PdkSharp or Easy PDK programmer; an ESP32
 //                                    board: ChipSharp's own ROM loader client; the Blue Pill: ChipSharp's own ST-LINK client;
-//                                    the STM8S103: stm8flash, through an ST-LINK; the CH32V003: ChipSharp's own wch-link,
+//                                    the STM8S103: ChipSharp's own stlink-swim, through an ST-LINK; the CH32V003: ChipSharp's own wch-link,
 //                                    through a WCH-LinkE); a .dll is built first, as build does, an image (.hex,
 //                                    .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
 //                                    the program must run in chipsim (OtpRunCheck), and the chip is read (blank: written;
@@ -593,10 +593,14 @@ try
                 programmable chip (its target's program memory has "otp": true) is written once, for good, so flash
                 checks first: the program must run in ChipSharp's simulator, then the chip is read: a blank
                 one is written, one that holds this program already is left as it is, any other is refused. flash -t
-                stm8s103-board runs stm8flash (through an ST-LINK V2): from the PATH, D:\Tools\stm8flash, sduino's, or
-                set CHIPSHARP_STM8FLASH. A CH32V003 board's flash runs wlink
-                (through a WCH-LinkE): from the PATH, D:\Tools\wlink, Cargo's bin, or set CHIPSHARP_WLINK (minichlink,
-                for a board file that names it: CHIPSHARP_MINICHLINK).
+                stm8s103-board talks to the ST-LINK itself (stlink-swim); --flasher stm8flash runs stm8flash: from the
+                PATH, D:\Tools\stm8flash, sduino's, or set CHIPSHARP_STM8FLASH. A CH32V003 board's flash talks to the
+                WCH-LinkE itself (wch-link); --flasher wlink runs wlink: from the PATH, D:\Tools\wlink, Cargo's bin, or
+                set CHIPSHARP_WLINK (--flasher minichlink: CHIPSHARP_MINICHLINK). The STM32 boards' flash talks to the
+                ST-LINK itself (stlink; --flasher probe-rs, CHIPSHARP_PROBE_RS), the Digispark's to its bootloader
+                (micronucleus-usb; --flasher micronucleus, CHIPSHARP_MICRONUCLEUS), and a USBASP is ChipSharp's own too
+                (--programmer usbasp; --flasher avrdude). With CHIPSHARP_USB_TRACE=<file> those write every USB transfer
+                to the file.
                 """);
             return 2;
         }

@@ -12,7 +12,7 @@ namespace ChipSharp.Flasher.StLink;
 /// write the chip's memory (32-bit, and 16-bit writes) and its debug registers, ask how the last memory transfer went, and
 /// drive the reset pin (NRST). A command the ST-LINK answers with a status other than "OK" throws a
 /// <see cref="StLinkException"/>; the USB layer's own failures (a timeout, the ST-LINK unplugged) come through as
-/// <see cref="UsbException"/>.
+/// <see cref="UsbException"/>. Its SWIM commands, for an STM8 on its SWIM pin, are in StLinkClient.Swim.cs.
 /// <para>
 /// The protocol is not documented by ST. Its facts here (command and status numbers, the layout of each command and reply,
 /// the endpoints of each model, the firmware versions features need, the transfer limits) come from two permissively
@@ -23,7 +23,7 @@ namespace ChipSharp.Flasher.StLink;
 /// increment.
 /// </para>
 /// </summary>
-internal sealed class StLinkClient : IDisposable
+internal sealed partial class StLinkClient : IDisposable
 {
     /// <summary>The size of every command block (stlink-org's STLINK_CMD_SIZE, probe-rs's CMD_LEN).</summary>
     public const int CommandSize = 16;
