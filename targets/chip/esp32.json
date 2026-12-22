@@ -153,7 +153,7 @@
     "dac": 2,
     "pwm": 16,                // PWM outputs: the LEDC's 8 high-speed and 8 low-speed channels, on up to 8 frequencies (esp32_pwm.c)
     "pulseCounter": 8,        // pulse counters: the PCNT's 8 units, each a pin's rising edges (esp32_pulse_counter.h; TRM v5, chapter 23)
-    // I2s: I2S0 and I2S1, their own DMA filling and emptying a ring of buffers, any pin through the GPIO matrix (esp32_i2s.c;
+    // I2s: I2S0 and I2S1, their own DMA filling and emptying a ring of buffers, any pin through the GPIO matrix (esp32_i2s.h;
     // TRM v5, chapter 12)
     "i2s": 2,
     // Bitstream: a pin an RMT channel times, up to 8 pins (esp32_bitstream.h; TRM v5.9, 30.1: "The RMT module has eight
@@ -297,7 +297,7 @@
   // the flasher ("esptool": src/ChipSharp.Flasher.Esptool): esptool --chip esp32 -b 460800 write-flash 0x1000 <image>;
   // 0x1000 is BOOTLOADER_FLASH_OFFSET, where the ROM looks for the image
   "esptool": { "chip": "esp32", "offset": "0x1000", "baud": 460800 },
-  // ChipSharp.Hardware.I2s's buses, I2S0 and I2S1 (esp32_i2s.c; TRM v5, 12.2-12.4): SCK, WS and the data out any GPIO
+  // ChipSharp.Hardware.I2s's buses, I2S0 and I2S1 (esp32_i2s.h; TRM v5, 12.2-12.4): SCK, WS and the data out any GPIO
   // that can drive (the GPIO matrix's outputs: GPIO 34-39 are inputs only), the data in any GPIO, but GPIO 6-11, every
   // module's SPI flash (the ESP32 datasheet's pin notes, the WROOM-32's "not recommended for other uses"); slots of 16
   // or 32 bits; sample rates 8 to 96 kHz from PLL_D2_CLK's 160 MHz (the module clock 256 times the rate, ESP-IDF's default,

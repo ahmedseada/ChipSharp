@@ -103,8 +103,8 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
     /// <summary>The bit streams (the RMT), which <see cref="PwmFileName"/> includes too: compiled in its object.</summary>
     public const string BitstreamFileName = "esp32_bitstream.h";
 
-    /// <summary>The C file with the I2S buses (I2s): I2S0 and I2S1, their rings filled and emptied by their own DMA.</summary>
-    public const string I2sFileName = "esp32_i2s.c";
+    /// <summary>The file with the I2S buses (I2s): I2S0 and I2S1, their rings filled and emptied by their own DMA; compiled in <see cref="PwmFileName"/>'s object.</summary>
+    public const string I2sFileName = "esp32_i2s.h";
 
     /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32_psram.c";

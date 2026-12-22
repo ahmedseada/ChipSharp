@@ -434,3 +434,6 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
 
 // The bit streams (Bitstream, on the RMT), in this file's object too: esp32_bitstream.h says why.
 #include "esp32_bitstream.h"
+
+// The I2S buses (I2s, on I2S0 and I2S1), in this file's object too: esp32_i2s.h says why.
+#include "esp32_i2s.h"

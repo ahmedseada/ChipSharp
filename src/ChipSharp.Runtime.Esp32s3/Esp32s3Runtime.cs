@@ -86,8 +86,8 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
     /// <summary>The C file with the SAR ADCs and the temperature sensor (Adc).</summary>
     public const string AdcFileName = "esp32s3_adc.c";
 
-    /// <summary>The C file with the I2S buses (I2s): I2S0 and I2S1 in the standard mode, their rings filled and emptied by GDMA.</summary>
-    public const string I2sFileName = "esp32s3_i2s.c";
+    /// <summary>The file with the I2S buses (I2s): I2S0 and I2S1 in the standard mode, their rings filled and emptied by GDMA; compiled in <see cref="AdcFileName"/>'s object.</summary>
+    public const string I2sFileName = "esp32s3_i2s.h";
 
     /// <summary>The C file with the heap in the board's octal PSRAM: its bring-up, the data cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32s3_psram.c";
