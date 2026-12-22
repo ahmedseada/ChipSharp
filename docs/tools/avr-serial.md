@@ -3,7 +3,9 @@
 `chipsharp flash` writes the AVR boards with its own clients of what avrdude talks to on a serial port, the flasher
 `avr-serial` (src/ChipSharp.Flasher.Avrdude/AvrSerialFlasher.cs and Serial/): no avrdude. avrdude stays, as the flasher
 `avrdude`: `chipsharp flash --flasher avrdude`. A USBASP (`--programmer usbasp`) is a USB device, not a serial port:
-`avr-serial` hands it to avrdude.
+`avr-serial` hands it to ChipSharp's own USBASP client, the flasher `usbasp` (src/ChipSharp.Flasher.UsbAsp;
+[The USBASP](../targets/attiny85.md#the-usbasp)), and `--flasher avrdude --programmer usbasp` runs avrdude's
+(AvrSerialFlasher.cs, `FlashAsync`).
 
 It reads the same target settings as avrdude did (`"avrdude"`: the programmer, the speed, `"touch1200"`, `"isp"`; the
 chip's `"mmcu"`), writes the pages of the `.hex` that hold any of its bytes (avrdude's `-U flash:w:Name.hex:i`), and
