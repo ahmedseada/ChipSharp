@@ -2,13 +2,14 @@
 // tools/rp2350-sim/setup.mjs's fix of VMOV between two core registers and a double register (coprocessor 11), changed:
 // C# names and types (the halfwords and FPSCR uints, the register numbers ints); the module's Float32Array scratch is
 // gone: floatToBits and bitsToFloat are FpuHelpers' Float32ArrayStore and Float32ArrayLoad, JavaScript's store and load
-// of a Float32Array element; a move of a register's bits (VMOV, VLDR, VSTR, VLDM, VSTM, VPUSH, VPOP, VSEL, and the
-// bits VCVT reads and writes) copies the 32 bits as they are, as V8 does once it has optimised fpuExecute (its
-// interpreter sets the quiet bit of a signalling NaN on the way; that cannot be reproduced, as when V8 optimises is not
-// deterministic: docs/contributing/chipsim-rp2.md lists it as a known difference); an S register past S31, which the
-// TypeScript's Float32Array ignores (a write) or reads as undefined (NaN, which floatToBits stores as 0x7fc00000),
-// gives the same here; Math.fround, Math.abs, Math.trunc and Math.pow are FpuHelpers.JsFround, Math.Abs, Math.Truncate
-// and Math.ScaleB (exact for a power of two). Nothing else: the same decoding order, flags and cycle counts.
+// of a Float32Array element; a move of a register's bits (VMOV, VLDR, VSTR, VLDM, VSTM, VPUSH, VPOP, VSEL, and the bits
+// VCVT reads and writes) goes through a JavaScript number as in the TypeScript, so that a signalling NaN comes back
+// quiet, as V8 gives it (but where TurboFan inlines floatToBits or bitsToFloat at that place in fpuExecute and moves
+// the bits unchanged, which is not reproduced: docs/contributing/chipsim-rp2.md lists it as a known difference); an S
+// register past S31, which the TypeScript's Float32Array ignores (a write) or reads as undefined (NaN, which
+// floatToBits stores as 0x7fc00000), gives the same here; Math.fround, Math.abs, Math.trunc and Math.pow are
+// FpuHelpers.JsFround, Math.Abs, Math.Truncate and Math.ScaleB (exact for a power of two). Nothing else: the same
+// decoding order, flags and cycle counts.
 //
 // The MIT License (MIT)
 //
@@ -67,18 +68,23 @@ public static class ExecuteFpu
     private static void WriteS(M33Registers regs, int i, double value) =>
         StoreBits(regs, i, FpuHelpers.Float32ArrayStore(value));
 
-    // floatToBits(regs.s[i]), a move: the register's bits as they are (see the header)
+    // floatToBits(regs.s[i]), a move: the element read as a number and stored again (see the header)
+    // kept from rp2350js: a move sets the quiet bit of a signalling NaN; the silicon moves the bits as they are
     private static uint LoadBits(M33Registers regs, int i) =>
-        i < regs.S.Length ? BitConverter.SingleToUInt32Bits(regs.S[i]) : UndefinedBits;
+        i < regs.S.Length ? Through(BitConverter.SingleToUInt32Bits(regs.S[i])) : UndefinedBits;
 
-    // regs.s[i] = bitsToFloat(bits), a move: the register takes the bits as they are (see the header)
+    // regs.s[i] = bitsToFloat(bits), a move: the bits read as a number and stored again (see the header)
     private static void StoreBits(M33Registers regs, int i, uint bits)
     {
         if (i < regs.S.Length)
         {
-            regs.S[i] = BitConverter.UInt32BitsToSingle(bits);
+            regs.S[i] = BitConverter.UInt32BitsToSingle(Through(bits));
         }
     }
+
+    // A float's bits read from a Float32Array as a number and stored in one again: a signalling NaN comes back quiet,
+    // all else as it was
+    private static uint Through(uint bits) => FpuHelpers.Float32ArrayStore(FpuHelpers.Float32ArrayLoad(bits));
 
     public static int FpuExecute(CortexM33Core core, uint hw0, uint hw1)
     {
@@ -239,7 +245,7 @@ public static class ExecuteFpu
             }
             else if (opc3 == 0 && nBit == 0)
             {
-                // a move: the bits as they are (see the header)
+                // a move (see the header)
                 StoreBits(regs, sd, LoadBits(regs, sm));
             }
             else if (opc3 == 0x8)
@@ -306,7 +312,7 @@ public static class ExecuteFpu
                     }
                 }
 
-                // Sd stores the integer result bit-reinterpreted as a float (a move of its bits: see the header).
+                // Sd stores the integer result bit-reinterpreted as a float (a move: see the header).
                 StoreBits(regs, sd, Js.ToUint32(intVal));
             }
             else
@@ -524,7 +530,7 @@ public static class ExecuteFpu
                     break;
             }
 
-            // a move: the bits as they are (see the header)
+            // a move (see the header)
             StoreBits(regs, sd, condHolds ? LoadBits(regs, sn) : LoadBits(regs, sm));
             return 1;
         }
