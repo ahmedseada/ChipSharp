@@ -31,7 +31,7 @@
     // the driver of Synopsys' DWC2 USB core, the USB console of the STM32F411 and the STM32H743 (built in only for a board
     // whose "consolePort" is "usb"): its tests, the examples built for those boards, and the boards' Renode runs
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_dwc2_usb.c"], "tests": ["BlackPillUsbConsoleTests", "H743UsbConsoleTests",
-        "BlackPillExampleTests", "H743ExampleTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests"] },
+        "BlackPillExampleTests", "H743ExampleTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests", "Stm32UsbConsoleImageTests"] },
 
     // what the USB files of the ARMv7-M chips whose console is their own USB port share, compiled in their objects (the
     // STM32F103's, STM32F411's, STM32H743's, nRF52840's and RP2350's): their USB console tests, the examples built for
@@ -40,7 +40,7 @@
       "tests": ["BluePillUsbConsoleTests", "BlackPillUsbConsoleTests", "H743UsbConsoleTests", "Nrf52840UsbConsoleTests",
         "Rp2350UsbConsoleTests", "BluePillExampleTests", "BlackPillExampleTests", "H743ExampleTests", "Nrf52840ExampleTests",
         "Rp2350ExampleTests", "BluePillUsbRenodeTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests", "Nrf52840UsbRenodeTests",
-        "Rp2350UsbSimulatorTests"] },
+        "Rp2350UsbSimulatorTests", "Stm32UsbConsoleImageTests"] },
 
     // Uart.Close's and DetectBaud's part of the runtime (built in only for a program that calls them): their tests, the
     // contract's links
@@ -105,7 +105,7 @@
     // the WeAct MiniSTM32H743's STM32H743VI on the ARMv7-M base (its own group, its examples)
     { "paths": ["src/ChipSharp.Runtime.Stm32h743/**"], "tests": ["stm32h743:", "h743"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
-    { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
+    { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4", "AvrUartLineSimulatorTests"] },
     { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
     { "paths": ["src/ChipSharp.Runtime.Padauk/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
@@ -162,6 +162,10 @@
     // the chips' descriptions and the headers made of them
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
 
+    // LIN's commander and responder: the components' tests, the LIN runs in rp2040js (a header and an answer through
+    // Uart, the example on two Picos), the live firmware's examples
+    { "paths": ["src/ChipSharp.Components/Lin.cs", "src/ChipSharp.Components/LinCommander.cs",
+        "src/ChipSharp.Components/LinResponder.cs"], "tests": ["components:", "UartLinSimulatorTests", "LiveExampleTests"] },
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "PartsPackExampleTests", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
@@ -361,11 +365,15 @@
         "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
         "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
         "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
+    // the LIN example: its run on two simulated Picos, the lists of the Pico's examples (the RP2350-Zero's twins, the
+    // interpreter's), and the live firmware's
+    { "paths": ["examples/pico-lin/**"], "tests": ["UartLinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
+        "LiveExampleTests", "PinWarningCheckTests"] },
     // the networking's and packs D and E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples
     // (the RP2350-Zero's twins, the interpreter's), and the live firmware's
     { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
         "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
-        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lin/**", "examples/pico-lora-sx1262/**",
+        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lora-sx1262/**",
         "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
       "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
     // the PC's network example (MQTT over Net)
