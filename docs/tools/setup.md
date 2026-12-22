@@ -222,8 +222,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Nothing | 860.1 MB |
 | `ch32v003-evt`, `ch32v003-core` | LLVM | Nothing: ChipSharp's own WCH-LinkE client (`--with-fallback`: wlink) | Nothing | 860.1 MB |
 | `host`, `host-c`, `host-vm` | LLVM | Nothing: the program runs on the PC | Nothing | 860.1 MB |
-| `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `d1-mini` | Espressif's LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 435.2 MB (507.9 MB) |
-| `esp32s3-n16r8` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
+| `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `esp32s3-n16r8`, `d1-mini` | Espressif's LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 435.2 MB (507.9 MB) |
 | `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
 | `digispark` | Zig | Nothing: ChipSharp's own micronucleus client (`--with-fallback`: micronucleus) | Node.js | 95.7 MB (131.8 MB) |
 | `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
