@@ -271,14 +271,19 @@ public static class ChipSharpSetup
 
     /// <summary>
     /// The fallback flashers' tools a request leaves out, in a line: "(--with-fallback adds probe-rs: what chipsharp flash
-    /// --flasher probe-rs runs in place of the board's own flasher)".
+    /// --flasher probe-rs runs in place of the board's own flasher)". A tool another list of the request installs is not in
+    /// it: the board's build and flash tools, the Wi-Fi build's with --with-wifi (esptool, which the ESP-IDF build runs),
+    /// the emulators' with --with-emulators.
     /// </summary>
     private static void Fallback(SetupRequest request, TargetTools tools, TextWriter output)
     {
-        // a board that inherits the list but flashes with the tool itself (esptool) has nothing to add, nor a request whose
-        // Wi-Fi build's tools have it already (the ESP32s' esptool, with --with-wifi)
-        var extra = tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase)
-            .Except(request.WithWifi ? tools.Wifi : [], StringComparer.OrdinalIgnoreCase).ToList();
+        // a board that inherits the list but flashes with the tool itself (esptool) has nothing to add, nor one whose
+        // Wi-Fi build list has it, with --with-wifi
+        IEnumerable<string> installed =
+        [
+            .. tools.Build, .. tools.Flash, .. request.WithWifi ? tools.Wifi : [], .. request.WithEmulators ? tools.Emulate : [],
+        ];
+        var extra = tools.Fallback.Except(installed, StringComparer.OrdinalIgnoreCase).ToList();
         if (!request.WithFallback && extra.Count > 0)
         {
             var which = extra.Count == 1 ? extra[0] : "<tool>";

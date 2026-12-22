@@ -54,13 +54,11 @@ public sealed class WifiCheckTests
         Assert.StartsWith($"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has none: 4 places in Program.Main",
             line);
         Assert.EndsWith("Build the program for a target that has it: the PC (-t host), whose Wifi is the PC's own " +
-            "connection, or an ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses " +
-            "Wifi is built with ESP-IDF. On this board, an ESP-AT modem on a serial port has Wifi's four members: ChipSharp.Components.EspAt (or " +
+            "connection, or an ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc, -t esp32c3-supermini, -t esp32c6-supermini, -t esp32c5-devkitc), where a program that uses Wifi is built with ESP-IDF. On this board, an ESP-AT modem on a serial port has Wifi's four members: ChipSharp.Components.EspAt (or " +
             "EspAtCore, an IWifi).", line);
     }
 
     [Theory]
-    [InlineData("esp32c5-devkitc", "the chip's own Wi-Fi 6 radio, 2.4 and 5 GHz")]
     [InlineData("pico-w", "the board's CYW43439, 802.11n at 2.4 GHz")]
     public void A_chip_with_a_radio_refuses_Wifi_saying_ChipSharp_does_not_drive_it_yet(string target, string radio)
     {
@@ -73,9 +71,9 @@ public sealed class WifiCheckTests
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("Wifi", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
             "ChipSharp does not drive yet: 4 places in Program.Main", line);
-        Assert.EndsWith("Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's " +
-            "radios next; the Pico W's CYW43439 after them. The ESP32-S3 and the ESP32 have Wifi now: build for one of " +
-            "their boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Wifi is built with ESP-IDF. " +
+        Assert.EndsWith("Planned: the Pico W's CYW43439, after the ESP32 chips. The ESP32-S3, ESP32, ESP32-C3, C6 and C5 " +
+            "have Wifi now: build for one of their boards (-t esp32s3-devkitc, -t esp32-devkitc, -t esp32c3-supermini, -t esp32c6-supermini, -t esp32c5-devkitc), where a program " +
+            "that uses Wifi is built with ESP-IDF. " +
             "On this board, an ESP-AT modem on a serial port has Wifi's four members: ChipSharp.Components.EspAt (or " +
             "EspAtCore, an IWifi).", line);
         Assert.Contains($"the target '{target}'", analysis.Details);

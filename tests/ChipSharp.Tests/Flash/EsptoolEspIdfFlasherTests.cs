@@ -12,7 +12,8 @@ namespace ChipSharp.Tests.Flash;
 /// EspIdfBuild.cs) on the ESP32-S3-DevKitC-1: the app (Name.bin, its segments in the flash's windows) with the bootloader and
 /// the partition table chipsharp build wrote beside it is one write of three files at the chip file's "espIdf" offsets
 /// (0x0, 0x8000, 0x10000: the Wi-Fi study, section 2.1 step 4); without them it is refused before esptool runs, saying
-/// so; the ROM-direct image is written as before. esptool is a stand-in (<see cref="FakeTool"/>): no board, no port.
+/// so; the ROM-direct image is written as before. The ESP32-C3's, C6's and C5's apps (Wi-Fi wave 2's D2) are written the
+/// same way, the C5's bootloader at 0x2000. esptool is a stand-in (<see cref="FakeTool"/>): no board, no port.
 /// </summary>
 public sealed class EsptoolEspIdfFlasherTests : IDisposable
 {
@@ -76,8 +77,46 @@ public sealed class EsptoolEspIdfFlasherTests : IDisposable
         await flasher.FlashAsync(rom, board, new FlashOptions("COM6"), null, CancellationToken.None);
         Assert.Equal($"--chip esp32s3 -p COM6 -b 460800 write-flash 0x0 {rom}", esptool.CommandLine);
 
-        // a board whose chip file has no "espIdf" block (the ESP32-C3's, until wave 2's D2): no ESP-IDF app is taken for one
+        // a board of another chip (the ESP32-C3's, whose chip file has its own block since Wi-Fi wave 2's D2): the S3's app
+        // is not taken for one (its header's chip id), so CheckImage refuses it as another chip's
         Assert.Null(EsptoolFlasher.EspIdfFiles(app, Shipped.Load("esp32c3-supermini")));
+    }
+
+    [Theory]
+    [InlineData("esp32c3-supermini", "esp32c3", 5, "0x0")]
+    [InlineData("esp32c6-supermini", "esp32c6", 13, "0x0")]
+    [InlineData("esp32c5-devkitc", "esp32c5", 23, "0x2000")]
+    public void A_RISC_V_chips_ESP_IDF_app_is_three_files_with_its_bootloader_at_the_chip_files_offset(string name, string chip,
+        int chipId, string bootloaderOffset)
+    {
+        // Wi-Fi wave 2's D2: the ESP32-C3's, C6's and C5's blocks; the C5's ROM looks for the bootloader at 0x2000
+        // (esp32c5.json's "espIdf"), the others' at 0x0. The files and esptool's arguments, which the flasher "esp-rom"
+        // writes the same (EspRomFlasher takes EspIdfFiles' list); no tool runs
+        var board = Shipped.Load(name);
+        var app = Write("WifiRiscv.bin", new EspImage
+        {
+            ChipId = (ushort)chipId, Entry = 0x40800100,
+            Segments = [new(0x42000020, new byte[64]), new(0x40800000, new byte[256])],
+        }.Write());
+        var bootloader = Write("WifiRiscv.bootloader.bin", new EspImage
+        {
+            ChipId = (ushort)chipId, Entry = 0x4086C000, Segments = [new(0x4086C000, new byte[64])],
+        }.Write());
+        var partitions = Write("WifiRiscv.partitions.bin", new byte[3072]);
+        var settings = EsptoolSettings.Read(board);
+
+        var files = EsptoolFlasher.EspIdfFiles(app, board);
+
+        Assert.Equal([(bootloaderOffset, bootloader), ("0x8000", partitions), ("0x10000", app)], files);
+        var arguments = EsptoolFlasher.Arguments(settings, 5, "COM6", files!);
+        Assert.Equal(["--chip", chip, "-p", "COM6"], arguments.Take(4));
+        Assert.Equal(["write-flash", bootloaderOffset, bootloader, "0x8000", partitions, "0x10000", app], arguments.Skip(6));
+        // the ROM-direct image beside it (all in RAM) is no ESP-IDF app
+        var rom = Write("WifiRiscv.rom.bin", new EspImage
+        {
+            ChipId = (ushort)chipId, Entry = 0x40800100, Segments = [new(0x40800000, new byte[256])],
+        }.Write());
+        Assert.Null(EsptoolFlasher.EspIdfFiles(rom, board));
     }
 
     /// <summary>An S3's ESP-IDF app: a segment in the data bus's window of the flash and one in the instruction bus's.</summary>

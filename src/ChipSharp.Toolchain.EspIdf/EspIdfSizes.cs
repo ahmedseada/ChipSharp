@@ -51,13 +51,41 @@ public sealed record EspIdfSizes(ulong App, ulong Partition, ulong FlashCode, ul
             var diram = Of("DIRAM");
             var iram = Of("IRAM");
             var dram = Of("DRAM");
+            // the C5's one region of internal RAM (D2)
+            var sram = Of("HP SRAM");
+            var (code, constants) = Flash(layout);
             return new EspIdfSizes((ulong)new FileInfo(app).Length, EspIdfProject.AppPartition(target),
-                Of("Flash Code").Used, Of("Flash Data").Used, diram.Used + iram.Used + dram.Used, diram.Total + iram.Total + dram.Total);
+                code, constants, diram.Used + iram.Used + dram.Used + sram.Used, diram.Total + iram.Total + dram.Total + sram.Total);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or FormatException
                                       or InvalidOperationException)
         {
             throw new ChipSharpException($"The sizes of the ESP-IDF app '{elf}' cannot be read ('{json}'): {e.Message}", e);
         }
+    }
+
+    /// <summary>
+    /// The code and the constants the app runs from the flash: esp_idf_size's "Flash Code" and "Flash Data" where it has both
+    /// (the ESP32-S3, the ESP32, the ESP32-C3: code and constants each through their own bus); else, where the code and the
+    /// constants share one window of the flash (the ESP32-C6's "Flash Code" holds both, the ESP32-C5's "Flash": Wi-Fi wave
+    /// 2's D2), its ".text" part and the rest of its parts (.rodata, .appdesc, .init_array, .tdata).
+    /// </summary>
+    private static (ulong Code, ulong Constants) Flash(JsonArray layout)
+    {
+        var regions = layout.OfType<JsonObject>().ToDictionary(part => (string?)part["name"] ?? "", StringComparer.Ordinal);
+        ulong Used(JsonObject region) => (ulong?)region["used"] ?? 0;
+        if (regions.TryGetValue("Flash Data", out var data))
+        {
+            return (regions.TryGetValue("Flash Code", out var code) ? Used(code) : 0, Used(data));
+        }
+
+        var shared = regions.GetValueOrDefault("Flash Code") ?? regions.GetValueOrDefault("Flash");
+        if (shared is null)
+        {
+            return (0, 0);
+        }
+
+        var text = shared["parts"]?[".text"]?["size"] is JsonValue size && size.TryGetValue(out ulong bytes) ? bytes : 0;
+        return (text, Used(shared) - Math.Min(text, Used(shared)));
     }
 }
