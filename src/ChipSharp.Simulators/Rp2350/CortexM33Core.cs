@@ -1,16 +1,19 @@
-// Ported to C# from c1570/rp2350js src/cortex-m33/core.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954 (the commit
-// tools/rp2350-sim/setup.mjs pins), changed: C# names and types (the module's constants EXC_*, NO_PENDING_FAULT are
-// CortexM33Core's; cycles a double, as JavaScript's number; pendingFault an int; currentInstrAddr and the addresses
+// Ported to C# from c1570/rp2350js src/cortex-m33/core.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954 (the
+// commit tools/rp2350-sim/setup.mjs pins), changed: C# names and types (the module's constants EXC_*, NO_PENDING_FAULT
+// are CortexM33Core's; cycles a double, as JavaScript's number; pendingFault an int; currentInstrAddr and the addresses
 // uints, the same 32 bits as JavaScript's numbers, which the chip takes after its >>> 0; the PPB's registers uints, see
-// PpbRp2350.cs); the chip is an IM33Chip (its reads and writes, its PPB, its logger); ICpuCore is not ported (the RP2350's
-// Hazard3 cores are not), but its members are kept (GetCycles, AddCycles, SetOtherCore, SetTimerInterrupt); onBreak an
-// Action of uint, blTaken the delegate BlTaken; the Errors JavaScript throws are InvalidOperationExceptions with the same
-// text (an address written as JavaScript's toString(16) writes its int32, with a minus sign from 0x80000000 up);
-// deliverFault's switch throws for a value no Fault has (JavaScript would take an exception numbered undefined; nothing
-// sets one); a read of the NVIC's priorities past their 52 (ExceptionPriority of an IPSR above 67, restored from a
-// stacked xPSR) gives 0, as JavaScript's undefined << 4 does; executeThumb16 and executeThumb32 are ExecuteThumb16.Execute and ExecuteThumb32.Execute (C# does not allow a
-// method named as its class); no save-state code (transferState). Nothing else: the same order of operations, the same
-// cycle counts, the same memory accesses in the same order.
+// PpbRp2350.cs); the chip is an IM33Chip (its reads and writes, its PPB, its logger), and a value written goes to it as
+// a uint, the low 32 bits of the TypeScript's number (rp2350js's chip gets an exception frame's return address,
+// `returnAddr & ~1`, as a negative int32 from 0x80000000 up, which shows only in a frame pushed into the PPB, whose
+// unimplemented-register warning prints the value); ICpuCore is not ported (the RP2350's Hazard3 cores are not), but
+// its members are kept (GetCycles, AddCycles, SetOtherCore, SetTimerInterrupt); onBreak an Action of uint, blTaken the
+// delegate BlTaken; the Errors JavaScript throws are InvalidOperationExceptions with the same text (an address written
+// as JavaScript's toString(16) writes its int32, with a minus sign from 0x80000000 up); deliverFault's switch throws
+// for a value no Fault has (JavaScript would take an exception numbered undefined; nothing sets one); a read of the
+// NVIC's priorities past their 52 (ExceptionPriority of an IPSR above 67, restored from a stacked xPSR) gives 0, as
+// JavaScript's undefined << 4 does; executeThumb16 and executeThumb32 are ExecuteThumb16.Execute and
+// ExecuteThumb32.Execute (C# does not allow a method named as its class); no save-state code (transferState). Nothing
+// else: the same order of operations, the same cycle counts, the same memory accesses in the same order.
 //
 // The MIT License (MIT)
 //

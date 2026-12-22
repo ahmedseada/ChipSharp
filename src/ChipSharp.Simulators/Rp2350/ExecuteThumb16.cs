@@ -1,10 +1,10 @@
 // Ported to C# from c1570/rp2350js src/cortex-m33/execute-thumb16.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954
-// (the commit tools/rp2350-sim/setup.mjs pins, whose six fixes are all in other files), changed: the module is the static
-// class ExecuteThumb16, executeThumb16 its Execute (C# does not allow a method named as its class), the other exports
-// PascalCase (CheckTraceMagicM33, AdvanceItState, BxWritePC); C# types (opcodes and addresses uints: an address the
-// TypeScript computes past 0xffffffff, or below 0, as LDM, STM, PUSH and POP can, goes to the chip as its low 32 bits, as
-// the chip's own >>> 0 takes it; subFlags's subtrahend a long, as SBCS's Rm + 1 can be 0x100000000). Nothing else: the
-// same decoding order, flags, cycle counts and order of memory accesses.
+// (the commit tools/rp2350-sim/setup.mjs pins, whose six fixes are all in other files), changed: the module is the
+// static class ExecuteThumb16, executeThumb16 its Execute (C# does not allow a method named as its class), the other
+// exports PascalCase (CheckTraceMagicM33, AdvanceItState, BxWritePC); C# types (opcodes and addresses uints: an address
+// the TypeScript computes past 0xffffffff, or below 0, as LDM, STM, PUSH and POP can, goes to the chip as its low 32
+// bits, as the chip's own >>> 0 takes it; subFlags's subtrahend a long, as SBCS's Rm + 1 can be 0x100000000). Nothing
+// else: the same decoding order, flags, cycle counts and order of memory accesses.
 //
 // The MIT License (MIT)
 //
