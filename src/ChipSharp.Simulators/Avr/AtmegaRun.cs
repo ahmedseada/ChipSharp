@@ -214,7 +214,8 @@ public sealed partial class AtmegaOptions
     /// <summary>--break: the times, in milliseconds, of the breaks put in the receiver.</summary>
     public IReadOnlyList<double> Breaks { get; init; } = [];
 
-    // ChipSharp's own options, not run.mjs's: the board's bootloader (AvrBoot.cs, AvrSpm.cs, AvrUsartFifo.cs)
+    // ChipSharp's own options, not run.mjs's: the board's bootloader and its serial port on TCP (AvrBoot.cs, AvrSpm.cs,
+    // AvrUsartFifo.cs, AvrSerialTcp.cs)
 
     /// <summary>--boot: the bootloader's .hex, in the boot section; with it the run starts there (null: run.mjs's run).</summary>
     public string? Boot { get; init; }
@@ -227,6 +228,18 @@ public sealed partial class AtmegaOptions
 
     /// <summary>--reset: the times, in milliseconds, of external resets (the RESET pin).</summary>
     public IReadOnlyList<double> Resets { get; init; } = [];
+
+    /// <summary>--serial-tcp: the TCP port on 127.0.0.1 the serial port is served on.</summary>
+    public int? SerialTcp { get; init; }
+
+    /// <summary>--serial-record: the file the TCP session is written to.</summary>
+    public string? SerialRecord { get; init; }
+
+    /// <summary>--serial-replay: a --serial-record file played back instead of a TCP port.</summary>
+    public string? SerialReplay { get; init; }
+
+    /// <summary>--serial-touch (ATmega32U4): a connection first touches the USB port at 1200 baud.</summary>
+    public bool SerialTouch { get; init; }
 
     /// <summary>--flash-file: the file the flash (32 KB) is written to at the end.</summary>
     public string? FlashFile { get; init; }
@@ -273,8 +286,9 @@ public sealed partial class AtmegaOptions
         var usbHost = true;
         var uartTiming = false;
         var breaks = new List<double>();
-        string? boot = null, flashFile = null;
-        int? bootSize = null;
+        string? boot = null, serialRecord = null, serialReplay = null, flashFile = null;
+        int? bootSize = null, serialTcp = null;
+        var serialTouch = false;
         var resets = new List<double>();
         for (var i = 0; i < args.Count; i++)
         {
@@ -435,9 +449,13 @@ public sealed partial class AtmegaOptions
                     i++;
                 }
             }
-            else if (arg is "--boot" or "--boot-size" or "--flash-file")
+            else if (u4 && arg == "--serial-touch")
             {
-                // ChipSharp's own: the board's bootloader, the flash at the end
+                serialTouch = true;
+            }
+            else if (arg is "--boot" or "--boot-size" or "--serial-tcp" or "--serial-record" or "--serial-replay" or "--flash-file")
+            {
+                // ChipSharp's own: the board's bootloader, its serial port on TCP, the flash at the end
                 var value = Next() ?? throw new UsageException($"{arg} needs a value.");
                 switch (arg)
                 {
@@ -447,6 +465,17 @@ public sealed partial class AtmegaOptions
                     case "--boot-size":
                         bootSize = value switch { "512" => 512, "1024" => 1024, "2048" => 2048, "4096" => 4096, _ => (int?)null } ??
                             throw new UsageException($"--boot-size takes the boot section's bytes (BOOTSZ): 512, 1024, 2048 or 4096, not '{value}'.");
+                        break;
+                    case "--serial-tcp":
+                        serialTcp = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var tcp) && tcp is > 0 and <= 65535
+                            ? tcp
+                            : throw new UsageException($"--serial-tcp takes a TCP port, 1 to 65535 (on 127.0.0.1), not '{value}'.");
+                        break;
+                    case "--serial-record":
+                        serialRecord = value;
+                        break;
+                    case "--serial-replay":
+                        serialReplay = value;
                         break;
                     default:
                         flashFile = value;
@@ -520,13 +549,29 @@ public sealed partial class AtmegaOptions
             }
         }
 
-        // ChipSharp's own options need the bootloader
-        foreach (var (given, name) in new[] { (resets.Count > 0, "--reset"), (bootSize is not null, "--boot-size") })
+        // ChipSharp's own options need the bootloader, and the TCP port's go together
+        foreach (var (given, name) in new[] { (resets.Count > 0, "--reset"), (serialTcp is not null, "--serial-tcp"),
+            (serialReplay is not null, "--serial-replay"), (serialTouch, "--serial-touch"), (bootSize is not null, "--boot-size") })
         {
             if (given && boot is null)
             {
-                throw new UsageException($"{name} needs --boot <bootloader.hex>: the board's reset is the bootloader's.");
+                throw new UsageException($"{name} needs --boot <bootloader.hex>: the board's reset and serial port are the bootloader's.");
             }
+        }
+
+        if (serialTcp is not null && serialReplay is not null)
+        {
+            throw new UsageException("--serial-tcp and --serial-replay: the one or the other (a replay has no TCP port).");
+        }
+
+        if (serialRecord is not null && serialTcp is null)
+        {
+            throw new UsageException("--serial-record needs --serial-tcp: it records what comes on the TCP port.");
+        }
+
+        if (serialTouch && serialTcp is null && serialReplay is null)
+        {
+            throw new UsageException("--serial-touch needs --serial-tcp (or --serial-replay): it is what a connection does.");
         }
 
         return new AtmegaOptions
@@ -538,6 +583,10 @@ public sealed partial class AtmegaOptions
             Boot = boot,
             BootSize = bootSize,
             Resets = resets,
+            SerialTcp = serialTcp,
+            SerialRecord = serialRecord,
+            SerialReplay = serialReplay,
+            SerialTouch = serialTouch,
             FlashFile = flashFile,
             Milliseconds = milliseconds,
             Usart0 = usart0,
@@ -726,7 +775,8 @@ public static class AtmegaRun
                                                            [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>]
                                                            [--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>]
                                                            [--bootloader lufa] [--no-usb-host] [--uart-timing] [--break [@<milliseconds>ms]]...
-                                                           [--boot <bootloader.hex> [--boot-size <512|1024|2048|4096>] [--reset [@<milliseconds>ms]]...]
+                                                           [--boot <bootloader.hex> [--boot-size <512|1024|2048|4096>] [--reset [@<milliseconds>ms]]...
+                                                            [--serial-tcp <port> [--serial-record <file>] | --serial-replay <file>] [--serial-touch]]
                                                            [--flash-file <file>]
 
         Runs an ATmega328P (the Uno's, the Nano's) or ATmega32U4 (the Pro Micro's) Intel HEX image as tools/avr-sim/run.mjs
@@ -739,7 +789,10 @@ public static class AtmegaRun
         ChipSharp's own, not run.mjs's: --boot puts a board's bootloader (Optiboot, ATmegaBOOT, Caterina) in the boot
         section, where the run starts (BOOTRST); the image, if one is given, is the program already in the flash, the rest
         erased. With it the chip self-programs (SPM), moves its vectors (IVSEL), holds two received bytes (the USART's
-        FIFO), and goes on after a watchdog reset and an external one (--reset). --flash-file writes the flash at the end.
+        FIFO), and goes on after a watchdog reset and an external one (--reset). --serial-tcp serves the serial port on
+        127.0.0.1 (the 32U4's USB port): a connection resets an ATmega328P, as an Uno's port does when it opens, and
+        --serial-touch makes it touch the 32U4's port at 1200 baud; simulated time then keeps to the PC's. --serial-record
+        and --serial-replay keep and play back what came. --flash-file writes the flash at the end.
         """;
 
     /// <summary>Whether <paramref name="chip"/> names one of these commands' chips.</summary>

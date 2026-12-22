@@ -146,10 +146,11 @@ public abstract class AtmegaChip : SimulatedChip
     private readonly Profile? _profile;
     private readonly Action _finishPins;
     private readonly Action _finishLcd;
-    private readonly AvrBootSection? _bootSection; // ChipSharp's own (--boot): AvrBoot.cs, AvrSpm.cs, AvrUsartFifo.cs
+    private readonly AvrBootSection? _bootSection; // ChipSharp's own (--boot): AvrBoot.cs, AvrSpm.cs, AvrUsartFifo.cs, AvrSerialTcp.cs
     private readonly AvrUsartFifo? _fifo;
     private readonly AvrSpm? _spm;
     private readonly AvrBoot? _boot;
+    private readonly AvrSerialTcp? _serial;
     private List<byte> _usartLine = [];
     private long? _baud;
     private string _format = "8N1"; // the frame format last printed (8N1 is not)
@@ -316,7 +317,7 @@ public abstract class AtmegaChip : SimulatedChip
             }
         };
 
-        // --boot: the receiver's two-byte FIFO, which --send and --break feed (AvrUsartFifo.cs)
+        // --boot: the receiver's two-byte FIFO, which --send, --break and the serial port on TCP feed (AvrUsartFifo.cs)
         _fifo = _bootSection is null ? null : new AvrUsartFifo(_cpu, _usart, board.Usart, Print);
 
         if (options.UartTiming)
@@ -434,7 +435,7 @@ public abstract class AtmegaChip : SimulatedChip
         _profile = options.Profile is null ? null : new Profile(this, options.ProfileFrom, options.ProfileWaits);
 
         // --boot (ChipSharp's own): SPM, the start at the boot section, IVSEL and the resets (AvrSpm.cs, AvrBoot.cs); the
-        // external resets of --reset
+        // external resets of --reset; the serial port on TCP or its replay (AvrSerialTcp.cs)
         if (_bootSection is { } boot)
         {
             byte[] signature = board.U4 ? [0x1e, 0x95, 0x87] : [0x1e, 0x95, 0x0f];
@@ -445,6 +446,12 @@ public abstract class AtmegaChip : SimulatedChip
                 var bootloader = _boot;
                 _cpu.AddClockEvent(() => bootloader.ExternalReset("the RESET pin (--reset)"),
                     Math.Max(1, (long)JsText.Round(at * _clockHz / 1000)));
+            }
+
+            if (options.SerialTcp is not null || options.SerialReplay is not null)
+            {
+                _serial = new AvrSerialTcp(_cpu, _clockHz, Print, _boot, _usart, _fifo!, _usb, options.SerialTouch,
+                    options.SerialTcp, options.SerialRecord, options.SerialReplay);
             }
         }
     }
@@ -604,6 +611,10 @@ public abstract class AtmegaChip : SimulatedChip
             // ChipSharp's own: AvrGpio.cs's guard against avr8js's endless recursion (avr-sim dies there)
             reason = fault.Message;
             exitCode = 3;
+        }
+        finally
+        {
+            _serial?.Dispose();
         }
 
         _usb?.Finish();
