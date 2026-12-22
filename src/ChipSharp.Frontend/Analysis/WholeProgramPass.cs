@@ -117,6 +117,7 @@ public static partial class WholeProgramPass
             Narrowing = TargetNarrowing.For(target),
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
             Warnings = PinWarnings.Find(target, methods),
+            Hints = NameHints.Find(assembly, methods),
             Catches = catches,
             Failures = failures,
         };

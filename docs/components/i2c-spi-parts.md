@@ -197,6 +197,9 @@ var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 on a
 memory.Open(); memory.Write(0x0100, bytes); memory.Read(0x0100, bytes); memory.Write(0x10, 42); int b = memory.Read(0x10);
 ```
 
+The address by its pins: `new At24c(bus: 0, AddressPins.A0 | AddressPins.A1 | AddressPins.A2, size: 4096)` is that
+AT24C32, its three pads open (`AddressPins` names the pins wired high; [Names, not numbers](../hardware/names.md#i2c-parts-by-name)).
+
 Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flash)):
 
 | Program | Uno | Pico |
@@ -225,6 +228,9 @@ var port = new Pcf8574(bus: 0, address: 0x20);
 port.Open(); port.Write(0xF0); port.Write(0, false); int levels = port.Read(); bool p7 = port.Read(7);
 ```
 
+The address by its pins: `new Pcf8574(bus: 0, AddressPins.A0)` for A0 high and A1, A2 low, and
+`new Pcf8574(bus: 0, AddressPins.None, Pcf8574Chip.Pcf8574A)` for a PCF8574A with every pin low.
+
 Chips: every board with I2C, the STM8S103 too. Flash (see [above](#what-the-parts-take-of-the-flash)):
 
 | Program | Uno | Pico | STM8S103 |
@@ -247,6 +253,8 @@ var pins = new Mcp23017(bus: 0, address: 0x20);
 pins.Open(); pins.Output(0); pins.Write(0, true); pins.Input(8, pullUp: true); bool level = pins.Read(8);
 ```
 
+The address by its pins: `new Mcp23017(bus: 0, AddressPins.A0 | AddressPins.A1)` for A0 and A1 high, A2 low.
+
 Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flash)), every member: 1,496 bytes on the
 Uno, 524 on the Pico. Proven on .NET: each of the 16 pins' registers and bits, against the datasheet's table 3-3;
 `chipsharp check` passes it with no heap for the Uno; and on the simulated Pico with the BMP280
@@ -264,6 +272,9 @@ model at 0x20 as its register file: the bus log shows the bytes each method writ
 var servos = new Pca9685(bus: 0, address: 0x40);
 servos.Open(50); servos.Pulse(0, 1500); servos.Duty(15, 1024); servos.Off(0);   // Duty in 4096ths; 4096 always on
 ```
+
+The address by its pins: `new Pca9685(bus: 0, AddressPins.A0)` for a second board with its A0 pad bridged high (A0
+to A5).
 
 Chips: every board with I2C, the STM8S103 too. Proven on .NET: the prescale (equation 1, for every frequency), a
 pulse's ticks and a channel's counts with the always-on and always-off bits, against the datasheet; `chipsharp check`

@@ -72,6 +72,8 @@ public struct Mcp23017
 
     private const int Mirror = 0x40;           // IOCON.MIRROR: INTA and INTB as one
 
+    private const int FirstAddress = 0x20;     // A2, A1 and A0 low (datasheet section 3.3.1)
+
     private readonly byte _bus;
     private readonly byte _address;            // 0 (made with default): no expander
     private ushort _direction;                 // IODIR as last written, port B in bits 8 to 15
@@ -89,6 +91,16 @@ public struct Mcp23017
         _direction = 0xFFFF;
         _latch = 0;
         _pullUp = 0;
+    }
+
+    /// <summary>
+    /// The MCP23017 on <paramref name="bus"/> whose address pins <paramref name="pins"/> names as high, the others low:
+    /// <c>new Mcp23017(bus: 0, AddressPins.A0 | AddressPins.A1)</c> for A0 and A1 high, A2 low (Microchip's datasheet,
+    /// DS20001952C, section 3.3.1: 0100 A2 A1 A0). It only keeps them: <see cref="Open"/> sets the chip up.
+    /// </summary>
+    public Mcp23017(int bus, AddressPins pins)
+        : this(bus, FirstAddress | ((int)pins & 7))
+    {
     }
 
     /// <summary>

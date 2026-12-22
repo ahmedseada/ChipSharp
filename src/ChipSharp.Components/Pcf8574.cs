@@ -61,6 +61,16 @@ public struct Pcf8574
         _outputs = 0xFF;
     }
 
+    /// <summary>
+    /// The PCF8574 (a PCF8574A when <paramref name="chip"/> says so) on <paramref name="bus"/> whose address pins
+    /// <paramref name="pins"/> names as high, the others low: <c>new Pcf8574(bus: 0, AddressPins.A0)</c> for A0 high and
+    /// A1, A2 low. It only keeps them: <see cref="Open"/> sets the chip up.
+    /// </summary>
+    public Pcf8574(int bus, AddressPins pins, Pcf8574Chip chip = Pcf8574Chip.Pcf8574)
+        : this(bus, (int)chip | ((int)pins & 7))
+    {
+    }
+
     /// <summary>The byte last written: bit 0 for P0 to bit 7 for P7, 1 for a pin high or an input (0xFF before any).</summary>
     public readonly byte Outputs => _outputs;
 
@@ -126,4 +136,18 @@ public struct Pcf8574
 
     /// <summary>Whether the bit of <paramref name="pin"/> (0 to 7) is set in <paramref name="levels"/>; false for any other pin.</summary>
     public static bool Bit(int levels, int pin) => (uint)pin < 8 && ((levels >> pin) & 1) != 0;
+}
+
+/// <summary>
+/// Which of the two chips a <see cref="Pcf8574"/> is: they differ only in their addresses. Each value is the chip's
+/// first address, with A0, A1 and A2 low (NXP's PCF8574/PCF8574A datasheet, rev. 5, "Device address": 0100 A2 A1 A0 for
+/// the PCF8574, 0111 A2 A1 A0 for the PCF8574A).
+/// </summary>
+public enum Pcf8574Chip
+{
+    /// <summary>The PCF8574 (or PCF8574T): addresses 32 to 39, which modules write 0x20 to 0x27.</summary>
+    Pcf8574 = 0x20,
+
+    /// <summary>The PCF8574A (or PCF8574AT): addresses 56 to 63, which modules write 0x38 to 0x3F.</summary>
+    Pcf8574A = 0x38,
 }

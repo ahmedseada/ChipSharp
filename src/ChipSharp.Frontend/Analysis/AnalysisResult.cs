@@ -83,6 +83,17 @@ public sealed class AnalysisResult
     public IReadOnlyList<NoteGroup> WarningGroups =>
         [.. Warnings.GroupBy(warning => warning.Difference).Select(group => new NoteGroup([.. group]))];
 
+    /// <summary>
+    /// Every place that gives a number (or a UUID as text) ChipSharp has a name for, an I2C part's address, a colour, a
+    /// Bluetooth company or UUID (see <see cref="NameHints"/>), method by method in the order of <see cref="Methods"/>.
+    /// Hints are no problems and change nothing the build makes: <c>chipsharp check</c> prints them, <c>build</c> does not.
+    /// </summary>
+    public IReadOnlyList<Note> Hints { get; internal init; } = [];
+
+    /// <summary>The hints by value and name, in the order each first appears in <see cref="Hints"/>.</summary>
+    public IReadOnlyList<NoteGroup> HintGroups =>
+        [.. Hints.GroupBy(hint => hint.Difference).Select(group => new NoteGroup([.. group]))];
+
     /// <summary>True when ChipSharp compiles the program: there are no problems.</summary>
     public bool IsSupported => Problems.Count == 0;
 

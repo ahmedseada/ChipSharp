@@ -5,7 +5,7 @@ namespace ChipSharp.Components;
 /// <summary>
 /// A character LCD on an I2C bus: an HD44780 (or a chip that works like one: a 16×2 "1602", a 20×4 "2004") behind a
 /// PCF8574 "backpack", the 8-bit port expander that turns the bus into the display's pins, usually at address 0x27
-/// (0x3F for a PCF8574A). <see cref="I2c.Open"/> the bus, then <see cref="Open"/> the display before writing on it:
+/// (0x3F for a PCF8574A). <see cref="I2c.Open"/> the bus, then <see cref="Open(int, int, int, int)"/> the display before writing on it:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
 /// Lcd.Open(bus: 1, address: 0x27, columns: 16, rows: 2);
@@ -23,8 +23,8 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// Nothing allocates: text is a string (a string literal needs no heap), a span of chars (e.g. of <c>stackalloc</c>)
-/// or a number, which is written digit by digit. Nothing stops the program either: before <see cref="Open"/> (or after
-/// one that said false) the other methods do nothing. One display at a time: the last <see cref="Open"/> chooses it.
+/// or a number, which is written digit by digit. Nothing stops the program either: before <see cref="Open(int, int, int, int)"/> (or after
+/// one that said false) the other methods do nothing. One display at a time: the last <see cref="Open(int, int, int, int)"/> chooses it.
 /// </para>
 /// <para>
 /// How it drives it, as the HD44780's datasheet (Hitachi ADE-207-272, figure 24, "4-bit interface") has it: each byte
@@ -35,7 +35,7 @@ namespace ChipSharp.Components;
 /// E rises), with E high, with E low again (taken), then the lower bits with E high and with E low (taken). Then it
 /// waits the 37 us the HD44780 takes to carry the byte out (50 us, for a slower oscillator), so any clock of the bus
 /// works (the PCF8574 is made for 100 kHz; most take 400 kHz): at 100 kHz a whole row of 16 takes about 10 ms.
-/// Clearing takes 1.52 ms (2 ms). The busy flag is not read: the waits are the datasheet's. <see cref="Open"/> and
+/// Clearing takes 1.52 ms (2 ms). The busy flag is not read: the waits are the datasheet's. <see cref="Open(int, int, int, int)"/> and
 /// <see cref="Clear"/> wait longer (about 60 ms and 2 ms), so an interrupt handler cannot call them.
 /// </para>
 /// <para>
@@ -44,7 +44,7 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="Timing"/>: ChipSharp compiles what a program calls of it with
-/// the program, for a chip whose target has I2C. On .NET itself <see cref="Open"/> reaches ChipSharp.Hardware, which
+/// the program, for a chip whose target has I2C. On .NET itself <see cref="Open(int, int, int, int)"/> reaches ChipSharp.Hardware, which
 /// throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
@@ -127,6 +127,18 @@ public static class Lcd
         answered &= Send(DisplayOn, 0);
         return answered;
     }
+
+    /// <summary>
+    /// Sets up the display as <see cref="Open(int, int, int, int)"/> does, its backpack named rather than numbered:
+    /// <see cref="LcdAddress.Pcf8574"/> (the usual backpack, its three address pads open) and a 1602 (16 by 2) unless
+    /// told otherwise. True when the backpack answered.
+    /// <code>
+    /// Lcd.Open(bus: 1);                                               // a 1602 behind the usual backpack
+    /// Lcd.Open(bus: 1, LcdAddress.Pcf8574A, columns: 20, rows: 4);    // a 2004 behind a PCF8574A backpack
+    /// </code>
+    /// </summary>
+    public static bool Open(int bus, LcdAddress address = LcdAddress.Pcf8574, int columns = 16, int rows = 2) =>
+        Open(bus, (int)address, columns, rows);
 
     /// <summary>Clears the display (every character a space) and waits the 2 ms it takes.</summary>
     public static void Clear()
@@ -237,7 +249,7 @@ public static class Lcd
         }
     }
 
-    /// <summary>Turns the backlight on (true, as <see cref="Open"/> leaves it) or off; the text stays.</summary>
+    /// <summary>Turns the backlight on (true, as <see cref="Open(int, int, int, int)"/> leaves it) or off; the text stays.</summary>
     public static void Backlight(bool on)
     {
         if (_columns > 0)
@@ -319,4 +331,23 @@ public static class Lcd
         Timing.DelayMicroseconds(ByteMicroseconds);
         return answered;
     }
+}
+
+/// <summary>
+/// Where a character LCD's I2C backpack answers (<see cref="Lcd.Open(int, LcdAddress, int, int)"/>), by the chip on it.
+/// A backpack has three address pads, A0, A1 and A2, open (high) as sold: these are the addresses with all three open.
+/// A pad bridged with solder makes its bit 0 (A0 bridged: one less); <c>I2c.Scan</c> lists the address a backpack
+/// answers at.
+/// </summary>
+/// <remarks>
+/// NXP's PCF8574/PCF8574A datasheet (rev. 5), "Device address": 0100 A2 A1 A0 for the PCF8574, 0111 A2 A1 A0 for the
+/// PCF8574A.
+/// </remarks>
+public enum LcdAddress
+{
+    /// <summary>A PCF8574 or PCF8574T backpack, the usual one (and Wokwi's): address 39, which modules write 0x27.</summary>
+    Pcf8574 = 0x27,
+
+    /// <summary>A PCF8574A or PCF8574AT backpack: address 63, which modules write 0x3F.</summary>
+    Pcf8574A = 0x3F,
 }

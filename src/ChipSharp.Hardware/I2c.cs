@@ -68,4 +68,117 @@ public static class I2c
     /// <paramref name="addresses"/> is full.
     /// </summary>
     public static int Scan(int bus, Span<byte> addresses) => throw ChipOnly.Method("I2c.Scan");
+
+    // ---- values in, values out: no buffer of your own, nothing packed by hand ------------------------------------
+
+    /// <summary>
+    /// Reads one byte from the device at <paramref name="address"/>, with no register first (a PCF8574's pins, a
+    /// sensor's status): the byte, 0 to 255, or -1 when the device did not answer, as <c>Uart.ReadByte</c> says -1.
+    /// </summary>
+    public static int ReadByte(int bus, int address) => throw ChipOnly.Method("I2c.ReadByte");
+
+    /// <summary>
+    /// Reads the byte of <paramref name="register"/> (its number, 0 to 255) from the device at
+    /// <paramref name="address"/>: the register's number, a repeated start, then one byte read. The byte, 0 to 255, or -1
+    /// when the device did not answer.
+    /// <code>
+    /// var id = I2c.ReadByte(0, Mpu6050.Address, register: 117);   // WHO_AM_I: 104, or -1
+    /// </code>
+    /// </summary>
+    public static int ReadByte(int bus, int address, int register) => throw ChipOnly.Method("I2c.ReadByte");
+
+    /// <summary>
+    /// Sends the one byte <paramref name="value"/> to the device at <paramref name="address"/>, from a start to a stop
+    /// (a PCF8574's pins, a command byte). True when the device answered and took it.
+    /// </summary>
+    public static bool WriteByte(int bus, int address, byte value) => throw ChipOnly.Method("I2c.WriteByte");
+
+    /// <summary>
+    /// Writes <paramref name="value"/> into <paramref name="register"/> (its number, 0 to 255) of the device at
+    /// <paramref name="address"/>: one transfer of the register's number, then the byte. True when the device answered
+    /// and took both.
+    /// <code>
+    /// I2c.WriteByte(0, Mpu6050.Address, register: 107, value: 0);   // PWR_MGMT_1: wake it up
+    /// </code>
+    /// </summary>
+    public static bool WriteByte(int bus, int address, int register, byte value) => throw ChipOnly.Method("I2c.WriteByte");
+
+    /// <summary>
+    /// Reads as many bytes as <paramref name="data"/> holds from <paramref name="register"/> on, the registers after it
+    /// next (a sensor's measurements, a clock's time): the register's number, a repeated start, then the read, as
+    /// <see cref="WriteRead"/> does with a one-byte write you need not make. True when the device answered; an empty span
+    /// reads nothing, and says false.
+    /// </summary>
+    public static bool ReadRegisters(int bus, int address, int register, Span<byte> data) =>
+        throw ChipOnly.Method("I2c.ReadRegisters");
+
+    /// <summary>
+    /// Reads the 16-bit value of <paramref name="register"/>, the most significant byte first (the INA219's, the
+    /// ADS1115's, the MPU-6050's): 0 to 65535, or -1 when the device did not answer.
+    /// </summary>
+    public static int ReadUInt16BigEndian(int bus, int address, int register) =>
+        throw ChipOnly.Method("I2c.ReadUInt16BigEndian");
+
+    /// <summary>
+    /// Reads the 16-bit value of <paramref name="register"/>, the least significant byte first (the BME280's
+    /// calibration words): 0 to 65535, or -1 when the device did not answer.
+    /// </summary>
+    public static int ReadUInt16LittleEndian(int bus, int address, int register) =>
+        throw ChipOnly.Method("I2c.ReadUInt16LittleEndian");
+
+    /// <summary>
+    /// Reads the signed 16-bit value of <paramref name="register"/>, the most significant byte first (an MPU-6050's
+    /// acceleration): true and the value (-32768 to 32767) when the device answered, else false and 0.
+    /// </summary>
+    public static bool TryReadInt16BigEndian(int bus, int address, int register, out short value) =>
+        throw ChipOnly.Method("I2c.TryReadInt16BigEndian");
+
+    /// <summary>
+    /// Reads the signed 16-bit value of <paramref name="register"/>, the least significant byte first: true and the
+    /// value (-32768 to 32767) when the device answered, else false and 0.
+    /// </summary>
+    public static bool TryReadInt16LittleEndian(int bus, int address, int register, out short value) =>
+        throw ChipOnly.Method("I2c.TryReadInt16LittleEndian");
+
+    /// <summary>
+    /// Writes the low 16 bits of <paramref name="value"/> into <paramref name="register"/>, the most significant byte
+    /// first: one transfer of the register's number and two bytes. True when the device answered and took them.
+    /// </summary>
+    public static bool WriteUInt16BigEndian(int bus, int address, int register, int value) =>
+        throw ChipOnly.Method("I2c.WriteUInt16BigEndian");
+
+    /// <summary>
+    /// Writes the low 16 bits of <paramref name="value"/> into <paramref name="register"/>, the least significant byte
+    /// first: one transfer of the register's number and two bytes. True when the device answered and took them.
+    /// </summary>
+    public static bool WriteUInt16LittleEndian(int bus, int address, int register, int value) =>
+        throw ChipOnly.Method("I2c.WriteUInt16LittleEndian");
+
+    /// <summary>
+    /// Reads the 32-bit value of <paramref name="register"/> on, the most significant byte first: true and the value
+    /// when the device answered, else false and 0.
+    /// </summary>
+    public static bool TryReadUInt32BigEndian(int bus, int address, int register, out uint value) =>
+        throw ChipOnly.Method("I2c.TryReadUInt32BigEndian");
+
+    /// <summary>
+    /// Reads the 32-bit value of <paramref name="register"/> on, the least significant byte first: true and the value
+    /// when the device answered, else false and 0.
+    /// </summary>
+    public static bool TryReadUInt32LittleEndian(int bus, int address, int register, out uint value) =>
+        throw ChipOnly.Method("I2c.TryReadUInt32LittleEndian");
+
+    /// <summary>
+    /// Writes <paramref name="value"/> into <paramref name="register"/> on, the most significant byte first: one transfer
+    /// of the register's number and four bytes. True when the device answered and took them.
+    /// </summary>
+    public static bool WriteUInt32BigEndian(int bus, int address, int register, uint value) =>
+        throw ChipOnly.Method("I2c.WriteUInt32BigEndian");
+
+    /// <summary>
+    /// Writes <paramref name="value"/> into <paramref name="register"/> on, the least significant byte first: one
+    /// transfer of the register's number and four bytes. True when the device answered and took them.
+    /// </summary>
+    public static bool WriteUInt32LittleEndian(int bus, int address, int register, uint value) =>
+        throw ChipOnly.Method("I2c.WriteUInt32LittleEndian");
 }

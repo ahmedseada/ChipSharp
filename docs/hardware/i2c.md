@@ -16,6 +16,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
 | `I2c.Probe(bus, address)` | Whether a device answers at the address (it reads one byte) |
 | `I2c.Scan(bus, addresses)` | Probes 0x08 to 0x77 and puts each address that answers into the span; returns how many |
+| `I2c.ReadByte(bus, address, register)`, `I2c.WriteByte(bus, address, register, value)`, `I2c.ReadRegisters(...)`, `I2c.ReadUInt16BigEndian(...)` and the other 16- and 32-bit forms | One register's value read or written as a value, its byte order named, with no buffer of the program's: -1 (or false) when the device does not answer. [Names, not numbers](names.md#values-from-the-i2c-bus) lists them |
 
 Write, Read and WriteRead say whether it worked: `true` when the device answered its address and took every byte,
 `false` when nothing answered, when the device refused a byte, or when the bus did not move for a byte's time limit (1 ms

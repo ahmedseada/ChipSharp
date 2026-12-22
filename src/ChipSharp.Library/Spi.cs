@@ -57,4 +57,20 @@ internal static class Spi
             ChipRuntime.SpiTransfer(bus, in write[0], write.Length, ref read[0], read.Length);
         }
     }
+
+    public static void WriteByte(int bus, byte value) => ChipRuntime.SpiWrite(bus, in value, 1);
+
+    public static int ReadByte(int bus)
+    {
+        byte value = 0;
+        ChipRuntime.SpiRead(bus, ref value, 1);
+        return value;
+    }
+
+    public static int TransferByte(int bus, byte value)
+    {
+        byte received = 0;
+        ChipRuntime.SpiTransfer(bus, in value, 1, ref received, 1);
+        return received;
+    }
 }

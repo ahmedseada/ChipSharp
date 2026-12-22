@@ -71,10 +71,10 @@ public enum I2cMuxChip : byte
 /// </para>
 /// <para>
 /// The switches (TCA9548A, PCA9548A, PCA9546A, PCA9545A) take a bit for each bus, bit n for bus n, and any set at once
-/// (<see cref="Connect"/>): chips with different addresses on several buses then answer together, and the board's lines
+/// (<see cref="Connect(int)"/>): chips with different addresses on several buses then answer together, and the board's lines
 /// carry all their pull-ups and capacitance (keep under the bus's 400 pF). The multiplexers (PCA9544A, PCA9542A,
 /// PCA9547) take the bus's number and an enable bit: 0x04 + n on the PCA9544A and PCA9542A, 0x08 + n on the PCA9547
-/// (each one's Table 4); one bus at a time, so <see cref="Connect"/> refuses two. <see cref="Disconnect"/> writes 0 on
+/// (each one's Table 4); one bus at a time, so <see cref="Connect(int)"/> refuses two. <see cref="Disconnect"/> writes 0 on
 /// every chip: no bus, as at power-up (the PCA9547 starts with bus 0 instead).
 /// </para>
 /// <para>
@@ -115,6 +115,8 @@ public enum I2cMuxChip : byte
 /// </remarks>
 public readonly struct I2cMux
 {
+    private const int FirstAddress = 0x70;     // A2, A1 and A0 low (1110 A2 A1 A0)
+
     private readonly I2cMuxCore<I2cDevice> _core;
     private readonly byte _address;            // 0x70 to 0x77; 0: none
 
@@ -129,6 +131,17 @@ public readonly struct I2cMux
         _address = Fits(chip, address) ? (byte)address : (byte)0;
         var pin = _address != 0 && HasReset(chip) && (uint)reset < 255 ? reset : -1;
         _core = new I2cMuxCore<I2cDevice>(new I2cDevice(bus, _address, pin), chip, pin >= 0);
+    }
+
+    /// <summary>
+    /// The <paramref name="chip"/> on the I2C <paramref name="bus"/> whose address pins <paramref name="pins"/> names as
+    /// high, the others low (TI's TCA9548A datasheet, section 8.5.1, and NXP's PCA9548A and PCA9545A: 1110 A2 A1 A0; the
+    /// PCA9545A has A0 and A1 only), with its RESET on <paramref name="reset"/>, as
+    /// <see cref="I2cMux(int, int, I2cMuxChip, int)"/> makes it: <c>new I2cMux(bus: 0, AddressPins.A0)</c>.
+    /// </summary>
+    public I2cMux(int bus, AddressPins pins, I2cMuxChip chip = I2cMuxChip.Tca9548a, int reset = -1)
+        : this(bus, FirstAddress | ((int)pins & 7), chip, reset)
+    {
     }
 
     /// <summary>The chip's address, 0x70 to 0x77; 0 for one made with an address the chip cannot have (or with default).</summary>
@@ -152,6 +165,12 @@ public readonly struct I2cMux
     /// chip cannot connect (nothing sent) or when it does not answer.
     /// </summary>
     public bool Connect(int mask) => _core.Connect(mask);
+
+    /// <summary>
+    /// Connects the buses named in <paramref name="channels"/>, the others off, as <see cref="Connect(int)"/> does:
+    /// <c>mux.Connect(I2cMuxChannels.Channel0 | I2cMuxChannels.Channel3)</c>.
+    /// </summary>
+    public bool Connect(I2cMuxChannels channels) => _core.Connect((int)channels);
 
     /// <summary>Disconnects every bus (writes 0). True when the chip took it.</summary>
     public bool Disconnect() => _core.Disconnect();
@@ -361,4 +380,40 @@ public readonly struct I2cMuxCore<TDevice> where TDevice : struct, II2cDevice
         Span<byte> control = stackalloc byte[1];
         return _device.Read(control) ? control[0] : -1;
     }
+}
+
+/// <summary>
+/// The downstream buses of an <see cref="I2cMux"/> by name, combined with |: bus n is bit n, as the chip's control
+/// register has them (<see cref="I2cMux.Connect(I2cMuxChannels)"/>). A 4-bus chip has Channel0 to Channel3, a 2-bus one
+/// Channel0 and Channel1.
+/// </summary>
+[Flags]
+public enum I2cMuxChannels
+{
+    /// <summary>No bus: every one disconnected.</summary>
+    None = 0,
+
+    /// <summary>Bus 0 (SD0, SC0).</summary>
+    Channel0 = 1,
+
+    /// <summary>Bus 1 (SD1, SC1).</summary>
+    Channel1 = 2,
+
+    /// <summary>Bus 2 (SD2, SC2).</summary>
+    Channel2 = 4,
+
+    /// <summary>Bus 3 (SD3, SC3).</summary>
+    Channel3 = 8,
+
+    /// <summary>Bus 4 (SD4, SC4).</summary>
+    Channel4 = 16,
+
+    /// <summary>Bus 5 (SD5, SC5).</summary>
+    Channel5 = 32,
+
+    /// <summary>Bus 6 (SD6, SC6).</summary>
+    Channel6 = 64,
+
+    /// <summary>Bus 7 (SD7, SC7).</summary>
+    Channel7 = 128,
 }

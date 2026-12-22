@@ -4,6 +4,12 @@
 
 **The chipsharp command**
 
+- `chipsharp check` writes hints (`hint: ...`, new) where a program passes a number that ChipSharp has a name for: an
+  I2C part's address (`0x27 is LcdAddress.Pcf8574`), a colour given as red, green and blue (`255, 165, 0 is
+  Color.Orange`), a Bluetooth UUID as text (`"180F" is BleService.Battery`) or manufacturer data that starts with a
+  company's identifier (`0xFFFF ... is BleCompany.Testing`), each with the name to pass in its place. A hint is no
+  problem; `build` does not write them and nothing it makes changes. `--quiet-hints` leaves them out
+  (docs/hardware/names.md).
 - `chipsharp flash --programmer usbasp` (new): a chip with no bootloader (`attiny85`, `atmega328p-bare`,
   `atmega328p-bare-16mhz`) is written through a USBASP in place of the target's own ISP programmer, the Uno running
   ArduinoISP. avrdude runs `-c usbasp -B 10` with no port (the USBASP is a USB device; avrdude finds it) and no fuse;
@@ -56,6 +62,15 @@
 
 **ChipSharp.Hardware**
 
+- Names, not numbers (new): `I2c.ReadByte`, `WriteByte`, `ReadRegisters` and the 16- and 32-bit reads and writes with
+  their byte order named (`ReadUInt16BigEndian`, `TryReadInt16LittleEndian`, `WriteUInt32BigEndian`, ...) give and take a
+  register's value with no buffer of the program's (-1 or false when the device does not answer); `Spi.WriteByte`,
+  `ReadByte` and `TransferByte` one byte; `Bits` a number's bits and bytes by name (`IsSet`, `With`, `Field`,
+  `HighByte`, `Word`, ...). `BleCompany`, `BleService` and `BleCharacteristic` name the Bluetooth SIG's assigned numbers
+  (its Assigned Numbers document), and `Ble.Advertise(name, company, data)` and `Ble.Characteristic(BleService,
+  BleCharacteristic, ...)` take them, so a beacon needs no company bytes by hand (`examples/nrf52840-ble-beacon`). All
+  heap-free C# over the buses' existing functions: every chip that has the bus has them, and a program that does not
+  call them is built byte for byte as before (docs/hardware/names.md).
 - `bluepill-usb`, fixed: once the program has ended (or failed) the Blue Pill now sleeps between the PC's USB
   requests, as the Black Pill and the WeAct H743 do; SysTick's interrupt stayed on and, once pending, woke every sleep,
   so the chip polled without stopping and drew its full current. SysTick goes on counting the USB code's time.
@@ -201,6 +216,13 @@
 
 **ChipSharp.Components**
 
+- Every I2C part takes its address by name (new): `Lcd.Open(bus)` (the usual backpack and a 16x2 by default) and
+  `LcdAddress`; `Bme280Address`, `Mpu6050Address`, `Sht31Address`, `Bh1750Address`, `Ads1115Address`, `Ssd1306Address` by
+  the level of their address pin; `AddressPins` (`A0` to `A5`, `[Flags]`) for `Pcf8574` (and `Pcf8574Chip`), `Mcp23017`,
+  `Pca9685`, `At24c` and `I2cMux`; `Ina219Pin` for the INA219's two pins. Colours by name (new): `Color` (CSS's colours),
+  `Rgb` and `Hsv` with whole-number conversions, taken by `Ws2812`, `Ws2812Pin` and `Tft`. Named options: `Segments` for
+  `SevenSegment` and `SevenSegmentDigits`, `I2cMuxChannels` for `I2cMux.Connect`. The overloads that take numbers stay
+  (docs/hardware/names.md).
 - `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it
   took the digit's shape from `SevenSegment.Pattern(int)`, which stops at 9. Only programs that call `Digit` change.
 

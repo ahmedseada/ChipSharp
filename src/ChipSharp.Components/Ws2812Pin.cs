@@ -122,6 +122,12 @@ public ref struct Ws2812Pin
         }
     }
 
+    /// <summary>
+    /// LED <paramref name="index"/> at <paramref name="color"/>: a name (<c>Color.Orange</c>), an <see cref="Rgb"/> or an
+    /// <see cref="Hsv"/>; white 0 on an RGBW chain.
+    /// </summary>
+    public void Set(int index, Rgb color) => Set(index, color.Red, color.Green, color.Blue, 0);
+
     /// <summary>Every LED at <paramref name="red"/>, <paramref name="green"/> and <paramref name="blue"/>.</summary>
     public void Fill(int red, int green, int blue) => Fill(red, green, blue, 0);
 
@@ -143,6 +149,9 @@ public ref struct Ws2812Pin
             first.CopyTo(_colours.Slice(i * stride, stride));
         }
     }
+
+    /// <summary>Every LED at <paramref name="color"/>: a name (<c>Color.Orange</c>), an <see cref="Rgb"/> or an <see cref="Hsv"/>.</summary>
+    public void Fill(Rgb color) => Fill(color.Red, color.Green, color.Blue, 0);
 
     /// <summary>Every LED off (at the next <see cref="Show"/>).</summary>
     public void Clear() => Fill(0, 0, 0, 0);

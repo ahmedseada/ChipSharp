@@ -102,6 +102,16 @@ public readonly struct Ssd1306
         _sh1106 = sh1106;
     }
 
+    /// <summary>
+    /// The panel on <paramref name="bus"/> whose SA0 pin is wired as <paramref name="address"/> says, as
+    /// <see cref="Ssd1306(int, int, int, bool)"/> makes it: <c>new Ssd1306(bus: 0, Ssd1306Address.Sa0High)</c>. Sends
+    /// nothing yet.
+    /// </summary>
+    public Ssd1306(int bus, Ssd1306Address address, int height = 64, bool sh1106 = false)
+        : this(bus, (int)address, height, sh1106)
+    {
+    }
+
     /// <summary>The rows of pixels: 64 or 32 (0 for no panel).</summary>
     public int Height => _pages * 8;
 
@@ -393,4 +403,17 @@ public readonly struct Ssd1306
 
     /// <summary>One write to the panel; true when it took every byte, false at once for no panel.</summary>
     private bool Send(ReadOnlySpan<byte> bytes) => _pages > 0 && I2c.Write(_bus, _address, bytes);
+}
+
+/// <summary>
+/// Where an SSD1306 (or SH1106) panel answers, by the level of its SA0 pin, the D/C# pin in I2C mode (Solomon Systech's
+/// SSD1306 datasheet, rev. 1.1, section 8.1.5: 011110 and SA0). A module's back has a resistor or pad to move it.
+/// </summary>
+public enum Ssd1306Address
+{
+    /// <summary>SA0 low: address 60, which modules write 0x3C (the usual 0.96-inch module's).</summary>
+    Sa0Low = 0x3C,
+
+    /// <summary>SA0 high: address 61 (0x3D), which some modules print as "0x7A" (the address shifted, with the write bit).</summary>
+    Sa0High = 0x3D,
 }

@@ -93,6 +93,16 @@ public struct Ads1115
         _gain = (byte)Gain(range);
     }
 
+    /// <summary>
+    /// The ADS1115 on <paramref name="bus"/> whose ADDR pin is wired as <paramref name="address"/> says, reading
+    /// ±<paramref name="range"/> mV, as <see cref="Ads1115(int, int, int)"/> makes it:
+    /// <c>new Ads1115(bus: 0, Ads1115Address.Vdd)</c>. Nothing is sent until <see cref="Open"/>.
+    /// </summary>
+    public Ads1115(int bus, Ads1115Address address, int range = 4096)
+        : this(bus, (int)address, range)
+    {
+    }
+
     /// <summary>True when the converter answers; false when nothing does, and then each reading is <see cref="int.MinValue"/>.</summary>
     public bool Open()
     {
@@ -302,4 +312,23 @@ public struct Ads1115
     }
 
     private static int FullScale(int gain) => gain == 0 ? 6144 : 8192 >> gain;
+}
+
+/// <summary>
+/// Where an ADS1115 answers, by what its ADDR pin is wired to (TI's datasheet, SBAS444D, table 4, "ADDR Pin Connection
+/// and Corresponding Slave Address").
+/// </summary>
+public enum Ads1115Address
+{
+    /// <summary>ADDR to GND: address 72, which modules write 0x48 (<see cref="Ads1115.Address"/>, the modules' usual).</summary>
+    Gnd = 0x48,
+
+    /// <summary>ADDR to VDD: address 73 (0x49).</summary>
+    Vdd = 0x49,
+
+    /// <summary>ADDR to SDA: address 74 (0x4A).</summary>
+    Sda = 0x4A,
+
+    /// <summary>ADDR to SCL: address 75 (0x4B).</summary>
+    Scl = 0x4B,
 }

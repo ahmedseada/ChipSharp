@@ -55,6 +55,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
+- [Names, not numbers](hardware/names.md): I2C register values and SPI bytes with no buffer, Bits, every I2C part's address by name, colours (Color, Rgb, Hsv), Bluetooth's assigned numbers (BleCompany, BleService, BleCharacteristic), named flags, and check's hints
 - [Interrupts off, open-drain lines and pulses](hardware/interrupts-open-drain-pulses.md)
 - [Serial ports (UART)](hardware/uart.md)
 - [The console's port](hardware/console-port.md): the console's own port as raw bytes, for a binary link with a PC, with no runtime text on it

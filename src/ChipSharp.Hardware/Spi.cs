@@ -53,4 +53,17 @@ public static class Spi
     /// same span.
     /// </summary>
     public static void Transfer(int bus, ReadOnlySpan<byte> write, Span<byte> read) => throw ChipOnly.Method("Spi.Transfer");
+
+    // ---- one byte as a value: no buffer of your own ---------------------------------------------------------------
+
+    /// <summary>Sends the one byte <paramref name="value"/>, and drops what comes back (a command, a shift register's byte).</summary>
+    public static void WriteByte(int bus, byte value) => throw ChipOnly.Method("Spi.WriteByte");
+
+    /// <summary>Reads one byte while the chip sends a zero: the byte, 0 to 255.</summary>
+    public static int ReadByte(int bus) => throw ChipOnly.Method("Spi.ReadByte");
+
+    /// <summary>
+    /// Sends the one byte <paramref name="value"/> and returns the byte that came back at the same time, 0 to 255.
+    /// </summary>
+    public static int TransferByte(int bus, byte value) => throw ChipOnly.Method("Spi.TransferByte");
 }

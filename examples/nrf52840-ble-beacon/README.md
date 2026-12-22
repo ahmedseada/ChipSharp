@@ -1,8 +1,10 @@
 # nrf52840-ble-beacon
 
 A Bluetooth LE beacon on the nRF52840 SuperMini's own radio: phones in reach list **ChipSharp** in their scan, with
-manufacturer data `FF FF` (the company identifier the Bluetooth SIG keeps for tests) and a count that goes up once a
-second; the LED (P0.15) toggles with each. Nothing connects: a beacon only advertises. It runs on Nordic's SoftDevice
+manufacturer data from `BleCompany.Testing` (the company identifier the Bluetooth SIG keeps for tests, which
+`Ble.Advertise(name, company, data)` puts in front of the program's bytes) and a count that goes up once a second; the
+LED (P0.15) toggles with each. The program names the company: it holds no hex and packs no bytes by hand
+([Names, not numbers](../../docs/hardware/names.md#bluetooths-assigned-numbers)). Nothing connects: a beacon only advertises. It runs on Nordic's SoftDevice
 S140 6.1.1, which the board's Adafruit UF2 bootloader keeps at 0x1000-0x26000, below the program: ChipSharp ships no
 part of it.
 
@@ -34,7 +36,7 @@ chipsharp flash bin\Release\net10.0\Nrf52840BleBeacon.dll -t nrf52840-supermini
 
 The program calls `Ble`, so `build` links it for the SoftDevice (`nrf52840-supermini: linked for Nordic's SoftDevice
 S140 6.1.1, as the program uses Bluetooth LE ...`): its RAM starts at 0x20003000, above the SoftDevice's. It writes
-`chipsharp-output\nrf52840-supermini\Nrf52840BleBeacon.uf2` and says what it takes: **10.9 KB** of the 784 KB of
+`chipsharp-output\nrf52840-supermini\Nrf52840BleBeacon.uf2` and says what it takes: **11.0 KB** of the 784 KB of
 flash the bootloader leaves and **140 bytes** of the 244 KB of RAM the SoftDevice leaves. `flash` builds it and copies
 the .uf2 onto the board's `NICENANO` drive (double-tap the reset button first); the board writes the program from
 0x26000 on, after the SoftDevice, restarts and runs it.
@@ -42,8 +44,9 @@ the .uf2 onto the board's `NICENANO` drive (double-tap the reset button first); 
 ## With a phone
 
 Install Nordic's **nRF Connect for Mobile** (Android or iOS) and open its scanner: **ChipSharp** is in the list, its
-signal strength beside it. Tap it to see its advertising data: the flags, the name, and the manufacturer data
-`0xFFFF` with one byte after it that counts up by one each second (pull down to scan again). The console says once:
+signal strength beside it. Tap it to see its advertising data: the flags, the name, and the manufacturer data: the
+company `0xFFFF` (nRF Connect writes it so; `BleCompany.Testing` in the program) with one byte after it that counts up by
+one each second (pull down to scan again). The console says once:
 
 ```
 ChipSharp beacon: look for "ChipSharp" in nRF Connect's scan

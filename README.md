@@ -17,6 +17,9 @@ already know.
 
 - **Write normal C#.** Pins, timers, serial ports, I2C, SPI, analog inputs and PWM come from a small library,
   `ChipSharp.Hardware`; drivers for displays, sensors, motors and other parts from `ChipSharp.Components`.
+- **Names, not numbers.** A part's I2C address, a colour, a Bluetooth company or service, a register's value in its
+  byte order: each has a name, so a program needs no hex, and `chipsharp check` points at the numbers it could name
+  ([Names, not numbers](docs/hardware/names.md)).
 - **Build, then flash.** `chipsharp build` makes the file for the board you name (`-t uno`); `chipsharp flash`
   builds it and writes it onto the board.
 - **Native code, no VM.** Your C# becomes native code through LLVM, or through C for the chips LLVM does not know.
