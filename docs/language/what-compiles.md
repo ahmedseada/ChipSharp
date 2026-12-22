@@ -200,10 +200,10 @@ page;`), which the build counts among the variables.
 **Where they work.** In the native code of every target (the llvm and c code generators: the PC, every chip, the PFS154
 and the STM8S103 through SDCC), checked against .NET's output on the PC (`host` and `host-c`) and in the simulators of
 the Uno, the Pico, the RP2350, the Blue Pill (Renode), the ESP32-C3, C5, C6, ESP32, ESP32-S3, ESP8266, CH32V003 and
-STM8S103, and on the PFS154 by its pins. The
-interpreter (`host-vm`, `--engine interpreter`) keeps the C# it had: there `chipsharp check` says "inline arrays (a
-collection expression as a span, ...) are the native code's only, and this build of the target 'host-vm' is for the
-interpreter", and `stackalloc` or an array does the same. As on .NET, an inline array's built-in `Equals` and
+STM8S103, and on the PFS154 by its pins. The interpreter (`host-vm`, `--engine interpreter`) keeps the C# it had: there
+`chipsharp check` says "inline arrays (a collection expression as a span, ...) are the native code's only, and this
+build of the target 'host-vm' is for the interpreter", and `stackalloc` or an array does the same. As on .NET, an
+inline array's built-in `Equals` and
 `GetHashCode` (a boxed one's, a record struct's `==` over one) stop the program with .NET's NotSupportedException
 ("Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid.").
 
