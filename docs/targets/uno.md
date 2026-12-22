@@ -268,11 +268,24 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   inlined on an AVR (LLVM would merge every function called once into its caller), and the target turns LLVM's
   machine-sink pass off (`-mllvm -disable-machine-sink` in `avr.json`), where it showed in one such function too. LLVM
   itself is not changed. Each of these has a test on the Uno.
-- **Big structs and many arguments**: LLVM 22.1.8 also puts single bytes in the wrong place when a call passes more than 63
-  bytes of arguments on the stack (its `std` instruction reaches no further), so a `Bytes128` or a `Gps` passed by value
-  could arrive with wrong bytes. So on an AVR a struct of 32 bytes or more is copied with `memcpy` and passed and returned
-  by its address, as a copy of the caller's, and a call with more than 63 bytes of arguments all the same passes them in
-  one block of memory. What the program sees is C#'s: the method has a copy of its own.
+- **Two faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
+  such a program again):
+  - *A lost product.* The AVR leaves the result of a multiplication in the register r0, and LLVM may let it stay there until
+    it is needed; but a variable more than 63 bytes into the method's stack is read through r0 too. A method with many
+    variables or a struct on the stack, some 64 bytes of them, that multiplies small numbers could then go on with a wrong
+    one (in 4 of 36 made-up methods with 20 to 34 `int`s). It shows only in the finished assembly, so `chipsharp build`
+    reads the assembly of every file and puts such a place right with instructions that keep the product: 4 bytes, or 8
+    where the product itself is stored that far. A program without one, all the examples and samples, is the same to the
+    byte. The first build takes some 1.5 seconds longer, one with the build cache 0.15.
+    What cannot be put right that way (no program so far) is compiled without the part of LLVM that does it, its register
+    coalescer, and the build says so in a note, as the file is then some 10 to 20% bigger. `"lostProducts"` in
+    `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still needs it: it does while a
+    program prints right numbers without that and wrong ones with it.
+  - *Big structs and many arguments.* When a call passes more than 63 bytes of arguments on the stack, LLVM puts single bytes
+    in the wrong place, so a `Bytes128` or a `Gps` passed by value could arrive with wrong bytes. So on an AVR a struct of 32
+    bytes or more is copied with `memcpy` and passed and returned by its address, as a copy of the caller's (a third of the
+    flash it took), and a call with more than 63 bytes of arguments all the same passes them in one block of memory. What
+    the program sees is C#'s: the method has a copy of its own.
 - **Zig**: the clang inside Zig compiles the runtime's C and the program's LLVM IR with `-mcpu=atmega328p
   -mmcu=atmega328p` (both: `-mmcu` alone would be the generic avr2, without `mul`, `jmp` and `movw`), and its ld.lld
   links them with the target's linker script.
