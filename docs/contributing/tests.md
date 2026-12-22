@@ -102,8 +102,10 @@ two above among them, so that the tests can move to it with no change to their e
 ([The AVR simulator in chipsim](chipsim-avr.md)). `tests/scenarios/avr` holds every run of `run.mjs` the tests made
 (354), with what it printed, and each prints the same in chipsim; `tests/scenarios/avr-boot` holds four flashes
 through the real bootloaders, recorded from chipsim and `chipsharp flash` and played back (each folder's `README.md`
-says how). The two GPL bootloaders are not in the repository: `chipsharp setup -t uno --with-emulators` installs them
-with Arduino's AVR core, and a scenario without them is skipped, saying which file it needs.
+says how). The two GPL bootloaders are not in the repository: Arduino's AVR core holds them (setup/tools.json's tool
+`arduino-avr-core`, which `chipsharp setup` installs with the AVR boards' `--with-emulators` once the tests move from
+`tools/avr-sim` to chipsim; until then a runner is given the folder), and a scenario without them is skipped, saying
+which file it needs.
 
 ## Espressif's QEMU: the ESP32 and the ESP32-S3
 

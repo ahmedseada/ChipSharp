@@ -30,8 +30,9 @@ ChipSharp at commit 66ea6d0 (chipsim and the CLI built from it).
 | `caterina-promicro16` | Caterina, SparkFun's Pro Micro 5 V build, `Caterina-promicro16.hex` | LUFA's | `bootloaders/`, with its licence and SparkFun's notice; THIRD-PARTY-NOTICES.txt |
 
 The two GPL bootloaders are not in the repository. A runner finds each by its SHA-256, in this order: in a folder it is
-given (the folder of Arduino's AVR core, in its own layout, or a folder with the file alone), then in the tools folder
-of `chipsharp setup --with-emulators`, which installs Arduino's AVR core 1.8.8 as the tool `arduino-avr-core`
+given (the folder of Arduino's AVR core, in its own layout, or a folder with the file alone), then in setup's tools
+folder, where `chipsharp setup` puts Arduino's AVR core 1.8.8 as the tool `arduino-avr-core` (with the AVR boards'
+`--with-emulators` once the tests move from tools/avr-sim to chipsim: targets/arch/avr.json)
 (`https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2`, the archive `bootloaders.json` pins by SHA-256, as
 Arduino's package index gives it): `bootloaders/optiboot/optiboot_atmega328.hex` and
 `bootloaders/atmega/ATmegaBOOT_168_atmega328.hex` under its top folder. A scenario whose bootloader is not found, or has

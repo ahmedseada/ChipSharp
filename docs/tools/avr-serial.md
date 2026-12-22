@@ -59,8 +59,9 @@ started it. `tests/scenarios/avr-boot` keeps each session and plays it back in c
 ### In chipsim, by hand
 
 Start chipsim with the bootloader and a TCP port, then flash to that port. The Uno, with Optiboot from Arduino's AVR
-core, which `chipsharp setup -t uno --with-emulators` puts in the tools folder (as `arduino-avr-core-1.8.8`, the file
-`bootloaders/optiboot/optiboot_atmega328.hex`; [Setting up the tools](setup.md)), and `examples/uno-serial`'s `.hex`:
+core 1.8.8 (`https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2`, the file
+`bootloaders/optiboot/optiboot_atmega328.hex`; setup/tools.json's tool `arduino-avr-core` pins it, and
+`tests/scenarios/avr-boot/bootloaders.json` its SHA-256), and `examples/uno-serial`'s `.hex`:
 
 ```
 chipsim atmega328p --boot optiboot_atmega328.hex --serial-tcp 5700 --ms 10000

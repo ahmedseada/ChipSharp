@@ -15,7 +15,7 @@
     },
     "also": "the same bytes in Arduino's AVR core 1.8.6 (avr-1.8.6.tar.bz2, avr-1.8.6/bootloaders/optiboot/optiboot_atmega328.hex)",
     "board": "uno (boards.txt: high fuse 0xDE, the 512-byte boot section, BOOTRST; low 0xFF; extended 0xFD; lock 0x0F)",
-    "missing": "the bootloader optiboot_atmega328.hex (SHA-256 3fe5f1e25110ba20ca8ec7b520c1146417bcf864c80ebd960edeb16efa5b9a61) is not here: it is GPL-2.0-or-later, so the repository does not hold it. `chipsharp setup --with-emulators` installs Arduino's AVR core 1.8.8 (the tool arduino-avr-core), which has it at bootloaders/optiboot/optiboot_atmega328.hex; or give the folder it is in (the runner's --bootloaders <folder>, the core's own layout or the file alone)."
+    "missing": "the bootloader optiboot_atmega328.hex (SHA-256 3fe5f1e25110ba20ca8ec7b520c1146417bcf864c80ebd960edeb16efa5b9a61) is not here: it is GPL-2.0-or-later, so the repository does not hold it. Arduino's AVR core 1.8.8 (https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2; setup's tool arduino-avr-core, which chipsharp setup installs with the AVR boards' --with-emulators once the tests move to chipsim) has it at bootloaders/optiboot/optiboot_atmega328.hex; or give the folder it is in (the runner's --bootloaders <folder>, the core's own layout or the file alone)."
   },
   "atmegaboot": {
     "what": "ATmegaBOOT_168 for the ATmega328P, the older Nano's and Duemilanove's bootloader: STK500 version 1 at 57600 baud, 1950 bytes from 0x7800",
@@ -33,7 +33,7 @@
     },
     "also": "the same bytes in Arduino's AVR core 1.8.6 (avr-1.8.6/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex)",
     "board": "nano-old-bootloader (boards.txt, nano, cpu=atmega328old: high fuse 0xDA, the 2 KB boot section, BOOTRST; low 0xFF; extended 0xFD; lock 0x0F)",
-    "missing": "the bootloader ATmegaBOOT_168_atmega328.hex (SHA-256 947270356140fc43db70e0bf86dee020df5f2117d8fc0c303fbae76dff957876) is not here: it is GPL-2.0-or-later, so the repository does not hold it. `chipsharp setup --with-emulators` installs Arduino's AVR core 1.8.8 (the tool arduino-avr-core), which has it at bootloaders/atmega/ATmegaBOOT_168_atmega328.hex; or give the folder it is in (the runner's --bootloaders <folder>, the core's own layout or the file alone)."
+    "missing": "the bootloader ATmegaBOOT_168_atmega328.hex (SHA-256 947270356140fc43db70e0bf86dee020df5f2117d8fc0c303fbae76dff957876) is not here: it is GPL-2.0-or-later, so the repository does not hold it. Arduino's AVR core 1.8.8 (https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2; setup's tool arduino-avr-core, which chipsharp setup installs with the AVR boards' --with-emulators once the tests move to chipsim) has it at bootloaders/atmega/ATmegaBOOT_168_atmega328.hex; or give the folder it is in (the runner's --bootloaders <folder>, the core's own layout or the file alone)."
   },
   "caterina-promicro16": {
     "what": "Caterina, SparkFun's build for the Pro Micro 5 V (16 MHz): LUFA-111009's CDC bootloader, AVR109 on the USB serial port, 4090 bytes from 0x7000",

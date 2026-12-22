@@ -11,10 +11,11 @@
   "runtime": "avr",
   // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
   // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
-  // Zig, not LLVM: the toolchain "zig" runs Zig's own clang and ld.lld. Every AVR chip runs in chipsim (chipsim atmega328p,
-  // atmega32u4, attiny85), in .NET, as tools/avr-sim (Node.js) runs it; the emulators' tool is Arduino's AVR core, for the
-  // GPL bootloaders the bootloader scenarios run (tests/scenarios/avr-boot), which the repository does not hold
-  "tools": { "build": ["zig"], "emulate": ["arduino-avr-core"] },
+  // Zig, not LLVM: the toolchain "zig" runs Zig's own clang and ld.lld. Every AVR chip runs in chipsim (chipsim
+  // atmega328p, atmega32u4, attiny85), in .NET, as tools/avr-sim (Node.js) runs it; the tests still run tools/avr-sim,
+  // so the emulators' tool stays node until they move to chipsim. Then it becomes "arduino-avr-core" (setup/tools.json:
+  // Arduino's AVR core, for the GPL bootloaders tests/scenarios/avr-boot runs), with the setup tests that name node
+  "tools": { "build": ["zig"], "emulate": ["node"] },
   "triple": "avr",
   "zig": { "target": "avr-freestanding-none" },   // zig cc's name of the target (--target)
   "pointerSize": 2,       // data addresses (RAM) are 16 bits; C#'s int stays 32 bits, double 64
