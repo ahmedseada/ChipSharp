@@ -121,6 +121,9 @@ public static partial class WholeProgramPass
         forTarget |= BleRules.Apply(target, engine, methods, problems);
         forTarget |= UsbClassRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);
+        // a catch this build does not compile (the interpreter's, or on a target without a heap) is a problem of the target
+        // and the engine: the details' command names both, as a check without them compiles the catch
+        forTarget |= target is not null && !catches && methods.Any(ExceptionFrames.HasCatch);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);
         problems.AddRange(interruptProblems);
         return new AnalysisResult(assembly, methods, problems)
