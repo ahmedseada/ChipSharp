@@ -102,6 +102,17 @@ public struct Ina219
     }
 
     /// <summary>
+    /// The INA219 on <paramref name="bus"/> whose address pins A0 and A1 are wired to <paramref name="a0"/> and
+    /// <paramref name="a1"/> (TI's datasheet, SBOS448G, table 1: 16 addresses from those two pins), with the shunt and
+    /// largest current of <see cref="Ina219(int, int, int, int)"/>: <c>new Ina219(bus: 0, a0: Ina219Pin.Vs, a1:
+    /// Ina219Pin.Gnd)</c>. Nothing is sent until <see cref="Open"/>.
+    /// </summary>
+    public Ina219(int bus, Ina219Pin a0, Ina219Pin a1, int shuntMilliohms = 100, int maxMilliamps = 3200)
+        : this(bus, Address | ((int)a1 & 3) << 2 | ((int)a0 & 3), shuntMilliohms, maxMilliamps)
+    {
+    }
+
+    /// <summary>
     /// Writes the configuration and the calibration. True when the INA219 took them; false when nothing answers, and
     /// then <see cref="Read"/> says false.
     /// </summary>
@@ -234,4 +245,23 @@ public struct Ina219
     /// µA (the power's is 20 of them), cut off: 625 at 100 µA is 1250.
     /// </summary>
     public static int ToMilliwatts(int register, int currentLsbMicroamps) => (register & 0xFFFF) * currentLsbMicroamps / 50;
+}
+
+/// <summary>
+/// What an INA219's address pin, A0 or A1, is wired to (<see cref="Ina219(int, Ina219Pin, Ina219Pin, int, int)"/>):
+/// each of the four gives the address two bits of its own (TI's datasheet, SBOS448G, table 1).
+/// </summary>
+public enum Ina219Pin
+{
+    /// <summary>To GND: the modules' usual wiring, both pins there being <see cref="Ina219.Address"/>.</summary>
+    Gnd = 0,
+
+    /// <summary>To VS+, the supply.</summary>
+    Vs = 1,
+
+    /// <summary>To SDA, the bus's data line.</summary>
+    Sda = 2,
+
+    /// <summary>To SCL, the bus's clock line.</summary>
+    Scl = 3,
 }

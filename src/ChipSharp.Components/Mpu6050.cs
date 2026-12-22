@@ -86,6 +86,15 @@ public struct Mpu6050
     }
 
     /// <summary>
+    /// The MPU-6050 on <paramref name="bus"/> whose AD0 pin is wired as <paramref name="address"/> says:
+    /// <c>new Mpu6050(bus: 0, Mpu6050Address.Ad0High)</c>. Nothing is sent until <see cref="Open"/>.
+    /// </summary>
+    public Mpu6050(int bus, Mpu6050Address address)
+        : this(bus, (int)address)
+    {
+    }
+
+    /// <summary>
     /// Wakes the chip and sets its ranges: the acceleration's to ±<paramref name="accelG"/> g (2, 4, 8 or 16; another
     /// value, the smallest of them that holds it, 16 at most) and the rotation's to ±<paramref name="gyroDegrees"/> °/s
     /// (250, 500, 1000 or 2000, likewise). True when it answered; false when nothing answers, and then
@@ -214,4 +223,17 @@ public struct Mpu6050
     }
 
     private static short Signed(ReadOnlySpan<byte> bytes, int at) => (short)(bytes[at] << 8 | bytes[at + 1]);
+}
+
+/// <summary>
+/// Where an MPU-6050 answers, by the level of its AD0 pin (InvenSense's product specification, PS-MPU-6000A-00 rev. 3.4,
+/// section 9.2: 110100 and AD0).
+/// </summary>
+public enum Mpu6050Address
+{
+    /// <summary>AD0 low (to GND, or not wired on the GY-521): address 104, which modules write 0x68 (<see cref="Mpu6050.Address"/>).</summary>
+    Ad0Low = 0x68,
+
+    /// <summary>AD0 high (to VCC): address 105 (0x69), for a second one on the bus.</summary>
+    Ad0High = 0x69,
 }

@@ -63,6 +63,15 @@ public struct Bh1750
         _address = (byte)address;
     }
 
+    /// <summary>
+    /// The BH1750 on <paramref name="bus"/> whose ADDR pin is wired as <paramref name="address"/> says:
+    /// <c>new Bh1750(bus: 0, Bh1750Address.AddrHigh)</c>. Nothing is sent until <see cref="Open"/>.
+    /// </summary>
+    public Bh1750(int bus, Bh1750Address address)
+        : this(bus, (int)address)
+    {
+    }
+
     /// <summary>The opcode that powers the sensor on: 0x01.</summary>
     public static ReadOnlySpan<byte> PowerOnCommand => [0x01];
 
@@ -110,4 +119,17 @@ public struct Bh1750
 
     /// <summary>A count in lux at the default measurement time, count / 1.2 rounded: 0x8390 is 28067, 600 is 500, 0xFFFF 54613.</summary>
     public static int ToLux(int count) => (count * 5 + 3) / 6;
+}
+
+/// <summary>
+/// Where a BH1750 answers, by the level of its ADDR pin (ROHM's BH1750FVI datasheet, "Slave Address": 0100011 with ADDR
+/// low, 1011100 with ADDR high).
+/// </summary>
+public enum Bh1750Address
+{
+    /// <summary>ADDR low or not wired (the GY-302's): address 35, which modules write 0x23 (<see cref="Bh1750.Address"/>).</summary>
+    AddrLow = 0x23,
+
+    /// <summary>ADDR high (at least 0.7 VCC): address 92 (0x5C).</summary>
+    AddrHigh = 0x5C,
 }

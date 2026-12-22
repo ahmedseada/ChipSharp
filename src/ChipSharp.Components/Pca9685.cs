@@ -72,6 +72,8 @@ public struct Pca9685
 
     private const int Full = 4096;             // the counts of a period
 
+    private const int FirstAddress = 0x40;     // A5 to A0 low (datasheet section 7.1)
+
     private readonly byte _bus;
     private readonly byte _address;            // 0 (made with default): no board
     private byte _prescale;                    // as Open set it
@@ -87,6 +89,16 @@ public struct Pca9685
         _address = (uint)address < 128 ? (byte)address : (byte)0;
         _prescale = 0x1E;                      // the power-on PRE_SCALE: 200 Hz
         _kilohertz = Oscillator / 1000;
+    }
+
+    /// <summary>
+    /// The PCA9685 on <paramref name="bus"/> whose address pins <paramref name="pins"/> names as high, the others low:
+    /// <c>new Pca9685(bus: 0, AddressPins.A0)</c> for A0 high (NXP's datasheet, rev. 4, section 7.1: 1 A5 A4 A3 A2 A1 A0;
+    /// the pads A0 to A5 of a servo board). It only keeps them: <see cref="Open"/> sets the chip up.
+    /// </summary>
+    public Pca9685(int bus, AddressPins pins)
+        : this(bus, FirstAddress | ((int)pins & 63))
+    {
     }
 
     /// <summary>

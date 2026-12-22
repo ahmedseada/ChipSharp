@@ -107,6 +107,16 @@ public struct Bme280
     }
 
     /// <summary>
+    /// The sensor on <paramref name="bus"/> whose SDO pin is wired as <paramref name="address"/> says:
+    /// <c>new Bme280(bus: 0, Bme280Address.SdoHigh)</c> for most of Adafruit's and SparkFun's boards. Nothing is sent
+    /// until <see cref="Open"/>.
+    /// </summary>
+    public Bme280(int bus, Bme280Address address)
+        : this(bus, (int)address)
+    {
+    }
+
+    /// <summary>
     /// Finds the sensor, resets it and reads its trimming. True when a BMP280 or a BME280 answered; false when nothing
     /// answers or the chip's id is another's, and then <see cref="Read"/> says false.
     /// </summary>
@@ -369,4 +379,17 @@ public struct Bme280
 
         return false;
     }
+}
+
+/// <summary>
+/// Where a BME280 (or BMP280) answers, by the level of its SDO pin (Bosch's BME280 datasheet, BST-BME280-DS002, section
+/// 6.2: 111011 and SDO).
+/// </summary>
+public enum Bme280Address
+{
+    /// <summary>SDO low (to GND): address 118, which modules write 0x76 (<see cref="Bme280.Address"/>, the purple GY-BME280's).</summary>
+    SdoLow = 0x76,
+
+    /// <summary>SDO high (to VDDIO): address 119 (0x77), Adafruit's and SparkFun's boards.</summary>
+    SdoHigh = 0x77,
 }

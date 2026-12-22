@@ -66,6 +66,8 @@ public readonly struct At24c : IByteMemory
     private const int Asks = 40;
     private const int AskMicroseconds = 500;
 
+    private const int FirstAddress = 0x50;     // A2, A1 and A0 low (1010 A2 A1 A0)
+
     private readonly byte _bus;
     private readonly byte _address;            // the device address of the memory's first byte
     private readonly byte _bits;               // the size as a power of two, 7 to 16; 0 for no memory
@@ -89,6 +91,18 @@ public readonly struct At24c : IByteMemory
                 _bits = (byte)bits;
             }
         }
+    }
+
+    /// <summary>
+    /// An AT24C of <paramref name="size"/> bytes on <paramref name="bus"/> whose address pins <paramref name="pins"/> names
+    /// as high, the others low: <c>new At24c(bus: 0, AddressPins.A0 | AddressPins.A1 | AddressPins.A2)</c> for a DS3231
+    /// module's AT24C32 with its three pads open (Microchip's AT24C32/AT24C64 datasheets: 1010 A2 A1 A0). A 24C04 to 24C16
+    /// uses some of those bits for its memory's address instead, and leaves its pins unconnected: give them
+    /// <see cref="AddressPins.None"/>. It only keeps them: <see cref="Open"/> asks the chip.
+    /// </summary>
+    public At24c(int bus, AddressPins pins, int size = 4096)
+        : this(bus, FirstAddress | ((int)pins & 7), size)
+    {
     }
 
     /// <summary>The memory's size in bytes; 0 for a size that is not one of an AT24C, or a memory made with <c>default</c>.</summary>

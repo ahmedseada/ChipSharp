@@ -75,6 +75,15 @@ public struct Sht31
         _address = (byte)address;
     }
 
+    /// <summary>
+    /// The SHT31 on <paramref name="bus"/> whose ADDR pin is wired as <paramref name="address"/> says:
+    /// <c>new Sht31(bus: 0, Sht31Address.AddrHigh)</c>. Nothing is sent until <see cref="Open"/>.
+    /// </summary>
+    public Sht31(int bus, Sht31Address address)
+        : this(bus, (int)address)
+    {
+    }
+
     /// <summary>The command of one measurement, high repeatability, no clock stretching: 0x24 0x00.</summary>
     public static ReadOnlySpan<byte> MeasureCommand => [0x24, 0x00];
 
@@ -185,4 +194,17 @@ public struct Sht31
 
     /// <summary>A raw humidity S_RH in hundredths of a percent, cut off: 0x7333 is 4499 (44.99 %), 0xFFFF 9999.</summary>
     public static int ToHumidityHundredths(int raw) => (625 * raw) >> 12;
+}
+
+/// <summary>
+/// Where an SHT31 answers, by the level of its ADDR pin (Sensirion's SHT3x-DIS datasheet, table 7, "I2C device
+/// addresses").
+/// </summary>
+public enum Sht31Address
+{
+    /// <summary>ADDR low (to GND): address 68, which modules write 0x44 (<see cref="Sht31.Address"/>).</summary>
+    AddrLow = 0x44,
+
+    /// <summary>ADDR high (to VDD): address 69 (0x45).</summary>
+    AddrHigh = 0x45,
 }
