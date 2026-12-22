@@ -20,8 +20,8 @@ namespace ChipSharp.Hardware;
 /// its RX characteristic (6E400002-..., with a response or without), and the chip sends its bytes as notifications of
 /// its TX characteristic (6E400003-...), 20 bytes at most each. It is part of <see cref="Ble"/>'s GATT table:
 /// <see cref="Open"/> adds the service and starts as <see cref="Ble.Start"/> does, with any characteristics the program
-/// added before with <see cref="Ble.Characteristic"/> in the table too. So a program calls Open or Ble.Start, not both;
-/// <see cref="Ble.IsConnected"/> and <see cref="Ble.Stop"/> work as for Ble.
+/// added before with <see cref="Ble.Characteristic(string, string, BleAccess, int)"/> in the table too. So a program
+/// calls Open or Ble.Start, not both; <see cref="Ble.IsConnected"/> and <see cref="Ble.Stop"/> work as for Ble.
 /// </para>
 /// <para>
 /// It is not the console: <c>Console.Write</c>'s text and the runtime's failure messages stay on the console's port.

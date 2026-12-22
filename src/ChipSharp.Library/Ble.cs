@@ -40,12 +40,73 @@ internal static class Ble
         ChipRuntime.BleAdvertise(in text[0], count, in manufacturerData[0], manufacturerData.Length);
     }
 
+    public static void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data)
+    {
+        Span<byte> text = stackalloc byte[BleArguments.NameBytes];
+        var count = BleArguments.Name(name, text);
+        if (count + 2 + data.Length > BleArguments.AdvertisedBytes)
+        {
+            Runtime.Throw("System.ArgumentException", "A Bluetooth LE name and its manufacturer data have at most 22 " +
+                "bytes together after the company's identifier: an advertisement holds 31, less 3 for its flags, 2 for " +
+                "each one's header and 2 for the identifier.", "data");
+        }
+
+        // the manufacturer data as Bluetooth sends it: the company's identifier, the low byte first, then the data
+        Span<byte> manufacturer = stackalloc byte[BleArguments.AdvertisedBytes];
+        var identifier = (int)company;
+        manufacturer[0] = (byte)identifier;
+        manufacturer[1] = (byte)(identifier >> 8);
+        data.CopyTo(manufacturer[2..]);
+        ChipRuntime.BleAdvertise(in text[0], count, in manufacturer[0], 2 + data.Length);
+    }
+
     public static int Characteristic(string service, string uuid, BleAccess access, int maxLength)
     {
         Span<byte> serviceBytes = stackalloc byte[16];
         var serviceCount = BleArguments.Uuid(service, serviceBytes, "service");
         Span<byte> uuidBytes = stackalloc byte[16];
         var uuidCount = BleArguments.Uuid(uuid, uuidBytes, "uuid");
+        var bits = (int)access;
+        if (bits == 0 || (bits & ~BleArguments.AccessBits) != 0)
+        {
+            Runtime.ThrowValue("A characteristic's access is BleAccess.Read, Write or Notify, or several of them " +
+                "combined with |.", "access", bits);
+        }
+
+        if (maxLength < 1 || maxLength > BleArguments.ValueBytes)
+        {
+            Runtime.ThrowValue("A characteristic's maxLength is 1 to 20 bytes: one packet of the default MTU (23) less " +
+                "the 3 of its header.", "maxLength", maxLength);
+        }
+
+        return ChipRuntime.BleCharacteristic(in serviceBytes[0], serviceCount, in uuidBytes[0], uuidCount, bits, maxLength);
+    }
+
+    public static int Characteristic(BleService service, BleCharacteristic uuid, BleAccess access, int maxLength)
+    {
+        Span<byte> serviceBytes = stackalloc byte[2];
+        BleArguments.Assigned((int)service, serviceBytes);
+        Span<byte> uuidBytes = stackalloc byte[2];
+        BleArguments.Assigned((int)uuid, uuidBytes);
+        return Add(serviceBytes, 2, uuidBytes, 2, access, maxLength);
+    }
+
+    public static int Characteristic(string service, BleCharacteristic uuid, BleAccess access, int maxLength)
+    {
+        Span<byte> serviceBytes = stackalloc byte[16];
+        var serviceCount = BleArguments.Uuid(service, serviceBytes, "service");
+        Span<byte> uuidBytes = stackalloc byte[2];
+        BleArguments.Assigned((int)uuid, uuidBytes);
+        return Add(serviceBytes, serviceCount, uuidBytes, 2, access, maxLength);
+    }
+
+    /// <summary>
+    /// The characteristic of the service and UUID given as the bytes Bluetooth sends (2 or 16 each) added to the table,
+    /// once its access and maxLength are checked as Characteristic(string, string, ...) checks them: its number.
+    /// </summary>
+    private static int Add(ReadOnlySpan<byte> serviceBytes, int serviceCount, ReadOnlySpan<byte> uuidBytes, int uuidCount,
+        BleAccess access, int maxLength)
+    {
         var bits = (int)access;
         if (bits == 0 || (bits & ~BleArguments.AccessBits) != 0)
         {
@@ -215,6 +276,16 @@ internal static class BleArguments
         }
 
         return 16;
+    }
+
+    /// <summary>
+    /// A 16-bit UUID the Bluetooth SIG assigns (a BleService's or BleCharacteristic's value) into <paramref name="bytes"/>
+    /// (2 of them) as Bluetooth sends it, the low byte first, as <see cref="Uuid"/> makes "180F".
+    /// </summary>
+    public static void Assigned(int value, Span<byte> bytes)
+    {
+        bytes[0] = (byte)value;
+        bytes[1] = (byte)(value >> 8);
     }
 
     /// <summary>Stops the program: the text given as <paramref name="parameter"/> is not a UUID.</summary>

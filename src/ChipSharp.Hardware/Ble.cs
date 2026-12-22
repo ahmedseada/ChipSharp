@@ -90,6 +90,25 @@ public static class Ble
     public static void Advertise(string name, ReadOnlySpan<byte> manufacturerData) => throw ChipOnly.Method("Ble.Advertise");
 
     /// <summary>
+    /// Advertises <paramref name="name"/> as a beacon, as <see cref="Advertise(string)"/> does, with manufacturer data
+    /// made of <paramref name="company"/>'s identifier (the two bytes, the low one first, put in for you) and then
+    /// <paramref name="data"/>, your own bytes (a sensor's reading, a count; none is fine). Again sends the new name and
+    /// data instead.
+    /// <code>
+    /// Span&lt;byte&gt; count = stackalloc byte[1];
+    /// Ble.Advertise("ChipSharp", BleCompany.Testing, count);   // manufacturer data FF FF 00 in nRF Connect
+    /// </code>
+    /// </summary>
+    /// <remarks>
+    /// <see cref="BleCompany.Testing"/> until your company has an identifier of its own (the Bluetooth SIG assigns them).
+    /// The name has 1 to 26 bytes of UTF-8, and the name and data together at most 22 (24, less the identifier's 2).
+    /// Outside that, or a null name, the program stops with an <see cref="ArgumentException"/>'s message (check refuses a
+    /// constant name of more than 26 bytes).
+    /// </remarks>
+    public static void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data) =>
+        throw ChipOnly.Method("Ble.Advertise");
+
+    /// <summary>
     /// Adds a characteristic to the GATT table, in the service <paramref name="service"/> (made the first time a
     /// characteristic names it), before <see cref="Start"/>. Returns its number, which <see cref="Write"/>,
     /// <see cref="Read"/> and <see cref="IsSubscribed"/> take: 0 for the first, then 1, 2 and so on, as Uart's ports are
@@ -111,6 +130,33 @@ public static class Ble
     /// program stops with an <see cref="InvalidOperationException"/>'s message. It does not wait.
     /// </remarks>
     public static int Characteristic(string service, string uuid, BleAccess access, int maxLength = 20) =>
+        throw ChipOnly.Method("Ble.Characteristic");
+
+    /// <summary>
+    /// Adds the characteristic <paramref name="uuid"/>, one the Bluetooth SIG defines, in the service
+    /// <paramref name="service"/>, one it defines too, as <see cref="Characteristic(string, string, BleAccess, int)"/>
+    /// does with their UUIDs as text: a phone's app shows both by name.
+    /// <code>
+    /// var battery = Ble.Characteristic(BleService.Battery, BleCharacteristic.BatteryLevel, BleAccess.Read | BleAccess.Notify, 1);
+    /// </code>
+    /// </summary>
+    /// <remarks>
+    /// The rest is as <see cref="Characteristic(string, string, BleAccess, int)"/>'s: a maxLength of 1 to 20, an access with
+    /// one of Read, Write and Notify, before <see cref="Start"/>.
+    /// </remarks>
+    public static int Characteristic(BleService service, BleCharacteristic uuid, BleAccess access, int maxLength = 20) =>
+        throw ChipOnly.Method("Ble.Characteristic");
+
+    /// <summary>
+    /// Adds the characteristic <paramref name="uuid"/>, one the Bluetooth SIG defines (a temperature, a battery level), in
+    /// a service of your own, its UUID as text (32 hex digits in the form 8-4-4-4-12), as
+    /// <see cref="Characteristic(string, string, BleAccess, int)"/> does.
+    /// </summary>
+    /// <remarks>
+    /// The rest is as <see cref="Characteristic(string, string, BleAccess, int)"/>'s: check refuses a constant service UUID
+    /// in neither form, and a constant maxLength outside 1 to 20.
+    /// </remarks>
+    public static int Characteristic(string service, BleCharacteristic uuid, BleAccess access, int maxLength = 20) =>
         throw ChipOnly.Method("Ble.Characteristic");
 
     /// <summary>
@@ -175,7 +221,10 @@ public static class Ble
     public static bool IsSubscribed(int characteristic) => throw ChipOnly.Method("Ble.IsSubscribed");
 }
 
-/// <summary>What a phone may do with a characteristic (<see cref="Ble.Characteristic"/>); combine them with |.</summary>
+/// <summary>
+/// What a phone may do with a characteristic (<see cref="Ble.Characteristic(string, string, BleAccess, int)"/>); combine
+/// them with |.
+/// </summary>
 [Flags]
 public enum BleAccess
 {

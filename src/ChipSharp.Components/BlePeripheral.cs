@@ -23,7 +23,7 @@ namespace ChipSharp.Components;
 /// <para>
 /// Each member does what <see cref="Ble"/>'s member of the same name does; see there. A part that cannot do all of it
 /// says so where it can: a module that only has its own fixed service (most cheap ones) offers no
-/// <see cref="Characteristic"/> of the program's.
+/// <see cref="Characteristic(string, string, BleAccess, int)"/> of the program's.
 /// </para>
 /// <para>
 /// To come, behind this interface: ESP-AT's Bluetooth LE commands (an ESP32 with Espressif's AT firmware on a serial
@@ -43,8 +43,29 @@ public interface IBlePeripheral
     /// </summary>
     void Advertise(string name, ReadOnlySpan<byte> manufacturerData);
 
-    /// <summary>Adds a characteristic before <see cref="Start"/>; its number (<see cref="Ble.Characteristic"/>).</summary>
+    /// <summary>
+    /// Advertises <paramref name="name"/>, <paramref name="company"/>'s identifier and <paramref name="data"/> as a beacon
+    /// (<see cref="Ble.Advertise(string, BleCompany, ReadOnlySpan{byte})"/>).
+    /// </summary>
+    void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data);
+
+    /// <summary>
+    /// Adds a characteristic before <see cref="Start"/>; its number
+    /// (<see cref="Ble.Characteristic(string, string, BleAccess, int)"/>).
+    /// </summary>
     int Characteristic(string service, string uuid, BleAccess access, int maxLength = 20);
+
+    /// <summary>
+    /// Adds a characteristic the Bluetooth SIG defines, in a service it defines, before <see cref="Start"/>; its number
+    /// (<see cref="Ble.Characteristic(BleService, BleCharacteristic, BleAccess, int)"/>).
+    /// </summary>
+    int Characteristic(BleService service, BleCharacteristic uuid, BleAccess access, int maxLength = 20);
+
+    /// <summary>
+    /// Adds a characteristic the Bluetooth SIG defines, in a service of your own, before <see cref="Start"/>; its number
+    /// (<see cref="Ble.Characteristic(string, BleCharacteristic, BleAccess, int)"/>).
+    /// </summary>
+    int Characteristic(string service, BleCharacteristic uuid, BleAccess access, int maxLength = 20);
 
     /// <summary>Builds the table and advertises <paramref name="name"/>, connectable (<see cref="Ble.Start"/>).</summary>
     void Start(string name);
@@ -83,7 +104,18 @@ public readonly struct BleRadio : IBlePeripheral
     public void Advertise(string name, ReadOnlySpan<byte> manufacturerData) => Ble.Advertise(name, manufacturerData);
 
     /// <inheritdoc/>
+    public void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data) => Ble.Advertise(name, company, data);
+
+    /// <inheritdoc/>
     public int Characteristic(string service, string uuid, BleAccess access, int maxLength = 20) =>
+        Ble.Characteristic(service, uuid, access, maxLength);
+
+    /// <inheritdoc/>
+    public int Characteristic(BleService service, BleCharacteristic uuid, BleAccess access, int maxLength = 20) =>
+        Ble.Characteristic(service, uuid, access, maxLength);
+
+    /// <inheritdoc/>
+    public int Characteristic(string service, BleCharacteristic uuid, BleAccess access, int maxLength = 20) =>
         Ble.Characteristic(service, uuid, access, maxLength);
 
     /// <inheritdoc/>
