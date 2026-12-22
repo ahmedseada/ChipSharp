@@ -977,8 +977,8 @@ chipsharp_i32 ChipSharp_Runtime_NetSockets(void);
 // (ESP-IDF's at 192.168.4.1). Its functions are AccessPoint..., not Wifi..., so that the ESP-IDF build's Wifi feature,
 // whose functions are those named ChipSharp_Runtime_Wifi..., does not need them. ChipSharp.Library checks the name
 // (1 to 32 bytes of UTF-8), the password (none, or 8 to 63 bytes), the channel (1 to 13) and the stations (1 to 15).
-// Start and Stop wait for the radio, so a handler never calls them; the reads give static state. The PC has these as
-// a stand-in (host.json says "wifiAccessPoint": true), no chip yet; a program that never uses WifiAccessPoint links none of them.
+// Start and Stop wait for the radio, so a handler never calls them; the reads give static state. The PC has a stand-in
+// (host.json: "wifiAccessPoint": true), the ESP32-S3's and ESP32's ESP-IDF builds the radio's; a program without WifiAccessPoint links none.
 
 // WifiAccessPoint.Start: the access point named by name_count bytes of UTF-8, with password_count bytes of password (none
 // for an open network), on channel, for at most max_stations stations at a time: 1 once it is up; 0 when the radio did
@@ -1006,8 +1006,8 @@ chipsharp_i32 ChipSharp_Runtime_AccessPointStations(void) CHIPSHARP_REENTRANT;
 // bits). Messages that come wait in a queue (8) until read; one that comes while it is full is dropped.
 // ChipSharp.Library checks the channel (0 to 13), a message's length and the timeout (above 0). Start and Stop wait for
 // the radio and Send for the acknowledgement, so a handler never calls them; Receive, Available and the reads take the
-// queue under a spinlock, which a handler may. The PC has these as a stand-in (host.json says "espNow": true), no chip yet; a program that
-// never uses EspNow links none of them.
+// queue under a spinlock, which a handler may. The PC has a stand-in (host.json: "espNow": true), the ESP32-S3's and ESP32's ESP-IDF builds
+// ESP-IDF's ESP-NOW; a program that never uses EspNow links none of them.
 
 // EspNow.Start: the radio up for ESP-NOW on channel (1 to 13; 0: the station's while it is joined, else 1): 1 once it is;
 // 0 when the radio did not start. Again changes the channel.

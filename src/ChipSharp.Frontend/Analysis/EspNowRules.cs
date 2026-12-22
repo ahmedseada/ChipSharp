@@ -5,13 +5,14 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's EspNow on a target: a program that calls it needs a target whose file says <c>"espNow": true</c>
-/// among its capabilities: the PC (host.json: a stand-in with scripted peers; not its Linux build, whose "linux" part
-/// turns it off). The ESP32-S3 and ESP32 boards come next, whose ESP-IDF build gets an ESP-NOW feature beside Wifi's
-/// (then this rule asks <see cref="EspIdfRules.Lets"/> as <see cref="WifiRules"/> does). On any other target a call is a
-/// problem, which says why: the target has no ESP32 radio (none at all, or another one: the Pico W's, which does not
-/// speak ESP-NOW, the ESP8266's), or an ESP32 radio ChipSharp does not drive yet (the ESP32-C3's, C5's and C6's: an
-/// ESP32 chip whose file says <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs Wifi there but not ESP-NOW yet (the
-/// ESP32-S3 and ESP32 boards), or it is the PC's Linux build. ChipSharp.Hardware's MacAddress alone is no problem
+/// among its capabilities (the PC, host.json: a stand-in with scripted peers; not its Linux build, whose "linux" part
+/// turns it off), or one whose chip file has an <c>"espIdf"</c> block that turns it on (every ESP32-S3 board and every
+/// ESP32 board: such a program is built with ESP-IDF, <see cref="EspIdfRules.Lets"/> with
+/// <see cref="EspIdfBuild.EspNow"/>). On any other target a call is a problem, which says why: the target has no ESP32
+/// radio (none at all, or another one: the Pico W's, which does not speak ESP-NOW, the ESP8266's), or an ESP32 radio
+/// ChipSharp does not drive yet (the ESP32-C3's, C5's and C6's: an ESP32 chip whose file says
+/// <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs Wifi there but not ESP-NOW yet (none so far), or it is the PC's
+/// Linux build. ChipSharp.Hardware's MacAddress alone is no problem
 /// anywhere. The whole-program pass applies it when it checks a program for a target; checked without one, a program may
 /// use EspNow.
 /// </summary>
@@ -21,11 +22,11 @@ internal static class EspNowRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that calls EspNow, on a target
-    /// without the capability "espNow". True when there is one.
+    /// without the capability "espNow" whose ESP-IDF build does not have it either. True when there is one.
     /// </summary>
     public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
     {
-        if (target is null || target.HasCapability("espNow"))
+        if (target is null || target.HasCapability("espNow") || EspIdfRules.Lets(target, EspIdfBuild.EspNow))
         {
             return false;
         }

@@ -23,7 +23,9 @@ namespace ChipSharp.Runtime.EspIdf;
 /// pin event, pins, registers, Interrupts.Off, the stops: <see cref="EspIdfBuild.GlueSymbols"/> and the rest of
 /// <see cref="HardwareContract.For"/>(target) but the features' sections and the peripherals'); for a program that uses
 /// Wi-Fi or Net, <see cref="WifiFileName"/> (the contract's Wi-Fi section on esp_wifi, QEMU's OpenCores MAC or no
-/// network); for a program that uses Net, <see cref="NetCoreFileName"/> over <see cref="NetFileName"/> (lwIP); and,
+/// network); for a program that uses Net, <see cref="NetCoreFileName"/> over <see cref="NetFileName"/> (lwIP); for one
+/// that uses WifiAccessPoint or EspNow, <see cref="AccessPointFileName"/> or <see cref="EspNowFileName"/> over
+/// <see cref="RadioFileName"/>, which starts and stops the radio for them and the station; and,
 /// on a target whose ESP-IDF build has them (the ESP32-S3's since Wi-Fi wave 2's piece E1, the ESP32's since E2b), the
 /// serial ports with the uart event (<see cref="UartFileName"/>; on the ESP32 with Uart.Close and DetectBaud, which need
 /// <see cref="UartControlRuntime.HeaderFileName"/>), I2C (<see cref="I2cFileName"/>) and SPI (<see cref="SpiFileName"/>),
@@ -39,7 +41,8 @@ namespace ChipSharp.Runtime.EspIdf;
 /// watchdogs off core 1, floats in handlers, stdout's "\n" as it is), the chip's own (<see cref="ChipSdkconfigFileName"/>:
 /// the ESP32's FreeRTOS tick on core timer 1), a PSRAM's (<see cref="PsramSdkconfigFileName"/>: piece E3), then Wi-Fi's
 /// (<see cref="WifiSdkconfigFileName"/>)
-/// for a program that uses it or Net, Net's (<see cref="NetSdkconfigFileName"/>) for a program that uses Net, the
+/// for a program that uses it, Net, WifiAccessPoint or EspNow, Net's (<see cref="NetSdkconfigFileName"/>) for a program
+/// that uses Net, the access point's (<see cref="AccessPointSdkconfigFileName"/>) for one that uses WifiAccessPoint, the
 /// network "openeth"'s (<see cref="OpenethFileName"/>); then Bluetooth LE's for a program that uses Ble
 /// (<see cref="BleSdkconfigFileName"/>, the chip's, and the coexistence with Wi-Fi: step 7).</item>
 /// <item>Bluetooth LE (step 7), for a program that uses Ble or BleSerial alone: the core every radio shares
@@ -77,6 +80,25 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>The sdkconfig lines of a program that uses Net: lwIP's receive accounting, which Net.Available reads.</summary>
     public const string NetSdkconfigFileName = "sdkconfig.net";
+
+    /// <summary>
+    /// The radio's one owner in a program that uses WifiAccessPoint or EspNow (the features AccessPoint and EspNow): the
+    /// Wi-Fi driver's start, its mode and its stop, for the station, the access point and ESP-NOW in any order; with its
+    /// header, <see cref="RadioHeaderFileName"/>. No other program has it (<see cref="StationSource"/>).
+    /// </summary>
+    public const string RadioFileName = "espidf_radio.c";
+
+    /// <summary>The header of <see cref="RadioFileName"/>, which the files over it include.</summary>
+    public const string RadioHeaderFileName = "espidf_radio.h";
+
+    /// <summary>The Wi-Fi access point (WifiAccessPoint, the feature AccessPoint): ESP-IDF's SoftAP and DHCP server.</summary>
+    public const string AccessPointFileName = "espidf_access_point.c";
+
+    /// <summary>ESP-NOW (EspNow, the feature EspNow): ESP-IDF's, with the queue of messages that came.</summary>
+    public const string EspNowFileName = "espidf_espnow.c";
+
+    /// <summary>The sdkconfig lines of a program that uses WifiAccessPoint: as many stations as its Start takes, 15.</summary>
+    public const string AccessPointSdkconfigFileName = "sdkconfig.accesspoint";
 
     /// <summary>The header the peripherals' files share (the GPIO matrix, the time limits, the hooks of <see cref="GlueFileName"/>).</summary>
     public const string PeripheralsHeaderFileName = "espidf_peripherals.h";
@@ -290,9 +312,13 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
-            .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) ? new[] { Source(WifiFileName) } : [],
+            .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) ? new[] { StationSource(features) } : [],
             // the network's sockets: in a program that uses Net only, so that every other program is built as before
             .. features.Contains(EspIdfBuild.Net) ? new[] { Source(NetCoreFileName), Source(NetFileName) } : [],
+            // the access point and ESP-NOW over the radio they share with the station: in a program that uses one only, too
+            .. SharesRadio(features) ? new[] { Source(RadioHeaderFileName), Source(RadioFileName) } : [],
+            .. features.Contains(EspIdfBuild.AccessPoint) ? new[] { Source(AccessPointFileName) } : [],
+            .. features.Contains(EspIdfBuild.EspNow) ? new[] { Source(EspNowFileName) } : [],
             // Bluetooth LE's radio layer on NimBLE, for a program that uses Ble (Bluetooth LE step 7)
             .. features.Contains(EspIdfBuild.Ble) ? new[] { Source(BleGlueFileName) } : [],
             .. peripherals.Length > 0 ? new[] { Source(PeripheralsHeaderFileName) } : [],
@@ -304,6 +330,31 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. analog.Select(Source),
             .. more.Select(Source),
         ]);
+    }
+
+    /// <summary>
+    /// True when the program's radio has more users than the station: it uses WifiAccessPoint or EspNow, so
+    /// <see cref="RadioFileName"/> alone starts and stops the driver.
+    /// </summary>
+    private static bool SharesRadio(IReadOnlyList<EspIdfFeature> features) =>
+        features.Contains(EspIdfBuild.AccessPoint) || features.Contains(EspIdfBuild.EspNow);
+
+    /// <summary>
+    /// The station's file, <see cref="WifiFileName"/>, as it is; in a program whose radio is shared
+    /// (<see cref="SharesRadio"/>), after two lines that make the three calls of its start that would take the driver for
+    /// the station alone <see cref="RadioFileName"/>'s (<see cref="RadioHeaderFileName"/> says which). Not a condition in
+    /// the file itself: its lines' numbers are in the ELF's debug information, whose SHA-256 ESP-IDF writes into the app,
+    /// so any line more would change every Wi-Fi program's image.
+    /// </summary>
+    private static GeneratedFile StationSource(IReadOnlyList<EspIdfFeature> features)
+    {
+        var station = Source(WifiFileName);
+        return SharesRadio(features)
+            ? station with
+            {
+                Content = $"#define CHIPSHARP_RADIO_SHARED 1\n#include \"{RadioHeaderFileName}\"\n#line 1\n{station.Content}",
+            }
+            : station;
     }
 
     /// <summary>
@@ -358,9 +409,12 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
             // a board with a PSRAM (Wi-Fi wave 2, piece E3): every program of it, so that they share one ESP-IDF build
             .. Psram(target) is { } psram ? PsramLines(target, psram) : [],
-            .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) ? Lines(WifiSdkconfigFileName) : [],
+            .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) || SharesRadio(features)
+                ? Lines(WifiSdkconfigFileName) : [],
             // lwIP's options of a program that uses Net, and of no other (its own configured build)
             .. features.Contains(EspIdfBuild.Net) ? Lines(NetSdkconfigFileName) : [],
+            // as many stations as WifiAccessPoint.Start takes, in a program that uses it, and in no other
+            .. features.Contains(EspIdfBuild.AccessPoint) ? Lines(AccessPointSdkconfigFileName) : [],
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(OpenethFileName) : [],
             // Bluetooth LE (step 7): NimBLE, the chip's own lines, and the coexistence with Wi-Fi when the program has both
             .. features.Contains(EspIdfBuild.Ble) ? BleLines(target, features) : [],
@@ -369,8 +423,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>
     /// The Bluetooth LE sdkconfig lines: <see cref="BleSdkconfigFileName"/>'s, the chip's
-    /// (<see cref="ChipBleSdkconfigFileName"/>), then <see cref="BleWifiSdkconfigFileName"/>'s for a program that uses Wi-Fi
-    /// too, else <see cref="BleAloneSdkconfigFileName"/>'s.
+    /// (<see cref="ChipBleSdkconfigFileName"/>), then <see cref="BleWifiSdkconfigFileName"/>'s for a program that uses
+    /// Wi-Fi's radio too (<see cref="EspIdfFeature.UsesWifiRadio"/>), else <see cref="BleAloneSdkconfigFileName"/>'s.
     /// </summary>
     private static IReadOnlyList<string> BleLines(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
     {
@@ -379,7 +433,7 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         [
             .. Lines(BleSdkconfigFileName),
             .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
-            .. Lines(features.Contains(EspIdfBuild.Wifi) ? BleWifiSdkconfigFileName : BleAloneSdkconfigFileName),
+            .. Lines(features.Any(feature => feature.UsesWifiRadio) ? BleWifiSdkconfigFileName : BleAloneSdkconfigFileName),
         ];
     }
 
