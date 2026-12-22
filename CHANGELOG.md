@@ -129,6 +129,17 @@
   Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
   and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
   that do not use it are unchanged (docs/hardware/zigbee.md).
+- Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
+  `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
+  runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,
+  NimBLE layer and sdkconfig lines (no chip lines: their controllers take NimBLE's one connection). On these chips of
+  one core NimBLE's tasks share the program's core, so a call that would wait for them between `Interrupts.Off` and
+  `Interrupts.Restore` stops the program with a message, as `Net`'s do. The 64 KB heap stays 64 KB beside Wi-Fi. Built
+  (427-586 KB alone, 1015-1241 KB with Wi-Fi, all within the 1.5 MB partition), not run: Espressif's QEMU stops in the
+  controllers' start. `chipsharp check` names the five ESP32 boards where Bluetooth LE runs; the Pico W's radio is the
+  one not driven yet. Three new examples, `esp32c3-ble-serial`, `esp32c6-ble-serial` and `esp32c5-ble-serial`, which print
+  ESP-IDF's free memory before and after the radio starts (docs/hardware/ble.md, "The ESP32-C3, C6 and C5").
+
 - Wi-Fi and networking on the ESP32-C3, C6 and C5 (new, Wi-Fi wave 2's D2): `Wifi` and `Net` run on
   `esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini`, through ESP-IDF v6.1.1, as on the S3 and
   the ESP32: a program that uses them is built as an ESP-IDF app, every other program as before, byte for byte. A new
@@ -1422,6 +1433,15 @@
 
 **The compiler**
 
+- An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
+  method with 256 bytes of arrays or more asks for their room before it has them, in a small function of its own. Until
+  now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined
+  into, or the zeros of an array in a `try` block's method, had overwritten static fields or the heap (on the CH32V003 a
+  static array whole, with no message). Programs without such an array do not change.
+- The Uno, the Nano, the Pro Micro and the ATtiny85 boards check the stack too (`"stackCheck"`, new for the AVR): a
+  recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
+  with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
+  has 64 bytes of arrays or more, and nothing in the others.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine

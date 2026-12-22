@@ -226,8 +226,11 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   is exact, 1 Hz to 10 kHz; D10 is no PWM output. `Pin 6 shares Timer0 with pin 5, which runs at 1000 Hz, ...`
 - **The ADC** reads 0 to 1023 against 5 V (`Adc.Volts` gives the volts as on the Pico).
 - **One** serial port, one I2C bus and one SPI bus; the console's port is D0 and D1.
-- **No stack check yet**: a recursion with no end grows the stack into the static fields and the program goes wrong,
-  where the Pico says `Stack overflow.` and stops.
+- **The stack check**: a recursion with no end, or an array too big for the stack, stops with `Stack overflow.`, as on the
+  Pico. The methods that can call themselves check the stack, and those with 64 bytes of arrays or more (256 on the other
+  chips), 128 bytes above the static fields. A program with none of these has no check and is not a byte bigger. The 128
+  bytes hold an interrupt and small calls, not the text of a `double`, which takes some 700: a recursion that prints one at
+  each level still writes over the static fields before a check finds it out.
 
 ## How it works on an AVR
 

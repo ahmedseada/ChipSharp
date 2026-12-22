@@ -240,7 +240,7 @@ What the ESP32-C3 does not do, and what has not been tried on a board. A limit a
 | Pins | GPIO 18 and 19 (USB) and 11-17 (the flash's, not on the board) are refused |
 | ADC2 | GPIO 5's channel is not read: ESP-IDF refuses ADC2 on the C3 |
 | The ADC's calibration | Not done: a reading's scale may be some percent off the nominal |
-| Wi-Fi, Bluetooth | Wi-Fi and `Net` through ESP-IDF ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE not yet (step 8) |
+| Wi-Fi, Bluetooth | Wi-Fi and `Net` through ESP-IDF ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE through ESP-IDF's NimBLE (step 8: [Bluetooth LE](../hardware/ble.md#the-esp32-c3-c6-and-c5-step-8)), built, not yet tried on a real board |
 | `PulseCounter` | The C3 has no pulse counter (no PCNT): `chipsharp check` refuses it |
 | The interpreter, the live loader | Not on the C3: the target has no interpreter engine and no live loader (the interpreter is frozen at the chips it has) |
 | Deep sleep | Not used |

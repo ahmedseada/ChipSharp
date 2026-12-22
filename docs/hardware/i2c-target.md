@@ -172,7 +172,7 @@ Uno, with 4.7 kΩ from each line to the Uno's 5V and none to 3.3 V.
 
 `tools/rp2040-sim/two-chips.mjs` runs two programs on two simulated boards with their buses joined
 ([Two boards in the simulator](simulator.md#two-boards-in-the-simulator)): a Pico, an RP2350 and an Uno, each as the
-controller of another, passed. The STM32s ran in Renode with a script as the controller, and the ESP32-S3 in ChipSharp's own
+controller of another, passed. The STM32F103 and F411 run in Renode with a script as the controller (`Stm32DeviceModeRenodeTests`), and the ESP32-S3 in ChipSharp's own
 simulator, the same way. The simulators have no device side of their own, so it was written for this from the same
 datasheets as the runtime: it shows that the two agree, not that a chip does the same. **Not yet tried on a real board.**
 

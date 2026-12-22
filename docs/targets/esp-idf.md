@@ -34,7 +34,8 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > ESP32-CAM ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). Wave 2's D2: the RISC-V
 > chips, the ESP32-C3, C6 and C5, with Wifi, Net, the peripherals, Storage and ConsolePort, proven in QEMU
 > ([below](#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5)). Bluetooth LE step 7, done: a program that uses `Ble` or `BleSerial` is built the same way, through
-> ESP-IDF's NimBLE host, alone or beside Wi-Fi ([below](#bluetooth-le-in-the-esp-idf-build)).
+> ESP-IDF's NimBLE host, alone or beside Wi-Fi ([below](#bluetooth-le-in-the-esp-idf-build)); step 8, done: on the
+> ESP32-C3, C6 and C5 too, built, not run (QEMU has no Bluetooth).
 
 ## What it needs
 
@@ -643,7 +644,8 @@ download on Windows (0.9 GB on Linux) and 4.3 GB on disk, most of it the GCC. Th
 | The ADC | ADC1 on GPIO 0-4 and the temperature sensor | ADC1 on GPIO 0-6 and the temperature sensor | ADC1 on GPIO 1-6 and the temperature sensor |
 | Bit streams, pulse counters | The RMT's 2 transmit channels (`Ws2812Pin`); no PCNT | The RMT's 2 channels; the PCNT's 4 units | The RMT's 2 channels; no pulse counters (none in the freestanding build either) |
 | Storage, ConsolePort | Storage (with `Settings` and `StorageBlocks`) on the partition `storage`; `ConsolePort` on UART0 and the USB Serial/JTAG port, as `Uart`'s port 0 | | |
-| Not in it | `Uart`'s line control (frame formats, breaks, the RS-485 line: `"uartLine": false`, as on the S3) and `Can` (`"can": 0`), which `chipsharp check` refuses in a Wifi program; Bluetooth LE (step 8), the access point and ESP-NOW, which it refuses as "not yet" | | |
+| Bluetooth LE | `Ble` and `BleSerial` through ESP-IDF's NimBLE, alone or beside Wifi (Bluetooth LE step 8: [below](#bluetooth-le-in-the-esp-idf-build)) | | |
+| Not in it | `Uart`'s line control (frame formats, breaks, the RS-485 line: `"uartLine": false`, as on the S3) and `Can` (`"can": 0`), which `chipsharp check` refuses in a Wifi program; the access point and ESP-NOW, which it refuses as "not yet" | | |
 
 None of the three has ADC2 in its freestanding build (the C3's one ADC2 channel, GPIO 5, is left out there too: ESP-IDF
 refuses it on the C3), so no pin of a Wi-Fi program is the radio's and the blocks name no `"adc2"`. None has a DAC.
@@ -687,8 +689,9 @@ the C5. With the radio it is the board's to measure.
 
 ## Bluetooth LE in the ESP-IDF build
 
-Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards is built as an
-ESP-IDF app too, its radio through ESP-IDF's NimBLE host, and a program that calls `Wifi` as well has both radios side by
+Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards (and since step 8
+on the ESP32-C3, C6 and C5 boards: [Bluetooth LE](../hardware/ble.md#the-esp32-c3-c6-and-c5-step-8) has their sizes and
+what one core changes) is built as an ESP-IDF app too, its radio through ESP-IDF's NimBLE host, and a program that calls `Wifi` as well has both radios side by
 side through ESP-IDF's software coexistence. The build is the one above with the feature `ble`
 (`src/ChipSharp.Abstractions/EspIdfBuild.cs`): the chip file's block names what it drives (`"ble": { "roles": [...],
 "stackServices": {...} }`), the copy of the target has the capability `"ble"` for such a program alone, the generated

@@ -34,14 +34,14 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>On the PC and the nRF52840 SuperMini, so far.</b> <c>-t host</c> runs it on a stand-in, the PC having no radio
+/// <b>Where it runs.</b> <c>-t host</c> runs it on a stand-in, the PC having no radio
 /// of its own: a phone that a script plays, and a trace of what the radio and the phone did (docs/hardware/ble.md).
 /// <c>-t nrf52840-supermini</c> runs it on the chip's own radio, through Nordic's SoftDevice S140 6.1.1 that the
 /// board's bootloader keeps in its flash (a program that uses Ble is linked for it): the beacon and the GATT peripheral,
-/// every member here. The ESP32, ESP32-S3, ESP32-C3, ESP32-C5 and ESP32-C6, and the Pico W's CYW43439 have a Bluetooth
-/// LE radio too (their files' <c>"ble": { "radio": ... }</c>), which ChipSharp does not drive yet, and
-/// <c>chipsharp check</c> says so; planned, behind these same members and over the same core: the ESP32 family through
-/// ESP-IDF's NimBLE. Every other chip has no radio, and check refuses Ble there.
+/// every member here. The ESP32 family (the ESP32-S3 and the ESP32 since Bluetooth LE step 7, the ESP32-C3, C6 and C5
+/// since step 8) runs it too, through ESP-IDF's NimBLE: a program that uses Ble is built with ESP-IDF, as one that uses
+/// Wifi is (docs/targets/esp-idf.md). The Pico W's CYW43439 has a Bluetooth LE radio that ChipSharp does not drive yet,
+/// and <c>chipsharp check</c> says so. Every other chip has no radio, and check refuses Ble there.
 /// </para>
 /// <para>
 /// The chip is the peripheral: it advertises, and one phone at a time connects. While one is connected the chip does

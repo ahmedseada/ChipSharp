@@ -136,14 +136,14 @@
     // SOC_TWAI_CONTROLLER_NUM 2): espressif_twai.c with esp32c6_twai.h, which a build adds for a program that uses Can
     // ("can" below). Not yet tried on a real board
     "can": 2,
-    // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
-    // ChipSharp.Hardware.Ble and BleSerial saying so
+    // the freestanding build has no Bluetooth LE: a program that uses Ble or BleSerial is built with ESP-IDF, whose
+    // NimBLE host runs the chip's radio ("ble" and "espIdf.ble" below: Bluetooth LE step 8)
     "ble": false
   },
   // The chip's own Bluetooth radio (DS: "Bluetooth 5 (LE)"; ESP-IDF v6.1.1's soc_caps.h SOC_BLE_SUPPORTED and
-  // SOC_BLE_50_SUPPORTED), which ChipSharp does not drive yet: chipsharp check refuses ChipSharp.Hardware.Ble and
-  // BleSerial saying so ("ble": false above). Planned: through ESP-IDF's NimBLE host, in the ESP-IDF build of Wi-Fi
-  // (docs/hardware/ble.md)
+  // SOC_BLE_50_SUPPORTED). The freestanding build above does not drive it ("ble": false); a program that uses
+  // ChipSharp.Hardware.Ble or BleSerial is built with ESP-IDF, whose NimBLE host does ("espIdf.ble" below,
+  // docs/hardware/ble.md)
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
@@ -196,13 +196,20 @@
   //     to the end of the flash) and ConsolePort (espidf_console_port.c: UART0 and the USB Serial/JTAG port). Off, which
   //     chipsharp check refuses in a Wifi program (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): Uart's line control
   //     (frame formats, breaks, the RS-485 driver line: "uartLine"), which the ESP-IDF runtime has nothing for yet, as on
-  //     the S3, and Can (the TWAI controller: "can"). Bluetooth LE is not in it either (no "ble": Bluetooth LE step 8).
-  //     Thread ("thread"), for a program that uses ChipSharp.Hardware.ThreadNetwork, which is built as an ESP-IDF app too:
-  //     the chip's IEEE 802.15.4 radio (ESP-IDF v6.1.1's components/soc/esp32c6/include/soc/soc_caps.h,
+  //     the S3, and Can (the TWAI controller: "can").
+  //   "ble" (Bluetooth LE step 8): a program that uses Ble or BleSerial is built with ESP-IDF as one that uses Wifi is, its
+  //     radio through ESP-IDF's NimBLE host (src/ChipSharp.Runtime.EspIdf/espidf_ble.c, sdkconfig.ble: the S3's), beside
+  //     Wi-Fi in one program through ESP-IDF's coexistence; the controller takes NimBLE's one connection (ESP-IDF v6.1.1's
+  //     components/bt/controller/esp32c6/Kconfig.in BT_LE_MAX_CONNECTIONS "depends on !BT_NIMBLE_ENABLED"), so the chip needs no sdkconfig line of its
+  //     own. NimBLE's tasks share the one core with the program's: a call that waits for them with the interrupts off
+  //     stops the program (espidf_ble.c). "roles" and "stackServices" as the S3's (every role of the API; the GATT
+  //     services NimBLE makes itself, which chipsharp check keeps a program's characteristics out of).
+  //   Thread ("thread", among the capabilities): a program that uses ChipSharp.Hardware.ThreadNetwork is built with ESP-IDF
+  //     too, the chip's IEEE 802.15.4 radio (ESP-IDF v6.1.1's components/soc/esp32c6/include/soc/soc_caps.h,
   //     SOC_IEEE802154_SUPPORTED 1) under ESP-IDF's OpenThread, whose task runs at priority 6, just above the program's
   //     (src/ChipSharp.Runtime.EspIdf/espidf_thread.c, sdkconfig.thread, under src/ChipSharp.Runtime.Shared/
-  //     chipsharp_thread_openthread.c). It shares the one 2.4 GHz radio with Wi-Fi in time (docs/en/api-guides/coexist.rst).
-  //     Not yet tried on a real board.
+  //     chipsharp_thread_openthread.c). It shares the one 2.4 GHz radio with Wi-Fi and Bluetooth LE in time
+  //     (docs/en/api-guides/coexist.rst has what works beside what). Not yet tried on a real board.
   // The boards that inherit this chip share the block.
   "espIdf": {
     "target": "esp32c6",
@@ -214,7 +221,8 @@
     "clockHz": 160000000,
     "core": 0, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "net": true, "thread": true, "uartLine": false, "can": 0 }
+    "capabilities": { "wifi": true, "net": true, "thread": true, "uartLine": false, "can": 0 },
+    "ble": { "roles": ["beacon", "peripheral", "serial"], "stackServices": { "1800": "Generic Access", "1801": "Generic Attribute" } }
   },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
