@@ -1,0 +1,10 @@
+booting {program} (13 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000300
+[     0.251 ms] GPIO10 low
+[     5.252 ms] GPIO10 high
+[    10.252 ms] GPIO10 low
+[    15.252 ms] GPIO10 high
+[    20.252 ms] GPIO10 low
+[    25.252 ms] GPIO10 high
+[    30.252 ms] GPIO10 low
+[    50.255 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

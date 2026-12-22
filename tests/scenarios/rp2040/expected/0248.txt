@@ -1,0 +1,6 @@
+booting {program} (14 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.085 ms] UART0: Unhandled exception. System.ArgumentException: An I2C clock of 5000000 Hz is not one the RP2040 makes: it is from 2000 to 1000000 Hz (100000 is standard mode, 400000 fast mode, 1000000 fast mode plus). (Parameter 'frequency')
+[     0.085 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a44, e.g. a division by zero

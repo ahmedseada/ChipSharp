@@ -1,0 +1,15 @@
+booting {program} (107 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10001e70
+[     0.336 ms] UART0 baud 115741
+[     0.336 ms] UART0 baud 115207
+[     0.338 ms] UART0: read 2
+[     0.356 ms] UART0: timed out on pin 3 (SensorTimeout)
+[     0.368 ms] UART0: bad reading at 4 (SensorException)
+[     0.408 ms] UART0: throw null: Object reference not set to an instance of an object.
+[     0.433 ms] UART0: attempt 2
+[     0.460 ms] UART0: NotImplementedException: The method or operation is not implemented.
+[     0.465 ms] UART0: no throw
+[     0.467 ms] UART0: fine
+[     0.524 ms] UART0: caught FormatException: The input string '?' was not in a correct format.
+[     0.540 ms] UART0: other InvalidCastException
+[     0.541 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

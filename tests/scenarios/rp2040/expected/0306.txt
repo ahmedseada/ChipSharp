@@ -1,0 +1,6 @@
+booting {program} (17 UF2 blocks), running 200 ms of simulated time
+[     0.033 ms] UART0 baud 116604
+[     0.033 ms] UART0 baud 115207
+[     0.033 ms] GPIO0 input pull-down
+[     0.036 ms] UART0: ok (no line ending)
+[     0.036 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000055c, e.g. a division by zero

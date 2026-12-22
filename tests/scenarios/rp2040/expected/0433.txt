@@ -1,0 +1,21 @@
+booting {program} (121 UF2 blocks), running 120000 ms of simulated time
+[     3.699 ms] UART0 baud 116604
+[     3.699 ms] UART0 baud 115207
+[     3.699 ms] GPIO0 input pull-down
+[     3.701 ms] UART0: count: 3
+[     3.745 ms] UART0: many: 250
+[     3.804 ms] UART0: level: 1.5
+[     3.843 ms] UART0: alarm: High
+[     3.892 ms] UART0: sample on channel 2
+[     3.931 ms] UART0: note: door open
+[     3.943 ms] UART0: (nothing)
+[     3.995 ms] UART0: other: x
+[     4.040 ms] UART0: thermometer: 20 after 2 reads, the struct itself 0
+[     4.125 ms] UART0: True False False True True
+[     4.243 ms] UART0: True False True
+[     4.279 ms] UART0: 1 High False True
+[     4.378 ms] UART0: average 23, missing [], or -1, above 22: True
+[     4.407 ms] UART0: True 23 23
+[     4.552 ms] UART0: ch2=3.25V |    Low | 23 | 00FF | thermometer
+[     4.632 ms] UART0: 3, 1.5, door open, 
+[     4.632 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

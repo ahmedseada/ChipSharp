@@ -1,0 +1,17 @@
+booting {program} (33 UF2 blocks), running 300 ms of simulated time
+[     0.032 ms] GPIO4 input pull-up
+[     0.033 ms] GPIO5 input pull-up
+[     0.034 ms] I2C0 100000 Hz
+[     0.034 ms] I2C0 0x3c write 01 4d
+[     0.036 ms] UART0 baud 116604
+[     0.036 ms] UART0 baud 115207
+[     0.036 ms] GPIO0 input pull-down
+[     0.037 ms] UART0: True
+[     0.039 ms] I2C0 0x3c write 01 00
+[     0.041 ms] UART0: True
+[     0.046 ms] GPIO18 input pull-down
+[     0.046 ms] GPIO19 input pull-down
+[     0.046 ms] GPIO16 input pull-down
+[     0.047 ms] SPI0 mode 0, 992063 Hz
+[     0.050 ms] UART0: done
+[     0.050 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

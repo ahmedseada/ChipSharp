@@ -1,0 +1,10 @@
+booting {program} (5 UF2 blocks), running 2600 ms of simulated time
+[     0.020 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.021 ms] GPIO25 high
+[   500.022 ms] GPIO25 low
+[  1000.021 ms] GPIO25 high
+[  1500.022 ms] GPIO25 low
+[  2000.023 ms] GPIO25 high
+[  2500.024 ms] GPIO25 low
+[  2600.000 ms] stopped: 2600 ms of simulated time have passed

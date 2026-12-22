@@ -1,0 +1,7 @@
+booting {program} (16 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.041 ms] UART0: Unhandled exception. System.OverflowException: Negating the minimum value of a twos complement number is invalid.
+[     0.041 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000eb8, e.g. a division by zero

@@ -1,0 +1,6 @@
+booting {program} (20 UF2 blocks), running 50 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002d4
+[     0.253 ms] UART0 baud 115741
+[     0.253 ms] UART0 baud 115207
+[     0.274 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2350A is GPIO 0 to 29. (Parameter 'pin')
+[     0.275 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000384, e.g. its failure stop

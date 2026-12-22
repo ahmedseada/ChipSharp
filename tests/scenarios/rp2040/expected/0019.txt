@@ -1,0 +1,1257 @@
+booting {program} (111 UF2 blocks), running 60000 ms of simulated time
+[     0.028 ms] UART0 baud 116604
+[     0.028 ms] UART0 baud 115207
+[     0.029 ms] GPIO0 input pull-down
+[     0.071 ms] UART0: [01/01/0001]
+[     0.130 ms] UART0: [Monday, 01 January 0001]
+[     0.202 ms] UART0: [Monday, 01 January 0001 00:00]
+[     0.280 ms] UART0: [Monday, 01 January 0001 00:00:00]
+[     0.335 ms] UART0: [01/01/0001 00:00]
+[     0.397 ms] UART0: [01/01/0001 00:00:00]
+[     0.435 ms] UART0: [January 01]
+[     0.472 ms] UART0: [January 01]
+[     0.536 ms] UART0: [0001-01-01T00:00:00.0000000]
+[     0.600 ms] UART0: [0001-01-01T00:00:00.0000000]
+[     0.664 ms] UART0: [Mon, 01 Jan 0001 00:00:00 GMT]
+[     0.728 ms] UART0: [Mon, 01 Jan 0001 00:00:00 GMT]
+[     0.779 ms] UART0: [0001-01-01T00:00:00]
+[     0.811 ms] UART0: [00:00]
+[     0.848 ms] UART0: [00:00:00]
+[     0.901 ms] UART0: [0001-01-01 00:00:00Z]
+[     0.941 ms] UART0: [0001 January]
+[     0.981 ms] UART0: [0001 January]
+[     1.051 ms] UART0: [0001-01-01 00:00:00.000]
+[     1.088 ms] UART0: [00:00:00]
+[     1.130 ms] UART0: [12:00 AM]
+[     1.176 ms] UART0: [12:00:00 A]
+[     1.236 ms] UART0: [Monday, January 1, 0001]
+[     1.274 ms] UART0: [Mon Jan 01]
+[     1.334 ms] UART0: [1 01 001 0001 00001]
+[     1.374 ms] UART0: [1/1/0001]
+[     1.410 ms] UART0: [Date: 0001]
+[     1.441 ms] UART0: [00]
+[     1.476 ms] UART0: [00]
+[     1.581 ms] UART0: [00:00:00.0 00 000 0000 00000 000000 0000000]
+[     1.656 ms] UART0: [      ]
+[     1.689 ms] UART0: [A.D. A.D.]
+[     1.735 ms] UART0: [0000000000000000001]
+[     1.776 ms] UART0: [January Monday]
+[     1.803 ms] UART0: [0]
+[     1.830 ms] UART0: [0]
+[     1.853 ms] UART0: []
+[     1.877 ms] UART0: [.]
+[     1.907 ms] UART0: [0.]
+[     1.961 ms] UART0: [12:00:00 AM]
+[     2.004 ms] UART0: [01/01/0001]
+[     2.059 ms] UART0: [00010101000000]
+[     2.090 ms] UART0: [00h00]
+[     2.115 ms] UART0: [its]
+[     2.146 ms] UART0: [00:00]
+[     2.192 ms] UART0: [0 0 12 0]
+[     2.241 ms] UART0: [1 01 Mon Monday]
+[     2.290 ms] UART0: [1 01 Jan January]
+[     2.316 ms] UART0: [AM A]
+[     2.338 ms] UART0: [xx]
+[     2.362 ms] UART0: [abc]
+[     2.423 ms] UART0: [0001-01-01T00:00:00]
+[     2.472 ms] UART0: [00:00:00.000000]
+[     2.498 ms] UART0: []
+[     2.533 ms] UART0: [A.D. 0001]
+[     2.564 ms] UART0: [12]
+[     2.589 ms] UART0: [00]
+[     2.614 ms] UART0: [00]
+[     2.638 ms] UART0: [00]
+[     2.661 ms] UART0: [AM]
+[     2.687 ms] UART0: [00 ]
+[     2.720 ms] UART0: [01/01]
+[     2.788 ms] UART0: 0001-01-01 00:00:00.000
+[     2.845 ms] UART0: False 0 
+[     2.939 ms] UART0: True 23 0001-01-01 00:00:00.000
+[     3.032 ms] UART0: True 23 0001-01-01 00:00:00.000
+[     3.067 ms] UART0: 00:00:00
+[     3.103 ms] UART0: False 0 
+[     3.148 ms] UART0: True 8 00:00:00
+[     3.193 ms] UART0: True 8 00:00:00
+[     3.232 ms] UART0: 12:00 AM
+[     3.272 ms] UART0: False 0 
+[     3.321 ms] UART0: True 8 12:00 AM
+[     3.370 ms] UART0: True 8 12:00 AM
+[     3.415 ms] UART0: 12:00:00 A
+[     3.458 ms] UART0: False 0 
+[     3.516 ms] UART0: True 10 12:00:00 A
+[     3.574 ms] UART0: True 10 12:00:00 A
+[     3.631 ms] UART0: Monday, January 1, 0001
+[     3.678 ms] UART0: False 0 
+[     3.760 ms] UART0: True 23 Monday, January 1, 0001
+[     3.843 ms] UART0: True 23 Monday, January 1, 0001
+[     3.880 ms] UART0: Mon Jan 01
+[     3.914 ms] UART0: False 0 
+[     3.964 ms] UART0: True 10 Mon Jan 01
+[     4.014 ms] UART0: True 10 Mon Jan 01
+[     4.072 ms] UART0: 1 01 001 0001 00001
+[     4.123 ms] UART0: False 0 
+[     4.203 ms] UART0: True 19 1 01 001 0001 00001
+[     4.283 ms] UART0: True 19 1 01 001 0001 00001
+[     4.319 ms] UART0: 1
+[     4.361 ms] UART0: False 0 
+[     4.400 ms] UART0: True 1 1
+[     4.440 ms] UART0: True 1 1
+[     4.477 ms] UART0: 1
+[     4.518 ms] UART0: False 0 
+[     4.558 ms] UART0: True 1 1
+[     4.597 ms] UART0: True 1 1
+[     4.641 ms] UART0: 12
+[     4.688 ms] UART0: False 0 
+[     4.735 ms] UART0: True 2 12
+[     4.782 ms] UART0: True 2 12
+[     4.819 ms] UART0: 1
+[     4.860 ms] UART0: False 0 
+[     4.900 ms] UART0: True 1 1
+[     4.940 ms] UART0: True 1 1
+[     4.975 ms] UART0: 0
+[     5.016 ms] UART0: False 0 
+[     5.054 ms] UART0: True 1 0
+[     5.093 ms] UART0: True 1 0
+[     5.129 ms] UART0: 0
+[     5.169 ms] UART0: False 0 
+[     5.208 ms] UART0: True 1 0
+[     5.247 ms] UART0: True 1 0
+[     5.280 ms] UART0: A
+[     5.318 ms] UART0: False 0 
+[     5.355 ms] UART0: True 1 A
+[     5.392 ms] UART0: True 1 A
+[     5.428 ms] UART0: 0
+[     5.469 ms] UART0: False 0 
+[     5.509 ms] UART0: True 1 0
+[     5.549 ms] UART0: True 1 0
+[     5.583 ms] UART0: 
+[     5.624 ms] UART0: True 0 
+[     5.661 ms] UART0: True 0 
+[     5.698 ms] UART0: True 0 
+[     5.736 ms] UART0: 1/1/0001
+[     5.774 ms] UART0: False 0 
+[     5.822 ms] UART0: True 8 1/1/0001
+[     5.870 ms] UART0: True 8 1/1/0001
+[     5.904 ms] UART0: Date: 0001
+[     5.937 ms] UART0: False 0 
+[     5.985 ms] UART0: True 10 Date: 0001
+[     6.032 ms] UART0: True 10 Date: 0001
+[     6.065 ms] UART0: quoted 00
+[     6.096 ms] UART0: False 0 
+[     6.139 ms] UART0: True 9 quoted 00
+[     6.182 ms] UART0: True 9 quoted 00
+[     6.209 ms] UART0: HH 00
+[     6.238 ms] UART0: False 0 
+[     6.272 ms] UART0: True 5 HH 00
+[     6.306 ms] UART0: True 5 HH 00
+[     6.334 ms] UART0: 00
+[     6.367 ms] UART0: False 0 
+[     6.400 ms] UART0: True 2 00
+[     6.433 ms] UART0: True 2 00
+[     6.466 ms] UART0: 00
+[     6.504 ms] UART0: False 0 
+[     6.541 ms] UART0: True 2 00
+[     6.579 ms] UART0: True 2 00
+[     6.682 ms] UART0: 00:00:00.0 00 000 0000 00000 000000 0000000
+[     6.760 ms] UART0: False 0 
+[     6.836 ms] UART0: False 0 
+[     6.981 ms] UART0: True 43 00:00:00.0 00 000 0000 00000 000000 0000000
+[     7.055 ms] UART0:       
+[     7.129 ms] UART0: False 0 
+[     7.210 ms] UART0: True 6       
+[     7.291 ms] UART0: True 6       
+[     7.323 ms] UART0: A.D. A.D.
+[     7.353 ms] UART0: False 0 
+[     7.394 ms] UART0: True 9 A.D. A.D.
+[     7.436 ms] UART0: True 9 A.D. A.D.
+[     7.480 ms] UART0: 0000000000000000001
+[     7.516 ms] UART0: False 0 
+[     7.581 ms] UART0: True 19 0000000000000000001
+[     7.647 ms] UART0: True 19 0000000000000000001
+[     7.686 ms] UART0: January Monday
+[     7.721 ms] UART0: False 0 
+[     7.777 ms] UART0: True 14 January Monday
+[     7.833 ms] UART0: True 14 January Monday
+[     7.858 ms] UART0: 0
+[     7.888 ms] UART0: False 0 
+[     7.917 ms] UART0: True 1 0
+[     7.945 ms] UART0: True 1 0
+[     7.970 ms] UART0: 0
+[     8.000 ms] UART0: False 0 
+[     8.028 ms] UART0: True 1 0
+[     8.057 ms] UART0: True 1 0
+[     8.077 ms] UART0: 
+[     8.104 ms] UART0: True 0 
+[     8.128 ms] UART0: True 0 
+[     8.151 ms] UART0: True 0 
+[     8.174 ms] UART0: .
+[     8.201 ms] UART0: False 0 
+[     8.227 ms] UART0: True 1 .
+[     8.253 ms] UART0: True 1 .
+[     8.281 ms] UART0: 0.
+[     8.312 ms] UART0: False 0 
+[     8.344 ms] UART0: True 2 0.
+[     8.376 ms] UART0: True 2 0.
+[     8.427 ms] UART0: 
+[     8.485 ms] UART0: True 0 
+[     8.539 ms] UART0: True 0 
+[     8.593 ms] UART0: True 0 
+[     8.647 ms] UART0: 12:00:00 AM
+[     8.697 ms] UART0: False 0 
+[     8.764 ms] UART0: True 11 12:00:00 AM
+[     8.832 ms] UART0: True 11 12:00:00 AM
+[     8.872 ms] UART0: 01/01/0001
+[     8.911 ms] UART0: False 0 
+[     8.965 ms] UART0: True 10 01/01/0001
+[     9.019 ms] UART0: True 10 01/01/0001
+[     9.072 ms] UART0: 00010101000000
+[     9.120 ms] UART0: False 0 
+[     9.190 ms] UART0: True 14 00010101000000
+[     9.260 ms] UART0: True 14 00010101000000
+[     9.289 ms] UART0: 00h00
+[     9.321 ms] UART0: False 0 
+[     9.357 ms] UART0: True 5 00h00
+[     9.394 ms] UART0: True 5 00h00
+[     9.416 ms] UART0: its
+[     9.443 ms] UART0: False 0 
+[     9.470 ms] UART0: True 3 its
+[     9.498 ms] UART0: True 3 its
+[     9.527 ms] UART0: 00:00
+[     9.558 ms] UART0: False 0 
+[     9.595 ms] UART0: True 5 00:00
+[     9.631 ms] UART0: True 5 00:00
+[     9.675 ms] UART0: 0 0 12 0
+[     9.719 ms] UART0: False 0 
+[     9.773 ms] UART0: True 8 0 0 12 0
+[     9.827 ms] UART0: True 8 0 0 12 0
+[     9.874 ms] UART0: 1 01 Mon Monday
+[     9.916 ms] UART0: False 0 
+[     9.980 ms] UART0: True 15 1 01 Mon Monday
+[    10.045 ms] UART0: True 15 1 01 Mon Monday
+[    10.093 ms] UART0: 1 01 Jan January
+[    10.135 ms] UART0: False 0 
+[    10.202 ms] UART0: True 16 1 01 Jan January
+[    10.269 ms] UART0: True 16 1 01 Jan January
+[    10.293 ms] UART0: AM A
+[    10.319 ms] UART0: False 0 
+[    10.348 ms] UART0: True 4 AM A
+[    10.377 ms] UART0: True 4 AM A
+[    10.400 ms] UART0: a'b
+[    10.426 ms] UART0: False 0 
+[    10.453 ms] UART0: True 3 a'b
+[    10.480 ms] UART0: True 3 a'b
+[    10.503 ms] UART0: a"b
+[    10.528 ms] UART0: False 0 
+[    10.556 ms] UART0: True 3 a"b
+[    10.583 ms] UART0: True 3 a"b
+[    10.604 ms] UART0: xx
+[    10.628 ms] UART0: False 0 
+[    10.653 ms] UART0: True 2 xx
+[    10.678 ms] UART0: True 2 xx
+[    10.700 ms] UART0: abc
+[    10.725 ms] UART0: False 0 
+[    10.752 ms] UART0: True 3 abc
+[    10.779 ms] UART0: True 3 abc
+[    10.833 ms] UART0: 0 0
+[    10.891 ms] UART0: False 0 
+[    10.951 ms] UART0: True 3 0 0
+[    11.011 ms] UART0: True 3 0 0
+[    11.070 ms] UART0: 0001-01-01T00:00:00
+[    11.122 ms] UART0: False 0 
+[    11.203 ms] UART0: True 19 0001-01-01T00:00:00
+[    11.284 ms] UART0: True 19 0001-01-01T00:00:00
+[    11.332 ms] UART0: 00:00:00.000000
+[    11.374 ms] UART0: False 0 
+[    11.439 ms] UART0: True 15 00:00:00.000000
+[    11.504 ms] UART0: True 15 00:00:00.000000
+[    11.528 ms] UART0: 
+[    11.558 ms] UART0: True 0 
+[    11.585 ms] UART0: True 0 
+[    11.612 ms] UART0: True 0 
+[    11.645 ms] UART0: A.D. 0001
+[    11.678 ms] UART0: False 0 
+[    11.722 ms] UART0: True 9 A.D. 0001
+[    11.765 ms] UART0: True 9 A.D. 0001
+[    11.795 ms] UART0: 12
+[    11.828 ms] UART0: False 0 
+[    11.862 ms] UART0: True 2 12
+[    11.895 ms] UART0: True 2 12
+[    11.918 ms] UART0: 00
+[    11.945 ms] UART0: False 0 
+[    11.972 ms] UART0: True 2 00
+[    11.999 ms] UART0: True 2 00
+[    12.022 ms] UART0: 00
+[    12.049 ms] UART0: False 0 
+[    12.076 ms] UART0: True 2 00
+[    12.103 ms] UART0: True 2 00
+[    12.126 ms] UART0: 00
+[    12.153 ms] UART0: False 0 
+[    12.180 ms] UART0: True 2 00
+[    12.208 ms] UART0: True 2 00
+[    12.228 ms] UART0: AM
+[    12.253 ms] UART0: False 0 
+[    12.278 ms] UART0: True 2 AM
+[    12.303 ms] UART0: True 2 AM
+[    12.327 ms] UART0: 00 
+[    12.355 ms] UART0: False 0 
+[    12.385 ms] UART0: True 3 00 
+[    12.414 ms] UART0: True 3 00 
+[    12.446 ms] UART0: 01/01
+[    12.479 ms] UART0: False 0 
+[    12.517 ms] UART0: True 5 01/01
+[    12.556 ms] UART0: True 5 01/01
+[    12.605 ms] UART0: 01/01/0001 00:00:00
+[    12.654 ms] UART0: 01/01/0001 00:00:00
+[    12.892 ms] UART0: 01/01/0001 00:00:00 [           01/01/0001 00:00:00] [00:00                 ] [    0001]
+[    13.363 ms] UART0: Monday, 01 January 0001 | 00:00:00 |   01/02/0001
+[    13.394 ms] UART0: at 00:00!
+[    13.464 ms] UART0: 01/01/0001 00:00
+[    13.522 ms] UART0: Monday, 01 January 0001
+[    13.557 ms] UART0: 00:00:00
+[    13.863 ms] UART0: 01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+[    14.107 ms] UART0: 00:00 00:00:00 00:00:00.0000000 00:00:00 00:00:00 12:00 AM
+[    14.235 ms] UART0: Monday 00:00 Monday, 01 January 0001
+[    14.276 ms] UART0: 01/01/0001
+[    14.305 ms] UART0: 00:00
+[    14.372 ms] UART0: 10
+[    14.401 ms] UART0: 8
+[    14.451 ms] UART0: [01/01/0001]
+[    14.510 ms] UART0: [Monday, 01 January 0001]
+[    14.582 ms] UART0: [Monday, 01 January 0001 00:00]
+[    14.660 ms] UART0: [Monday, 01 January 0001 00:00:00]
+[    14.715 ms] UART0: [01/01/0001 00:00]
+[    14.776 ms] UART0: [01/01/0001 00:00:00]
+[    14.814 ms] UART0: [January 01]
+[    14.852 ms] UART0: [January 01]
+[    14.919 ms] UART0: [0001-01-01T00:00:00.0000001Z]
+[    14.986 ms] UART0: [0001-01-01T00:00:00.0000001Z]
+[    15.051 ms] UART0: [Mon, 01 Jan 0001 00:00:00 GMT]
+[    15.115 ms] UART0: [Mon, 01 Jan 0001 00:00:00 GMT]
+[    15.168 ms] UART0: [0001-01-01T00:00:00]
+[    15.200 ms] UART0: [00:00]
+[    15.237 ms] UART0: [00:00:00]
+[    15.291 ms] UART0: [0001-01-01 00:00:00Z]
+[    15.331 ms] UART0: [0001 January]
+[    15.371 ms] UART0: [0001 January]
+[    15.441 ms] UART0: [0001-01-01 00:00:00.000]
+[    15.478 ms] UART0: [00:00:00]
+[    15.520 ms] UART0: [12:00 AM]
+[    15.566 ms] UART0: [12:00:00 A]
+[    15.626 ms] UART0: [Monday, January 1, 0001]
+[    15.664 ms] UART0: [Mon Jan 01]
+[    15.724 ms] UART0: [1 01 001 0001 00001]
+[    15.764 ms] UART0: [1/1/0001]
+[    15.800 ms] UART0: [Date: 0001]
+[    15.831 ms] UART0: [00]
+[    15.871 ms] UART0: [00.0000001]
+[    15.978 ms] UART0: [00:00:00.0 00 000 0000 00000 000000 0000001]
+[    16.057 ms] UART0: [      0000001]
+[    16.090 ms] UART0: [A.D. A.D.]
+[    16.136 ms] UART0: [0000000000000000001]
+[    16.177 ms] UART0: [January Monday]
+[    16.204 ms] UART0: [0]
+[    16.231 ms] UART0: [0]
+[    16.253 ms] UART0: []
+[    16.277 ms] UART0: [.]
+[    16.307 ms] UART0: [0.]
+[    16.362 ms] UART0: [12:00:00 AM]
+[    16.404 ms] UART0: [01/01/0001]
+[    16.459 ms] UART0: [00010101000000]
+[    16.491 ms] UART0: [00h00]
+[    16.515 ms] UART0: [its]
+[    16.546 ms] UART0: [00:00]
+[    16.592 ms] UART0: [0 0 12 0]
+[    16.641 ms] UART0: [1 01 Mon Monday]
+[    16.691 ms] UART0: [1 01 Jan January]
+[    16.716 ms] UART0: [AM A]
+[    16.738 ms] UART0: [xx]
+[    16.762 ms] UART0: [abc]
+[    16.823 ms] UART0: [0001-01-01T00:00:00]
+[    16.873 ms] UART0: [00:00:00.000000]
+[    16.898 ms] UART0: []
+[    16.933 ms] UART0: [A.D. 0001]
+[    16.965 ms] UART0: [12]
+[    16.989 ms] UART0: [00]
+[    17.014 ms] UART0: [00]
+[    17.039 ms] UART0: [00]
+[    17.061 ms] UART0: [AM]
+[    17.089 ms] UART0: [00 Z]
+[    17.122 ms] UART0: [01/01]
+[    17.190 ms] UART0: 0001-01-01 00:00:00.000
+[    17.247 ms] UART0: False 0 
+[    17.340 ms] UART0: True 23 0001-01-01 00:00:00.000
+[    17.434 ms] UART0: True 23 0001-01-01 00:00:00.000
+[    17.469 ms] UART0: 00:00:00
+[    17.504 ms] UART0: False 0 
+[    17.549 ms] UART0: True 8 00:00:00
+[    17.594 ms] UART0: True 8 00:00:00
+[    17.634 ms] UART0: 12:00 AM
+[    17.673 ms] UART0: False 0 
+[    17.722 ms] UART0: True 8 12:00 AM
+[    17.772 ms] UART0: True 8 12:00 AM
+[    17.816 ms] UART0: 12:00:00 A
+[    17.859 ms] UART0: False 0 
+[    17.917 ms] UART0: True 10 12:00:00 A
+[    17.975 ms] UART0: True 10 12:00:00 A
+[    18.033 ms] UART0: Monday, January 1, 0001
+[    18.079 ms] UART0: False 0 
+[    18.162 ms] UART0: True 23 Monday, January 1, 0001
+[    18.245 ms] UART0: True 23 Monday, January 1, 0001
+[    18.281 ms] UART0: Mon Jan 01
+[    18.316 ms] UART0: False 0 
+[    18.366 ms] UART0: True 10 Mon Jan 01
+[    18.415 ms] UART0: True 10 Mon Jan 01
+[    18.474 ms] UART0: 1 01 001 0001 00001
+[    18.524 ms] UART0: False 0 
+[    18.604 ms] UART0: True 19 1 01 001 0001 00001
+[    18.684 ms] UART0: True 19 1 01 001 0001 00001
+[    18.721 ms] UART0: 1
+[    18.762 ms] UART0: False 0 
+[    18.802 ms] UART0: True 1 1
+[    18.842 ms] UART0: True 1 1
+[    18.878 ms] UART0: 1
+[    18.920 ms] UART0: False 0 
+[    18.959 ms] UART0: True 1 1
+[    18.999 ms] UART0: True 1 1
+[    19.042 ms] UART0: 12
+[    19.089 ms] UART0: False 0 
+[    19.137 ms] UART0: True 2 12
+[    19.184 ms] UART0: True 2 12
+[    19.220 ms] UART0: 1
+[    19.262 ms] UART0: False 0 
+[    19.302 ms] UART0: True 1 1
+[    19.341 ms] UART0: True 1 1
+[    19.377 ms] UART0: 0
+[    19.417 ms] UART0: False 0 
+[    19.456 ms] UART0: True 1 0
+[    19.495 ms] UART0: True 1 0
+[    19.530 ms] UART0: 0
+[    19.571 ms] UART0: False 0 
+[    19.610 ms] UART0: True 1 0
+[    19.648 ms] UART0: True 1 0
+[    19.682 ms] UART0: A
+[    19.720 ms] UART0: False 0 
+[    19.757 ms] UART0: True 1 A
+[    19.793 ms] UART0: True 1 A
+[    19.830 ms] UART0: 0
+[    19.871 ms] UART0: False 0 
+[    19.911 ms] UART0: True 1 0
+[    19.951 ms] UART0: True 1 0
+[    19.985 ms] UART0: 
+[    20.025 ms] UART0: True 0 
+[    20.062 ms] UART0: True 0 
+[    20.100 ms] UART0: True 0 
+[    20.138 ms] UART0: 1/1/0001
+[    20.176 ms] UART0: False 0 
+[    20.224 ms] UART0: True 8 1/1/0001
+[    20.272 ms] UART0: True 8 1/1/0001
+[    20.306 ms] UART0: Date: 0001
+[    20.339 ms] UART0: False 0 
+[    20.386 ms] UART0: True 10 Date: 0001
+[    20.434 ms] UART0: True 10 Date: 0001
+[    20.466 ms] UART0: quoted 00
+[    20.498 ms] UART0: False 0 
+[    20.541 ms] UART0: True 9 quoted 00
+[    20.583 ms] UART0: True 9 quoted 00
+[    20.610 ms] UART0: HH 00
+[    20.639 ms] UART0: False 0 
+[    20.673 ms] UART0: True 5 HH 00
+[    20.707 ms] UART0: True 5 HH 00
+[    20.736 ms] UART0: 00
+[    20.769 ms] UART0: False 0 
+[    20.802 ms] UART0: True 2 00
+[    20.834 ms] UART0: True 2 00
+[    20.873 ms] UART0: 00.0000001
+[    20.910 ms] UART0: False 0 
+[    20.961 ms] UART0: True 10 00.0000001
+[    21.013 ms] UART0: True 10 00.0000001
+[    21.118 ms] UART0: 00:00:00.0 00 000 0000 00000 000000 0000001
+[    21.197 ms] UART0: False 0 
+[    21.274 ms] UART0: False 0 
+[    21.422 ms] UART0: True 43 00:00:00.0 00 000 0000 00000 000000 0000001
+[    21.499 ms] UART0:       0000001
+[    21.573 ms] UART0: False 0 
+[    21.666 ms] UART0: True 13       0000001
+[    21.759 ms] UART0: True 13       0000001
+[    21.790 ms] UART0: A.D. A.D.
+[    21.820 ms] UART0: False 0 
+[    21.861 ms] UART0: True 9 A.D. A.D.
+[    21.903 ms] UART0: True 9 A.D. A.D.
+[    21.947 ms] UART0: 0000000000000000001
+[    21.983 ms] UART0: False 0 
+[    22.049 ms] UART0: True 19 0000000000000000001
+[    22.114 ms] UART0: True 19 0000000000000000001
+[    22.153 ms] UART0: January Monday
+[    22.188 ms] UART0: False 0 
+[    22.244 ms] UART0: True 14 January Monday
+[    22.301 ms] UART0: True 14 January Monday
+[    22.326 ms] UART0: 0
+[    22.356 ms] UART0: False 0 
+[    22.384 ms] UART0: True 1 0
+[    22.412 ms] UART0: True 1 0
+[    22.437 ms] UART0: 0
+[    22.467 ms] UART0: False 0 
+[    22.496 ms] UART0: True 1 0
+[    22.524 ms] UART0: True 1 0
+[    22.544 ms] UART0: 
+[    22.571 ms] UART0: True 0 
+[    22.595 ms] UART0: True 0 
+[    22.619 ms] UART0: True 0 
+[    22.641 ms] UART0: .
+[    22.669 ms] UART0: False 0 
+[    22.694 ms] UART0: True 1 .
+[    22.720 ms] UART0: True 1 .
+[    22.748 ms] UART0: 0.
+[    22.780 ms] UART0: False 0 
+[    22.811 ms] UART0: True 2 0.
+[    22.843 ms] UART0: True 2 0.
+[    22.894 ms] UART0: 
+[    22.952 ms] UART0: True 0 
+[    23.006 ms] UART0: True 0 
+[    23.061 ms] UART0: True 0 
+[    23.114 ms] UART0: 12:00:00 AM
+[    23.164 ms] UART0: False 0 
+[    23.232 ms] UART0: True 11 12:00:00 AM
+[    23.299 ms] UART0: True 11 12:00:00 AM
+[    23.339 ms] UART0: 01/01/0001
+[    23.378 ms] UART0: False 0 
+[    23.432 ms] UART0: True 10 01/01/0001
+[    23.486 ms] UART0: True 10 01/01/0001
+[    23.539 ms] UART0: 00010101000000
+[    23.587 ms] UART0: False 0 
+[    23.657 ms] UART0: True 14 00010101000000
+[    23.727 ms] UART0: True 14 00010101000000
+[    23.756 ms] UART0: 00h00
+[    23.788 ms] UART0: False 0 
+[    23.824 ms] UART0: True 5 00h00
+[    23.861 ms] UART0: True 5 00h00
+[    23.884 ms] UART0: its
+[    23.910 ms] UART0: False 0 
+[    23.938 ms] UART0: True 3 its
+[    23.965 ms] UART0: True 3 its
+[    23.994 ms] UART0: 00:00
+[    24.026 ms] UART0: False 0 
+[    24.062 ms] UART0: True 5 00:00
+[    24.098 ms] UART0: True 5 00:00
+[    24.142 ms] UART0: 0 0 12 0
+[    24.186 ms] UART0: False 0 
+[    24.240 ms] UART0: True 8 0 0 12 0
+[    24.294 ms] UART0: True 8 0 0 12 0
+[    24.341 ms] UART0: 1 01 Mon Monday
+[    24.383 ms] UART0: False 0 
+[    24.448 ms] UART0: True 15 1 01 Mon Monday
+[    24.512 ms] UART0: True 15 1 01 Mon Monday
+[    24.560 ms] UART0: 1 01 Jan January
+[    24.602 ms] UART0: False 0 
+[    24.669 ms] UART0: True 16 1 01 Jan January
+[    24.736 ms] UART0: True 16 1 01 Jan January
+[    24.760 ms] UART0: AM A
+[    24.786 ms] UART0: False 0 
+[    24.815 ms] UART0: True 4 AM A
+[    24.845 ms] UART0: True 4 AM A
+[    24.867 ms] UART0: a'b
+[    24.893 ms] UART0: False 0 
+[    24.920 ms] UART0: True 3 a'b
+[    24.947 ms] UART0: True 3 a'b
+[    24.970 ms] UART0: a"b
+[    24.995 ms] UART0: False 0 
+[    25.023 ms] UART0: True 3 a"b
+[    25.050 ms] UART0: True 3 a"b
+[    25.071 ms] UART0: xx
+[    25.096 ms] UART0: False 0 
+[    25.120 ms] UART0: True 2 xx
+[    25.145 ms] UART0: True 2 xx
+[    25.167 ms] UART0: abc
+[    25.192 ms] UART0: False 0 
+[    25.219 ms] UART0: True 3 abc
+[    25.246 ms] UART0: True 3 abc
+[    25.301 ms] UART0: 0 0
+[    25.359 ms] UART0: False 0 
+[    25.418 ms] UART0: True 3 0 0
+[    25.478 ms] UART0: True 3 0 0
+[    25.537 ms] UART0: 0001-01-01T00:00:00
+[    25.589 ms] UART0: False 0 
+[    25.670 ms] UART0: True 19 0001-01-01T00:00:00
+[    25.751 ms] UART0: True 19 0001-01-01T00:00:00
+[    25.799 ms] UART0: 00:00:00.000000
+[    25.841 ms] UART0: False 0 
+[    25.906 ms] UART0: True 15 00:00:00.000000
+[    25.971 ms] UART0: True 15 00:00:00.000000
+[    25.995 ms] UART0: 
+[    26.025 ms] UART0: True 0 
+[    26.052 ms] UART0: True 0 
+[    26.079 ms] UART0: True 0 
+[    26.112 ms] UART0: A.D. 0001
+[    26.145 ms] UART0: False 0 
+[    26.189 ms] UART0: True 9 A.D. 0001
+[    26.233 ms] UART0: True 9 A.D. 0001
+[    26.262 ms] UART0: 12
+[    26.295 ms] UART0: False 0 
+[    26.329 ms] UART0: True 2 12
+[    26.362 ms] UART0: True 2 12
+[    26.385 ms] UART0: 00
+[    26.412 ms] UART0: False 0 
+[    26.439 ms] UART0: True 2 00
+[    26.466 ms] UART0: True 2 00
+[    26.489 ms] UART0: 00
+[    26.516 ms] UART0: False 0 
+[    26.543 ms] UART0: True 2 00
+[    26.571 ms] UART0: True 2 00
+[    26.593 ms] UART0: 00
+[    26.621 ms] UART0: False 0 
+[    26.648 ms] UART0: True 2 00
+[    26.675 ms] UART0: True 2 00
+[    26.695 ms] UART0: AM
+[    26.720 ms] UART0: False 0 
+[    26.745 ms] UART0: True 2 AM
+[    26.770 ms] UART0: True 2 AM
+[    26.795 ms] UART0: 00 Z
+[    26.824 ms] UART0: False 0 
+[    26.855 ms] UART0: True 4 00 Z
+[    26.887 ms] UART0: True 4 00 Z
+[    26.918 ms] UART0: 01/01
+[    26.952 ms] UART0: False 0 
+[    26.990 ms] UART0: True 5 01/01
+[    27.028 ms] UART0: True 5 01/01
+[    27.079 ms] UART0: 01/01/0001 00:00:00
+[    27.129 ms] UART0: 01/01/0001 00:00:00
+[    27.370 ms] UART0: 01/01/0001 00:00:00 [           01/01/0001 00:00:00] [00:00                 ] [    0001]
+[    27.841 ms] UART0: Monday, 01 January 0001 | 00:00:00 |   01/02/0001
+[    27.872 ms] UART0: at 00:00!
+[    27.942 ms] UART0: 01/01/0001 00:00
+[    28.000 ms] UART0: Monday, 01 January 0001
+[    28.035 ms] UART0: 00:00:00
+[    28.342 ms] UART0: 01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+[    28.589 ms] UART0: 00:00 00:00:00 00:00:00.0000001 00:00:00 00:00:00 12:00 AM
+[    28.718 ms] UART0: Monday 00:00 Monday, 01 January 0001
+[    28.758 ms] UART0: 01/01/0001
+[    28.787 ms] UART0: 00:00
+[    28.854 ms] UART0: 10
+[    28.883 ms] UART0: 8
+[    28.975 ms] UART0: [01/01/0001]
+[    29.077 ms] UART0: [Monday, 01 January 0001]
+[    29.191 ms] UART0: [Monday, 01 January 0001 00:00]
+[    29.311 ms] UART0: [Monday, 01 January 0001 00:00:00]
+[    29.409 ms] UART0: [01/01/0001 00:00]
+[    29.513 ms] UART0: [01/01/0001 00:00:00]
+[    29.593 ms] UART0: [January 01]
+[    29.673 ms] UART0: [January 01]
+[    29.819 ms] UART0: [0001-01-01T00:00:00.9999999]
+[    29.964 ms] UART0: [0001-01-01T00:00:00.9999999]
+[    30.070 ms] UART0: [Mon, 01 Jan 0001 00:00:00 GMT]
+[    30.176 ms] UART0: [Mon, 01 Jan 0001 00:00:00 GMT]
+[    30.256 ms] UART0: [0001-01-01T00:00:00]
+[    30.330 ms] UART0: [00:00]
+[    30.410 ms] UART0: [00:00:00]
+[    30.491 ms] UART0: [0001-01-01 00:00:00Z]
+[    30.574 ms] UART0: [0001 January]
+[    30.656 ms] UART0: [0001 January]
+[    30.786 ms] UART0: [0001-01-01 00:00:00.999]
+[    30.865 ms] UART0: [00:00:00]
+[    30.949 ms] UART0: [12:00 AM]
+[    31.038 ms] UART0: [12:00:00 A]
+[    31.140 ms] UART0: [Monday, January 1, 0001]
+[    31.220 ms] UART0: [Mon Jan 01]
+[    31.323 ms] UART0: [1 01 001 0001 00001]
+[    31.406 ms] UART0: [1/1/0001]
+[    31.484 ms] UART0: [Date: 0001]
+[    31.579 ms] UART0: [00.999]
+[    31.720 ms] UART0: [00.9999999]
+[    32.059 ms] UART0: [00:00:00.9 99 999 9999 99999 999999 9999999]
+[    32.398 ms] UART0: [9 99 999 9999 99999 999999 9999999]
+[    32.473 ms] UART0: [A.D. A.D.]
+[    32.561 ms] UART0: [0000000000000000001]
+[    32.645 ms] UART0: [January Monday]
+[    32.720 ms] UART0: [0.9]
+[    32.796 ms] UART0: [0.9]
+[    32.867 ms] UART0: [.9]
+[    32.940 ms] UART0: [..9]
+[    33.027 ms] UART0: [0..99]
+[    33.155 ms] UART0: [12:00:00.9999 AM]
+[    33.240 ms] UART0: [01/01/0001]
+[    33.337 ms] UART0: [00010101000000]
+[    33.411 ms] UART0: [00h00]
+[    33.478 ms] UART0: [its]
+[    33.551 ms] UART0: [00:00]
+[    33.640 ms] UART0: [0 0 12 0]
+[    33.731 ms] UART0: [1 01 Mon Monday]
+[    33.823 ms] UART0: [1 01 Jan January]
+[    33.891 ms] UART0: [AM A]
+[    33.956 ms] UART0: [xx]
+[    34.022 ms] UART0: [abc]
+[    34.126 ms] UART0: [0001-01-01T00:00:00]
+[    34.262 ms] UART0: [00:00:00.999999]
+[    34.342 ms] UART0: [9.9]
+[    34.420 ms] UART0: [A.D. 0001]
+[    34.493 ms] UART0: [12]
+[    34.560 ms] UART0: [00]
+[    34.628 ms] UART0: [00]
+[    34.695 ms] UART0: [00]
+[    34.760 ms] UART0: [AM]
+[    34.828 ms] UART0: [00 ]
+[    34.904 ms] UART0: [01/01]
+[    35.031 ms] UART0: 0001-01-01 00:00:00.999
+[    35.148 ms] UART0: False 0 
+[    35.301 ms] UART0: True 23 0001-01-01 00:00:00.999
+[    35.453 ms] UART0: True 23 0001-01-01 00:00:00.999
+[    35.531 ms] UART0: 00:00:00
+[    35.609 ms] UART0: False 0 
+[    35.696 ms] UART0: True 8 00:00:00
+[    35.784 ms] UART0: True 8 00:00:00
+[    35.866 ms] UART0: 12:00 AM
+[    35.948 ms] UART0: False 0 
+[    36.039 ms] UART0: True 8 12:00 AM
+[    36.131 ms] UART0: True 8 12:00 AM
+[    36.218 ms] UART0: 12:00:00 A
+[    36.303 ms] UART0: False 0 
+[    36.404 ms] UART0: True 10 12:00:00 A
+[    36.504 ms] UART0: True 10 12:00:00 A
+[    36.604 ms] UART0: Monday, January 1, 0001
+[    36.693 ms] UART0: False 0 
+[    36.818 ms] UART0: True 23 Monday, January 1, 0001
+[    36.943 ms] UART0: True 23 Monday, January 1, 0001
+[    37.022 ms] UART0: Mon Jan 01
+[    37.099 ms] UART0: False 0 
+[    37.191 ms] UART0: True 10 Mon Jan 01
+[    37.283 ms] UART0: True 10 Mon Jan 01
+[    37.384 ms] UART0: 1 01 001 0001 00001
+[    37.477 ms] UART0: False 0 
+[    37.599 ms] UART0: True 19 1 01 001 0001 00001
+[    37.722 ms] UART0: True 19 1 01 001 0001 00001
+[    37.843 ms] UART0: 1
+[    37.969 ms] UART0: False 0 
+[    38.094 ms] UART0: True 1 1
+[    38.219 ms] UART0: True 1 1
+[    38.340 ms] UART0: 1
+[    38.466 ms] UART0: False 0 
+[    38.591 ms] UART0: True 1 1
+[    38.715 ms] UART0: True 1 1
+[    38.843 ms] UART0: 12
+[    38.975 ms] UART0: False 0 
+[    39.107 ms] UART0: True 2 12
+[    39.239 ms] UART0: True 2 12
+[    39.361 ms] UART0: 1
+[    39.487 ms] UART0: False 0 
+[    39.611 ms] UART0: True 1 1
+[    39.736 ms] UART0: True 1 1
+[    39.856 ms] UART0: 0
+[    39.982 ms] UART0: False 0 
+[    40.105 ms] UART0: True 1 0
+[    40.229 ms] UART0: True 1 0
+[    40.349 ms] UART0: 0
+[    40.474 ms] UART0: False 0 
+[    40.598 ms] UART0: True 1 0
+[    40.722 ms] UART0: True 1 0
+[    40.840 ms] UART0: A
+[    40.963 ms] UART0: False 0 
+[    41.084 ms] UART0: True 1 A
+[    41.206 ms] UART0: True 1 A
+[    41.330 ms] UART0: 9
+[    41.459 ms] UART0: False 0 
+[    41.586 ms] UART0: True 1 9
+[    41.714 ms] UART0: True 1 9
+[    41.839 ms] UART0: 9
+[    41.968 ms] UART0: False 0 
+[    42.097 ms] UART0: True 1 9
+[    42.225 ms] UART0: True 1 9
+[    42.305 ms] UART0: 1/1/0001
+[    42.386 ms] UART0: False 0 
+[    42.476 ms] UART0: True 8 1/1/0001
+[    42.566 ms] UART0: True 8 1/1/0001
+[    42.643 ms] UART0: Date: 0001
+[    42.718 ms] UART0: False 0 
+[    42.808 ms] UART0: True 10 Date: 0001
+[    42.898 ms] UART0: True 10 Date: 0001
+[    42.973 ms] UART0: quoted 00
+[    43.047 ms] UART0: False 0 
+[    43.132 ms] UART0: True 9 quoted 00
+[    43.217 ms] UART0: True 9 quoted 00
+[    43.287 ms] UART0: HH 00
+[    43.358 ms] UART0: False 0 
+[    43.434 ms] UART0: True 5 HH 00
+[    43.511 ms] UART0: True 5 HH 00
+[    43.604 ms] UART0: 00.999
+[    43.698 ms] UART0: False 0 
+[    43.799 ms] UART0: True 6 00.999
+[    43.900 ms] UART0: True 6 00.999
+[    44.038 ms] UART0: 00.9999999
+[    44.176 ms] UART0: False 0 
+[    44.327 ms] UART0: True 10 00.9999999
+[    44.479 ms] UART0: True 10 00.9999999
+[    44.817 ms] UART0: 00:00:00.9 99 999 9999 99999 999999 9999999
+[    45.129 ms] UART0: False 0 
+[    45.439 ms] UART0: False 0 
+[    45.819 ms] UART0: True 43 00:00:00.9 99 999 9999 99999 999999 9999999
+[    46.156 ms] UART0: 9 99 999 9999 99999 999999 9999999
+[    46.473 ms] UART0: False 0 
+[    46.789 ms] UART0: False 0 
+[    47.160 ms] UART0: True 34 9 99 999 9999 99999 999999 9999999
+[    47.234 ms] UART0: A.D. A.D.
+[    47.306 ms] UART0: False 0 
+[    47.390 ms] UART0: True 9 A.D. A.D.
+[    47.474 ms] UART0: True 9 A.D. A.D.
+[    47.560 ms] UART0: 0000000000000000001
+[    47.639 ms] UART0: False 0 
+[    47.747 ms] UART0: True 19 0000000000000000001
+[    47.855 ms] UART0: True 19 0000000000000000001
+[    47.936 ms] UART0: January Monday
+[    48.014 ms] UART0: False 0 
+[    48.112 ms] UART0: True 14 January Monday
+[    48.211 ms] UART0: True 14 January Monday
+[    48.284 ms] UART0: 0.9
+[    48.361 ms] UART0: False 0 
+[    48.440 ms] UART0: True 3 0.9
+[    48.519 ms] UART0: True 3 0.9
+[    48.592 ms] UART0: 0.9
+[    48.669 ms] UART0: False 0 
+[    48.748 ms] UART0: True 3 0.9
+[    48.827 ms] UART0: True 3 0.9
+[    48.897 ms] UART0: .9
+[    48.971 ms] UART0: False 0 
+[    49.045 ms] UART0: True 2 .9
+[    49.119 ms] UART0: True 2 .9
+[    49.190 ms] UART0: ..9
+[    49.265 ms] UART0: False 0 
+[    49.341 ms] UART0: True 3 ..9
+[    49.417 ms] UART0: True 3 ..9
+[    49.502 ms] UART0: 0..99
+[    49.589 ms] UART0: False 0 
+[    49.681 ms] UART0: True 5 0..99
+[    49.772 ms] UART0: True 5 0..99
+[    49.962 ms] UART0: 99
+[    50.155 ms] UART0: False 0 
+[    50.349 ms] UART0: True 2 99
+[    50.543 ms] UART0: True 2 99
+[    50.669 ms] UART0: 12:00:00.9999 AM
+[    50.790 ms] UART0: False 0 
+[    50.935 ms] UART0: True 16 12:00:00.9999 AM
+[    51.080 ms] UART0: True 16 12:00:00.9999 AM
+[    51.163 ms] UART0: 01/01/0001
+[    51.245 ms] UART0: False 0 
+[    51.341 ms] UART0: True 10 01/01/0001
+[    51.437 ms] UART0: True 10 01/01/0001
+[    51.532 ms] UART0: 00010101000000
+[    51.623 ms] UART0: False 0 
+[    51.735 ms] UART0: True 14 00010101000000
+[    51.848 ms] UART0: True 14 00010101000000
+[    51.920 ms] UART0: 00h00
+[    51.994 ms] UART0: False 0 
+[    52.072 ms] UART0: True 5 00h00
+[    52.151 ms] UART0: True 5 00h00
+[    52.216 ms] UART0: its
+[    52.285 ms] UART0: False 0 
+[    52.355 ms] UART0: True 3 its
+[    52.425 ms] UART0: True 3 its
+[    52.497 ms] UART0: 00:00
+[    52.570 ms] UART0: False 0 
+[    52.649 ms] UART0: True 5 00:00
+[    52.727 ms] UART0: True 5 00:00
+[    52.814 ms] UART0: 0 0 12 0
+[    52.901 ms] UART0: False 0 
+[    52.997 ms] UART0: True 8 0 0 12 0
+[    53.094 ms] UART0: True 8 0 0 12 0
+[    53.183 ms] UART0: 1 01 Mon Monday
+[    53.267 ms] UART0: False 0 
+[    53.374 ms] UART0: True 15 1 01 Mon Monday
+[    53.481 ms] UART0: True 15 1 01 Mon Monday
+[    53.571 ms] UART0: 1 01 Jan January
+[    53.656 ms] UART0: False 0 
+[    53.766 ms] UART0: True 16 1 01 Jan January
+[    53.875 ms] UART0: True 16 1 01 Jan January
+[    53.941 ms] UART0: AM A
+[    54.009 ms] UART0: False 0 
+[    54.081 ms] UART0: True 4 AM A
+[    54.153 ms] UART0: True 4 AM A
+[    54.217 ms] UART0: a'b
+[    54.286 ms] UART0: False 0 
+[    54.355 ms] UART0: True 3 a'b
+[    54.425 ms] UART0: True 3 a'b
+[    54.490 ms] UART0: a"b
+[    54.558 ms] UART0: False 0 
+[    54.628 ms] UART0: True 3 a"b
+[    54.698 ms] UART0: True 3 a"b
+[    54.761 ms] UART0: xx
+[    54.828 ms] UART0: False 0 
+[    54.895 ms] UART0: True 2 xx
+[    54.962 ms] UART0: True 2 xx
+[    55.026 ms] UART0: abc
+[    55.094 ms] UART0: False 0 
+[    55.163 ms] UART0: True 3 abc
+[    55.233 ms] UART0: True 3 abc
+[    55.414 ms] UART0: 0 0
+[    55.600 ms] UART0: False 0 
+[    55.787 ms] UART0: True 3 0 0
+[    55.974 ms] UART0: True 3 0 0
+[    56.075 ms] UART0: 0001-01-01T00:00:00
+[    56.170 ms] UART0: False 0 
+[    56.293 ms] UART0: True 19 0001-01-01T00:00:00
+[    56.417 ms] UART0: True 19 0001-01-01T00:00:00
+[    56.551 ms] UART0: 00:00:00.999999
+[    56.681 ms] UART0: False 0 
+[    56.833 ms] UART0: True 15 00:00:00.999999
+[    56.985 ms] UART0: True 15 00:00:00.999999
+[    57.064 ms] UART0: 9.9
+[    57.145 ms] UART0: False 0 
+[    57.228 ms] UART0: True 3 9.9
+[    57.312 ms] UART0: True 3 9.9
+[    57.387 ms] UART0: A.D. 0001
+[    57.462 ms] UART0: False 0 
+[    57.549 ms] UART0: True 9 A.D. 0001
+[    57.635 ms] UART0: True 9 A.D. 0001
+[    57.707 ms] UART0: 12
+[    57.782 ms] UART0: False 0 
+[    57.858 ms] UART0: True 2 12
+[    57.934 ms] UART0: True 2 12
+[    57.999 ms] UART0: 00
+[    58.069 ms] UART0: False 0 
+[    58.138 ms] UART0: True 2 00
+[    58.208 ms] UART0: True 2 00
+[    58.273 ms] UART0: 00
+[    58.343 ms] UART0: False 0 
+[    58.412 ms] UART0: True 2 00
+[    58.482 ms] UART0: True 2 00
+[    58.547 ms] UART0: 00
+[    58.617 ms] UART0: False 0 
+[    58.686 ms] UART0: True 2 00
+[    58.756 ms] UART0: True 2 00
+[    58.819 ms] UART0: AM
+[    58.886 ms] UART0: False 0 
+[    58.953 ms] UART0: True 2 AM
+[    59.020 ms] UART0: True 2 AM
+[    59.087 ms] UART0: 00 
+[    59.158 ms] UART0: False 0 
+[    59.230 ms] UART0: True 3 00 
+[    59.301 ms] UART0: True 3 00 
+[    59.375 ms] UART0: 01/01
+[    59.451 ms] UART0: False 0 
+[    59.532 ms] UART0: True 5 01/01
+[    59.613 ms] UART0: True 5 01/01
+[    59.690 ms] UART0: 01/01/0001 00:00:00
+[    59.768 ms] UART0: 01/01/0001 00:00:00
+[    60.218 ms] UART0: 01/01/0001 00:00:00 [           01/01/0001 00:00:00] [00:00                 ] [    0001]
+[    60.773 ms] UART0: Monday, 01 January 0001 | 00:00:00 |   01/02/0001
+[    60.847 ms] UART0: at 00:00!
+[    61.002 ms] UART0: 01/01/0001 00:00
+[    61.102 ms] UART0: Monday, 01 January 0001
+[    61.180 ms] UART0: 00:00:00
+[    61.514 ms] UART0: 01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+[    62.031 ms] UART0: 00:00 00:00:00 00:00:00.9999999 00:00:00 00:00:00.999 12:00 AM
+[    62.202 ms] UART0: Monday 00:00 Monday, 01 January 0001
+[    62.242 ms] UART0: 01/01/0001
+[    62.314 ms] UART0: 00:00
+[    62.381 ms] UART0: 10
+[    62.452 ms] UART0: 8
+[    62.546 ms] UART0: [01/01/0001]
+[    62.649 ms] UART0: [Monday, 01 January 0001]
+[    62.765 ms] UART0: [Monday, 01 January 0001 00:00]
+[    62.888 ms] UART0: [Monday, 01 January 0001 00:00:01]
+[    62.988 ms] UART0: [01/01/0001 00:00]
+[    63.094 ms] UART0: [01/01/0001 00:00:01]
+[    63.176 ms] UART0: [January 01]
+[    63.258 ms] UART0: [January 01]
+[    63.354 ms] UART0: [0001-01-01T00:00:01.0000000Z]
+[    63.450 ms] UART0: [0001-01-01T00:00:01.0000000Z]
+[    63.558 ms] UART0: [Mon, 01 Jan 0001 00:00:01 GMT]
+[    63.666 ms] UART0: [Mon, 01 Jan 0001 00:00:01 GMT]
+[    63.748 ms] UART0: [0001-01-01T00:00:01]
+[    63.823 ms] UART0: [00:00]
+[    63.906 ms] UART0: [00:00:01]
+[    63.989 ms] UART0: [0001-01-01 00:00:01Z]
+[    64.073 ms] UART0: [0001 January]
+[    64.157 ms] UART0: [0001 January]
+[    64.272 ms] UART0: [0001-01-01 00:00:01.000]
+[    64.355 ms] UART0: [00:00:01]
+[    64.440 ms] UART0: [12:00 AM]
+[    64.532 ms] UART0: [12:00:01 A]
+[    64.635 ms] UART0: [Monday, January 1, 0001]
+[    64.718 ms] UART0: [Mon Jan 01]
+[    64.822 ms] UART0: [1 01 001 0001 00001]
+[    64.906 ms] UART0: [1/1/0001]
+[    64.987 ms] UART0: [Date: 0001]
+[    65.062 ms] UART0: [01]
+[    65.143 ms] UART0: [01]
+[    65.293 ms] UART0: [00:00:01.0 00 000 0000 00000 000000 0000000]
+[    65.412 ms] UART0: [      ]
+[    65.489 ms] UART0: [A.D. A.D.]
+[    65.579 ms] UART0: [0000000000000000001]
+[    65.665 ms] UART0: [January Monday]
+[    65.737 ms] UART0: [1]
+[    65.808 ms] UART0: [0]
+[    65.874 ms] UART0: []
+[    65.943 ms] UART0: [.]
+[    66.018 ms] UART0: [1.]
+[    66.117 ms] UART0: [12:00:01 AM]
+[    66.204 ms] UART0: [01/01/0001]
+[    66.304 ms] UART0: [00010101000001]
+[    66.380 ms] UART0: [00h00]
+[    66.448 ms] UART0: [its]
+[    66.524 ms] UART0: [00:01]
+[    66.616 ms] UART0: [0 1 12 0]
+[    66.709 ms] UART0: [1 01 Mon Monday]
+[    66.803 ms] UART0: [1 01 Jan January]
+[    66.872 ms] UART0: [AM A]
+[    66.939 ms] UART0: [xx]
+[    67.006 ms] UART0: [abc]
+[    67.113 ms] UART0: [0001-01-01T00:00:01]
+[    67.207 ms] UART0: [00:00:01.000000]
+[    67.277 ms] UART0: []
+[    67.356 ms] UART0: [A.D. 0001]
+[    67.431 ms] UART0: [12]
+[    67.500 ms] UART0: [00]
+[    67.569 ms] UART0: [00]
+[    67.639 ms] UART0: [01]
+[    67.706 ms] UART0: [AM]
+[    67.777 ms] UART0: [00 Z]
+[    67.855 ms] UART0: [01/01]
+[    67.968 ms] UART0: 0001-01-01 00:00:01.000
+[    68.070 ms] UART0: False 0 
+[    68.209 ms] UART0: True 23 0001-01-01 00:00:01.000
+[    68.347 ms] UART0: True 23 0001-01-01 00:00:01.000
+[    68.427 ms] UART0: 00:00:01
+[    68.508 ms] UART0: False 0 
+[    68.598 ms] UART0: True 8 00:00:01
+[    68.688 ms] UART0: True 8 00:00:01
+[    68.772 ms] UART0: 12:00 AM
+[    68.855 ms] UART0: False 0 
+[    68.949 ms] UART0: True 8 12:00 AM
+[    69.042 ms] UART0: True 8 12:00 AM
+[    69.132 ms] UART0: 12:00:01 A
+[    69.220 ms] UART0: False 0 
+[    69.323 ms] UART0: True 10 12:00:01 A
+[    69.426 ms] UART0: True 10 12:00:01 A
+[    69.527 ms] UART0: Monday, January 1, 0001
+[    69.618 ms] UART0: False 0 
+[    69.745 ms] UART0: True 23 Monday, January 1, 0001
+[    69.872 ms] UART0: True 23 Monday, January 1, 0001
+[    69.953 ms] UART0: Mon Jan 01
+[    70.032 ms] UART0: False 0 
+[    70.125 ms] UART0: True 10 Mon Jan 01
+[    70.219 ms] UART0: True 10 Mon Jan 01
+[    70.322 ms] UART0: 1 01 001 0001 00001
+[    70.416 ms] UART0: False 0 
+[    70.541 ms] UART0: True 19 1 01 001 0001 00001
+[    70.665 ms] UART0: True 19 1 01 001 0001 00001
+[    70.790 ms] UART0: 1
+[    70.920 ms] UART0: False 0 
+[    71.048 ms] UART0: True 1 1
+[    71.176 ms] UART0: True 1 1
+[    71.301 ms] UART0: 1
+[    71.431 ms] UART0: False 0 
+[    71.559 ms] UART0: True 1 1
+[    71.687 ms] UART0: True 1 1
+[    71.818 ms] UART0: 12
+[    71.954 ms] UART0: False 0 
+[    72.090 ms] UART0: True 2 12
+[    72.225 ms] UART0: True 2 12
+[    72.350 ms] UART0: 1
+[    72.480 ms] UART0: False 0 
+[    72.608 ms] UART0: True 1 1
+[    72.736 ms] UART0: True 1 1
+[    72.860 ms] UART0: 0
+[    72.989 ms] UART0: False 0 
+[    73.116 ms] UART0: True 1 0
+[    73.243 ms] UART0: True 1 0
+[    73.368 ms] UART0: 1
+[    73.497 ms] UART0: False 0 
+[    73.625 ms] UART0: True 1 1
+[    73.754 ms] UART0: True 1 1
+[    73.875 ms] UART0: A
+[    74.002 ms] UART0: False 0 
+[    74.127 ms] UART0: True 1 A
+[    74.252 ms] UART0: True 1 A
+[    74.377 ms] UART0: 0
+[    74.506 ms] UART0: False 0 
+[    74.634 ms] UART0: True 1 0
+[    74.763 ms] UART0: True 1 0
+[    74.885 ms] UART0: 
+[    75.014 ms] UART0: True 0 
+[    75.140 ms] UART0: True 0 
+[    75.265 ms] UART0: True 0 
+[    75.348 ms] UART0: 1/1/0001
+[    75.430 ms] UART0: False 0 
+[    75.522 ms] UART0: True 8 1/1/0001
+[    75.614 ms] UART0: True 8 1/1/0001
+[    75.692 ms] UART0: Date: 0001
+[    75.769 ms] UART0: False 0 
+[    75.861 ms] UART0: True 10 Date: 0001
+[    75.953 ms] UART0: True 10 Date: 0001
+[    76.029 ms] UART0: quoted 00
+[    76.105 ms] UART0: False 0 
+[    76.192 ms] UART0: True 9 quoted 00
+[    76.279 ms] UART0: True 9 quoted 00
+[    76.350 ms] UART0: HH 00
+[    76.424 ms] UART0: False 0 
+[    76.502 ms] UART0: True 5 HH 00
+[    76.580 ms] UART0: True 5 HH 00
+[    76.653 ms] UART0: 01
+[    76.731 ms] UART0: False 0 
+[    76.809 ms] UART0: True 2 01
+[    76.887 ms] UART0: True 2 01
+[    76.966 ms] UART0: 01
+[    77.048 ms] UART0: False 0 
+[    77.131 ms] UART0: True 2 01
+[    77.214 ms] UART0: True 2 01
+[    77.362 ms] UART0: 00:00:01.0 00 000 0000 00000 000000 0000000
+[    77.484 ms] UART0: False 0 
+[    77.606 ms] UART0: False 0 
+[    77.796 ms] UART0: True 43 00:00:01.0 00 000 0000 00000 000000 0000000
+[    77.914 ms] UART0:       
+[    78.033 ms] UART0: False 0 
+[    78.158 ms] UART0: True 6       
+[    78.283 ms] UART0: True 6       
+[    78.358 ms] UART0: A.D. A.D.
+[    78.433 ms] UART0: False 0 
+[    78.519 ms] UART0: True 9 A.D. A.D.
+[    78.604 ms] UART0: True 9 A.D. A.D.
+[    78.692 ms] UART0: 0000000000000000001
+[    78.773 ms] UART0: False 0 
+[    78.882 ms] UART0: True 19 0000000000000000001
+[    78.992 ms] UART0: True 19 0000000000000000001
+[    79.076 ms] UART0: January Monday
+[    79.155 ms] UART0: False 0 
+[    79.255 ms] UART0: True 14 January Monday
+[    79.355 ms] UART0: True 14 January Monday
+[    79.425 ms] UART0: 1
+[    79.500 ms] UART0: False 0 
+[    79.574 ms] UART0: True 1 1
+[    79.647 ms] UART0: True 1 1
+[    79.717 ms] UART0: 0
+[    79.791 ms] UART0: False 0 
+[    79.863 ms] UART0: True 1 0
+[    79.936 ms] UART0: True 1 0
+[    80.000 ms] UART0: 
+[    80.071 ms] UART0: True 0 
+[    80.139 ms] UART0: True 0 
+[    80.207 ms] UART0: True 0 
+[    80.274 ms] UART0: .
+[    80.346 ms] UART0: False 0 
+[    80.415 ms] UART0: True 1 .
+[    80.485 ms] UART0: True 1 .
+[    80.558 ms] UART0: 1.
+[    80.635 ms] UART0: False 0 
+[    80.712 ms] UART0: True 2 1.
+[    80.789 ms] UART0: True 2 1.
+[    80.972 ms] UART0: 
+[    81.162 ms] UART0: True 0 
+[    81.349 ms] UART0: True 0 
+[    81.536 ms] UART0: True 0 
+[    81.634 ms] UART0: 12:00:01 AM
+[    81.730 ms] UART0: False 0 
+[    81.843 ms] UART0: True 11 12:00:01 AM
+[    81.955 ms] UART0: True 11 12:00:01 AM
+[    82.040 ms] UART0: 01/01/0001
+[    82.123 ms] UART0: False 0 
+[    82.221 ms] UART0: True 10 01/01/0001
+[    82.319 ms] UART0: True 10 01/01/0001
+[    82.417 ms] UART0: 00010101000001
+[    82.510 ms] UART0: False 0 
+[    82.625 ms] UART0: True 14 00010101000001
+[    82.740 ms] UART0: True 14 00010101000001
+[    82.814 ms] UART0: 00h00
+[    82.889 ms] UART0: False 0 
+[    82.970 ms] UART0: True 5 00h00
+[    83.051 ms] UART0: True 5 00h00
+[    83.118 ms] UART0: its
+[    83.188 ms] UART0: False 0 
+[    83.260 ms] UART0: True 3 its
+[    83.332 ms] UART0: True 3 its
+[    83.406 ms] UART0: 00:01
+[    83.482 ms] UART0: False 0 
+[    83.563 ms] UART0: True 5 00:01
+[    83.644 ms] UART0: True 5 00:01
+[    83.734 ms] UART0: 0 1 12 0
+[    83.823 ms] UART0: False 0 
+[    83.922 ms] UART0: True 8 0 1 12 0
+[    84.022 ms] UART0: True 8 0 1 12 0
+[    84.113 ms] UART0: 1 01 Mon Monday
+[    84.198 ms] UART0: False 0 
+[    84.307 ms] UART0: True 15 1 01 Mon Monday
+[    84.416 ms] UART0: True 15 1 01 Mon Monday
+[    84.508 ms] UART0: 1 01 Jan January
+[    84.595 ms] UART0: False 0 
+[    84.706 ms] UART0: True 16 1 01 Jan January
+[    84.817 ms] UART0: True 16 1 01 Jan January
+[    84.884 ms] UART0: AM A
+[    84.955 ms] UART0: False 0 
+[    85.028 ms] UART0: True 4 AM A
+[    85.102 ms] UART0: True 4 AM A
+[    85.168 ms] UART0: a'b
+[    85.238 ms] UART0: False 0 
+[    85.310 ms] UART0: True 3 a'b
+[    85.381 ms] UART0: True 3 a'b
+[    85.448 ms] UART0: a"b
+[    85.518 ms] UART0: False 0 
+[    85.589 ms] UART0: True 3 a"b
+[    85.661 ms] UART0: True 3 a"b
+[    85.726 ms] UART0: xx
+[    85.795 ms] UART0: False 0 
+[    85.864 ms] UART0: True 2 xx
+[    85.932 ms] UART0: True 2 xx
+[    85.998 ms] UART0: abc
+[    86.068 ms] UART0: False 0 
+[    86.139 ms] UART0: True 3 abc
+[    86.210 ms] UART0: True 3 abc
+[    86.398 ms] UART0: 0 1
+[    86.590 ms] UART0: False 0 
+[    86.783 ms] UART0: True 3 0 1
+[    86.976 ms] UART0: True 3 0 1
+[    87.081 ms] UART0: 0001-01-01T00:00:01
+[    87.177 ms] UART0: False 0 
+[    87.303 ms] UART0: True 19 0001-01-01T00:00:01
+[    87.430 ms] UART0: True 19 0001-01-01T00:00:01
+[    87.522 ms] UART0: 00:00:01.000000
+[    87.610 ms] UART0: False 0 
+[    87.720 ms] UART0: True 15 00:00:01.000000
+[    87.830 ms] UART0: True 15 00:00:01.000000
+[    87.898 ms] UART0: 
+[    87.972 ms] UART0: True 0 
+[    88.043 ms] UART0: True 0 
+[    88.114 ms] UART0: True 0 
+[    88.192 ms] UART0: A.D. 0001
+[    88.268 ms] UART0: False 0 
+[    88.357 ms] UART0: True 9 A.D. 0001
+[    88.445 ms] UART0: True 9 A.D. 0001
+[    88.518 ms] UART0: 12
+[    88.596 ms] UART0: False 0 
+[    88.673 ms] UART0: True 2 12
+[    88.751 ms] UART0: True 2 12
+[    88.818 ms] UART0: 00
+[    88.889 ms] UART0: False 0 
+[    88.960 ms] UART0: True 2 00
+[    89.032 ms] UART0: True 2 00
+[    89.099 ms] UART0: 00
+[    89.170 ms] UART0: False 0 
+[    89.242 ms] UART0: True 2 00
+[    89.313 ms] UART0: True 2 00
+[    89.381 ms] UART0: 01
+[    89.453 ms] UART0: False 0 
+[    89.525 ms] UART0: True 2 01
+[    89.597 ms] UART0: True 2 01
+[    89.662 ms] UART0: AM
+[    89.731 ms] UART0: False 0 
+[    89.800 ms] UART0: True 2 AM
+[    89.869 ms] UART0: True 2 AM
+[    89.939 ms] UART0: 00 Z
+[    90.011 ms] UART0: False 0 
+[    90.087 ms] UART0: True 4 00 Z
+[    90.163 ms] UART0: True 4 00 Z
+[    90.238 ms] UART0: 01/01
+[    90.316 ms] UART0: False 0 
+[    90.399 ms] UART0: True 5 01/01
+[    90.481 ms] UART0: True 5 01/01
+[    90.560 ms] UART0: 01/01/0001 00:00:01
+[    90.640 ms] UART0: 01/01/0001 00:00:01
+[    91.100 ms] UART0: 01/01/0001 00:00:01 [           01/01/0001 00:00:01] [00:00                 ] [    0001]
+[    91.661 ms] UART0: Monday, 01 January 0001 | 00:00:01 |   01/02/0001
+[    91.736 ms] UART0: at 00:00!
+[    91.895 ms] UART0: 01/01/0001 00:00
+[    91.996 ms] UART0: Monday, 01 January 0001
+[    92.077 ms] UART0: 00:00:01
+[    92.411 ms] UART0: 01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+[    92.866 ms] UART0: 00:00 00:00:01 00:00:01.0000000 00:00:01 00:00:01 12:00 AM
+[    93.039 ms] UART0: Monday 00:00 Monday, 01 January 0001
+[    93.079 ms] UART0: 01/01/0001
+[    93.153 ms] UART0: 00:00
+[    93.220 ms] UART0: 10
+[    93.293 ms] UART0: 8
+[    93.294 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

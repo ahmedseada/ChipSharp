@@ -1,0 +1,6 @@
+booting {program} (53 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000520
+[     0.282 ms] UART0 baud 115741
+[     0.282 ms] UART0 baud 115207
+[     0.298 ms] UART0: Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: its ID read 0xffffff (an APS6404L's is 0x0d, 0x5d, then its size). Is there one, its CS on GPIO47?
+[     0.298 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100005d0, e.g. its failure stop

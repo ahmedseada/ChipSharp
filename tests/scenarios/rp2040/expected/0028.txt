@@ -1,0 +1,20 @@
+booting {program} (35 UF2 blocks), running 60000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.025 ms] UART0: road : 1
+[     0.029 ms] UART0: road : 2
+[     0.035 ms] UART0: road  | cars|busy  | share
+[     0.125 ms] UART0: north |   15|True  | 25.862068 %
+[     0.212 ms] UART0: east  |    7|False | 12.068966 %
+[     0.296 ms] UART0: south |   22|True  | 37.931034 %
+[     0.380 ms] UART0: west  |   14|False | 24.137932 %
+[     0.404 ms] UART0: against the average: 001 -007 008 000 
+[     0.420 ms] UART0: sensors: 0x303A, 0xfffffffd, 0xFD
+[     0.442 ms] UART0: [check 1] [check 2] checked 58 cars on 4 roads
+[     0.459 ms] UART0: total 58, busiest south, a quiet day: False
+[     0.471 ms] UART0: road 5 is [], [    ] wide
+[     0.681 ms] UART0: at this rate: 30484800 cars a year, 0.9666666666666667 a second
+[     0.684 ms] UART0: 58
+[     0.689 ms] UART0: 103True
+[     0.690 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

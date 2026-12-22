@@ -1,0 +1,24 @@
+booting {program} (22 UF2 blocks), running 100 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.025 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO17 low
+[     0.027 ms] SPI0 mode 0, 7812500 Hz
+[     0.028 ms] GPIO17 high
+[     0.028 ms] SPI0 MCP4822 A: code 2048, gain 1x, on: 1.024 V
+[     0.028 ms] GPIO17 low
+[     0.029 ms] GPIO17 high
+[     0.029 ms] SPI0 MCP4822 B: code 3000, gain 2x, on: 3.000 V
+[     0.030 ms] GPIO17 low
+[     0.031 ms] GPIO17 high
+[     0.031 ms] SPI0 MCP4822 A: code 3000, gain 1x, on: 1.500 V
+[     0.031 ms] GPIO17 low
+[     0.033 ms] GPIO17 high
+[     0.033 ms] SPI0 MCP4822 B: code 0, gain 1x, shut down
+[     0.034 ms] UART0 baud 116604
+[     0.034 ms] UART0 baud 115207
+[     0.034 ms] GPIO0 input pull-down
+[     0.036 ms] UART0: done
+[     0.036 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

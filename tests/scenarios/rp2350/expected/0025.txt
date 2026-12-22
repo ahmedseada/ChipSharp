@@ -1,0 +1,21 @@
+booting {program} (27 UF2 blocks), running 100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000384
+[     0.253 ms] GPIO17 low
+[     0.253 ms] GPIO17 high
+[     0.253 ms] GPIO17 low
+[     0.254 ms] SPI0 mode 0, 7500000 Hz
+[     0.255 ms] GPIO17 high
+[     0.255 ms] SPI0 MCP4822 A: code 2048, gain 1x, on: 1.024 V
+[     0.255 ms] GPIO17 low
+[     0.256 ms] GPIO17 high
+[     0.256 ms] SPI0 MCP4822 B: code 3000, gain 2x, on: 3.000 V
+[     0.256 ms] GPIO17 low
+[     0.257 ms] GPIO17 high
+[     0.257 ms] SPI0 MCP4822 A: code 3000, gain 1x, on: 1.500 V
+[     0.257 ms] GPIO17 low
+[     0.259 ms] GPIO17 high
+[     0.259 ms] SPI0 MCP4822 B: code 0, gain 1x, shut down
+[     0.260 ms] UART0 baud 115741
+[     0.260 ms] UART0 baud 115207
+[     0.261 ms] UART0: done
+[     0.261 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

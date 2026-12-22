@@ -1,0 +1,9 @@
+booting {program} (12 UF2 blocks), running 200 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.025 ms] UART0: count 0
+[    50.029 ms] UART0: count 1
+[   100.033 ms] UART0: count 2
+[   150.037 ms] UART0: count 3
+[   200.000 ms] stopped: 200 ms of simulated time have passed
