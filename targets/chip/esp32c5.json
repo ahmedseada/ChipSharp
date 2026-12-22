@@ -171,13 +171,13 @@
   // decision of 2026-11-29, no board of its own; Wi-Fi wave 2, piece D2); every other program is the freestanding build
   // above, byte for byte as before. What the build makes of this target for such a program, as on the ESP32-S3
   // (esp32s3.json's block, whose comment says what each value is), with the ESP32-C5's own values:
-  //   "target": ESP-IDF's IDF_esp32c5 "esp32c5" (ESP-IDF v6.1.1's tools/idf_py_actions/constants.py SUPPORTED_esp32c5S);
+  //   "target": ESP-IDF's IDF_TARGET "esp32c5" (ESP-IDF v6.1.1's tools/idf_py_actions/constants.py SUPPORTED_TARGETS);
   //   "compiler": ESP-IDF's GCC for the RISC-V chips, riscv32-esp-elf (its tools/tools.json, "supported_targets"; the
   //     Xtensa chips' blocks name none, xtensa-esp-elf); ESP-IDF compiles its own code for the C5 with
   //     rv32imac_zicsr_zifencei_zaamo_zalrsc (components/soc/project_include.cmake: the A extension's two halves named),
   //     clang the program with the target's "march" above, the same instructions;
   //   "bootloader": 0x2000, where the C5's ROM reads the second stage from (ESP-IDF v6.1.1's components/esp_rom/esp32c5/
-  //     esp_rom_caps.h ESP_ROM_0x2000LOADER_OFFSET_FLASH 0x2000; esptool's 0x2000LOADER_FLASH_OFFSET, "esptool" below); the
+  //     esp_rom_caps.h ESP_ROM_BOOTLOADER_OFFSET_FLASH 0x2000; esptool's BOOTLOADER_FLASH_OFFSET, "esptool" below); the
   //     partition table and the app where ESP-IDF's defaults put them (0x8000, partition_table's Kconfig.projbuild; 0x10000);
   //   "clockHz": the CPU at 160 MHz, as on the C3 and the C6, which ESP-IDF's own start-up raises it to (its power
   //     management's pmu_init first, which the freestanding build has not done yet: it keeps the crystal's 48 MHz, the
@@ -194,12 +194,17 @@
   //     core leaves free (esp_hw_support's esp_private/systimer.h, SYSTIMER_ALARM_OS_TICK_CORE1), as the freestanding
   //     build uses it ("interrupts.timer" above);
   //   "capabilities": Wi-Fi and Net on (ChipSharp.Hardware.Net: lwIP's sockets, src/ChipSharp.Runtime.EspIdf/espidf_net.c
-  //     under src/ChipSharp.Runtime.Shared/chipsharp_net.c, for a program that uses Net); Storage (espidf_storage.c, on
-  //     the partition table's "storage" partition from the end of the 1.5 MB app partition to the end of the flash) and
-  //     ConsolePort (espidf_riscv_console_port.c: UART0 and the USB Serial/JTAG port) are the chip's own above, so the block
-  //     says nothing of them; what the RISC-V chips' ESP-IDF runtime has nothing for yet is off: the serial ports (and the
-  //     uart event, and Uart's line control), I2C, SPI, PWM, the ADC with the temperature sensor, the pulse counters, the
-  //     bit streams and Can. Bluetooth LE is not in it either (no "ble": Bluetooth LE step 8).
+  //     under src/ChipSharp.Runtime.Shared/chipsharp_net.c, for a program that uses Net). The peripherals are the chip's
+  //     own above, so the block says nothing of them: the Xtensa chips' files with these chips' branches
+  //     (CONFIG_IDF_TARGET_ARCH_RISCV), on ESP-IDF's register-level drivers (hal/*_ll.h) as on the S3: the serial port,
+  //     UART0 on GPIO11 and GPIO12 up to 3 Mbit/s, with the uart event (espidf_uart.c); I2C0 (espidf_i2c.c); GP-SPI2 (espidf_spi.c); PWM on
+  //     the LEDC's 6 channels (espidf_pwm.c); ADC1's channels 0-5 on GPIO1-GPIO6 (the chip has no ADC2, so no "adc2") and the temperature sensor (espidf_adc.c); the bit streams and Ws2812Pin on the RMT's 2
+  //     transmit channels (espidf_bitstream.c); no pulse counters (none in the freestanding build either); no DAC (the chip has none);
+  //     Storage (espidf_storage.c, on the partition table's "storage" partition from the end of the 1.5 MB app partition
+  //     to the end of the flash) and ConsolePort (espidf_console_port.c: UART0 and the USB Serial/JTAG port). Off, which
+  //     chipsharp check refuses in a Wifi program (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): Uart's line control
+  //     (frame formats, breaks, the RS-485 driver line: "uartLine"), which the ESP-IDF runtime has nothing for yet, as on
+  //     the S3, and Can (the TWAI controller: "can"). Bluetooth LE is not in it either (no "ble": Bluetooth LE step 8).
   // The boards that inherit this chip share the block.
   "espIdf": {
     "target": "esp32c5",

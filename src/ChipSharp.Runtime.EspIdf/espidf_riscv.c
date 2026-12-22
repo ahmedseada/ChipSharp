@@ -498,10 +498,7 @@ static void uart_send(const char *bytes, unsigned int count)
 static unsigned int usb_sof_seen;     // a SOF has come since start-up
 static unsigned long long usb_sof_at; // when the last one was seen, in esp_timer's microseconds
 
-// also ConsolePort's (espidf_riscv_console_port.c), so that the two keep one SOF's time
-int chipsharp_espidf_usb_host_there(void);
-
-int chipsharp_espidf_usb_host_there(void)
+static int usb_host_there(void)
 {
     unsigned long long now = (unsigned long long)now_microseconds();
     if ((usb_serial_jtag_ll_get_intraw_mask() & USB_SERIAL_JTAG_INTR_SOF) != 0)
@@ -522,7 +519,7 @@ static void usb_send(const char *bytes, unsigned int count)
     {
         while (!usb_serial_jtag_ll_txfifo_writable())
         {
-            if (!chipsharp_espidf_usb_host_there())
+            if (!usb_host_there())
             {
                 return;
             }
