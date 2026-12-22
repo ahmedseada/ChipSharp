@@ -89,7 +89,7 @@ WCH-LinkE, libusb-win32 for the Digispark's bootloader) are not files setup can 
 | Field | What it is |
 |---|---|
 | `name`, `version`, `homepage`, `license` | What the tool is; the licence as an SPDX expression where one fits |
-| `optional` | `true` for a tool only the repository's tests and simulators use (`node`, `arduino-avr-core`, `esp-qemu`, `renode`) |
+| `optional` | `true` for a tool only the repository's tests and simulators use (`node`, `arduino-avr-core`, `rp2350-bootrom`, `esp-qemu`, `renode`) |
 | `windows-x64`, `linux-x64` | The download for that host: the fields below; and, for a host whose program differs, its own `exe`, `envPoints`, `packages` and `packagesSize` (Linux's `bin/clang`, `bin/python3`). With no download, `unavailable`: why there is none for that host, which `setup` says (`7zr` on Linux) |
 | `exe` | A file, relative to the tool's folder, that proves it is installed |
 | `env`, `envPoints` | The override variable ChipSharp already reads for it, if any, and what it names relative to the tool's folder (a folder or the program) |
