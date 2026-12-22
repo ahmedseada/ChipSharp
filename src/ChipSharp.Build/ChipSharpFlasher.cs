@@ -87,22 +87,28 @@ public static class ChipSharpFlasher
                 $"Target '{target.Name}' has no flasher (\"flasher\" in its file names what puts a program onto the board).");
         }
 
+        // --flasher picks another registered flasher for the board (the outside tool a target's own flasher replaced)
+        var chosen = string.IsNullOrWhiteSpace(options.Flasher) ? null : options.Flasher.Trim();
+        var name = chosen ?? target.Flasher;
         IFlasher flasher;
         try
         {
-            flasher = registry.Get<IFlasher>(target.Flasher);
+            flasher = registry.Get<IFlasher>(name);
         }
         catch (ChipSharpException e)
         {
-            throw new ChipSharpException($"Target '{target.Name}' cannot be flashed: {e.Message}", e);
+            throw new ChipSharpException(chosen is null
+                ? $"Target '{target.Name}' cannot be flashed: {e.Message}"
+                : $"--flasher {chosen} names no flasher, so the {target.Name} cannot be flashed with it (its own is " +
+                  $"{target.Flasher}): {e.Message}", e);
         }
 
         // an ISP programmer is avrdude's choice (it checks the target is an ISP one); no other flasher has one to change
-        if (!string.IsNullOrWhiteSpace(options.Programmer) && target.Flasher != "avrdude")
+        if (!string.IsNullOrWhiteSpace(options.Programmer) && !string.Equals(name, "avrdude", StringComparison.OrdinalIgnoreCase))
         {
             throw new ChipSharpException(
                 $"--programmer chooses the ISP programmer avrdude writes a chip through (-t attiny85 --programmer usbasp); " +
-                $"the target '{target.Name}' is flashed with {target.Flasher}, which has none to choose: leave it out.");
+                $"the target '{target.Name}' is flashed with {flasher.Name}, which has none to choose: leave it out.");
         }
 
         var path = Path.GetFullPath(imagePath);

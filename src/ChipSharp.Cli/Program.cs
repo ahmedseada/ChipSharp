@@ -45,6 +45,9 @@
 //          --programmer usbasp    with flash: write a chip with no bootloader (an ISP target: attiny85, atmega328p-bare)
 //                                 through a USBASP on USB in place of the target's own ISP programmer (an Uno running
 //                                 ArduinoISP, on a serial port); avrdude -c usbasp, with no --port
+//          --flasher <name>       with flash: another registered flasher in place of the one the target names, such as
+//                                 minichlink for the CH32V003 (whose target names wlink), or the outside tool one of
+//                                 ChipSharp's own flashers replaced; a name that is none lists those there are
 //          --live                 with run: upload the program again each time its file changes, until Ctrl+C
 //          --always               with run: upload the program even when the board runs it already
 //          -o, --output <folder>  with build and flash: where to write the program (default: chipsharp-output\<target>)
@@ -114,6 +117,7 @@ try
     var quietHints = TakeFlag(rest, "--quiet-hints");
     var port = TakeOption(rest, "--port");
     var programmer = TakeOption(rest, "--programmer");
+    var flasherName = TakeOption(rest, "--flasher");
     var engine = TakeOption(rest, "--engine");
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
@@ -245,7 +249,7 @@ try
                 Console.WriteLine(ran);
             }
 
-            await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port, programmer), new LinesProgress());
+            await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port, programmer, flasherName), new LinesProgress());
             return 0;
         }
 
@@ -461,7 +465,7 @@ try
                                   [--no-cache] [--quiet-notes] [--quiet-warnings] [--engine native|interpreter]
                                   [--live-loader] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
-                                  [--programmer usbasp] [build's options, for a .dll]
+                                  [--programmer usbasp] [--flasher <name>] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes] [--quiet-warnings]
                                   [--quiet-hints]
@@ -486,6 +490,8 @@ try
                   --programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,
                                           atmega328p-bare-16mhz) through a USBASP on USB, in place of the target's
                                           own ISP programmer (an Uno running ArduinoISP); no --port
+                  --flasher <name>        flash: another flasher in place of the target's (minichlink for the
+                                          CH32V003, whose target names wlink), or the outside tool its own replaced
                   --live                  run: upload the program again each time its file changes (a build wrote
                                           it): the new bytecode runs a moment later, without flashing the firmware
                   --always                run: upload the program even when the board runs it already
