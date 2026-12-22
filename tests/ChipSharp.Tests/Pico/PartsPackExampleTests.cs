@@ -8,8 +8,10 @@ namespace ChipSharp.Tests.Pico;
 /// <c>chipsharp build -t pico</c>, the music box <c>-t pico-usb</c>) and run in rp2040js with the simulated parts its
 /// README's "Without a board" line gives, printing what that README says: pack A's I2C parts (pico-battery-clock,
 /// pico-compass, pico-distance-light, pico-environment, pico-pulse, pico-touch-pads), pack B's SPI parts
-/// (pico-thermocouple, pico-touch-paint, pico-displays) and pack C's serial and bus parts (pico-music-box,
-/// pico-modbus-can, pico-lora-button). And a part that is not there: left out, or said so.
+/// (pico-thermocouple, pico-touch-paint, pico-displays), pack C's serial and bus parts (pico-music-box,
+/// pico-modbus-can, pico-lora-button), pack D's sensors and NFC reader (pico-air-quality, pico-light-heat, pico-nfc-reader,
+/// pico-orientation) and pack E2's large TFT (pico-large-tft; pico-lora-sx1262's messages are PackE2PartsProgramTests'). And
+/// a part that is not there: left out, or said so.
 /// </summary>
 public sealed class PartsPackExampleTests : IDisposable
 {
@@ -207,6 +209,88 @@ public sealed class PartsPackExampleTests : IDisposable
         var lines = Uart(run);
         Assert.Contains("Sent 1", lines);
         Assert.Contains("Packet 1, 11 bytes, -57 dBm, SNR 9 dB", lines);
+    }
+
+    // ---- pack D: sensors and an NFC reader ----
+
+    [SimulatorFact]
+    [RunsLong]
+    public async Task The_air_quality_prints_its_four_sensors_warming_up_and_then_their_readings()
+    {
+        var (_, run) = await BuildAndRunAsync("pico-air-quality", "pico", 32000,
+            "--i2c", "0:98=scd4x", "--i2c", "0:83=ens160@warm", "--i2c", "0:88=sgp30", "--serial", "1=pms5003");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        var lines = Uart(run).Select(line => line.TrimEnd()).ToList();
+        Assert.Equal("CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 warms up  PMS5003 warms up", lines[0]);
+        Assert.Equal("CO2 500 ppm 25.0 C 37 %  ENS160 2 120 ppb  SGP30 125 ppb  PM2.5 23 PM10 30 ug/m3", lines[^1]);
+
+        // the CO2 sensor not there: left out
+        var (_, three) = await BuildAndRunAsync("pico-air-quality", "pico", 12000,
+            "--i2c", "0:83=ens160@warm", "--i2c", "0:88=sgp30", "--serial", "1=pms5003");
+        Assert.True(three.ExitCode == 0, three.ToString());
+        Assert.All(Uart(three), line => Assert.DoesNotContain("CO2 ", line, StringComparison.Ordinal));
+        Assert.Contains(Uart(three), line => line.Contains("ENS160 2 120 ppb", StringComparison.Ordinal));
+    }
+
+    [SimulatorFact]
+    [RunsLong]
+    public async Task The_light_and_heat_prints_the_light_the_UV_index_and_both_temperatures()
+    {
+        var (_, run) = await BuildAndRunAsync("pico-light-heat", "pico", 4500,
+            "--i2c", "0:16=veml7700", "--i2c", "0:83=ltr390", "--i2c", "0:90=mlx90614");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(["1659 lx  UV index 5.5  28.75 C, the sensor 24.37 C", "1659 lx  UV index 5.5  28.75 C, the sensor 24.37 C"],
+            Uart(run).Select(line => line.TrimEnd()));
+    }
+
+    [SimulatorFact]
+    [RunsLong]
+    public async Task The_NFC_reader_prints_the_tags_id_and_its_link_and_text()
+    {
+        var (_, run) = await BuildAndRunAsync("pico-nfc-reader", "pico", 1000, "--i2c", "0:36=pn532");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(["04A1B2C3D4E5F6", "  link https://chipsharp.dev/a", "  text Hello"], Uart(run));
+        Assert.Contains(run.Pins, change => change.Pin == 25 && change.State == "high");
+
+        // no card: nothing printed
+        var (_, none) = await BuildAndRunAsync("pico-nfc-reader", "pico", 1000, "--i2c", "0:36=pn532@none");
+        Assert.True(none.ExitCode == 0, none.ToString());
+        Assert.Empty(Uart(none));
+    }
+
+    [SimulatorFact]
+    [RunsLong]
+    public async Task The_orientation_prints_the_heading_roll_and_pitch_and_the_calibration()
+    {
+        var (_, run) = await BuildAndRunAsync("pico-orientation", "pico", 2200, "--i2c", "0:40=bno055");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        // a line each time round, the calibration growing to 3333 as the BNO055 calibrates itself; the LED lit then
+        var lines = Uart(run).Select(line => line.TrimEnd()).ToList();
+        Assert.Equal("heading 123.3 roll 1.5 pitch -2.0  calibrated 0300", lines[0]);
+        Assert.Equal("heading 123.3 roll 1.5 pitch -2.0  calibrated 3333", lines[^1]);
+        Assert.All(lines, line => Assert.StartsWith("heading 123.3 roll 1.5 pitch -2.0  calibrated ", line, StringComparison.Ordinal));
+        Assert.Contains(run.Pins, change => change.Pin == 25 && change.State == "high");
+    }
+
+    // ---- pack E2: a TFT of 320x480 ----
+
+    [SimulatorFact]
+    [RunsLong]
+    public async Task The_large_TFT_draws_the_chips_temperature_on_an_ST7796()
+    {
+        var screen = Path.Combine(Directory.CreateDirectory(Path.Combine(_scratch, "large-tft")).FullName, "screen.png");
+        var (_, run) = await BuildAndRunAsync("pico-large-tft", "pico", 90000, "--adc", "temp=20C", "--adc", "temp=24C@20000ms",
+            "--adc", "temp=31C@50000ms", "--spi", $"0=st7796@17,20,21={screen}");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Contains("SPI0 ST7796 set up: MADCTL ", run.Output, StringComparison.Ordinal);
+        Assert.Contains("SPI0 ST7796 on", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(": lost", run.Output, StringComparison.Ordinal);
+        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], File.ReadAllBytes(screen)[..4]);
     }
 
     // ---- helpers ----
