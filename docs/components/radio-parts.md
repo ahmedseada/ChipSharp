@@ -143,6 +143,61 @@ if (radio.Available(out var pipe)) { var n = radio.Receive(packet); }
 1.9 to 3.6 V (the 3.3 V pin), its inputs 5 V tolerant, so the Uno drives it directly; most modules want a 10 uF
 capacitor across VCC and GND. Chips: every board with SPI; its size on each in the table above.
 
+## 433 MHz serial radio (HC-12)
+
+`Hc12`: an HC-12 module on a serial port, a 433 MHz transceiver (433.4 to 473.0 MHz, 400 kHz a channel) that sends what
+the program writes to its UART through the air to another HC-12, and gives the program what that one sent, as a serial
+cable would, up to some hundreds of metres. With its SET pin wired the driver also sets the module's channel, power,
+mode and speed in its command mode. It is an `ISerialPort`, so code written for a serial port runs over it.
+
+**The channel is yours and the law's.** Which of the module's frequencies may be used without a licence, and at what
+power, is each country's rule, and most of its channels are outside the bands such modules may use. The driver sends no
+channel or power of its own: a module keeps what it was set to (channel 1, 433.4 MHz, and 20 dBm from the factory), and
+the example stops until you have set a channel you may use.
+
+```csharp
+Uart.Open(1, tx: 4, rx: 5, baud: 9600);              // the module's RXD on GPIO 4, its TXD on 5: the factory's 9600
+var radio = new Hc12(port: 1, set: 6);               // its SET pin on GPIO 6 (-1: not wired)
+if (radio.Open() && radio.Channel(channel) && radio.Power(Hc12Power.Minus1Dbm))
+{
+    radio.WriteByte((byte)'A');                      // to the other module
+}
+
+var c = radio.ReadByte();                            // what it sent; -1 when nothing came
+```
+
+| Member | What it does |
+|---|---|
+| `new Hc12(port, set = -1)` | The module on a UART opened at its speed, its SET pin let go (high: the transparent mode) |
+| `Open(timeoutMilliseconds = 1_000)` | With SET: `AT` until it answers `OK`; without: `true`, nothing sent (the module is used as it was set) |
+| `Channel(channel)`, `Power(power)`, `Mode(mode)`, `Baud(baud)` | `AT+C021`, `AT+P1` to `AT+P8` (`Hc12Power`: -1 to 20 dBm), `AT+FU1` to `AT+FU4` (`Hc12Mode`), `AT+B9600`: `true` when the module gave the reply that confirms it. After `Mode` or `Baud`, open the UART at the module's new speed |
+| `ReadChannel()`, `Sleep()`, `Wake()`, `FactoryDefaults()` | `AT+RC` (the channel, or -1); `AT+SLEEP` (about 22 uA until woken); command mode and back; `AT+DEFAULT` |
+| `ReadByte()`, `WriteByte(value)` | The data, both ways |
+| `Hc12.Kilohertz(channel)`, `Megahertz(channel)` | A channel's frequency: 433400 + 400 × (channel - 1) kHz |
+
+The module, as HC Tech's "HC-12 Wireless RF UART Communication Module V2.4 User Manual" (2016-12-02) has it: SET (pin 5,
+low active, its own 10 kOhm pull-up) low puts it in command mode at the speed it has; the manual asks for 40 ms before
+the first command and 80 ms after SET rises before data, and 200 ms after leaving command mode before entering it again.
+The commands go with no line end; each reply (`OK+C021`) ends in CR LF. So each command is SET pulled low (`Pin.Low`;
+let go with `Pin.Release`, never driven high, so a 5 V board leaves the module's 3.3 V pin alone), 40 ms, the command,
+its reply within 500 ms, SET let go and 200 ms: a quarter of a second each, for the program's start. Two modules talk
+when their channel, mode (FU3, full speed, from the factory; FU1 and FU2 save power, FU4 reaches furthest at 1200 baud)
+and speed are the same; half duplex. Bytes may be lost in the air: a protocol of the program's own (an answer, a retry)
+makes sure. The module takes 3.2 to 5.5 V and at least 200 mA while it sends; its RXD and TXD are 3.3 V logic with 1
+kOhm inside. On the Pico UART1; on the Uno and the CH32V003 the one UART, which the console shares. Never send without
+its antenna. Flash, what each adds to a program's flash, in bytes, over the same program's own `Uart`, `Pin` and
+`Timing` calls (llvm-size of the .elf, text and data), with no RAM of its own:
+
+| Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Open`, `Channel`, `Power`, `WriteByte`, `ReadByte` | 3,367 | 1,904 | 2,776 | 2,104 |
+
+Like the Bluetooth modules', its logic is a core over any `ISerialPort` and `IModulePins` (`Hc12Core<TPort, TPins>`, on
+`ModuleLink`'s readers), which runs on .NET against a model of the module. The simulated Pico runs the driver against one
+written from the manual (`--serial 1=hc12@6`, tools/rp2040-sim/devices/hc12.mjs), which answers the commands only 40 ms
+after SET falls, takes the settings when it rises, and has a second module in the air that sends back what it hears on its
+channel; `examples/pico-hc12-radio` runs there. Real modules will be its first real run.
+
 ## Wi-Fi modem (ESP-AT)
 
 `EspAt`: an ESP-01, or any ESP8266 or ESP32 with Espressif's AT firmware, on a serial port, with

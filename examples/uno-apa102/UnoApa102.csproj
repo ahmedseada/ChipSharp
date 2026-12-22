@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A rainbow round a strip of APA102 (or SK9822) LEDs on the Arduino Uno's SPI bus, with no heap: build with ChipSharp
+       for the target "uno" (see README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Spi, Pin and Timing: the Uno's hardware from C#; Apa102, Hsv and Color: the LEDs and their colours -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

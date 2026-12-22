@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A TM1638 LED and key board and two HT16K33 backpacks (4 digits, an 8x8 matrix), with no heap: build with ChipSharp for the target "pico" (see README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Pin, I2c and Timing: the Pico's hardware from C#; Tm1638, Ht16k33 and Picture: the boards, and pictures drawn as text -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

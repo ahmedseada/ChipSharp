@@ -16,7 +16,8 @@ static byte[] Buffer(int size) => new byte[size];   // on the heap: the ESP32-CA
 ```
 
 The buffer's little method matters: an array of a fixed size that is made and used in one method goes on the stack
-([Arrays](../language/what-compiles.md)), and 32 KB is twice the ESP32-CAM's.
+([Arrays](../language/what-compiles.md)), and 32 KB is twice the ESP32-CAM's. `chipsharp check` and `build` warn of such an
+array ([Memory](../language/memory.md), Arrays on the stack).
 
 `Ov2640` in `ChipSharp.Components` takes JPEG pictures with OmniVision's OV2640, the camera on the AI-Thinker ESP32-CAM. The
 camera makes the JPEG itself; the program gets a file it can store or send. **Not yet tried on a real board.**

@@ -222,6 +222,7 @@ public static class SoftDeviceBuild
             Pins = target.Pins,
             Capabilities = values,
             HeapSize = heap,
+            StackSize = target.StackSize,
             Settings = settings,
             MissingValues = target.MissingValues,
         };

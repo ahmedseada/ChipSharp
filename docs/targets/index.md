@@ -92,7 +92,8 @@ The `"capabilities"` decide what a program may use on the chip:
 | `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](../tools/interpreter-mode.md) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | not tried | not tried | no interpreter | no interpreter | no interpreter | not tried | not tried | not tried | no interpreter | not tried | no interpreter | no interpreter | no interpreter | not tried | 4 MB (`host-vm`) | none |
 | `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico), the interrupts each
+The file also gives the memory regions, the link layout (`"link.stack"`, the RAM reserved for the stack: 8 KB on the Pico; `check`
+warns of an array on the stack that is bigger), the interrupts each
 event uses (`"interrupts"` in `rp2040.json`), the clocks and speeds the chip makes (`"pwm.frequency"`, `"uart.baud"`,
 the buses' `"frequency"`) and the pins that share a line of the pin event or a PWM timer (`"pinEvent.lines"`,
 `"pwm.timers"`: the CH32V003's), which `check` holds the program's constants to. `chipsharp check -t <target>` and
