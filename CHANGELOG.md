@@ -440,13 +440,16 @@
   ChipSharp starts itself and which no ChipSharp program has started on a real board yet. Not yet tried on a real board;
   in Espressif's QEMU, which has no I2S, it says so and goes on.
 - `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
-  with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
-  Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
+  with every CRC made and checked by the hardware: the microSD slots of the WeAct STM32H743 and the ESP32-CAM, and cards wired
+  to the STM32F411 Black Pill (`blackpill-f411-usb`), the ESP32-DevKitC and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
   they are. A write counts as done only when the card took the command, said that the CRC was right, finished, and
   reported no error; a block that fails leaves the card ready for the next one. `SdBus` in ChipSharp.Hardware (new) is
   the bus under it, commands and blocks with no card's protocol. `chipsharp check` refuses both elsewhere, and says why
-  on the ESP32, whose controller ChipSharp does not drive yet (a card works on an SPI bus there), and on `blackpill-f411`, whose
-  console is on one of the pins. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
+  on `blackpill-f411`, whose console is on one of the pins. On the ESP32 the bus has fixed pins, three of them strapping pins:
+  a pull-up on data line 2 keeps the board from starting, which `check` warns of, with the flash LED the ESP32-CAM's slot
+  shares a pin with (`"sdBus.pinWarnings"` in a board file, new); `I2s.Open` on the bus's pins is refused. Its clock is the
+  chip's PLL, which no ChipSharp program has started on a real board yet. An example, `esp32cam-sd-card`, reads the
+  ESP32-CAM's slot, times the bus's clock with no card, and writes only when asked. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
   a real board or a real card. `SdCard` and every other program are built as before, byte for byte
   (docs/components/sd-card-fat.md#sd-card-on-the-sd-bus, docs/hardware/sd-bus.md).
 
