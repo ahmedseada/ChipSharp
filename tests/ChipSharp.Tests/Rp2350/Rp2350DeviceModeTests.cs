@@ -5,7 +5,7 @@ namespace ChipSharp.Tests.Rp2350;
 
 /// <summary>
 /// The RP2350 as the device of another board's bus (I2cTarget and SpiPeripheral), in the simulated pair
-/// (tools/rp2040-sim/two-chips.mjs): with an RP2350 as the controller, by the device's events and by polling. The device's side
+/// (chipsim two-chips): with an RP2350 as the controller, by the device's events and by polling. The device's side
 /// of the simulator is written from the datasheet by the same hand as the runtime: it shows that the two agree, not that a
 /// chip does. The Pico's and the Uno's are <see cref="DeviceModeSimulatorTests"/>.
 /// </summary>
@@ -16,8 +16,8 @@ public sealed class Rp2350DeviceModeTests : IDisposable
     public void Dispose() => Scratch.Delete(_scratch);
 
     [SimulatorTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Rp2350InlineData(true)]
+    [Rp2350InlineData(false)]
     public async Task An_I2C_write_reaches_an_RP2350_and_a_read_gets_its_reply(bool byEvent)
     {
         var device = await ChipBuilds.CliBuildAsync(Device("I2cTarget", "I2cTarget.Open(0, sda: 4, scl: 5, address: 66, Received, Reply);",
@@ -53,9 +53,9 @@ public sealed class Rp2350DeviceModeTests : IDisposable
     }
 
     [SimulatorTheory]
-    [InlineData(1, true)]
-    [InlineData(3, true)]
-    [InlineData(1, false)]
+    [Rp2350InlineData(1, true)]
+    [Rp2350InlineData(3, true)]
+    [Rp2350InlineData(1, false)]
     public async Task An_SPI_transfer_comes_back_from_an_RP2350_one_transfer_later(int mode, bool byEvent)
     {
         var device = await ChipBuilds.CliBuildAsync(Device("SpiPeripheral",

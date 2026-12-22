@@ -8,8 +8,8 @@ namespace ChipSharp.Tests.Pico;
 
 /// <summary>
 /// What a program that polls a serial port gets when its port has a hardware queue (the RP2040's and the RP2350's PL011): each
-/// byte with its stop bit, not once 32 bits of quiet have passed. Two simulated boards on one line
-/// (tools/rp2040-sim/two-chips.mjs, whose port model has the queue's levels and time-out): a LIN responder that polls, from
+/// byte with its stop bit, not once 32 bits of quiet have passed. Two simulated boards on one line (chipsim two-chips,
+/// tools/rp2040-sim/two-chips.mjs in C#, whose port model has the queue's levels and time-out): a LIN responder that polls, from
 /// Main and from the timer's event, answers with 1 to 8 bytes inside the time LIN gives it, and one that waits for the port's
 /// event does not, as the documentation says; and every byte of a burst comes in its order. The Modbus master's quiet of 3.5
 /// characters before each request, counted from the end of the last stop bit, at the lowest speeds and at the two sides of
@@ -107,7 +107,7 @@ public sealed partial class UartPollingSimulatorTests : IDisposable
     [SimulatorTheory]
     [InlineData("pico", "main")]
     [InlineData("pico", "timer")]
-    [InlineData("rp2350-zero", "main")]
+    [Rp2350InlineData("rp2350-zero", "main")]
     [RunsLong]
     public async Task A_LIN_responder_that_polls_answers_in_time_with_one_to_eight_bytes(string target, string how)
     {
@@ -254,7 +254,7 @@ public sealed partial class UartPollingSimulatorTests : IDisposable
     [SimulatorTheory]
     [InlineData("pico", 9_600)]
     [InlineData("pico", 19_200)]
-    [InlineData("rp2350-zero", 19_200)]
+    [Rp2350InlineData("rp2350-zero", 19_200)]
     [RunsLong]
     public async Task The_Modbus_masters_quiet_begins_at_the_end_of_the_answers_last_stop_bit(string target, int baud)
     {

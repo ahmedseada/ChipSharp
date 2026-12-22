@@ -15,7 +15,7 @@
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Catch", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c3", "Esp32c5", "Esp32c6", "Esp8266", "EspIdf", "EspImages", "Ethernet", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "OpenThread", "Padauk", "Pico", "Qemu",
-    "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Setup", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
+    "Records", "Renode", "Rp2", "Rp2350", "Runner", "Sdcc", "Setup", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
     // the packages' pages on nuget.org (README.md next to each packed project): no test reads them, though the rules
@@ -204,10 +204,23 @@
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
         "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests",
         "Esp32DacTests"] },
+    // chipsim two-chips (two-chips.mjs's port: two chips wired together, the RP2 chips' and the Uno's device modes, the
+    // serial wire): the tests that run two chips (TwoChipsSimulator.RunAsync, through ChipBuilds.TwoChipsAsync), and the
+    // recorded runs of tests/scenarios
+    { "paths": ["src/ChipSharp.Simulators/Rp2/TwoChips.cs", "src/ChipSharp.Simulators/Rp2/DeviceMode.cs",
+        "src/ChipSharp.Simulators/Rp2/UartWire.cs", "src/ChipSharp.Simulators/Avr/AvrDeviceMode.cs"],
+      "tests": ["DeviceModeSimulatorTests", "UartLinSimulatorTests", "UartPollingSimulatorTests", "Rp2350DeviceModeTests",
+        "ProtocolExampleTests.The_DMX_sender", "Rp2ScenarioTests"] },
     // chipsim's AVR chips: every AVR test runs them (AvrSimulator.RunAsync), and the recorded runs of tests/scenarios
     { "paths": ["src/ChipSharp.Simulators/Avr/**"], "tests": ["avr", "uno", "nano", "promicro", "attiny85", "digispark", "live:",
       "AvrScenarioTests", "AvrBootScenarioTests"] },
-    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
+    // chipsim's RP2040 and RP2350 (the ports of rp2040js and rp2350js, and of rp2040-sim's and rp2350-sim's .mjs): every
+    // Pico and RP2350 test runs them (Rp2040Simulator.RunAsync, Rp2350Simulator.RunAsync, the two-chip runs), the Pico's
+    // measurements, and the recorded runs of tests/scenarios
+    { "paths": ["src/ChipSharp.Simulators/Rp2/**", "src/ChipSharp.Simulators/Rp2040/**", "src/ChipSharp.Simulators/Rp2350/**"],
+      "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
+      "Rp2ScenarioTests"] },
 
     // the chips' descriptions and the headers made of them
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
@@ -506,23 +519,18 @@
         "CHostSampleTests", "CSdccTests", "NarrowingProgramTests"] },
     { "paths": ["samples/**"], "tests": ["SampleFilesTests"] },
 
-    // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
-    // tools/avr-sim: the two-chip runs (tools/rp2040-sim/two-chips.mjs runs its device-mode) and the measurements run it;
-    // the AVR tests run chipsim, which follows it (a change here is recorded into tests/scenarios/avr)
-    { "paths": ["tools/avr-sim/**"], "tests": ["DeviceModeSimulatorTests", "UartLinSimulatorTests", "UartPollingSimulatorTests",
-      "measurements:"] },
+    // the simulators run with node: only the Uno's measurements still run one, tools/avr-sim/run.mjs, which imports
+    // tools/rp2040-sim's devices and profile.mjs; every other test runs chipsim, which follows them: a change in
+    // tools/avr-sim, tools/rp2040-sim or tools/rp2350-sim is recorded again into tests/scenarios (avr, rp2040, rp2350,
+    // two-chips), as their READMEs say, and the recordings run the scenario classes below
+    { "paths": ["tools/avr-sim/**", "tools/rp2040-sim/**"], "tests": ["measurements:"] },
+    { "paths": ["tools/rp2350-sim/**"], "tests": [] },
     // the recorded runs chipsim's AVR chips are checked against
     { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
     { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },
-    // the recorded runs of two-chips.mjs, and the C# of their programs (src/, built by hand as its README says), that
-    // chipsim two-chips is checked against: no test reads them yet
-    { "paths": ["tests/scenarios/two-chips/**"], "tests": [] },
-    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
-    // the USB host both simulators run (on every program: it watches the USB controller's registers)
-    { "paths": ["tools/rp2040-sim/usb-host.mjs"], "tests": ["pico", "rp2350", "live:", "measurements:"] },
-    { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
-    // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
-    { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
+    // the recorded runs of rp2040-sim's and rp2350-sim's run.mjs and of two-chips.mjs (and the C# of the two-chips
+    // programs, src/, built by hand as its README says) chipsim's RP2 chips are checked against
+    { "paths": ["tests/scenarios/rp2040/**", "tests/scenarios/rp2350/**", "tests/scenarios/two-chips/**"], "tests": ["Rp2ScenarioTests"] },
     // the STM32s' I2C1 and SPI1 as devices in Renode (I2cTarget, SpiPeripheral): the tests that run programs on them
     { "paths": ["tools/stm32-sim/**"], "tests": ["Stm32DeviceModeRenodeTests"] },
 

@@ -58,7 +58,7 @@ public sealed class SetupTargetToolsTests
 
         Assert.Equal(["llvm"], pico.Build);
         Assert.Empty(pico.Flash);
-        Assert.Equal(["node"], pico.Emulate);
+        Assert.Empty(pico.Emulate);                   // chipsim rp2040, built with ChipSharp
         Assert.Empty(pico.Drivers);
     }
 
