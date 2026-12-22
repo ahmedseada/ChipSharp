@@ -43,7 +43,7 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// The program runs from SRAM, where the ROM loads it: the image at flash offset 0x2000, every segment in SRAM, its entry
 /// <c>chipsharp_reset</c> (targets/chip/esp32c5.json says how and why).
 /// </summary>
-public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
+public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime, ICanRuntime
 {
     /// <summary>The live loader's hooks on this chip: two 32 KB slots of the SPI flash at 1 MB, through the ROM's functions.</summary>
     public const string LiveHooksFileName = "esp32c5_live.c";
@@ -96,6 +96,19 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageR
     private readonly Riscv32Runtime _riscv32 = new();
 
     public string Name => "esp32c5";
+
+    /// <summary>
+    /// The C file of the two TWAI controllers (ChipSharp.Hardware.Can, buses 0 and 1): CAN FD controllers, CTU CAN FD's
+    /// design, used for classic CAN; only a program that uses Can has it.
+    /// </summary>
+    public const string CanFileName = "esp32c5_twai.c";
+
+    /// <summary>The CAN file (<see cref="ICanRuntime"/>), for a program that uses Can.</summary>
+    public RuntimeSources Can(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(CanFileName)]);
+    }
 
     /// <summary>
     /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the

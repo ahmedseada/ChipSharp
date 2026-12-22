@@ -10,8 +10,8 @@
 //     --padauk <chip>,pa3=<pin>,pa6=<pin>[,pa4=<pin>],vdd=<source>,vpp=<source>[,boost=<pin>][,rc=<ms>]
 //              [,vdd-sense=<input>/<divider>[-<volts>]][,vpp-sense=<input>/<divider>[-<volts>]][,file=<file>]
 //
-//     <chip>          pfs154, pfs173, pfs172, pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty (a socket
-//                     with nothing in it, which only says what the supplies do)
+//     <chip>          pfs154, pfs173, pfs172, pfs122, pms150c, pms150g, pms154c, pms171b, pms152, pms133, or empty (a
+//                     socket with nothing in it, which only says what the supplies do)
 //     pa3, pa6, pa4   the programmer's pins on the chip's PA3 (the clock, ICPCK), PA6 (the flash chips' data, ICPDA, and
 //                     every chip's answers) and PA4 (the OTP chips' data); pa4 is needed for an OTP chip
 //     vdd, vpp        what drives each supply: <pin>x<gain>, a PWM pin through RC filters into an op-amp stage of that
@@ -52,6 +52,9 @@
 //     (the flash chips' OTP area of factory trims) is blank once VDD goes.
 //   - Voltages: a write's pulses and an erase's must come at the chip's VDD and VPP for them (padauk-chips.json, within
 //     5 % or 0.2 V); at others the block is not written (the erase not done), and a line says so.
+//   - Scrambling (the PMS150G, padauk-chips.json's "scramble"; free-pdk's development table): the chip keeps the first
+//     'length' words of every 'period' with their bits moved. The socket keeps the program's words (what the chip runs,
+//     what file= holds): a read sends the word as the chip keeps it, a write's word is taken as the chip keeps it.
 //
 // What it prints, with the bus's time, as "socket <CHIP> ...":
 //
@@ -305,6 +308,44 @@ function writeWords(file, memory) {
   writeFileSync(file, `${lines.join('\n')}\n`);
 }
 
+// A chip's scrambling (padauk-chips.json's "scramble"): in each run of 'period' words, the first 'length' have their
+// bits moved; programBit[n] is the program word's bit the chip's bit n holds (the 'bits' text's digit p, MSB first, names
+// the program bit of the chip's bit 15 - p).
+function scrambling({ length, period, bits }) {
+  const programBit = new Array(16);
+  for (let p = 0; p < 16; p++) {
+    programBit[15 - p] = 15 - parseInt(bits[p], 16);
+  }
+
+  const moves = (address) => address % period < length;
+  return {
+    toChip: (address, word) => {
+      if (!moves(address)) {
+        return word;
+      }
+
+      let chip = 0;
+      for (let bit = 0; bit < 16; bit++) {
+        chip |= ((word >> programBit[bit]) & 1) << bit;
+      }
+
+      return chip;
+    },
+    fromChip: (address, word) => {
+      if (!moves(address)) {
+        return word;
+      }
+
+      let program = 0;
+      for (let bit = 0; bit < 16; bit++) {
+        program |= ((word >> bit) & 1) << programBit[bit];
+      }
+
+      return program;
+    },
+  };
+}
+
 // The socket, on a simulator's pins (host: now() in nanoseconds; level(pin), the line's level as the chip reads it;
 // drive(pin, high), the chip driving a line the programmer reads; alarm(callback), an alarm whose schedule(nanos) runs
 // it once that much later and cancel() stops it; report(text), a line with the time). The simulator calls
@@ -329,6 +370,7 @@ export class PadaukSocket {
       }
 
       this.excluded = this.chip.excluded.map(Number);
+      this.scramble = this.chip.scramble === undefined ? null : scrambling(this.chip.scramble);
     }
 
     const tau = config.rc * 1e6;
@@ -605,7 +647,8 @@ export class PadaukSocket {
       return this.blank;
     }
 
-    return this.memory[address];
+    // a chip that scrambles its words sends them as it keeps them
+    return this.scramble === null ? this.memory[address] : this.scramble.toChip(address, this.memory[address]);
   }
 
   // A bit of a write's frame: a block of words and its address (FLASH_2: the address first). An OTP chip puts its id
@@ -712,11 +755,14 @@ export class PadaukSocket {
     const writes = s.writes;
     writes.volts ??= at;
     writes.blocks++;
-    words.forEach((word, i) => {
+    words.forEach((wire, i) => {
       const where = address + i;
-      if (where >= this.chip.words || word === this.blank) {
+      if (where >= this.chip.words || wire === this.blank) {
         return;
       }
+
+      // the word as the chip keeps it, scrambled on a chip that scrambles (a blank word stays blank): the program's here
+      const word = this.scramble === null ? wire : this.scramble.fromChip(where, wire);
 
       writes.words++;
       writes.low = Math.min(writes.low, where);

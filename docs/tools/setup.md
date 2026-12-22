@@ -221,6 +221,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `digispark` | Zig | micronucleus | Node.js | 95.9 MB (132.0 MB) |
 | `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
 | `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `pms150g-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol | Nothing | SDCC's size |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
 | `--all` | All of the above | All of the above | Node.js, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
 

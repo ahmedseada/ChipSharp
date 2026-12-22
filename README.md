@@ -74,7 +74,7 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
   - **Hardware** ([`ChipSharp.Hardware`](docs/hardware/index.md)): [Pins](docs/hardware/pins.md) ·
     [Serial ports](docs/hardware/uart.md) · [The console's port](docs/hardware/console-port.md) ·
     [Analog inputs](docs/hardware/adc.md) · [PWM](docs/hardware/pwm.md) · [Analog outputs](docs/hardware/dac.md) ·
-    [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [I2C target](docs/hardware/i2c-target.md) · [SPI peripheral](docs/hardware/spi-peripheral.md) · [SD bus](docs/hardware/sd-bus.md) · [Bit streams](docs/hardware/bitstream.md) · [I2S audio](docs/hardware/i2s.md) ·
+    [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [I2C target](docs/hardware/i2c-target.md) · [SPI peripheral](docs/hardware/spi-peripheral.md) · [SD bus](docs/hardware/sd-bus.md) · [CAN bus](docs/hardware/can.md) · [Bit streams](docs/hardware/bitstream.md) · [I2S audio](docs/hardware/i2s.md) ·
     [Wi-Fi](docs/hardware/wifi.md) · [Bluetooth LE](docs/hardware/ble.md) · [USB devices](docs/hardware/usb-devices.md) · [Networking](docs/hardware/net.md) · [Wi-Fi access point](docs/hardware/wifi-access-point.md) · [ESP-NOW](docs/hardware/esp-now.md) · [In the simulators](docs/hardware/simulator.md)
   - **Components** ([`ChipSharp.Components`](docs/index.md#components)): [Displays](docs/components/displays.md) ·
     [LCD](docs/components/lcd.md) · [7-segment](docs/components/seven-segment.md) ·
@@ -152,8 +152,9 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `pms171b-bare` the [PMS171B](docs/targets/pms171b.md) on its own: one-time programmable, 96 bytes of RAM
     - 🧪 `pms152-bare` the [PMS152](docs/targets/pms152.md) on its own: one-time programmable, 80 bytes of RAM, one PWM output
     - 🧪 `pms150c-bare` the [PMS150C](docs/targets/pms150c.md) on its own: the PDK13 core, one-time programmable, 1K words and 64 bytes of RAM, no port B
+    - 🧪 `pms150g-bare` the [PMS150G](docs/targets/pms150g.md) on its own: the PMS150C's successor (PDK13, one-time programmable, 1K words, 64 bytes of RAM, pull-lows), written by ChipSharp's own Easy PDK client, not easypdkprog
     - 🧪 `pfs173-bare` the [PFS173](docs/targets/pfs173.md) on its own: the PDK15 core, 3K words of flash and 256 bytes of RAM; discontinued
-    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz`, `pms150c-bare-8mhz`, `pfs173-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
+    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz`, `pms150c-bare-8mhz`, `pms150g-bare-8mhz`, `pfs173-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
   - **STM8**
     - 🧪 `stm8s103-board` the blue STM8S103F3P6 board ([STM8S103](docs/targets/stm8s103.md)): 1 KB of RAM, no `double`
   - **x86-64**
