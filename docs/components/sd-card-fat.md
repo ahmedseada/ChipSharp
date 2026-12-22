@@ -77,7 +77,7 @@ the ESP32-C5, 2.2 KB of flash on the Pico, 2.5 KB of IRAM on the ESP32 and the E
 Uno; no RAM of its own but the struct and the program's 512 bytes, and nothing in a program that does not use it. It
 does not fit the STM8S103's 8 KB, and the build says so. The driver is plain C# over `Spi`, `Pin` and `Timing`
 (`src/ChipSharp.Components/SdCard.cs`). **How far it is proven:** the protocol's pieces are tested on .NET against the
-specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 0xFF, CSDs of both versions).
+specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 255, CSDs of both versions).
 The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
 the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
 has an SD card, and the owner's board will be its first real run.
@@ -86,16 +86,16 @@ has an SD card, and the owner's board will be its first real run.
 
 `W25q`, a struct of 8 bytes: a Winbond W25Q16 to W25Q128 (2 to 16 MB, 3-byte addresses; not the W25Q256) on SPI, mode 0
 or 3, its /CS on any pin. 256-byte pages programmed (bits from 1 to 0 only: erase first), 4 KB sectors and 32 or 64 KB
-blocks erased to 0xFF, read from any address.
+blocks erased to 255 (every bit 1), read from any address.
 
 ```csharp
 Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
 var flash = new W25q(bus: 0, cs: 17);
-if (flash.Open())                                  // JedecId 0xEF4016, Size 4_194_304 on a W25Q32
+if (flash.Open())                                  // Size 4_194_304 on a W25Q32, from its JedecId
 {
-    flash.EraseSector(0x1000);                     // 45 ms, at most 400
-    flash.Program(0x1000, "hello"u8);              // split at the 256-byte pages itself
-    flash.Read(0x1000, bytes);                     // FastRead for SPI above 50 MHz
+    flash.EraseSector(4096);                       // 45 ms, at most 400
+    flash.Program(4096, "hello"u8);                // split at the 256-byte pages itself
+    flash.Read(4096, bytes);                       // FastRead for SPI above 50 MHz
 }
 ```
 

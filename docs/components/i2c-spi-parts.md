@@ -24,7 +24,8 @@ Q0 to Q7.
 
 ```csharp
 var leds = new Hc595(bus: 0, latch: 17, count: 1);  // or Hc595.Pins(data: 2, clock: 3, latch: 4, count: 1)
-leds.Write(0x81); leds.Write(3, true); leds.Write(bytes); uint q = leds.Outputs;   // bytes[0]: the nearest chip
+leds.Write(Picture.Row("#......#"));               // Q7 and Q0 high, the others low
+leds.Write(3, true); leds.Write(bytes); uint q = leds.Outputs;   // bytes[0]: the nearest chip
 ```
 
 Chips: every board with SPI, or any three pins. Flash (see [above](#what-the-parts-take-of-the-flash)):
@@ -157,7 +158,7 @@ Builds, sizes and runs in the simulators and on a board come later.
 
 ## Real-time clock (DS3231)
 
-`Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 0x68, on 3.3 V or 5 V,
+`Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 104, on 3.3 V or 5 V,
 with the same seven time registers, the Century bit (2100 to 2199), OSF (`LostPower`: the time is not to be trusted;
 `Write` clears it), a daily alarm on INT/SQW and a thermometer in quarters of a degree.
 
@@ -181,24 +182,26 @@ of `DateTime`'s checks of a date and their messages (some 2 KB on the Uno, and 4
 12-hour form, the Century bit) and against `DateTime`'s own members and checks for every day of 2000 to 2199, the
 alarm's mask bits and the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no
 heap for the Uno; and its
-time end to end on the simulated Pico against the simulators' DS1307 (the same seven time registers at 0x00): `Read`
-gives the time the model keeps, `Write` sets it; that model's RAM from 0x08 stands for the DS3231's alarm, control,
+time end to end on the simulated Pico against the simulators' DS1307 (the same seven time registers from register 0): `Read`
+gives the time the model keeps, `Write` sets it; that model's RAM from register 8 stands for the DS3231's alarm, control,
 status and temperature registers, so the bus log shows `LostPower`, `AlarmFired`, `Alarm` and the temperature byte for
 byte. A board will be its first real run.
 
 ## EEPROM (AT24C)
 
-`At24c`, a readonly struct of 4 bytes: the AT24C01 to AT24C512 at 0x50 to 0x57, given their size in bytes; one address
-byte up to 2 KB (the block in the device address), two from 4 KB. Writes split at the pages and wait for each to be
+`At24c`, a readonly struct of 4 bytes: the AT24C01 to AT24C512 at 80 to 87 (by their pins, `AddressPins`), given their
+size in bytes; one address byte up to 2 KB (the block in the device address), two from 4 KB. Writes split at the pages and wait for each to be
 stored (5 ms at most), so an interrupt handler cannot call them; each byte takes about a million writes.
 
 ```csharp
-var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 on a DS3231 module
-memory.Open(); memory.Write(0x0100, bytes); memory.Read(0x0100, bytes); memory.Write(0x10, 42); int b = memory.Read(0x10);
+var memory = new At24c(bus: 0, AddressPins.A0 | AddressPins.A1 | AddressPins.A2, size: 4096);   // the AT24C32 on a DS3231 module
+memory.Open(); memory.Write(256, bytes); memory.Read(256, bytes); memory.Write(16, 42); int b = memory.Read(16);
+memory.Write(20, 1, 2, 3);                                   // bytes given one by one: kept on the stack
 ```
 
-The address by its pins: `new At24c(bus: 0, AddressPins.A0 | AddressPins.A1 | AddressPins.A2, size: 4096)` is that
-AT24C32, its three pads open (`AddressPins` names the pins wired high; [Names, not numbers](../hardware/names.md#i2c-parts-by-name)).
+The address by its pins: that AT24C32 has its three pads open, so all three are named (`AddressPins` names the pins
+wired high; [Names, not numbers](../hardware/names.md#i2c-parts-by-name)); `new At24c(bus: 0, size: 4096)` is one with
+all three low.
 
 Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flash)):
 
@@ -209,8 +212,8 @@ Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flas
 
 A byte read or written alone takes a path of its own, with no loop over pages. Proven on .NET: the page splits for
 every page size and start, the 24C04 to 24C16's device addresses and the address bytes, against the datasheets;
-`chipsharp check` passes it with no heap for the Uno; and end to end on the simulated Pico with the simulators' BMP280 model at 0x50 standing in for a
-24C02 (256 registers behind a pointer that goes up by one each byte): 20 bytes written at 0x10 go as three pages (8, 8
+`chipsharp check` passes it with no heap for the Uno; and end to end on the simulated Pico with the simulators' BMP280 model at 80 standing in for a
+24C02 (256 registers behind a pointer that goes up by one each byte): 20 bytes written at address 16 go as three pages (8, 8
 and 4), each followed by the probe that waits for it to be stored, and read back as written; and the bus log of a 4 KB
 part's two address bytes. A board will be its first real run.
 
@@ -219,13 +222,14 @@ memory](external-memory.md#i2c-fram-mb85rc-fm24-with-at24c) has their sizes and 
 
 ## I/O expander (PCF8574)
 
-`Pcf8574`, a struct of 3 bytes: eight quasi-bidirectional pins at 0x20 to 0x27 (the PCF8574A at 0x38 to 0x3F), a 1 an
-input or a weak high, a 0 driven low; it keeps the byte it wrote, so one pin changes alone. `Lcd` keeps its own code
+`Pcf8574`, a struct of 3 bytes: eight quasi-bidirectional pins at 32 to 39 (the PCF8574A at 56 to 63), by its pins, a
+1 an input or a weak high, a 0 driven low; it keeps the byte it wrote, so one pin changes alone. `Lcd` keeps its own code
 for the PCF8574 of an LCD's backpack.
 
 ```csharp
-var port = new Pcf8574(bus: 0, address: 0x20);
-port.Open(); port.Write(0xF0); port.Write(0, false); int levels = port.Read(); bool p7 = port.Read(7);
+var port = new Pcf8574(bus: 0);                    // A0 to A2 low
+port.Open(); port.Write(Picture.Row("####...."));   // P7 to P4 high, P3 to P0 low
+port.Write(0, false); int levels = port.Read(); bool p7 = port.Read(7);
 ```
 
 The address by its pins: `new Pcf8574(bus: 0, AddressPins.A0)` for A0 high and A1, A2 low, and
@@ -239,17 +243,17 @@ Chips: every board with I2C, the STM8S103 too. Flash (see [above](#what-the-part
 | Every member | 470 | 140 | 571 |
 
 Proven on .NET: each pin's bit in the byte, against the datasheet; `chipsharp check` passes it with no heap for the Uno; and on the simulated Pico against the simulators'
-LCD backpack at 0x27 (a PCF8574 that takes every byte and reads back what it holds), where the bus log shows each byte
+LCD backpack at 39 (a PCF8574 that takes every byte and reads back what it holds), where the bus log shows each byte
 written and read, and against an empty address, which says false. A board will be its first real run.
 
 ## I/O expander (MCP23017)
 
-`Mcp23017`, a struct of 8 bytes: sixteen pins (GPA0 to GPB7 as 0 to 15) at 0x20 to 0x27, each an input with or without
-its pull-up or a push-pull output, all sixteen at once (`WritePorts`, `ReadPorts`), and a change interrupt
+`Mcp23017`, a struct of 8 bytes: sixteen pins (GPA0 to GPB7 as 0 to 15) at 32 to 39 (by its pins), each an input with
+or without its pull-up or a push-pull output, all sixteen at once (`WritePorts`, `ReadPorts`), and a change interrupt
 (`WatchChanges`, `Changed`); GPA7 and GPB7 are outputs only on today's chips, so `Input` refuses them.
 
 ```csharp
-var pins = new Mcp23017(bus: 0, address: 0x20);
+var pins = new Mcp23017(bus: 0);                  // A0 to A2 low
 pins.Open(); pins.Output(0); pins.Write(0, true); pins.Input(8, pullUp: true); bool level = pins.Read(8);
 ```
 
@@ -258,18 +262,18 @@ The address by its pins: `new Mcp23017(bus: 0, AddressPins.A0 | AddressPins.A1)`
 Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flash)), every member: 1,496 bytes on the
 Uno, 524 on the Pico. Proven on .NET: each of the 16 pins' registers and bits, against the datasheet's table 3-3;
 `chipsharp check` passes it with no heap for the Uno; and on the simulated Pico with the BMP280
-model at 0x20 as its register file: the bus log shows the bytes each method writes (`write 00 fe`, IODIRA, for
+model at 32 as its register file: the bus log shows the bytes each method writes (`write 00 fe`, IODIRA, for
 `Output(0)`; `write 14 01`, OLATA, for `Write(0, true)`), and `ReadPorts` reads back what was written to GPIOA and GPIOB
 (a model's register is not a pin's level: the inputs are proven on .NET). A board will be its first real run.
 
 ## PWM board (PCA9685)
 
-`Pca9685`, a struct of 6 bytes: sixteen 12-bit PWM outputs at one frequency (24 to 1526 Hz) at 0x40, the chip of the
+`Pca9685`, a struct of 6 bytes: sixteen 12-bit PWM outputs at one frequency (24 to 1526 Hz) at 64, the chip of the
 16-channel servo boards. `Open` waits 500 us for its oscillator, which can be given as measured (boards run at 23 to
 27 MHz), so an interrupt handler cannot call it.
 
 ```csharp
-var servos = new Pca9685(bus: 0, address: 0x40);
+var servos = new Pca9685(bus: 0);                 // A0 to A5 low
 servos.Open(50); servos.Pulse(0, 1500); servos.Duty(15, 1024); servos.Off(0);   // Duty in 4096ths; 4096 always on
 ```
 
@@ -279,8 +283,8 @@ to A5).
 Chips: every board with I2C, the STM8S103 too. Proven on .NET: the prescale (equation 1, for every frequency), a
 pulse's ticks and a channel's counts with the always-on and always-off bits, against the datasheet; `chipsharp check`
 passes it with no heap for the Uno; built for each chip below (`BusPartSizeTests`); and on the simulated Pico with the
-BMP280 model at 0x40 as its register file: the bus log shows `Open`'s sequence (asleep, the prescale 121 for 50 Hz,
-awake, then RESTART at least 500 us later) and `write 06 00 00 33 01` for channel 0 at 1500 us (307 is 0x133). No model
+BMP280 model at 64 as its register file: the bus log shows `Open`'s sequence (asleep, the prescale 121 for 50 Hz,
+awake, then RESTART at least 500 us later) and `write 06 00 00 33 01` for channel 0 at 1500 us (307: `33 01`, the low byte first, in the hex the bus log prints). No model
 makes the pulses: their timing is the datasheet's. What it adds to a program's flash, in bytes, over the same program's
 own calls of `I2c` and `Timing`, and no RAM:
 

@@ -129,7 +129,7 @@ These are not the runtime's text, and `ConsolePort` cannot stop them:
 Checked in ChipSharp's simulators and emulators (not yet tried on a real board):
 
 - Every chip of the conformance suite with a console: an echo program round-trips every byte value (and "\r", "\n",
-  0x00, 0xFF again, 300 bytes in a burst at the line's full speed) byte for byte; a failure after `Open` (an index
+  0 and 255 again, 300 bytes in a burst at the line's full speed) byte for byte; a failure after `Open` (an index
   outside an array, and a peripheral's mistake) adds no byte to the stream.
 - The USB CDC boards (rp2040js and rp2350js with ChipSharp's USB host, avr8js for the Pro Micro): the PC sends 600
   bytes while the program is busy, more than the buffer holds, and none is lost; the echo and the failure as above.

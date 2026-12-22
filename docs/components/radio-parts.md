@@ -51,7 +51,7 @@ var reader = new Rc522(bus: 0, cs: 17, reset: 20);   // reset: -1 when RST is ti
 Span<byte> uid = stackalloc byte[10];
 if (reader.Open() && reader.Present() && reader.ReadUid(uid, out var length))
 {
-    Span<byte> key = stackalloc byte[6]; key.Fill(0xFF);           // a new card's key A
+    ReadOnlySpan<byte> key = [255, 255, 255, 255, 255, 255];        // a new card's key A, in flash
     Span<byte> block = stackalloc byte[16];
     if (reader.Authenticate(4, key, uid[..length]) && reader.Read(4, block)) { /* block 4's 16 bytes */ }
     reader.Halt(); reader.StopCrypto();
@@ -60,9 +60,9 @@ if (reader.Open() && reader.Present() && reader.ReadUid(uid, out var length))
 
 | Member | What it does |
 |---|---|
-| `Open()`, `Version` | Resets the chip and sets it up as the Arduino MFRC522 library's `PCD_Init` (25 ms timer, 100 % ASK, CRC preset 0x6363, the antenna on); `false` when nothing answered. `Version`: 0x91 or 0x92 for NXP's chips, 0x88, 0x12, 0xB2 for clones |
+| `Open()`, `Version` | Resets the chip and sets it up as the Arduino MFRC522 library's `PCD_Init` (25 ms timer, 100 % ASK, CRC preset 0x6363, the antenna on); `false` when nothing answered. `Version`: 145 or 146 for NXP's chips (versions 1 and 2), 136, 18 or 178 for clones |
 | `Present(wake = false)` | A card answered REQA (WUPA with `wake`, which a halted card answers too) |
-| `ReadUid(uid, out length)`, `Sak` | The cascade levels (ANTICOLLISION and SELECT, 0x93, 0x95, 0x97) for a 4-, 7- or 10-byte UID; `false` for two cards at once or a wrong BCC or CRC_A. `Sak`: 0x08 a MIFARE Classic 1K, 0x18 a 4K, 0x00 an Ultralight |
+| `ReadUid(uid, out length)`, `Sak` | The cascade levels (ANTICOLLISION and SELECT, 0x93, 0x95, 0x97) for a 4-, 7- or 10-byte UID; `false` for two cards at once or a wrong BCC or CRC_A. `Sak`: 8 a MIFARE Classic 1K, 24 a 4K, 0 an Ultralight |
 | `Authenticate(block, key, uid, keyB = false)` | MIFARE Classic's MFAuthent with key A or B; then `Read` and `Write` reach that sector |
 | `Read(block, data)`, `Write(block, data, trailer = false)` | 16 bytes, with their CRC_A; a sector trailer (3, 7, ...) is written only with `trailer: true` (wrong access bits lock it for good) |
 | `Halt()`, `StopCrypto()` | HLTA; MFCrypto1On off, for the next card |

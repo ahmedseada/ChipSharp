@@ -14,7 +14,7 @@ Hello World!
 
 The chips have no UART. ChipSharp sends the console's text bit by bit on **PA7**, 8N1, at **115200 baud** at 8 MHz
 (69 cycles a bit: 115942 baud, 0.6% fast) and 57600 at 2 MHz. PA7 is the Easy PDK programmer's line to its UART.
-Before the first line the console sends a `U` (0x55) by itself: easypdkprog's run mode times it to find the speed, then
+Before the first line the console sends a `U` (85, its bits 01010101) by itself: easypdkprog's run mode times it to find the speed, then
 shows what comes after it. The program waits half a second before its first line, so that the programmer, which starts
 listening a few milliseconds after it powers the chip, is listening when the `U` comes.
 

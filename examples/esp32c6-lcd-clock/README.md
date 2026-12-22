@@ -15,7 +15,7 @@ A clock: the date and the time on a 16x2 character LCD, once a second, its time 
 
 | Board | To |
 |---|---|
-| `20` (SDA) | the LCD backpack's and the DS1307 module's SDA (I2C bus 0; the LCD at 0x27, the DS1307 at 0x68) |
+| `20` (SDA) | the LCD backpack's and the DS1307 module's SDA (I2C bus 0; the LCD at address 39, the DS1307 at 104) |
 | `19` (SCL) | their SCL |
 | `5V` | their VCC |
 | `GND` | their GND |
@@ -41,7 +41,7 @@ It takes **25.2 KB** of the 4 MB of flash (`build` says `SRAM 25.6 KB + heap 331
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its ESP32-C6, like the board, has not been checked against a real chip):
 
 ```
-chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6LcdClock.rom.bin --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:00:00 --ms 3500
+chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6LcdClock.rom.bin --i2c 0:39=lcd1602 --i2c 0:104=ds1307@2026-11-27T18:00:00 --ms 3500
 ```
 
 It prints `USB: The time from the DS1307: 2026-11-27 18:00:00` and the LCD's two lines each second (`LCD 0x27: |Fri 27 Nov 2026 |`, `LCD 0x27: |18:00:01        |`, ...). Without `@...` the simulated DS1307 starts from the PC's time.

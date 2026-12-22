@@ -64,7 +64,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Analog outputs (DAC)](hardware/dac.md): the ESP32's and the STM32H743's DACs
 - [Bit streams](hardware/bitstream.md): pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO, the ESP32s' RMT, and the AVRs' loop counted in cycles)
 - [Storage](hardware/storage.md): the flash the program leaves free, or the data EEPROM, for data that stays without power
-- [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped at 0x90000000 and written through `ExternalFlash`
+- [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped into the chip's memory and written through `ExternalFlash`
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)

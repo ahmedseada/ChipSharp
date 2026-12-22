@@ -72,9 +72,9 @@ character's edges and returns its speed in baud:
 The port runs at the speed measured (not the rounded one) from the moment the character has ended, so the bytes the
 sender sends after it go into the buffer. The character itself is dropped, and so are the bytes that were waiting.
 
-- A 'U' (0x55) is the best character: its ten bits alternate. Any character that has a lone bit (one between two bits
-  of the other level, or the start bit when the character's lowest bit is 1) works, and most do. One without (0x00,
-  0xF0, 0xCC) is measured too slow.
+- A 'U' (85, bits 01010101) is the best character: its ten bits alternate. Any character that has a lone bit (one
+  between two bits of the other level, or the start bit when the character's lowest bit is 1) works, and most do. One
+  without (0, or 240 and 204, bits 11110000 and 11001100) is measured too slow.
 - The port must be open (`Open` at any speed): a port that is not stops the program, as for `Read`.
 - It waits, so an interrupt handler does not call it.
 

@@ -15,7 +15,7 @@ The program reads the DS1307 once, at start-up, and starts the chip's own clock 
 
 | Board | To |
 |---|---|
-| `4` | SDA of the LCD backpack (address 0x27) and of the DS1307 (0x68) |
+| `4` | SDA of the LCD backpack (address 39) and of the DS1307 (104) |
 | `5` | SCL of both |
 | `5V` | VCC of both (the DS1307 needs 4.5 to 5.5 V), with the modules' I2C pull-ups not to 5 V: a level shifter, or pull-ups to `3V3` (see below) |
 | `GND` | GND of both |
@@ -40,7 +40,7 @@ It takes **25.8 KB** of the 8 MB of flash (`build` says `SRAM 26.2 KB + heap 224
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
 
 ```
-chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdClock.bin --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:00:00 --ms 3500
+chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdClock.bin --i2c 0:39=lcd1602 --i2c 0:104=ds1307@2026-11-27T18:00:00 --ms 3500
 ```
 
 It prints `USB: The time from the DS1307: 2026-11-27 18:00:00` and the LCD's two lines each second (`LCD 0x27: |Fri 27 Nov 2026 |`, `LCD 0x27: |18:00:01        |`, ...). Without `@...` the simulated DS1307 starts from the PC's time.

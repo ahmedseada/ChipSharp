@@ -30,7 +30,7 @@ That traffic light as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP3
 | `D3`, `D4`, `D7`, `D8`, `D9`, `D11`, `D10` | a common-cathode 7-segment display's segments A, B, C, D, E, F, G, each through a 220 ohm resistor |
 | `A0`, `A1`, `A2` | the red, yellow and green LEDs' anodes, each through a 220 ohm resistor |
 | `D2` | one side of the push button (`Pull.Up` turns D2's pull-up on: no resistor) |
-| `A4` (SDA), `A5` (SCL) | the LCD's I2C backpack (address 0x27): its SDA and SCL |
+| `A4` (SDA), `A5` (SCL) | the LCD's I2C backpack (address 39): its SDA and SCL |
 | `5V` | the backpack's VCC |
 | `GND` | the display's common pin (COM), the LEDs' cathodes, the button's other side, the backpack's GND |
 
@@ -52,10 +52,10 @@ It takes **13.0 KB** of the Nano's 30 KB of flash and **136 bytes** of its 2 KB 
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano-old-bootloader
 ```
 
-Without a board, the button pressed at 2.5 s (during lane 1's green), with a simulated LCD at 0x27:
+Without a board, the button pressed at 2.5 s (during lane 1's green), with a simulated LCD at address 39:
 
 ```
-node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTrafficLight.hex --ms 16000 --input D2=low@2500ms --input D2=high@2700ms --i2c 0:0x27=lcd1602
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTrafficLight.hex --ms 16000 --input D2=low@2500ms --input D2=high@2700ms --i2c 0:39=lcd1602
 ```
 
 It prints the console's lines (`road : 1`, `    green 4`, ..., `lane : 1 interrupted, move to lane 2` at 2.5 s), the LCD's rows each second (`|Road 1   turn 8s|`, `|green         4s|`), and every pin change: the lights on A0 to A2, the display's segments, D13 every 500 ms.

@@ -1,12 +1,12 @@
 # LCD
 
-A character LCD, an HD44780 (a 16x2 "1602", a 20x4 "2004") behind a PCF8574 I2C backpack, usually at address 0x27
-(0x3F for a PCF8574A), as Wokwi's `wokwi-lcd1602` with `"pins": "i2c"` is too: `Lcd` in `ChipSharp.Components`
+A character LCD, an HD44780 (a 16x2 "1602", a 20x4 "2004") behind a PCF8574 I2C backpack, usually at address 39
+(`LcdAddress.Pcf8574`; 63, `LcdAddress.Pcf8574A`, for a PCF8574A), as Wokwi's `wokwi-lcd1602` with `"pins": "i2c"` is too: `Lcd` in `ChipSharp.Components`
 (`using ChipSharp.Components;`, and a reference to `src/ChipSharp.Components`, as `examples/pico-i2c-lcd1602` has):
 
 ```csharp
 I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);   // the backpack's bus first
-if (Lcd.Open(1, 0x27, columns: 16, rows: 2))         // false when nothing answers at 0x27
+if (Lcd.Open(1))                                     // a 1602 behind the usual backpack; false when nothing answers
 {
     Lcd.Line(0, "Hello, ChipSharp");                 // the whole row: what was there after the text goes
     Lcd.Write(0, 1, "count");                        // from column 0 of row 1 on; the rest of the row stays
@@ -22,6 +22,8 @@ if (Lcd.Open(1, 0x27, columns: 16, rows: 2))         // false when nothing answe
 | `Lcd.Write(column, row, text)` | Writes a string, a `ReadOnlySpan<char>`, a `char` or an `int` from the column on, columns and rows counting from 0 at the top left |
 | `Lcd.Line(row, text)` | Writes a string or a span as the whole row: from column 0, then spaces to its end, so nothing of what was there is left (a status line) |
 | `Lcd.Backlight(on)` | The backlight on or off; the text stays |
+| `Lcd.Character(code, rows)` | Makes character `code` (0 to 7) a picture of your own: 8 rows of 5 pixels from the top, bit 4 the leftmost, each drawn as text with `Picture.Row` ([below](#characters-of-your-own)) |
+| `Lcd.WriteCharacter(column, row, code)` | Shows character `code` (0 to 7) at the column of the row |
 
 Text that does not fit is cut off at the end of its row (it never runs on into another row), and a row or column
 outside the display shows nothing of it. The display shows ASCII from `' '` to `'~'` as its ROM (A00, the usual one)
@@ -35,3 +37,30 @@ and 20 bytes of RAM, and nothing in a program that does not call it; `Open` and 
 cannot call them. A real 1602 is a 5 V part: on VBUS its text has more contrast, but the backpack's pull-ups then take SDA and SCL
 to 5 V, more than the RP2040's pins stand (take them off, or use a 3.3 V display); `examples/pico-i2c-lcd1602` runs it
 on 3V3. The Uno and the Nano are 5 V boards: there it wires straight to 5V, A4 and A5.
+
+## Characters of your own
+
+The HD44780 has room for 8 characters of the program's own, codes 0 to 7, each 5 pixels wide and 8 high (its CGRAM:
+Hitachi ADE-207-272, tables 5 and 6). `Lcd.Character` makes one, its rows drawn as text with `Picture.Row` ('#' a pixel
+on, '.' off; [Pictures drawn as text](../hardware/names.md#pictures-drawn-as-text)), and `Lcd.WriteCharacter` shows it:
+
+```csharp
+Lcd.Character(0,
+    Picture.Row(".#.#."),
+    Picture.Row("#####"),
+    Picture.Row("#####"),
+    Picture.Row(".###."),
+    Picture.Row("..#.."),
+    Picture.Row("....."),
+    Picture.Row("....."),
+    Picture.Row("....."));
+Lcd.Line(0, "I   C#");
+Lcd.WriteCharacter(2, 0, 0);                         // the heart in column 2: "I ♥ C#"
+```
+
+The rows are worked out while the program builds (a picture is its 8 bytes, as if written by hand, and no string goes
+into the image) and passed on the stack. A row not given is blank; the eighth is where the cursor would be, so most
+characters leave it blank. The display keeps them until its power goes off, so a program makes them once, after
+`Open`; making one again changes it at once wherever it is shown. Text written with `Write` or `Line` shows the codes 0
+to 7 as `?`: `WriteCharacter` is the way to put one on the display. Each character is 9 bytes for the display, about 5
+ms at 100 kHz. The simulators' LCD (`--i2c 0:39=lcd1602`) shows such a character as `▯`.
