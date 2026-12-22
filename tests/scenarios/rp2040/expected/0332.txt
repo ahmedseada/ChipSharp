@@ -1,0 +1,7 @@
+booting {program} (35 UF2 blocks), running 1000 ms of simulated time
+[     0.065 ms] UART0 baud 116604
+[     0.065 ms] UART0 baud 115207
+[     0.065 ms] GPIO0 input pull-down
+[     0.067 ms] UART0: go
+[     0.092 ms] UART0: Unhandled exception. System.InvalidCastException: Unable to cast object of type 'System.UInt32' to type 'System.Int32'.
+[     0.092 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001e80, e.g. a division by zero

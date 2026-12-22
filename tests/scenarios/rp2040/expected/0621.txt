@@ -1,0 +1,14 @@
+booting {program} (81 UF2 blocks), running 20000 ms of simulated time
+[     0.100 ms] UART0 baud 116604
+[     0.100 ms] UART0 baud 115207
+[     0.101 ms] GPIO0 input pull-down
+[     0.114 ms] UART0: null name: Value cannot be null. (Parameter 'name')
+[     0.188 ms] UART0: range index 1: Too far. (Parameter 'index')
+[     0.191 ms] UART0: Actual value was 1.
+[     0.223 ms] UART0: argument value: Bad argument. (Parameter 'value')
+[     0.244 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
+[     0.268 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+[     0.277 ms] UART0: system no
+[     0.287 ms] UART0: format, no variable
+[     0.296 ms] UART0: anything else
+[     0.296 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

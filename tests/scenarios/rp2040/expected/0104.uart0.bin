@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: GPIO 10 cannot be a bit stream: PIO0's and PIO1's 8 state machines drive 8 other pins already.

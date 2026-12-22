@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: GPIO 5 is not a bit stream: call Bitstream.Open(5, zeroHigh, oneHigh, period, reset) first.

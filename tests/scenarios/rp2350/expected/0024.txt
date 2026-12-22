@@ -1,0 +1,26 @@
+booting {program} (41 UF2 blocks), running 700 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100004b4
+[     0.258 ms] USB attached, full speed
+[     0.259 ms] GPIO15 low
+[   100.258 ms] USB bus reset
+[   120.323 ms] USB SET_ADDRESS 5
+[   122.356 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.487 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.646 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp RP2350-Zero"
+[   122.678 ms] USB SET_CONFIGURATION 1
+[   122.678 ms] USB port opened: 115200 baud, DTR on
+[   300.000 ms] input: USB "\r"
+[   300.025 ms] USB: 
+[   300.071 ms] USB: ChipSharp on an RP2350-Zero, over USB. Commands: on, off, status
+[   400.000 ms] input: USB "on\r"
+[   400.023 ms] GPIO15 high
+[   400.066 ms] USB: > on
+[   400.066 ms] USB: LED on
+[   500.000 ms] input: USB "status\r"
+[   500.066 ms] USB: > status
+[   500.086 ms] USB: LED on, 2 commands
+[   600.000 ms] input: USB "hello\r\n"
+[   600.066 ms] USB: > hello
+[   600.086 ms] USB: you said: hello
+[   600.086 ms] USB: >  (no line ending)
+[   600.086 ms] stopped: the core sleeps and nothing is scheduled to wake it

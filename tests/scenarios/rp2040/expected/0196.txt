@@ -1,0 +1,15 @@
+booting {program} (29 UF2 blocks), running 700 ms of simulated time
+[     0.029 ms] USB attached, full speed
+[   100.029 ms] USB bus reset
+[   120.096 ms] USB SET_ADDRESS 5
+[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
+[   122.458 ms] USB SET_CONFIGURATION 1
+[   275.000 ms] USB port opened: 115200 baud, DTR on
+[   300.085 ms] USB: count 6
+[   350.096 ms] USB: count 7
+[   400.109 ms] USB: count 8
+[   450.121 ms] USB: count 9
+[   500.132 ms] USB: done
+[   500.132 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

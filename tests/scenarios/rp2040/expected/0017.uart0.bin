@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: GPIO 6 is not an SDA pin of I2C0: its SDA pins are GPIO 0, 4, 8, 12, 16, 20, 24 and 28. (Parameter 'sda')

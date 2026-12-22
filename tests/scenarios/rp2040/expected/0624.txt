@@ -1,0 +1,28 @@
+booting {program} (82 UF2 blocks), running 20000 ms of simulated time
+[     0.110 ms] UART0 baud 116604
+[     0.110 ms] UART0 baud 115207
+[     0.110 ms] GPIO0 input pull-down
+[     0.114 ms] UART0: open level 2
+[     0.143 ms] UART0: open level 1
+[     0.172 ms] UART0: open level 0
+[     0.184 ms] UART0: item 1
+[     0.193 ms] UART0: close level 0
+[     0.200 ms] UART0: guard 0 released
+[     0.207 ms] UART0: close level 1
+[     0.214 ms] UART0: guard 1 released
+[     0.220 ms] UART0: close level 2
+[     0.228 ms] UART0: guard 2 released
+[     0.279 ms] UART0: caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+[     0.293 ms] UART0: open countdown
+[     0.295 ms] UART0: 3
+[     0.302 ms] UART0: 2
+[     0.308 ms] UART0: 1
+[     0.328 ms] UART0: countdown finally
+[     0.333 ms] UART0: close countdown
+[     0.348 ms] UART0: caught: no zero
+[     0.361 ms] UART0: open countdown
+[     0.364 ms] UART0: 5
+[     0.384 ms] UART0: countdown finally
+[     0.390 ms] UART0: close countdown
+[     0.397 ms] UART0: caught: stop the loop
+[     0.398 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

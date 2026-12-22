@@ -1,0 +1,6 @@
+booting {program} (12 UF2 blocks), running 50 ms of simulated time
+[     0.023 ms] UART0 baud 116604
+[     0.023 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.058 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 5 is not a bit stream: call Bitstream.Open(5, zeroHigh, oneHigh, period, reset) first.
+[     0.059 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100005e0, e.g. a division by zero

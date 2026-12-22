@@ -1,0 +1,10 @@
+booting {program} (34 UF2 blocks), running 200 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x68 write: no answer
+[     0.038 ms] UART0 baud 116604
+[     0.038 ms] UART0 baud 115207
+[     0.038 ms] GPIO0 input pull-down
+[     0.045 ms] UART0: No MPU-6050 answers at address 104: check its wiring.
+[     0.046 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,0 +1,7 @@
+booting {program} (32 UF2 blocks), running 10000 ms of simulated time
+[     0.068 ms] UART0 baud 116604
+[     0.068 ms] UART0 baud 115207
+[     0.068 ms] GPIO0 input pull-down
+[     0.069 ms] UART0: 1
+[     0.202 ms] UART0: Unhandled exception. System.InvalidOperationException: An interrupt handler cannot create objects (new ...): the heap may be in the middle of an allocation or a collection when the interrupt comes. Create what the handler needs before, e.g. in a static field.
+[     0.202 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001cdc, e.g. a division by zero

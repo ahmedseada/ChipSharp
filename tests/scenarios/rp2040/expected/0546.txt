@@ -1,0 +1,7 @@
+booting {program} (21 UF2 blocks), running 1000 ms of simulated time
+[     0.021 ms] UART0 baud 116604
+[     0.021 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: go
+[     0.125 ms] UART0: Unhandled exception. System.FormatException: The input string ' 12x' was not in a correct format.
+[     0.125 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001370, e.g. a division by zero

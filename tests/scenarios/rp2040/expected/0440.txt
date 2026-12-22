@@ -1,0 +1,15 @@
+booting {program} (114 UF2 blocks), running 120000 ms of simulated time
+[     3.490 ms] UART0 baud 116604
+[     3.490 ms] UART0 baud 115207
+[     3.490 ms] GPIO0 input pull-down
+[     3.491 ms] UART0: 1024
+[     3.527 ms] UART0: 15
+[     3.572 ms] UART0: alarms: 3, other: 1
+[     3.645 ms] UART0: too hot: 35
+[     3.674 ms] UART0: too hot: 42
+[     3.735 ms] UART0: fan speed: 12
+[     3.823 ms] UART0: steps: 10
+[     4.243 ms] UART0: 30 27 25 22 21 19 18
+[     4.482 ms] UART0: warm: 5, first below 20 at 5
+[   307.593 ms] UART0: sum: 59997
+[   307.594 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

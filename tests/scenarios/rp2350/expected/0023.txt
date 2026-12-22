@@ -1,0 +1,3 @@
+booting {program} (53 UF2 blocks), running 500 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000520
+[     0.268 ms] stopped: the simulator stopped at pc 0x20078400: PSRAM write at 0x15000000, but XIP_CTRL.WRITABLE_M1 is clear: a write is a bus fault

@@ -1,0 +1,15 @@
+booting {program} (99 UF2 blocks), running 20000 ms of simulated time
+[     0.084 ms] UART0 baud 116604
+[     0.084 ms] UART0 baud 115207
+[     0.085 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: read 2
+[     0.118 ms] UART0: timed out on pin 3 (SensorTimeout)
+[     0.134 ms] UART0: bad reading at 4 (SensorException)
+[     0.195 ms] UART0: throw null: Object reference not set to an instance of an object.
+[     0.253 ms] UART0: attempt 2
+[     0.295 ms] UART0: NotImplementedException: The method or operation is not implemented.
+[     0.304 ms] UART0: no throw
+[     0.306 ms] UART0: fine
+[     0.399 ms] UART0: caught FormatException: The input string '?' was not in a correct format.
+[     0.426 ms] UART0: other InvalidCastException
+[     0.426 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

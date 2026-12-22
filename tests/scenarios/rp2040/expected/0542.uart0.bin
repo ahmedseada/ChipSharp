@@ -1,0 +1,16 @@
+moved right
+moved left
+at 3
+unknown 'jump'
+moved right
+home
+at 0
+moved left
+at -12
+10108
+-2147483648 4294967295 9223372036854775807
+18446744073709551615 -32768 65535
+-128 255 7 0
+False 0 True 42
+False 0 False 0
+False True 1

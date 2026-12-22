@@ -1,0 +1,7 @@
+booting {program} (15 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.056 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 25 is not an analog input: on the RP2040 they are GPIO 26, 27, 28 and 29. (Parameter 'pin')
+[     0.056 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000091c, e.g. a division by zero
