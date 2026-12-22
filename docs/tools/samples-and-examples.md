@@ -55,6 +55,7 @@ in its folder. The Pico's:
 | `pico-displays` | Three displays on SPI0 with `Pcd8544`, `Gc9a01` and `Ssd1680`: the Nokia 5110's LCD, a round TFT with a clock's hand, and a 2.13-inch e-paper panel drawn in bands. No heap | 14.6 KB, 28 bytes of RAM |
 | `pico-music-box` | A music box: a button plays a tune on a DFPlayer Mini (`DfPlayer`, UART1) and turns a stepper motor behind a TMC2209 (`Tmc2209`, UART0, with `StepDir`) until it ends. Board `pico-usb`. No heap | 15.8 KB, 1.8 KB of RAM |
 | `pico-modbus-can` | A gateway: once a button has started it, three registers of a Modbus RTU meter on RS485 (`ModbusMaster`, UART1) sent once a second on a CAN bus (`Mcp2515`, SPI0), and a CAN frame switches the meter's relay. No heap | 17.2 KB, 960 bytes of RAM |
+| `pico-ethernet-page` | A web page on a wired network, from a W5500 module (`W5500`, SPI0): its address from the router (DHCP), kept renewed, and a page that counts its visits. No heap | 25.7 KB, 100 bytes of RAM |
 | `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are

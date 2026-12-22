@@ -88,7 +88,8 @@ namespace ChipSharp.Components;
 /// none, and no handler may use the same SPI bus while Main does.
 /// </para>
 /// <para>
-/// How far it is proven: on .NET, against a model of the chip written from the same datasheet as this driver. Such a model
+/// How far it is proven: on .NET and on the simulated Pico and Uno, against models of the chip written from the same
+/// datasheet as this driver, one of them with the PC's own sockets behind it (tools/rp2040-sim/devices/w5500.mjs). Such a model
 /// shows that the driver does what the datasheet was taken to say, not that the chip does. It has not been tried with a
 /// real module.
 /// </para>

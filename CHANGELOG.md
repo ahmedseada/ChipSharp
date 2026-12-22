@@ -602,6 +602,13 @@
   a GET program takes 13.5 KB on the Uno, one that subscribes 14.9 KB. Checked on .NET over a scripted network, against
   servers on the PC, and in the simulated Uno and Pico; not yet tried on a real board
   (docs/components/network-protocols.md).
+- `W5500` (new): a wired network for any chip with SPI, through WIZnet's W5500 Ethernet chip and its own eight sockets, as an
+  `INetwork`: TCP both ways, UDP and names, so `HttpClient`, `MqttClient` and `Sntp` run over it. `RequestAddress` and
+  `KeepAddress` get an address from the router (DHCP) and keep it renewed, `UseAddress` gives a fixed one; the program gives the
+  module its hardware address. No heap; about 70 bytes of RAM. An HTTP GET with a fixed address fits the Uno. `W5500Core<TDevice>`
+  is for a second chip. Example `pico-ethernet-page`. Checked on .NET against a model of the chip, with 70,000 changed DNS and
+  DHCP answers, and in the simulated Pico and Uno (`--spi 0=w5500@17`, new: the program's sockets are the PC's own, on
+  127.0.0.1); not yet tried with a real module (docs/components/ethernet.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
