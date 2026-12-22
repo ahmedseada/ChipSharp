@@ -269,7 +269,8 @@ public sealed partial class AtmegaOptions
             {
                 "atmega328p" => Atmega328pChip.Board,
                 "atmega32u4" => Atmega32u4Chip.Board,
-                "attiny85" => throw new UsageException("--chip attiny85: the ATtiny85 is not in chipsim yet (tools/avr-sim/attiny85.mjs runs it)."),
+                // Run hands an ATtiny85's arguments to Attiny85Run before they reach here; Parse on its own refuses them
+                "attiny85" => throw new UsageException("--chip attiny85: the ATtiny85 runs through chipsim attiny85 (Attiny85Run)."),
                 _ => board,
             };
         }
@@ -813,6 +814,20 @@ public static class AtmegaRun
     public static int Run(string chip, IReadOnlyList<string> arguments, Action<string> output)
     {
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        // run.mjs hands every argument to attiny85.mjs when its first --chip says attiny85 (run.mjs's CHIP)
+        var chipAt = 0;
+        while (chipAt < arguments.Count && arguments[chipAt] != "--chip")
+        {
+            chipAt++;
+        }
+
+        if (chipAt + 1 < arguments.Count && arguments[chipAt + 1] == "attiny85")
+        {
+            return Attiny85Run.Run(arguments, output);
+        }
+
         var options = AtmegaOptions.Parse(chip == "atmega32u4" ? Atmega32u4Chip.Board : Atmega328pChip.Board, arguments);
         var image = options.HasImage ? AtmegaImage.Load(options.Image, options.Board.Name, options.Boot is not null) : AtmegaImage.None();
         AtmegaChip machine = options.Board.U4
