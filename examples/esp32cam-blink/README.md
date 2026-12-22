@@ -37,7 +37,7 @@ To flash, plug the ESP32-CAM into its ESP32-CAM-MB board and the MB into the PC 
 
 The console is UART0 at 115200 baud, through the same CH340 (this example prints nothing).
 
-**Not yet tried on a real board**: the ESP32-CAM has not arrived. The program is built and checked on the PC only: in ChipSharp's simulator (`chipsim esp32`) and in Espressif's QEMU, which boots it with the chip's own ROM (QEMU models no GPIO: its test checks the program's writes to GPIO 33's registers instead).
+**Not yet tried on a real board**: it is to be tried on the owner's ESP32-CAM, which has arrived. So far the program is built and checked on the PC only: in ChipSharp's simulator (`chipsim esp32`) and in Espressif's QEMU, which boots it with the chip's own ROM (QEMU models no GPIO: its test checks the program's writes to GPIO 33's registers instead).
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
 
