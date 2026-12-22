@@ -839,7 +839,7 @@ public sealed partial class HardwareContractTests : IDisposable
         Regex.IsMatch(c.ReplaceLineEndings("\n"), $@"\b{Regex.Escape(name)}\([^;{{]*\)[^;{{]*\n?\{{");
 
     [Fact]
-    public void The_Ethernet_section_is_no_targets_but_the_ESP_IDF_build_of_a_board_that_names_its_port()
+    public void The_Ethernet_section_is_the_STM32H743_Ethernet_boards_and_the_ESP_IDF_build_of_an_ESP32_board_that_names_its_port()
     {
         // the board's own Ethernet port: the ESP32 Ethernet boards' in their ESP-IDF build alone (native Ethernet A:
         // EspIdfEthernetTests), not their freestanding build's; the STM32H743 Ethernet boards' own, under lwIP (native
