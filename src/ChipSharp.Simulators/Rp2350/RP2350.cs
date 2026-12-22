@@ -1039,6 +1039,9 @@ public sealed class RP2350 : IM33Chip
             Pwm.GpioOnInput(index);
         }
 
+        // kept from rp2350js: a WAIT on a pin completes the moment the pin changes, not at the machine's next cycle,
+        // and it is matched by its pin index without GPIOBASE (a PIO at GPIOBASE 16 checks the WAIT of pin n on GPIO n's
+        // change)
         foreach (var pio in Pio)
         {
             foreach (var machine in pio.Machines)

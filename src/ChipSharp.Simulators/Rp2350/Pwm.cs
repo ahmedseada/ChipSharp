@@ -175,8 +175,9 @@ public sealed class PWMChannel
                 }
 
                 Csr = bits & ~(CSR_PH_ADV | CSR_PH_RET);
-                // kept from rp2350js: PH_ADV and PH_RET are tested in csr after they were cleared from it, so they never
-                // advance or retard the counter (the silicon's advance or retard its phase by one count)
+                // kept from rp2350js: PH_ADV and PH_RET are tested in csr after they were cleared from it, so they
+                // never advance or retard the counter (the silicon's advance or retard its phase by one count: RP2350
+                // datasheet 12.5)
                 if ((Csr & CSR_PH_ADV) != 0)
                 {
                     Timer.Advance(1);
@@ -445,7 +446,7 @@ public sealed class RPPWM : BasePeripheral<IRPChip>
         {
             case EN:
                 // kept from rp2350js: each channel's en has a setter and no getter, so EN reads (undefined << n) | ...,
-                // 0 (the silicon reads each slice's CSR_EN)
+                // 0 (the silicon reads each slice's CSR_EN: RP2350 datasheet 12.5)
                 return 0;
             case INTR:
                 return _intRaw;

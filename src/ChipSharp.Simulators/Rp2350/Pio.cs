@@ -8,7 +8,10 @@
 // as the written values are; cycles and curClockPhase are longs (JavaScript's numbers, which a clock divider of 0 makes
 // grow past 32 bits); the FIFOs are Rp2040.FIFO (rp2350js's utils/fifo.ts differs from rp2040js's only in keeping its
 // capacity apart from the buffer's length, which are the same; a joined FIFO's other half has 0 entries, as there);
-// the IrqTarget interface is a small class, its scratch object the same; wait's optional targetPio is a nullable
+// the IrqTarget interface is a small class, its scratch object the same; an EXEC that executes an EXEC runs it inside
+// itself as rp2350js does, to a depth of 1000, then throws V8's RangeError's text ("Maximum call stack size exceeded")
+// as an InvalidOperationException, where Node's stack runs out (an EXEC that executes itself recurses for ever; nothing
+// the deeper levels do is seen before the throw stops the run); wait's optional targetPio is a nullable
 // parameter; a WAIT on a pin past the chip's last GPIO (its index plus GPIOBASE, 48 or more) throws JavaScript's
 // TypeError's text as an InvalidOperationException, as checkWait reads inputValue of undefined there; an error's
 // offset is written in decimal, as JavaScript's template writes the number; runTimer (left over, never assigned) is
@@ -51,6 +54,9 @@ namespace ChipSharp.Simulators.Rp2350;
 // TODO(RP2350) RXF0_PUTGET0 expose each RX FIFO's internal storage registers
 // TODO(RP2350) FJOIN_RX_GET FIFO mode
 // TODO(RP2350) FJOIN_RX_PUT FIFO mode
+// kept from rp2350js: the RP2350's additions above are not modelled (the RX FIFO's PUTGET registers, FJOIN_RX_GET and
+// FJOIN_RX_PUT, WAIT's JMPPIN source, MOV's PINDIRS destination and its IRQ-flag STATUS), nor are SM IRQ flags 4 to 7
+// in INTR (only flags 0 to 3, at bits 8 to 11, as the RP2040's); RP2350 datasheet 11.4 and 11.7
 
 /// <summary>What a stalled state machine waits for (pio.ts's WaitType).</summary>
 public enum WaitType
@@ -117,7 +123,14 @@ public sealed class StateMachine
     private const uint EXECCTRL_SIDE_EN = 1 << 30;
     private const uint EXECCTRL_EXEC_STALLED = 1u << 31;
 
+    // How deep an EXEC (OUT EXEC, MOV EXEC) runs the instruction it executes inside the one before: an EXEC that executes
+    // itself again (MOV EXEC, X with X that instruction, OUT EXEC, 32) recurses in rp2350js until V8 stops it with a
+    // RangeError; no finite chain of EXECs goes this deep.
+    private const int EXEC_DEPTH_MAX = 1000;
+
     private bool _enabled;
+
+    private int _execDepth;
 
     // Reused scratch output for resolveIrqTarget() (see its own comment). Scratch: not saved.
     private readonly IrqTarget _irqTargetScratch;
@@ -165,6 +178,8 @@ public sealed class StateMachine
 
     public int NextPC { get; set; }
 
+    // kept from rp2350js: CLKDIV's INT 0 gives a divider of FRAC/256 (a machine then runs every cycle), where the
+    // silicon divides by 65536 (RP2350 datasheet 11.7, SM0_CLKDIV)
     public int ClockDiv { get; set; } = 256; // INT*256 + FRAC
 
     public long CurClockPhase { get; set; }
@@ -842,7 +857,21 @@ public sealed class StateMachine
         {
             ExecValid = false;
             RemainingDelay += 1; // delay on EXEC is ignored but EXEC takes 1 cycle
-            ExecuteInstruction(ExecOpcode);
+            if (_execDepth >= EXEC_DEPTH_MAX)
+            {
+                // JavaScript's RangeError, where Node's stack runs out (at a depth of its own)
+                throw new InvalidOperationException("Maximum call stack size exceeded");
+            }
+
+            _execDepth++;
+            try
+            {
+                ExecuteInstruction(ExecOpcode);
+            }
+            finally
+            {
+                _execDepth--;
+            }
         }
         else if (Waiting)
         {
@@ -1714,6 +1743,8 @@ public sealed class RPPIO : BasePeripheral<IRPChip>
     private static uint PinMask(int count, int firstPin) =>
         count > 31 ? 0xffffffff : unchecked((uint)(((1 << count) - 1) << firstPin));
 
+    // kept from rp2350js: the pins of an OUT, SET or side-set past pin 31 (from GPIOBASE) are dropped, not wrapped
+    // modulo 32 as the silicon wraps them (RP2350 datasheet 11.5)
     public void PinValuesChanged(uint value, int firstPin, int count)
     {
         // TODO: wrapping after pin 31
