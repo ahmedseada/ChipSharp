@@ -10,7 +10,8 @@
 // shared SerialDevices, which avr-sim's --serial will use too), the rest of uart-line.mjs (--uart-timing: the bytes sent
 // timed, FR's BUSY, TXFE and TXFF), profile.mjs's --profile, --profile-from and --profile-waits (the shared Profile) and
 // devices/i2s.mjs's --i2s (Devices/I2s.cs): every option of run.mjs. (W6e P4: the parsers of the modules
-// rp2350-sim's run.mjs imports too, and the text helpers both run.mjs files have, moved to Rp2Options and Rp2Text.) Every option is parsed as run.mjs parses it (the same
+// rp2350-sim's run.mjs imports too, and the text helpers both run.mjs files have, moved to Rp2Options and Rp2Text;
+// uart-line.mjs's attachUartLine to Rp2UartLine.) Every option is parsed as run.mjs parses it (the same
 // messages and exit codes); a run whose --i2c or --spi part chipsim's shared devices do not have stops with a message
 // (exit code 2, MissingDevice) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
 //
@@ -63,19 +64,6 @@ public static partial class Rp2040Run
     private const uint PAGE = 256;
     private const double ERASE_NANOS = 30e6;
     private const double PROGRAM_NANOS = 0.5e6;
-
-    // ---- uart-line.mjs's (what every run does of it, --break and --uart-timing) ----------------------------------------
-    private const uint UARTDR = 0x00;
-    private const uint UARTLCR_H = 0x2c;
-    private const uint DR_BE = 1 << 10;
-    private const uint LCR_BRK = 1 << 0;
-    private const uint LCR_PEN = 1 << 1;
-    private const uint LCR_EPS = 1 << 2;
-    private const uint LCR_STP2 = 1 << 3;
-    private const uint FR_BUSY = 1 << 3;
-    private const uint FR_TXFF = 1 << 5;
-    private const uint FR_TXFE = 1 << 7;
-    private const int FIFO_DEPTH = 32;
 
     // ---- The usage: run.mjs's, with the parts its modules give ---------------------------------------------------------
     private const string TM1638_USAGE = "[--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]"; // devices/tm1638.mjs's
@@ -1083,7 +1071,9 @@ public static partial class Rp2040Run
             }
 
             StartSerialAnalog(options);
-            AttachUartLine(options);
+            // uart-line.mjs's attachUartLine (Rp2UartLine, which Rp2350Run takes too)
+            Rp2UartLine.Attach([.. mcu.Uart.Select(uart => new Rp2040UartLinePort(uart))], clock, () => mcu.ClkPeri, options.UartLine,
+                (nanos, text) => Log($"{Milliseconds(nanos)} {text}"));
             // the devices on the UARTs (--serial: devices/serial-devices.mjs, the shared SerialDevices): each takes its port's
             // bytes, UART0's console still printing its lines; a device's own pin (the HC-12's SET) low when driven low, and
             // let go, the module's pull-up holds it high
@@ -1350,109 +1340,6 @@ public static partial class Rp2040Run
                 }
             }
         }
-
-        // uart-line.mjs's attachUartLine: a frame format other than the one printed last (8N1 to begin with) and a break
-        // sent, each printed; with --uart-timing the bytes sent timed as the PL011 sends them (FR's BUSY, TXFE and TXFF; each
-        // run of them printed once its last stop bit has gone); and --break's breaks into a receiver. (Its onStart, which
-        // only two-chips.mjs's uart-wire.mjs gives, is not here.)
-        private void AttachUartLine(Options options)
-        {
-            var clock = _clock;
-            for (var port = 0; port < _mcu.Uart.Length; port++)
-            {
-                var uart = _mcu.Uart[port];
-                var name = $"UART{port.ToString(CultureInfo.InvariantCulture)}";
-                var shown = "8N1"; // the format last printed: 8N1 to begin with
-                double? breakSince = null;
-                // --uart-timing: when each byte waiting starts (nanos), when the last one ends, and the bytes of the run
-                var starts = new Queue<double>();
-                var end = 0.0;
-                var run = new List<uint>();
-                IAlarm idle = null!;
-                idle = clock.CreateAlarm(() =>
-                {
-                    if (clock.Nanos < end)
-                    {
-                        idle.Schedule(end - clock.Nanos);
-                        return;
-                    }
-
-                    var shownBytes = string.Join(' ', run.Take(16).Select(value => JsText.Hex((int)value)));
-                    var more = run.Count > 16 ? $" and {(run.Count - 16).ToString(CultureInfo.InvariantCulture)} more" : "";
-                    Log($"{Milliseconds(clock.Nanos)} {name} sent {run.Count.ToString(CultureInfo.InvariantCulture)} byte{(run.Count == 1 ? "" : "s")}: " +
-                        $"{shownBytes}{more}, the last stop bit at {JsText.Fixed(end / 1e6, 3)} ms");
-                    run.Clear();
-                });
-
-                uart.ReplacedWriteUint32 = (offset, value) =>
-                {
-                    if (offset == UARTLCR_H)
-                    {
-                        var format = FormatOf(unchecked((uint)value));
-                        if (format != shown)
-                        {
-                            shown = format;
-                            Log($"{Milliseconds(clock.Nanos)} {name} format {format}");
-                        }
-
-                        if ((value & LCR_BRK) != 0 && breakSince is null)
-                        {
-                            breakSince = clock.Nanos;
-                            Log($"{Milliseconds(clock.Nanos)} {name} break");
-                        }
-                        else if ((value & LCR_BRK) == 0 && breakSince is not null)
-                        {
-                            Log($"{Milliseconds(clock.Nanos)} {name} break ended, {JsText.Fixed((clock.Nanos - breakSince.Value) / 1e3, 3)} us low");
-                            breakSince = null;
-                        }
-                    }
-                    else if (offset == UARTDR && options.UartLine.Timing)
-                    {
-                        // the byte starts once the one before has ended, and takes its frame's bits (LCR_H's, as it was before
-                        // this write) at 16 * the divisor clk_peri cycles a bit
-                        var bitNanos = (16 * uart.BaudDivider * 1e9) / _mcu.ClkPeri;
-                        var start = Math.Max(clock.Nanos, end);
-                        starts.Enqueue(start);
-                        end = start + BitsOf(uart.LineCtrlRegister) * bitNanos;
-                        if (run.Count == 0)
-                        {
-                            idle.Schedule(end - clock.Nanos);
-                        }
-
-                        run.Add(unchecked((uint)value) & 0xff);
-                    }
-
-                    uart.WriteUint32(offset, value);
-                };
-
-                if (options.UartLine.Timing)
-                {
-                    // FR as the PL011 has it while it sends, in place of the class's (uart-line.mjs defines its own flags on the
-                    // object, which readUint32 reads): BUSY until the last stop bit has gone, TXFE only when no byte waits to
-                    // start, TXFF when 32 do
-                    uart.ReplacedFlags = () =>
-                    {
-                        while (starts.Count > 0 && starts.Peek() <= clock.Nanos)
-                        {
-                            starts.Dequeue();
-                        }
-
-                        var sending = clock.Nanos < end;
-                        return (uart.Flags & ~(FR_TXFE | FR_TXFF)) | (sending ? FR_BUSY : 0) | (starts.Count == 0 ? FR_TXFE : 0) |
-                            (starts.Count >= FIFO_DEPTH ? FR_TXFF : 0);
-                    };
-                }
-            }
-
-            foreach (var (port, at) in options.UartLine.Breaks)
-            {
-                clock.CreateAlarm(() =>
-                {
-                    Log($"{Milliseconds(clock.Nanos)} input: UART{port.ToString(CultureInfo.InvariantCulture)} break");
-                    _mcu.Uart[port].FeedByte(DR_BE);
-                }).Schedule(at * 1e6);
-            }
-        }
     }
 
     /// <summary>
@@ -1492,16 +1379,6 @@ public static partial class Rp2040Run
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------------------
-
-    // The frame format LCR_H says, e.g. "8E1" (uart-line.mjs's formatOf).
-    private static string FormatOf(uint lcr)
-    {
-        var parity = (lcr & LCR_PEN) == 0 ? 'N' : (lcr & LCR_EPS) != 0 ? 'E' : 'O';
-        return $"{5 + ((lcr >> 5) & 3)}{parity}{((lcr & LCR_STP2) != 0 ? 2 : 1)}";
-    }
-
-    // The bits of a character in LCR_H's format: start, data, parity, stop (uart-line.mjs's bitsOf).
-    private static uint BitsOf(uint lcr) => 1 + 5 + ((lcr >> 5) & 3) + ((lcr & LCR_PEN) != 0 ? 1u : 0) + ((lcr & LCR_STP2) != 0 ? 2u : 1);
 
     // CRC-32/MPEG-2 (polynomial 0x04c11db7, not reflected, starting at 0xffffffff, not inverted): the boot ROM's.
     private static uint BootRomCrc(ReadOnlySpan<byte> bytes)
