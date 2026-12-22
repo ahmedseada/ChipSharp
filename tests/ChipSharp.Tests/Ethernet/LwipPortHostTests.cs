@@ -16,8 +16,9 @@ namespace ChipSharp.Tests.Ethernet;
 /// pointed at chipsharp_lwip_libc.h, as the chip's build rewrites them. The program (<see cref="TestProgram"/>) calls the
 /// hardware contract's Ethernet and Net as a program's Main would, over a stand-in MAC driver: the board's own address
 /// through lwIP's loopback for TCP and UDP both ways, and a peer on the wire the stand-in plays (ARP, a UDP echo, a reset
-/// for a SYN, a DNS server); the errors, the waits, the table's limit, the cable out and back, Disconnect, DHCP with no
-/// server, and the stop inside Interrupts.Off. And the same files compiled for the STM32H743 with its flags need nothing
+/// for a SYN, a DNS server, a DHCP server once turned on); the errors, the waits, the table's limit, the cable out and back,
+/// Disconnect, DHCP with no server, then with one (the address, mask, router and name server from it, the lease renewed at
+/// T1 with the driver's clock a minute on, released when the program leaves), and the stop inside Interrupts.Off. And the same files compiled for the STM32H743 with its flags need nothing
 /// but the MAC driver, the failure stop, a random number and the ARM runtime's helpers. lwIP is found as a build finds it
 /// (<see cref="Lwip"/>); without it, or without clang, the tests are skipped and say why.
 /// </summary>
@@ -228,7 +229,16 @@ public sealed class LwipPortHostTests : IDisposable
         DHCP asked: 1
         after it: connected 0 address 0.0.0.0
         OpenUdp after it: -1 NoNetwork
+        Connect with a DHCP server: 1 in time
+        from DHCP: connected 1 address 10.0.0.42
+        DHCP's messages: discovers 1 requests 1
+        Resolve dhcp.example through DHCP's name server: 10.0.0.99 None
+        Send to the peer's echo through DHCP's mask: 1 None
+        u1 receives: 5 None 'lease' from 10.0.0.99:7
+        renewed: requests 1
+        after the renewal: connected 1 address 10.0.0.42
         UseAddress 10.0.0.7: 1
+        DHCP's lease released: 1
         UseAddress 10.0.0.8: 1
         fixed again: connected 1 address 10.0.0.8
         Send to itself: 1 None
@@ -492,10 +502,14 @@ public sealed class LwipPortHostTests : IDisposable
         // ---- The stand-in MAC and the wire --------------------------------------------------------------------------------
         //
         // The board's MAC 02:00:00:00:00:01. On the wire, a peer that answers ARP for 10.0.0.99 and 10.0.0.53, echoes UDP on
-        // 10.0.0.99 port 7, resets a TCP SYN to 10.0.0.99, and answers DNS at 10.0.0.53 (board.example is 10.0.0.99,
-        // missing.example does not exist, any other name gets no answer). Everything else the board sends is dropped.
+        // 10.0.0.99 port 7, resets a TCP SYN to 10.0.0.99, and answers DNS at 10.0.0.53 (board.example and dhcp.example are
+        // 10.0.0.99, missing.example does not exist, any other name gets no answer); and, once dhcp_server is 1, a DHCP
+        // server at 10.0.0.1 (RFC 2131: an OFFER for a DISCOVER, an ACK for a REQUEST, of 10.0.0.42 with the mask, the
+        // router 10.0.0.1 and the name server 10.0.0.53, T1 a minute), which answers ARP for itself then. Everything else
+        // the board sends is dropped.
 
         #define PEER 0x0A000063u        // 10.0.0.99
+        #define MASK_ON_WIRE 0xFFFFFF00u
         #define NAME_SERVER 0x0A000035u // 10.0.0.53
         #define FRAMES 8
 
@@ -508,6 +522,11 @@ public sealed class LwipPortHostTests : IDisposable
         static int mac_started;
         static int sent_stopped;   // frames handed over while the MAC was stopped
         static int dhcp_sent;      // DHCP messages to the servers' port
+        static int dhcp_server;    // the DHCP server at 10.0.0.1 answers
+        static int dhcp_discovers; // DHCPDISCOVERs, DHCPREQUESTs, DHCPRELEASEs it saw
+        static int dhcp_requests;
+        static int dhcp_releases;
+        static u64 clock_ahead;    // milliseconds the driver's clock (lwIP's sys_now) is ahead of the PC's
         static int announced;      // ARP announcements (gratuitous ARP) of the board's address
         static chipsharp_u32 asked[16];
         static int asked_count;
@@ -633,7 +652,7 @@ public sealed class LwipPortHostTests : IDisposable
                 asked[asked_count++] = target;
             }
 
-            if (target != PEER && target != NAME_SERVER)
+            if (target != PEER && target != NAME_SERVER && !(dhcp_server && target == 0x0A000001u))
             {
                 return;
             }
@@ -698,7 +717,7 @@ public sealed class LwipPortHostTests : IDisposable
 
             name[n] = 0;
             int question_end = at + 1 + 4; // the name's 0, its type and class
-            int known = n == 13 && memcmp(name, "board.example", 13) == 0;
+            int known = (n == 13 && memcmp(name, "board.example", 13) == 0) || (n == 12 && memcmp(name, "dhcp.example", 12) == 0);
             int missing = n == 15 && memcmp(name, "missing.example", 15) == 0;
             if ((!known && !missing) || question_end > count)
             {
@@ -727,6 +746,65 @@ public sealed class LwipPortHostTests : IDisposable
             udp_reply(NAME_SERVER, 53, to, to_port, answer, length);
         }
 
+        // DHCP at 10.0.0.1, port 67 (RFC 2131, 2 and 4.3; the options of RFC 2132): <message> the client's, after its UDP
+        // header (BOOTP's fixed part, 236 bytes, then the magic cookie and the options); the answer to the board's port 68,
+        // to 255.255.255.255 (the client has no address yet; a renewal's ACK is the same), from the server's port 67.
+        static void on_dhcp(const chipsharp_u8 *message, int count)
+        {
+            if (count < 244 || message[0] != 1 || get32(message + 236) != 0x63825363u)
+            {
+                return;
+            }
+
+            int type = 0;
+            for (int at = 240; at + 1 < count && message[at] != 255;)
+            {
+                if (message[at] == 0)
+                {
+                    at++;
+                    continue;
+                }
+
+                if (message[at] == 53 && at + 2 < count)
+                {
+                    type = message[at + 2];
+                }
+
+                at += 2 + message[at + 1];
+            }
+
+            dhcp_discovers += type == 1;
+            dhcp_requests += type == 3;
+            dhcp_releases += type == 7;
+            if (!dhcp_server || (type != 1 && type != 3))
+            {
+                return;
+            }
+
+            chipsharp_u8 answer[300];
+            memset(answer, 0, sizeof answer);
+            answer[0] = 2;                          // BOOTREPLY
+            answer[1] = 1;
+            answer[2] = 6;
+            memcpy(answer + 4, message + 4, 4);     // xid
+            memcpy(answer + 10, message + 10, 2);   // flags
+            memcpy(answer + 12, message + 12, 4);   // ciaddr (a renewal's)
+            set32(answer + 16, 0x0A00002Au);        // yiaddr: 10.0.0.42
+            memcpy(answer + 28, message + 28, 16);  // chaddr
+            set32(answer + 236, 0x63825363u);
+            chipsharp_u8 *o = answer + 240;
+            *o++ = 53, *o++ = 1, *o++ = type == 1 ? 2 : 5;          // DHCPOFFER, DHCPACK
+            *o++ = 54, *o++ = 4, set32(o, 0x0A000001u), o += 4;     // the server
+            *o++ = 51, *o++ = 4, set32(o, 600), o += 4;             // the lease: 10 minutes
+            *o++ = 58, *o++ = 4, set32(o, 60), o += 4;              // T1: renew after a minute
+            *o++ = 59, *o++ = 4, set32(o, 300), o += 4;             // T2
+            *o++ = 1, *o++ = 4, set32(o, MASK_ON_WIRE), o += 4;     // the subnet mask
+            *o++ = 3, *o++ = 4, set32(o, 0x0A000001u), o += 4;      // the router
+            *o++ = 6, *o++ = 4, set32(o, NAME_SERVER), o += 4;      // the name server
+            *o++ = 255;
+            udp_reply(0x0A000001u, 67, 0xFFFFFFFFu, 68, answer, (int)(o - answer));
+        }
+
         static void on_ip(const chipsharp_u8 *f, int count)
         {
             const chipsharp_u8 *ip = f + 14;
@@ -748,6 +826,7 @@ public sealed class LwipPortHostTests : IDisposable
                 if (to_port == 67)
                 {
                     dhcp_sent++;
+                    on_dhcp(payload + 8, payload_count - 8);
                 }
                 else if (to == PEER && to_port == 7)
                 {
@@ -851,7 +930,7 @@ public sealed class LwipPortHostTests : IDisposable
 
         chipsharp_u32 chipsharp_eth_milliseconds(void)
         {
-            return (chipsharp_u32)host_milliseconds();
+            return (chipsharp_u32)(host_milliseconds() + clock_ahead);
         }
 
         chipsharp_i32 chipsharp_eth_can_wait(void)
@@ -1208,8 +1287,49 @@ public sealed class LwipPortHostTests : IDisposable
             ethernet("after it");
             result("OpenUdp after it", ChipSharp_Runtime_NetOpenUdp(0));
 
+            // DHCP with a server: the address, the mask, the router and the name server from it
+            dhcp_server = 1;
+            began = host_milliseconds();
+            up = ChipSharp_Runtime_EthernetConnect(3000);
+            put("Connect with a DHCP server: ");
+            put_int(up);
+            put(host_milliseconds() - began < 3000 ? " in time" : " too late");
+            say();
+            ethernet("from DHCP");
+            put("DHCP's messages: discovers ");
+            put_int(dhcp_discovers >= 1);
+            put(" requests ");
+            put_int(dhcp_requests);
+            say();
+            put("Resolve dhcp.example through DHCP's name server: ");
+            put_address(resolve("dhcp.example", 1000));
+            put(" ");
+            put_error();
+            say();
+            u1 = ChipSharp_Runtime_NetOpenUdp(0);
+            result("Send to the peer's echo through DHCP's mask", send_text(u1, PEER, 7, "lease"));
+            receive_line("u1 receives", u1, 64, 1000);
+            ChipSharp_Runtime_NetClose(u1);
+
+            // the lease's renewal at T1, a minute (lwIP's DHCP counts in its coarse timer's minutes): the clock a minute and
+            // a second on, then IsConnected, the service point, runs lwIP's timers: a DHCPREQUEST to the server, its ACK
+            int requests = dhcp_requests;
+            clock_ahead += 61000;
+            for (int i = 0; i < 10; i++)
+            {
+                ChipSharp_Runtime_EthernetConnected();
+            }
+
+            put("renewed: requests ");
+            put_int(dhcp_requests - requests);
+            say();
+            ethernet("after the renewal");
+
             // another fixed address, no name server; a Connect while connected leaves first
             value("UseAddress 10.0.0.7", ChipSharp_Runtime_EthernetUseAddress(0x0A000007u, MASK, GATEWAY, 0, 1000));
+            put("DHCP's lease released: ");
+            put_int(dhcp_releases);
+            say();
             value("UseAddress 10.0.0.8", ChipSharp_Runtime_EthernetUseAddress(0x0A000008u, MASK, GATEWAY, 0, 1000));
             ethernet("fixed again");
             u1 = ChipSharp_Runtime_NetOpenUdp(0);

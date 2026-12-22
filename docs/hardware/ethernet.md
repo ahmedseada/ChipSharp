@@ -215,11 +215,13 @@ the PHY's link, then lwIP's ARP, IP, TCP and UDP, then `Net`. The same class run
 400 MHz from its 8 MHz clock.
 
 The port itself is tested on the PC as well (`LwipPortHostTests`): lwIP and the port, compiled for the PC with a
-stand-in driver that plays a peer on the wire. It covers 82 steps: Listen, Accept, Connect, Read and Write both ways,
+stand-in driver that plays a peer on the wire. It checks 91 lines, one per step: Listen, Accept, Connect, Read and Write both ways,
 long writes, UDP, DNS answers and its cache, a pulled cable, Disconnect, DHCP with no server, and no socket left.
+The stand-in also plays a DHCP server. With it, Connect gets an address, the mask, the router and the name server, and
+the lease is renewed after its minute (the stand-in moves the driver's clock forward). Disconnect releases the lease,
+and a fixed address afterwards clears DHCP's name server.
 
-**What never ran:** DHCP getting an address (no server in either test), a real PHY's autonegotiation, and the WeAct
-board's wires.
+**What never ran:** a real router's DHCP server, a real PHY's autonegotiation, and the WeAct board's wires.
 
 ## On the board
 
