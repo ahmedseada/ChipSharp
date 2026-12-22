@@ -279,8 +279,8 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     byte. The first build takes some 1.5 seconds longer, one with the build cache 0.15.
     What cannot be put right that way (no program so far) is compiled without the part of LLVM that does it, its register
     coalescer, and the build says so in a note, as the file is then some 10 to 20% bigger. `"lostProducts"` in
-    `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still needs it: a program with 20 to 34
-    `int`s in use at once that prints wrong numbers then does.
+    `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still needs it: it does while a
+    program prints right numbers without that and wrong ones with it.
   - *Big structs and many arguments.* When a call passes more than 63 bytes of arguments on the stack, LLVM puts single bytes
     in the wrong place, so a `Bytes128` or a `Gps` passed by value could arrive with wrong bytes. So on an AVR a struct of 32
     bytes or more is copied with `memcpy` and passed and returned by its address, as a copy of the caller's (a third of the
