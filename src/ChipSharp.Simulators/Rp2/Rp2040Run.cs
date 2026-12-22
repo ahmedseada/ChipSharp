@@ -76,29 +76,6 @@ public static partial class Rp2040Run
     private const int FIFO_DEPTH = 32;
 
     // ---- The usage: run.mjs's, with the parts its modules give ---------------------------------------------------------
-    // devices/catalog.mjs's I2C_MORE, busUsage([0, 1]) (devices/buses.mjs's USAGE)
-    private const string I2C_MORE = "qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|vl53l0x|" +
-        "pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532|" +
-        "ht16k33[@<rows|matrix|digits>[-k<line>:<key>]]|ssd1309[=<file.png>]|ssd1327[=<file.png>]";
-
-    // devices/spi-parts.mjs's SPI_PARTS_USAGE
-    private const string SPI_PARTS_USAGE = "max6675@<cs>[=<celsius|open>[@<ms>ms],...]|" +
-        "max31855@<cs>[=<celsius|open|gnd|vcc>[/<chip celsius>][@<ms>ms],...]|" +
-        "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]|pcd8544@<cs>,<dc>[,<reset>][=<file.png>]|" +
-        "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]|pn532@<ss>[=<ntag|none|classic|bank|long|blank|evil|records|badsum|mute>]|" +
-        "w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]|" +
-        "ili9488@<cs>,<dc>[,<reset>][=<file.png>]|ili9488-ips@<cs>,<dc>[,<reset>][=<file.png>]|" +
-        "st7796@<cs>,<dc>[,<reset>][=<file.png>]|st7796-ips@<cs>,<dc>[,<reset>][=<file.png>]|" +
-        "st7796-mirrored@<cs>,<dc>[,<reset>][=<file.png>]|" +
-        "sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]|" +
-        "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]|ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]";
-
-    private const string BUS_USAGE = "[--i2c <bus>:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|" +
-        "mb85rc04..mb85rc1m|ads1115|" + I2C_MORE + ">]... " +
-        "[--spi <bus>=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|apa102|<memory>@<pin>[=<file>]|" +
-        "mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]..." +
-        "[--spi <bus>=<" + SPI_PARTS_USAGE + ">]...";
-
     private const string PIN_USAGE = "[--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]..."; // devices/ws2812-pin.mjs's
     private const string LCD_USAGE = "[--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]"; // devices/lcd-pins.mjs's
     private const string TM1638_USAGE = "[--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]"; // devices/tm1638.mjs's
@@ -112,9 +89,9 @@ public static partial class Rp2040Run
 
     private const string UART_LINE_USAGE = "[--uart-timing] [--break <uart>[@<milliseconds>ms]]..."; // uart-line.mjs's
 
-    // (devices/serial-devices.mjs's SERIAL_USAGE is SerialDevices.Usage, the shared devices')
+    // (devices/buses.mjs's USAGE is the shared DeviceCatalog.BusUsage, devices/serial-devices.mjs's SERIAL_USAGE SerialDevices.Usage)
     private static readonly string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
-        "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + BUS_USAGE + " " + PIN_USAGE + " " + LCD_USAGE + " " + TM1638_USAGE + " " + I2S_USAGE + " " +
+        "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + DeviceCatalog.BusUsage([0, 1]) + " " + PIN_USAGE + " " + LCD_USAGE + " " + TM1638_USAGE + " " + I2S_USAGE + " " +
         WAVE_USAGE + " " + PADAUK_USAGE + " " + SerialDevices.Usage + " " +
         "[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] " +
         "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + UsbHost.USB_USAGE + " " + UART_LINE_USAGE;
@@ -126,139 +103,6 @@ public static partial class Rp2040Run
     private static readonly string[] UART_LINE_OPTIONS = ["--uart-timing", "--break"];
 
     // ---- the devices the options name (their modules' tables, for the parsing) ----------------------------------------
-    // devices/catalog.mjs's I2C_DEVICES, in its order
-    private static readonly string[] I2C_DEVICES =
-    [
-        "mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", "mb85rc04", "mb85rc16", "mb85rc64", "mb85rc256",
-        "mb85rc512", "mb85rc1m", "ads1115", "qmc5883l", "hmc5883l", "adxl345", "ina226", "max17048", "mcp9808", "lm75", "sht4x",
-        "bmp180", "tcs34725", "apds9960", "max30102", "vl53l0x", "pcf8563", "mcp4725", "mpr121", "pcf8575", "scd4x", "sgp30", "ens160",
-        "mlx90614", "veml7700", "ltr390", "mpu9250", "bno055", "pn532", "ht16k33", "ssd1309", "ssd1327",
-    ];
-
-    // devices/catalog.mjs's I2C_FILES: the devices that take a file after a second '=' (the picture at the end of the run)
-    private static readonly string[] I2C_FILES = ["ssd1309", "ssd1327"];
-
-    // devices/pn532.mjs's PN532_OPTIONS
-    private static readonly string[] PN532_OPTIONS = ["none", "classic", "bank", "long", "blank", "evil", "records", "badsum", "mute"];
-
-    // devices/catalog.mjs's I2C_AT_TAKES (what the devices but the DS1307 and the AS5600 take after '@'), with I2C_AT's tests
-    private static readonly Dictionary<string, (Func<string, bool> Valid, string Takes)> I2C_AT_TAKES = new(StringComparer.Ordinal)
-    {
-        ["qmc5883l"] = (Compasses.ParseCompass, "overflow"),
-        ["hmc5883l"] = (Compasses.ParseCompass, "overflow"),
-        ["ina226"] = (text => text == "overflow", "overflow"),
-        ["lm75"] = (text => text == "half", "half"),
-        ["apds9960"] = (text => Apds9960.ParseSwipe(text) is not null, "up, down, left or right"),
-        ["max30102"] = (text => Max30102.ParseRate(text) is not null, "a pulse in beats a minute (30 to 240)"),
-        ["vl53l0x"] = (text => Vl53l0x.ParseRange(text) is not null, "a distance in millimetres (0 to 2000) or none"),
-        ["pcf8563"] = (text => Ds1307.ParseStart(text) is not null, "a date from 2000 to 2099 (2026-12-22T18:00:00) or halted"),
-        ["mpr121"] = (text => Mpr121.ParseTouched(text) is not null,
-            "the touched electrodes as a number (0 to 4095: 5 for electrodes 0 and 2) or overcurrent"),
-        ["pcf8575"] = (text => Pcf8575.ParsePins(text) is not null, "the pins held low as a number (0 to 65535: 32768 for P17)"),
-        // devices/air.mjs's AIR_OPTIONS, devices/light-heat.mjs's parseLux and parseSun, devices/motion-fusion.mjs's FUSION_OPTIONS
-        ["scd4x"] = (text => text is "fast" or "badcrc", "fast or badcrc"),
-        ["sgp30"] = (text => text == "badcrc", "badcrc"),
-        ["ens160"] = (text => text is "warm" or "new" or "invalid" or "nomisr" or "noise", "warm, new, invalid, nomisr or noise"),
-        ["mlx90614"] = (text => text is "badpec" or "flag", "badpec or flag"),
-        ["veml7700"] = (text => LuxPattern().IsMatch(text) && JsNumber(text) <= 140_000, "a light in lux (0 to 140000)"),
-        ["ltr390"] = (text => SunPattern().IsMatch(text), "a light in lux and a UV index in hundredths (200:550)"),
-        ["mpu9250"] = (text => text is "6500" or "overflow", "6500 or overflow"),
-        ["bno055"] = (text => text is "running" or "failed" or "reset", "running, failed or reset"),
-        ["pn532"] = (text => PN532_OPTIONS.Contains(text), $"a card ({string.Join(", ", PN532_OPTIONS)})"),
-        ["ht16k33"] = (ValidHt16k33, "rows, matrix or digits and keys held as k<line>:<key> (k0:1), joined by - (digits-k0:1)"),
-    };
-
-    // devices/ht16k33.mjs's parseHt16k33, as a test: a view (rows, matrix or digits) and keys held (k<line>:<key>), joined by -
-    private static bool ValidHt16k33(string text) => text.Split('-').All(part =>
-        Ht16k33KeyPattern().Match(part) is { Success: true } key && JsNumber(key.Groups[2].Value) is >= 1 and <= 13
-        || part is "rows" or "matrix" or "digits");
-
-    // devices/spi-parts.mjs's PARTS: each part's pins after '@' (one that ends with '?' may be left out), whether its value
-    // is a timeline that must parse (Parse; null: a file's name, or words of the part's own that Valid takes), the value it
-    // starts from, its usage, and whether its chip select goes unprinted (Quiet)
-    private static readonly Dictionary<string, (string[] Pins, Func<string, bool>? Parse, string Initial, string Usage, bool Quiet,
-        Func<string?, bool>? Valid)> SPI_PARTS = new(StringComparer.Ordinal)
-        {
-            ["max6675"] = (["cs"], text => Timeline.Parse(text, Max6675.Parse) is not null, "25", "max6675@<cs>[=<celsius|open>[@<ms>ms],...]",
-                false, null),
-            ["max31855"] = (["cs"], text => Timeline.Parse(text, Max31855.Parse) is not null, "25",
-                "max31855@<cs>[=<celsius|open|gnd|vcc>[/<chip celsius>][@<ms>ms],...]", false, null),
-            ["xpt2046"] = (["cs", "irq?"], text => Timeline.Parse(text, Xpt2046.ParseTouch) is not null, "up",
-                "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]", false, null),
-            ["pcd8544"] = (["cs", "dc", "reset?"], null, "", "pcd8544@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["gc9a01"] = (["cs", "dc", "reset?"], null, "", "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["pn532"] = (["ss"], text => Timeline.Parse(text, card => card == "ntag" || PN532_OPTIONS.Contains(card) ? card : null) is not null,
-                "ntag", $"pn532@<ss>[=<ntag|{string.Join('|', PN532_OPTIONS)}>]", false, null),
-            ["w5500"] = (["cs", "reset?"], null, "",
-                "w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]", true,
-                ValidW5500),
-            // devices/large-tft.mjs's TFTs (a file's name), devices/sx1262.mjs's radio (its words, which parseSx1262 takes)
-            ["ili9488"] = (["cs", "dc", "reset?"], null, "", "ili9488@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["ili9488-ips"] = (["cs", "dc", "reset?"], null, "", "ili9488-ips@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["st7796"] = (["cs", "dc", "reset?"], null, "", "st7796@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["st7796-ips"] = (["cs", "dc", "reset?"], null, "", "st7796-ips@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["st7796-mirrored"] = (["cs", "dc", "reset?"], null, "", "st7796-mirrored@<cs>,<dc>[,<reset>][=<file.png>]", false, null),
-            ["sx1262"] = (["cs", "busy", "reset?", "dio1?"], null, "",
-                "sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]", false, ValidSx1262),
-            ["ssd1680-213"] = (["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]", false, null),
-            ["ssd1680-290"] = (["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]", false, null),
-        };
-
-    // devices/w5500.mjs's parseW5500(words) !== null: the words of a W5500 (ports mapped, the lease, the timed events)
-    private static bool ValidW5500(string? text)
-    {
-        foreach (var word in string.IsNullOrEmpty(text) ? [] : text.Split(','))
-        {
-            var map = W5500MapPattern().Match(word);
-            var lease = W5500LeasePattern().Match(word);
-            if (W5500TimedPattern().IsMatch(word))
-            {
-                continue;
-            }
-
-            if (map.Success && new[] { map.Groups[1].Value, map.Groups[2].Value }.All(port => JsNumber(port) >= 1 && JsNumber(port) <= 65535))
-            {
-                continue;
-            }
-
-            if (lease.Success && JsNumber(lease.Groups[1].Value) >= 1 && JsNumber(lease.Groups[1].Value) <= 0xffffffff)
-            {
-                continue;
-            }
-
-            if (word is "taken" or "any")
-            {
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
-    // devices/sx1262.mjs's parseSx1262(words) !== null: the other radio's frequency, maybe its spreading factor and bandwidth
-    // (devices/sx1276.mjs's parseSx1276), and maybe the TCXO's voltage in millivolts, one of the chip's
-    private static bool ValidSx1262(string? text)
-    {
-        var match = Sx1262Pattern().Match(text ?? "");
-        var tcxo = match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0;
-        return Sx1276.ParseOther(match.Groups[1].Value) is not null && (tcxo == 0 || SX1262_MILLIVOLTS.Contains(tcxo));
-    }
-
-    // devices/sx1262.mjs's MILLIVOLTS: the TCXO voltages SetDIO3AsTcxoCtrl takes
-    private static readonly double[] SX1262_MILLIVOLTS = [1600, 1700, 1800, 2200, 2400, 2700, 3000, 3300];
-
-    // devices/catalog.mjs's parseSpiOption's names
-    private static readonly string[] SPI_NAMES =
-    [
-        "74hc595", "loopback", "w25q16", "w25q32", "w25q64", "w25q128", "ws2812", "sk6812rgbw", "apa102", "mcp4822", "sdcard", "mcp2515",
-        "sx1276", .. SpiMemories.Names,
-    ];
-
-    private static readonly Regex SpiPattern = new(
-        "^([0-9]+)=(" + string.Join('|', SPI_NAMES) + ")(?:@([A-Za-z]*[0-9]+))?(?:=(" + Dot + "+))?\\z", RegexOptions.CultureInvariant);
-
     // devices/padauk-socket.mjs's KINDS: which kinds are flash chips
     private static readonly Dictionary<string, bool> PADAUK_FLASH_KINDS = new(StringComparer.Ordinal)
     {
@@ -306,9 +150,6 @@ public static partial class Rp2040Run
     private sealed record SendOption(int Port, IReadOnlyList<byte> Bytes, double? At, string? Label = null);
 
     private sealed record AdcOption(int Input, string What, double Reading, double? At);
-
-    private sealed record BusOption(string Kind, int Bus, string Device, double? Address = null, string? At = null, int? Pin = null,
-        string? File = null, IReadOnlyList<int?>? Pins = null, string? Values = null);
 
     private sealed record DeviceAnalogOption(double Address, int Channel, double Volts, double? At);
 
@@ -705,139 +546,28 @@ public static partial class Rp2040Run
 
         // ---- the options of the devices, parsed as their modules parse them -------------------------------------------
 
-        // devices/buses.mjs's parseBusOption: the device an --i2c or --spi value names
+        // devices/buses.mjs's parseBusOption: the device an --i2c or --spi value names, as the shared catalog parses it
+        // (catalog.mjs's parseI2cOption and parseSpiOption, with spi-parts.mjs's parts), for the RP2040's two buses and its
+        // GPIO0 to GPIO29 (catalog.mjs's pinOf: digits, at most 29)
         private object ParseBusOption(string option, string value)
         {
             int[] buses = [0, 1];
-            if (option == "--i2c")
+            try
             {
-                return ParseI2cOption(value, buses);
+                return option == "--i2c" ? DeviceCatalog.ParseI2c(value, buses)
+                    : DeviceCatalog.ParseSpi(value, buses, "17", text => DigitsPattern().IsMatch(text) && JsNumber(text) <= 29);
             }
-
-            return ParseSpiOption(value, buses, text => DigitsPattern().IsMatch(text) && JsNumber(text) <= 29 ? (int)JsNumber(text) : null, "17");
-        }
-
-        // "0 or 1", or "0" (devices/catalog.mjs's busList)
-        private static string BusList(int[] buses) =>
-            buses.Length == 1 ? $"{buses[0]}" : $"{string.Join(", ", buses[..^1])} or {buses[^1]}";
-
-        // devices/catalog.mjs's parseI2cOption
-        private BusOption ParseI2cOption(string value, int[] buses)
-        {
-            var match = I2cPattern().Match(value);
-            var address = match.Success ? JsNumber(match.Groups[2].Value) : double.NaN;
-            if (!match.Success || !buses.Contains(BusNumber(match.Groups[1].Value)) || !(address >= 0 && address <= 0x7f) ||
-                !I2C_DEVICES.Contains(match.Groups[3].Value))
+            catch (UsageException e)
             {
-                throw Usage($"--i2c takes a bus ({BusList(buses)}), an address from 0 to 0x7f and a device " +
-                    $"({string.Join(", ", I2C_DEVICES)}), e.g. {buses[0]}:0x68=mpu6050, not '{value}'.");
+                throw Usage(e.Message);
             }
-
-            var device = match.Groups[3].Value;
-            if (match.Groups[5].Success && !I2C_FILES.Contains(device))
-            {
-                throw Usage($"--i2c takes a file after a second '=' only for {string.Join(" and ", I2C_FILES)}, not '{value}'.");
-            }
-
-            var at = match.Groups[4].Success ? match.Groups[4].Value : null;
-            if (at is not null && I2C_AT_TAKES.TryGetValue(device, out var takes) && !takes.Valid(at))
-            {
-                throw Usage($"--i2c takes after '@' for a {device} {takes.Takes}, not '{value}'.");
-            }
-
-            if (at is not null && !(device switch
-            {
-                "ds1307" => Ds1307.ParseStart(at) is not null,
-                "as5600" => As5600.ParseMagnet(at) is not null,
-                _ => I2C_AT_TAKES.TryGetValue(device, out var test) && test.Valid(at),
-            }))
-            {
-                throw Usage("--i2c takes after '@' a date for a ds1307, from 2000 to 2099 (2026-11-27T18:00:00, or halted), " +
-                    $"or a magnet for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '{value}'.");
-            }
-
-            return new BusOption("i2c", BusNumber(match.Groups[1].Value), device, address, at,
-                File: match.Groups[5].Success ? match.Groups[5].Value : null);
-        }
-
-        // Number(text) of a bus's digits, as an int when it is one of the buses (else -1: no bus)
-        private static int BusNumber(string digits)
-        {
-            var number = JsNumber(digits);
-            return number is >= 0 and <= 1 ? (int)number : -1;
-        }
-
-        // devices/catalog.mjs's parseSpiOption
-        private BusOption ParseSpiOption(string value, int[] buses, Func<string, int?> pinOf, string example)
-        {
-            var part = ParseSpiPart(value, buses, pinOf);
-            if (part is not null)
-            {
-                return part;
-            }
-
-            var match = SpiPattern.Match(value);
-            var name = match.Success ? match.Groups[2].Value : "";
-            var pin = !match.Success || !match.Groups[3].Success ? null : pinOf(match.Groups[3].Value);
-            var flash = match.Success && W25q.Devices.ContainsKey(name);
-            var memory = match.Success && SpiMemories.Names.Contains(name);
-            var leds = match.Success && name is "ws2812" or "sk6812rgbw" or "apa102";
-            var card = match.Success && name == "sdcard";
-            var controller = match.Success && name is "mcp2515" or "sx1276";
-            var file = match.Success && match.Groups[4].Success ? match.Groups[4].Value : null;
-            if (!match.Success || !buses.Contains(BusNumber(match.Groups[1].Value)) || (match.Groups[3].Success && pin is null) ||
-                ((name is "74hc595" or "mcp4822" || flash || memory || card || controller) && pin is null) ||
-                (file is not null && !flash && !memory && !card && !controller) || (card && file is null) ||
-                (controller && (name == "mcp2515" ? Mcp2515.ParseOptions(file) is null : Sx1276.ParseOther(file) is null)) ||
-                (leds && match.Groups[3].Success))
-            {
-                throw Usage($"--spi takes a bus ({BusList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe " +
-                    "@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its " +
-                    $"bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), maybe =<a file of its bytes>, " +
-                    "mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=<its crystal, 8 or 16>," +
-                    "<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other radio's hertz>, maybe " +
-                    ",<spreading factor>,<kHz>, or ws2812, sk6812rgbw or apa102 " +
-                    $"(no pin: the LEDs take every byte), e.g. {buses[0]}=74hc595@{example}, not '{value}'.");
-            }
-
-            var unusable = card ? SdCard.ImageError(file!) : null;
-            if (unusable is not null)
-            {
-                throw Usage($"--spi sdcard takes a disk image, and '{file}' {unusable}.");
-            }
-
-            return new BusOption("spi", BusNumber(match.Groups[1].Value), name, Pin: pin, File: file);
         }
 
         // devices/catalog.mjs's quietPins: the chip selects whose highs and lows a simulator does not print (devices/spi-parts.mjs
-        // says of which parts: isQuietSpiPart), as pinOf gave them
+        // says of which parts: isQuietSpiPart)
         private static IEnumerable<int> QuietPins(List<object> options) =>
-            options.OfType<BusOption>().Where(option => option.Kind == "spi" && SPI_PARTS.TryGetValue(option.Device, out var part) && part.Quiet)
-                .Select(option => option.Pin!.Value);
-
-        // devices/spi-parts.mjs's parseSpiPart: null when the value names another device
-        private BusOption? ParseSpiPart(string value, int[] buses, Func<string, int?> pinOf)
-        {
-            var match = SpiPartPattern().Match(value);
-            if (!match.Success || !SPI_PARTS.TryGetValue(match.Groups[2].Value, out var part))
-            {
-                return null;
-            }
-
-            var pins = (match.Groups[3].Success ? match.Groups[3].Value : "").Split(',')
-                .Select(text => LettersDigitsPattern().IsMatch(text) ? pinOf(text) : null).ToList();
-            var needed = part.Pins.Count(name => !name.EndsWith('?'));
-            var text = match.Groups[4].Success ? match.Groups[4].Value : null;
-            var changes = part.Parse is null || part.Parse(text ?? part.Initial);
-            if (!buses.Contains(BusNumber(match.Groups[1].Value)) || pins.Count < needed || pins.Count > part.Pins.Length ||
-                pins.Contains(null) || !changes || (part.Valid is not null && !part.Valid(text)))
-            {
-                throw Usage($"--spi takes for a {match.Groups[2].Value} <bus>={part.Usage}, not '{value}'.");
-            }
-
-            return new BusOption("spi", BusNumber(match.Groups[1].Value), match.Groups[2].Value, Pin: pins[0],
-                File: part.Parse is null ? text : null, Pins: [.. part.Pins.Select((_, i) => i < pins.Count ? pins[i] : null)], Values: text);
-        }
+            options.OfType<BusDevice>().Where(option => option.Kind == "spi" && SpiParts.IsQuiet(option.Device))
+                .Select(option => (int)JsNumber(option.Pin!));
 
         // devices/ads1115.mjs's parseDeviceAnalog: null when the value names no device's input
         private DeviceAnalogOption? ParseDeviceAnalog(string value)
@@ -1396,14 +1126,6 @@ public static partial class Rp2040Run
         // would take for the ESP32's DAC on GPIO25 and GPIO26)
         private static string PinText(int pin) => pin.ToString(CultureInfo.InvariantCulture);
 
-        // An --i2c or --spi option of devices/buses.mjs's parseBusOption as the shared devices take it (DeviceCatalog's
-        // BusDevice): a part's values (spi-parts.mjs's changes) or file in File, as SpiParts.Attach reads them.
-        private static BusDevice SharedDevice(BusOption option) => option.Kind == "i2c"
-            ? new BusDevice("i2c", option.Bus, option.Device, (int)option.Address!.Value, option.At, File: option.File)
-            : new BusDevice("spi", option.Bus, option.Device, Pin: option.Pin is { } pin ? PinText(pin) : null,
-                File: option.Pins is null ? option.File : option.Values,
-                Pins: option.Pins?.Select(part => part is { } number ? PinText(number) : null).ToList());
-
         // devices/padauk-socket.mjs's attachPadaukRp2, on the shared PadaukSocket: the socket on its pins (each watched at the
         // changes of its level, Rp2Chip.LevelPins), and each measurement on the ADC set as a conversion starts (rp2040js's
         // onADCRead wrapped: the measurement's volts, against the ADC's 3.3 V, as a reading of 4096, at most 4095)
@@ -1453,7 +1175,7 @@ public static partial class Rp2040Run
         // option and name, or null.
         private static string? MissingDevice(Options options)
         {
-            foreach (var option in options.Buses.OfType<BusOption>())
+            foreach (var option in options.Buses.OfType<BusDevice>())
             {
                 if (option.Kind == "i2c" ? !DeviceCatalog.I2cDevices.Contains(option.Device)
                     : !DeviceCatalog.SpiDevices.Contains(option.Device) && !SpiParts.IsPart(option.Device))
@@ -1636,7 +1358,7 @@ public static partial class Rp2040Run
             var socket = options.Padauk is { } padauk ? AttachPadauk(chip, padauk) : null;
 
             // the simulated devices on the I2C and SPI buses (--i2c, --spi: devices/buses.mjs, Rp2Buses), and what the buses do
-            var finishBuses = Rp2Buses.Attach(chip, [.. options.Buses.OfType<BusOption>().Select(SharedDevice)],
+            var finishBuses = Rp2Buses.Attach(chip, [.. options.Buses.OfType<BusDevice>()],
                 [.. options.Buses.OfType<DeviceAnalogOption>().Select(input =>
                     new DeviceAnalogInput((int)input.Address, input.Channel, input.Volts, input.At))]);
             // the Padauk socket's supplies measured on an ADS1115 (its sources, which run.mjs adds to the bus options): the buses
@@ -2242,9 +1964,6 @@ public static partial class Rp2040Run
     // ---- the patterns: run.mjs's and its modules' regular expressions, as JavaScript reads them ([0-9] for \d, \z for $,
     // Dot for '.' without the s flag) --------------------------------------------------------------------------------------
 
-    [GeneratedRegex(@"^([^\n\r\u2028\u2029]*?)(?:,tcxo([0-9]+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Sx1262Pattern();
-
     [GeneratedRegex(@"^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DecimalLiteralPattern();
 
@@ -2272,41 +1991,14 @@ public static partial class Rp2040Run
     [GeneratedRegex(@"^(26|27|28|29)\z", RegexOptions.CultureInvariant)]
     private static partial Regex AnalogPinPattern();
 
-    [GeneratedRegex(@"^([0-9]+):(0x[0-9a-fA-F]+|[0-9]+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex I2cPattern();
-
-    [GeneratedRegex(@"^k([0-2]):([0-9]{1,2})\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Ht16k33KeyPattern();
-
     [GeneratedRegex(@"^([A-Za-z0-9]+),([A-Za-z0-9]+),([A-Za-z0-9]+)(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex Tm1638Pattern();
-
-    [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex SpiPartPattern();
-
-    [GeneratedRegex(@"^[A-Za-z]*[0-9]+\z", RegexOptions.CultureInvariant)]
-    private static partial Regex LettersDigitsPattern();
 
     [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A", RegexOptions.CultureInvariant)]
     private static partial Regex DeviceAnalogStartPattern();
 
     [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])=(-?[0-9]+(?:\.[0-9]+)?)V(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DeviceAnalogPattern();
-
-    [GeneratedRegex(@"^[0-9]{1,6}\z", RegexOptions.CultureInvariant)]
-    private static partial Regex LuxPattern();
-
-    [GeneratedRegex(@"^([0-9]{1,6}):([0-9]{1,4})\z", RegexOptions.CultureInvariant)]
-    private static partial Regex SunPattern();
-
-    [GeneratedRegex(@"^(nodhcp|dhcp|unplug|plug|restart)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex W5500TimedPattern();
-
-    [GeneratedRegex(@"^([0-9]+):([0-9]+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex W5500MapPattern();
-
-    [GeneratedRegex(@"^lease:([0-9]+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex W5500LeasePattern();
 
     [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)\z", RegexOptions.CultureInvariant)]
     private static partial Regex PinPattern();
