@@ -472,6 +472,25 @@
   CH32V003), and `Hm10` on the simulated Pico against a CC41-A's scheduled replies on UART1; not yet tried on a real
   module. Every program that does not use them is built as before, byte for byte.
   `chipsharp setup` needs nothing new (docs/components/bluetooth-modules.md).
+- Seventeen more I2C parts (new), each a heap-free struct (the clock a static class) with its addresses by name, checked
+  against its maker's datasheet and run in the simulated Pico and Uno against a model written from it; none has been tried
+  on a real board yet:
+  - `Qmc5883l` and `Hmc5883l`, the two compasses of the GY-273 modules, with a heading in tenths of a degree in whole
+    numbers; `Adxl345`, an accelerometer; `Ina226`, current and power up to 36 V, with averaging; `Max17048`, how full a
+    LiPo cell is.
+  - `Sht4x` (temperature and humidity, with its heater), `Bmp180` (pressure, by the datasheet's whole-number algorithm),
+    `Mcp9808` and `Lm75` (temperature; `Lm75Resolution` for the 9-bit ones).
+  - `Vl53l0x`, distance in millimetres. It holds the 80 settings of ST's own library (BSD 3-clause), in the order of
+    Pololu's (MIT): their notices are in THIRD-PARTY-NOTICES.txt and go with a program that uses it. `Tcs34725`, colour;
+    `Apds9960`, proximity, colour and a hand's swipe; `Max30102` with `HeartBeat`, a finger's pulse, which is not a medical
+    device.
+  - `Pcf8563`, a clock used as `Ds1307` and `Ds3231` are, with an alarm and a square wave; `Mpr121`, twelve touch pads;
+    `Pcf8575`, sixteen more pins; `Mcp4725`, a voltage from 0 to its supply that it can keep for power-on.
+  - `Open` waits for a first measurement where the part needs one, and says `false` for a part that is not there. `chipsharp
+    check` names their addresses. The simulators have a model of each (`--i2c 0:0x29=vl53l0x@150`, `0:0x39=apds9960@left`,
+    `0:0x57=max30102@72`, ...: docs/hardware/simulator.md). Six examples: `pico-compass`, `pico-environment`,
+    `pico-distance-light`, `pico-battery-clock`, `pico-pulse` and `pico-touch-pads`. Every program that uses none of these
+    parts is built as before, byte for byte (docs/components/i2c-sensors.md, i2c-spi-parts.md, ds1307.md).
 - `Ds1302` (new): the DS1302 real-time clock of the starter kits on three plain pins (the module's CLK, DAT, RST), its
   3-wire bus made bit by bit at the 2.0 V times of Maxim's datasheet (REV 120208), so they hold at 3.3 V and 5 V and on
   every chip from 8 to 240 MHz. `Open`, then `Read`, `Write` and `Running` as `Ds1307` has them, so a program changes

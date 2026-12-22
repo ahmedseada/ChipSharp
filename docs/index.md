@@ -91,10 +91,10 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Audio parts](components/audio.md): INMP441 I2S microphone, MAX98357A I2S amplifier
 - [LCD, on an I2C backpack or straight on six pins](components/lcd.md)
 - [7-segment display](components/seven-segment.md): one digit on its own pins, and 2 to 8 digits lit one at a time (SevenSegmentDigits)
-- [Real-time clock (DS1307)](components/ds1307.md)
+- [Real-time clocks (DS1307, PCF8563)](components/ds1307.md)
 - [Real-time clock on three pins (DS1302)](components/ds1302.md)
-- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600
-- [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685
+- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600, and QMC5883L and HMC5883L compasses, ADXL345, SHT4x, BMP180, MCP9808, LM75, VL53L0X, TCS34725, APDS-9960, MAX30102 (not a medical device), INA226, MAX17048
+- [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685, PCF8575, MPR121, MCP4725
 - [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
 - [Camera](components/camera.md): the OV2640, JPEG pictures of up to 400 x 296
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM

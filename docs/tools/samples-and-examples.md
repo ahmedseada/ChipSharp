@@ -37,6 +37,12 @@ in its folder. The Pico's:
 | `pico-i2c-lcd1602` | A title and a count, once a second, on a 16x2 character LCD on an I2C backpack (I2C1, GPIO 26 and 27) with `ChipSharp.Components`' `Lcd`. No heap | 7.6 KB, 60 bytes of RAM |
 | `pico-seven-segment` | Counts from 0 to 9, once a second, on a 7-segment display on GPIO 2 to 8 with `ChipSharp.Components`' `SevenSegment`, and over UART0. No heap | 3.4 KB, 16 bytes of RAM |
 | `pico-clock` | The date and the time on a 16x2 LCD, once a second, set from a DS1307 real-time clock at start-up (or from a date when there is none) and kept by the Pico's clock: `Clock.Start`, `DateTime.Now`, `TryFormat` into a span for `Lcd.Line`; both on I2C1 (GPIO 26 and 27). No heap | 18.7 KB, 88 bytes of RAM |
+| `pico-compass` | The direction of north from a GY-273 module, whichever chip it carries (`Qmc5883l`, `Hmc5883l`), while an ADXL345 (`Adxl345`) says it is held flat; on I2C0 (GPIO 4 and 5). No heap | 8.3 KB, 40 bytes of RAM |
+| `pico-environment` | Temperature, humidity and pressure every two seconds from whichever of four sensors are there: `Sht4x`, `Bmp180`, `Mcp9808`, `Lm75`. No heap | 9.7 KB, 40 bytes of RAM |
+| `pico-distance-light` | How far a thing is (`Vl53l0x`), its colour (`Tcs34725`, on I2C1) and which way a hand passes (`Apds9960`); the LED below 20 cm. No heap | 12.1 KB, 40 bytes of RAM |
+| `pico-battery-clock` | The date and time a PCF8563 kept (`Pcf8563`), how full a LiPo cell is (`Max17048`) and what a load takes (`Ina226`), once a second. No heap | 9.7 KB, 48 bytes of RAM |
+| `pico-pulse` | A finger's pulse on the LED and a minute's count on the console, from a MAX30102 (`Max30102`, `HeartBeat`). Not a medical device. No heap | 7.6 KB, 40 bytes of RAM |
+| `pico-touch-pads` | Twelve touch pads (`Mpr121`) that light LEDs (`Pcf8575`) and set a voltage (`Mcp4725`). No heap | 7.4 KB, 40 bytes of RAM |
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
 | `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.5 KB, 128 bytes of RAM |
 | `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
