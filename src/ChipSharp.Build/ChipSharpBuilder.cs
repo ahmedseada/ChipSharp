@@ -259,6 +259,8 @@ public static class ChipSharpBuilder
             .. DeviceModeRuntime.Files(parts.Runtime, module, linked),
             // a program that uses SdBus: the chip's SD host controller's files (only then, as Storage's)
             .. SdBusRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses CameraBus: the chip's camera bus's files (only then, as Storage's)
+            .. CameraBusRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         return (code, binary);
     }

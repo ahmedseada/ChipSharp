@@ -111,6 +111,10 @@ static struct i2s_bus
 // i2s_start_pll and i2s_pll_started, the chip's PLL for the I2S modules' 160 MHz
 #include "esp32_pll.h"
 
+#if __has_include("esp32_camera.h")
+static unsigned char camera_opened; // the camera's bus is open, on I2S0 (esp32_camera.h, only in a program that uses it)
+#endif
+
 static void i2s_check_bus(int number)
 {
     if (number < 0 || number >= I2S_BUSES)
@@ -177,6 +181,14 @@ void ChipSharp_Runtime_I2sOpen(int number, int sck, int ws, int data_in, int dat
     int channels)
 {
     i2s_check_bus(number);
+#if __has_include("esp32_camera.h")
+    if (number == 0 && camera_opened)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: I2S bus 0 is the camera's bus on the ESP32, which "
+            "CameraBus has open: use I2S bus 1 beside a camera, or close the camera first.", 0, 0, 0, 0);
+    }
+#endif
+
     if (!esp32_output_pin(sck) || !esp32_output_pin(ws) || (data_out != -1 && !esp32_output_pin(data_out)))
     {
         chipsharp_hardware_failure("System.ArgumentException: GPIO {0}, {1} or {2} cannot drive: SCK, WS and the data out "

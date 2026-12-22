@@ -4,7 +4,7 @@ namespace ChipSharp.Library;
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
-/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of the SD bus (SdBus.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
+/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of the SD bus (SdBus.cs), of a camera's bus (CameraBus.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
 /// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
@@ -335,6 +335,22 @@ internal static class ChipRuntime
     /// the wait until the device has finished with them; SdBusResult's number.
     /// </summary>
     public static int SdBusWrite(int index, uint argument, in byte data, int count) => throw ChipOnly("SdBus.Write");
+
+    /// <summary>CameraBus.Open: the camera's bus on its twelve pins, XCLK at or below <paramref name="frequency"/>; its rate.</summary>
+    public static int CameraBusOpen(int xclk, int pclk, int vsync, int href, int data0, int data1, int data2, int data3,
+        int data4, int data5, int data6, int data7, int frequency) => throw ChipOnly("CameraBus.Open");
+
+    /// <summary>CameraBus.Close: the receiver and XCLK off.</summary>
+    public static void CameraBusClose() => throw ChipOnly("CameraBus.Close");
+
+    /// <summary>
+    /// CameraBus.Capture: the next frame, <paramref name="count"/> bytes at most into <paramref name="data"/> on, waiting
+    /// <paramref name="timeout"/> milliseconds at most for each of its two ends; CameraBusResult's number.
+    /// </summary>
+    public static int CameraBusCapture(ref byte data, int count, int timeout) => throw ChipOnly("CameraBus.Capture");
+
+    /// <summary>CameraBus.Capture's length: the bytes the last frame had.</summary>
+    public static int CameraBusLength() => throw ChipOnly("CameraBus.Capture");
 
     /// <summary>
     /// Ble.Advertise: advertises the <paramref name="nameCount"/> bytes of UTF-8 from <paramref name="name"/> on, and the

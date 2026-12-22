@@ -41,6 +41,10 @@ internal sealed partial record Unsupported
         "They wait for the card, up to 600 ms for a block it writes, and the handler may have come in the middle of a " +
         "block: set a static volatile field in the handler and use the card in Main.");
 
+    public static readonly Unsupported CameraInHandler = Rule(
+        "an interrupt handler cannot use the camera (CameraBus's members, an Ov2640)",
+        "They wait for a whole picture: set a static volatile field in the handler and use the camera in Main.");
+
     /// <summary>True for a rule of interrupt handlers: <see cref="Heading"/> is <see cref="What"/> itself.</summary>
     public bool IsRule { get; private init; }
 

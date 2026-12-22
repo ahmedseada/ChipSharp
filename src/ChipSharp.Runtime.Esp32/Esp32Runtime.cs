@@ -47,7 +47,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICameraBusRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -167,6 +167,23 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
     {
         ArgumentNullException.ThrowIfNull(target);
         return EspressifRuntime.Storage(Rom);
+    }
+
+    /// <summary>
+    /// The camera's bus (ChipSharp.Hardware.CameraBus): I2S0 in its camera mode with its own DMA, compiled in
+    /// <see cref="PwmFileName"/>'s object with the I2S buses; only a program that uses CameraBus has it, and the runtime's
+    /// other files ask whether it is there.
+    /// </summary>
+    public const string CameraBusFileName = "esp32_camera.h";
+
+    /// <summary>What a camera's frame is, from the words the DMA wrote: no registers, so it runs on a PC too.</summary>
+    public const string CameraFrameFileName = "esp32_camera_frame.h";
+
+    /// <summary>The camera's bus's files (<see cref="ICameraBusRuntime"/>), for a program that uses CameraBus.</summary>
+    public RuntimeSources CameraBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(CameraBusFileName), Source(CameraFrameFileName)]);
     }
 
     /// <summary>The ESP32's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
