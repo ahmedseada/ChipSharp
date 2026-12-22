@@ -37,6 +37,9 @@ public sealed class ToolInstaller
     /// <summary>The work folders' folder in the root.</summary>
     public const string WorkFolder = ".setup";
 
+    /// <summary>The most paths of a download's "exclude" the progress line names; more are given by their count.</summary>
+    private const int ExcludesNamed = 8;
+
     /// <summary>How long a download may stall (no byte read) before it fails.</summary>
     public static readonly TimeSpan StallLimit = TimeSpan.FromMinutes(2);
 
@@ -162,8 +165,15 @@ public sealed class ToolInstaller
                 var unpacker = _manifest.UnpackerOf(item.Archive) is { } id ? unpackers[id] : null;
                 var unpacked = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"unpacked{i}"));
                 Directory.CreateDirectory(unpacked);
+                // what is left out, by name; a long list (Linux LLVM's) by its count
+                var without = item.Exclude.Count switch
+                {
+                    0 => "",
+                    <= ExcludesNamed => $", without {string.Join(", ", item.Exclude)}",
+                    var count => string.Create(CultureInfo.InvariantCulture, $", without {count} paths (its \"exclude\")"),
+                };
                 Line?.Invoke($"{entry.Id} {entry.Version}: SHA-256 checked ({item.HashSource}); unpacking the " +
-                    $"{Describe(item.Archive, unpacker is null)}{(item.Exclude.Count == 0 ? "" : $", without {string.Join(", ", item.Exclude)}")}");
+                    $"{Describe(item.Archive, unpacker is null)}{without}");
                 await UnpackAsync(entry, item, i == 0 ? entry.Exe : FileName(item.Url), files[i], unpacked, unpacker,
                     cancellationToken).ConfigureAwait(false);
                 File.Delete(files[i]);
