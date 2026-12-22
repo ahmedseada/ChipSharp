@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Two OLEDs on one I2C bus: a 128x64 SSD1309 and a 128x128 greyscale SSD1327, with no heap: build with ChipSharp for the target "pico" (see README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- I2c, Adc and Timing: the Pico's hardware from C#; Ssd1309, Ssd1327, Frame and Picture: the panels, and drawing for them -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>
