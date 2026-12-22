@@ -74,6 +74,10 @@
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
         "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
+    // Zigbee on the ESP32-C6, through Espressif's Zigbee stack: which of it a program gets, its files and lines, its runs in QEMU
+    { "paths": ["src/ChipSharp.Abstractions/EspIdfZigbee.cs", "src/ChipSharp.Runtime.EspIdf/EspIdfZigbeeRuntime.cs",
+        "src/ChipSharp.Runtime.EspIdf/espidf_zigbee.c", "src/ChipSharp.Runtime.EspIdf/sdkconfig.zigbee*"], "tests": ["EspIdfZigbee"] },
+    { "paths": ["src/ChipSharp.Abstractions/EspIdfRoles.cs"], "tests": ["EspIdfThreadTests", "EspIdfZigbeeTests"] },
     // Thread: the core every Thread radio shares and the PC's stand-in (built in for a target with "thread", linked only into
     // a program that calls ThreadNetwork), the classes and their twins: their runs, the PC runtime's file lists, the
     // contract's, and the core's on OpenThread's simulated radio (Linux); its OpenThread port, which only those runs use;
@@ -90,20 +94,23 @@
       "tests": ["LwipPortHostTests", "Stm32h743EthernetTests"] },
     // Thread's example on the ESP32-C6 (before the C6's other examples)
     { "paths": ["examples/esp32c6-thread-button/**"], "tests": ["EspIdfThreadExampleTests", "Esp32c6ExampleTests"] },
+    // Zigbee's example on the ESP32-C6
+    { "paths": ["examples/esp32c6-zigbee-light/**"], "tests": ["EspIdfZigbeeExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",
         "src/ChipSharp.Library/Ipv6Address.cs"],
         "tests": ["ThreadHostTests", "ThreadCheckTests", "Ipv6AddressTests", "LibrarySubstituteTests", "contract:"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/ThreadRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Thread.cs"],
         "tests": ["ThreadCheckTests", "ThreadHostTests", "analysis:"] },
-    // Zigbee: the core every Zigbee radio will share and the PC's stand-in (built in for a target with "zigbee", linked only
+    // Zigbee: the core every Zigbee radio shares and the PC's stand-in (built in for a target with "zigbee", linked only
     // into a program that calls Zigbee), the classes and their twins, and their check; and the finder of keys and codes
     // written in a program, which Thread's check uses too
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_zigbee.c", "src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c"],
-        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "EspIdfZigbee", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
     { "paths": ["src/ChipSharp.Hardware/Zigbee*.cs", "src/ChipSharp.Library/Zigbee*.cs"],
         "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "LibrarySubstituteTests", "contract:"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/ZigbeeRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Zigbee.cs"],
         "tests": ["ZigbeeCheckTests", "ZigbeeHostTests", "analysis:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/RouterRules.cs"], "tests": ["ThreadCheckTests", "ZigbeeCheckTests"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/WrittenTexts.cs"], "tests": ["ThreadCheckTests", "ZigbeeCheckTests", "analysis:"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the

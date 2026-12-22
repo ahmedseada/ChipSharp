@@ -23,10 +23,11 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it runs</b>: the PC so far (<c>-t host</c> and <c>host-c</c>, on Windows and on Linux), as a stand-in: nothing
-/// is on the air, a script plays the network (the environment variable <c>CHIPSHARP_ZIGBEE_SCRIPT</c>) and a trace says what
-/// the program and the network did (<c>CHIPSHARP_ZIGBEE_TRACE</c>). The ESP32-C6's radio comes later. <c>chipsharp check</c>
-/// refuses Zigbee on every other target and says why (docs/hardware/zigbee.md).
+/// <b>Where it runs</b>: the ESP32-C6, over its own radio (the program is built with ESP-IDF; not beside
+/// <see cref="ThreadNetwork"/>, which needs the same radio); and the PC (<c>-t host</c> and <c>host-c</c>, on Windows and on
+/// Linux), as a stand-in: nothing is on the air, a script plays the network (the environment variable
+/// <c>CHIPSHARP_ZIGBEE_SCRIPT</c>) and a trace says what the program and the network did (<c>CHIPSHARP_ZIGBEE_TRACE</c>).
+/// <c>chipsharp check</c> refuses Zigbee on every other target and says why (docs/hardware/zigbee.md).
 /// </para>
 /// <para>
 /// <b>A board cannot make a Zigbee network</b>, only join one: something else runs it, such as a USB coordinator on a

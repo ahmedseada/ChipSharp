@@ -20,6 +20,7 @@ public sealed class SetupTargetToolsTests
         "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
         "easypdkprog", "node", "arduino-avr-core", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "riscv32-esp-elf", "cmake",
         "ninja", "esp-idf-python", "lwip", "rp2350-bootrom",
+        "esp-zigbee-lib",
     ];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));

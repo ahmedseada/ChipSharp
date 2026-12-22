@@ -18,12 +18,13 @@ board becomes one or more of its standard devices, so the home's app shows and s
 **A board cannot make a Zigbee network, only join one.** Something else runs it: a USB coordinator on a computer, or a smart
 home's hub that speaks Zigbee.
 
-**Where it runs**: the PC so far, `-t host` and `host-c`, on Windows and on Linux, as a stand-in: nothing is on the air, a
-script plays the network, and a trace says what the program did and what came of it ([On the PC](#on-the-pc)). The ESP32-C6's
-radio comes later. **Not yet tried on a real board.** On every other target `chipsharp check` refuses it:
+**Where it runs**: the ESP32-C6 (`-t esp32c6-supermini`), over its own radio ([On the ESP32-C6](#on-the-esp32-c6)); and the PC,
+`-t host` and `host-c`, on Windows and on Linux, as a stand-in: nothing is on the air, a script plays the network, and a trace
+says what the program did and what came of it ([On the PC](#on-the-pc)). **Not yet tried on a real board.** On every other
+target `chipsharp check` refuses it:
 
 ```
-ChipSharp.Hardware.Zigbee needs an IEEE 802.15.4 radio that ChipSharp drives, and the target 'pico' has none: 2 places in Program.Main() (IL_0001 and IL_000d). Zigbee runs on the PC (-t host) so far, as a stand-in whose network a script plays; the ESP32-C6's radio comes later (docs/hardware/zigbee.md).
+ChipSharp.Hardware.Zigbee needs an IEEE 802.15.4 radio that ChipSharp drives, and the target 'pico' has none: 2 places in Program.Main() (IL_0001 and IL_000d). Zigbee runs on the ESP32-C6 (-t esp32c6-supermini), and on the PC (-t host) as a stand-in whose network a script plays (docs/hardware/zigbee.md).
 ```
 
 It is native code's only: a build for the interpreter (`host-vm`, or `--engine interpreter`) refuses it too.
@@ -135,11 +136,87 @@ What a person typed is no such mistake: a wrong code gives `false` and `BadCode`
 `ZigbeeAddress` is 8 bytes. `Console.WriteLine(address)` and `$"{address}"` print it as eight pairs of hex digits between
 colons, with no heap; `==` and `!=` compare two. It works on .NET too, and on any chip.
 
+## On the ESP32-C6
+
+A program that uses `Zigbee` is built as an [ESP-IDF app](../targets/esp-idf.md) by itself, as one that uses `Wifi` is; every
+other program is built as before, byte for byte. `chipsharp setup -t esp32c6-supermini --with-wifi` installs ESP-IDF and
+Espressif's Zigbee stack, esp-zigbee-lib, which is not part of ESP-IDF (55 MB to download). The example, with the checklist for a
+board and a USB coordinator, is [esp32c6-zigbee-light](../../examples/esp32c6-zigbee-light/README.md): the board's LED is a light
+that the home's app switches.
+
+- **The build takes only what the program can ask for.** A role that is or may be `Router` brings the stack that can pass
+  messages on; every other program gets the smaller one of end devices. So give `Join` its role as a constant: a role the
+  program works out may be a router's.
+- **With `JoinWithCode` only a network that knows the code gets the board.** Zigbee's own rules would let a board fall back to
+  the key everyone knows, or agree on a key with a network that knows no code; ChipSharp turns both off for such a join. A
+  board needs 10 to 15 seconds to find out that an open network refused its code. So call `JoinWithCode` again and again with
+  the same code until it is `true`, while someone enters the code.
+- **A lost network** is noticed after about 10 seconds: `State` is `Searching`, and the board is back a few seconds after the
+  network is. What the app switched in that time did not reach the board.
+- **A `SleepyEndDevice`** asks every 3 seconds what came for it, so a change reaches it up to that much later.
+- **`Leave` and `Forget`** first let the last `Report` out, and the announcement after a join: at most about 3 seconds.
+- **`Report` goes to the coordinator**, to its endpoint 1, and to no other device.
+- **A network that still has a code for a board does not take it without one.** After a `Forget`, join with a new code, or
+  remove the board where the network is run.
+- **What the app sees**: the maker is `ChipSharp` and the model `Zigbee board`; each device is an endpoint of it, 1 for the first.
+- **One core.** Zigbee's own software runs above the program, so a loop that never waits does not hold it up. A call that waits
+  for it between `Interrupts.Off` and `Interrupts.Restore` would wait for ever, so it stops the program with a message.
+- **The network's key is in the flash's settings area** (`nvs`), not encrypted. It stays when you flash another program built with
+  ESP-IDF, so the next program that uses Zigbee finds the network. `Forget` is the way to be sure it is gone.
+- **`CreateCode`'s numbers** come from the chip's random number generator, which the radio feeds: the radio is on for that moment.
+
+What it takes, measured on 2026-12-22 with ESP-IDF 6.1.1 and esp-zigbee-lib 2.1.1: one light that joins with a code, no heap (the
+internal RAM has the program's 16 KB stack in it):
+
+| Program | App, of 1536 KB | Internal RAM, of 441.5 KB |
+|---|---|---|
+| An end device | 551.3 KB | 94.2 KB |
+| A router | 584.6 KB | 94.2 KB |
+| An end device and `BleSerial` | 885.7 KB | 126.0 KB |
+| A router and `BleSerial` | 919.0 KB | 126.0 KB |
+| An end device and `Wifi` | 1135.0 KB | 167.2 KB |
+| An end device, `Wifi` and `BleSerial` | 1461.1 KB | 198.0 KB |
+| The same with `Net` | 1481.5 KB | 199.4 KB |
+| A router with all of them | 1514.9 KB | 199.5 KB |
+
+The last three are nearly full: 75, 54 and 21 KB are left for the program.
+
+### Beside Wi-Fi, Bluetooth and Thread
+
+The chip has one 2.4 GHz radio, which Zigbee, Wi-Fi and Bluetooth LE use in turn. ChipSharp turns ESP-IDF's sharing on in a
+program that uses more than one of them. What works beside what is ESP-IDF's own table, the same as Thread's:
+
+| Zigbee | Beside `Wifi` | Beside `Ble` and `BleSerial` | Beside `ThreadNetwork` |
+|---|---|---|---|
+| An end device | works well | works well | `chipsharp check` refuses it |
+| A router | loses messages: `chipsharp check` warns | works well | `chipsharp check` refuses it |
+
+A router must hear its neighbors at any time, and it is deaf while Wi-Fi has the radio, so join as an end device there:
+
+```
+warning: this board is a router of its Zigbee network in a program that uses Wi-Fi too, and loses the network's messages while Wi-Fi has the one radio they share: 1 place in Program.Main() (IL_000d). A router must hear its neighbors at any time. Join as an end device beside Wi-Fi (ZigbeeRole.EndDevice, which Zigbee.Join is without a role).
+```
+
+Zigbee and Thread cannot take turns: both want the IEEE 802.15.4 radio for themselves, and one of the two would hear nothing.
+
+```
+ChipSharp.Hardware.Zigbee and ThreadNetwork need the same radio, and 'esp32c6-supermini' has one, which is in one network: 2 places in Program.Main() (IL_0001 and IL_000d). Use one of the two in a program. A home whose devices speak both has a board for each.
+```
+
+### What has been tried
+
+- In Espressif's emulator, whose ESP32-C6 has no such radio: the start and the stop, a search that ends in time, a wrong code, and
+  that nothing is lost of the memory. These are among the tests.
+- Once, on 2026-12-22, with two emulated boards and a stand-in for the radio between them, the other board a coordinator made
+  with Espressif's stack: joining with and without a code, wrong and missing codes, values both ways, a lost network, a
+  coordinator that restarts, removal, roles, and what the board keeps. That setup is not in the repository.
+- Not yet on a real board: no range, no other maker's network, no battery's life.
+
 ## On the PC
 
 `-t host` and `host-c` have `Zigbee` as a stand-in (`"zigbee": true` in `host.json`;
 `src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c`, the same file on Windows and on Linux). What the program sees of
-the network, the waits, the values and the codes' check are the code the chips will run
+the network, the waits, the values and the codes' check are the code the ESP32-C6 runs
 (`src/ChipSharp.Runtime.Shared/chipsharp_zigbee.c`). It shows that a program's own logic works. It shows nothing of a radio:
 no range, no lost messages, and no real times.
 
@@ -261,5 +338,6 @@ and `trace.txt` holds
 The devices are the ones of Zigbee's Home Automation profile, and the values are the Zigbee Cluster Library's: `OnOff`,
 `CurrentLevel` (255 is no level there) and `MeasuredValue` (hundredths of a degree, -27315 to 32767). An install code's
 lengths and its checksum are the Base Device Behavior specification's; its four example codes are among the tests. The way
-the radio's software behaves was read from the headers and examples of Espressif's esp-zigbee-lib 2.1.1 (Apache-2.0), which
-the ESP32-C6 will use. None of its code is in ChipSharp yet.
+the radio's software behaves was read from the headers and examples of Espressif's esp-zigbee-lib 2.1.1 (Apache-2.0), and tried
+with it. A build links it into the program: its code is not in ChipSharp, and an app you give away has it, so keep its licence
+(`LICENSE` in its folder) with the app. What works beside what is ESP-IDF v6.1.1's `docs/en/api-guides/coexist.rst`.

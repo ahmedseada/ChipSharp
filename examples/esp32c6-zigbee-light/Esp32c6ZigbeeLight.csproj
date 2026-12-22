@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Zigbee on the ESP32-C6 SuperMini through ESP-IDF and Espressif's Zigbee stack: the board's LED is a light in a home's
+       Zigbee network. Build with ChipSharp for the target "esp32c6-supermini", which builds it as an ESP-IDF app (see
+       Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>
