@@ -13,6 +13,7 @@
 //                                      method's entry chipsharp_isr_irq28 (atmega328p.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of USART0's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, asleep (idle) until an interrupt comes
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   chipsharp_console_receive          the next byte of USART0's input, or -1, for the live loader (atmega328p_live.c)
 //
 // Receiving: from Open (or the first Console.Read, which opens the port at 115200 baud unless the program did), USART0's
@@ -447,6 +448,19 @@ i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in the buffer, or one USART0 holds that its interrupt has not moved yet: RXC0, which a caller with
+// interrupts off sees too), else 0; never waits. USART0 starts receiving on the first call, as on Console.Read's.
+i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!open)
+    {
+        start(UBRR_115200);
+    }
+
+    return console_low_surrogate != 0 || console_next >= 0 || head != tail || (REG(UCSR0A) & UCSR0A_RXC0) != 0;
 }
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------

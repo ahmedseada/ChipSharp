@@ -1403,6 +1403,34 @@ __attribute__((noinline, noreturn)) void chipsharp_halt_failure(void)
     }
 }
 
+// ---- Console.KeyAvailable -------------------------------------------------------------------------------------------
+//
+// 1 when Console.Read has input waiting, else 0; never waits. Input waits as the second half of a char Console.Read began
+// or a byte it read too far, as a byte in UART0's RX FIFO (uart_ll_get_rxfifo_len, which counts what UART0 has received
+// whether its receive interrupt is on or not), or, once Uart.Open(0, ...) has taken UART0 (uart0_take), as a byte in the
+// program's port 0 buffer, which is read ahead here and which Console.Read then takes first. A number read at once: an
+// interrupt handler may read it too.
+
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    if (uart0_take != NULL)
+    {
+        console_next = uart0_take();
+        return console_next >= 0;
+    }
+
+    // the count read with this core's interrupts off, as uart_receive reads it (the ESP32's errata CPU-3.21, UART-3.17)
+    unsigned int ps = interrupts_off();
+    chipsharp_i32 waiting = uart_ll_get_rxfifo_len(CONSOLE_UART) != 0;
+    interrupts_back(ps);
+    return waiting;
+}
+
 // ---- ChipSharp.Hardware's Memory.SystemFree -------------------------------------------------------------------------
 //
 // ESP-IDF's own heap's free internal RAM that takes byte-addressed data (heap_caps_get_free_size(MALLOC_CAP_INTERNAL |

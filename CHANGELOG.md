@@ -878,6 +878,13 @@
   Numbers read at once, no object made; a program that reads one has a heap, as with `GC.GetTotalMemory`, and a
   target without a heap refuses them. Every target with a heap, ESP-IDF builds included; checked on the PC, the Pico
   and the ESP32-S3 freestanding and as an ESP-IDF app in QEMU (docs/language/memory.md, "How much is free").
+- `Console.KeyAvailable` (new): true when the console's input waits, so `Console.Read` returns at once; it never waits,
+  makes no object and may be read in an interrupt handler. Every chip whose console reads has it (each runtime's
+  `ChipSharp_Runtime_ConsoleKeyAvailable`, a new function of the hardware contract's "console's input"), on UART and
+  USB consoles, and an ESP-IDF build; a target whose console does not read refuses it. The STM8S103's is compiled only
+  into a program that reads it (`chipsharp_console_key.h`), as SDCC links a runtime file whole; every other program is
+  built as before, byte for byte. Checked in the simulators of the Pico (UART0, USB), the RP2350 and the Uno, and in
+  QEMU on the ESP32, the S3 and the S3's ESP-IDF build (docs/hardware/uart.md, "Is a key waiting?").
 
 **Small fixes**
 

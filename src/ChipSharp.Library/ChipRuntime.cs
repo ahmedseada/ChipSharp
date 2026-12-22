@@ -76,6 +76,9 @@ internal static class ChipRuntime
     /// <summary>The next char of the console's input, waiting for it (see Interrupts: it waits).</summary>
     public static int ConsoleRead() => throw ChipOnly("Console.Read");
 
+    /// <summary>Console.KeyAvailable: whether input waits for ConsoleRead, not waiting itself.</summary>
+    public static bool ConsoleKeyAvailable() => throw ChipOnly("Console.KeyAvailable");
+
     /// <summary>ConsolePort.Open: the console's port set up for bytes (a UART's pins at 115200 baud, receiving).</summary>
     public static void ConsolePortOpen() => throw ChipOnly("ConsolePort.Open");
 

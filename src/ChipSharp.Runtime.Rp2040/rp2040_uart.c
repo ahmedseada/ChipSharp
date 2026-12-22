@@ -10,6 +10,7 @@
 //   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event of [Interrupt(Event.Uart)] methods
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's
 //                                      input, UTF-8 decoded as .NET decodes it; waits for it
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   chipsharp_console_receive          the next byte of UART0's input, or -1, for the live loader (rp2040_live.c)
 //
 // Receiving: from Open on, each port's receive interrupt (UART0_IRQ is IRQ 20, UART1_IRQ IRQ 21; on 16 bytes in the
@@ -485,6 +486,34 @@ int ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (int)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting, the second half of a char it began or a byte it read too
+// far, a byte in UART0's buffer (with the live loader, its next byte that is not a frame's, which Console.Read then takes
+// first); never waits. UART0 starts receiving on the first call, as on Console.Read's.
+#if defined(RP2040_USB_CONSOLE)
+// on a board with the USB console, rp2040_usb.c's is Console.KeyAvailable; this is UART0's, for the live loader's firmware
+#define ChipSharp_Runtime_ConsoleKeyAvailable rp2040_uart0_console_key_available
+#endif
+int ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!ports[0].open)
+    {
+        ChipSharp_Runtime_UartOpen(0, 0, 1, 115200);
+    }
+
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    if (chipsharp_live_console_byte != 0)
+    {
+        console_next = chipsharp_live_console_byte();
+        return console_next >= 0;
+    }
+
+    return ports[0].head != ports[0].tail;
 }
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------

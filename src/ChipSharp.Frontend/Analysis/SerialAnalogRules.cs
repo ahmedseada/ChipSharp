@@ -20,9 +20,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// gives its pin to Bitstream (<see cref="PartPins"/>), it does not list (the ESP32-CAM's camera's pins, a board's USB
 /// pins), where a target lists them;</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
-/// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
-/// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
-/// without a temperature sensor ("adcTemperature": false, the CH32V003) is one too;</item>
+/// outputs) and "consoleInput" (true when the console reads too, Console.KeyAvailable with it): a call of a class the
+/// target has none of is a problem, and so is Console.ReadLine, which makes a string, on a target without a heap;
+/// Adc.Temperature on a chip without a temperature sensor ("adcTemperature": false, the CH32V003) is one too;</item>
 /// <item>"pinFunctions", the pins each can use ("uart1.tx": [4, 8, 20, 24], "adc": [26, 27, 28, 29], "pwm": [...]; and
 /// "pin", the pins Pin.Output, Input, Write, Toggle and Read can use on a board that keeps some pins for itself (the
 /// ESP32-C5-DevKitC's strapping, flash and USB pins), and "pinEvent", the pins Pin.Watch and its kin can watch on a chip
@@ -255,6 +255,9 @@ internal static class SerialAnalogRules
                 return !target.HasCapability("consoleInput") ? Unsupported.NoConsoleInput(target.Name)
                     : callee.Name == "ReadLine" && !target.HasHeap ? Unsupported.ReadLineWithoutHeap(target.Name)
                     : null;
+
+            case "System.Console" when callee.Name == "get_KeyAvailable" && callee.ParameterTypes.Count == 0:
+                return !target.HasCapability("consoleInput") ? Unsupported.NoConsoleKeys(target.Name) : null;
 
             case Uart:
                 var ports = Count(target, "uart");

@@ -35,6 +35,12 @@ internal sealed partial record Unsupported
         "On a chip the console reads a serial port (on the Pico, UART0's RX: GPIO 1, at 115200 baud): build the " +
         "program for one, e.g. with -t pico.");
 
+    /// <summary>Console.KeyAvailable on a target whose console does not read.</summary>
+    public static Unsupported NoConsoleKeys(string target) => Rule(
+        $"Console.KeyAvailable needs a console that reads, and the target '{target}' has none",
+        "On a chip the console reads a serial port (on the Pico, UART0's RX: GPIO 1, at 115200 baud): build the " +
+        "program for one, e.g. with -t pico.");
+
     /// <summary>Console.ReadLine, which returns a new string, on a target without a heap.</summary>
     public static Unsupported ReadLineWithoutHeap(string target) => Rule(
         $"Console.ReadLine makes a string, which needs a heap, and the target '{target}' has no heap",

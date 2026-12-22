@@ -18,6 +18,7 @@
 //   chipsharp_usb_write           the console's output (Console.Write): into the send buffer while the port is open
 //   chipsharp_usb_flush           ... and out of it, for a failure's message (sent before the chip stops)
 //   chipsharp_usb_read            Console.Read: the next char of the receive buffer, UTF-8 decoded as .NET decodes it
+//   chipsharp_usb_key_available   Console.KeyAvailable: whether chipsharp_usb_read has input waiting; never waits
 //   chipsharp_usb_port_...        ChipSharp.Hardware.ConsolePort: the same buffers as raw bytes (write, read,
 //                                 available, flush), the write waiting for room while the port is open, no time limit
 //   chipsharp_usb_tx_take, ...    the buffers' other ends, for the controller driver
@@ -579,6 +580,26 @@ int chipsharp_usb_read(void)
     }
 
     return (int)value;
+}
+
+// Console.KeyAvailable: 1 when chipsharp_usb_read has input waiting (the second half of a char it began, a byte it read
+// too far, a byte in the receive buffer, polling the driver when it is empty as Console.Read does), else 0; never waits.
+int chipsharp_usb_key_available(void)
+{
+    if (console_low_surrogate != 0 || console_next != 0)
+    {
+        return 1;
+    }
+
+    u32 state = chipsharp_usb_mask();
+    if (receive_head == receive_tail)
+    {
+        chipsharp_usb_poll();
+    }
+
+    int waiting = receive_head != receive_tail;
+    chipsharp_usb_unmask(state);
+    return waiting;
 }
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) ---------------------------------------------

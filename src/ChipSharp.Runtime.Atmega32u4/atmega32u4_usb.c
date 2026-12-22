@@ -18,6 +18,7 @@
 //                                interrupt, as Arduino's USBCore.cpp does (a program may wait in a loop for ever)
 //   chipsharp_usb_write          the console's output: into endpoint 3 (bulk IN), while the port is open
 //   ChipSharp_Runtime_ConsoleRead Console.Read: the next char from endpoint 2 (bulk OUT), UTF-8 decoded
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   chipsharp_usb_before_halt    the program's end: the bytes held go out, and the USB port stays on, answering the PC
 //   ChipSharp_Runtime_ConsolePort...  ChipSharp.Hardware.ConsolePort: the same endpoints as raw bytes (at the end)
 //
@@ -888,6 +889,33 @@ i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte of a packet in endpoint 2, as receive looks: an empty packet's bank freed first, as receive frees it),
+// else 0; never waits, and takes no byte.
+i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    i32 waiting = 0;
+    u8 sreg = interrupts_off();
+    if (started && configuration != 0)
+    {
+        REG(UENUM) = EP_RECEIVE;
+        if ((REG(UEINTX) & RXOUTI) != 0 && REG(UEBCLX) == 0)
+        {
+            REG(UEINTX) = OUT_RELEASE;
+        }
+
+        waiting = (REG(UEINTX) & RXOUTI) != 0 && REG(UEBCLX) != 0;
+    }
+
+    interrupts_back(sreg);
+    return waiting;
 }
 
 // ---- The program's end -------------------------------------------------------------------------------------------

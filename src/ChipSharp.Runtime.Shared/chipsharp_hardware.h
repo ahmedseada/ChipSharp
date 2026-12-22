@@ -242,10 +242,14 @@ chipsharp_i64 ChipSharp_Runtime_LocalUtcOffset(void) CHIPSHARP_REENTRANT;
 // Uno's USART0 at 115200 baud). On an AVR an address with bit 15 set is 0x8000 plus a flash address.
 void chipsharp_console_write(const char *bytes, chipsharp_count count) CHIPSHARP_REENTRANT;
 
-// ---- The console's input: Console.Read (consoleInput) ---------------------------------------------------------------
+// ---- The console's input: Console.Read and Console.KeyAvailable (consoleInput) ----------------------------------------
 
 // The next char of the console's input (UTF-8 in, UTF-16 out, as .NET's), waiting for it; -1 never comes.
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void);
+
+// Console.KeyAvailable: 1 when ConsoleRead has input waiting (a byte received, or the rest of a char it has begun), else
+// 0, without waiting. It sets the input up as ConsoleRead does on its first call, so bytes are received from then on.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void);
 
 // ---- The console's port: ChipSharp.Hardware.ConsolePort (console) --------------------------------------------------
 //

@@ -296,6 +296,23 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     return (chipsharp_i32)value;
 }
 
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in the buffer), else 0; never waits. UART1 starts receiving on the first call, as on Console.Read's. Only
+// the build of a program that reads it has it (the build has chipsharp_console_key.h, ChipSharp.Abstractions'
+// ConsoleKeyRuntime): SDCC's linker takes this file's module whole, so every other program is compiled without it, to
+// the byte.
+#if __has_include("chipsharp_console_key.h")
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!open)
+    {
+        start(DIVIDER_115200);
+    }
+
+    return console_low_surrogate != 0 || console_next >= 0 || head != tail;
+}
+#endif
+
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
 //
 // Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
