@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The chip's temperature as large digits and a graph on a 320x480 TFT (ST7796 or ILI9488), with no heap: build with ChipSharp for the target "pico" (see README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Spi, Adc and Timing: the Pico's hardware from C#; St7796 and Ili9488: the display -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>
