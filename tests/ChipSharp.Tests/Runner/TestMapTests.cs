@@ -91,8 +91,6 @@ public sealed class TestMapTests
     [InlineData("targets/board/uno.json", "uno")]
     [InlineData("chips/ch32v003.json", "ch32v003")]
     [InlineData("samples/Square.cs", "\"Square\"")]
-    [InlineData("tools/avr-sim/run.mjs", "measurements:")]
-    [InlineData("tools/rp2040-sim/run.mjs", "measurements:")]
     [InlineData("src/ChipSharp.Simulators/Avr/AtmegaChip.cs", "AvrScenarioTests")]
     [InlineData("tests/scenarios/avr/scenarios.jsonl", "AvrScenarioTests")]
     [InlineData("src/ChipSharp.Simulators/Rp2/Rp2040Run.cs", "Rp2ScenarioTests")]
@@ -113,6 +111,8 @@ public sealed class TestMapTests
     [InlineData("tests/ChipSharp.Tests/Tir/TirBuilderTests.cs", "tir")]
     [InlineData("tools/test-map.json", "runner")]
     [InlineData("tests/ChipSharp.Tests/Support/Runner/RunReport.cs", "runner")]
+    [InlineData("tools/avr-sim/run.mjs", "measurements")]
+    [InlineData("tools/rp2040-sim/run.mjs", "measurements")]
     public async Task A_file_of_a_group_runs_that_group(string file, string group)
     {
         Assert.Contains(group + ":", (await Explain(file)).Texts ?? []);
