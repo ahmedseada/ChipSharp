@@ -1,2 +1,8 @@
-start
-Unhandled exception. System.InvalidOperationException: UART1 is not open: call Uart.Open(1, tx, rx, baud) first.
+1
+2
+3
+4
+2147483654
+10
+610
+1973

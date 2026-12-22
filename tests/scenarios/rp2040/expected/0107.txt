@@ -1,14 +1,12 @@
-booting {program} (10 UF2 blocks), running 60000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 7
-[     0.029 ms] UART0: 105
-[     0.035 ms] UART0: 115
-[     0.042 ms] UART0: 209
-[     0.050 ms] UART0: 828
-[     0.054 ms] UART0: 27
-[     0.060 ms] UART0: 100
-[     0.061 ms] UART0: 0
-[     0.063 ms] UART0: 3
-[     0.063 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (26 UF2 blocks), running 1000 ms of simulated time
+[     0.032 ms] GPIO4 input pull-up
+[     0.032 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 100000 Hz
+[     0.033 ms] I2C0 0x50 write: the stuck device holds the clock low
+[     1.543 ms] UART0 baud 116604
+[     1.543 ms] UART0 baud 115207
+[     1.543 ms] GPIO0 input pull-down
+[     1.544 ms] UART0: False
+[     3.055 ms] UART0: False
+[     3.058 ms] UART0: done
+[     3.058 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

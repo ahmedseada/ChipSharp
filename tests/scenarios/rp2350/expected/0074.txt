@@ -1,28 +1,16 @@
-booting {program} (89 UF2 blocks), running 20000 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10001b30
+booting {program} (79 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100012e8
 [     0.344 ms] UART0 baud 115741
-[     0.345 ms] UART0 baud 115207
-[     0.348 ms] UART0: open level 2
-[     0.360 ms] UART0: open level 1
-[     0.373 ms] UART0: open level 0
-[     0.379 ms] UART0: item 1
-[     0.386 ms] UART0: close level 0
-[     0.392 ms] UART0: guard 0 released
-[     0.397 ms] UART0: close level 1
-[     0.403 ms] UART0: guard 1 released
-[     0.407 ms] UART0: close level 2
-[     0.413 ms] UART0: guard 2 released
-[     0.448 ms] UART0: caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
-[     0.457 ms] UART0: open countdown
-[     0.458 ms] UART0: 3
-[     0.461 ms] UART0: 2
-[     0.465 ms] UART0: 1
-[     0.474 ms] UART0: countdown finally
-[     0.478 ms] UART0: close countdown
-[     0.486 ms] UART0: caught: no zero
-[     0.495 ms] UART0: open countdown
-[     0.496 ms] UART0: 5
-[     0.507 ms] UART0: countdown finally
-[     0.511 ms] UART0: close countdown
-[     0.517 ms] UART0: caught: stop the loop
-[     0.517 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.344 ms] UART0 baud 115207
+[     0.348 ms] UART0: filter odd: True
+[     0.351 ms] UART0: inner caught 1
+[     0.364 ms] UART0: filter odd: False
+[     0.370 ms] UART0: filter outer: True
+[     0.373 ms] UART0: outer caught 2
+[     0.385 ms] UART0: filter odd: True
+[     0.389 ms] UART0: inner caught 3
+[     0.401 ms] UART0: filter odd: False
+[     0.406 ms] UART0: inner four code 4
+[     0.412 ms] UART0: filters ran 5 times
+[     0.425 ms] UART0: message filter code 9
+[     0.426 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

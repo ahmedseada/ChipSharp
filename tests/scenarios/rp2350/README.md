@@ -1,7 +1,7 @@
 # The RP2350 simulator's scenarios
 
 Every run of tools/rp2350-sim/run.mjs the tests made (98 runs, the RP2350-Zero, and the Pico Plus 2 with --psram),
-recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit c6df6ba, rp2350js at b0d4cd4
+recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit 00b09e3, rp2350js at b0d4cd4
 (tools/rp2350-sim/setup.mjs), Node.js 22.24.0; the test project built in Release, then in Debug) so that another
 simulator of the RP2350 (chipsim's) can be compared with rp2350-sim run for run; and in `docs.jsonl` the run.mjs
 commands of the examples' READMEs and of docs/ that need no hardware (17 runs).

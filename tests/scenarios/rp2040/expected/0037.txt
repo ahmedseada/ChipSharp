@@ -1,8 +1,24 @@
-booting {program} (25 UF2 blocks), running 700 ms of simulated time
-[     0.353 ms] GPIO2 input pull-down
-[     0.875 ms] WS2812 GPIO2 bits: 0 is 288/960 ns, 1 is 624/624 ns
-[     0.875 ms] WS2812 GPIO2 400000 00000a 00000a 00000a 00000a 00000a 00000a 00000a
-[   201.428 ms] WS2812 GPIO2 00000a 400000 00000a 00000a 00000a 00000a 00000a 00000a
-[   401.981 ms] WS2812 GPIO2 00000a 00000a 400000 00000a 00000a 00000a 00000a 00000a
-[   602.534 ms] WS2812 GPIO2 00000a 00000a 00000a 400000 00000a 00000a 00000a 00000a
-[   700.000 ms] stopped: 700 ms of simulated time have passed
+booting {program} (29 UF2 blocks), running 10000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.111 ms] UART0: int: 0 -7 2147483647 -2147483648
+[     0.158 ms] UART0: uint: 0 4294967295
+[     1.172 ms] UART0: long: -9223372036854775808 9223372036854775807
+[     1.693 ms] UART0: ulong: 18446744073709551615 0
+[     1.699 ms] UART0: bool: True False
+[     1.862 ms] UART0: float: 1.5 -0 NaN 1E-07 3.4028235E+38
+[     2.803 ms] UART0: double: 0.1 5E-324 -1E+300 -Infinity
+[     2.808 ms] UART0: text: [x]
+[     2.809 ms] UART0: 
+[     2.810 ms] UART0: 
+[     2.811 ms] UART0: 
+[     2.813 ms] UART0: -1
+[     2.855 ms] UART0: 4000000000
+[     2.857 ms] UART0: -2
+[     3.367 ms] UART0: 18000000000000000000
+[     3.368 ms] UART0: True
+[     3.389 ms] UART0: 2.5
+[     3.391 ms] UART0: -0
+[     3.395 ms] UART0: no end of line (no line ending)
+[     3.395 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

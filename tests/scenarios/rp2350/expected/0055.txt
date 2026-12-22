@@ -1,18 +1,6 @@
-booting {program} (13 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002f8
-[     0.251 ms] GPIO10 low
-[     0.252 ms] GPIO14 input
-[    10.000 ms] input: GPIO14 high
-[    10.001 ms] GPIO10 high
-[    20.000 ms] input: GPIO14 low
-[    30.000 ms] input: GPIO14 high
-[    30.001 ms] GPIO10 low
-[    40.000 ms] input: GPIO14 low
-[    40.001 ms] GPIO10 high
-[    50.000 ms] input: GPIO14 high
-[    60.000 ms] input: GPIO14 low
-[    60.001 ms] GPIO10 low
-[    65.000 ms] input: GPIO14 high
-[    65.001 ms] GPIO10 high
-[    80.000 ms] input: GPIO14 low
-[    90.259 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (18 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002ec
+[     0.256 ms] UART0 baud 115741
+[     0.256 ms] UART0 baud 115207
+[     0.266 ms] UART0: ok (no line ending)
+[     0.266 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000039c, e.g. its failure stop

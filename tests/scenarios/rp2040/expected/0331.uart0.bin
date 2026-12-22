@@ -1,2 +1,8 @@
-start
-Unhandled exception. System.InvalidOperationException: nobody catches this
+middle saw inner problem
+again saw wrapped
+wrapped
+System.InvalidOperationException
+inner problem
+inner problem
+inside the catch: second
+rethrown after a nested catch: first

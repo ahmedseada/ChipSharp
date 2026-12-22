@@ -1,75 +1,31 @@
-booting {program} (62 UF2 blocks), running 60000 ms of simulated time
-[     0.129 ms] UART0 baud 116604
-[     0.129 ms] UART0 baud 115207
-[     0.129 ms] GPIO0 input pull-down
-[     0.138 ms] UART0: System.Exception: Exception of type 'System.Exception' was thrown.
-[     0.176 ms] UART0: Exception of type 'System.Exception' was thrown.
-[     0.193 ms] UART0: System.Exception
-[     0.195 ms] UART0: 
-[     0.257 ms] UART0: System.InvalidOperationException: Operation is not valid due to the current state of the object.
-[     0.270 ms] UART0: Operation is not valid due to the current state of the object.
-[     0.332 ms] UART0: System.InvalidOperationException: Operation is not valid due to the current state of the object.
-[     0.345 ms] UART0: Operation is not valid due to the current state of the object.
-[     0.401 ms] UART0: System.ArgumentException: bad (Parameter 'value')
-[     0.419 ms] UART0: bad (Parameter 'value')
-[     0.497 ms] UART0: System.ArgumentException: Value does not fall within the expected range. (Parameter 'value')
-[     0.531 ms] UART0: Value does not fall within the expected range. (Parameter 'value')
-[     0.597 ms] UART0: System.ArgumentNullException: Value cannot be null. (Parameter 'name')
-[     0.622 ms] UART0: Value cannot be null. (Parameter 'name')
-[     0.684 ms] UART0: System.ArgumentNullException: given nothing (Parameter 'name')
-[     0.706 ms] UART0: given nothing (Parameter 'name')
-[     0.796 ms] UART0: System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'index')
-[     0.834 ms] UART0: Specified argument was out of the range of valid values. (Parameter 'index')
-[     0.899 ms] UART0: System.ArgumentOutOfRangeException: too big (Parameter 'index')
-[     0.919 ms] UART0: too big (Parameter 'index')
-[     1.017 ms] UART0: System.ArgumentOutOfRangeException: too big (Parameter 'index')
-[     1.021 ms] UART0: Actual value was seven.
-[     1.070 ms] UART0: too big (Parameter 'index')
-[     1.074 ms] UART0: Actual value was seven.
-[     1.142 ms] UART0: System.Collections.Generic.KeyNotFoundException: The given key was not present in the dictionary.
-[     1.152 ms] UART0: The given key was not present in the dictionary.
-[     1.202 ms] UART0: System.NotSupportedException: Specified method is not supported.
-[     1.210 ms] UART0: Specified method is not supported.
-[     1.264 ms] UART0: System.NotImplementedException: The method or operation is not implemented.
-[     1.274 ms] UART0: The method or operation is not implemented.
-[     1.328 ms] UART0: System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[     1.338 ms] UART0: Index was outside the bounds of the array.
-[     1.375 ms] UART0: System.FormatException: not a number
-[     1.379 ms] UART0: not a number
-[     1.429 ms] UART0: System.OverflowException: Arithmetic operation resulted in an overflow.
-[     1.439 ms] UART0: Arithmetic operation resulted in an overflow.
-[     1.487 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
-[     1.494 ms] UART0: Attempted to divide by zero.
-[     1.550 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
-[     1.562 ms] UART0: Object reference not set to an instance of an object.
-[     1.609 ms] UART0: System.InvalidCastException: Specified cast is not valid.
-[     1.615 ms] UART0: Specified cast is not valid.
-[     1.689 ms] UART0: System.ObjectDisposedException: Cannot access a disposed object.
-[     1.692 ms] UART0: Object name: 'sensor'.
-[     1.719 ms] UART0: Cannot access a disposed object.
-[     1.722 ms] UART0: Object name: 'sensor'.
-[     1.766 ms] UART0: System.TimeoutException: The operation has timed out.
-[     1.773 ms] UART0: The operation has timed out.
-[     1.818 ms] UART0: System.ApplicationException: Error in the application.
-[     1.825 ms] UART0: Error in the application.
-[     1.907 ms] UART0: System.SystemException: Exception of type 'System.SystemException' was thrown.
-[     1.949 ms] UART0: Exception of type 'System.SystemException' was thrown.
-[     1.996 ms] UART0: Overheated: too hot: 90
-[     1.999 ms] UART0: too hot: 90
-[     2.054 ms] UART0: Quiet: Exception of type 'Quiet' was thrown.
-[     2.084 ms] UART0: Exception of type 'Quiet' was thrown.
-[     2.144 ms] UART0: Range: [out of range (Parameter 'speed')]
-[     2.180 ms] UART0: [out of range (Parameter 'speed')]
-[     2.184 ms] UART0: shown!
-[     2.214 ms] UART0: Exception of type 'Shown' was thrown.
-[     2.337 ms] UART0: System.InvalidOperationException: outer
-[     2.344 ms] UART0:  ---> System.ArgumentException: inner (Parameter 'p')
-[     2.350 ms] UART0:    --- End of inner exception stack trace ---
-[     2.353 ms] UART0: outer
-[     2.371 ms] UART0: inner (Parameter 'p')
-[     2.389 ms] UART0: inner (Parameter 'p')
-[     2.392 ms] UART0: y
-[     2.415 ms] UART0: 70
-[     2.418 ms] UART0: True
-[     2.420 ms] UART0: left
-[     2.420 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (145 UF2 blocks), running 60000 ms of simulated time
+[     0.524 ms] UART0 baud 116604
+[     0.524 ms] UART0 baud 115207
+[     0.524 ms] GPIO0 input pull-down
+[     0.658 ms] UART0: 10: the=3 quick=2 brown=1 fox=1 jumps=1 over=1 lazy=1 dog=1 and=1 cat=1
+[     0.687 ms] UART0: True False True1
+[     0.723 ms] UART0: False 3
+[     0.870 ms] UART0: 11: the=3 quick=2 yak=2 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=3
+[     0.894 ms] UART0: True False True False
+[     0.915 ms] UART0: True 3 False 0
+[     0.948 ms] UART0: the,quick,yak,fox,jumps,over,emu,dog,and,cat,ox,
+[     0.965 ms] UART0: 17 11 11
+[     0.978 ms] UART0: the ox
+[     1.171 ms] UART0: 11: the=30 quick=20 yak=20 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=30
+[     1.291 ms] UART0: 4: quick=20 jumps=1 over=1 ox=30
+[     1.299 ms] UART0: 17 17
+[     1.333 ms] UART0: 7
+[     1.394 ms] UART0: 4: quick=20 jumps=1 over=1 ox=30
+[     1.401 ms] UART0: 0:
+[     1.425 ms] UART0: 1: again=1
+[     2.526 ms] UART0: 26: 22=484 2=4 34=1156 5=25 28=784 8=64 11=121 25=625 14=196 31=961 17=289 37=1369 20=400 21=441 23=529 24=576 26=676 27=729 29=841 30=900 32=1024 33=1089 35=1225 36=1296 38=1444 39=1521
+[     2.542 ms] UART0: 37 1521
+[     2.611 ms] UART0: 2: one=1 two=2
+[     2.639 ms] UART0: 2: 1=uno 2=dos
+[     2.755 ms] UART0: 1: Hello=6
+[     2.783 ms] UART0: a False
+[     2.864 ms] UART0: 3: one=1 two=2 three=3
+[     2.930 ms] UART0: 2: k=9 m=8
+[     2.955 ms] UART0: k->9 [k, 9]
+[     2.981 ms] UART0: m->8 [m, 8]
+[     2.982 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

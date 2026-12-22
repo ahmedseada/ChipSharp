@@ -1,9 +1,2 @@
-6
-1055
-1000
-5
-25
--5
-100
-101
-7
+start
+Unhandled exception. System.ArgumentOutOfRangeException: A pulse of -1 microseconds is shorter than none. (Parameter 'microseconds')

@@ -1,15 +1,8 @@
-leaving 0
-leaving 1
-leaving 2
-caught at 3: bottom
-leaving 3
-leaving 4
-leaving 5
-102
-inner finally
-caught a
-outer finally
-outer caught in catch
-try
-caught in finally
-caught replaces it
+middle saw inner problem
+again saw wrapped
+wrapped
+System.InvalidOperationException
+inner problem
+inner problem
+inside the catch: second
+rethrown after a nested catch: first

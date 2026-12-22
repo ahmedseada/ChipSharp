@@ -1,19 +1,17 @@
-274785056
-19000
-19602 mV
-19984
-59955
-mV19986
-9993.5
-19988
-59967
-mA19990
-9995.5
-19992
-59979
-mV19994
-9997.5
-19996
-59991
-mA19998
-9999.5
+counter 4
+counter 6
+0 6
+counter 13
+blinker 1
+counter 3
+-1 0 1 True
+0 0 1 True
+1 0 1 True
+2 0 1 True
+1 0 1 True
+-2 0 1 True
+-1 0 1 True
+-1 True False
+0 1
+True False True counter
+101 102 100

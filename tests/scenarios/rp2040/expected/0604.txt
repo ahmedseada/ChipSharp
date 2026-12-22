@@ -1,24 +1,21 @@
-booting {program} (33 UF2 blocks), running 500 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.034 ms] I2C1 399361 Hz
-[     0.035 ms] I2C1 0x68 write 75, read 68
-[     0.038 ms] I2C1 0x68 write 6b 01
-[     0.041 ms] I2C1 0x68 write 1b 00 00
-[     0.043 ms] UART0 baud 116604
-[     0.043 ms] UART0 baud 115207
-[     0.043 ms] GPIO0 input pull-down
-[     0.059 ms] UART0: False True 68 2 250
-[     0.067 ms] I2C1 0x68 write 3b, read 20 00 f0 00 40 00 ef 5c 05 1e fd 71 00 00
-[     0.140 ms] UART0: True 8192 -4096 16384 -4260 1310 -655 0
-[     0.179 ms] UART0: 500 -250 1000 2400
-[     0.212 ms] UART0: 10000 -5000 0
-[     0.215 ms] I2C1 0x68 write 75, read 68
-[     0.218 ms] I2C1 0x68 write 6b 01
-[     0.221 ms] I2C1 0x68 write 1b 08 08
-[     0.229 ms] I2C1 0x68 write 3b, read 10 00 f8 00 20 00 ef 5c 02 8f fe b9 00 00
-[     0.244 ms] UART0: True 4 500 True
-[     0.288 ms] UART0: 4096 655 500 10000
-[     0.290 ms] I2C1 0x69 write: no answer
-[     0.295 ms] UART0: False False
-[     0.295 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (43 UF2 blocks), running 1800 ms of simulated time
+[     0.033 ms] UART1 baud 116604
+[     0.033 ms] UART1 baud 115207
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[    10.014 ms] UART1: AT
+[   210.015 ms] UART1: AT
+[   410.015 ms] UART1: AT
+[   610.016 ms] UART1: AT
+[   810.016 ms] UART1: AT
+[  1010.003 ms] UART0 baud 116604
+[  1010.003 ms] UART0 baud 115207
+[  1010.003 ms] GPIO0 input pull-down
+[  1010.005 ms] UART0: no modem
+[  1010.010 ms] UART0: not connected
+[  1010.027 ms] UART0: 0.0.0.0
+[  1010.028 ms] UART0: False
+[  1600.001 ms] UART0: False
+[  1700.005 ms] UART0: not connected
+[  1700.006 ms] UART0: 0
+[  1700.006 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

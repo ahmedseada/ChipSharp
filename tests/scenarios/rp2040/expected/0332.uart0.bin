@@ -1,9 +1,15 @@
-null name: Value cannot be null. (Parameter 'name')
-range index 1: Too far. (Parameter 'index')
-Actual value was 1.
-argument value: Bad argument. (Parameter 'value')
-arithmetic DivideByZeroException: Attempted to divide by zero.
-arithmetic OverflowException: Arithmetic operation resulted in an overflow.
-system no
-format, no variable
-anything else
+leaving 0
+leaving 1
+leaving 2
+caught at 3: bottom
+leaving 3
+leaving 4
+leaving 5
+102
+inner finally
+caught a
+outer finally
+outer caught in catch
+try
+caught in finally
+caught replaces it

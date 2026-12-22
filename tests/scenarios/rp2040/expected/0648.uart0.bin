@@ -1,13 +1,8 @@
-volume = 7
-name = radio
-on = True
-gain = 1.5
-True radio
-1
-two
-3
-c
-True False 1 2
-456
-[1, a]
-[2, b]
+1052660
+number 0
+776 Index was outside the bounds of the array.
+1067 Index was outside the bounds of the array.
+1358 Index was outside the bounds of the array.
+number 1500
+1552 Index was outside the bounds of the array.
+2813 Index was outside the bounds of the array.

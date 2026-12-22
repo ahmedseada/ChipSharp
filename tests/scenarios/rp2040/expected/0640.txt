@@ -1,20 +1,13 @@
-booting {program} (69 UF2 blocks), running 20000 ms of simulated time
-[     0.139 ms] UART0 baud 116604
-[     0.140 ms] UART0 baud 115207
-[     0.140 ms] GPIO0 input pull-down
-[     0.143 ms] UART0: leaving 0
-[     0.149 ms] UART0: leaving 1
-[     0.155 ms] UART0: leaving 2
-[     0.164 ms] UART0: caught at 3: bottom
-[     0.168 ms] UART0: leaving 3
-[     0.172 ms] UART0: leaving 4
-[     0.176 ms] UART0: leaving 5
-[     0.183 ms] UART0: 102
-[     0.190 ms] UART0: inner finally
-[     0.195 ms] UART0: caught a
-[     0.199 ms] UART0: outer finally
-[     0.211 ms] UART0: outer caught in catch
-[     0.214 ms] UART0: try
-[     0.222 ms] UART0: caught in finally
-[     0.233 ms] UART0: caught replaces it
-[     0.234 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (76 UF2 blocks), running 20000 ms of simulated time
+[     0.100 ms] UART0 baud 116604
+[     0.100 ms] UART0 baud 115207
+[     0.101 ms] GPIO0 input pull-down
+[     0.106 ms] UART0: middle saw inner problem
+[     0.115 ms] UART0: again saw wrapped
+[     0.119 ms] UART0: wrapped
+[     0.127 ms] UART0: System.InvalidOperationException
+[     0.131 ms] UART0: inner problem
+[     0.135 ms] UART0: inner problem
+[     0.148 ms] UART0: inside the catch: second
+[     0.158 ms] UART0: rethrown after a nested catch: first
+[     0.159 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

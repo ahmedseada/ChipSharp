@@ -1,6 +1,0 @@
-booting {program} (14 UF2 blocks), running 1000 ms of simulated time
-[     0.021 ms] UART0 baud 116604
-[     0.021 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.079 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 6 is not an SDA pin of I2C0: its SDA pins are GPIO 0, 4, 8, 12, 16, 20, 24 and 28. (Parameter 'sda')
-[     0.079 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a44, e.g. a division by zero

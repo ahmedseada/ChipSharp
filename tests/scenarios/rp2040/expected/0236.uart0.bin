@@ -1,2 +1,2 @@
-11
-10
+start
+Unhandled exception. System.ArgumentOutOfRangeException: A duty cycle is from 0 (always low) to 1 (always high). (Parameter 'duty')

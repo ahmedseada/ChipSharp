@@ -1,16 +1,16 @@
-booting {program} (169 UF2 blocks), running 10000 ms of simulated time
-[     6.418 ms] UART0 baud 116604
-[     6.418 ms] UART0 baud 115207
-[     6.418 ms] GPIO0 input pull-down
-[     6.419 ms] UART0: 2754
-[     8.416 ms] UART0: 172
-[    28.628 ms] UART0: 18382
-[    41.692 ms] UART0: 11234
-[    54.848 ms] UART0: 11325
-[    63.943 ms] UART0: 7267
-[    78.863 ms] UART0: 13089
-[   117.798 ms] UART0: 37103
-[   135.594 ms] UART0: 15965
-[   156.025 ms] UART0: 18600
-[   156.199 ms] UART0: 6.780015131343151E+32
-[   156.199 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (20 UF2 blocks), running 700 ms of simulated time
+[     0.033 ms] GPIO22 input pull-down
+[     0.037 ms] GPIO23 input pull-down
+[    20.032 ms] GPIO6 input pull-down
+[    20.032 ms] GPIO7 input pull-down
+[    40.032 ms] GPIO22 PWM 50.00 Hz, duty 7.50% (1500.01 us high)
+[    40.032 ms] GPIO23 PWM 50.00 Hz, duty 7.36% (1471.90 us high)
+[   140.031 ms] GPIO22 PWM 50.00 Hz, duty 5.00% (999.90 us high)
+[   240.031 ms] GPIO22 PWM 50.00 Hz, duty 10.00% (2000.11 us high)
+[   240.031 ms] GPIO23 PWM 50.00 Hz, duty 2.72% (544.10 us high)
+[   340.030 ms] GPIO23 PWM 50.00 Hz, duty 7.50% (1500.01 us high)
+[   400.064 ms] GPIO22 input pull-down
+[   400.065 ms] GPIO23 input pull-down
+[   490.076 ms] GPIO22 PWM 25.00 Hz, duty 53.75% (21499.34 us high)
+[   510.076 ms] GPIO22 PWM 50.00 Hz, duty 7.50% (1500.01 us high)
+[   700.000 ms] stopped: 700 ms of simulated time have passed

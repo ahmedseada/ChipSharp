@@ -1,7 +1,7 @@
-open
-connected
-192.168.1.42
-True
-False
-not connected
-3
+False True 68 2 250
+True 8192 -4096 16384 -4260 1310 -655 0
+500 -250 1000 2400
+10000 -5000 0
+True 4 500 True
+4096 655 500 10000
+False False

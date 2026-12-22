@@ -1,17 +1,24 @@
-counter 4
-counter 6
-0 6
-counter 13
-blinker 1
-counter 3
--1 0 1 True
-0 0 1 True
-1 0 1 True
-2 0 1 True
-1 0 1 True
--2 0 1 True
--1 0 1 True
--1 True False
-0 1
-True False True counter
-101 102 100
+42 text [] circle Plain Point named 7 On Off
+<42|circle|42  ><|Point|    ><named 7|  2.5|named 7>
+42
+text Point
+circle  named 7
+1 c True On circle 00FF
+42 and circle
+1 2.5 three Point
+anamed 742PlainOff
+x42circlePointnamed 7
+42
+Point
+named 7
+circle
+Point 42
+12
+[      42]
+[    text]
+[  circle]
+[   Point]
+[ named 7]
+[      On]
+[    1.25]
+[        ]

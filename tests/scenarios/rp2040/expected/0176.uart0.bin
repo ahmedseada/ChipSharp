@@ -1,8 +1,1 @@
-1
-2
-3
-4
-2147483654
-10
-610
-1973
+Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2040 is GPIO 0 to 29. (Parameter 'pin')

@@ -1,269 +1,59 @@
-booting {program} (69 UF2 blocks), running 1000 ms of simulated time
-[     0.029 ms] GPIO15 input pull-down
-[     0.029 ms] GPIO15 input
-[     0.029 ms] GPIO15 input pull-up
-[     0.029 ms] GPIO25 input pull-down
-[     0.029 ms] GPIO25 low
-[     0.034 ms] UART1 baud 19243
-[     0.034 ms] UART1 baud 19200
-[     0.034 ms] GPIO4 input pull-down
-[     0.034 ms] GPIO5 input pull-down
-[     0.037 ms] UART1 format 8E1
-[     0.038 ms] GPIO6 input pull-down
-[     0.038 ms] GPIO6 low
-[     0.043 ms] GPIO18 input pull-down
-[     0.044 ms] GPIO19 input pull-down
-[     0.044 ms] GPIO16 input pull-down
-[     0.044 ms] GPIO17 input pull-down
-[     0.044 ms] GPIO17 low
-[     0.044 ms] GPIO17 high
-[     0.046 ms] GPIO17 low
-[     0.047 ms] SPI0 mode 0, 7812500 Hz
-[     0.047 ms] GPIO17 high
-[     1.048 ms] GPIO17 low
-[     1.050 ms] GPIO17 high
-[     1.051 ms] GPIO17 low
-[     1.054 ms] GPIO17 high
-[     1.054 ms] GPIO17 low
-[     1.056 ms] GPIO17 high
-[     1.056 ms] GPIO17 low
-[     1.058 ms] GPIO17 high
-[     1.058 ms] GPIO17 low
-[     1.060 ms] GPIO17 high
-[     1.061 ms] GPIO17 low
-[     1.062 ms] GPIO17 high
-[     1.063 ms] GPIO17 low
-[     1.065 ms] GPIO17 high
-[     1.066 ms] GPIO17 low
-[     1.069 ms] GPIO17 high
-[     1.070 ms] GPIO17 low
-[     1.073 ms] GPIO17 high
-[     1.073 ms] GPIO17 low
-[     1.076 ms] GPIO17 high
-[     1.078 ms] GPIO17 low
-[     1.081 ms] GPIO17 high
-[     1.082 ms] GPIO17 low
-[     1.085 ms] GPIO17 high
-[     1.085 ms] GPIO17 low
-[     1.088 ms] GPIO17 high
-[     1.089 ms] GPIO17 low
-[     1.092 ms] GPIO17 high
-[     1.093 ms] GPIO17 low
-[     1.096 ms] GPIO17 high
-[     1.096 ms] GPIO17 low
-[     1.098 ms] SPI0 MCP2515 500000 bit/s, sample point 75.0%, mode normal
-[     1.098 ms] GPIO17 high
-[     1.099 ms] GPIO17 low
-[     1.101 ms] GPIO17 high
-[     1.101 ms] GPIO17 low
-[     1.103 ms] GPIO17 high
-[     1.104 ms] GPIO17 low
-[     1.106 ms] GPIO17 high
-[     1.106 ms] GPIO17 low
-[     1.108 ms] GPIO17 high
-[     1.108 ms] GPIO17 low
-[     1.110 ms] GPIO17 high
-[     1.112 ms] GPIO17 low
-[     1.115 ms] GPIO17 high
-[     1.116 ms] GPIO17 low
-[     1.119 ms] GPIO17 high
-[     1.119 ms] GPIO17 low
-[     1.122 ms] GPIO17 high
-[     1.124 ms] GPIO17 low
-[     1.127 ms] GPIO17 high
-[     1.128 ms] GPIO17 low
-[     1.131 ms] GPIO17 high
-[     1.131 ms] GPIO17 low
-[     1.134 ms] GPIO17 high
-[     1.135 ms] GPIO17 low
-[     1.138 ms] GPIO17 high
-[     1.139 ms] GPIO17 low
-[     1.142 ms] GPIO17 high
-[     1.143 ms] GPIO17 low
-[     1.144 ms] SPI0 MCP2515 500000 bit/s, sample point 75.0%, mode normal
-[     1.145 ms] GPIO17 high
-[     1.145 ms] GPIO17 low
-[     1.147 ms] GPIO17 high
-[     1.147 ms] GPIO17 low
-[     1.149 ms] GPIO17 high
-[     1.152 ms] UART0 baud 116604
-[     1.152 ms] UART0 baud 115207
-[     1.153 ms] GPIO0 input pull-down
-[     1.240 ms] UART0: Ready: press the button to start
-[     4.104 ms] UART0 sent 34 bytes: 52 65 61 64 79 3a 20 70 72 65 73 73 20 74 68 65 and 18 more, the last stop bit at 4.104 ms
-[   200.000 ms] input: GPIO15 low
-[   260.000 ms] input: GPIO15 high
-[   280.001 ms] GPIO25 high
-[   280.004 ms] UART0: Running
-[   280.006 ms] GPIO6 high
-[   280.783 ms] UART0 sent 9 bytes: 52 75 6e 6e 69 6e 67 0d 0a, the last stop bit at 280.783 ms
-[   284.593 ms] UART1 sent 8 bytes: 11 03 00 6b 00 03 76 87, the last stop bit at 284.593 ms
-[   284.593 ms] GPIO6 low
-[   286.598 ms] UART1 Modbus 11 03 00 6b 00 03 76 87: registers 107 to 109
-[   286.598 ms] UART1 Modbus answers 11 03 06 02 2b 00 00 00 64 c8 ba
-[   294.902 ms] GPIO17 low
-[   294.904 ms] GPIO17 high
-[   294.905 ms] GPIO17 low
-[   294.906 ms] GPIO17 high
-[   294.907 ms] GPIO17 low
-[   294.912 ms] GPIO17 high
-[   294.912 ms] GPIO17 low
-[   294.913 ms] GPIO17 high
-[   294.932 ms] UART0: 555 0 100 sent
-[   294.933 ms] GPIO17 low
-[   294.934 ms] GPIO17 high
-[   295.103 ms] SPI0 MCP2515 sent TXB2 std 291 [6] 02 2b 00 00 00 64
-[   295.293 ms] SPI0 MCP2515 received std 292 [6] 02 2b 00 00 00 64 into RXB0
-[   296.309 ms] UART0 sent 16 bytes: 35 35 35 20 30 20 31 30 30 20 73 65 6e 74 0d 0a, the last stop bit at 296.309 ms
-[   304.936 ms] GPIO17 low
-[   304.937 ms] GPIO17 high
-[   304.938 ms] GPIO17 low
-[   304.944 ms] GPIO17 high
-[   304.945 ms] GPIO17 low
-[   304.947 ms] GPIO17 high
-[   304.949 ms] GPIO6 high
-[   309.536 ms] UART1 sent 8 bytes: 11 05 00 00 ff 00 8e aa, the last stop bit at 309.536 ms
-[   309.536 ms] GPIO6 low
-[   311.541 ms] UART1 Modbus 11 05 00 00 ff 00 8e aa: coils 0 = 1
-[   311.541 ms] UART1 Modbus answers 11 05 00 00 ff 00 8e aa
-[   318.130 ms] UART0: Relay on
-[   318.130 ms] GPIO17 low
-[   318.132 ms] GPIO17 high
-[   318.996 ms] UART0 sent 10 bytes: 52 65 6c 61 79 20 6f 6e 0d 0a, the last stop bit at 318.996 ms
-[   328.132 ms] GPIO17 low
-[   328.134 ms] GPIO17 high
-[   338.134 ms] GPIO17 low
-[   338.136 ms] GPIO17 high
-[   348.136 ms] GPIO17 low
-[   348.138 ms] GPIO17 high
-[   358.138 ms] GPIO17 low
-[   358.140 ms] GPIO17 high
-[   368.140 ms] GPIO17 low
-[   368.142 ms] GPIO17 high
-[   378.142 ms] GPIO17 low
-[   378.144 ms] GPIO17 high
-[   388.144 ms] GPIO17 low
-[   388.146 ms] GPIO17 high
-[   398.146 ms] GPIO17 low
-[   398.148 ms] GPIO17 high
-[   408.148 ms] GPIO17 low
-[   408.150 ms] GPIO17 high
-[   418.150 ms] GPIO17 low
-[   418.152 ms] GPIO17 high
-[   428.152 ms] GPIO17 low
-[   428.154 ms] GPIO17 high
-[   438.154 ms] GPIO17 low
-[   438.156 ms] GPIO17 high
-[   448.157 ms] GPIO17 low
-[   448.159 ms] GPIO17 high
-[   458.160 ms] GPIO17 low
-[   458.162 ms] GPIO17 high
-[   468.163 ms] GPIO17 low
-[   468.165 ms] GPIO17 high
-[   478.166 ms] GPIO17 low
-[   478.168 ms] GPIO17 high
-[   488.169 ms] GPIO17 low
-[   488.171 ms] GPIO17 high
-[   498.172 ms] GPIO17 low
-[   498.174 ms] GPIO17 high
-[   508.175 ms] GPIO17 low
-[   508.177 ms] GPIO17 high
-[   518.178 ms] GPIO17 low
-[   518.180 ms] GPIO17 high
-[   528.181 ms] GPIO17 low
-[   528.183 ms] GPIO17 high
-[   538.184 ms] GPIO17 low
-[   538.186 ms] GPIO17 high
-[   548.187 ms] GPIO17 low
-[   548.189 ms] GPIO17 high
-[   558.190 ms] GPIO17 low
-[   558.192 ms] GPIO17 high
-[   568.193 ms] GPIO17 low
-[   568.195 ms] GPIO17 high
-[   578.196 ms] GPIO17 low
-[   578.198 ms] GPIO17 high
-[   588.199 ms] GPIO17 low
-[   588.201 ms] GPIO17 high
-[   598.202 ms] GPIO17 low
-[   598.204 ms] GPIO17 high
-[   608.205 ms] GPIO17 low
-[   608.207 ms] GPIO17 high
-[   618.208 ms] GPIO17 low
-[   618.210 ms] GPIO17 high
-[   628.211 ms] GPIO17 low
-[   628.213 ms] GPIO17 high
-[   638.214 ms] GPIO17 low
-[   638.216 ms] GPIO17 high
-[   648.217 ms] GPIO17 low
-[   648.219 ms] GPIO17 high
-[   658.220 ms] GPIO17 low
-[   658.222 ms] GPIO17 high
-[   668.223 ms] GPIO17 low
-[   668.225 ms] GPIO17 high
-[   678.226 ms] GPIO17 low
-[   678.228 ms] GPIO17 high
-[   688.229 ms] GPIO17 low
-[   688.231 ms] GPIO17 high
-[   698.232 ms] GPIO17 low
-[   698.234 ms] GPIO17 high
-[   708.235 ms] GPIO17 low
-[   708.237 ms] GPIO17 high
-[   718.238 ms] GPIO17 low
-[   718.240 ms] GPIO17 high
-[   728.241 ms] GPIO17 low
-[   728.243 ms] GPIO17 high
-[   738.244 ms] GPIO17 low
-[   738.246 ms] GPIO17 high
-[   748.247 ms] GPIO17 low
-[   748.249 ms] GPIO17 high
-[   758.250 ms] GPIO17 low
-[   758.252 ms] GPIO17 high
-[   768.253 ms] GPIO17 low
-[   768.255 ms] GPIO17 high
-[   778.256 ms] GPIO17 low
-[   778.258 ms] GPIO17 high
-[   788.259 ms] GPIO17 low
-[   788.261 ms] GPIO17 high
-[   798.262 ms] GPIO17 low
-[   798.264 ms] GPIO17 high
-[   808.265 ms] GPIO17 low
-[   808.267 ms] GPIO17 high
-[   818.268 ms] GPIO17 low
-[   818.270 ms] GPIO17 high
-[   828.271 ms] GPIO17 low
-[   828.273 ms] GPIO17 high
-[   838.274 ms] GPIO17 low
-[   838.276 ms] GPIO17 high
-[   848.277 ms] GPIO17 low
-[   848.279 ms] GPIO17 high
-[   858.280 ms] GPIO17 low
-[   858.282 ms] GPIO17 high
-[   868.283 ms] GPIO17 low
-[   868.285 ms] GPIO17 high
-[   878.286 ms] GPIO17 low
-[   878.288 ms] GPIO17 high
-[   888.289 ms] GPIO17 low
-[   888.291 ms] GPIO17 high
-[   898.292 ms] GPIO17 low
-[   898.294 ms] GPIO17 high
-[   908.295 ms] GPIO17 low
-[   908.297 ms] GPIO17 high
-[   918.298 ms] GPIO17 low
-[   918.300 ms] GPIO17 high
-[   928.301 ms] GPIO17 low
-[   928.303 ms] GPIO17 high
-[   938.304 ms] GPIO17 low
-[   938.306 ms] GPIO17 high
-[   948.307 ms] GPIO17 low
-[   948.309 ms] GPIO17 high
-[   958.310 ms] GPIO17 low
-[   958.312 ms] GPIO17 high
-[   968.313 ms] GPIO17 low
-[   968.315 ms] GPIO17 high
-[   978.316 ms] GPIO17 low
-[   978.318 ms] GPIO17 high
-[   988.320 ms] GPIO17 low
-[   988.321 ms] GPIO17 high
-[   998.323 ms] GPIO17 low
-[   998.324 ms] GPIO17 high
-[  1000.000 ms] stopped: 1000 ms of simulated time have passed
+booting {program} (37 UF2 blocks), running 1300 ms of simulated time
+[     0.088 ms] TM1638 |        | LEDs ........ off
+[     1.272 ms] TM1638 |        | LEDs ........ brightness 7
+[     1.342 ms] TM1638 |        | LEDs ........ brightness 4
+[     1.358 ms] GPIO4 input pull-up
+[     1.358 ms] GPIO5 input pull-up
+[     1.360 ms] I2C0 399361 Hz
+[     1.360 ms] HT16K33 0x70 display off
+[     1.360 ms] HT16K33 0x70 "     "
+[     1.360 ms] I2C0 0x70 write 21
+[     1.362 ms] I2C0 0x70 write a0
+[     1.365 ms] I2C0 0x70 write ef
+[     1.374 ms] I2C0 0x70 write 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+[     1.376 ms] HT16K33 0x70 on, 16/16, blink off
+[     1.376 ms] I2C0 0x70 write 81
+[     1.379 ms] UART0 baud 116604
+[     1.379 ms] UART0 baud 115207
+[     1.379 ms] GPIO0 input pull-down
+[     1.382 ms] UART0: 4 digits: ready
+[     1.383 ms] HT16K33 0x71 display off
+[     1.383 ms] HT16K33 0x71 ........ ........ ........ ........ ........ ........ ........ ........
+[     1.383 ms] I2C0 0x71 write 21
+[     1.386 ms] I2C0 0x71 write a0
+[     1.388 ms] I2C0 0x71 write ef
+[     1.397 ms] I2C0 0x71 write 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+[     1.399 ms] HT16K33 0x71 on, 16/16, blink off
+[     1.399 ms] I2C0 0x71 write 81
+[     1.405 ms] UART0: 8x8 matrix: ready
+[     1.406 ms] HT16K33 0x70 on, 9/16, blink off
+[     1.406 ms] I2C0 0x70 write e8
+[     2.582 ms] TM1638 |       0| LEDs ........ brightness 4
+[     2.919 ms] HT16K33 0x70 "00:00"
+[     2.919 ms] I2C0 0x70 write 00 3f 00 3f 00 02 00 3f 00 3f 00
+[     2.930 ms] HT16K33 0x71 ........ .##..##. ######## ######## .######. ..####.. ...##... ........
+[     2.930 ms] I2C0 0x71 write 00 00 00 33 00 ff 00 ff 00 3f 00 1e 00 0c 00 00 00
+[   504.183 ms] TM1638 keys 01 00 00 00
+[   504.392 ms] TM1638 |       0| LEDs *....... brightness 4
+[   506.611 ms] TM1638 |       1| LEDs *....... brightness 4
+[   506.695 ms] UART0: count 1
+[   506.703 ms] HT16K33 0x70 "00 00"
+[   506.703 ms] I2C0 0x70 write 00 3f 00 3f 00 00 00 3f 00 3f 00
+[   506.714 ms] HT16K33 0x71 ........ ........ ..#..#.. .######. ..####.. ...##... ........ ........
+[   506.714 ms] I2C0 0x71 write 00 00 00 00 00 12 00 3f 00 1e 00 0c 00 00 00 00 00
+[   607.168 ms] TM1638 |       1| LEDs ........ brightness 4
+[   708.457 ms] TM1638 keys 01 00 00 00
+[   708.663 ms] TM1638 |       1| LEDs *....... brightness 4
+[   710.888 ms] TM1638 |       2| LEDs *....... brightness 4
+[   710.972 ms] UART0: count 2
+[   811.431 ms] TM1638 |       2| LEDs ........ brightness 4
+[   912.723 ms] TM1638 keys 00 01 00 00
+[   913.073 ms] TM1638 |       2| LEDs .*...... brightness 4
+[   915.151 ms] TM1638 |       1| LEDs .*...... brightness 4
+[   915.231 ms] UART0: count 1
+[  1015.823 ms] TM1638 |       1| LEDs ........ brightness 4
+[  1016.735 ms] HT16K33 0x70 "00:01"
+[  1016.735 ms] I2C0 0x70 write 00 3f 00 3f 00 02 00 3f 00 06 00
+[  1016.746 ms] HT16K33 0x71 ........ .##..##. ######## ######## .######. ..####.. ...##... ........
+[  1016.746 ms] I2C0 0x71 write 00 00 00 33 00 ff 00 ff 00 3f 00 1e 00 0c 00 00 00
+[  1300.000 ms] stopped: 1300 ms of simulated time have passed

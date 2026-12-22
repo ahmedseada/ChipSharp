@@ -1,1 +1,7 @@
-pads: 0 3, 1000 mV
+ChipSharp on a Pico. Commands: led on, led off, status
+> LED on
+> LED on, 2 commands
+> you said: hello, Pico
+> LED off
+> LED off, 5 commands
+> 

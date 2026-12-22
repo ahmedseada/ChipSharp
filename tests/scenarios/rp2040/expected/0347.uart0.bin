@@ -1,28 +1,17 @@
-int: True True True
-int long: False False -
-byte: True True True
-bool: True True True
-char: False False -
-NaN: True True True
-zeros: True True True
-float zeros: True True True
-float NaN: True True True
-enum: True True True
-enum int: False False -
-floats: True True True
-floats zeros: True True True
-floats differ: False False -
-named: True True True
-named null: True True True
-named other: False False -
-tens: True True True
-empty: True True True
-outer: True True True
-outer maybe: False False -
-outer anything: False False -
-outer thing: False False -
-5
-True False False True
-False True False
-5 4 1 7995514
-1073217536 1075838976 5
+counter 4
+counter 6
+0 6
+counter 13
+blinker 1
+counter 3
+-1 0 1 True
+0 0 1 True
+1 0 1 True
+2 0 1 True
+1 0 1 True
+-2 0 1 True
+-1 0 1 True
+-1 True False
+0 1
+True False True counter
+101 102 100

@@ -1,2 +1,1 @@
-1
-Unhandled exception. System.ArgumentException: '0.1' cannot be greater than -1E+30.
+Unhandled exception. System.InvalidOperationException: I2C1 is not open: call I2c.Open(1, sda, scl, frequency) first.

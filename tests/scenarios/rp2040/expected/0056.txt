@@ -1,21 +1,114 @@
-booting {program} (112 UF2 blocks), running 60000 ms of simulated time
-[     0.078 ms] UART0 baud 116604
-[     0.078 ms] UART0 baud 115207
-[     0.078 ms] GPIO0 input pull-down
-[     0.089 ms] UART0: busiest lane: 2 with 31 cars
-[     0.104 ms] UART0: min 7, max 31, total 69
-[     0.148 ms] UART0: (7, 31, 69)
-[     0.181 ms] UART0: Red 2s; Green 8s; Green 4s; Yellow 1s; Red 6s; Green 8s; 
-[     0.192 ms] UART0: north 31, south 12
-[     0.194 ms] UART0: True
-[     0.195 ms] UART0: False
-[     0.199 ms] UART0: True -1
-[     0.200 ms] UART0: True
-[     0.400 ms] UART0: 21 False
-[     0.416 ms] UART0: 0 11 22 
-[     0.475 ms] UART0: bus, north, south, east (4)
-[     0.520 ms] UART0: (62, south)
-[     0.546 ms] UART0: (24, north)
-[     0.571 ms] UART0: (23, east)
-[     0.582 ms] UART0: fullest: south at 62%
-[     0.582 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (30 UF2 blocks), running 1000 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO20 input pull-down
+[     0.026 ms] GPIO20 low
+[     0.026 ms] GPIO20 high
+[     0.026 ms] GPIO21 input pull-down
+[     0.027 ms] GPIO21 low
+[     0.027 ms] GPIO21 high
+[     0.027 ms] GPIO21 low
+[     1.028 ms] GPIO21 high
+[   121.029 ms] GPIO17 low
+[   121.029 ms] GPIO20 low
+[   121.030 ms] SPI0 mode 0, 8928571 Hz
+[   121.030 ms] GPIO20 high
+[   121.030 ms] GPIO17 high
+[   121.030 ms] SPI0 74HC595 Q0 high
+[   271.032 ms] GPIO17 low
+[   271.032 ms] GPIO20 low
+[   271.033 ms] GPIO20 high
+[   271.033 ms] GPIO17 high
+[   271.033 ms] SPI0 74HC595 Q4 high
+[   281.034 ms] GPIO17 low
+[   281.034 ms] GPIO20 low
+[   281.035 ms] GPIO20 high
+[   281.036 ms] GPIO17 high
+[   281.036 ms] SPI0 74HC595 Q2 high
+[   281.036 ms] SPI0 74HC595 Q6 high
+[   291.038 ms] GPIO17 low
+[   291.038 ms] GPIO20 low
+[   291.039 ms] GPIO20 high
+[   291.040 ms] GPIO17 high
+[   291.040 ms] SPI0 74HC595 Q0 low
+[   291.040 ms] SPI0 74HC595 Q2 low
+[   291.040 ms] SPI0 74HC595 Q3 high
+[   291.040 ms] SPI0 74HC595 Q4 low
+[   291.040 ms] SPI0 74HC595 Q6 low
+[   291.040 ms] GPIO17 low
+[   291.040 ms] GPIO20 low
+[   291.041 ms] GPIO20 high
+[   291.041 ms] GPIO17 high
+[   291.041 ms] SPI0 74HC595 Q0 high
+[   291.041 ms] SPI0 74HC595 Q3 low
+[   291.041 ms] SPI0 74HC595 Q5 high
+[   301.042 ms] GPIO17 low
+[   301.042 ms] GPIO20 low
+[   301.043 ms] GPIO20 high
+[   301.043 ms] GPIO17 high
+[   301.043 ms] SPI0 74HC595 Q1 high
+[   301.043 ms] SPI0 74HC595 Q4 high
+[   301.043 ms] SPI0 74HC595 Q5 low
+[   311.044 ms] GPIO17 low
+[   311.045 ms] GPIO20 low
+[   311.045 ms] GPIO20 high
+[   311.046 ms] GPIO17 high
+[   311.046 ms] SPI0 74HC595 Q1 low
+[   311.046 ms] SPI0 74HC595 Q3 high
+[   311.046 ms] SPI0 74HC595 Q4 low
+[   311.046 ms] SPI0 74HC595 Q5 high
+[   321.047 ms] GPIO17 low
+[   321.047 ms] GPIO20 low
+[   321.048 ms] GPIO20 high
+[   321.049 ms] GPIO17 high
+[   321.049 ms] SPI0 74HC595 Q0 low
+[   321.049 ms] SPI0 74HC595 Q3 low
+[   321.049 ms] SPI0 74HC595 Q5 low
+[   321.049 ms] SPI0 74HC595 Q6 high
+[   321.049 ms] SPI0 74HC595 Q7 high
+[   321.051 ms] GPIO17 low
+[   321.051 ms] GPIO20 low
+[   321.052 ms] GPIO20 high
+[   321.054 ms] GPIO20 low
+[   321.055 ms] GPIO20 high
+[   321.057 ms] GPIO20 low
+[   321.058 ms] GPIO20 high
+[   321.068 ms] GPIO17 high
+[   321.068 ms] SPI0 74HC595 Q2 high
+[   321.068 ms] SPI0 74HC595 Q4 high
+[   321.068 ms] SPI0 74HC595 Q5 high
+[   321.068 ms] SPI0 74HC595 Q6 low
+[   321.068 ms] SPI0 74HC595 Q7 low
+[   321.069 ms] GPIO17 low
+[   321.069 ms] GPIO20 low
+[   321.070 ms] GPIO20 high
+[   321.072 ms] GPIO20 low
+[   321.073 ms] GPIO20 high
+[   321.075 ms] GPIO20 low
+[   321.076 ms] GPIO20 high
+[   321.077 ms] GPIO17 high
+[   321.077 ms] SPI0 74HC595 Q0 high
+[   321.077 ms] SPI0 74HC595 Q1 high
+[   321.077 ms] SPI0 74HC595 Q3 high
+[   321.077 ms] SPI0 74HC595 Q5 low
+[   321.080 ms] GPIO17 low
+[   321.081 ms] GPIO20 low
+[   321.082 ms] GPIO20 high
+[   321.083 ms] GPIO20 low
+[   321.084 ms] GPIO20 high
+[   321.086 ms] GPIO20 low
+[   321.087 ms] GPIO20 high
+[   321.126 ms] GPIO17 high
+[   321.126 ms] SPI0 74HC595 Q0 low
+[   321.126 ms] SPI0 74HC595 Q2 low
+[   321.126 ms] SPI0 74HC595 Q4 low
+[   321.126 ms] SPI0 74HC595 Q5 high
+[   321.126 ms] SPI0 74HC595 Q7 high
+[   321.133 ms] UART0 baud 116604
+[   321.133 ms] UART0 baud 115207
+[   321.133 ms] GPIO0 input pull-down
+[   321.142 ms] UART0: 240 320
+[   321.143 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

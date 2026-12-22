@@ -1,35 +1,7 @@
-booting {program} (43 UF2 blocks), running 1900 ms of simulated time
-[     0.033 ms] UART1 baud 116604
-[     0.033 ms] UART1 baud 115207
-[     0.033 ms] GPIO4 input pull-down
-[     0.033 ms] GPIO5 input pull-down
-[    10.014 ms] UART1: AT
-[   150.000 ms] input: UART1 "\r\nready\r\n"
-[   210.015 ms] UART1: AT
-[   220.000 ms] input: UART1 "\r\nOK\r\n"
-[   220.352 ms] UART1: ATE0
-[   230.000 ms] input: UART1 "ATE0\r\r\n\r\nOK\r\n"
-[   230.962 ms] UART1: AT+CWMODE=1
-[   240.000 ms] input: UART1 "\r\nOK\r\n"
-[   240.353 ms] UART1: AT+CWQAP
-[   250.000 ms] input: UART1 "\r\nOK\r\n"
-[   250.350 ms] UART0 baud 116604
-[   250.350 ms] UART0 baud 115207
-[   250.351 ms] GPIO0 input pull-down
-[   250.352 ms] UART0: open
-[   300.043 ms] UART1: AT+CWJAP="lab","se\"cret"
-[   800.000 ms] input: UART1 "WIFI CONNECTED\r\n"
-[  1200.000 ms] input: UART1 "WIFI GOT IP\r\n"
-[  1210.000 ms] input: UART1 "\r\nOK\r\n"
-[  1210.353 ms] UART1: AT+CIFSR
-[  1220.000 ms] input: UART1 "+CIFSR:STAIP,"192.168.1.42"\r\n+CIFSR:STAMAC,"de:ad:be:ef:00:01"\r\n\r\nOK\r\n"
-[  1225.908 ms] UART0: connected
-[  1225.932 ms] UART0: 192.168.1.42
-[  1225.934 ms] UART0: True
-[  1500.000 ms] input: UART1 "WIFI DISCONNECT\r\n"
-[  1600.040 ms] UART0: False
-[  1700.035 ms] UART1: AT+CWJAP="none","x"
-[  1750.000 ms] input: UART1 "+CWJAP:3\r\n\r\nFAIL\r\n"
-[  1751.395 ms] UART0: not connected
-[  1751.396 ms] UART0: 3
-[  1751.476 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (19 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.096 ms] UART0: Unhandled exception. System.ArgumentException: '3.5' cannot be greater than 1.25.
+[     0.096 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001118, e.g. a division by zero

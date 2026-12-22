@@ -1,103 +1,19 @@
-booting {program} (39 UF2 blocks), running 3500 ms of simulated time
-[     0.031 ms] GPIO4 input pull-up
-[     0.031 ms] GPIO5 input pull-up
-[     0.033 ms] I2C0 399361 Hz
-[     0.033 ms] I2C0 0x51 write 00
-[     0.036 ms] I2C0 0x51 write 02, read 80
-[     0.039 ms] I2C0 0x51 write 00 00
-[     0.044 ms] PCF8563 0x51 set to 2026-12-22 18:00:00 (Tuesday, weekday 2), running
-[     0.044 ms] I2C0 0x51 write 02 00 00 18 22 02 12 26
-[     0.047 ms] PCF8563 0x51 CLKOUT off
-[     0.047 ms] I2C0 0x51 write 0d 00
-[     0.051 ms] I2C0 0x36 write 08, read 00 12
-[     0.054 ms] I2C0 0x36 write 06 20 00
-[     0.058 ms] I2C0 0x36 write 0c, read 97 1c
-[     0.061 ms] I2C0 0x36 write 0c 97 1c
-[     0.064 ms] I2C0 0x36 write 06 00 00
-[     0.068 ms] I2C0 0x36 write 1a, read 01 00
-[     0.071 ms] MAX17048 0x36 status 0000
-[     0.071 ms] I2C0 0x36 write 1a 00 00
-[     0.075 ms] I2C0 0x40 write fe, read 54 49
-[     0.078 ms] INA226 0x40 calibration 1024
-[     0.078 ms] I2C0 0x40 write 05 04 00
-[     0.081 ms] I2C0 0x40 write 00 45 27
-[     1.086 ms] I2C0 0x40 write 06, read 00 00
-[     2.091 ms] I2C0 0x40 write 06, read 00 00
-[     3.094 ms] I2C0 0x40 write 06, read 00 00
-[     4.099 ms] I2C0 0x40 write 06, read 00 00
-[     5.104 ms] I2C0 0x40 write 06, read 00 00
-[     6.109 ms] I2C0 0x40 write 06, read 00 00
-[     7.112 ms] I2C0 0x40 write 06, read 00 00
-[     8.117 ms] I2C0 0x40 write 06, read 00 00
-[     9.122 ms] I2C0 0x40 write 06, read 00 00
-[    10.127 ms] I2C0 0x40 write 06, read 00 00
-[    11.130 ms] I2C0 0x40 write 06, read 00 00
-[    12.135 ms] I2C0 0x40 write 06, read 00 00
-[    13.140 ms] I2C0 0x40 write 06, read 00 00
-[    14.145 ms] I2C0 0x40 write 06, read 00 00
-[    15.148 ms] I2C0 0x40 write 06, read 00 00
-[    16.153 ms] I2C0 0x40 write 06, read 00 00
-[    17.158 ms] I2C0 0x40 write 06, read 00 00
-[    18.163 ms] I2C0 0x40 write 06, read 00 00
-[    19.166 ms] I2C0 0x40 write 06, read 00 00
-[    20.171 ms] I2C0 0x40 write 06, read 00 00
-[    21.176 ms] I2C0 0x40 write 06, read 00 00
-[    22.181 ms] I2C0 0x40 write 06, read 00 00
-[    23.184 ms] I2C0 0x40 write 06, read 00 00
-[    24.189 ms] I2C0 0x40 write 06, read 00 00
-[    25.194 ms] I2C0 0x40 write 06, read 00 00
-[    26.199 ms] I2C0 0x40 write 06, read 00 00
-[    27.202 ms] I2C0 0x40 write 06, read 00 00
-[    28.207 ms] I2C0 0x40 write 06, read 00 00
-[    29.212 ms] I2C0 0x40 write 06, read 00 00
-[    30.217 ms] I2C0 0x40 write 06, read 00 00
-[    31.220 ms] I2C0 0x40 write 06, read 00 00
-[    32.225 ms] I2C0 0x40 write 06, read 00 00
-[    33.230 ms] I2C0 0x40 write 06, read 00 00
-[    34.235 ms] I2C0 0x40 write 06, read 00 00
-[    35.238 ms] I2C0 0x40 write 06, read 00 00
-[    36.243 ms] I2C0 0x40 write 06, read 00 08
-[    36.249 ms] I2C0 0x51 write 02, read 00 00 18 22 02 12 26
-[    36.301 ms] UART0 baud 116604
-[    36.301 ms] UART0 baud 115207
-[    36.301 ms] GPIO0 input pull-down
-[    36.468 ms] I2C0 0x36 write 02, read c0 80
-[    36.472 ms] I2C0 0x36 write 04, read 57 80
-[    36.476 ms] I2C0 0x36 write 16, read ff f6
-[    36.501 ms] I2C0 0x40 write 02, read 25 70
-[    36.505 ms] I2C0 0x40 write 01, read 1f 40
-[    36.509 ms] I2C0 0x40 write 04, read 0f a0
-[    36.513 ms] I2C0 0x40 write 03, read 07 7c
-[    36.517 ms] I2C0 0x40 write 06, read 00 00
-[    36.542 ms] UART0: 2026-12-22 18:00:00  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  1036.548 ms] I2C0 0x51 write 02, read 01 00 18 22 02 12 26
-[  1036.766 ms] I2C0 0x36 write 02, read c0 80
-[  1036.770 ms] I2C0 0x36 write 04, read 57 80
-[  1036.774 ms] I2C0 0x36 write 16, read ff f6
-[  1036.799 ms] I2C0 0x40 write 02, read 25 70
-[  1036.803 ms] I2C0 0x40 write 01, read 1f 40
-[  1036.807 ms] I2C0 0x40 write 04, read 0f a0
-[  1036.811 ms] I2C0 0x40 write 03, read 07 7c
-[  1036.815 ms] I2C0 0x40 write 06, read 00 08
-[  1036.840 ms] UART0: 2026-12-22 18:00:01  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  2036.846 ms] I2C0 0x51 write 02, read 02 00 18 22 02 12 26
-[  2037.064 ms] I2C0 0x36 write 02, read c0 80
-[  2037.068 ms] I2C0 0x36 write 04, read 57 80
-[  2037.072 ms] I2C0 0x36 write 16, read ff f6
-[  2037.097 ms] I2C0 0x40 write 02, read 25 70
-[  2037.101 ms] I2C0 0x40 write 01, read 1f 40
-[  2037.105 ms] I2C0 0x40 write 04, read 0f a0
-[  2037.109 ms] I2C0 0x40 write 03, read 07 7c
-[  2037.113 ms] I2C0 0x40 write 06, read 00 08
-[  2037.138 ms] UART0: 2026-12-22 18:00:02  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  3037.144 ms] I2C0 0x51 write 02, read 03 00 18 22 02 12 26
-[  3037.362 ms] I2C0 0x36 write 02, read c0 80
-[  3037.366 ms] I2C0 0x36 write 04, read 57 80
-[  3037.370 ms] I2C0 0x36 write 16, read ff f6
-[  3037.395 ms] I2C0 0x40 write 02, read 25 70
-[  3037.399 ms] I2C0 0x40 write 01, read 1f 40
-[  3037.403 ms] I2C0 0x40 write 04, read 0f a0
-[  3037.407 ms] I2C0 0x40 write 03, read 07 7c
-[  3037.411 ms] I2C0 0x40 write 06, read 00 08
-[  3037.436 ms] UART0: 2026-12-22 18:00:03  battery 87.5 % 3.850 V  load 200 mA 2395 mW
-[  3500.000 ms] stopped: 3500 ms of simulated time have passed
+booting {program} (24 UF2 blocks), running 400 ms of simulated time
+[     0.021 ms] GPIO15 input pull-down
+[     0.021 ms] GPIO15 input
+[     0.021 ms] GPIO15 input pull-up
+[     0.026 ms] GPIO18 input pull-down
+[     0.026 ms] GPIO19 input pull-down
+[     0.057 ms] SPI0 mode 0, 3906250 Hz
+[     0.097 ms] SPI0 APA102 30 LEDs: ff0000/4 ff3300/4 ff6600/4 ff9900/4 ffcc00/4 ffff00/4 ccff00/4 99ff00/4 66ff00/4 33ff00/4 00ff00/4 00ff33/4 00ff66/4 00ff99/4 00ffcc/4 00ffff/4 00ccff/4 0099ff/4 0066ff/4 0033ff/4 0000ff/4 3300ff/4 6600ff/4 9900ff/4 cc00ff/4 ff00ff/4 ff00cc/4 ff0099/4 ff0066/4 ff0033/4
+[    50.173 ms] SPI0 APA102 30 LEDs: ff1900/4 ff4c00/4 ff7f00/4 ffb200/4 ffe500/4 e6ff00/4 b3ff00/4 80ff00/4 4dff00/4 1aff00/4 00ff19/4 00ff4c/4 00ff7f/4 00ffb2/4 00ffe5/4 00e6ff/4 00b3ff/4 0080ff/4 004dff/4 001aff/4 1900ff/4 4c00ff/4 7f00ff/4 b200ff/4 e500ff/4 ff00e6/4 ff00b3/4 ff0080/4 ff004d/4 ff001a/4
+[   100.249 ms] SPI0 APA102 30 LEDs: ff3300/4 ff6600/4 ff9900/4 ffcc00/4 ffff00/4 ccff00/4 99ff00/4 66ff00/4 33ff00/4 00ff00/4 00ff33/4 00ff66/4 00ff99/4 00ffcc/4 00ffff/4 00ccff/4 0099ff/4 0066ff/4 0033ff/4 0000ff/4 3300ff/4 6600ff/4 9900ff/4 cc00ff/4 ff00ff/4 ff00cc/4 ff0099/4 ff0066/4 ff0033/4 ff0000/4
+[   150.326 ms] SPI0 APA102 30 LEDs: ff4c00/4 ff7f00/4 ffb200/4 ffe500/4 e6ff00/4 b3ff00/4 80ff00/4 4dff00/4 1aff00/4 00ff19/4 00ff4c/4 00ff7f/4 00ffb2/4 00ffe5/4 00e6ff/4 00b3ff/4 0080ff/4 004dff/4 001aff/4 1900ff/4 4c00ff/4 7f00ff/4 b200ff/4 e500ff/4 ff00e6/4 ff00b3/4 ff0080/4 ff004d/4 ff001a/4 ff1900/4
+[   200.000 ms] input: GPIO15 low
+[   200.333 ms] UART0 baud 116604
+[   200.333 ms] UART0 baud 115207
+[   200.333 ms] GPIO0 input pull-down
+[   200.335 ms] UART0: white
+[   200.376 ms] SPI0 APA102 30 LEDs: ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4
+[   260.000 ms] input: GPIO15 high
+[   400.000 ms] stopped: 400 ms of simulated time have passed

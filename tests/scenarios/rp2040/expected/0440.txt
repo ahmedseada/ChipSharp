@@ -1,31 +1,21 @@
-booting {program} (73 UF2 blocks), running 120000 ms of simulated time
-[     0.643 ms] UART0 baud 116604
-[     0.643 ms] UART0 baud 115207
-[     0.643 ms] GPIO0 input pull-down
-[     0.644 ms] UART0: 0
-[     0.677 ms] UART0: -1.35
-[     3.048 ms] UART0: 99.99905
-[     6.960 ms] UART0: 99.9999999999986
-[     7.004 ms] UART0: 5
-[     7.152 ms] UART0: 1.4142135623730951
-[     7.211 ms] UART0: 1.4142135
-[     7.336 ms] UART0: 0.10000000074505806
-[     7.376 ms] UART0: 2.25
-[     7.383 ms] UART0: Infinity
-[     7.388 ms] UART0: -Infinity
-[     7.391 ms] UART0: NaN
-[     7.394 ms] UART0: False
-[     7.397 ms] UART0: True
-[     7.400 ms] UART0: False
-[     7.403 ms] UART0: True
-[     7.406 ms] UART0: NaN
-[     7.412 ms] UART0: -0
-[     7.425 ms] UART0: -3
-[     7.477 ms] UART0: 2147483647
-[     7.984 ms] UART0: 9223372036854775807
-[     7.995 ms] UART0: 0
-[     8.010 ms] UART0: 44
-[     8.013 ms] UART0: 0
-[     8.525 ms] UART0: 10000000000000000000
-[     8.559 ms] UART0: 1.5
-[     8.560 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (183 UF2 blocks), running 120000 ms of simulated time
+[     9.336 ms] UART0 baud 116604
+[     9.336 ms] UART0 baud 115207
+[     9.337 ms] GPIO0 input pull-down
+[     9.350 ms] UART0: busiest lane: 2 with 31 cars
+[     9.412 ms] UART0: min 7, max 31, total 69
+[     9.520 ms] UART0: (7, 31, 69)
+[     9.667 ms] UART0: Red 2s; Green 8s; Green 4s; Yellow 1s; Red 6s; Green 8s; 
+[     9.682 ms] UART0: north 31, south 12
+[     9.685 ms] UART0: True
+[     9.691 ms] UART0: False
+[     9.732 ms] UART0: True -1
+[     9.796 ms] UART0: True
+[    11.104 ms] UART0: 21 False
+[    11.386 ms] UART0: 0 11 22 
+[    11.727 ms] UART0: bus, north, south, east (4)
+[    12.029 ms] UART0: (62, south)
+[    12.086 ms] UART0: (24, north)
+[    12.144 ms] UART0: (23, east)
+[    12.178 ms] UART0: fullest: south at 62%
+[    12.179 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

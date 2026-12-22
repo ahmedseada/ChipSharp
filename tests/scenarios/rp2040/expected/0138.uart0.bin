@@ -1,3 +1,8 @@
-0 162
-0 162 repeat
-none
+config at reset 34179
+conversion 0 config 17123
+conversion 8000 config 17123
+conversion 8000 config 17123
+conversion 12000 config 17123
+converting: config 17379
+done: config 50147 conversion 12000
+lo 1000 hi 32767 conversion 12000

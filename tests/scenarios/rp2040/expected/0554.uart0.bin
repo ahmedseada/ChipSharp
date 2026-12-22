@@ -1,9 +1,12 @@
-café 4 233
-€5 2 8364
-😀! 3 55357 56832
-CAFÉ àþÿµß 2
-café€5😀! 9 4 €5
-True
-😀
-�|x�
-233 8364 a,b€c
+335352
+Sample { Index = 5500, Unit = mA, Value = 1376 }
+Window { Low = 0, High = 6000 }
+0 500 1000 1500 2000 2500 3000 3500 4000 4500 5000 5500 
+Sample { Index = 5992, Unit = mA, Value = 1499 }
+Sample { Index = 5993, Unit = mA, Value = 1499.25 }
+Sample { Index = 5994, Unit = mV, Value = 1499.5 }
+Sample { Index = 5995, Unit = mA, Value = 1499.75 }
+Sample { Index = 5996, Unit = mA, Value = 1500 }
+Sample { Index = 5997, Unit = mV, Value = 1500.25 }
+Sample { Index = 5998, Unit = mA, Value = 1500.5 }
+Sample { Index = 5999, Unit = mA, Value = 1500.75 }

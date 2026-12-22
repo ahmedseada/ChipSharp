@@ -1,16 +1,28 @@
-moved right
-moved left
-at 3
-unknown 'jump'
-moved right
-home
-at 0
-moved left
-at -12
-10108
--2147483648 4294967295 9223372036854775807
-18446744073709551615 -32768 65535
--128 255 7 0
-False 0 True 42
-False 0 False 0
-False True 1
+Trim: [Hello, World! Hello!]
+TrimStart: [Hello, World! Hello!  ]
+TrimEnd: [  Hello, World! Hello!]
+Trim char: [abc|abcxx|xxabc]
+Substring: [World! Hello!|Hello|]
+4 8 -1 -1
+0 14 0 -1
+17 3 14 20
+True True False
+True True True False
+Replace: [HeLLo, WorLd! HeLLo!|Bye, World! Bye!|Hello, World Hello]
+Pad: [  7|007|7  |7..|long]
+Case: [HELLO, WORLD! HELLO!|hello, world! hello!|HELLO, WORLD! HELLO!|hello, world! hello!]
+Insert: [Hello!!!, World! Hello!|>Hello, World! Hello!|Hello, World! Hello!<]
+Remove: [Hello|Hello! Hello!|Hello, World! Hello!]
+equal
+True False True True
+-1 1 -1 -1
+-1 0 1 1
+True True False True False
+True
+False
+True False 20
+5: a|b||c|
+3: a|b|c
+ptos ---- 2
+5
+Hoo!l

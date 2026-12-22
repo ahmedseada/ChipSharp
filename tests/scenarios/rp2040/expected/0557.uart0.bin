@@ -1,28 +1,942 @@
-Trim: [Hello, World! Hello!]
-TrimStart: [Hello, World! Hello!  ]
-TrimEnd: [  Hello, World! Hello!]
-Trim char: [abc|abcxx|xxabc]
-Substring: [World! Hello!|Hello|]
-4 8 -1 -1
-0 14 0 -1
-17 3 14 20
-True True False
-True True True False
-Replace: [HeLLo, WorLd! HeLLo!|Bye, World! Bye!|Hello, World Hello]
-Pad: [  7|007|7  |7..|long]
-Case: [HELLO, WORLD! HELLO!|hello, world! hello!|HELLO, WORLD! HELLO!|hello, world! hello!]
-Insert: [Hello!!!, World! Hello!|>Hello, World! Hello!|Hello, World! Hello!<]
-Remove: [Hello|Hello! Hello!|Hello, World! Hello!]
-equal
-True False True True
--1 1 -1 -1
--1 0 1 1
-True True False True False
+0 apple|apple: 0 True True True True 0 0 True
+0 apple|Apple: 32 False False False False -1 -1 False
+0 apple|APPLE: 32 False False False False -1 -1 False
+0 apple|app: 2 False False True False 0 0 True
+0 apple|ap: 3 False False True False 0 0 True
+0 apple|: 5 False False True True 0 5 True
+0 apple|pPl: -15 False False False False -1 -1 False
+0 apple|ÿes: -158 False False False False -1 -1 False
+0 apple|ŸES: -279 False False False False -1 -1 False
+0 apple|Café: 30 False False False False -1 -1 False
+0 apple|CAFÉ: 30 False False False False -1 -1 False
+0 apple|Ωx: -840 False False False False -1 -1 False
+0 apple: 2 1 -1 False
+0 Apple|apple: -32 False False False False -1 -1 False
+0 Apple|Apple: 0 True True True True 0 0 True
+0 Apple|APPLE: 32 False False False False -1 -1 False
+0 Apple|app: -32 False False False False -1 -1 False
+0 Apple|ap: -32 False False False False -1 -1 False
+0 Apple|: 5 False False True True 0 5 True
+0 Apple|pPl: -47 False False False False -1 -1 False
+0 Apple|ÿes: -190 False False False False -1 -1 False
+0 Apple|ŸES: -311 False False False False -1 -1 False
+0 Apple|Café: -2 False False False False -1 -1 False
+0 Apple|CAFÉ: -2 False False False False -1 -1 False
+0 Apple|Ωx: -872 False False False False -1 -1 False
+0 Apple: 2 1 -1 False
+0 APPLE|apple: -32 False False False False -1 -1 False
+0 APPLE|Apple: -32 False False False False -1 -1 False
+0 APPLE|APPLE: 0 True True True True 0 0 True
+0 APPLE|app: -32 False False False False -1 -1 False
+0 APPLE|ap: -32 False False False False -1 -1 False
+0 APPLE|: 5 False False True True 0 5 True
+0 APPLE|pPl: -47 False False False False -1 -1 False
+0 APPLE|ÿes: -190 False False False False -1 -1 False
+0 APPLE|ŸES: -311 False False False False -1 -1 False
+0 APPLE|Café: -2 False False False False -1 -1 False
+0 APPLE|CAFÉ: -2 False False False False -1 -1 False
+0 APPLE|Ωx: -872 False False False False -1 -1 False
+0 APPLE: -1 1 -1 False
+0 app|apple: -2 False False False False -1 -1 False
+0 app|Apple: 32 False False False False -1 -1 False
+0 app|APPLE: 32 False False False False -1 -1 False
+0 app|app: 0 True True True True 0 0 True
+0 app|ap: 1 False False True False 0 0 True
+0 app|: 3 False False True True 0 3 True
+0 app|pPl: -15 False False False False -1 -1 False
+0 app|ÿes: -158 False False False False -1 -1 False
+0 app|ŸES: -279 False False False False -1 -1 False
+0 app|Café: 30 False False False False -1 -1 False
+0 app|CAFÉ: 30 False False False False -1 -1 False
+0 app|Ωx: -840 False False False False -1 -1 False
+0 app: 2 1 -1 False
+0 ap|apple: -3 False False False False -1 -1 False
+0 ap|Apple: 32 False False False False -1 -1 False
+0 ap|APPLE: 32 False False False False -1 -1 False
+0 ap|app: -1 False False False False -1 -1 False
+0 ap|ap: 0 True True True True 0 0 True
+0 ap|: 2 False False True True 0 2 True
+0 ap|pPl: -15 False False False False -1 -1 False
+0 ap|ÿes: -158 False False False False -1 -1 False
+0 ap|ŸES: -279 False False False False -1 -1 False
+0 ap|Café: 30 False False False False -1 -1 False
+0 ap|CAFÉ: 30 False False False False -1 -1 False
+0 ap|Ωx: -840 False False False False -1 -1 False
+0 ap: -1 1 -1 False
+0 |apple: -5 False False False False -1 -1 False
+0 |Apple: -5 False False False False -1 -1 False
+0 |APPLE: -5 False False False False -1 -1 False
+0 |app: -3 False False False False -1 -1 False
+0 |ap: -2 False False False False -1 -1 False
+0 |: 0 True True True True 0 0 True
+0 |pPl: -3 False False False False -1 -1 False
+0 |ÿes: -3 False False False False -1 -1 False
+0 |ŸES: -3 False False False False -1 -1 False
+0 |Café: -4 False False False False -1 -1 False
+0 |CAFÉ: -4 False False False False -1 -1 False
+0 |Ωx: -2 False False False False -1 -1 False
+0 : -1 1 -1 False
+0 pPl|apple: 15 False False False False -1 -1 False
+0 pPl|Apple: 47 False False False False -1 -1 False
+0 pPl|APPLE: 47 False False False False -1 -1 False
+0 pPl|app: 15 False False False False -1 -1 False
+0 pPl|ap: 15 False False False False -1 -1 False
+0 pPl|: 3 False False True True 0 3 True
+0 pPl|pPl: 0 True True True True 0 0 True
+0 pPl|ÿes: -143 False False False False -1 -1 False
+0 pPl|ŸES: -264 False False False False -1 -1 False
+0 pPl|Café: 45 False False False False -1 -1 False
+0 pPl|CAFÉ: 45 False False False False -1 -1 False
+0 pPl|Ωx: -825 False False False False -1 -1 False
+0 pPl: -1 1 -1 False
+0 ÿes|apple: 158 False False False False -1 -1 False
+0 ÿes|Apple: 190 False False False False -1 -1 False
+0 ÿes|APPLE: 190 False False False False -1 -1 False
+0 ÿes|app: 158 False False False False -1 -1 False
+0 ÿes|ap: 158 False False False False -1 -1 False
+0 ÿes|: 3 False False True True 0 3 True
+0 ÿes|pPl: 143 False False False False -1 -1 False
+0 ÿes|ÿes: 0 True True True True 0 0 True
+0 ÿes|ŸES: -121 False False False False -1 -1 False
+0 ÿes|Café: 188 False False False False -1 -1 False
+0 ÿes|CAFÉ: 188 False False False False -1 -1 False
+0 ÿes|Ωx: -682 False False False False -1 -1 False
+0 ÿes: -1 1 -1 False
+0 ŸES|apple: 279 False False False False -1 -1 False
+0 ŸES|Apple: 311 False False False False -1 -1 False
+0 ŸES|APPLE: 311 False False False False -1 -1 False
+0 ŸES|app: 279 False False False False -1 -1 False
+0 ŸES|ap: 279 False False False False -1 -1 False
+0 ŸES|: 3 False False True True 0 3 True
+0 ŸES|pPl: 264 False False False False -1 -1 False
+0 ŸES|ÿes: 121 False False False False -1 -1 False
+0 ŸES|ŸES: 0 True True True True 0 0 True
+0 ŸES|Café: 309 False False False False -1 -1 False
+0 ŸES|CAFÉ: 309 False False False False -1 -1 False
+0 ŸES|Ωx: -561 False False False False -1 -1 False
+0 ŸES: -1 1 -1 False
+0 Café|apple: -30 False False False False -1 -1 False
+0 Café|Apple: 2 False False False False -1 -1 False
+0 Café|APPLE: 2 False False False False -1 -1 False
+0 Café|app: -30 False False False False -1 -1 False
+0 Café|ap: -30 False False False False -1 -1 False
+0 Café|: 4 False False True True 0 4 True
+0 Café|pPl: -45 False False False False -1 -1 False
+0 Café|ÿes: -188 False False False False -1 -1 False
+0 Café|ŸES: -309 False False False False -1 -1 False
+0 Café|Café: 0 True True True True 0 0 True
+0 Café|CAFÉ: 32 False False False False -1 -1 False
+0 Café|Ωx: -870 False False False False -1 -1 False
+0 Café: -1 1 -1 False
+0 CAFÉ|apple: -30 False False False False -1 -1 False
+0 CAFÉ|Apple: 2 False False False False -1 -1 False
+0 CAFÉ|APPLE: 2 False False False False -1 -1 False
+0 CAFÉ|app: -30 False False False False -1 -1 False
+0 CAFÉ|ap: -30 False False False False -1 -1 False
+0 CAFÉ|: 4 False False True True 0 4 True
+0 CAFÉ|pPl: -45 False False False False -1 -1 False
+0 CAFÉ|ÿes: -188 False False False False -1 -1 False
+0 CAFÉ|ŸES: -309 False False False False -1 -1 False
+0 CAFÉ|Café: -32 False False False False -1 -1 False
+0 CAFÉ|CAFÉ: 0 True True True True 0 0 True
+0 CAFÉ|Ωx: -870 False False False False -1 -1 False
+0 CAFÉ: -1 1 -1 False
+0 Ωx|apple: 840 False False False False -1 -1 False
+0 Ωx|Apple: 872 False False False False -1 -1 False
+0 Ωx|APPLE: 872 False False False False -1 -1 False
+0 Ωx|app: 840 False False False False -1 -1 False
+0 Ωx|ap: 840 False False False False -1 -1 False
+0 Ωx|: 2 False False True True 0 2 True
+0 Ωx|pPl: 825 False False False False -1 -1 False
+0 Ωx|ÿes: 682 False False False False -1 -1 False
+0 Ωx|ŸES: 561 False False False False -1 -1 False
+0 Ωx|Café: 870 False False False False -1 -1 False
+0 Ωx|CAFÉ: 870 False False False False -1 -1 False
+0 Ωx|Ωx: 0 True True True True 0 0 True
+0 Ωx: -1 1 -1 False
+1 apple|apple: 0 True True True True 0 0 True
+1 apple|Apple: 0 True True True True 0 0 True
+1 apple|APPLE: 0 True True True True 0 0 True
+1 apple|app: 2 False False True False 0 0 True
+1 apple|ap: 3 False False True False 0 0 True
+1 apple|: 5 False False True True 0 5 True
+1 apple|pPl: -15 False False False False 1 1 True
+1 apple|ÿes: -311 False False False False -1 -1 False
+1 apple|ŸES: -311 False False False False -1 -1 False
+1 apple|Café: -2 False False False False -1 -1 False
+1 apple|CAFÉ: -2 False False False False -1 -1 False
+1 apple|Ωx: -872 False False False False -1 -1 False
+1 apple: 2 1 -1 False
+1 Apple|apple: 0 True True True True 0 0 True
+1 Apple|Apple: 0 True True True True 0 0 True
+1 Apple|APPLE: 0 True True True True 0 0 True
+1 Apple|app: 2 False False True False 0 0 True
+1 Apple|ap: 3 False False True False 0 0 True
+1 Apple|: 5 False False True True 0 5 True
+1 Apple|pPl: -15 False False False False 1 1 True
+1 Apple|ÿes: -311 False False False False -1 -1 False
+1 Apple|ŸES: -311 False False False False -1 -1 False
+1 Apple|Café: -2 False False False False -1 -1 False
+1 Apple|CAFÉ: -2 False False False False -1 -1 False
+1 Apple|Ωx: -872 False False False False -1 -1 False
+1 Apple: 2 1 -1 False
+1 APPLE|apple: 0 True True True True 0 0 True
+1 APPLE|Apple: 0 True True True True 0 0 True
+1 APPLE|APPLE: 0 True True True True 0 0 True
+1 APPLE|app: 2 False False True False 0 0 True
+1 APPLE|ap: 3 False False True False 0 0 True
+1 APPLE|: 5 False False True True 0 5 True
+1 APPLE|pPl: -15 False False False False 1 1 True
+1 APPLE|ÿes: -311 False False False False -1 -1 False
+1 APPLE|ŸES: -311 False False False False -1 -1 False
+1 APPLE|Café: -2 False False False False -1 -1 False
+1 APPLE|CAFÉ: -2 False False False False -1 -1 False
+1 APPLE|Ωx: -872 False False False False -1 -1 False
+1 APPLE: 2 1 -1 False
+1 app|apple: -2 False False False False -1 -1 False
+1 app|Apple: -2 False False False False -1 -1 False
+1 app|APPLE: -2 False False False False -1 -1 False
+1 app|app: 0 True True True True 0 0 True
+1 app|ap: 1 False False True False 0 0 True
+1 app|: 3 False False True True 0 3 True
+1 app|pPl: -15 False False False False -1 -1 False
+1 app|ÿes: -311 False False False False -1 -1 False
+1 app|ŸES: -311 False False False False -1 -1 False
+1 app|Café: -2 False False False False -1 -1 False
+1 app|CAFÉ: -2 False False False False -1 -1 False
+1 app|Ωx: -872 False False False False -1 -1 False
+1 app: 2 1 -1 False
+1 ap|apple: -3 False False False False -1 -1 False
+1 ap|Apple: -3 False False False False -1 -1 False
+1 ap|APPLE: -3 False False False False -1 -1 False
+1 ap|app: -1 False False False False -1 -1 False
+1 ap|ap: 0 True True True True 0 0 True
+1 ap|: 2 False False True True 0 2 True
+1 ap|pPl: -15 False False False False -1 -1 False
+1 ap|ÿes: -311 False False False False -1 -1 False
+1 ap|ŸES: -311 False False False False -1 -1 False
+1 ap|Café: -2 False False False False -1 -1 False
+1 ap|CAFÉ: -2 False False False False -1 -1 False
+1 ap|Ωx: -872 False False False False -1 -1 False
+1 ap: -1 1 -1 False
+1 |apple: -5 False False False False -1 -1 False
+1 |Apple: -5 False False False False -1 -1 False
+1 |APPLE: -5 False False False False -1 -1 False
+1 |app: -3 False False False False -1 -1 False
+1 |ap: -2 False False False False -1 -1 False
+1 |: 0 True True True True 0 0 True
+1 |pPl: -3 False False False False -1 -1 False
+1 |ÿes: -3 False False False False -1 -1 False
+1 |ŸES: -3 False False False False -1 -1 False
+1 |Café: -4 False False False False -1 -1 False
+1 |CAFÉ: -4 False False False False -1 -1 False
+1 |Ωx: -2 False False False False -1 -1 False
+1 : -1 1 -1 False
+1 pPl|apple: 15 False False False False -1 -1 False
+1 pPl|Apple: 15 False False False False -1 -1 False
+1 pPl|APPLE: 15 False False False False -1 -1 False
+1 pPl|app: 15 False False False False -1 -1 False
+1 pPl|ap: 15 False False False False -1 -1 False
+1 pPl|: 3 False False True True 0 3 True
+1 pPl|pPl: 0 True True True True 0 0 True
+1 pPl|ÿes: -296 False False False False -1 -1 False
+1 pPl|ŸES: -296 False False False False -1 -1 False
+1 pPl|Café: 13 False False False False -1 -1 False
+1 pPl|CAFÉ: 13 False False False False -1 -1 False
+1 pPl|Ωx: -857 False False False False -1 -1 False
+1 pPl: -1 1 -1 False
+1 ÿes|apple: 311 False False False False -1 -1 False
+1 ÿes|Apple: 311 False False False False -1 -1 False
+1 ÿes|APPLE: 311 False False False False -1 -1 False
+1 ÿes|app: 311 False False False False -1 -1 False
+1 ÿes|ap: 311 False False False False -1 -1 False
+1 ÿes|: 3 False False True True 0 3 True
+1 ÿes|pPl: 296 False False False False -1 -1 False
+1 ÿes|ÿes: 0 True True True True 0 0 True
+1 ÿes|ŸES: 0 True True True True 0 0 True
+1 ÿes|Café: 309 False False False False -1 -1 False
+1 ÿes|CAFÉ: 309 False False False False -1 -1 False
+1 ÿes|Ωx: -561 False False False False -1 -1 False
+1 ÿes: -1 1 -1 False
+1 ŸES|apple: 311 False False False False -1 -1 False
+1 ŸES|Apple: 311 False False False False -1 -1 False
+1 ŸES|APPLE: 311 False False False False -1 -1 False
+1 ŸES|app: 311 False False False False -1 -1 False
+1 ŸES|ap: 311 False False False False -1 -1 False
+1 ŸES|: 3 False False True True 0 3 True
+1 ŸES|pPl: 296 False False False False -1 -1 False
+1 ŸES|ÿes: 0 True True True True 0 0 True
+1 ŸES|ŸES: 0 True True True True 0 0 True
+1 ŸES|Café: 309 False False False False -1 -1 False
+1 ŸES|CAFÉ: 309 False False False False -1 -1 False
+1 ŸES|Ωx: -561 False False False False -1 -1 False
+1 ŸES: -1 1 -1 False
+1 Café|apple: 2 False False False False -1 -1 False
+1 Café|Apple: 2 False False False False -1 -1 False
+1 Café|APPLE: 2 False False False False -1 -1 False
+1 Café|app: 2 False False False False -1 -1 False
+1 Café|ap: 2 False False False False -1 -1 False
+1 Café|: 4 False False True True 0 4 True
+1 Café|pPl: -13 False False False False -1 -1 False
+1 Café|ÿes: -309 False False False False -1 -1 False
+1 Café|ŸES: -309 False False False False -1 -1 False
+1 Café|Café: 0 True True True True 0 0 True
+1 Café|CAFÉ: 0 True True True True 0 0 True
+1 Café|Ωx: -870 False False False False -1 -1 False
+1 Café: -1 1 -1 False
+1 CAFÉ|apple: 2 False False False False -1 -1 False
+1 CAFÉ|Apple: 2 False False False False -1 -1 False
+1 CAFÉ|APPLE: 2 False False False False -1 -1 False
+1 CAFÉ|app: 2 False False False False -1 -1 False
+1 CAFÉ|ap: 2 False False False False -1 -1 False
+1 CAFÉ|: 4 False False True True 0 4 True
+1 CAFÉ|pPl: -13 False False False False -1 -1 False
+1 CAFÉ|ÿes: -309 False False False False -1 -1 False
+1 CAFÉ|ŸES: -309 False False False False -1 -1 False
+1 CAFÉ|Café: 0 True True True True 0 0 True
+1 CAFÉ|CAFÉ: 0 True True True True 0 0 True
+1 CAFÉ|Ωx: -870 False False False False -1 -1 False
+1 CAFÉ: -1 1 -1 False
+1 Ωx|apple: 872 False False False False -1 -1 False
+1 Ωx|Apple: 872 False False False False -1 -1 False
+1 Ωx|APPLE: 872 False False False False -1 -1 False
+1 Ωx|app: 872 False False False False -1 -1 False
+1 Ωx|ap: 872 False False False False -1 -1 False
+1 Ωx|: 2 False False True True 0 2 True
+1 Ωx|pPl: 857 False False False False -1 -1 False
+1 Ωx|ÿes: 561 False False False False -1 -1 False
+1 Ωx|ŸES: 561 False False False False -1 -1 False
+1 Ωx|Café: 870 False False False False -1 -1 False
+1 Ωx|CAFÉ: 870 False False False False -1 -1 False
+1 Ωx|Ωx: 0 True True True True 0 0 True
+1 Ωx: -1 1 -1 False
+2 apple|apple: 0 True True True True 0 0 True
+2 apple|Apple: 32 False False False False -1 -1 False
+2 apple|APPLE: 32 False False False False -1 -1 False
+2 apple|app: 2 False False True False 0 0 True
+2 apple|ap: 3 False False True False 0 0 True
+2 apple|: 5 False False True True 0 5 True
+2 apple|pPl: -15 False False False False -1 -1 False
+2 apple|ÿes: -158 False False False False -1 -1 False
+2 apple|ŸES: -279 False False False False -1 -1 False
+2 apple|Café: 30 False False False False -1 -1 False
+2 apple|CAFÉ: 30 False False False False -1 -1 False
+2 apple|Ωx: -840 False False False False -1 -1 False
+2 apple: 2 1 -1 False
+2 Apple|apple: -32 False False False False -1 -1 False
+2 Apple|Apple: 0 True True True True 0 0 True
+2 Apple|APPLE: 32 False False False False -1 -1 False
+2 Apple|app: -32 False False False False -1 -1 False
+2 Apple|ap: -32 False False False False -1 -1 False
+2 Apple|: 5 False False True True 0 5 True
+2 Apple|pPl: -47 False False False False -1 -1 False
+2 Apple|ÿes: -190 False False False False -1 -1 False
+2 Apple|ŸES: -311 False False False False -1 -1 False
+2 Apple|Café: -2 False False False False -1 -1 False
+2 Apple|CAFÉ: -2 False False False False -1 -1 False
+2 Apple|Ωx: -872 False False False False -1 -1 False
+2 Apple: 2 1 -1 False
+2 APPLE|apple: -32 False False False False -1 -1 False
+2 APPLE|Apple: -32 False False False False -1 -1 False
+2 APPLE|APPLE: 0 True True True True 0 0 True
+2 APPLE|app: -32 False False False False -1 -1 False
+2 APPLE|ap: -32 False False False False -1 -1 False
+2 APPLE|: 5 False False True True 0 5 True
+2 APPLE|pPl: -47 False False False False -1 -1 False
+2 APPLE|ÿes: -190 False False False False -1 -1 False
+2 APPLE|ŸES: -311 False False False False -1 -1 False
+2 APPLE|Café: -2 False False False False -1 -1 False
+2 APPLE|CAFÉ: -2 False False False False -1 -1 False
+2 APPLE|Ωx: -872 False False False False -1 -1 False
+2 APPLE: -1 1 -1 False
+2 app|apple: -2 False False False False -1 -1 False
+2 app|Apple: 32 False False False False -1 -1 False
+2 app|APPLE: 32 False False False False -1 -1 False
+2 app|app: 0 True True True True 0 0 True
+2 app|ap: 1 False False True False 0 0 True
+2 app|: 3 False False True True 0 3 True
+2 app|pPl: -15 False False False False -1 -1 False
+2 app|ÿes: -158 False False False False -1 -1 False
+2 app|ŸES: -279 False False False False -1 -1 False
+2 app|Café: 30 False False False False -1 -1 False
+2 app|CAFÉ: 30 False False False False -1 -1 False
+2 app|Ωx: -840 False False False False -1 -1 False
+2 app: 2 1 -1 False
+2 ap|apple: -3 False False False False -1 -1 False
+2 ap|Apple: 32 False False False False -1 -1 False
+2 ap|APPLE: 32 False False False False -1 -1 False
+2 ap|app: -1 False False False False -1 -1 False
+2 ap|ap: 0 True True True True 0 0 True
+2 ap|: 2 False False True True 0 2 True
+2 ap|pPl: -15 False False False False -1 -1 False
+2 ap|ÿes: -158 False False False False -1 -1 False
+2 ap|ŸES: -279 False False False False -1 -1 False
+2 ap|Café: 30 False False False False -1 -1 False
+2 ap|CAFÉ: 30 False False False False -1 -1 False
+2 ap|Ωx: -840 False False False False -1 -1 False
+2 ap: -1 1 -1 False
+2 |apple: -5 False False False False -1 -1 False
+2 |Apple: -5 False False False False -1 -1 False
+2 |APPLE: -5 False False False False -1 -1 False
+2 |app: -3 False False False False -1 -1 False
+2 |ap: -2 False False False False -1 -1 False
+2 |: 0 True True True True 0 0 True
+2 |pPl: -3 False False False False -1 -1 False
+2 |ÿes: -3 False False False False -1 -1 False
+2 |ŸES: -3 False False False False -1 -1 False
+2 |Café: -4 False False False False -1 -1 False
+2 |CAFÉ: -4 False False False False -1 -1 False
+2 |Ωx: -2 False False False False -1 -1 False
+2 : -1 1 -1 False
+2 pPl|apple: 15 False False False False -1 -1 False
+2 pPl|Apple: 47 False False False False -1 -1 False
+2 pPl|APPLE: 47 False False False False -1 -1 False
+2 pPl|app: 15 False False False False -1 -1 False
+2 pPl|ap: 15 False False False False -1 -1 False
+2 pPl|: 3 False False True True 0 3 True
+2 pPl|pPl: 0 True True True True 0 0 True
+2 pPl|ÿes: -143 False False False False -1 -1 False
+2 pPl|ŸES: -264 False False False False -1 -1 False
+2 pPl|Café: 45 False False False False -1 -1 False
+2 pPl|CAFÉ: 45 False False False False -1 -1 False
+2 pPl|Ωx: -825 False False False False -1 -1 False
+2 pPl: -1 1 -1 False
+2 ÿes|apple: 158 False False False False -1 -1 False
+2 ÿes|Apple: 190 False False False False -1 -1 False
+2 ÿes|APPLE: 190 False False False False -1 -1 False
+2 ÿes|app: 158 False False False False -1 -1 False
+2 ÿes|ap: 158 False False False False -1 -1 False
+2 ÿes|: 3 False False True True 0 3 True
+2 ÿes|pPl: 143 False False False False -1 -1 False
+2 ÿes|ÿes: 0 True True True True 0 0 True
+2 ÿes|ŸES: -121 False False False False -1 -1 False
+2 ÿes|Café: 188 False False False False -1 -1 False
+2 ÿes|CAFÉ: 188 False False False False -1 -1 False
+2 ÿes|Ωx: -682 False False False False -1 -1 False
+2 ÿes: -1 1 -1 False
+2 ŸES|apple: 279 False False False False -1 -1 False
+2 ŸES|Apple: 311 False False False False -1 -1 False
+2 ŸES|APPLE: 311 False False False False -1 -1 False
+2 ŸES|app: 279 False False False False -1 -1 False
+2 ŸES|ap: 279 False False False False -1 -1 False
+2 ŸES|: 3 False False True True 0 3 True
+2 ŸES|pPl: 264 False False False False -1 -1 False
+2 ŸES|ÿes: 121 False False False False -1 -1 False
+2 ŸES|ŸES: 0 True True True True 0 0 True
+2 ŸES|Café: 309 False False False False -1 -1 False
+2 ŸES|CAFÉ: 309 False False False False -1 -1 False
+2 ŸES|Ωx: -561 False False False False -1 -1 False
+2 ŸES: -1 1 -1 False
+2 Café|apple: -30 False False False False -1 -1 False
+2 Café|Apple: 2 False False False False -1 -1 False
+2 Café|APPLE: 2 False False False False -1 -1 False
+2 Café|app: -30 False False False False -1 -1 False
+2 Café|ap: -30 False False False False -1 -1 False
+2 Café|: 4 False False True True 0 4 True
+2 Café|pPl: -45 False False False False -1 -1 False
+2 Café|ÿes: -188 False False False False -1 -1 False
+2 Café|ŸES: -309 False False False False -1 -1 False
+2 Café|Café: 0 True True True True 0 0 True
+2 Café|CAFÉ: 32 False False False False -1 -1 False
+2 Café|Ωx: -870 False False False False -1 -1 False
+2 Café: -1 1 -1 False
+2 CAFÉ|apple: -30 False False False False -1 -1 False
+2 CAFÉ|Apple: 2 False False False False -1 -1 False
+2 CAFÉ|APPLE: 2 False False False False -1 -1 False
+2 CAFÉ|app: -30 False False False False -1 -1 False
+2 CAFÉ|ap: -30 False False False False -1 -1 False
+2 CAFÉ|: 4 False False True True 0 4 True
+2 CAFÉ|pPl: -45 False False False False -1 -1 False
+2 CAFÉ|ÿes: -188 False False False False -1 -1 False
+2 CAFÉ|ŸES: -309 False False False False -1 -1 False
+2 CAFÉ|Café: -32 False False False False -1 -1 False
+2 CAFÉ|CAFÉ: 0 True True True True 0 0 True
+2 CAFÉ|Ωx: -870 False False False False -1 -1 False
+2 CAFÉ: -1 1 -1 False
+2 Ωx|apple: 840 False False False False -1 -1 False
+2 Ωx|Apple: 872 False False False False -1 -1 False
+2 Ωx|APPLE: 872 False False False False -1 -1 False
+2 Ωx|app: 840 False False False False -1 -1 False
+2 Ωx|ap: 840 False False False False -1 -1 False
+2 Ωx|: 2 False False True True 0 2 True
+2 Ωx|pPl: 825 False False False False -1 -1 False
+2 Ωx|ÿes: 682 False False False False -1 -1 False
+2 Ωx|ŸES: 561 False False False False -1 -1 False
+2 Ωx|Café: 870 False False False False -1 -1 False
+2 Ωx|CAFÉ: 870 False False False False -1 -1 False
+2 Ωx|Ωx: 0 True True True True 0 0 True
+2 Ωx: -1 1 -1 False
+3 apple|apple: 0 True True True True 0 0 True
+3 apple|Apple: 0 True True True True 0 0 True
+3 apple|APPLE: 0 True True True True 0 0 True
+3 apple|app: 2 False False True False 0 0 True
+3 apple|ap: 3 False False True False 0 0 True
+3 apple|: 5 False False True True 0 5 True
+3 apple|pPl: -15 False False False False 1 1 True
+3 apple|ÿes: -311 False False False False -1 -1 False
+3 apple|ŸES: -311 False False False False -1 -1 False
+3 apple|Café: -2 False False False False -1 -1 False
+3 apple|CAFÉ: -2 False False False False -1 -1 False
+3 apple|Ωx: -872 False False False False -1 -1 False
+3 apple: 2 1 -1 False
+3 Apple|apple: 0 True True True True 0 0 True
+3 Apple|Apple: 0 True True True True 0 0 True
+3 Apple|APPLE: 0 True True True True 0 0 True
+3 Apple|app: 2 False False True False 0 0 True
+3 Apple|ap: 3 False False True False 0 0 True
+3 Apple|: 5 False False True True 0 5 True
+3 Apple|pPl: -15 False False False False 1 1 True
+3 Apple|ÿes: -311 False False False False -1 -1 False
+3 Apple|ŸES: -311 False False False False -1 -1 False
+3 Apple|Café: -2 False False False False -1 -1 False
+3 Apple|CAFÉ: -2 False False False False -1 -1 False
+3 Apple|Ωx: -872 False False False False -1 -1 False
+3 Apple: 2 1 -1 False
+3 APPLE|apple: 0 True True True True 0 0 True
+3 APPLE|Apple: 0 True True True True 0 0 True
+3 APPLE|APPLE: 0 True True True True 0 0 True
+3 APPLE|app: 2 False False True False 0 0 True
+3 APPLE|ap: 3 False False True False 0 0 True
+3 APPLE|: 5 False False True True 0 5 True
+3 APPLE|pPl: -15 False False False False 1 1 True
+3 APPLE|ÿes: -311 False False False False -1 -1 False
+3 APPLE|ŸES: -311 False False False False -1 -1 False
+3 APPLE|Café: -2 False False False False -1 -1 False
+3 APPLE|CAFÉ: -2 False False False False -1 -1 False
+3 APPLE|Ωx: -872 False False False False -1 -1 False
+3 APPLE: 2 1 -1 False
+3 app|apple: -2 False False False False -1 -1 False
+3 app|Apple: -2 False False False False -1 -1 False
+3 app|APPLE: -2 False False False False -1 -1 False
+3 app|app: 0 True True True True 0 0 True
+3 app|ap: 1 False False True False 0 0 True
+3 app|: 3 False False True True 0 3 True
+3 app|pPl: -15 False False False False -1 -1 False
+3 app|ÿes: -311 False False False False -1 -1 False
+3 app|ŸES: -311 False False False False -1 -1 False
+3 app|Café: -2 False False False False -1 -1 False
+3 app|CAFÉ: -2 False False False False -1 -1 False
+3 app|Ωx: -872 False False False False -1 -1 False
+3 app: 2 1 -1 False
+3 ap|apple: -3 False False False False -1 -1 False
+3 ap|Apple: -3 False False False False -1 -1 False
+3 ap|APPLE: -3 False False False False -1 -1 False
+3 ap|app: -1 False False False False -1 -1 False
+3 ap|ap: 0 True True True True 0 0 True
+3 ap|: 2 False False True True 0 2 True
+3 ap|pPl: -15 False False False False -1 -1 False
+3 ap|ÿes: -311 False False False False -1 -1 False
+3 ap|ŸES: -311 False False False False -1 -1 False
+3 ap|Café: -2 False False False False -1 -1 False
+3 ap|CAFÉ: -2 False False False False -1 -1 False
+3 ap|Ωx: -872 False False False False -1 -1 False
+3 ap: -1 1 -1 False
+3 |apple: -5 False False False False -1 -1 False
+3 |Apple: -5 False False False False -1 -1 False
+3 |APPLE: -5 False False False False -1 -1 False
+3 |app: -3 False False False False -1 -1 False
+3 |ap: -2 False False False False -1 -1 False
+3 |: 0 True True True True 0 0 True
+3 |pPl: -3 False False False False -1 -1 False
+3 |ÿes: -3 False False False False -1 -1 False
+3 |ŸES: -3 False False False False -1 -1 False
+3 |Café: -4 False False False False -1 -1 False
+3 |CAFÉ: -4 False False False False -1 -1 False
+3 |Ωx: -2 False False False False -1 -1 False
+3 : -1 1 -1 False
+3 pPl|apple: 15 False False False False -1 -1 False
+3 pPl|Apple: 15 False False False False -1 -1 False
+3 pPl|APPLE: 15 False False False False -1 -1 False
+3 pPl|app: 15 False False False False -1 -1 False
+3 pPl|ap: 15 False False False False -1 -1 False
+3 pPl|: 3 False False True True 0 3 True
+3 pPl|pPl: 0 True True True True 0 0 True
+3 pPl|ÿes: -296 False False False False -1 -1 False
+3 pPl|ŸES: -296 False False False False -1 -1 False
+3 pPl|Café: 13 False False False False -1 -1 False
+3 pPl|CAFÉ: 13 False False False False -1 -1 False
+3 pPl|Ωx: -857 False False False False -1 -1 False
+3 pPl: -1 1 -1 False
+3 ÿes|apple: 311 False False False False -1 -1 False
+3 ÿes|Apple: 311 False False False False -1 -1 False
+3 ÿes|APPLE: 311 False False False False -1 -1 False
+3 ÿes|app: 311 False False False False -1 -1 False
+3 ÿes|ap: 311 False False False False -1 -1 False
+3 ÿes|: 3 False False True True 0 3 True
+3 ÿes|pPl: 296 False False False False -1 -1 False
+3 ÿes|ÿes: 0 True True True True 0 0 True
+3 ÿes|ŸES: 0 True True True True 0 0 True
+3 ÿes|Café: 309 False False False False -1 -1 False
+3 ÿes|CAFÉ: 309 False False False False -1 -1 False
+3 ÿes|Ωx: -561 False False False False -1 -1 False
+3 ÿes: -1 1 -1 False
+3 ŸES|apple: 311 False False False False -1 -1 False
+3 ŸES|Apple: 311 False False False False -1 -1 False
+3 ŸES|APPLE: 311 False False False False -1 -1 False
+3 ŸES|app: 311 False False False False -1 -1 False
+3 ŸES|ap: 311 False False False False -1 -1 False
+3 ŸES|: 3 False False True True 0 3 True
+3 ŸES|pPl: 296 False False False False -1 -1 False
+3 ŸES|ÿes: 0 True True True True 0 0 True
+3 ŸES|ŸES: 0 True True True True 0 0 True
+3 ŸES|Café: 309 False False False False -1 -1 False
+3 ŸES|CAFÉ: 309 False False False False -1 -1 False
+3 ŸES|Ωx: -561 False False False False -1 -1 False
+3 ŸES: -1 1 -1 False
+3 Café|apple: 2 False False False False -1 -1 False
+3 Café|Apple: 2 False False False False -1 -1 False
+3 Café|APPLE: 2 False False False False -1 -1 False
+3 Café|app: 2 False False False False -1 -1 False
+3 Café|ap: 2 False False False False -1 -1 False
+3 Café|: 4 False False True True 0 4 True
+3 Café|pPl: -13 False False False False -1 -1 False
+3 Café|ÿes: -309 False False False False -1 -1 False
+3 Café|ŸES: -309 False False False False -1 -1 False
+3 Café|Café: 0 True True True True 0 0 True
+3 Café|CAFÉ: 0 True True True True 0 0 True
+3 Café|Ωx: -870 False False False False -1 -1 False
+3 Café: -1 1 -1 False
+3 CAFÉ|apple: 2 False False False False -1 -1 False
+3 CAFÉ|Apple: 2 False False False False -1 -1 False
+3 CAFÉ|APPLE: 2 False False False False -1 -1 False
+3 CAFÉ|app: 2 False False False False -1 -1 False
+3 CAFÉ|ap: 2 False False False False -1 -1 False
+3 CAFÉ|: 4 False False True True 0 4 True
+3 CAFÉ|pPl: -13 False False False False -1 -1 False
+3 CAFÉ|ÿes: -309 False False False False -1 -1 False
+3 CAFÉ|ŸES: -309 False False False False -1 -1 False
+3 CAFÉ|Café: 0 True True True True 0 0 True
+3 CAFÉ|CAFÉ: 0 True True True True 0 0 True
+3 CAFÉ|Ωx: -870 False False False False -1 -1 False
+3 CAFÉ: -1 1 -1 False
+3 Ωx|apple: 872 False False False False -1 -1 False
+3 Ωx|Apple: 872 False False False False -1 -1 False
+3 Ωx|APPLE: 872 False False False False -1 -1 False
+3 Ωx|app: 872 False False False False -1 -1 False
+3 Ωx|ap: 872 False False False False -1 -1 False
+3 Ωx|: 2 False False True True 0 2 True
+3 Ωx|pPl: 857 False False False False -1 -1 False
+3 Ωx|ÿes: 561 False False False False -1 -1 False
+3 Ωx|ŸES: 561 False False False False -1 -1 False
+3 Ωx|Café: 870 False False False False -1 -1 False
+3 Ωx|CAFÉ: 870 False False False False -1 -1 False
+3 Ωx|Ωx: 0 True True True True 0 0 True
+3 Ωx: -1 1 -1 False
+4 apple|apple: 0 True True True True 0 0 True
+4 apple|Apple: 32 False False False False -1 -1 False
+4 apple|APPLE: 32 False False False False -1 -1 False
+4 apple|app: 108 False False True False 0 0 True
+4 apple|ap: 3 False False True False 0 0 True
+4 apple|: 97 False False True True 0 5 True
+4 apple|pPl: -15 False False False False -1 -1 False
+4 apple|ÿes: -158 False False False False -1 -1 False
+4 apple|ŸES: -279 False False False False -1 -1 False
+4 apple|Café: 30 False False False False -1 -1 False
+4 apple|CAFÉ: 30 False False False False -1 -1 False
+4 apple|Ωx: -840 False False False False -1 -1 False
+4 apple: 2 1 -1 False
+4 Apple|apple: -32 False False False False -1 -1 False
+4 Apple|Apple: 0 True True True True 0 0 True
+4 Apple|APPLE: 32 False False False False -1 -1 False
+4 Apple|app: -32 False False False False -1 -1 False
+4 Apple|ap: -32 False False False False -1 -1 False
+4 Apple|: 65 False False True True 0 5 True
+4 Apple|pPl: -47 False False False False -1 -1 False
+4 Apple|ÿes: -190 False False False False -1 -1 False
+4 Apple|ŸES: -311 False False False False -1 -1 False
+4 Apple|Café: -2 False False False False -1 -1 False
+4 Apple|CAFÉ: -2 False False False False -1 -1 False
+4 Apple|Ωx: -872 False False False False -1 -1 False
+4 Apple: 2 1 -1 False
+4 APPLE|apple: -32 False False False False -1 -1 False
+4 APPLE|Apple: -32 False False False False -1 -1 False
+4 APPLE|APPLE: 0 True True True True 0 0 True
+4 APPLE|app: -32 False False False False -1 -1 False
+4 APPLE|ap: -32 False False False False -1 -1 False
+4 APPLE|: 65 False False True True 0 5 True
+4 APPLE|pPl: -47 False False False False -1 -1 False
+4 APPLE|ÿes: -190 False False False False -1 -1 False
+4 APPLE|ŸES: -311 False False False False -1 -1 False
+4 APPLE|Café: -2 False False False False -1 -1 False
+4 APPLE|CAFÉ: -2 False False False False -1 -1 False
+4 APPLE|Ωx: -872 False False False False -1 -1 False
+4 APPLE: -1 1 -1 False
+4 app|apple: -108 False False False False -1 -1 False
+4 app|Apple: 32 False False False False -1 -1 False
+4 app|APPLE: 32 False False False False -1 -1 False
+4 app|app: 0 True True True True 0 0 True
+4 app|ap: 1 False False True False 0 0 True
+4 app|: 97 False False True True 0 3 True
+4 app|pPl: -15 False False False False -1 -1 False
+4 app|ÿes: -158 False False False False -1 -1 False
+4 app|ŸES: -279 False False False False -1 -1 False
+4 app|Café: 30 False False False False -1 -1 False
+4 app|CAFÉ: 30 False False False False -1 -1 False
+4 app|Ωx: -840 False False False False -1 -1 False
+4 app: 2 1 -1 False
+4 ap|apple: -3 False False False False -1 -1 False
+4 ap|Apple: 32 False False False False -1 -1 False
+4 ap|APPLE: 32 False False False False -1 -1 False
+4 ap|app: -1 False False False False -1 -1 False
+4 ap|ap: 0 True True True True 0 0 True
+4 ap|: 97 False False True True 0 2 True
+4 ap|pPl: -15 False False False False -1 -1 False
+4 ap|ÿes: -158 False False False False -1 -1 False
+4 ap|ŸES: -279 False False False False -1 -1 False
+4 ap|Café: 30 False False False False -1 -1 False
+4 ap|CAFÉ: 30 False False False False -1 -1 False
+4 ap|Ωx: -840 False False False False -1 -1 False
+4 ap: -1 1 -1 False
+4 |apple: -97 False False False False -1 -1 False
+4 |Apple: -65 False False False False -1 -1 False
+4 |APPLE: -65 False False False False -1 -1 False
+4 |app: -97 False False False False -1 -1 False
+4 |ap: -97 False False False False -1 -1 False
+4 |: 0 True True True True 0 0 True
+4 |pPl: -112 False False False False -1 -1 False
+4 |ÿes: -255 False False False False -1 -1 False
+4 |ŸES: -376 False False False False -1 -1 False
+4 |Café: -67 False False False False -1 -1 False
+4 |CAFÉ: -67 False False False False -1 -1 False
+4 |Ωx: -937 False False False False -1 -1 False
+4 : -1 1 -1 False
+4 pPl|apple: 15 False False False False -1 -1 False
+4 pPl|Apple: 47 False False False False -1 -1 False
+4 pPl|APPLE: 47 False False False False -1 -1 False
+4 pPl|app: 15 False False False False -1 -1 False
+4 pPl|ap: 15 False False False False -1 -1 False
+4 pPl|: 112 False False True True 0 3 True
+4 pPl|pPl: 0 True True True True 0 0 True
+4 pPl|ÿes: -143 False False False False -1 -1 False
+4 pPl|ŸES: -264 False False False False -1 -1 False
+4 pPl|Café: 45 False False False False -1 -1 False
+4 pPl|CAFÉ: 45 False False False False -1 -1 False
+4 pPl|Ωx: -825 False False False False -1 -1 False
+4 pPl: -1 1 -1 False
+4 ÿes|apple: 158 False False False False -1 -1 False
+4 ÿes|Apple: 190 False False False False -1 -1 False
+4 ÿes|APPLE: 190 False False False False -1 -1 False
+4 ÿes|app: 158 False False False False -1 -1 False
+4 ÿes|ap: 158 False False False False -1 -1 False
+4 ÿes|: 255 False False True True 0 3 True
+4 ÿes|pPl: 143 False False False False -1 -1 False
+4 ÿes|ÿes: 0 True True True True 0 0 True
+4 ÿes|ŸES: -121 False False False False -1 -1 False
+4 ÿes|Café: 188 False False False False -1 -1 False
+4 ÿes|CAFÉ: 188 False False False False -1 -1 False
+4 ÿes|Ωx: -682 False False False False -1 -1 False
+4 ÿes: -1 1 -1 False
+4 ŸES|apple: 279 False False False False -1 -1 False
+4 ŸES|Apple: 311 False False False False -1 -1 False
+4 ŸES|APPLE: 311 False False False False -1 -1 False
+4 ŸES|app: 279 False False False False -1 -1 False
+4 ŸES|ap: 279 False False False False -1 -1 False
+4 ŸES|: 376 False False True True 0 3 True
+4 ŸES|pPl: 264 False False False False -1 -1 False
+4 ŸES|ÿes: 121 False False False False -1 -1 False
+4 ŸES|ŸES: 0 True True True True 0 0 True
+4 ŸES|Café: 309 False False False False -1 -1 False
+4 ŸES|CAFÉ: 309 False False False False -1 -1 False
+4 ŸES|Ωx: -561 False False False False -1 -1 False
+4 ŸES: -1 1 -1 False
+4 Café|apple: -30 False False False False -1 -1 False
+4 Café|Apple: 2 False False False False -1 -1 False
+4 Café|APPLE: 2 False False False False -1 -1 False
+4 Café|app: -30 False False False False -1 -1 False
+4 Café|ap: -30 False False False False -1 -1 False
+4 Café|: 67 False False True True 0 4 True
+4 Café|pPl: -45 False False False False -1 -1 False
+4 Café|ÿes: -188 False False False False -1 -1 False
+4 Café|ŸES: -309 False False False False -1 -1 False
+4 Café|Café: 0 True True True True 0 0 True
+4 Café|CAFÉ: 32 False False False False -1 -1 False
+4 Café|Ωx: -870 False False False False -1 -1 False
+4 Café: -1 1 -1 False
+4 CAFÉ|apple: -30 False False False False -1 -1 False
+4 CAFÉ|Apple: 2 False False False False -1 -1 False
+4 CAFÉ|APPLE: 2 False False False False -1 -1 False
+4 CAFÉ|app: -30 False False False False -1 -1 False
+4 CAFÉ|ap: -30 False False False False -1 -1 False
+4 CAFÉ|: 67 False False True True 0 4 True
+4 CAFÉ|pPl: -45 False False False False -1 -1 False
+4 CAFÉ|ÿes: -188 False False False False -1 -1 False
+4 CAFÉ|ŸES: -309 False False False False -1 -1 False
+4 CAFÉ|Café: -32 False False False False -1 -1 False
+4 CAFÉ|CAFÉ: 0 True True True True 0 0 True
+4 CAFÉ|Ωx: -870 False False False False -1 -1 False
+4 CAFÉ: -1 1 -1 False
+4 Ωx|apple: 840 False False False False -1 -1 False
+4 Ωx|Apple: 872 False False False False -1 -1 False
+4 Ωx|APPLE: 872 False False False False -1 -1 False
+4 Ωx|app: 840 False False False False -1 -1 False
+4 Ωx|ap: 840 False False False False -1 -1 False
+4 Ωx|: 937 False False True True 0 2 True
+4 Ωx|pPl: 825 False False False False -1 -1 False
+4 Ωx|ÿes: 682 False False False False -1 -1 False
+4 Ωx|ŸES: 561 False False False False -1 -1 False
+4 Ωx|Café: 870 False False False False -1 -1 False
+4 Ωx|CAFÉ: 870 False False False False -1 -1 False
+4 Ωx|Ωx: 0 True True True True 0 0 True
+4 Ωx: -1 1 -1 False
+5 apple|apple: 0 True True True True 0 0 True
+5 apple|Apple: 0 True True True True 0 0 True
+5 apple|APPLE: 0 True True True True 0 0 True
+5 apple|app: 2 False False True False 0 0 True
+5 apple|ap: 3 False False True False 0 0 True
+5 apple|: 5 False False True True 0 5 True
+5 apple|pPl: -15 False False False False 1 1 True
+5 apple|ÿes: -311 False False False False -1 -1 False
+5 apple|ŸES: -311 False False False False -1 -1 False
+5 apple|Café: -2 False False False False -1 -1 False
+5 apple|CAFÉ: -2 False False False False -1 -1 False
+5 apple|Ωx: -872 False False False False -1 -1 False
+5 apple: 2 1 -1 False
+5 Apple|apple: 0 True True True True 0 0 True
+5 Apple|Apple: 0 True True True True 0 0 True
+5 Apple|APPLE: 0 True True True True 0 0 True
+5 Apple|app: 2 False False True False 0 0 True
+5 Apple|ap: 3 False False True False 0 0 True
+5 Apple|: 5 False False True True 0 5 True
+5 Apple|pPl: -15 False False False False 1 1 True
+5 Apple|ÿes: -311 False False False False -1 -1 False
+5 Apple|ŸES: -311 False False False False -1 -1 False
+5 Apple|Café: -2 False False False False -1 -1 False
+5 Apple|CAFÉ: -2 False False False False -1 -1 False
+5 Apple|Ωx: -872 False False False False -1 -1 False
+5 Apple: 2 1 -1 False
+5 APPLE|apple: 0 True True True True 0 0 True
+5 APPLE|Apple: 0 True True True True 0 0 True
+5 APPLE|APPLE: 0 True True True True 0 0 True
+5 APPLE|app: 2 False False True False 0 0 True
+5 APPLE|ap: 3 False False True False 0 0 True
+5 APPLE|: 5 False False True True 0 5 True
+5 APPLE|pPl: -15 False False False False 1 1 True
+5 APPLE|ÿes: -311 False False False False -1 -1 False
+5 APPLE|ŸES: -311 False False False False -1 -1 False
+5 APPLE|Café: -2 False False False False -1 -1 False
+5 APPLE|CAFÉ: -2 False False False False -1 -1 False
+5 APPLE|Ωx: -872 False False False False -1 -1 False
+5 APPLE: 2 1 -1 False
+5 app|apple: -2 False False False False -1 -1 False
+5 app|Apple: -2 False False False False -1 -1 False
+5 app|APPLE: -2 False False False False -1 -1 False
+5 app|app: 0 True True True True 0 0 True
+5 app|ap: 1 False False True False 0 0 True
+5 app|: 3 False False True True 0 3 True
+5 app|pPl: -15 False False False False -1 -1 False
+5 app|ÿes: -311 False False False False -1 -1 False
+5 app|ŸES: -311 False False False False -1 -1 False
+5 app|Café: -2 False False False False -1 -1 False
+5 app|CAFÉ: -2 False False False False -1 -1 False
+5 app|Ωx: -872 False False False False -1 -1 False
+5 app: 2 1 -1 False
+5 ap|apple: -3 False False False False -1 -1 False
+5 ap|Apple: -3 False False False False -1 -1 False
+5 ap|APPLE: -3 False False False False -1 -1 False
+5 ap|app: -1 False False False False -1 -1 False
+5 ap|ap: 0 True True True True 0 0 True
+5 ap|: 2 False False True True 0 2 True
+5 ap|pPl: -15 False False False False -1 -1 False
+5 ap|ÿes: -311 False False False False -1 -1 False
+5 ap|ŸES: -311 False False False False -1 -1 False
+5 ap|Café: -2 False False False False -1 -1 False
+5 ap|CAFÉ: -2 False False False False -1 -1 False
+5 ap|Ωx: -872 False False False False -1 -1 False
+5 ap: -1 1 -1 False
+5 |apple: -5 False False False False -1 -1 False
+5 |Apple: -5 False False False False -1 -1 False
+5 |APPLE: -5 False False False False -1 -1 False
+5 |app: -3 False False False False -1 -1 False
+5 |ap: -2 False False False False -1 -1 False
+5 |: 0 True True True True 0 0 True
+5 |pPl: -3 False False False False -1 -1 False
+5 |ÿes: -3 False False False False -1 -1 False
+5 |ŸES: -3 False False False False -1 -1 False
+5 |Café: -4 False False False False -1 -1 False
+5 |CAFÉ: -4 False False False False -1 -1 False
+5 |Ωx: -2 False False False False -1 -1 False
+5 : -1 1 -1 False
+5 pPl|apple: 15 False False False False -1 -1 False
+5 pPl|Apple: 15 False False False False -1 -1 False
+5 pPl|APPLE: 15 False False False False -1 -1 False
+5 pPl|app: 15 False False False False -1 -1 False
+5 pPl|ap: 15 False False False False -1 -1 False
+5 pPl|: 3 False False True True 0 3 True
+5 pPl|pPl: 0 True True True True 0 0 True
+5 pPl|ÿes: -296 False False False False -1 -1 False
+5 pPl|ŸES: -296 False False False False -1 -1 False
+5 pPl|Café: 13 False False False False -1 -1 False
+5 pPl|CAFÉ: 13 False False False False -1 -1 False
+5 pPl|Ωx: -857 False False False False -1 -1 False
+5 pPl: -1 1 -1 False
+5 ÿes|apple: 311 False False False False -1 -1 False
+5 ÿes|Apple: 311 False False False False -1 -1 False
+5 ÿes|APPLE: 311 False False False False -1 -1 False
+5 ÿes|app: 311 False False False False -1 -1 False
+5 ÿes|ap: 311 False False False False -1 -1 False
+5 ÿes|: 3 False False True True 0 3 True
+5 ÿes|pPl: 296 False False False False -1 -1 False
+5 ÿes|ÿes: 0 True True True True 0 0 True
+5 ÿes|ŸES: 0 True True True True 0 0 True
+5 ÿes|Café: 309 False False False False -1 -1 False
+5 ÿes|CAFÉ: 309 False False False False -1 -1 False
+5 ÿes|Ωx: -561 False False False False -1 -1 False
+5 ÿes: -1 1 -1 False
+5 ŸES|apple: 311 False False False False -1 -1 False
+5 ŸES|Apple: 311 False False False False -1 -1 False
+5 ŸES|APPLE: 311 False False False False -1 -1 False
+5 ŸES|app: 311 False False False False -1 -1 False
+5 ŸES|ap: 311 False False False False -1 -1 False
+5 ŸES|: 3 False False True True 0 3 True
+5 ŸES|pPl: 296 False False False False -1 -1 False
+5 ŸES|ÿes: 0 True True True True 0 0 True
+5 ŸES|ŸES: 0 True True True True 0 0 True
+5 ŸES|Café: 309 False False False False -1 -1 False
+5 ŸES|CAFÉ: 309 False False False False -1 -1 False
+5 ŸES|Ωx: -561 False False False False -1 -1 False
+5 ŸES: -1 1 -1 False
+5 Café|apple: 2 False False False False -1 -1 False
+5 Café|Apple: 2 False False False False -1 -1 False
+5 Café|APPLE: 2 False False False False -1 -1 False
+5 Café|app: 2 False False False False -1 -1 False
+5 Café|ap: 2 False False False False -1 -1 False
+5 Café|: 4 False False True True 0 4 True
+5 Café|pPl: -13 False False False False -1 -1 False
+5 Café|ÿes: -309 False False False False -1 -1 False
+5 Café|ŸES: -309 False False False False -1 -1 False
+5 Café|Café: 0 True True True True 0 0 True
+5 Café|CAFÉ: 0 True True True True 0 0 True
+5 Café|Ωx: -870 False False False False -1 -1 False
+5 Café: -1 1 -1 False
+5 CAFÉ|apple: 2 False False False False -1 -1 False
+5 CAFÉ|Apple: 2 False False False False -1 -1 False
+5 CAFÉ|APPLE: 2 False False False False -1 -1 False
+5 CAFÉ|app: 2 False False False False -1 -1 False
+5 CAFÉ|ap: 2 False False False False -1 -1 False
+5 CAFÉ|: 4 False False True True 0 4 True
+5 CAFÉ|pPl: -13 False False False False -1 -1 False
+5 CAFÉ|ÿes: -309 False False False False -1 -1 False
+5 CAFÉ|ŸES: -309 False False False False -1 -1 False
+5 CAFÉ|Café: 0 True True True True 0 0 True
+5 CAFÉ|CAFÉ: 0 True True True True 0 0 True
+5 CAFÉ|Ωx: -870 False False False False -1 -1 False
+5 CAFÉ: -1 1 -1 False
+5 Ωx|apple: 872 False False False False -1 -1 False
+5 Ωx|Apple: 872 False False False False -1 -1 False
+5 Ωx|APPLE: 872 False False False False -1 -1 False
+5 Ωx|app: 872 False False False False -1 -1 False
+5 Ωx|ap: 872 False False False False -1 -1 False
+5 Ωx|: 2 False False True True 0 2 True
+5 Ωx|pPl: 857 False False False False -1 -1 False
+5 Ωx|ÿes: 561 False False False False -1 -1 False
+5 Ωx|ŸES: 561 False False False False -1 -1 False
+5 Ωx|Café: 870 False False False False -1 -1 False
+5 Ωx|CAFÉ: 870 False False False False -1 -1 False
+5 Ωx|Ωx: 0 True True True True 0 0 True
+5 Ωx: -1 1 -1 False
+0
 True
 False
-True False 20
-5: a|b||c|
-3: a|b|c
-ptos ---- 2
+True
+True
 5
-Hoo!l

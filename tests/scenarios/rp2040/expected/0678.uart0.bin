@@ -1,17 +1,22 @@
-session commands open
-undo temp
-undo fan 2
-session commands closed
-led: 4
-temp: 3
-beep: 2
-undo: 2
-fan: 1
-jobs: [led on] [temp] [led off] [led on] [beep 3] [temp] [fan 2] [temp] [led off] [beep 1]
-history 8, last beep 1
-cellar 12
-south 17
-north 21
-roof 30
-warm: 2
-total 64160
+Thermometer { Name = outside, Pin = 4, Offset = -0.5 }
+Thermometer { Name = inside, Pin = 5, Offset = -0.5 }
+Hygrometer { Name = air, Pin = 6 }
+True
+False
+False
+True
+Range { Low = 18, High = 24 }
+Range { Low = 18, High = 26 }
+True
+30
+Reading { Source = Thermometer { Name = outside, Pin = 4, Offset = -0.5 }, Value = 12, Expected = Range { Low = 18, High = 24 }, InRange = False }
+True False
+sensor      pin  value  ok
+outside       4     12  no
+inside        5     21  yes
+air           6     72  no
+inside        5     25  no
+4 readings, 3 of them out of range
+175
+Thermometer on pin 4
+Hygrometer on pin 6

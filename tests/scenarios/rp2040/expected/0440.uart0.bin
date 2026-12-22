@@ -1,26 +1,16 @@
-0
--1.35
-99.99905
-99.9999999999986
-5
-1.4142135623730951
-1.4142135
-0.10000000074505806
-2.25
-Infinity
--Infinity
-NaN
-False
+busiest lane: 2 with 31 cars
+min 7, max 31, total 69
+(7, 31, 69)
+Red 2s; Green 8s; Green 4s; Yellow 1s; Red 6s; Green 8s; 
+north 31, south 12
 True
 False
+True -1
 True
-NaN
--0
--3
-2147483647
-9223372036854775807
-0
-44
-0
-10000000000000000000
-1.5
+21 False
+0 11 22 
+bus, north, south, east (4)
+(62, south)
+(24, north)
+(23, east)
+fullest: south at 62%

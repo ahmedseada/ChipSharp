@@ -1,13 +1,20 @@
-booting {program} (37 UF2 blocks), running 20000 ms of simulated time
-[     0.072 ms] UART0 baud 116604
-[     0.072 ms] UART0 baud 115207
-[     0.072 ms] GPIO0 input pull-down
-[     0.080 ms] UART0: cat 4 1 8
-[     0.102 ms] UART0: dog 4 2 110 3 11 8
-[     0.122 ms] UART0: puppy 1 120 19 8 3
-[     0.125 ms] UART0: 11
-[     0.137 ms] UART0: 10 10 5 3
-[     0.139 ms] UART0: 3
-[     0.140 ms] UART0: True
-[     0.142 ms] UART0: dog
-[     0.143 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (40 UF2 blocks), running 20000 ms of simulated time
+[     0.068 ms] UART0 baud 116604
+[     0.068 ms] UART0 baud 115207
+[     0.068 ms] GPIO0 input pull-down
+[     0.069 ms] UART0: True
+[     0.081 ms] UART0: dog says woof on 4 legs
+[     0.093 ms] UART0: puppy says yip on 4 legs
+[     0.105 ms] UART0: bird says tweet on 2 legs
+[     0.118 ms] UART0: bird says tweet on 2 legs
+[     0.122 ms] UART0: 65
+[     0.123 ms] UART0: 2
+[     0.127 ms] UART0: 10
+[     0.131 ms] UART0: hello
+[     0.133 ms] UART0: tweet
+[     0.138 ms] UART0: 15yip
+[     0.150 ms] UART0: 11
+[     0.155 ms] UART0: 10
+[     0.158 ms] UART0: 6
+[     0.163 ms] UART0: dog
+[     0.163 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

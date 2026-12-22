@@ -1,2 +1,2 @@
 before
-Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.
+Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.

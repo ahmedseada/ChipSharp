@@ -1,14 +1,9 @@
--10
-3
-3000000007
-True
-20
-200
-3447
--1000
-94
--277269
--710
-18446744073709551615
-48148113
-22
+True 0x68
+True True True 8
+False False False
+True False False True
+False False
+True 0x58
+I2C0: 1 0x68
+I2C1: 1 0x76
+0

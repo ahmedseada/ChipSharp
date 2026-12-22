@@ -1,7 +1,16 @@
-booting {program} (23 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.059 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 6, inclusive. (Parameter 'digits')
-[     0.059 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001290, e.g. a division by zero
+booting {program} (169 UF2 blocks), running 10000 ms of simulated time
+[     6.418 ms] UART0 baud 116604
+[     6.418 ms] UART0 baud 115207
+[     6.418 ms] GPIO0 input pull-down
+[     6.419 ms] UART0: 2754
+[     8.416 ms] UART0: 172
+[    28.628 ms] UART0: 18382
+[    41.692 ms] UART0: 11234
+[    54.848 ms] UART0: 11325
+[    63.943 ms] UART0: 7267
+[    78.863 ms] UART0: 13089
+[   117.798 ms] UART0: 37103
+[   135.594 ms] UART0: 15965
+[   156.025 ms] UART0: 18600
+[   156.199 ms] UART0: 6.780015131343151E+32
+[   156.199 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

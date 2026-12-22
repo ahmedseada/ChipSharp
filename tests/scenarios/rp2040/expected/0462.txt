@@ -1,15 +1,17 @@
-booting {program} (83 UF2 blocks), running 120000 ms of simulated time
-[     2.207 ms] UART0 baud 116604
-[     2.207 ms] UART0 baud 115207
-[     2.207 ms] GPIO0 input pull-down
-[     2.216 ms] UART0: readings: 5, numbers: 5
-[     2.415 ms] UART0: contains (3, 30): True, (3, 31): False
-[     2.492 ms] UART0: contains 16: True, 17: False
-[     2.519 ms] UART0: popped: 50 25
-[     3.305 ms] UART0: array: 9 readings, total 204, past the end: True
-[     3.584 ms] UART0: list: 9 readings, total 204, past the end: True
-[     3.599 ms] UART0: new T(): sensor -1, 0
-[     3.639 ms] UART0: equal: True False
-[   769.745 ms] UART0: checksum: 120018
-[   769.787 ms] UART0: 4321
-[   769.788 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (75 UF2 blocks), running 120000 ms of simulated time
+[     1.370 ms] UART0 baud 116604
+[     1.370 ms] UART0 baud 115207
+[     1.370 ms] GPIO0 input pull-down
+[     1.410 ms] UART0: squares: 36 25 16 9 4 1
+[     1.473 ms] UART0: rectangle: 4 sides, 3 x 6 = 18, at (5, -1)
+[     1.504 ms] UART0: triangle: 3 sides, at (1, 2)
+[     1.506 ms] UART0: True
+[     1.509 ms] UART0: False
+[     1.882 ms] UART0: tree: 10 20 30 35 40 50 60 65 70 80, 10 keys, 4 deep
+[   987.203 ms] UART0: 100000 nodes made, their sum 250900000
+[   987.299 ms] UART0: the squares still sum to 91, the tree still has 10 keys
+[   987.303 ms] UART0: True
+[   987.309 ms] UART0: 36
+[   987.314 ms] UART0: 25
+[   987.334 ms] UART0: 1
+[   987.335 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

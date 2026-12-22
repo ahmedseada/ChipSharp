@@ -1,20 +1,6 @@
-booting {program} (26 UF2 blocks), running 100 ms of simulated time
-[     0.345 ms] GPIO2 input pull-down
-[     0.748 ms] WS2812 GPIO2 bits: 0 is 288/960 ns, 1 is 624/624 ns
-[     0.748 ms] WS2812 GPIO2 ff0000 004000 000000 000040
-[     1.180 ms] WS2812 GPIO2 123456 123456 123456 123456
-[     1.612 ms] WS2812 GPIO2 bits: 0 is 288/960 ns
-[     1.612 ms] WS2812 GPIO2 000000 000000 000000 000000
-[     1.959 ms] GPIO3 input pull-down
-[     2.122 ms] SK6812RGBW GPIO3 bits: 0 is 288/960 ns, 1 is 624/624 ns
-[     2.122 ms] SK6812RGBW GPIO3 0a141e28 010203ff
-[     2.639 ms] GPIO4 input pull-down
-[     2.722 ms] WS2812 GPIO4 bits: 0 is 400/840 ns, 1 is 800/440 ns
-[     2.722 ms] WS2812 GPIO4 010203
-[     3.290 ms] GPIO5 input pull-down
-[     3.608 ms] GPIO6 input pull-down
-[     3.922 ms] WS2812 GPIO6 bits: 0 is 288/960 ns, 1 is 624/624 ns
-[     3.922 ms] WS2812 GPIO6 8001ff
-[     4.253 ms] WS2812 GPIO5 bits: 0 is 288/960 ns, 1 is 624/624 ns
-[     4.253 ms] WS2812 GPIO5 8001ff
-[     4.275 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (14 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.085 ms] UART0: Unhandled exception. System.ArgumentException: An I2C clock of 5000000 Hz is not one the RP2040 makes: it is from 2000 to 1000000 Hz (100000 is standard mode, 400000 fast mode, 1000000 fast mode plus). (Parameter 'frequency')
+[     0.085 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a44, e.g. a division by zero

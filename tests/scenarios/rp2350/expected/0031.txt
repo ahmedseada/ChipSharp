@@ -1,17 +1,30 @@
-booting {program} (42 UF2 blocks), running 1200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100005e8
-[     0.253 ms] GPIO4 input pull-up
-[     0.253 ms] GPIO5 input pull-up
-[     0.254 ms] I2C0 400000 Hz
-[     0.255 ms] I2C0 0x68 write 75, read 68
-[     0.257 ms] UART0 baud 115741
-[     0.257 ms] UART0 baud 115207
-[     0.264 ms] UART0: MPU-6050 at address 104, WHO_AM_I 104
-[     0.265 ms] I2C0 0x68 write 6b 00
-[     0.270 ms] I2C0 0x68 write 3b, read 20 00 f0 00 40 00 ef 5c 05 1e fd 71 00 00
-[     0.305 ms] UART0: acceleration (mg): x 500, y -250, z 1000; rotation (degrees/s): x 10.0, y -5.0, z 0.0; temperature 24.00 C
-[   500.311 ms] I2C0 0x68 write 3b, read 20 00 f0 00 40 00 ef 5c 05 1e fd 71 00 00
-[   500.346 ms] UART0: acceleration (mg): x 500, y -250, z 1000; rotation (degrees/s): x 10.0, y -5.0, z 0.0; temperature 24.00 C
-[  1000.352 ms] I2C0 0x68 write 3b, read 20 00 f0 00 40 00 ef 5c 05 1e fd 71 00 00
-[  1000.387 ms] UART0: acceleration (mg): x 500, y -250, z 1000; rotation (degrees/s): x 10.0, y -5.0, z 0.0; temperature 24.00 C
-[  1200.000 ms] stopped: 1200 ms of simulated time have passed
+booting {program} (18 UF2 blocks), running 2100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000374
+[     0.251 ms] GPIO2 low
+[     0.252 ms] GPIO3 low
+[     0.252 ms] GPIO4 low
+[     0.252 ms] GPIO5 low
+[     0.253 ms] GPIO6 low
+[     0.253 ms] GPIO7 low
+[     0.253 ms] GPIO8 low
+[     0.254 ms] GPIO2 high
+[     0.254 ms] GPIO3 high
+[     0.254 ms] GPIO4 high
+[     0.254 ms] GPIO5 high
+[     0.254 ms] GPIO6 high
+[     0.254 ms] GPIO7 high
+[     0.255 ms] UART0 baud 115741
+[     0.255 ms] UART0 baud 115207
+[     0.257 ms] UART0: digit 0
+[  1000.259 ms] GPIO2 low
+[  1000.259 ms] GPIO5 low
+[  1000.259 ms] GPIO6 low
+[  1000.259 ms] GPIO7 low
+[  1000.262 ms] UART0: digit 1
+[  2000.264 ms] GPIO2 high
+[  2000.264 ms] GPIO4 low
+[  2000.264 ms] GPIO5 high
+[  2000.264 ms] GPIO6 high
+[  2000.265 ms] GPIO8 high
+[  2000.267 ms] UART0: digit 2
+[  2100.000 ms] stopped: 2100 ms of simulated time have passed

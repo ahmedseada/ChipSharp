@@ -1,1 +1,2 @@
-Unhandled exception. System.ArgumentException: GPIO 30 does not exist: a bit stream's pin on the RP2040 is GPIO 0 to 29. (Parameter 'pin')
+start
+Unhandled exception. System.InvalidOperationException: GPIO 18 and GPIO 2 are the same PWM output (slice 1): GPIO 2 is a PWM output already. Stop GPIO 2 first, or use a pin of another slice.

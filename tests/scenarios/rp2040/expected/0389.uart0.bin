@@ -1,19 +1,19 @@
 before False False False False False False False False False False False False False -1 -1
-qmc5883l True True 1200 -900 3233
-hmc5883l True True 436 -327 3233
-adxl345 True True 128 -64 222
-ina226 True True 11980 200 2395
-max17048 True True 3850 875
-mcp9808 True True 2525
+qmc5883l True False 0 0 0
+hmc5883l True False 0 0 0
+adxl345 False False 0 0 0
+ina226 True False 0 0 0
+max17048 False False 0 0
+mcp9808 False False 0
 lm75 True True 2300
-sht4x True True 2500 4500
-bmp180 True True 1500 69962
-vl53l0x True True True 150
+sht4x False False -4500 0
+bmp180 False False 0 0
+vl53l0x True True False 8190
 max30102 True False False
 apds9960 True True 16
-tcs34725 True True 1200 600 300
-mpr121 True 0 9
-mcp4725 True True 1241
-pcf8575 True 65535
-pcf8563 True False
-later Left 72
+tcs34725 False False 0 0 0
+mpr121 True 0 -1
+mcp4725 False False -1
+pcf8575 True 32767
+pcf8563 True True
+later Down 180

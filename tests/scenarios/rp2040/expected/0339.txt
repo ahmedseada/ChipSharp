@@ -1,28 +1,14 @@
-booting {program} (82 UF2 blocks), running 20000 ms of simulated time
-[     0.110 ms] UART0 baud 116604
-[     0.110 ms] UART0 baud 115207
-[     0.110 ms] GPIO0 input pull-down
-[     0.114 ms] UART0: open level 2
-[     0.143 ms] UART0: open level 1
-[     0.172 ms] UART0: open level 0
-[     0.184 ms] UART0: item 1
-[     0.193 ms] UART0: close level 0
-[     0.200 ms] UART0: guard 0 released
-[     0.207 ms] UART0: close level 1
-[     0.214 ms] UART0: guard 1 released
-[     0.220 ms] UART0: close level 2
-[     0.228 ms] UART0: guard 2 released
-[     0.279 ms] UART0: caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
-[     0.293 ms] UART0: open countdown
-[     0.295 ms] UART0: 3
-[     0.301 ms] UART0: 2
-[     0.308 ms] UART0: 1
-[     0.328 ms] UART0: countdown finally
-[     0.333 ms] UART0: close countdown
-[     0.348 ms] UART0: caught: no zero
-[     0.361 ms] UART0: open countdown
-[     0.364 ms] UART0: 5
-[     0.384 ms] UART0: countdown finally
-[     0.390 ms] UART0: close countdown
-[     0.397 ms] UART0: caught: stop the loop
-[     0.397 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (81 UF2 blocks), running 20000 ms of simulated time
+[     0.100 ms] UART0 baud 116604
+[     0.100 ms] UART0 baud 115207
+[     0.101 ms] GPIO0 input pull-down
+[     0.114 ms] UART0: null name: Value cannot be null. (Parameter 'name')
+[     0.178 ms] UART0: range index 1: Too far. (Parameter 'index')
+[     0.181 ms] UART0: Actual value was 1.
+[     0.213 ms] UART0: argument value: Bad argument. (Parameter 'value')
+[     0.234 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
+[     0.258 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+[     0.267 ms] UART0: system no
+[     0.277 ms] UART0: format, no variable
+[     0.286 ms] UART0: anything else
+[     0.286 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

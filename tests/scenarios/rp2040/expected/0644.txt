@@ -1,28 +1,20 @@
-booting {program} (82 UF2 blocks), running 20000 ms of simulated time
-[     0.110 ms] UART0 baud 116604
-[     0.110 ms] UART0 baud 115207
-[     0.110 ms] GPIO0 input pull-down
-[     0.114 ms] UART0: open level 2
-[     0.143 ms] UART0: open level 1
-[     0.172 ms] UART0: open level 0
-[     0.184 ms] UART0: item 1
-[     0.193 ms] UART0: close level 0
-[     0.200 ms] UART0: guard 0 released
-[     0.207 ms] UART0: close level 1
-[     0.214 ms] UART0: guard 1 released
-[     0.220 ms] UART0: close level 2
-[     0.228 ms] UART0: guard 2 released
-[     0.279 ms] UART0: caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
-[     0.293 ms] UART0: open countdown
-[     0.295 ms] UART0: 3
-[     0.302 ms] UART0: 2
-[     0.308 ms] UART0: 1
-[     0.328 ms] UART0: countdown finally
-[     0.333 ms] UART0: close countdown
-[     0.348 ms] UART0: caught: no zero
-[     0.361 ms] UART0: open countdown
-[     0.364 ms] UART0: 5
-[     0.384 ms] UART0: countdown finally
-[     0.390 ms] UART0: close countdown
-[     0.397 ms] UART0: caught: stop the loop
-[     0.398 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (69 UF2 blocks), running 20000 ms of simulated time
+[     0.139 ms] UART0 baud 116604
+[     0.140 ms] UART0 baud 115207
+[     0.140 ms] GPIO0 input pull-down
+[     0.143 ms] UART0: leaving 0
+[     0.149 ms] UART0: leaving 1
+[     0.155 ms] UART0: leaving 2
+[     0.164 ms] UART0: caught at 3: bottom
+[     0.168 ms] UART0: leaving 3
+[     0.172 ms] UART0: leaving 4
+[     0.176 ms] UART0: leaving 5
+[     0.183 ms] UART0: 102
+[     0.190 ms] UART0: inner finally
+[     0.195 ms] UART0: caught a
+[     0.199 ms] UART0: outer finally
+[     0.211 ms] UART0: outer caught in catch
+[     0.214 ms] UART0: try
+[     0.222 ms] UART0: caught in finally
+[     0.233 ms] UART0: caught replaces it
+[     0.234 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

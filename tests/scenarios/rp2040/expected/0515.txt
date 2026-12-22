@@ -1,7 +1,7 @@
-booting {program} (12 UF2 blocks), running 1000 ms of simulated time
+booting {program} (15 UF2 blocks), running 1000 ms of simulated time
 [     0.022 ms] UART0 baud 116604
 [     0.022 ms] UART0 baud 115207
 [     0.022 ms] GPIO0 input pull-down
 [     0.024 ms] UART0: before
-[     0.034 ms] UART0: Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.
-[     0.034 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b18, e.g. a division by zero
+[     0.036 ms] UART0: Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.
+[     0.036 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000dbc, e.g. a division by zero

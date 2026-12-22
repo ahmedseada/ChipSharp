@@ -1,1 +1,4 @@
-1 pressed, 1 released, down False
+2
+1
+0
+Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.

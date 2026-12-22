@@ -1,19 +1,70 @@
-before False False False False False False False False False False False False False -1 -1
-qmc5883l True True 1200 -900 3233
-hmc5883l True True 436 -327 3233
-adxl345 True True 128 -64 222
-ina226 True True 11980 200 2395
-max17048 True True 3850 875
-mcp9808 True True 2525
-lm75 True True 2300
-sht4x True True 2500 4500
-bmp180 True True 1500 69962
-vl53l0x True True True 150
-max30102 True False False
-apds9960 True True 16
-tcs34725 True True 1200 600 300
-mpr121 True 0 9
-mcp4725 True True 1241
-pcf8575 True 65535
-pcf8563 True False
-later Left 72
+System.Exception: Exception of type 'System.Exception' was thrown.
+Exception of type 'System.Exception' was thrown.
+System.Exception
+
+System.InvalidOperationException: Operation is not valid due to the current state of the object.
+Operation is not valid due to the current state of the object.
+System.InvalidOperationException: Operation is not valid due to the current state of the object.
+Operation is not valid due to the current state of the object.
+System.ArgumentException: bad (Parameter 'value')
+bad (Parameter 'value')
+System.ArgumentException: Value does not fall within the expected range. (Parameter 'value')
+Value does not fall within the expected range. (Parameter 'value')
+System.ArgumentNullException: Value cannot be null. (Parameter 'name')
+Value cannot be null. (Parameter 'name')
+System.ArgumentNullException: given nothing (Parameter 'name')
+given nothing (Parameter 'name')
+System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'index')
+Specified argument was out of the range of valid values. (Parameter 'index')
+System.ArgumentOutOfRangeException: too big (Parameter 'index')
+too big (Parameter 'index')
+System.ArgumentOutOfRangeException: too big (Parameter 'index')
+Actual value was seven.
+too big (Parameter 'index')
+Actual value was seven.
+System.Collections.Generic.KeyNotFoundException: The given key was not present in the dictionary.
+The given key was not present in the dictionary.
+System.NotSupportedException: Specified method is not supported.
+Specified method is not supported.
+System.NotImplementedException: The method or operation is not implemented.
+The method or operation is not implemented.
+System.IndexOutOfRangeException: Index was outside the bounds of the array.
+Index was outside the bounds of the array.
+System.FormatException: not a number
+not a number
+System.OverflowException: Arithmetic operation resulted in an overflow.
+Arithmetic operation resulted in an overflow.
+System.DivideByZeroException: Attempted to divide by zero.
+Attempted to divide by zero.
+System.NullReferenceException: Object reference not set to an instance of an object.
+Object reference not set to an instance of an object.
+System.InvalidCastException: Specified cast is not valid.
+Specified cast is not valid.
+System.ObjectDisposedException: Cannot access a disposed object.
+Object name: 'sensor'.
+Cannot access a disposed object.
+Object name: 'sensor'.
+System.TimeoutException: The operation has timed out.
+The operation has timed out.
+System.ApplicationException: Error in the application.
+Error in the application.
+System.SystemException: Exception of type 'System.SystemException' was thrown.
+Exception of type 'System.SystemException' was thrown.
+Overheated: too hot: 90
+too hot: 90
+Quiet: Exception of type 'Quiet' was thrown.
+Exception of type 'Quiet' was thrown.
+Range: [out of range (Parameter 'speed')]
+[out of range (Parameter 'speed')]
+shown!
+Exception of type 'Shown' was thrown.
+System.InvalidOperationException: outer
+ ---> System.ArgumentException: inner (Parameter 'p')
+   --- End of inner exception stack trace ---
+outer
+inner (Parameter 'p')
+inner (Parameter 'p')
+y
+70
+True
+left

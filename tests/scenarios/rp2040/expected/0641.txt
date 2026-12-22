@@ -1,7 +1,14 @@
-booting {program} (57 UF2 blocks), running 5000 ms of simulated time
-[     0.085 ms] UART0 baud 116604
-[     0.085 ms] UART0 baud 115207
-[     0.085 ms] GPIO0 input pull-down
-[     0.087 ms] UART0: start
-[     0.141 ms] UART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[     0.141 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002fda, e.g. a division by zero
+booting {program} (81 UF2 blocks), running 20000 ms of simulated time
+[     0.100 ms] UART0 baud 116604
+[     0.100 ms] UART0 baud 115207
+[     0.101 ms] GPIO0 input pull-down
+[     0.114 ms] UART0: null name: Value cannot be null. (Parameter 'name')
+[     0.188 ms] UART0: range index 1: Too far. (Parameter 'index')
+[     0.191 ms] UART0: Actual value was 1.
+[     0.223 ms] UART0: argument value: Bad argument. (Parameter 'value')
+[     0.244 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
+[     0.268 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+[     0.277 ms] UART0: system no
+[     0.287 ms] UART0: format, no variable
+[     0.296 ms] UART0: anything else
+[     0.296 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

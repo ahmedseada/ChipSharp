@@ -1,22 +1,8 @@
-[     0.000 ms] B: pin 25 input
-[     0.029 ms] B: pin 25 low
-[    10.044 ms] A: LIN commander, 19200 baud
-[    10.044 ms] B: LIN responder, 19200 baud
-[    15.243 ms] line: break 678.8 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    24.422 ms] A: the responder's lamp is off
-[    25.737 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 1 0 0 0 0 0 237 (at most 2203.7 us apart)
-[    34.620 ms] line: break 678.8 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    45.114 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 2 0 0 0 0 0 236 (at most 2204.0 us apart)
-[    53.990 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    60.000 ms] A: input: pin 15 low
-[    64.484 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 3 0 0 0 0 0 235 (at most 2203.7 us apart)
-[    73.360 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    83.854 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 4 0 0 0 0 0 234 (at most 2203.7 us apart)
-[    92.730 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
-[   100.051 ms] B: pin 25 high
-[   101.909 ms] A: the responder's lamp is on
-[   103.224 ms] line: break 678.5 us, mark 107.9 us: 11 bytes, 85 17 1 0 5 0 0 0 0 0 232 (at most 2204.0 us apart)
-[   112.107 ms] line: break 679.0 us, mark 107.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
-[   122.601 ms] line: break 678.5 us, mark 107.9 us: 11 bytes, 85 17 1 0 6 0 0 0 0 0 231 (at most 2204.0 us apart)
-[   130.000 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
-stopped: 130 ms of simulated time have passed
+booting {program} (9 UF2 blocks), running 1800 ms of simulated time
+[     0.026 ms] UART0 baud 116604
+[     0.026 ms] UART0 baud 115207
+[     0.027 ms] GPIO0 input pull-down
+[     0.038 ms] UART0: Set the channel in Program.cs to one you may use in your country (see README.md)
+[  1300.000 ms] input: GPIO15 low
+[  1400.000 ms] input: GPIO15 high
+[  1400.000 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

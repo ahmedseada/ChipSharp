@@ -1,29 +1,28 @@
-booting {program} (13 UF2 blocks), running 10000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 3
-[     0.083 ms] UART0: -9000000063
-[     0.085 ms] UART0: True
-[     0.096 ms] UART0: -9000
-[     0.097 ms] UART0: 7
-[     0.101 ms] UART0: 63
-[     0.103 ms] UART0: -9
-[     0.107 ms] UART0: -27
-[     0.122 ms] UART0: 65009
-[     0.640 ms] UART0: 18446744073709551606
-[     0.641 ms] UART0: True
-[     0.643 ms] UART0: 3
-[     0.703 ms] UART0: -9000000063
-[     0.704 ms] UART0: False
-[     0.715 ms] UART0: -8999
-[     0.717 ms] UART0: 7
-[     0.721 ms] UART0: 63
-[     0.724 ms] UART0: -10
-[     0.728 ms] UART0: -27
-[     0.732 ms] UART0: 73
-[     1.249 ms] UART0: 18446744073709551606
-[     1.251 ms] UART0: True
-[     1.252 ms] UART0: 1
-[     1.254 ms] UART0: 2
-[     1.254 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (34 UF2 blocks), running 1300 ms of simulated time
+[     0.021 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x0d write 0a 80
+[     1.038 ms] I2C0 0x0d write 0d, read ff
+[     1.040 ms] I2C0 0x0d write 0b 01
+[     1.043 ms] QMC5883L 0x0d continuous, 200 Hz, 2 G, 512 samples
+[     1.043 ms] I2C0 0x0d write 09 0d
+[     2.047 ms] I2C0 0x0d write 06, read 00
+[     3.052 ms] I2C0 0x0d write 06, read 00
+[     4.056 ms] I2C0 0x0d write 06, read 00
+[     5.060 ms] I2C0 0x0d write 06, read 00
+[     6.065 ms] I2C0 0x0d write 06, read 01
+[     6.067 ms] UART0 baud 116604
+[     6.067 ms] UART0 baud 115207
+[     6.067 ms] GPIO0 input pull-down
+[     6.070 ms] UART0: QMC5883L found
+[     6.072 ms] I2C0 0x53 write: no answer
+[     6.077 ms] I2C0 0x0d write 00, read c0 12 f0 f1 70 17 00
+[     6.100 ms] UART0: 323.3 degrees, NW
+[   506.105 ms] I2C0 0x0d write 00, read c0 12 f0 f1 70 17 00
+[   506.128 ms] UART0: 323.3 degrees, NW
+[  1006.133 ms] I2C0 0x0d write 00, read c0 12 f0 f1 70 17 00
+[  1006.156 ms] UART0: 323.3 degrees, NW
+[  1300.000 ms] stopped: 1300 ms of simulated time have passed

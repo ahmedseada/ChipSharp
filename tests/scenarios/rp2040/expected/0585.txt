@@ -1,44 +1,94 @@
-booting {program} (175 UF2 blocks), running 60000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.043 ms] UART0: Projectile at 20 m/s:
-[     0.642 ms] UART0:   15 degrees: 20.39 m in 1.055 s, 1.37 m high, 19.3 m/s across
-[     1.263 ms] UART0:   30 degrees: 35.31 m in 2.039 s, 5.1 m high, 17.3 m/s across
-[     1.950 ms] UART0:   45 degrees: 40.77 m in 2.883 s, 10.19 m high, 14.1 m/s across
-[     2.612 ms] UART0:   60 degrees: 35.31 m in 3.531 s, 15.29 m high, 10 m/s across
-[     3.284 ms] UART0:   75 degrees: 20.39 m in 3.939 s, 19.02 m high, 5.2 m/s across
-[     3.523 ms] UART0:   to land 30 m away, aim at 23.7 or 66.3 degrees
-[     3.639 ms] UART0: Pendulum of 0.75 m: a swing takes 1.7373 s
-[     3.684 ms] UART0:   after  0 swings: 10 degrees
-[     3.826 ms] UART0:   after  5 swings: 6.477 degrees
-[     3.962 ms] UART0:   after 10 swings: 4.195 degrees
-[     4.096 ms] UART0:   after 15 swings: 2.717 degrees
-[     4.224 ms] UART0:   after 20 swings: 1.76 degrees
-[     4.355 ms] UART0:   the swing halves every 13.86 s
-[     4.359 ms] UART0: Thermistor:
-[     4.859 ms] UART0:   ADC   20: 199 Ohm, 125 C (display 125 to 125, 257 F)
-[     5.375 ms] UART0:   ADC  180: 2135 Ohm, 68.9 C (display 68 to 69, 156 F)
-[     5.889 ms] UART0:   ADC  300: 4149 Ohm, 48.7 C (display 48 to 49, 119 F)
-[     6.365 ms] UART0:   ADC  512: 10020 Ohm, 24.6 C (display 24 to 25, 76 F)
-[     6.837 ms] UART0:   ADC  700: 21672 Ohm, 5.8 C (display 5 to 6, 42 F)
-[     7.303 ms] UART0:   ADC  900: 73171 Ohm, -20.4 C (display -21 to -20, -4 F)
-[     7.783 ms] UART0:   ADC 1010: 776923 Ohm, -40 C (display -40 to -40, -40 F)
-[     7.787 ms] UART0: Sound levels:
-[     7.827 ms] UART0:   2E-05 Pa: 0 dB, safe
-[     8.007 ms] UART0:   0.002 Pa: 40 dB, safe
-[     8.209 ms] UART0:   0.0632 Pa: 70 dB, safe
-[     8.406 ms] UART0:   1 Pa: 94 dB, harmful
-[     8.595 ms] UART0:   20 Pa: 120 dB, harmful
-[     8.768 ms] UART0:   2.5 dB shown: 2 (to even), 3 (away from zero), 2 (toward zero), 2.5 (down to a tenth), 2.5 (up to a tenth)
-[     8.949 ms] UART0:   3.5 dB shown: 4 (to even), 4 (away from zero), 3 (toward zero), 3.5 (down to a tenth), 3.5 (up to a tenth)
-[     9.122 ms] UART0:   -2.5 dB shown: -2 (to even), -3 (away from zero), -2 (toward zero), -2.5 (down to a tenth), -2.5 (up to a tenth)
-[     9.362 ms] UART0:   72.25 dB shown: 72 (to even), 72 (away from zero), 72 (toward zero), 72.2 (down to a tenth), 72.3 (up to a tenth)
-[     9.365 ms] UART0: Headings:
-[     9.426 ms] UART0:   (30, 0): 0 degrees, 30 uT
-[     9.621 ms] UART0:   (21.2, 21.2): 45 degrees, 29.98 uT
-[     9.707 ms] UART0:   (0, 30): 90 degrees, 30 uT
-[     9.918 ms] UART0:   (-18.4, 23.7): 127.8 degrees, 30 uT
-[    10.068 ms] UART0:   (-30, -0.5): 181 degrees, 30 uT
-[    10.295 ms] UART0:   (5.5, -29.1): 280.7 degrees, 29.62 uT
-[    10.295 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (77 UF2 blocks), running 1500 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.033 ms] GPIO27 input pull-up
+[     0.034 ms] I2C1 100000 Hz
+[     0.034 ms] I2C1 0x27 write 08
+[     5.034 ms] LCD 0x27 backlight on
+[     5.034 ms] LCD 0x27 display off
+[    50.038 ms] I2C1 0x27 write 38 3c 38
+[    54.591 ms] I2C1 0x27 write 38 3c 38
+[    54.746 ms] I2C1 0x27 write 38 3c 38
+[    54.798 ms] I2C1 0x27 write 28 2c 28
+[    54.853 ms] I2C1 0x27 write 28 2c 28 8c 88
+[    54.908 ms] I2C1 0x27 write 08 0c 08 8c 88
+[    54.962 ms] I2C1 0x27 write 08 0c 08 1c 18
+[    57.016 ms] I2C1 0x27 write 08 0c 08 6c 68
+[    57.071 ms] I2C1 0x27 write 08 0c 08 cc c8
+[    57.124 ms] I2C1 0x68 write: no answer
+[    57.129 ms] UART0 baud 116604
+[    57.129 ms] UART0 baud 115207
+[    57.129 ms] GPIO0 input pull-down
+[    57.480 ms] UART0: No DS1307 running: the clock starts at 2026-11-27 18:00:00
+[    57.791 ms] I2C1 0x27 write 88 8c 88 0c 08
+[    57.846 ms] I2C1 0x27 write 49 4d 49 6d 69
+[    57.901 ms] I2C1 0x27 write 79 7d 79 2d 29
+[    57.956 ms] I2C1 0x27 write 69 6d 69 9d 99
+[    58.011 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.066 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.121 ms] I2C1 0x27 write 39 3d 39 7d 79
+[    58.176 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.230 ms] I2C1 0x27 write 49 4d 49 ed e9
+[    58.284 ms] I2C1 0x27 write 69 6d 69 fd f9
+[    58.338 ms] I2C1 0x27 write 79 7d 79 6d 69
+[    58.393 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.447 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.502 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    58.557 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.612 ms] I2C1 0x27 write 39 3d 39 6d 69
+[    58.667 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.003 ms] I2C1 0x27 write c8 cc c8 0c 08
+[    59.058 ms] I2C1 0x27 write 39 3d 39 1d 19
+[    59.113 ms] I2C1 0x27 write 39 3d 39 8d 89
+[    59.168 ms] I2C1 0x27 write 39 3d 39 ad a9
+[    59.223 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.278 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.333 ms] I2C1 0x27 write 39 3d 39 ad a9
+[    59.388 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.442 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.496 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.550 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.605 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.660 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.715 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.770 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.825 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.880 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    64.880 ms] LCD 0x27: |Fri 27 Nov 2026 |
+[    64.880 ms] LCD 0x27: |18:00:00        |
+[  1058.309 ms] I2C1 0x27 write 88 8c 88 0c 08
+[  1058.364 ms] I2C1 0x27 write 49 4d 49 6d 69
+[  1058.418 ms] I2C1 0x27 write 79 7d 79 2d 29
+[  1058.472 ms] I2C1 0x27 write 69 6d 69 9d 99
+[  1058.527 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.581 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1058.636 ms] I2C1 0x27 write 39 3d 39 7d 79
+[  1058.691 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.746 ms] I2C1 0x27 write 49 4d 49 ed e9
+[  1058.801 ms] I2C1 0x27 write 69 6d 69 fd f9
+[  1058.856 ms] I2C1 0x27 write 79 7d 79 6d 69
+[  1058.911 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.966 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.021 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.075 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.129 ms] I2C1 0x27 write 39 3d 39 6d 69
+[  1059.184 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1059.521 ms] I2C1 0x27 write c8 cc c8 0c 08
+[  1059.576 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  1059.630 ms] I2C1 0x27 write 39 3d 39 8d 89
+[  1059.684 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  1059.739 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.793 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.848 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  1059.903 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.958 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  1060.013 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.068 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.123 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.177 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.231 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.285 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.340 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.395 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1065.395 ms] LCD 0x27: |Fri 27 Nov 2026 |
+[  1065.395 ms] LCD 0x27: |18:00:01        |
+[  1500.000 ms] stopped: 1500 ms of simulated time have passed

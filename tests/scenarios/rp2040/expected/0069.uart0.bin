@@ -1,2 +1,2 @@
-start
-Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 has no GPIO 30: its pins are GPIO 0 to 29. (Parameter 'pin')
+1
+Unhandled exception. System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 6, inclusive. (Parameter 'digits')

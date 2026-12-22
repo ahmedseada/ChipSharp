@@ -1,21 +1,19 @@
 booting {program} (79 UF2 blocks), running 30000 ms of simulated time
-[     0.137 ms] UART0 baud 116604
-[     0.137 ms] UART0 baud 115207
-[     0.138 ms] GPIO0 input pull-down
-[     0.140 ms] UART0: moved right
-[     0.211 ms] UART0: moved left
-[     0.234 ms] UART0: at 3
-[     0.254 ms] UART0: unknown 'jump'
-[     0.271 ms] UART0: moved right
-[     0.279 ms] UART0: home
-[     0.302 ms] UART0: at 0
-[     0.414 ms] UART0: moved left
-[     0.440 ms] UART0: at -12
-[     0.455 ms] UART0: 10108
-[     2.637 ms] UART0: -2147483648 4294967295 9223372036854775807
-[     4.411 ms] UART0: 18446744073709551615 -32768 65535
-[     4.844 ms] UART0: -128 255 7 0
-[     5.021 ms] UART0: False 0 True 42
-[     5.154 ms] UART0: False 0 False 0
-[     5.326 ms] UART0: False True 1
-[     5.326 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.133 ms] UART0 baud 116604
+[     0.133 ms] UART0 baud 115207
+[     0.133 ms] GPIO0 input pull-down
+[     0.136 ms] UART0: road 7!True2.5-34
+[     0.140 ms] UART0: 17
+[     0.251 ms] UART0: lane  12|True  |0.75 000C 00012 c
+[     0.281 ms] UART0: road-none road-none? 10
+[     0.361 ms] UART0: 0,1,2,3,4,
+[     0.378 ms] UART0: 1223334444555551
+[     0.390 ms] UART0: x++z+
+[     0.414 ms] UART0: xz|one, two, three
+[     0.421 ms] UART0: 3 of  ten is FF
+[     0.448 ms] UART0: q then -1.5
+[     0.457 ms] UART0: 0True12003
+[     0.459 ms] UART0: True
+[     0.474 ms] UART0: kjTrue-128
+[     0.493 ms] UART0: [1]none
+[     0.493 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

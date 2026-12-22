@@ -1,3 +1,1 @@
-digit 0
-digit 1
-digit 2
+LCD 16x2 at address 39 on I2C1

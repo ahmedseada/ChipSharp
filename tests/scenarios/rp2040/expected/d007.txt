@@ -1,41 +1,13 @@
-booting {program} (39 UF2 blocks), running 3500 ms of simulated time
-[     0.031 ms] GPIO4 input pull-up
-[     0.031 ms] GPIO5 input pull-up
-[     1.034 ms] I2C0 399361 Hz
-[     1.034 ms] I2C0 0x44 write 94
-[     2.037 ms] I2C0 0x44 write 89
-[     2.040 ms] I2C0 0x44 read 12 34 37 56 78 7d
-[     2.044 ms] I2C0 0x44 write fd
-[    11.047 ms] I2C0 0x44 read 66 66 93 68 73 48
-[    11.053 ms] UART0 baud 116604
-[    11.053 ms] UART0 baud 115207
-[    11.053 ms] GPIO0 input pull-down
-[    21.084 ms] I2C0 0x77 write d0, read 55
-[    21.094 ms] I2C0 0x77 write aa, read 01 98 ff b8 c7 d1 7f e5 7f f5 5a 71 18 2e 00 04 80 00 dd f9 0b 34
-[    21.098 ms] I2C0 0x77 write f4 2e
-[    26.103 ms] I2C0 0x77 write f6, read 6c fa
-[    26.106 ms] BMP180 0x77 pressure, oss 1
-[    26.106 ms] I2C0 0x77 write f4 74
-[    34.110 ms] I2C0 0x77 write f6, read 5d 23 00
-[    34.151 ms] I2C0 0x18 write 06, read 00 54
-[    34.153 ms] MCP9808 0x18 resolution 0.0625 C
-[    34.153 ms] I2C0 0x18 write 08 03
-[    34.156 ms] MCP9808 0x18 converting
-[    34.156 ms] I2C0 0x18 write 01 00 00
-[   347.161 ms] I2C0 0x18 write 05, read c1 94
-[   347.178 ms] LM75 0x48 converting
-[   347.178 ms] I2C0 0x48 write 01 00
-[   347.182 ms] I2C0 0x48 write 00, read 50 00
-[   477.187 ms] I2C0 0x48 write 00, read 17 20
-[   477.202 ms] UART0: SHT4x 25.00 C 45.00 %  BMP180 15.00 C 699.62 hPa  MCP9808 25.25 C  LM75 23.12 C
-[  2477.204 ms] I2C0 0x44 write fd
-[  2486.208 ms] I2C0 0x44 read 66 66 93 68 73 48
-[  2486.242 ms] I2C0 0x77 write f4 2e
-[  2491.247 ms] I2C0 0x77 write f6, read 6c fa
-[  2491.250 ms] BMP180 0x77 pressure, oss 1
-[  2491.250 ms] I2C0 0x77 write f4 74
-[  2499.254 ms] I2C0 0x77 write f6, read 5d 23 00
-[  2499.295 ms] I2C0 0x18 write 05, read c1 94
-[  2499.313 ms] I2C0 0x48 write 00, read 17 20
-[  2499.328 ms] UART0: SHT4x 25.00 C 45.00 %  BMP180 15.00 C 699.62 hPa  MCP9808 25.25 C  LM75 23.12 C
-[  3500.000 ms] stopped: 3500 ms of simulated time have passed
+[     0.052 ms] A: DMX512: 24 slots, all 0. The button on GPIO 15 raises slot 1.
+[     0.052 ms] B: DMX512: 24 slots, all 0. The button on GPIO 15 raises slot 1.
+[     4.347 ms] line: break 176.8 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 46.7 us apart)
+[     4.347 ms] line back: break 176.8 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 46.7 us apart)
+[    29.345 ms] line: break 176.2 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+[    29.345 ms] line back: break 176.2 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+[    40.000 ms] A: input: pin 15 low
+[    50.010 ms] A: slot 1: 64
+[    54.347 ms] line back: break 176.5 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+[    54.349 ms] line: break 176.4 us, mark 17.3 us: 25 bytes, 0 64 0 0 0 0 0 0 0 0 0 0 ... (at most 46.7 us apart)
+[    79.349 ms] line: break 176.4 us, mark 17.3 us: 25 bytes, 0 64 0 0 0 0 0 0 0 0 0 0 ... (at most 44.6 us apart)
+[    79.349 ms] line back: break 176.5 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+stopped: 80 ms of simulated time have passed

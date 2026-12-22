@@ -1,10 +1,14 @@
-booting {program} (31 UF2 blocks), running 200 ms of simulated time
-[     0.032 ms] GPIO26 input pull-up
-[     0.032 ms] GPIO27 input pull-up
-[     0.034 ms] I2C1 100000 Hz
-[     0.034 ms] I2C1 0x27 write: no answer
-[     0.038 ms] UART0 baud 116604
-[     0.038 ms] UART0 baud 115207
-[     0.039 ms] GPIO0 input pull-down
-[     0.045 ms] UART0: No LCD answers at address 39: check its wiring.
-[     0.046 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (8 UF2 blocks), running 10000 ms of simulated time
+[     0.024 ms] UART0 baud 116604
+[     0.024 ms] UART0 baud 115207
+[     0.024 ms] GPIO0 input pull-down
+[     0.025 ms] UART0: 25
+[     0.028 ms] UART0: 52
+[     0.030 ms] UART0: 1
+[     0.032 ms] UART0: -3
+[     0.038 ms] UART0: 100
+[     0.042 ms] UART0: 34
+[     0.043 ms] UART0: 5
+[     0.045 ms] UART0: 0
+[     0.047 ms] UART0: 5
+[     0.047 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

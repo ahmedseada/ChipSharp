@@ -1,19 +1,4 @@
-before False False False False False False False False False False False False False -1 -1
-qmc5883l False False 0 0 0
-hmc5883l False False 0 0 0
-adxl345 False False 0 0 0
-ina226 False False 0 0 0
-max17048 False False 0 0
-mcp9808 False False 0
-lm75 False False 0
-sht4x False False -4500 0
-bmp180 False False 0 0
-vl53l0x False False False 0
-max30102 False False False
-apds9960 False False 0
-tcs34725 False False 0 0 0
-mpr121 False -1 -1
-mcp4725 False False -1
-pcf8575 False -1
-pcf8563 False True
-later None 0
+47988
+12
+198852
+20 35764

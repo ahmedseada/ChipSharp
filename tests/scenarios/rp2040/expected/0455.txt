@@ -1,16 +1,27 @@
-booting {program} (71 UF2 blocks), running 120000 ms of simulated time
-[     0.933 ms] UART0 baud 116604
-[     0.933 ms] UART0 baud 115207
-[     0.933 ms] GPIO0 input pull-down
-[     0.942 ms] UART0: latest: max -1, none yet: True
-[     1.168 ms] UART0: 3 readings, last 48, max 270
-[     1.218 ms] UART0: 5 readings, last 830, max 970
-[     1.273 ms] UART0: 7 readings, last 988, max 988
-[     1.333 ms] UART0: 9 readings, last 690, max 948
-[  1471.692 ms] UART0: total 897000, 4 windows kept, the latest's max 886
-[  1471.740 ms] UART0: first readings: 2280
-[  1471.750 ms] UART0: channel 9: none
-[  1471.758 ms] UART0: its length, or 0: 0
-[  1471.776 ms] UART0: channel 2 again: 7 readings
-[  1471.787 ms] UART0: an empty window: max -1
-[  1471.788 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (139 UF2 blocks), running 120000 ms of simulated time
+[     5.010 ms] UART0 baud 116604
+[     5.010 ms] UART0 baud 115207
+[     5.010 ms] GPIO0 input pull-down
+[     5.019 ms] UART0: Thermometer { Name = outside, Pin = 4, Offset = -0.5 }
+[     5.763 ms] UART0: Thermometer { Name = inside, Pin = 5, Offset = -0.5 }
+[     6.283 ms] UART0: Hygrometer { Name = air, Pin = 6 }
+[     6.324 ms] UART0: True
+[     6.346 ms] UART0: False
+[     6.381 ms] UART0: False
+[     6.461 ms] UART0: True
+[     6.902 ms] UART0: Range { Low = 18, High = 24 }
+[     7.339 ms] UART0: Range { Low = 18, High = 26 }
+[     7.359 ms] UART0: True
+[     7.368 ms] UART0: 30
+[    10.277 ms] UART0: Reading { Source = Thermometer { Name = outside, Pin = 4, Offset = -0.5 }, Value = 12, Expected = Range { Low = 18, High = 24 }, InRange = False }
+[    10.315 ms] UART0: True False
+[    12.722 ms] UART0: sensor      pin  value  ok
+[    12.725 ms] UART0: outside       4     12  no
+[    12.729 ms] UART0: inside        5     21  yes
+[    12.732 ms] UART0: air           6     72  no
+[    12.736 ms] UART0: inside        5     25  no
+[    12.741 ms] UART0: 4 readings, 3 of them out of range
+[    12.749 ms] UART0: 175
+[    12.771 ms] UART0: Thermometer on pin 4
+[    12.789 ms] UART0: Hygrometer on pin 6
+[    12.792 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

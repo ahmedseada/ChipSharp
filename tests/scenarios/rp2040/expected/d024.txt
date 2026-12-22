@@ -1,24 +1,23 @@
-booting {program} (32 UF2 blocks), running 700 ms of simulated time
-[     0.031 ms] USB attached, full speed
-[     0.031 ms] GPIO15 input pull-down
-[     0.031 ms] GPIO15 input
-[     0.032 ms] GPIO15 input pull-up
-[    10.031 ms] GPIO25 input pull-down
-[    10.032 ms] GPIO25 low
-[   100.031 ms] USB bus reset
-[   120.100 ms] USB SET_ADDRESS 5
-[   122.134 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.277 ms] USB configuration: 4 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.277 ms] USB MIDI interface 3, bulk IN 0x84 and OUT 0x04 of 16 bytes
-[   122.439 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.477 ms] USB SET_CONFIGURATION 1
-[   122.477 ms] USB port opened: 115200 baud, DTR on
-[   200.000 ms] input: GPIO15 low
-[   200.013 ms] USB MIDI: 90 3c 64 (note on 60, velocity 100, channel 1)
-[   400.000 ms] input: GPIO15 high
-[   400.013 ms] USB MIDI: 80 3c 40 (note off 60, velocity 64, channel 1)
-[   450.000 ms] USB MIDI sent: 09 90 40 64
-[   450.015 ms] GPIO25 high
-[   500.000 ms] USB MIDI sent: 08 80 40 40
-[   500.015 ms] GPIO25 low
-[   700.000 ms] stopped: 700 ms of simulated time have passed
+booting {program} (83 UF2 blocks), running 1600 ms of simulated time
+[     0.035 ms] GPIO25 input pull-down
+[     0.036 ms] GPIO25 low
+[     0.037 ms] GPIO17 input pull-down
+[     0.038 ms] GPIO17 low
+[     0.038 ms] GPIO17 high
+[     0.043 ms] GPIO18 input pull-down
+[     0.044 ms] GPIO19 input pull-down
+[     0.044 ms] GPIO16 input pull-down
+[     1.046 ms] SPI0 mode 0, 398089 Hz
+[     1.049 ms] GPIO17 low
+[  1007.864 ms] GPIO17 high
+[  1007.867 ms] UART0 baud 116604
+[  1007.867 ms] UART0 baud 115207
+[  1007.867 ms] GPIO0 input pull-down
+[  1007.874 ms] UART0: No SD card to log on: NoCard
+[  1007.874 ms] GPIO25 high
+[  1107.875 ms] GPIO25 low
+[  1207.874 ms] GPIO25 high
+[  1307.875 ms] GPIO25 low
+[  1407.876 ms] GPIO25 high
+[  1507.877 ms] GPIO25 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed

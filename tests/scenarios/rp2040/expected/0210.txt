@@ -1,10 +1,17 @@
-booting {program} (29 UF2 blocks), running 700 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   650.000 ms] USB port opened: 115200 baud, DTR on
-[   650.097 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (28 UF2 blocks), running 10000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.025 ms] UART0: road : 2
+[     0.031 ms] UART0:     east -2
+[     1.259 ms] UART0: 4000000000 -9223372036854775808 18446744073709551615 True False 1.5 -0.1 200 -4 -300 65000 2147483647 -2147483648
+[     2.066 ms] UART0: NaN -Infinity -0 1E-07 5E-324 4.5 -0.03333333333333333
+[     2.083 ms] UART0: [north] [] [lit] [] [easteasteasteasteast]
+[     2.085 ms] UART0: 2
+[     2.087 ms] UART0: east
+[     2.088 ms] UART0: 
+[     2.089 ms] UART0: 
+[     2.099 ms] UART0: no end 2 2!east?
+[     2.110 ms] UART0: {braces} 2 34567
+[     2.111 ms] UART0: True (no line ending)
+[     2.111 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

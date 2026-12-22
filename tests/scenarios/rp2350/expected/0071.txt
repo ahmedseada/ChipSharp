@@ -1,27 +1,14 @@
-booting {program} (132 UF2 blocks), running 20000 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10001cfc
-[     0.364 ms] UART0 baud 115741
-[     0.364 ms] UART0 baud 115207
-[     0.375 ms] UART0: System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[     0.406 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
-[     0.437 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
-[     0.475 ms] UART0: System.OverflowException: Arithmetic operation resulted in an overflow.
-[     0.518 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
-[     0.563 ms] UART0: System.InvalidCastException: Unable to cast object of type 'Cat' to type 'Dog'.
-[     0.610 ms] UART0: System.FormatException: The input string '12x' was not in a correct format.
-[     0.659 ms] UART0: System.OverflowException: Value was either too large or too small for an Int32.
-[     0.691 ms] UART0: System.Collections.Generic.KeyNotFoundException: The given key '3' was not present in the dictionary.
-[     0.734 ms] UART0: System.ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
-[     0.736 ms] UART0: index
-[     0.819 ms] UART0: System.ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
-[     0.821 ms] UART0: startIndex
-[     0.919 ms] UART0: System.ArgumentOutOfRangeException: length ('-1') must be a non-negative value. (Parameter 'length')
-[     0.921 ms] UART0: Actual value was -1.
-[     0.923 ms] UART0: length
-[     0.965 ms] UART0: System.OverflowException: TimeSpan overflowed because the duration is too long.
-[     1.026 ms] UART0: System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
-[     1.108 ms] UART0: System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 15, inclusive. (Parameter 'digits')
-[     1.151 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
-[     1.209 ms] UART0: System.InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.String'.
-[     1.211 ms] UART0: all caught
-[     1.212 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (87 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100015c0
+[     0.345 ms] UART0 baud 115741
+[     0.346 ms] UART0 baud 115207
+[     0.355 ms] UART0: null name: Value cannot be null. (Parameter 'name')
+[     0.391 ms] UART0: range index 1: Too far. (Parameter 'index')
+[     0.393 ms] UART0: Actual value was 1.
+[     0.414 ms] UART0: argument value: Bad argument. (Parameter 'value')
+[     0.430 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
+[     0.447 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+[     0.454 ms] UART0: system no
+[     0.462 ms] UART0: format, no variable
+[     0.468 ms] UART0: anything else
+[     0.469 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -9,10 +9,10 @@ booting {program} (112 UF2 blocks), running 60000 ms of simulated time
 [     0.414 ms] UART0: True
 [     0.538 ms] UART0: Square { Name = renamed, Area = 4, Side = 2 } Square
 [     0.548 ms] UART0: Tagged tag copied
-[     0.586 ms] UART0: Base { A is 1 }
+[     0.585 ms] UART0: Base { A is 1 }
 [     0.647 ms] UART0: Derived { A is 1, B = 2 }
 [     0.652 ms] UART0: True
-[     0.657 ms] UART0: False
+[     0.656 ms] UART0: False
 [     0.661 ms] UART0: True
 [     0.664 ms] UART0: 1
 [     0.720 ms] UART0: Custom { Id = 1, Label = a }

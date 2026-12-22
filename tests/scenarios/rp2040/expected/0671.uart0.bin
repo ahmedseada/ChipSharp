@@ -1,22 +1,31 @@
-Thermometer { Name = outside, Pin = 4, Offset = -0.5 }
-Thermometer { Name = inside, Pin = 5, Offset = -0.5 }
-Hygrometer { Name = air, Pin = 6 }
+5000000
+20000000
+2500
+90
+1
+-12
+1
+2
+3
+4
+5
+26.0511125
+93784005
+937845050000
+-937835050000
+-2
+3
+93783.505
+True
 True
 False
-False
-True
-Range { Low = 18, High = 24 }
-Range { Low = 18, High = 26 }
-True
+-1
+833333
+187568.01
+0
+10675199
+-9223372036854775808
+3
 30
-Reading { Source = Thermometer { Name = outside, Pin = 4, Offset = -0.5 }, Value = 12, Expected = Range { Low = 18, High = 24 }, InRange = False }
-True False
-sensor      pin  value  ok
-outside       4     12  no
-inside        5     21  yes
-air           6     72  no
-inside        5     25  no
-4 readings, 3 of them out of range
-175
-Thermometer on pin 4
-Hygrometer on pin 6
+25
+0.75

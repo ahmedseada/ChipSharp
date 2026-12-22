@@ -1,27 +1,22 @@
-booting {program} (139 UF2 blocks), running 120000 ms of simulated time
-[     5.010 ms] UART0 baud 116604
-[     5.010 ms] UART0 baud 115207
-[     5.010 ms] GPIO0 input pull-down
-[     5.019 ms] UART0: Thermometer { Name = outside, Pin = 4, Offset = -0.5 }
-[     5.763 ms] UART0: Thermometer { Name = inside, Pin = 5, Offset = -0.5 }
-[     6.283 ms] UART0: Hygrometer { Name = air, Pin = 6 }
-[     6.324 ms] UART0: True
-[     6.346 ms] UART0: False
-[     6.381 ms] UART0: False
-[     6.461 ms] UART0: True
-[     6.902 ms] UART0: Range { Low = 18, High = 24 }
-[     7.339 ms] UART0: Range { Low = 18, High = 26 }
-[     7.359 ms] UART0: True
-[     7.368 ms] UART0: 30
-[    10.277 ms] UART0: Reading { Source = Thermometer { Name = outside, Pin = 4, Offset = -0.5 }, Value = 12, Expected = Range { Low = 18, High = 24 }, InRange = False }
-[    10.315 ms] UART0: True False
-[    12.722 ms] UART0: sensor      pin  value  ok
-[    12.725 ms] UART0: outside       4     12  no
-[    12.729 ms] UART0: inside        5     21  yes
-[    12.732 ms] UART0: air           6     72  no
-[    12.736 ms] UART0: inside        5     25  no
-[    12.741 ms] UART0: 4 readings, 3 of them out of range
-[    12.749 ms] UART0: 175
-[    12.771 ms] UART0: Thermometer on pin 4
-[    12.789 ms] UART0: Hygrometer on pin 6
-[    12.792 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (68 UF2 blocks), running 120000 ms of simulated time
+[     1.208 ms] UART0 baud 116604
+[     1.208 ms] UART0 baud 115207
+[     1.208 ms] GPIO0 input pull-down
+[     1.209 ms] UART0: 7
+[     1.237 ms] UART0: 2.5
+[     1.251 ms] UART0: 12
+[     1.260 ms] UART0: 2 1
+[     1.278 ms] UART0: 3 1
+[     1.296 ms] UART0: (8, 5)
+[     1.307 ms] UART0: 6
+[     1.370 ms] UART0: (0.5, 1.25)
+[     1.397 ms] UART0: 10
+[     1.467 ms] UART0: 0.875
+[     1.488 ms] UART0: 44
+[     1.498 ms] UART0: 100
+[     1.504 ms] UART0: 0
+[     1.603 ms] UART0: 4 9 36
+[     1.624 ms] UART0: counter: 3
+[     1.645 ms] UART0: blinker: 3
+[     1.650 ms] UART0: 4
+[     1.651 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

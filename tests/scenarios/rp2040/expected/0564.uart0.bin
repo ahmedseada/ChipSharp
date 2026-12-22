@@ -1,2 +1,9 @@
-go
-Unhandled exception. System.FormatException: The input string ' 12x' was not in a correct format.
+café 4 233
+€5 2 8364
+😀! 3 55357 56832
+CAFÉ àþÿµß 2
+café€5😀! 9 4 €5
+True
+😀
+�|x�
+233 8364 a,b€c
