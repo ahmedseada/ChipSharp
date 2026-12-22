@@ -42,6 +42,8 @@
 //     UART1 ESP-AT link 4: not connected to 127.0.0.1:81 (ECONNREFUSED)
 //     UART1 ESP-AT listens on 127.0.0.1:8080
 //     UART1 ESP-AT link 0: a client from 127.0.0.1:50123
+//     UART1 ESP-AT link 3: UDP on port 5353
+//     UART1 ESP-AT link 3: UDP on port 49765, which is taken: the PC's 61234
 //     UART1 ESP-AT link 4: ended by the other side, 1234 bytes received
 //     UART1 ESP-AT starts again
 
@@ -380,8 +382,7 @@ export class EspAtModem {
       const there = this.place(address, Number(port));
       this.links[id].there = `${there.address}:${there.port}`;
       if (udp) {
-        // a port the program chose is the PC's; one of those any program may have is any free one
-        this.post({ do: 'udp', conn, port: Number(local) < 49152 ? Number(local) : 0, open: there.address !== HERE && there.address !== '0.0.0.0' });
+        this.post({ do: 'udp', conn, port: this.links[id].local, open: there.address !== HERE && there.address !== '0.0.0.0' });
       } else {
         this.post({ do: 'connect', conn, address: there.address, port: there.port });
       }
@@ -567,7 +568,8 @@ export class EspAtModem {
       return; // closed meanwhile
     } else if ('connected' in message) {
       link.open = true;
-      this.report(link.udp ? `link ${number}: UDP on port ${link.local}` : `link ${number}: connected to ${link.there}`);
+      this.report(!link.udp ? `link ${number}: connected to ${link.there}`
+        : `link ${number}: UDP on port ${link.local}${message.port === link.local ? '' : `, which is taken: the PC's ${message.port}`}`);
       this.ok(`${number},CONNECT\r\n`);
     } else if ('failed' in message) {
       this.report(link.udp ? `link ${number}: no UDP on port ${link.local} (${message.why})`

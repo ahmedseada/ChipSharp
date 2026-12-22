@@ -8,8 +8,9 @@
 // What the model posts (each connection by a number of the model's own, never used twice):
 //
 //     { do: 'connect', conn, address, port }      answered: { connected: conn } or { failed: conn, why }
-//     { do: 'udp', conn, port, open }             a UDP socket on 127.0.0.1:port (0: any free one; open: on every
-//                                                 interface, so that it reaches others); answered as 'connect'
+//     { do: 'udp', conn, port, open }             a UDP socket on 127.0.0.1:port (from 49152 on any free one when that
+//                                                 is taken; open: on every interface, so that it reaches others);
+//                                                 answered as 'connect', with the port: { connected: conn, port }
 //     { do: 'send', conn, data, address, port }   answered: { sent: conn, ok }
 //     { do: 'more', conn }                        the model has room again: a TCP connection reads on
 //     { do: 'close', conn }
@@ -72,13 +73,20 @@ const actions = {
   },
   udp({ conn, port, open }) {
     const socket = createSocket('udp4');
-    socket.once('error', (error) => post({ failed: conn, why: error.code ?? error.message }));
+    socket.once('error', (error) => {
+      socket.close();
+      if (port >= 49152) {
+        actions.udp({ conn, port: 0, open }); // a program that asked for any port may have got one of the PC's
+      } else {
+        post({ failed: conn, why: error.code ?? error.message });
+      }
+    });
     socket.bind(port, any && open ? undefined : HERE, () => {
       socket.removeAllListeners('error');
       socket.on('error', () => {}); // a datagram to a closed port, say: UDP has no more to tell
       connections.set(conn, socket);
       socket.on('message', (data, { address, port: from }) => post({ data, conn, address, port: from }));
-      post({ connected: conn });
+      post({ connected: conn, port: socket.address().port });
     });
   },
   send({ conn, data, address, port }) {

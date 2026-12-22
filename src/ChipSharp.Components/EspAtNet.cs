@@ -609,6 +609,7 @@ internal struct EspAtLinks
                     // the word is whole, and the line goes on
                     _kind = one;
                     _field = 0;
+                    _length = 0;
                     _part = InNothing;
                     if (one <= (byte)EspAtSign.Busy)
                     {
@@ -681,7 +682,7 @@ internal struct EspAtLinks
                 _length = number > MostRaw ? (ushort)0 : number;
                 if (_kind == Arrived && c == 0)
                 {
-                    Holds(_link, _length);
+                    Holds(_link, number);
                 }
             }
             else if (EspAtUse.Ends && (_kind != Status || _link == About))
