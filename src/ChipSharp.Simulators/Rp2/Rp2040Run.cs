@@ -1,0 +1,2015 @@
+// Ported to C# from tools/rp2040-sim/run.mjs (ChipSharp's own), the first part (W6e P1): its options, usage text and
+// messages, the UF2 loading and its checks, boot2 copied to RAM, the stand-in boot ROM and its flash functions, the pins'
+// lines and UART0's and UART1's, --input, --send, --send-file, --uart0, --flash-file, --ms, the main loop, its stop reasons
+// and exit codes. Of uart-line.mjs, what every run does (a frame format other than 8N1, a break sent) and --break, as the
+// UARTs' lines need them. Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
+// parts that are a later phase's are marked "// later: <phase>"; a run that asks for one of those stops with a message
+// (exit code 2) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
+//
+// Numbers are written as JavaScript writes them (Devices/JsText.cs), a line ends with "\n" as Node's console.log ends it.
+
+using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ChipSharp.Simulators.Devices;
+using ChipSharp.Simulators.Rp2040;
+
+namespace ChipSharp.Simulators.Rp2;
+
+/// <summary>
+/// rp2040-sim's run.mjs in C#: runs a Raspberry Pi Pico .uf2 image on the ported rp2040js and prints what the program
+/// does, every change of a GPIO pin and every line written to a UART, each with the simulated time it happened at (see
+/// tools/rp2040-sim/run.mjs for the options and the lines). Exit code: 0 when the program ran, 1 when the image is not
+/// valid, 2 for wrong arguments, 3 when the program went wrong.
+/// </summary>
+public static partial class Rp2040Run
+{
+    private const uint UF2_MAGIC_START0 = 0x0a324655;
+    private const uint UF2_MAGIC_START1 = 0x9e5d5157;
+    private const uint UF2_MAGIC_END = 0x0ab16f30;
+    private const uint UF2_FLAG_FAMILY_ID = 0x00002000;
+    private const uint RP2040_FAMILY_ID = 0xe48bff56;
+    private const uint FLASH_START = 0x10000000;
+    private const int BOOT2_SIZE = 256;
+    private const uint BOOT2_RAM_ADDRESS = 0x20041f00;
+    private const uint ROM_STACK_TOP = BOOT2_RAM_ADDRESS; // the ROM's stack ends just below the copy of boot2
+
+    // ---- Serial input, analog inputs and PWM outputs (--send, --adc, UART1's output, PWM measured) -------------------
+    private const int FUNCTION_PWM = 4; // a GPIO's function select (IO_BANK0 GPIOn_CTRL) when its PWM slice drives it
+    private const double ADC_REFERENCE = 3.3; // the Pico's: ADC_VREF is its 3.3 V supply
+    private const int ADC_TEMPERATURE = 4; // the ADC input of the temperature sensor: 0.706 V at 27 C, 1.721 mV less per degree
+
+    // ---- The stand-in boot ROM's flash functions ---------------------------------------------------------------------
+    // The functions, by their ROM codes, in the order of their bkpts (ROM_BKPT + their index).
+    private static readonly string[] ROM_FUNCTIONS = ["IF", "EX", "RE", "RP", "FC", "CX", "UB"];
+    private const int ROM_FUNCTION_TABLE = 0x100;
+    private const int ROM_DATA_TABLE = 0x140;
+    private const int ROM_LOOKUP = 0x200;
+    private const uint ROM_CODE = 0x300;
+    private const uint ROM_BKPT = 0xc0;
+    private const uint SECTOR = 4096;
+    private const uint PAGE = 256;
+    private const double ERASE_NANOS = 30e6;
+    private const double PROGRAM_NANOS = 0.5e6;
+
+    // ---- uart-line.mjs's (what every run does of it, and --break) ----------------------------------------------------
+    private const uint UARTDR = 0x00;
+    private const uint UARTLCR_H = 0x2c;
+    private const uint DR_BE = 1 << 10;
+    private const uint LCR_BRK = 1 << 0;
+    private const uint LCR_PEN = 1 << 1;
+    private const uint LCR_EPS = 1 << 2;
+    private const uint LCR_STP2 = 1 << 3;
+
+    // ---- The usage: run.mjs's, with the parts its modules give ---------------------------------------------------------
+    // devices/catalog.mjs's I2C_MORE, busUsage([0, 1]) (devices/buses.mjs's USAGE)
+    private const string I2C_MORE = "qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|vl53l0x|" +
+        "pcf8563|mcp4725|mpr121|pcf8575";
+
+    // devices/spi-parts.mjs's SPI_PARTS_USAGE
+    private const string SPI_PARTS_USAGE = "max6675@<cs>[=<celsius|open>[@<ms>ms],...]|" +
+        "max31855@<cs>[=<celsius|open|gnd|vcc>[/<chip celsius>][@<ms>ms],...]|" +
+        "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]|pcd8544@<cs>,<dc>[,<reset>][=<file.png>]|" +
+        "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]|ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]|" +
+        "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]";
+
+    private const string BUS_USAGE = "[--i2c <bus>:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|" +
+        "mb85rc04..mb85rc1m|ads1115|" + I2C_MORE + ">]... " +
+        "[--spi <bus>=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|" +
+        "mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]..." +
+        "[--spi <bus>=<" + SPI_PARTS_USAGE + ">]...";
+
+    private const string PIN_USAGE = "[--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]..."; // devices/ws2812-pin.mjs's
+    private const string LCD_USAGE = "[--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]"; // devices/lcd-pins.mjs's
+    private const string I2S_USAGE = "[--i2s <mic|mic-right|speaker>@<sck>,<ws>,<data>[=<hertz>|=<file>]]..."; // devices/i2s.mjs's
+    private const string WAVE_USAGE = "[--wave <pin>=<hertz>[@<milliseconds>ms]]... [--loop <pin>,<pin>=<hertz>[@<milliseconds>ms]]..."; // devices/pin-waves.mjs's
+
+    // devices/padauk-socket.mjs's
+    private const string PADAUK_USAGE = "[--padauk <chip|empty>,pa3=<pin>,pa6=<pin>[,pa4=<pin>],vdd=<pin>x<gain>|<volts>V," +
+        "vpp=<pin>x<gain>|<volts>V[,boost=<pin>][,rc=<ms>][,vdd-sense=<input>/<divider>[-<volts>]]" +
+        "[,vpp-sense=<input>/<divider>[-<volts>]][,file=<file>]]";
+
+    private const string SERIAL_USAGE = "[--serial <uart>=<dfplayer|tmc2209|modbus>[@<option>]]..."; // devices/serial-devices.mjs's
+
+    // usb-classes.mjs's CLASS_USAGE, usb-host.mjs's USB_USAGE
+    private const string CLASS_USAGE = "[--usb-lights <0-31>@<milliseconds>ms]... [--usb-midi <hex>@<milliseconds>ms]... " +
+        "[--usb-scsi <hex>[:in:<bytes>|:out:<hex>*<times>|:file:<path>]@<milliseconds>ms]... " +
+        "[--usb-disk-read <file>@<milliseconds>ms]... [--usb-disk-raw <hex>@<milliseconds>ms]... " +
+        "[--usb-disk-reset 1@<milliseconds>ms]... [--usb-control <hex>[:<hex>]@<milliseconds>ms]...";
+
+    private const string USB_USAGE = "[--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] " +
+        "[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-pause <milliseconds>[-<milliseconds>]] " +
+        "[--usb-touch <milliseconds>] [--no-usb-host] " + CLASS_USAGE;
+
+    private const string UART_LINE_USAGE = "[--uart-timing] [--break <uart>[@<milliseconds>ms]]..."; // uart-line.mjs's
+
+    private const string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
+        "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + BUS_USAGE + " " + PIN_USAGE + " " + LCD_USAGE + " " + I2S_USAGE + " " +
+        WAVE_USAGE + " " + PADAUK_USAGE + " " + SERIAL_USAGE + " " +
+        "[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] " +
+        "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + USB_USAGE + " " + UART_LINE_USAGE;
+
+    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS, uart-line.mjs's UART_LINE_OPTIONS,
+    // usb-host.mjs's USB_OPTIONS with usb-classes.mjs's CLASS_OPTIONS)
+    private static readonly string[] PROFILE_OPTIONS = ["--profile", "--profile-from", "--profile-waits"];
+    private static readonly string[] SERIAL_ANALOG_OPTIONS = ["--send", "--send-file", "--adc"];
+    private static readonly string[] UART_LINE_OPTIONS = ["--uart-timing", "--break"];
+    private static readonly string[] CLASS_OPTIONS = ["--usb-lights", "--usb-midi", "--usb-scsi", "--usb-disk-read", "--usb-disk-raw",
+        "--usb-disk-reset", "--usb-control"];
+    private static readonly string[] USB_OPTIONS = ["--usb-send", "--usb-file", "--usb-open", "--usb-port", "--usb-pause", "--usb-touch",
+        "--no-usb-host", .. CLASS_OPTIONS];
+
+    // ---- the devices the options name (their modules' tables, for the parsing) ----------------------------------------
+    // devices/catalog.mjs's I2C_DEVICES, in its order
+    private static readonly string[] I2C_DEVICES =
+    [
+        "mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", "mb85rc04", "mb85rc16", "mb85rc64", "mb85rc256",
+        "mb85rc512", "mb85rc1m", "ads1115", "qmc5883l", "hmc5883l", "adxl345", "ina226", "max17048", "mcp9808", "lm75", "sht4x",
+        "bmp180", "tcs34725", "apds9960", "max30102", "vl53l0x", "pcf8563", "mcp4725", "mpr121", "pcf8575",
+    ];
+
+    // devices/catalog.mjs's I2C_AT_TAKES (what the devices but the DS1307 and the AS5600 take after '@'), with I2C_AT's tests
+    private static readonly Dictionary<string, (Func<string, bool> Valid, string Takes)> I2C_AT_TAKES = new(StringComparer.Ordinal)
+    {
+        ["qmc5883l"] = (Compasses.ParseCompass, "overflow"),
+        ["hmc5883l"] = (Compasses.ParseCompass, "overflow"),
+        ["ina226"] = (text => text == "overflow", "overflow"),
+        ["lm75"] = (text => text == "half", "half"),
+        ["apds9960"] = (text => Apds9960.ParseSwipe(text) is not null, "up, down, left or right"),
+        ["max30102"] = (text => Max30102.ParseRate(text) is not null, "a pulse in beats a minute (30 to 240)"),
+        ["vl53l0x"] = (text => Vl53l0x.ParseRange(text) is not null, "a distance in millimetres (0 to 2000) or none"),
+        ["pcf8563"] = (text => Ds1307.ParseStart(text) is not null, "a date from 2000 to 2099 (2026-12-22T18:00:00) or halted"),
+        ["mpr121"] = (text => Mpr121.ParseTouched(text) is not null,
+            "the touched electrodes as a number (0 to 4095: 5 for electrodes 0 and 2) or overcurrent"),
+        ["pcf8575"] = (text => Pcf8575.ParsePins(text) is not null, "the pins held low as a number (0 to 65535: 32768 for P17)"),
+    };
+
+    // devices/spi-parts.mjs's PARTS: each part's pins after '@' (one that ends with '?' may be left out), whether its value
+    // is a timeline that must parse (null: a file's name), the value it starts from, its usage
+    private static readonly Dictionary<string, (string[] Pins, Func<string, bool>? Valid, string Initial, string Usage)> SPI_PARTS =
+        new(StringComparer.Ordinal)
+        {
+            ["max6675"] = (["cs"], text => Timeline.Parse(text, Max6675.Parse) is not null, "25", "max6675@<cs>[=<celsius|open>[@<ms>ms],...]"),
+            ["max31855"] = (["cs"], text => Timeline.Parse(text, Max31855.Parse) is not null, "25",
+                "max31855@<cs>[=<celsius|open|gnd|vcc>[/<chip celsius>][@<ms>ms],...]"),
+            ["xpt2046"] = (["cs", "irq?"], text => Timeline.Parse(text, Xpt2046.ParseTouch) is not null, "up",
+                "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]"),
+            ["pcd8544"] = (["cs", "dc", "reset?"], null, "", "pcd8544@<cs>,<dc>[,<reset>][=<file.png>]"),
+            ["gc9a01"] = (["cs", "dc", "reset?"], null, "", "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]"),
+            ["ssd1680-213"] = (["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
+            ["ssd1680-290"] = (["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
+        };
+
+    // devices/catalog.mjs's parseSpiOption's names
+    private static readonly string[] SPI_NAMES =
+    [
+        "74hc595", "loopback", "w25q16", "w25q32", "w25q64", "w25q128", "ws2812", "sk6812rgbw", "mcp4822", "sdcard", "mcp2515", "sx1276",
+        .. SpiMemories.Names,
+    ];
+
+    private static readonly Regex SpiPattern = new(
+        "^([0-9]+)=(" + string.Join('|', SPI_NAMES) + ")(?:@([A-Za-z]*[0-9]+))?(?:=(" + Dot + "+))?\\z", RegexOptions.CultureInvariant);
+
+    // devices/padauk-socket.mjs's KINDS: which kinds are flash chips
+    private static readonly Dictionary<string, bool> PADAUK_FLASH_KINDS = new(StringComparer.Ordinal)
+    {
+        ["FLASH_1"] = true, ["FLASH_2"] = true, ["OTP1_2"] = false, ["OTP2_1"] = false, ["OTP2_2"] = false,
+    };
+
+    // devices/ws2812-pin.mjs's PIN_DEVICES, devices/lcd-pins.mjs's SIZES, devices/serial-devices.mjs's DEVICES' options
+    private static readonly string[] PIN_DEVICES = ["ws2812", "ws2812-classic", "sk6812rgbw"];
+    private static readonly string[] LCD_SIZES = ["lcd1602", "lcd2004"];
+
+    private static readonly (string Name, string[] Options)[] SERIAL_DEVICES =
+    [
+        ("dfplayer", ["boot", "nocard", "silent"]),
+        ("tmc2209", ["1", "2", "3", "noisy", "deaf"]),
+        ("modbus", ["8n1", "echo", "echoless", "junk", "wrong", "cut", "other", "fast", "slow", "noise"]),
+    ];
+
+    private const double MAX_HERTZ = 8_000_000; // devices/pin-waves.mjs's
+
+    // JavaScript's '.' without the s flag: any character but a line terminator
+    private const string Dot = @"[^\n\r\u2028\u2029]";
+
+    /// <summary>
+    /// Runs run.mjs's command line (without the script's name): the image and the options, printing to stdout and stderr
+    /// what run.mjs prints to standard output and error; returns its exit code.
+    /// </summary>
+    public static int Run(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(stdout);
+        ArgumentNullException.ThrowIfNull(stderr);
+        try
+        {
+            return new Session(stdout, stderr).Execute(args);
+        }
+        catch (ExitException exit)
+        {
+            return exit.Code;
+        }
+    }
+
+    /// <summary>run.mjs's process.exit: the run ends there with this code.</summary>
+    private sealed class ExitException(int code) : Exception
+    {
+        public int Code { get; } = code;
+    }
+
+    // ---- options -------------------------------------------------------------------------------------------------------
+
+    private sealed record InputOption(int Pin, bool High, double? At);
+
+    private sealed record SendOption(int Port, IReadOnlyList<byte> Bytes, double? At, string? Label = null);
+
+    private sealed record AdcOption(int Input, string What, double Reading, double? At);
+
+    private sealed record BusOption(string Kind, int Bus, string Device, double? Address = null, string? At = null, int? Pin = null,
+        string? File = null, IReadOnlyList<int?>? Pins = null);
+
+    private sealed record DeviceAnalogOption(double Address, int Channel, double Volts, double? At);
+
+    private sealed record PinOption(int Pin, string Device);
+
+    private sealed record LcdOption(IReadOnlyList<int> Pins, string Device);
+
+    private sealed record I2sOption(string Kind, IReadOnlyList<int> Pins, double? Hertz, string? File);
+
+    private sealed record WaveOption(int Pin, double Hertz, double At);
+
+    private sealed record LoopOption(int Clock, int Sample, double Hertz, double At);
+
+    private sealed record SerialOption(int Port, string Device, string? Option);
+
+    private sealed record PadaukSenseOption(double? Address, int? Channel, int? Adc, double Divider, double Offset, string Text);
+
+    private sealed record PadaukSupplyOption(double? Volts, int? Pin, double Gain);
+
+    private sealed record PadaukOption(PadaukChip? Chip, Dictionary<string, int> Pins, double Rc, Dictionary<string, PadaukSenseOption> Senses,
+        int? Boost, string? File, PadaukSupplyOption? Vdd, PadaukSupplyOption? Vpp);
+
+    private sealed record BreakOption(int Port, double At);
+
+    private sealed record UsbPort(double Baud, bool Dtr, double At);
+
+    private sealed class UsbOptions
+    {
+        public bool Host { get; set; } = true;
+
+        public double? Open { get; set; }
+
+        public List<SendOption> Sends { get; } = [];
+
+        public List<UsbPort> Ports { get; } = [];
+
+        public (double From, double? To)? Pause { get; set; }
+
+        public string? File { get; set; }
+
+        // usb-classes.mjs's actions: the option and its parsed value, for the USB host's classes (a later phase's)
+        public List<(double At, string Option, object? Value)> Actions { get; } = [];
+    }
+
+    private sealed class Options
+    {
+        public string? Image { get; set; }
+
+        public double Ms { get; set; } = 1000;
+
+        public string? Uart0 { get; set; }
+
+        public string? FlashFile { get; set; }
+
+        public List<InputOption> Inputs { get; } = [];
+
+        public List<object> Buses { get; } = [];
+
+        public List<SendOption> Sends { get; } = [];
+
+        public List<AdcOption> Adc { get; } = [];
+
+        public List<PinOption> Pins { get; } = [];
+
+        public List<I2sOption> I2s { get; } = [];
+
+        public List<WaveOption> Waves { get; } = [];
+
+        public List<LoopOption> Loops { get; } = [];
+
+        public string? Profile { get; set; }
+
+        public PadaukOption? Padauk { get; set; }
+
+        public List<SerialOption> Serial { get; } = [];
+
+        public double? ProfileFrom { get; set; }
+
+        public JsonDocument? ProfileWaits { get; set; }
+
+        public UsbOptions Usb { get; } = new();
+
+        public bool UartTiming { get; set; }
+
+        public List<BreakOption> Breaks { get; } = [];
+
+        public LcdOption? Lcd { get; set; }
+    }
+
+    /// <summary>One run: run.mjs's module state (its options, the chip, the flags its ROM functions set).</summary>
+    private sealed class Session(TextWriter stdout, TextWriter stderr)
+    {
+        private RP2040 _mcu = null!;
+        private SimulationClock _clock = null!;
+        private CortexM0Core _core = null!;
+
+        // reset_usb_boot ('UB') was called: its arguments (the activity LED's pins, the interfaces left out), and the run stops.
+        private (uint Pins, uint Interfaces)? _bootsel;
+
+        // XIP is off from connect_internal_flash or flash_exit_xip until flash_flush_cache or flash_enter_cmd_xip (the
+        // boot2 run after them, from RAM, sets up the fast mode again).
+        private bool _xipOff;
+
+        private uint? _breakpoint;
+        private string? _romFailure;
+
+        // console.log: a line to standard output
+        private void Log(string line)
+        {
+            stdout.Write(line);
+            stdout.Write('\n');
+        }
+
+        // console.error: a line to standard error
+        private void Error(string line)
+        {
+            stderr.Write(line);
+            stderr.Write('\n');
+        }
+
+        private ExitException Usage(string message)
+        {
+            Error($"run.mjs: {message}");
+            Error(USAGE);
+            return new ExitException(2);
+        }
+
+        private ExitException Fail(string message)
+        {
+            Error($"run.mjs: {message}");
+            return new ExitException(1);
+        }
+
+        // ---- the options --------------------------------------------------------------------------------------------
+
+        private Options ParseArguments(IReadOnlyList<string> args)
+        {
+            var options = new Options();
+            for (var i = 0; i < args.Count; i++)
+            {
+                var arg = args[i];
+                string? Next()
+                {
+                    i++;
+                    return i < args.Count ? args[i] : null;
+                }
+
+                if (PROFILE_OPTIONS.Contains(arg))
+                {
+                    var error = ParseProfileOption(arg, Next(), options);
+                    if (error is not null)
+                    {
+                        throw Usage(error);
+                    }
+                }
+                else if (SERIAL_ANALOG_OPTIONS.Contains(arg))
+                {
+                    ParseSerialAnalogOption(arg, Next(), options);
+                }
+                else if (UART_LINE_OPTIONS.Contains(arg))
+                {
+                    // the UARTs' frame formats, breaks and sending times (uart-line.mjs)
+                    var error = ParseUartLineOption(arg, arg == "--uart-timing" ? null : Next(), options);
+                    if (error is not null)
+                    {
+                        throw Usage(error);
+                    }
+                }
+                else if (USB_OPTIONS.Contains(arg))
+                {
+                    var error = ParseUsbOption(arg, arg == "--no-usb-host" ? null : Next(), options);
+                    if (error is not null)
+                    {
+                        throw Usage(error);
+                    }
+                }
+                else if (arg is "--ms" or "--uart0" or "--input" or "--flash-file")
+                {
+                    var value = Next() ?? throw Usage($"{arg} needs a value.");
+                    if (arg == "--ms")
+                    {
+                        options.Ms = JsNumber(value);
+                        if (!double.IsFinite(options.Ms) || options.Ms <= 0)
+                        {
+                            throw Usage($"--ms must be a positive number of milliseconds, not '{value}'.");
+                        }
+                    }
+                    else if (arg == "--input")
+                    {
+                        var match = InputPattern().Match(value);
+                        if (!match.Success || JsNumber(match.Groups[1].Value) > 29)
+                        {
+                            throw Usage("--input takes a pin from 0 to 29, a level and maybe a time, e.g. 3=high or 3=high@100ms, " +
+                                $"not '{value}'.");
+                        }
+
+                        double? at = match.Groups[3].Success ? JsNumber(match.Groups[3].Value) : null;
+                        options.Inputs.Add(new InputOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value == "high", at));
+                    }
+                    else if (arg == "--flash-file")
+                    {
+                        options.FlashFile = value;
+                    }
+                    else
+                    {
+                        options.Uart0 = value;
+                    }
+                }
+                else if (arg is "--i2c" or "--spi")
+                {
+                    // a simulated device on a bus (devices/buses.mjs)
+                    options.Buses.Add(ParseBusOption(arg, Next() ?? ""));
+                }
+                else if (arg == "--serial")
+                {
+                    // a simulated device on a UART (devices/serial-devices.mjs)
+                    options.Serial.Add(ParseSerialOption(Next()));
+                }
+                else if (arg == "--pin")
+                {
+                    // a simulated device on a pin (devices/ws2812-pin.mjs)
+                    options.Pins.Add(ParsePinOption(Next(), 30));
+                }
+                else if (arg == "--lcd")
+                {
+                    // a character LCD on pins of its own (devices/lcd-pins.mjs)
+                    options.Lcd = ParseLcdOption(Next(), text => DigitsPattern().IsMatch(text) && JsNumber(text) < 30 ? (int)JsNumber(text) : null);
+                }
+                else if (arg == "--i2s")
+                {
+                    // an I2S part on three pins (devices/i2s.mjs)
+                    options.I2s.Add(ParseI2sOption(Next(), 30));
+                }
+                else if (arg == "--padauk")
+                {
+                    // a Padauk chip in a programmer's socket (devices/padauk-socket.mjs)
+                    options.Padauk = ParsePadaukOption(Next(),
+                        text => DigitsPattern().IsMatch(text) && JsNumber(text) <= 29 ? (int)JsNumber(text) : null,
+                        text => AnalogPinPattern().IsMatch(text) ? (int)JsNumber(text) - 26 : null);
+                }
+                else if (arg is "--wave" or "--loop")
+                {
+                    // a signal driven on pins (devices/pin-waves.mjs)
+                    if (arg == "--wave")
+                    {
+                        options.Waves.Add(ParseWaveOption(Next(), 30));
+                    }
+                    else
+                    {
+                        options.Loops.Add(ParseLoopOption(Next(), 30));
+                    }
+                }
+                else if (arg.StartsWith("--", StringComparison.Ordinal))
+                {
+                    throw Usage($"unknown option '{arg}'.");
+                }
+                else if (options.Image is null)
+                {
+                    options.Image = arg;
+                }
+                else
+                {
+                    throw Usage($"only one image, please ('{options.Image}' and '{arg}').");
+                }
+            }
+
+            if (options.Image is null)
+            {
+                throw Usage("which .uf2 image?");
+            }
+
+            return options;
+        }
+
+        // Parses one --send or --adc into options.sends or options.adc.
+        private void ParseSerialAnalogOption(string arg, string? value, Options options)
+        {
+            if (value is null)
+            {
+                throw Usage($"{arg} needs a value.");
+            }
+
+            if (arg == "--send")
+            {
+                var match = SendPattern().Match(value);
+                if (!match.Success)
+                {
+                    throw Usage("--send takes a UART (0 or 1), text and maybe a time, e.g. \"0=led on\\r\" or \"1=hello\\n@100ms\", " +
+                        $"not '{value}'.");
+                }
+
+                options.Sends.Add(new SendOption((int)JsNumber(match.Groups[1].Value), Unescape(match.Groups[2].Value), TimeOf(match.Groups[3])));
+                return;
+            }
+
+            if (arg == "--send-file")
+            {
+                var match = SendFilePattern().Match(value);
+                if (!match.Success)
+                {
+                    throw Usage($"--send-file takes a UART (0 or 1), a file and maybe a time, e.g. \"0=upload.bin@100ms\", not '{value}'.");
+                }
+
+                byte[] bytes;
+                try
+                {
+                    bytes = File.ReadAllBytes(match.Groups[2].Value);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    throw Usage($"--send-file: cannot read '{match.Groups[2].Value}': {FsError(e, match.Groups[2].Value)}");
+                }
+
+                options.Sends.Add(new SendOption((int)JsNumber(match.Groups[1].Value), bytes, TimeOf(match.Groups[3]),
+                    $"{bytes.Length.ToString(CultureInfo.InvariantCulture)} bytes of {match.Groups[2].Value}"));
+                return;
+            }
+
+            // a device's input (an ADS1115's: 0x48:A0=1.25V) goes to the device with the bus options
+            var device = ParseDeviceAnalog(value);
+            if (device is not null)
+            {
+                options.Buses.Add(device);
+                return;
+            }
+
+            var adc = AdcPattern().Match(value);
+            if (!adc.Success || (adc.Groups[1].Value == "temp") != (adc.Groups[3].Success && adc.Groups[3].Value == "C"))
+            {
+                throw Usage("--adc takes an analog pin (26 to 29) and volts or a reading (0 to 4095), or temp and degrees Celsius, and " +
+                    $"maybe a time, e.g. 26=1.65V, 27=2048, temp=30C or 26=0.5V@100ms, not '{value}'.");
+            }
+
+            var number = JsNumber(adc.Groups[2].Value);
+            double? volts = adc.Groups[1].Value == "temp" ? 0.706 - (number - 27) * 0.001721
+                : adc.Groups[3].Success && adc.Groups[3].Value == "V" ? number : null;
+            var reading = volts is null ? number : JsText.Round((volts.Value / ADC_REFERENCE) * 4096);
+            if (!IsInteger(reading) || reading < 0 || reading > 4096)
+            {
+                throw Usage($"--adc: '{value}' is outside what the ADC reads: 0 to 3.3 V, 0 to 4095.");
+            }
+
+            var shown = volts ?? (reading * ADC_REFERENCE) / 4096;
+            options.Adc.Add(new AdcOption(
+                adc.Groups[1].Value == "temp" ? ADC_TEMPERATURE : (int)JsNumber(adc.Groups[1].Value) - 26,
+                adc.Groups[1].Value == "temp" ? $"temperature {JsText.Number(number)} C" : $"GPIO{adc.Groups[1].Value} {JsText.Fixed(shown, 3)} V",
+                Math.Min(reading, 4095),
+                TimeOf(adc.Groups[4])));
+        }
+
+        private static double? TimeOf(Group milliseconds) => milliseconds.Success ? JsNumber(milliseconds.Value) : null;
+
+        // The bytes of --send's text: its UTF-8, with \r, \n, \t, \\ and \xHH as those bytes.
+        private List<byte> Unescape(string text)
+        {
+            var bytes = new List<byte>();
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] != '\\' || i + 1 == text.Length)
+                {
+                    // Buffer.from(text[i], 'utf8'): one UTF-16 unit, so half a surrogate pair is U+FFFD's bytes
+                    bytes.AddRange(char.IsSurrogate(text[i]) ? [0xef, 0xbf, 0xbd] : Encoding.UTF8.GetBytes(text[i].ToString()));
+                    continue;
+                }
+
+                var next = text[++i];
+                int? simple = next switch { 'r' => 0x0d, 'n' => 0x0a, 't' => 0x09, '\\' => 0x5c, _ => null };
+                if (simple is not null)
+                {
+                    bytes.Add((byte)simple.Value);
+                }
+                else if (next == 'x' && i + 3 <= text.Length && HexPairPattern().IsMatch(text.Substring(i + 1, 2)))
+                {
+                    bytes.Add(byte.Parse(text.AsSpan(i + 1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                    i += 2;
+                }
+                else
+                {
+                    throw Usage($"--send: '\\{next}' is not one of \\r, \\n, \\t, \\\\ and \\xHH.");
+                }
+            }
+
+            return bytes;
+        }
+
+        // The bytes as --send takes them: printable ASCII as it is, the rest escaped.
+        private static string Escaped(IEnumerable<byte> bytes) => string.Concat(bytes.Select(value => value switch
+        {
+            0x0d => "\\r",
+            0x0a => "\\n",
+            0x09 => "\\t",
+            0x5c => "\\\\",
+            >= 0x20 and < 0x7f => ((char)value).ToString(),
+            _ => $"\\x{value.ToString("x2", CultureInfo.InvariantCulture)}",
+        }));
+
+        // ---- the options of the devices and the parts of later phases, parsed as their modules parse them -------------
+
+        // devices/buses.mjs's parseBusOption: the device an --i2c or --spi value names
+        private object ParseBusOption(string option, string value)
+        {
+            int[] buses = [0, 1];
+            if (option == "--i2c")
+            {
+                return ParseI2cOption(value, buses);
+            }
+
+            return ParseSpiOption(value, buses, text => DigitsPattern().IsMatch(text) && JsNumber(text) <= 29 ? (int)JsNumber(text) : null, "17");
+        }
+
+        // "0 or 1", or "0" (devices/catalog.mjs's busList)
+        private static string BusList(int[] buses) =>
+            buses.Length == 1 ? $"{buses[0]}" : $"{string.Join(", ", buses[..^1])} or {buses[^1]}";
+
+        // devices/catalog.mjs's parseI2cOption
+        private BusOption ParseI2cOption(string value, int[] buses)
+        {
+            var match = I2cPattern().Match(value);
+            var address = match.Success ? JsNumber(match.Groups[2].Value) : double.NaN;
+            if (!match.Success || !buses.Contains(BusNumber(match.Groups[1].Value)) || !(address >= 0 && address <= 0x7f) ||
+                !I2C_DEVICES.Contains(match.Groups[3].Value))
+            {
+                throw Usage($"--i2c takes a bus ({BusList(buses)}), an address from 0 to 0x7f and a device " +
+                    $"({string.Join(", ", I2C_DEVICES)}), e.g. {buses[0]}:0x68=mpu6050, not '{value}'.");
+            }
+
+            var device = match.Groups[3].Value;
+            var at = match.Groups[4].Success ? match.Groups[4].Value : null;
+            if (at is not null && I2C_AT_TAKES.TryGetValue(device, out var takes) && !takes.Valid(at))
+            {
+                throw Usage($"--i2c takes after '@' for a {device} {takes.Takes}, not '{value}'.");
+            }
+
+            if (at is not null && !(device switch
+            {
+                "ds1307" => Ds1307.ParseStart(at) is not null,
+                "as5600" => As5600.ParseMagnet(at) is not null,
+                _ => I2C_AT_TAKES.TryGetValue(device, out var test) && test.Valid(at),
+            }))
+            {
+                throw Usage("--i2c takes after '@' a date for a ds1307, from 2000 to 2099 (2026-11-27T18:00:00, or halted), " +
+                    $"or a magnet for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '{value}'.");
+            }
+
+            return new BusOption("i2c", BusNumber(match.Groups[1].Value), device, address, at);
+        }
+
+        // Number(text) of a bus's digits, as an int when it is one of the buses (else -1: no bus)
+        private static int BusNumber(string digits)
+        {
+            var number = JsNumber(digits);
+            return number is >= 0 and <= 1 ? (int)number : -1;
+        }
+
+        // devices/catalog.mjs's parseSpiOption
+        private BusOption ParseSpiOption(string value, int[] buses, Func<string, int?> pinOf, string example)
+        {
+            var part = ParseSpiPart(value, buses, pinOf);
+            if (part is not null)
+            {
+                return part;
+            }
+
+            var match = SpiPattern.Match(value);
+            var name = match.Success ? match.Groups[2].Value : "";
+            var pin = !match.Success || !match.Groups[3].Success ? null : pinOf(match.Groups[3].Value);
+            var flash = match.Success && W25q.Devices.ContainsKey(name);
+            var memory = match.Success && SpiMemories.Names.Contains(name);
+            var leds = match.Success && name is "ws2812" or "sk6812rgbw";
+            var card = match.Success && name == "sdcard";
+            var controller = match.Success && name is "mcp2515" or "sx1276";
+            var file = match.Success && match.Groups[4].Success ? match.Groups[4].Value : null;
+            if (!match.Success || !buses.Contains(BusNumber(match.Groups[1].Value)) || (match.Groups[3].Success && pin is null) ||
+                ((name is "74hc595" or "mcp4822" || flash || memory || card || controller) && pin is null) ||
+                (file is not null && !flash && !memory && !card && !controller) || (card && file is null) ||
+                (controller && (name == "mcp2515" ? Mcp2515.ParseOptions(file) is null : Sx1276.ParseOther(file) is null)) ||
+                (leds && match.Groups[3].Success))
+            {
+                throw Usage($"--spi takes a bus ({BusList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe " +
+                    "@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its " +
+                    $"bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), maybe =<a file of its bytes>, " +
+                    "mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=<its crystal, 8 or 16>," +
+                    "<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other radio's hertz>, maybe " +
+                    ",<spreading factor>,<kHz>, or ws2812 or sk6812rgbw " +
+                    $"(no pin: the LEDs take every byte), e.g. {buses[0]}=74hc595@{example}, not '{value}'.");
+            }
+
+            var unusable = card ? SdCard.ImageError(file!) : null;
+            if (unusable is not null)
+            {
+                throw Usage($"--spi sdcard takes a disk image, and '{file}' {unusable}.");
+            }
+
+            return new BusOption("spi", BusNumber(match.Groups[1].Value), name, Pin: pin, File: file);
+        }
+
+        // devices/spi-parts.mjs's parseSpiPart: null when the value names another device
+        private BusOption? ParseSpiPart(string value, int[] buses, Func<string, int?> pinOf)
+        {
+            var match = SpiPartPattern().Match(value);
+            if (!match.Success || !SPI_PARTS.TryGetValue(match.Groups[2].Value, out var part))
+            {
+                return null;
+            }
+
+            var pins = (match.Groups[3].Success ? match.Groups[3].Value : "").Split(',')
+                .Select(text => LettersDigitsPattern().IsMatch(text) ? pinOf(text) : null).ToList();
+            var needed = part.Pins.Count(name => !name.EndsWith('?'));
+            var text = match.Groups[4].Success ? match.Groups[4].Value : null;
+            var changes = part.Valid is null || part.Valid(text ?? part.Initial);
+            if (!buses.Contains(BusNumber(match.Groups[1].Value)) || pins.Count < needed || pins.Count > part.Pins.Length ||
+                pins.Contains(null) || !changes)
+            {
+                throw Usage($"--spi takes for a {match.Groups[2].Value} <bus>={part.Usage}, not '{value}'.");
+            }
+
+            return new BusOption("spi", BusNumber(match.Groups[1].Value), match.Groups[2].Value, Pin: pins[0],
+                File: part.Valid is null ? text : null, Pins: [.. part.Pins.Select((_, i) => i < pins.Count ? pins[i] : null)]);
+        }
+
+        // devices/ads1115.mjs's parseDeviceAnalog: null when the value names no device's input
+        private DeviceAnalogOption? ParseDeviceAnalog(string value)
+        {
+            if (!DeviceAnalogStartPattern().IsMatch(value))
+            {
+                return null;
+            }
+
+            var match = DeviceAnalogPattern().Match(value);
+            var address = match.Success ? JsNumber(match.Groups[1].Value) : double.NaN;
+            var volts = match.Success ? JsNumber(match.Groups[3].Value) : double.NaN;
+            if (!match.Success || !(address >= 0x48 && address <= 0x4b) || !(volts >= -0.3 && volts <= 5.5))
+            {
+                throw Usage("--adc takes an ADS1115's address (0x48 to 0x4b), an input (A0 to A3) and volts (-0.3 to 5.5) for " +
+                    $"it, and maybe a time, e.g. 0x48:A0=1.25V or 0x48:A1=0.6V@100ms, not '{value}'.");
+            }
+
+            return new DeviceAnalogOption(address, (int)JsNumber(match.Groups[2].Value), volts, TimeOf(match.Groups[4]));
+        }
+
+        // devices/serial-devices.mjs's parseSerialOption
+        private SerialOption ParseSerialOption(string? value)
+        {
+            var match = SerialPattern().Match(value ?? "");
+            var device = match.Success ? Array.FindIndex(SERIAL_DEVICES, entry => entry.Name == match.Groups[2].Value) : -1;
+            if (device < 0 || (match.Groups[3].Success && !SERIAL_DEVICES[device].Options.Contains(match.Groups[3].Value)))
+            {
+                throw Usage("--serial takes a UART (0 or 1), a device and maybe an option of its own: " +
+                    $"{string.Join(", ", SERIAL_DEVICES.Select(entry => $"{entry.Name}[@{string.Join('|', entry.Options)}]"))}, " +
+                    $"e.g. 1=dfplayer, not '{Str(value)}'.");
+            }
+
+            return new SerialOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value, match.Groups[3].Success ? match.Groups[3].Value : null);
+        }
+
+        // devices/ws2812-pin.mjs's parsePinOption
+        private PinOption ParsePinOption(string? value, int pinCount)
+        {
+            var match = PinPattern().Match(value ?? "");
+            if (!match.Success || JsNumber(match.Groups[1].Value) >= pinCount || !PIN_DEVICES.Contains(match.Groups[2].Value))
+            {
+                throw Usage($"--pin takes a pin (0 to {pinCount - 1}) and a device on it ({string.Join(", ", PIN_DEVICES)}), " +
+                    $"e.g. 16=ws2812, not '{Str(value)}'.");
+            }
+
+            return new PinOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value);
+        }
+
+        // devices/lcd-pins.mjs's parseLcdOption
+        private LcdOption ParseLcdOption(string? value, Func<string, int?> pinOf)
+        {
+            var match = LcdPattern().Match(value ?? "");
+            var pins = match.Success ? match.Groups[1].Value.Split(',').Select(pinOf).ToList() : [];
+            if (!match.Success || !LCD_SIZES.Contains(match.Groups[2].Value) || pins.Count < 6 || pins.Count > 7 || pins.Contains(null) ||
+                pins.Distinct().Count() != pins.Count)
+            {
+                throw Usage("--lcd takes the pins of RS, E, D4, D5, D6, D7 and maybe the backlight, all different, and a display " +
+                    $"({string.Join(", ", LCD_SIZES)}), e.g. 12,11,5,4,3,2=lcd1602, not '{Str(value)}'.");
+            }
+
+            return new LcdOption([.. pins.Select(pin => pin!.Value)], match.Groups[2].Value);
+        }
+
+        // devices/i2s.mjs's parseI2sOption
+        private I2sOption ParseI2sOption(string? value, int pinCount)
+        {
+            var match = I2sPattern().Match(value ?? "");
+            List<double> pins = match.Success ? [JsNumber(match.Groups[2].Value), JsNumber(match.Groups[3].Value), JsNumber(match.Groups[4].Value)] : [];
+            if (!match.Success || pins.Any(pin => pin >= pinCount) || pins.Distinct().Count() != 3)
+            {
+                throw Usage($"--i2s takes a device (mic, mic-right or speaker), its SCK, WS and data pins (0 to {pinCount - 1}, " +
+                    $"three of them), and for a microphone a frequency or a file, e.g. mic@14,15,16=440, not '{Str(value)}'.");
+            }
+
+            var kind = match.Groups[1].Value;
+            var extra = match.Groups[5].Success ? match.Groups[5].Value : null;
+            List<int> pinNumbers = [.. pins.Select(pin => (int)pin)];
+            if (kind != "speaker" && extra is not null && DecimalPattern().IsMatch(extra))
+            {
+                return new I2sOption(kind, pinNumbers, JsNumber(extra), null);
+            }
+
+            return new I2sOption(kind, pinNumbers, kind == "speaker" || extra is not null ? null : 1000, extra);
+        }
+
+        private static double? HertzOf(string text)
+        {
+            var hertz = JsNumber(text);
+            return double.IsFinite(hertz) && hertz >= 0 && hertz <= MAX_HERTZ ? hertz : null;
+        }
+
+        // devices/pin-waves.mjs's parseWaveOption
+        private WaveOption ParseWaveOption(string? value, int pinCount)
+        {
+            var match = WavePattern().Match(value ?? "");
+            var hertz = match.Success ? HertzOf(match.Groups[2].Value) : null;
+            if (!match.Success || JsNumber(match.Groups[1].Value) >= pinCount || hertz is null)
+            {
+                throw Usage($"--wave takes a pin (0 to {pinCount - 1}), a frequency in hertz up to {JsText.Number(MAX_HERTZ)} and maybe a time, " +
+                    $"e.g. 16=286000 or 16=1000@10ms (0 stops it), not '{Str(value)}'.");
+            }
+
+            return new WaveOption((int)JsNumber(match.Groups[1].Value), hertz.Value, match.Groups[3].Success ? JsNumber(match.Groups[3].Value) : 0);
+        }
+
+        // devices/pin-waves.mjs's parseLoopOption
+        private LoopOption ParseLoopOption(string? value, int pinCount)
+        {
+            var match = LoopPattern().Match(value ?? "");
+            var hertz = match.Success ? HertzOf(match.Groups[3].Value) : null;
+            if (!match.Success || JsNumber(match.Groups[1].Value) >= pinCount || JsNumber(match.Groups[2].Value) >= pinCount || hertz is null)
+            {
+                throw Usage($"--loop takes the clock pin and the sample pin (0 to {pinCount - 1}), the part's clock in hertz up to " +
+                    $"{JsText.Number(MAX_HERTZ)} and maybe a time, e.g. 16,17=2000000 (0 stops it), not '{Str(value)}'.");
+            }
+
+            return new LoopOption((int)JsNumber(match.Groups[1].Value), (int)JsNumber(match.Groups[2].Value), hertz.Value,
+                match.Groups[4].Success ? JsNumber(match.Groups[4].Value) : 0);
+        }
+
+        // devices/padauk-socket.mjs's parsePadaukOption
+        private PadaukOption ParsePadaukOption(string? value, Func<string, int?> pinOf, Func<string, int?> adcOf)
+        {
+            var parts = (value ?? "").Split(',');
+            var name = parts[0].ToLowerInvariant();
+            ExitException Wrong(string why) => Usage($"--padauk {why}, e.g. pfs154,pa3=10,pa6=11,pa4=12,vdd=3x2,vpp=2x3.94,boost=7," +
+                $"vdd-sense=26/6,vpp-sense=27/6 (the chips: {string.Join(", ", PadaukSocket.Chips.Keys.Append("empty"))}), not '{Str(value)}'.");
+            if (name != "empty" && !PadaukSocket.Chips.ContainsKey(name))
+            {
+                throw Wrong("takes a chip first");
+            }
+
+            var config = new PadaukOption(name == "empty" ? null : PadaukSocket.Chips[name], new Dictionary<string, int>(StringComparer.Ordinal),
+                0.47, new Dictionary<string, PadaukSenseOption>(StringComparer.Ordinal), null, null, null, null);
+            foreach (var part in parts.Skip(1))
+            {
+                var match = PadaukKeyPattern().Match(part);
+                if (!match.Success)
+                {
+                    throw Wrong($"takes key=value after the chip ('{part}')");
+                }
+
+                var key = match.Groups[1].Value;
+                var text = match.Groups[2].Value;
+                if (key is "pa3" or "pa6" or "pa4" or "boost")
+                {
+                    var pin = pinOf(text) ?? throw Wrong($"has no pin '{text}' for {key}");
+                    if (key == "boost")
+                    {
+                        config = config with { Boost = pin };
+                    }
+                    else
+                    {
+                        config.Pins[key] = pin;
+                    }
+                }
+                else if (key is "vdd" or "vpp")
+                {
+                    var fixedVolts = PadaukFixedPattern().Match(text);
+                    var driven = PadaukDrivenPattern().Match(text);
+                    var pin = driven.Success ? pinOf(driven.Groups[1].Value) : null;
+                    PadaukSupplyOption supply;
+                    if (fixedVolts.Success)
+                    {
+                        supply = new PadaukSupplyOption(JsNumber(fixedVolts.Groups[1].Value), null, 1);
+                    }
+                    else if (pin is not null)
+                    {
+                        supply = new PadaukSupplyOption(null, pin, JsNumber(driven.Groups[2].Value));
+                    }
+                    else
+                    {
+                        throw Wrong($"takes {key}=<pin>x<gain> or {key}=<volts>V ('{text}')");
+                    }
+
+                    config = key == "vdd" ? config with { Vdd = supply } : config with { Vpp = supply };
+                }
+                else if (key == "rc")
+                {
+                    var ms = JsNumber(text);
+                    if (!(ms >= 0 && ms <= 100))
+                    {
+                        throw Wrong($"takes rc=<milliseconds> from 0 to 100 ('{text}')");
+                    }
+
+                    config = config with { Rc = ms };
+                }
+                else if (key is "vdd-sense" or "vpp-sense")
+                {
+                    var sense = PadaukSensePattern().Match(text);
+                    var device = sense.Success ? PadaukSenseDevicePattern().Match(sense.Groups[1].Value) : Match.Empty;
+                    var adc = !sense.Success || device.Success ? null : adcOf(sense.Groups[1].Value);
+                    if (!sense.Success || (!device.Success && adc is null) || !(JsNumber(sense.Groups[2].Value) > 0))
+                    {
+                        throw Wrong($"takes {key}=<analog input or ADS1115 channel, e.g. 26 or 0x48:A0>/<divider>[-<volts>] ('{text}')");
+                    }
+
+                    config.Senses[key[..3]] = new PadaukSenseOption(
+                        device.Success ? JsNumber(device.Groups[1].Value) : null,
+                        device.Success ? (int)JsNumber(device.Groups[2].Value) : null,
+                        device.Success ? null : adc,
+                        JsNumber(sense.Groups[2].Value),
+                        sense.Groups[3].Success ? JsNumber(sense.Groups[3].Value) : 0,
+                        sense.Groups[1].Value);
+                }
+                else if (key == "file")
+                {
+                    config = config with { File = text };
+                }
+                else
+                {
+                    throw Wrong($"has no key '{key}'");
+                }
+            }
+
+            if (!config.Pins.ContainsKey("pa3") || !config.Pins.ContainsKey("pa6") || config.Vdd is null || config.Vpp is null)
+            {
+                throw Wrong("needs pa3, pa6, vdd and vpp");
+            }
+
+            if (config.Chip is not null && !PADAUK_FLASH_KINDS[config.Chip.Kind] && !config.Pins.ContainsKey("pa4"))
+            {
+                throw Wrong($"needs pa4 for an OTP chip ({config.Chip.Name})");
+            }
+
+            return config;
+        }
+
+        // profile.mjs's parseProfileOption: an error's text, or null
+        private static string? ParseProfileOption(string arg, string? value, Options options)
+        {
+            if (value is null)
+            {
+                return $"{arg} needs a value.";
+            }
+
+            if (arg == "--profile")
+            {
+                options.Profile = value;
+                return null;
+            }
+
+            if (arg == "--profile-waits")
+            {
+                try
+                {
+                    options.ProfileWaits = JsonDocument.Parse(File.ReadAllText(value, Encoding.UTF8));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    return $"--profile-waits: cannot read '{value}': {FsError(e, value)}";
+                }
+                catch (JsonException e)
+                {
+                    // (JSON.parse's message is V8's own, which this does not have word for word)
+                    return $"--profile-waits: cannot read '{value}': {e.Message}";
+                }
+
+                return null;
+            }
+
+            var address = JsNumber(value);
+            if (!IsInteger(address) || address < 0)
+            {
+                return $"--profile-from takes an address, e.g. 0x10000234, not '{value}'.";
+            }
+
+            options.ProfileFrom = address;
+            return null;
+        }
+
+        // uart-line.mjs's parseUartLineOption: an error's text, or null
+        private static string? ParseUartLineOption(string arg, string? value, Options options)
+        {
+            if (arg == "--uart-timing")
+            {
+                options.UartTiming = true;
+                return null;
+            }
+
+            var match = BreakPattern().Match(value ?? "");
+            if (!match.Success)
+            {
+                return $"--break takes a UART (0 or 1) and maybe a time, e.g. 1 or 1@10ms, not '{Str(value)}'.";
+            }
+
+            options.Breaks.Add(new BreakOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0));
+            return null;
+        }
+
+        // usb-host.mjs's parseUsbOption: null, or why it is wrong
+        private string? ParseUsbOption(string arg, string? value, Options options)
+        {
+            var usb = options.Usb;
+            if (arg == "--no-usb-host")
+            {
+                usb.Host = false;
+                return null;
+            }
+
+            if (value is null)
+            {
+                return $"{arg} needs a value.";
+            }
+
+            if (CLASS_OPTIONS.Contains(arg))
+            {
+                return ParseClassOption(arg, value, usb);
+            }
+
+            if (arg == "--usb-send")
+            {
+                var match = UsbSendPattern().Match(value);
+                var bytes = Unescape(match.Groups[1].Value);
+                usb.Sends.Add(new SendOption(0, bytes, match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0, $"\"{Escaped(bytes)}\""));
+            }
+            else if (arg == "--usb-file")
+            {
+                usb.File = value;
+            }
+            else if (arg == "--usb-pause")
+            {
+                var match = UsbPausePattern().Match(value);
+                if (!match.Success)
+                {
+                    return $"--usb-pause takes a time in milliseconds, or two, e.g. 300-900, not '{value}'.";
+                }
+
+                usb.Pause = (JsNumber(match.Groups[1].Value), match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : null);
+            }
+            else if (arg is "--usb-open" or "--usb-touch")
+            {
+                var at = JsNumber(value.EndsWith("ms", StringComparison.Ordinal) ? value[..^2] : value);
+                if (!double.IsFinite(at) || at < 0)
+                {
+                    return $"{arg} takes a time in milliseconds, not '{value}'.";
+                }
+
+                if (arg == "--usb-open")
+                {
+                    usb.Open = at;
+                }
+                else
+                {
+                    usb.Ports.Add(new UsbPort(1200, true, at));
+                    usb.Ports.Add(new UsbPort(1200, false, at + 1));
+                }
+            }
+            else
+            {
+                var match = UsbPortPattern().Match(value);
+                if (!match.Success)
+                {
+                    return $"--usb-port takes a speed, DTR on or off and a time, e.g. 1200:off@500ms, not '{value}'.";
+                }
+
+                usb.Ports.Add(new UsbPort(JsNumber(match.Groups[1].Value), match.Groups[2].Value == "on", JsNumber(match.Groups[3].Value)));
+            }
+
+            return null;
+        }
+
+        // usb-classes.mjs's parseHex: the bytes of pairs of hex digits (spaces between allowed), or null
+        private static byte[]? ParseHex(string text) =>
+            HexBytesPattern().IsMatch(text) ? Convert.FromHexString(JsSpacePattern().Replace(text, "")) : null;
+
+        // usb-classes.mjs's parseClassOption: null, or why it is wrong
+        private static string? ParseClassOption(string arg, string value, UsbOptions usb)
+        {
+            var match = ClassPattern().Match(value);
+            if (!match.Success)
+            {
+                return $"{arg} needs its time, e.g. ...@500ms, not '{value}'.";
+            }
+
+            var text = match.Groups[1].Value;
+            var at = JsNumber(match.Groups[2].Value);
+            if (arg == "--usb-lights")
+            {
+                var lights = JsNumber(text);
+                if (!IsInteger(lights) || lights < 0 || lights > 31)
+                {
+                    return $"--usb-lights takes a number from 0 to 31, not '{text}'.";
+                }
+
+                usb.Actions.Add((at, arg, lights));
+                return null;
+            }
+
+            if (arg == "--usb-midi")
+            {
+                var bytes = ParseHex(text);
+                if (bytes is null)
+                {
+                    return $"--usb-midi takes bytes in hex, e.g. \"09 90 3c 64\", not '{text}'.";
+                }
+
+                usb.Actions.Add((at, arg, bytes));
+                return null;
+            }
+
+            if (arg is "--usb-disk-read" or "--usb-disk-reset")
+            {
+                usb.Actions.Add((at, arg, text));
+                return null;
+            }
+
+            if (arg == "--usb-disk-raw")
+            {
+                var bytes = ParseHex(text);
+                if (bytes is null)
+                {
+                    return $"--usb-disk-raw takes bytes in hex, not '{text}'.";
+                }
+
+                usb.Actions.Add((at, arg, bytes));
+                return null;
+            }
+
+            if (arg == "--usb-scsi")
+            {
+                var scsi = ScsiPattern().Match(text);
+                var command = ParseHex(scsi.Success ? scsi.Groups[1].Value : "x");
+                var kind = scsi.Success && scsi.Groups[2].Success ? scsi.Groups[2].Value : null;
+                var rest = scsi.Success && scsi.Groups[3].Success ? scsi.Groups[3].Value : null;
+                var repeat = ScsiRepeatPattern().Match(rest ?? "");
+                // (a file that cannot be read is an uncaught exception in Node, a crash of the harness: here a usage error)
+                byte[]? output = kind == "file" ? File.ReadAllBytes(rest!) : kind == "out" ? ParseHex(repeat.Success ? repeat.Groups[1].Value : "") : null;
+                if (command is null || command.Length < 1 || command.Length > 16 || (kind == "out" && output is null) ||
+                    (kind == "in" && !DigitsPattern().IsMatch(rest ?? "")))
+                {
+                    return "--usb-scsi takes a command of 1 to 16 bytes in hex, then \":in:<bytes>\", \":out:<hex>*<times>\" or \":file:<path>\", " +
+                        $"not '{text}'.";
+                }
+
+                usb.Actions.Add((at, arg, (command, kind, rest, output)));
+                return null;
+            }
+
+            var split = text.Split(':');
+            var setup = ParseHex(split[0]);
+            var data = split.Length > 1 ? ParseHex(split[1]) : null;
+            if (setup?.Length != 8 || (split.Length > 1 && data is null))
+            {
+                return $"--usb-control takes the 8 bytes of a SETUP packet in hex, and the data after a ':', not '{text}'.";
+            }
+
+            usb.Actions.Add((at, arg, (setup, data)));
+            return null;
+        }
+
+        // ---- the image -------------------------------------------------------------------------------------------------
+
+        // Writes every block's payload into flash; returns how many blocks there were.
+        private int LoadUf2(string path, byte[] flash)
+        {
+            byte[] data;
+            try
+            {
+                data = File.ReadAllBytes(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw Fail($"cannot read '{path}': {FsError(e, path)}");
+            }
+
+            if (data.Length == 0 || data.Length % 512 != 0)
+            {
+                throw Fail($"'{path}' is {data.Length.ToString(CultureInfo.InvariantCulture)} bytes long; a UF2 file is made of 512-byte blocks.");
+            }
+
+            var blocks = data.Length / 512;
+            for (var block = 0; block < blocks; block++)
+            {
+                var at = block * 512;
+                uint Word(int offset) => BitConverter.ToUInt32(data, at + offset); // little-endian, as getUint32(..., true)
+                if (Word(0) != UF2_MAGIC_START0 || Word(4) != UF2_MAGIC_START1 || Word(508) != UF2_MAGIC_END)
+                {
+                    throw Fail($"block {block.ToString(CultureInfo.InvariantCulture)} of '{path}' does not have the UF2 magic numbers.");
+                }
+
+                var flags = Word(8);
+                var address = Word(12);
+                var size = Word(16);
+                if ((flags & UF2_FLAG_FAMILY_ID) != 0 && Word(28) != RP2040_FAMILY_ID)
+                {
+                    throw Fail($"block {block.ToString(CultureInfo.InvariantCulture)} is for family 0x{JsHex(Word(28))}, not the RP2040 " +
+                        $"(0x{JsHex(RP2040_FAMILY_ID)}).");
+                }
+
+                if (size > 476 || address < FLASH_START || (long)address + size > FLASH_START + (long)flash.Length)
+                {
+                    throw Fail($"block {block.ToString(CultureInfo.InvariantCulture)} writes {size.ToString(CultureInfo.InvariantCulture)} bytes at " +
+                        $"0x{JsHex(address)}, which is not in flash.");
+                }
+
+                Array.Copy(data, at + 32, flash, address - FLASH_START, size);
+            }
+
+            return blocks;
+        }
+
+        // ---- the stand-in boot ROM -----------------------------------------------------------------------------------
+
+        // The ROM's start as the real one has it (datasheet 2.8.3): 'M', 'u', its version at 0x10; the 16-bit pointers to its
+        // function table, its data table (empty here) and rom_table_lookup (with the Thumb bit) at 0x14, 0x16 and 0x18; the
+        // function table's (code, function) pairs ending with a 0; each function a bkpt and a bx lr.
+        private void InstallRom()
+        {
+            var rom = MemoryMarshal.AsBytes(_mcu.Bootrom.AsSpan());
+            void Half(int at, int value)
+            {
+                MemoryMarshal.AsBytes(_mcu.Bootrom.AsSpan())[at] = (byte)(value & 0xff);
+                MemoryMarshal.AsBytes(_mcu.Bootrom.AsSpan())[at + 1] = (byte)((value >> 8) & 0xff);
+            }
+
+            rom[0x10] = 0x4d;
+            rom[0x11] = 0x75;
+            rom[0x12] = 0x01;
+            Half(0x14, ROM_FUNCTION_TABLE);
+            Half(0x16, ROM_DATA_TABLE);
+            Half(0x18, ROM_LOOKUP | 1);
+            for (var i = 0; i < ROM_FUNCTIONS.Length; i++)
+            {
+                var code = ROM_FUNCTIONS[i];
+                Half(ROM_FUNCTION_TABLE + 4 * i, code[0] | (code[1] << 8));
+                Half(ROM_FUNCTION_TABLE + 4 * i + 2, ((int)ROM_CODE + 4 * i) | 1);
+                Half((int)ROM_CODE + 4 * i, 0xbe00 | ((int)ROM_BKPT + i));
+                Half((int)ROM_CODE + 4 * i + 2, 0x4770);
+            }
+
+            Half(ROM_FUNCTION_TABLE + 4 * ROM_FUNCTIONS.Length, 0);
+            // rom_table_lookup(table, code): ldrh r2,[r0]; cmp r2,#0; beq none; cmp r2,r1; beq found; adds r0,#4; b loop;
+            // found: ldrh r0,[r0,#2]; bx lr; none: movs r0,#0; bx lr
+            int[] lookup = [0x8802, 0x2a00, 0xd005, 0x428a, 0xd001, 0x3004, 0xe7f8, 0x8840, 0x4770, 0x2000, 0x4770];
+            for (var i = 0; i < lookup.Length; i++)
+            {
+                Half(ROM_LOOKUP + 2 * i, lookup[i]);
+            }
+        }
+
+        // Runs the stand-in ROM function with that index on the core's registers; null, or why the run stops.
+        private string? RomFunction(int index)
+        {
+            var (r0, r1, r2) = (_core.Registers[0], _core.Registers[1], _core.Registers[2]);
+            var flash = _mcu.Flash;
+            switch (ROM_FUNCTIONS[index])
+            {
+                case "IF":
+                case "EX":
+                    _xipOff = true;
+                    return null;
+                case "FC":
+                case "CX":
+                    _xipOff = false;
+                    return null;
+                case "UB":
+                    _bootsel = (r0, r1);
+                    Log($"{Milliseconds(_clock.Nanos)} reboot: reset_usb_boot({Hex(r0)}, {Hex(r1)}): the chip restarts in " +
+                        "BOOTSEL mode, as the drive RPI-RP2");
+                    return null;
+                case "RE":
+                    if (r0 % SECTOR != 0 || r1 % SECTOR != 0 || (double)r0 + r1 > flash.Length)
+                    {
+                        return $"flash_range_erase(0x{JsHex(r0)}, {r1.ToString(CultureInfo.InvariantCulture)}) was given an offset or count that is not a multiple of " +
+                            "4096 bytes in the flash";
+                    }
+
+                    flash.AsSpan((int)r0, (int)r1).Fill(0xff);
+                    Log($"{Milliseconds(_clock.Nanos)} flash: erased {r1.ToString(CultureInfo.InvariantCulture)} bytes at {Hex(FLASH_START + r0)}");
+                    _clock.Tick((r1 / (double)SECTOR) * ERASE_NANOS);
+                    return null;
+                case "RP":
+                    if (r0 % PAGE != 0 || r2 % PAGE != 0 || (double)r0 + r2 > flash.Length)
+                    {
+                        return $"flash_range_program(0x{JsHex(r0)}, {r2.ToString(CultureInfo.InvariantCulture)}) was given an offset or count that is not a multiple " +
+                            "of 256 bytes in the flash";
+                    }
+
+                    if (r1 >= FLASH_START && r1 < 0x20000000)
+                    {
+                        return $"flash_range_program was given bytes in flash (0x{JsHex(r1)}), which cannot be read with XIP off";
+                    }
+
+                    for (var i = 0u; i < r2; i++)
+                    {
+                        flash[r0 + i] &= (byte)_mcu.ReadUint8(unchecked(r1 + i));
+                    }
+
+                    Log($"{Milliseconds(_clock.Nanos)} flash: programmed {r2.ToString(CultureInfo.InvariantCulture)} bytes at {Hex(FLASH_START + r0)}");
+                    _clock.Tick((r2 / (double)PAGE) * PROGRAM_NANOS);
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        // Called for every change of a GPIO's level: true when the pin is a PWM output, whose edges are measured rather than
+        // printed.
+        private bool PwmEdge(int index)
+        {
+            var pin = _mcu.Gpio[index];
+            if (pin.FunctionSelect != FUNCTION_PWM)
+            {
+                return false;
+            }
+
+            // later: P2 (pwm.ts): a PWM output's edges measured (run.mjs's pwmEdge from here: a period printed when it differs
+            // from the one before, "steady" after 2.5 of the slice's periods with no edge), which needs rp2040js's PWM slices
+            return false;
+        }
+
+        // The first option of a later phase's part that the run asks for, or null.
+        private static string? LaterOption(Options options)
+        {
+            // later: P2 (devices/buses.mjs, the shared devices; rp2040js's I2C, SPI, ADC), (pio.mjs and devices/ws2812-pin.mjs,
+            // devices/lcd-pins.mjs, devices/i2s.mjs, devices/pin-waves.mjs, devices/padauk-socket.mjs), (usb-host.mjs);
+            // later: P3 (profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing)
+            return options.Buses.Count > 0 ? options.Buses[0] is DeviceAnalogOption ? "--adc" : $"--{((BusOption)options.Buses[0]).Kind}"
+                : options.Adc.Count > 0 ? "--adc"
+                : options.Padauk is not null ? "--padauk"
+                : options.Pins.Count > 0 ? "--pin"
+                : options.Lcd is not null ? "--lcd"
+                : options.I2s.Count > 0 ? "--i2s"
+                : options.Waves.Count > 0 ? "--wave"
+                : options.Loops.Count > 0 ? "--loop"
+                : options.Serial.Count > 0 ? "--serial"
+                : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
+                : options.UartTiming ? "--uart-timing"
+                : options.Usb.Sends.Count > 0 || options.Usb.File is not null || options.Usb.Open is not null || options.Usb.Ports.Count > 0 ||
+                  options.Usb.Pause is not null || options.Usb.Actions.Count > 0 ? "the USB host's options"
+                : null;
+        }
+
+        // ---- the run ----------------------------------------------------------------------------------------------------
+
+        public int Execute(IReadOnlyList<string> args)
+        {
+            var options = ParseArguments(args);
+            _clock = new SimulationClock();
+            var clock = _clock;
+            var mcu = _mcu = new RP2040(clock);
+            // errors only (the peripherals rp2040js does not model warn on every access); an error stops the run
+            mcu.Logger = new ConsoleLogger(LogLevel.Error, stdout, stderr, true);
+            mcu.ConsoleWarn = stderr;
+            if (options.FlashFile is not null && File.Exists(options.FlashFile))
+            {
+                var saved = File.ReadAllBytes(options.FlashFile);
+                Array.Copy(saved, mcu.Flash, Math.Min(saved.Length, mcu.Flash.Length));
+            }
+
+            var blocks = LoadUf2(options.Image!, mcu.Flash);
+            // later: P2 (pio.mjs): the PIOs, run in simulated time (createPio); without them no PIO is ever busy
+
+            var boot2 = mcu.Flash.AsSpan(0, BOOT2_SIZE);
+            var expected = BitConverter.ToUInt32(mcu.Flash, 252);
+            var actual = BootRomCrc(boot2[..252]);
+            if (actual != expected)
+            {
+                throw Fail("the boot ROM would not start this image: the CRC of boot2 (the first 252 bytes of flash) is " +
+                    $"0x{JsHex(actual)}, but bytes 252-255 say 0x{JsHex(expected)}.");
+            }
+
+            if (LaterOption(options) is { } later)
+            {
+                // not run.mjs's: chipsim's port has not got this part yet, and a run without it would print other lines
+                Error($"run.mjs: {later} is not in chipsim's RP2040 simulator yet (a later phase of its port).");
+                return 2;
+            }
+
+            Log($"booting {options.Image} ({blocks.ToString(CultureInfo.InvariantCulture)} UF2 blocks), running {JsText.Number(options.Ms)} ms of simulated time");
+
+            var core = _core = mcu.Core;
+
+            // rp2040js starts a handler at its vector's address with bit 0 still set, which the core drops (Armv6-M Architecture
+            // Reference Manual, ExceptionTaken: the bit is the Thumb state); a jump table there, whose base is the PC, read a byte
+            // off (docs/contributing/chipsim-rp2.md's kept table: run.mjs clears it as the handler starts, so this does too)
+            var exceptionEntry = core.ExceptionEntry;
+            core.ExceptionEntry = number =>
+            {
+                exceptionEntry(number);
+                core.PC &= ~1u;
+            };
+            // later: P2 (devices/ws2812-pin.mjs, devices/lcd-pins.mjs): the devices on pins (--pin, --lcd), each taking its pin's
+            // highs and lows, which are not printed
+
+            // the pins an --input drives (from its time on): the others follow their pad's pull, as the chip's pads do (a pin with
+            // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
+            var driven = new HashSet<int>();
+            // later: P2 (devices/i2s.mjs): the I2S parts (--i2s), each taking its pins' highs and lows
+            for (var index = 0; index < mcu.Gpio.Length; index++)
+            {
+                var pinIndex = index;
+                var pin = mcu.Gpio[index];
+                pin.AddListener((state, _) =>
+                {
+                    if (!driven.Contains(pinIndex) && (state == GPIOPinState.Input || state == GPIOPinState.InputPullUp ||
+                        state == GPIOPinState.InputPullDown))
+                    {
+                        pin.SetInputValue(state == GPIOPinState.InputPullUp);
+                    }
+
+                    if (PwmEdge(pinIndex))
+                    {
+                        return; // a PWM output: measured below, not printed edge by edge
+                    }
+
+                    // later: P2: an I2S part's pin, a device's pin (--i2s, --pin, --lcd): its edges are the part's, not printed
+
+                    Log($"{Milliseconds(clock.Nanos)} GPIO{pinIndex.ToString(CultureInfo.InvariantCulture)} {PinState(state)}");
+                });
+            }
+
+            var uartBytes = new List<byte>();
+            var uartLine = new List<byte>();
+            mcu.Uart[0].OnByte = value =>
+            {
+                uartBytes.Add((byte)value);
+                if (value == 0x0a)
+                {
+                    Log($"{Milliseconds(clock.Nanos)} UART0: {StripCr(Latin1(uartLine))}");
+                    uartLine.Clear();
+                }
+                else
+                {
+                    uartLine.Add((byte)value);
+                }
+            };
+            mcu.Uart[0].OnBaudRateChange = baud => Log($"{Milliseconds(clock.Nanos)} UART0 baud {JsText.Number(baud)}");
+
+            // later: P2 (usb-host.mjs): the USB host on the USB controller, which a program whose console is the USB port meets
+            // once its pull-up is on
+            // later: P2 (devices/padauk-socket.mjs, devices/buses.mjs): the Padauk socket, the devices on the I2C and SPI buses
+
+            // the levels from the start, then the changes at their times, as alarms of the simulated clock: a core asleep until
+            // one of them wakes up for it, as the chip would
+            foreach (var (pinNumber, high, at) in options.Inputs)
+            {
+                if (at is null)
+                {
+                    driven.Add(pinNumber);
+                    mcu.Gpio[pinNumber].SetInputValue(high);
+                }
+                else
+                {
+                    clock.CreateAlarm(() =>
+                    {
+                        Log($"{Milliseconds(clock.Nanos)} input: GPIO{pinNumber.ToString(CultureInfo.InvariantCulture)} {(high ? "high" : "low")}");
+                        driven.Add(pinNumber);
+                        mcu.Gpio[pinNumber].SetInputValue(high);
+                    }).Schedule(at.Value * 1e6);
+                }
+            }
+
+            StartSerialAnalog(options);
+            AttachUartLine(options);
+            // later: P3 (devices/serial-devices.mjs): the devices on the UARTs (--serial)
+            // later: P2 (devices/pin-waves.mjs): the waves and loops on pins (--wave, --loop)
+
+            // the boot ROM's part: boot2 copied to the top of RAM and run from there, as if called with lr = 0
+            boot2.CopyTo(mcu.Sram.AsSpan((int)(BOOT2_RAM_ADDRESS - 0x20000000)));
+            core.SP = ROM_STACK_TOP;
+            core.LR = 0;
+            core.PC = BOOT2_RAM_ADDRESS;
+
+            InstallRom();
+
+            mcu.OnBreak = code =>
+            {
+                // a stand-in ROM function's bkpt (the core is past it, at its bx lr), or the program's own
+                var at = core.PC - 2;
+                if (at >= ROM_CODE && at < ROM_CODE + 4 * ROM_FUNCTIONS.Length && code == ROM_BKPT + (at - ROM_CODE) / 4.0)
+                {
+                    _romFailure = RomFunction((int)(code - ROM_BKPT));
+                    return;
+                }
+
+                _breakpoint = code;
+            };
+
+            // later: P3 (profile.mjs): --profile, the cycles of each instruction
+
+            var end = options.Ms * 1e6;
+            var reason = $"{JsText.Number(options.Ms)} ms of simulated time have passed";
+            var exitCode = 0;
+            while (clock.Nanos < end)
+            {
+                // later: P2 (pio.mjs): asleep while a PIO has bits to send, its cycles until the next alarm (or the end); and
+                // after an instruction, a busy PIO's cycles one by one
+                if (core.Waiting)
+                {
+                    if (clock.NextAlarm is null || OnlySignals(clock))
+                    {
+                        if (core.IPSR == 0)
+                        {
+                            reason = "the program has finished: the core sleeps and nothing is scheduled to wake it";
+                        }
+                        else
+                        {
+                            reason = $"the program is stuck in the {ExceptionName(core.IPSR)} handler: the core sleeps there and " +
+                                "nothing is scheduled to wake it";
+                            exitCode = 3;
+                        }
+
+                        break;
+                    }
+
+                    var nanos = Math.Min(clock.NanosToNextAlarm, end - clock.Nanos);
+                    clock.Tick(nanos);
+                }
+                else
+                {
+                    var pc = core.PC;
+                    try
+                    {
+                        var cycles = core.ExecuteInstruction();
+                        clock.Tick((cycles * 1e9) / mcu.ClkSys);
+                    }
+                    catch (Exception e) when (e is not ExitException)
+                    {
+                        reason = $"the simulator stopped at pc {Hex(pc)}: {e.Message}";
+                        exitCode = 3;
+                        break;
+                    }
+
+                    if (_breakpoint is { } breakpoint)
+                    {
+                        // the runtime stops this way on a division by zero
+                        reason = $"the program hit a breakpoint (bkpt #{breakpoint.ToString(CultureInfo.InvariantCulture)}) at pc {Hex(pc)}, e.g. a division by zero";
+                        exitCode = 3;
+                        break;
+                    }
+
+                    if (_romFailure is not null)
+                    {
+                        reason = $"the program called the ROM wrongly (from {Hex(core.LR & ~1u)}): {_romFailure}";
+                        exitCode = 3;
+                        break;
+                    }
+
+                    if (_bootsel is not null)
+                    {
+                        reason = "the program rebooted the chip into BOOTSEL (the boot ROM's reset_usb_boot), as the 1200-baud touch asks";
+                        break;
+                    }
+
+                    if (_xipOff && core.PC >= FLASH_START && core.PC < 0x20000000)
+                    {
+                        reason = $"the program ran code in flash (pc {Hex(core.PC)}, after {Hex(pc)}) while XIP was off: the code that " +
+                            "writes flash must run from RAM, with interrupts off";
+                        exitCode = 3;
+                        break;
+                    }
+                }
+            }
+
+            // later: P2 (usb-host.mjs): what the USB controller had already sent when the run stopped, the host's last line, its
+            // console's bytes (--usb-file) and its errors (exit code 3)
+            // later: P2, P3: what the devices have not printed yet (finishBuses, the devices on pins, the I2S parts, the socket)
+
+            if (uartLine.Count > 0)
+            {
+                Log($"{Milliseconds(clock.Nanos)} UART0: {Latin1(uartLine)} (no line ending)");
+            }
+
+            if (options.FlashFile is not null)
+            {
+                File.WriteAllBytes(options.FlashFile, mcu.Flash);
+            }
+
+            if (options.Uart0 is not null)
+            {
+                File.WriteAllBytes(options.Uart0, [.. uartBytes]);
+            }
+
+            // later: P3 (profile.mjs): the profile's file
+
+            Log($"{Milliseconds(clock.Nanos)} stopped: {reason}");
+            return exitCode;
+        }
+
+        // UART1's output, as UART0's; the sends, byte after byte at the port's speed; the analog inputs' voltages.
+        private void StartSerialAnalog(Options options)
+        {
+            var clock = _clock;
+            var uart1Line = new List<byte>();
+            _mcu.Uart[1].OnByte = value =>
+            {
+                if (value == 0x0a)
+                {
+                    Log($"{Milliseconds(clock.Nanos)} UART1: {StripCr(Latin1(uart1Line))}");
+                    uart1Line.Clear();
+                }
+                else
+                {
+                    uart1Line.Add((byte)value);
+                }
+            };
+            _mcu.Uart[1].OnBaudRateChange = baud => Log($"{Milliseconds(clock.Nanos)} UART1 baud {JsText.Number(baud)}");
+
+            foreach (var port in new[] { 0, 1 })
+            {
+                var queue = new Queue<SendOption>(options.Sends.Where(send => send.Port == port));
+                if (queue.Count == 0)
+                {
+                    continue;
+                }
+
+                // one send after the other, in the order given, each from its time (or once the one before is done)
+                var uart = _mcu.Uart[port];
+                SendOption? send = null;
+                var next = 0;
+                IAlarm alarm = null!;
+                alarm = clock.CreateAlarm(() =>
+                {
+                    if (send is null)
+                    {
+                        send = queue.Dequeue();
+                        next = 0;
+                        Log($"{Milliseconds(clock.Nanos)} input: UART{port.ToString(CultureInfo.InvariantCulture)} {send.Label ?? $"\"{Escaped(send.Bytes)}\""}");
+                    }
+
+                    if (next < send.Bytes.Count)
+                    {
+                        uart.FeedByte(send.Bytes[next++]);
+                    }
+
+                    var baudRate = uart.BaudRate;
+                    var byteNanos = (10 * 1e9) / (baudRate == 0 || double.IsNaN(baudRate) ? 115200 : baudRate);
+                    if (next < send.Bytes.Count)
+                    {
+                        alarm.Schedule(byteNanos);
+                    }
+                    else if (queue.Count > 0)
+                    {
+                        send = null;
+                        alarm.Schedule(Math.Max(byteNanos, (queue.Peek().At ?? 0) * 1e6 - clock.Nanos));
+                    }
+                });
+                alarm.Schedule((queue.Peek().At ?? 0) * 1e6);
+            }
+
+            // later: P2 (adc.ts): the temperature sensor reads 27 C unless an --adc says otherwise (rp2040js starts every input
+            // at 0 V): mcu.adc.channelValues[ADC_TEMPERATURE] = Math.round((0.706 / ADC_REFERENCE) * 4096); and each --adc's
+            // reading, from the start or from its time on ("input: GPIO26 1.650 V (2048)")
+        }
+
+        // uart-line.mjs's attachUartLine, what every run does of it: a frame format other than the one printed last (8N1 to
+        // begin with) and a break sent, each printed; and --break's breaks into a receiver
+        private void AttachUartLine(Options options)
+        {
+            var clock = _clock;
+            for (var port = 0; port < _mcu.Uart.Length; port++)
+            {
+                var uart = _mcu.Uart[port];
+                var name = $"UART{port.ToString(CultureInfo.InvariantCulture)}";
+                var shown = "8N1"; // the format last printed: 8N1 to begin with
+                double? breakSince = null;
+                // later: P3 (uart-line.mjs): --uart-timing, the bytes sent timed as the PL011 sends them (FR's BUSY, TXFE and
+                // TXFF; "UART1 sent 8 bytes: ...")
+                uart.ReplacedWriteUint32 = (offset, value) =>
+                {
+                    if (offset == UARTLCR_H)
+                    {
+                        var format = FormatOf(unchecked((uint)value));
+                        if (format != shown)
+                        {
+                            shown = format;
+                            Log($"{Milliseconds(clock.Nanos)} {name} format {format}");
+                        }
+
+                        if ((value & LCR_BRK) != 0 && breakSince is null)
+                        {
+                            breakSince = clock.Nanos;
+                            Log($"{Milliseconds(clock.Nanos)} {name} break");
+                        }
+                        else if ((value & LCR_BRK) == 0 && breakSince is not null)
+                        {
+                            Log($"{Milliseconds(clock.Nanos)} {name} break ended, {JsText.Fixed((clock.Nanos - breakSince.Value) / 1e3, 3)} us low");
+                            breakSince = null;
+                        }
+                    }
+
+                    uart.WriteUint32(offset, value);
+                };
+            }
+
+            foreach (var (port, at) in options.Breaks)
+            {
+                clock.CreateAlarm(() =>
+                {
+                    Log($"{Milliseconds(clock.Nanos)} input: UART{port.ToString(CultureInfo.InvariantCulture)} break");
+                    _mcu.Uart[port].FeedByte(DR_BE);
+                }).Schedule(at * 1e6);
+            }
+        }
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------------------------------------
+
+    // The frame format LCR_H says, e.g. "8E1" (uart-line.mjs's formatOf).
+    private static string FormatOf(uint lcr)
+    {
+        var parity = (lcr & LCR_PEN) == 0 ? 'N' : (lcr & LCR_EPS) != 0 ? 'E' : 'O';
+        return $"{5 + ((lcr >> 5) & 3)}{parity}{((lcr & LCR_STP2) != 0 ? 2 : 1)}";
+    }
+
+    // CRC-32/MPEG-2 (polynomial 0x04c11db7, not reflected, starting at 0xffffffff, not inverted): the boot ROM's.
+    private static uint BootRomCrc(ReadOnlySpan<byte> bytes)
+    {
+        var crc = 0xffffffffu;
+        foreach (var value in bytes)
+        {
+            crc ^= (uint)value << 24;
+            for (var bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 0x80000000) != 0 ? (crc << 1) ^ 0x04c11db7 : crc << 1;
+            }
+        }
+
+        return crc;
+    }
+
+    private static string Milliseconds(double nanos) => $"[{JsText.Fixed(nanos / 1e6, 3).PadLeft(10)} ms]";
+
+    private static string Hex(uint value) => $"0x{value.ToString("x8", CultureInfo.InvariantCulture)}";
+
+    // value.toString(16) of an unsigned value
+    private static string JsHex(uint value) => value.ToString("x", CultureInfo.InvariantCulture);
+
+    private static string ExceptionName(uint number) => number switch
+    {
+        2 => "NMI",
+        3 => "HardFault",
+        11 => "SVCall",
+        14 => "PendSV",
+        15 => "SysTick",
+        >= 16 => $"IRQ {(number - 16).ToString(CultureInfo.InvariantCulture)}",
+        _ => $"exception {number.ToString(CultureInfo.InvariantCulture)}",
+    };
+
+    private static string PinState(GPIOPinState state) => state switch
+    {
+        GPIOPinState.Low => "low",
+        GPIOPinState.High => "high",
+        GPIOPinState.Input => "input",
+        GPIOPinState.InputPullUp => "input pull-up",
+        GPIOPinState.InputPullDown => "input pull-down",
+        GPIOPinState.InputBusKeeper => "input bus-keeper",
+        _ => $"state {((int)state).ToString(CultureInfo.InvariantCulture)}",
+    };
+
+    // True when every alarm of the clock still to come is a wave's or a loop's (devices/pin-waves.mjs's onlySignals).
+    private static bool OnlySignals(SimulationClock clock)
+    {
+        for (var alarm = clock.NextAlarm; alarm is not null; alarm = alarm.Next)
+        {
+            if (!alarm.Signal)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Buffer.from(bytes).toString('latin1')
+    private static string Latin1(List<byte> bytes) => string.Create(bytes.Count, bytes, (span, list) =>
+    {
+        for (var i = 0; i < list.Count; i++)
+        {
+            span[i] = (char)list[i];
+        }
+    });
+
+    // .replace(/\r$/, '')
+    private static string StripCr(string text) => text.EndsWith('\r') ? text[..^1] : text;
+
+    // String(value) of a value that may be undefined
+    private static string Str(string? value) => value ?? "undefined";
+
+    // Number.isInteger
+    private static bool IsInteger(double value) => double.IsFinite(value) && Math.Floor(value) == value;
+
+    // fs's error message for a file that cannot be read, as Node words it ("ENOENT: no such file or directory, open 'x'")
+    private static string FsError(Exception e, string path) =>
+        Directory.Exists(path) ? "EISDIR: illegal operation on a directory, read"
+        : e is FileNotFoundException or DirectoryNotFoundException ? $"ENOENT: no such file or directory, open '{path}'"
+        : e is UnauthorizedAccessException ? $"EACCES: permission denied, open '{path}'"
+        : e.Message;
+
+    /// <summary>
+    /// JavaScript's Number(text) (ECMA-262 StringToNumber): the text without the white space around it, a decimal number
+    /// (with a sign, a fraction, an exponent), Infinity, or 0x, 0o, 0b digits; 0 for nothing; NaN for anything else.
+    /// </summary>
+    internal static double JsNumber(string text)
+    {
+        var s = text.AsSpan();
+        var start = 0;
+        var end = s.Length;
+        while (start < end && IsJsSpace(s[start]))
+        {
+            start++;
+        }
+
+        while (end > start && IsJsSpace(s[end - 1]))
+        {
+            end--;
+        }
+
+        var trimmed = s[start..end].ToString();
+        if (trimmed.Length == 0)
+        {
+            return 0;
+        }
+
+        if (trimmed.Length > 2 && trimmed[0] == '0' && trimmed[1] is 'x' or 'X' or 'o' or 'O' or 'b' or 'B')
+        {
+            var radix = trimmed[1] is 'x' or 'X' ? 16 : trimmed[1] is 'o' or 'O' ? 8 : 2;
+            var value = BigInteger.Zero;
+            foreach (var c in trimmed.AsSpan(2))
+            {
+                var digit = c is >= '0' and <= '9' ? c - '0' : c is >= 'a' and <= 'f' ? c - 'a' + 10 : c is >= 'A' and <= 'F' ? c - 'A' + 10 : 99;
+                if (digit >= radix)
+                {
+                    return double.NaN;
+                }
+
+                value = value * radix + digit;
+            }
+
+            // the nearest double, ties to even (as the decimal text's parse rounds it)
+            return double.Parse(value.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        }
+
+        switch (trimmed)
+        {
+            case "Infinity":
+            case "+Infinity":
+                return double.PositiveInfinity;
+            case "-Infinity":
+                return double.NegativeInfinity;
+        }
+
+        return DecimalLiteralPattern().IsMatch(trimmed)
+            ? double.Parse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent,
+                CultureInfo.InvariantCulture)
+            : double.NaN;
+    }
+
+    // ECMA-262's WhiteSpace and LineTerminator
+    private static bool IsJsSpace(char c) =>
+        c is '\t' or '\n' or '\v' or '\f' or '\r' or ' ' or '\u00a0' or '\u1680' or '\u2028' or '\u2029' or '\u202f' or '\u205f'
+            or '\u3000' or '\ufeff' || (c >= '\u2000' && c <= '\u200a');
+
+    // ---- the patterns: run.mjs's and its modules' regular expressions, as JavaScript reads them ([0-9] for \d, \z for $,
+    // Dot for '.' without the s flag) --------------------------------------------------------------------------------------
+
+    [GeneratedRegex(@"^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex DecimalLiteralPattern();
+
+    [GeneratedRegex(@"^([0-9]+)=(high|low)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex InputPattern();
+
+    [GeneratedRegex(@"^([01])=([\s\S]*?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SendPattern();
+
+    [GeneratedRegex(@"^([01])=([\s\S]+?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SendFilePattern();
+
+    [GeneratedRegex(@"^(26|27|28|29|temp)=(-?[0-9]+(?:\.[0-9]+)?)(V|C)?(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex AdcPattern();
+
+    [GeneratedRegex(@"^[0-9a-fA-F]{2}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex HexPairPattern();
+
+    [GeneratedRegex(@"^[0-9]+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex DigitsPattern();
+
+    [GeneratedRegex(@"^[0-9]+(\.[0-9]+)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex DecimalPattern();
+
+    [GeneratedRegex(@"^(26|27|28|29)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex AnalogPinPattern();
+
+    [GeneratedRegex(@"^([0-9]+):(0x[0-9a-fA-F]+|[0-9]+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex I2cPattern();
+
+    [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)(?:@([A-Za-z0-9,]+))?(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiPartPattern();
+
+    [GeneratedRegex(@"^[A-Za-z]*[0-9]+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex LettersDigitsPattern();
+
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A", RegexOptions.CultureInvariant)]
+    private static partial Regex DeviceAnalogStartPattern();
+
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])=(-?[0-9]+(?:\.[0-9]+)?)V(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex DeviceAnalogPattern();
+
+    [GeneratedRegex(@"^([01])=([a-z0-9]+)(?:@([a-z0-9]+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SerialPattern();
+
+    [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PinPattern();
+
+    [GeneratedRegex(@"^([A-Za-z0-9,]+)=([a-z0-9]+)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex LcdPattern();
+
+    [GeneratedRegex(@"^(mic|mic-right|speaker)@([0-9]+),([0-9]+),([0-9]+)(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex I2sPattern();
+
+    [GeneratedRegex(@"^([0-9]+)=([0-9]+(?:\.[0-9]+)?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex WavePattern();
+
+    [GeneratedRegex(@"^([0-9]+),([0-9]+)=([0-9]+(?:\.[0-9]+)?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex LoopPattern();
+
+    [GeneratedRegex(@"^([a-z0-9-]+)=(" + Dot + @"+)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PadaukKeyPattern();
+
+    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)V\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PadaukFixedPattern();
+
+    [GeneratedRegex(@"^(" + Dot + @"+)x([0-9]+(?:\.[0-9]+)?)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PadaukDrivenPattern();
+
+    [GeneratedRegex(@"^(" + Dot + @"+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PadaukSensePattern();
+
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PadaukSenseDevicePattern();
+
+    [GeneratedRegex(@"^([01])(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex BreakPattern();
+
+    [GeneratedRegex(@"^([\s\S]*?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex UsbSendPattern();
+
+    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex UsbPausePattern();
+
+    [GeneratedRegex(@"^([0-9]+):(on|off)@([0-9]+(?:\.[0-9]+)?)ms\z", RegexOptions.CultureInvariant)]
+    private static partial Regex UsbPortPattern();
+
+    [GeneratedRegex(@"^([\s\S]*)@([0-9]+(?:\.[0-9]+)?)ms\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ClassPattern();
+
+    [GeneratedRegex(@"^([^:]*)(?::(in|out|file):([\s\S]*))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ScsiPattern();
+
+    [GeneratedRegex(@"^([^*]*)(?:\*([0-9]+))?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ScsiRepeatPattern();
+
+    // JavaScript's \s: WhiteSpace and LineTerminator
+    private const string JsSpace = @"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]";
+
+    [GeneratedRegex(@"^(?:[0-9a-fA-F]{2}" + JsSpace + @"*)*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex HexBytesPattern();
+
+    [GeneratedRegex(JsSpace, RegexOptions.CultureInvariant)]
+    private static partial Regex JsSpacePattern();
+}
