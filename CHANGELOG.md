@@ -38,6 +38,14 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- `chipsharp check` refuses a constant pin the target's chip does not have, from the target file's `"ports"` (each
+  port with the bits of it that are pins, numbered port * 8 + bit), wherever the target lists no pins of its own for
+  what the program does with the pin (`"pinFunctions"`): `the target 'pms150c-bare' has no pin 8. Its chip has pins 0
+  (PA0) and 3 to 7 (PA3 to PA7).` Every Padauk chip (pins 1, 2 and 16 and up; 8 and up on the PMS150C, which has no
+  port B) and the STM8S103 (the 16 pins of its package) have it; before, such a pin built and the runtime ignored it.
+  A pin known only when the program runs is the runtime's to check, as before; a target whose file gives no `"ports"`
+  checks as before. Every example checks and builds as before, byte for byte (docs/targets/padauk-cores.md, "Pins the
+  chip does not have").
 - A program that uses Wifi on the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) is built as an ESP-IDF app
   (wave 1 of Wi-Fi): `chipsharp build` sees the calls to `ChipSharp.Hardware.Wifi` and switches by itself; every other
   program is the freestanding build, byte for byte as before. The build says which, with the CPU's clock
