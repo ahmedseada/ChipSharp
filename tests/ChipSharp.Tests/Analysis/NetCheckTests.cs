@@ -84,13 +84,12 @@ public sealed class NetCheckTests : IDisposable
 
         Assert.StartsWith($"ChipSharp.Hardware.Net needs a network, and the target '{target}' has none: ", line);
         Assert.EndsWith("Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an " +
-            "ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with " +
-            "ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: " +
+            "ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc, -t esp32c3-supermini, -t esp32c6-supermini, -t esp32c5-devkitc), " +
+            "where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: " +
             "ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).", line);
     }
 
     [Theory]
-    [InlineData("esp32c3-supermini")]
     [InlineData("pico-w")]
     public void A_target_with_a_radio_ChipSharp_does_not_drive_yet_says_so(string target)
     {
@@ -98,16 +97,21 @@ public sealed class NetCheckTests : IDisposable
 
         Assert.StartsWith($"ChipSharp.Hardware.Net needs a network, and the target '{target}' has a radio (", line);
         Assert.Contains("), which ChipSharp does not drive yet: ", line);
-        Assert.Contains("Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios after " +
-            "them; the Pico W's CYW43439 later.", line);
+        // the ESP32-C3's, C6's and C5's radios run Net since Wi-Fi wave 2's D2: the Pico W's is the one planned
+        Assert.Contains("Planned: the Pico W's CYW43439, after the ESP32 chips.", line);
     }
 
     [Theory]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32-devkitc")]
+    [InlineData("esp32c3-supermini")]
+    [InlineData("esp32c6-supermini")]
+    [InlineData("esp32c5-devkitc")]
+    [InlineData("esp32c5-mini")]
     public void The_ESP32_S3_and_ESP32_boards_let_a_program_use_every_member_built_with_ESP_IDF(string target)
     {
-        // since N2: Net through ESP-IDF's lwIP, in the ESP-IDF build a program that uses it is built with
+        // since N2: Net through ESP-IDF's lwIP, in the ESP-IDF build a program that uses it is built with; on the ESP32-C3,
+        // C6 and C5 since Wi-Fi wave 2's D2
         var analysis = Check(Every, Targets.Load(target));
 
         Assert.True(analysis.IsSupported, analysis.Summary);
