@@ -1,0 +1,7 @@
+booting {program} (41 UF2 blocks), running 10000 ms of simulated time
+[     0.072 ms] UART0 baud 116604
+[     0.072 ms] UART0 baud 115207
+[     0.072 ms] GPIO0 input pull-down
+[     0.073 ms] UART0: 1
+[     0.106 ms] UART0: Fatal error. The heap is corrupted: an object whose header is not the address of a type at 0x20009c20 (found before collection 1).
+[     0.106 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002434, e.g. a division by zero

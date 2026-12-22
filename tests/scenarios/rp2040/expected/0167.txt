@@ -1,0 +1,8 @@
+booting {program} (21 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.035 ms] GPIO2 input pull-down
+[     0.089 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 18 and GPIO 2 are the same PWM output (slice 1): GPIO 2 is a PWM output already. Stop GPIO 2 first, or use a pin of another slice.
+[     0.091 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a96, e.g. a division by zero

@@ -1,0 +1,168 @@
+booting {program} (77 UF2 blocks), running 3500 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.033 ms] GPIO27 input pull-up
+[     0.034 ms] I2C1 100000 Hz
+[     0.034 ms] I2C1 0x27 write 08
+[     5.034 ms] LCD 0x27 backlight on
+[     5.034 ms] LCD 0x27 display off
+[    50.038 ms] I2C1 0x27 write 38 3c 38
+[    54.591 ms] I2C1 0x27 write 38 3c 38
+[    54.746 ms] I2C1 0x27 write 38 3c 38
+[    54.798 ms] I2C1 0x27 write 28 2c 28
+[    54.853 ms] I2C1 0x27 write 28 2c 28 8c 88
+[    54.908 ms] I2C1 0x27 write 08 0c 08 8c 88
+[    54.962 ms] I2C1 0x27 write 08 0c 08 1c 18
+[    57.016 ms] I2C1 0x27 write 08 0c 08 6c 68
+[    57.071 ms] I2C1 0x27 write 08 0c 08 cc c8
+[    57.124 ms] I2C1 0x68 write 00
+[    57.128 ms] I2C1 0x68 write 00, read 58
+[    57.133 ms] I2C1 0x68 write 00, read 58 59 23 05 31 12 26
+[    57.140 ms] UART0 baud 116604
+[    57.141 ms] UART0 baud 115207
+[    57.141 ms] GPIO0 input pull-down
+[    57.506 ms] UART0: The time from the DS1307: 2026-12-31 23:59:58
+[    57.818 ms] I2C1 0x27 write 88 8c 88 0c 08
+[    57.872 ms] I2C1 0x27 write 59 5d 59 4d 49
+[    57.927 ms] I2C1 0x27 write 69 6d 69 8d 89
+[    57.982 ms] I2C1 0x27 write 79 7d 79 5d 59
+[    58.037 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.092 ms] I2C1 0x27 write 39 3d 39 3d 39
+[    58.147 ms] I2C1 0x27 write 39 3d 39 1d 19
+[    58.202 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.257 ms] I2C1 0x27 write 49 4d 49 4d 49
+[    58.311 ms] I2C1 0x27 write 69 6d 69 5d 59
+[    58.365 ms] I2C1 0x27 write 69 6d 69 3d 39
+[    58.419 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.474 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.528 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    58.583 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.638 ms] I2C1 0x27 write 39 3d 39 6d 69
+[    58.693 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.045 ms] I2C1 0x27 write c8 cc c8 0c 08
+[    59.100 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    59.155 ms] I2C1 0x27 write 39 3d 39 3d 39
+[    59.210 ms] I2C1 0x27 write 39 3d 39 ad a9
+[    59.265 ms] I2C1 0x27 write 39 3d 39 5d 59
+[    59.320 ms] I2C1 0x27 write 39 3d 39 9d 99
+[    59.375 ms] I2C1 0x27 write 39 3d 39 ad a9
+[    59.429 ms] I2C1 0x27 write 39 3d 39 5d 59
+[    59.483 ms] I2C1 0x27 write 39 3d 39 8d 89
+[    59.538 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.592 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.647 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.702 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.757 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.812 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.867 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.921 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    64.921 ms] LCD 0x27: |Thu 31 Dec 2026 |
+[    64.921 ms] LCD 0x27: |23:59:58        |
+[  1058.350 ms] I2C1 0x27 write 88 8c 88 0c 08
+[  1058.405 ms] I2C1 0x27 write 59 5d 59 4d 49
+[  1058.460 ms] I2C1 0x27 write 69 6d 69 8d 89
+[  1058.515 ms] I2C1 0x27 write 79 7d 79 5d 59
+[  1058.569 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.623 ms] I2C1 0x27 write 39 3d 39 3d 39
+[  1058.677 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  1058.731 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.786 ms] I2C1 0x27 write 49 4d 49 4d 49
+[  1058.841 ms] I2C1 0x27 write 69 6d 69 5d 59
+[  1058.896 ms] I2C1 0x27 write 69 6d 69 3d 39
+[  1058.951 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1059.006 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.061 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.116 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.171 ms] I2C1 0x27 write 39 3d 39 6d 69
+[  1059.226 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1059.577 ms] I2C1 0x27 write c8 cc c8 0c 08
+[  1059.632 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.687 ms] I2C1 0x27 write 39 3d 39 3d 39
+[  1059.741 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  1059.795 ms] I2C1 0x27 write 39 3d 39 5d 59
+[  1059.850 ms] I2C1 0x27 write 39 3d 39 9d 99
+[  1059.904 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  1059.959 ms] I2C1 0x27 write 39 3d 39 5d 59
+[  1060.014 ms] I2C1 0x27 write 39 3d 39 9d 99
+[  1060.069 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.124 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.179 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.234 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.288 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.342 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.396 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.451 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1065.451 ms] LCD 0x27: |Thu 31 Dec 2026 |
+[  1065.451 ms] LCD 0x27: |23:59:59        |
+[  2057.875 ms] I2C1 0x27 write 88 8c 88 0c 08
+[  2057.929 ms] I2C1 0x27 write 49 4d 49 6d 69
+[  2057.983 ms] I2C1 0x27 write 79 7d 79 2d 29
+[  2058.038 ms] I2C1 0x27 write 69 6d 69 9d 99
+[  2058.093 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2058.148 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2058.203 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  2058.258 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2058.313 ms] I2C1 0x27 write 49 4d 49 ad a9
+[  2058.368 ms] I2C1 0x27 write 69 6d 69 1d 19
+[  2058.423 ms] I2C1 0x27 write 69 6d 69 ed e9
+[  2058.477 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2058.531 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  2058.585 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2058.639 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  2058.694 ms] I2C1 0x27 write 39 3d 39 7d 79
+[  2058.749 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.078 ms] I2C1 0x27 write c8 cc c8 0c 08
+[  2059.132 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2059.186 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2059.241 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  2059.295 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2059.350 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2059.405 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  2059.460 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2059.515 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  2059.570 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.625 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.680 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.734 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.789 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.843 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.898 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2059.953 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  2064.953 ms] LCD 0x27: |Fri 01 Jan 2027 |
+[  2064.953 ms] LCD 0x27: |00:00:00        |
+[  3058.376 ms] I2C1 0x27 write 88 8c 88 0c 08
+[  3058.431 ms] I2C1 0x27 write 49 4d 49 6d 69
+[  3058.486 ms] I2C1 0x27 write 79 7d 79 2d 29
+[  3058.541 ms] I2C1 0x27 write 69 6d 69 9d 99
+[  3058.595 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3058.649 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3058.704 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  3058.758 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3058.813 ms] I2C1 0x27 write 49 4d 49 ad a9
+[  3058.868 ms] I2C1 0x27 write 69 6d 69 1d 19
+[  3058.923 ms] I2C1 0x27 write 69 6d 69 ed e9
+[  3058.978 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3059.033 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  3059.088 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3059.143 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  3059.198 ms] I2C1 0x27 write 39 3d 39 7d 79
+[  3059.252 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3059.580 ms] I2C1 0x27 write c8 cc c8 0c 08
+[  3059.635 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3059.690 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3059.745 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  3059.800 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3059.854 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3059.908 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  3059.962 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  3060.017 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  3060.071 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.126 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.181 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.236 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.291 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.346 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.400 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3060.454 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  3065.454 ms] LCD 0x27: |Fri 01 Jan 2027 |
+[  3065.454 ms] LCD 0x27: |00:00:01        |
+[  3500.000 ms] stopped: 3500 ms of simulated time have passed

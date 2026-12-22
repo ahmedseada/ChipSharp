@@ -1,0 +1,6 @@
+# The recorded runs are kept byte for byte: no line-end normalization (the programs are named by the SHA-256 of
+# their bytes, and the expected serial output holds CR LF as the programs sent it); the programs, inputs and the files
+# the runs wrote are binary
+* -text
+*.bin binary
+*.uf2 binary

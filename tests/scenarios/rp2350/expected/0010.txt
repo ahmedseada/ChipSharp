@@ -1,0 +1,8 @@
+booting {program} (28 UF2 blocks), running 120 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100003b4
+[     0.255 ms] UART0 baud 115741
+[     0.255 ms] UART0 baud 115207
+[     0.260 ms] UART0: servo at 0 degrees
+[    40.253 ms] GPIO14 PWM 50.00 Hz, duty 5.00% (999.93 us high)
+[    80.252 ms] GPIO14 PWM 50.00 Hz, duty 5.14% (1027.12 us high)
+[   120.000 ms] stopped: 120 ms of simulated time have passed

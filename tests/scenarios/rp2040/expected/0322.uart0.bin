@@ -1,0 +1,23 @@
+open level 2
+open level 1
+open level 0
+item 1
+close level 0
+guard 0 released
+close level 1
+guard 1 released
+close level 2
+guard 2 released
+caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+open countdown
+3
+2
+1
+countdown finally
+close countdown
+caught: no zero
+open countdown
+5
+countdown finally
+close countdown
+caught: stop the loop

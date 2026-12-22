@@ -1,0 +1,63 @@
+booting {program} (37 UF2 blocks), running 1200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x1000078c
+[     0.253 ms] GPIO26 input pull-up
+[     0.253 ms] GPIO27 input pull-up
+[     0.254 ms] I2C1 100000 Hz
+[     0.254 ms] I2C1 0x27 write 08
+[     5.254 ms] LCD 0x27 backlight on
+[     5.254 ms] LCD 0x27 display off
+[    50.257 ms] I2C1 0x27 write 38 3c 38
+[    54.811 ms] I2C1 0x27 write 38 3c 38
+[    54.965 ms] I2C1 0x27 write 38 3c 38
+[    55.018 ms] I2C1 0x27 write 28 2c 28
+[    55.071 ms] I2C1 0x27 write 28 2c 28 8c 88
+[    55.125 ms] I2C1 0x27 write 08 0c 08 8c 88
+[    55.179 ms] I2C1 0x27 write 08 0c 08 1c 18
+[    57.234 ms] I2C1 0x27 write 08 0c 08 6c 68
+[    57.288 ms] I2C1 0x27 write 08 0c 08 cc c8
+[    57.343 ms] UART0 baud 115741
+[    57.343 ms] UART0 baud 115207
+[    57.347 ms] UART0: LCD 16x2 at address 39 on I2C1
+[    57.349 ms] I2C1 0x27 write 88 8c 88 0c 08
+[    57.403 ms] I2C1 0x27 write 49 4d 49 8d 89
+[    57.457 ms] I2C1 0x27 write 69 6d 69 5d 59
+[    57.511 ms] I2C1 0x27 write 69 6d 69 cd c9
+[    57.565 ms] I2C1 0x27 write 69 6d 69 cd c9
+[    57.619 ms] I2C1 0x27 write 69 6d 69 fd f9
+[    57.673 ms] I2C1 0x27 write 29 2d 29 cd c9
+[    57.727 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    57.781 ms] I2C1 0x27 write 49 4d 49 3d 39
+[    57.835 ms] I2C1 0x27 write 69 6d 69 8d 89
+[    57.889 ms] I2C1 0x27 write 69 6d 69 9d 99
+[    57.943 ms] I2C1 0x27 write 79 7d 79 0d 09
+[    57.997 ms] I2C1 0x27 write 59 5d 59 3d 39
+[    58.051 ms] I2C1 0x27 write 69 6d 69 8d 89
+[    58.105 ms] I2C1 0x27 write 69 6d 69 1d 19
+[    58.159 ms] I2C1 0x27 write 79 7d 79 2d 29
+[    58.213 ms] I2C1 0x27 write 79 7d 79 0d 09
+[    58.267 ms] I2C1 0x27 write c8 cc c8 0c 08
+[    58.321 ms] I2C1 0x27 write 69 6d 69 3d 39
+[    58.375 ms] I2C1 0x27 write 69 6d 69 fd f9
+[    58.429 ms] I2C1 0x27 write 79 7d 79 5d 59
+[    58.483 ms] I2C1 0x27 write 69 6d 69 ed e9
+[    58.537 ms] I2C1 0x27 write 79 7d 79 4d 49
+[    58.591 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.645 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.699 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.753 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.807 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.861 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.915 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.969 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.023 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.077 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.131 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.185 ms] I2C1 0x27 write c8 cc c8 6c 68
+[    59.239 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    64.239 ms] LCD 0x27: |Hello, ChipSharp|
+[    64.239 ms] LCD 0x27: |count 0         |
+[  1059.294 ms] I2C1 0x27 write c8 cc c8 6c 68
+[  1059.348 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  1064.348 ms] LCD 0x27: |Hello, ChipSharp|
+[  1064.348 ms] LCD 0x27: |count 1         |
+[  1200.000 ms] stopped: 1200 ms of simulated time have passed

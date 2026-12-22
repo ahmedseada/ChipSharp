@@ -1,0 +1,6 @@
+booting {program} (12 UF2 blocks), running 1100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100002c8
+[     0.251 ms] GPIO15 low
+[   500.252 ms] GPIO15 high
+[  1000.252 ms] GPIO15 low
+[  1100.000 ms] stopped: 1100 ms of simulated time have passed

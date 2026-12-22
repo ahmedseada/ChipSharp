@@ -1,0 +1,12 @@
+booting {program} (27 UF2 blocks), running 200 ms of simulated time
+[     0.032 ms] UART1 baud 116604
+[     0.033 ms] UART1 baud 115207
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[     1.000 ms] input: UART1 "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+[    49.159 ms] UART0 baud 116604
+[    49.159 ms] UART0 baud 115207
+[    49.159 ms] GPIO0 input pull-down
+[    49.172 ms] UART0: busy until now, 200 bytes waiting
+[    49.323 ms] UART0: 200 bytes, sum 10500, first 48, last 57, then -1
+[    49.323 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

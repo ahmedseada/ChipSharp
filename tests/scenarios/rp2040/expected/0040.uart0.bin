@@ -1,0 +1,2 @@
+1
+Unhandled exception. System.ArgumentException: The value '9' is not valid for this usage of the type MidpointRounding. (Parameter 'mode')

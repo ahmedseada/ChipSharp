@@ -1,0 +1,18 @@
+booting {program} (85 UF2 blocks), running 1500 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10002c20
+[     0.255 ms] GPIO15 low
+[     0.256 ms] GPIO26 input
+[     0.256 ms] GPIO13 low
+[     0.257 ms] GPIO13 high
+[     1.260 ms] SPI1 mode 0, 398936 Hz
+[     1.263 ms] GPIO13 low
+[  1007.267 ms] GPIO13 high
+[  1007.270 ms] UART0 baud 115741
+[  1007.270 ms] UART0 baud 115207
+[  1007.275 ms] UART0: No SD card to log on: NoCard
+[  1007.275 ms] GPIO15 high
+[  1107.277 ms] GPIO15 low
+[  1207.278 ms] GPIO15 high
+[  1307.279 ms] GPIO15 low
+[  1407.280 ms] GPIO15 high
+[  1500.000 ms] stopped: 1500 ms of simulated time have passed

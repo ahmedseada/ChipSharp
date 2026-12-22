@@ -1,0 +1,10 @@
+booting {program} (49 UF2 blocks), running 100 ms of simulated time
+[     0.073 ms] UART0 baud 116604
+[     0.073 ms] UART0 baud 115207
+[     0.073 ms] GPIO0 input pull-down
+[     0.079 ms] UART0: kept in flash
+[    20.278 ms] UART0: kept in flash
+[    40.479 ms] UART0: kept in flash
+[    60.681 ms] UART0: kept in flash
+[    80.881 ms] UART0: kept in flash
+[   100.000 ms] stopped: 100 ms of simulated time have passed

@@ -1,0 +1,2 @@
+booting {program} (12 UF2 blocks), running 50 ms of simulated time
+[    50.000 ms] stopped: the bootrom did not start the image: it found no valid IMAGE_DEF in the first 4 KB of flash

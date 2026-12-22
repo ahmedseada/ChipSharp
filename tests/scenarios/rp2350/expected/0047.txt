@@ -1,0 +1,6 @@
+booting {program} (38 UF2 blocks), running 4000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000760
+[     0.994 ms] UART0 baud 115741
+[     0.994 ms] UART0 baud 115207
+[     0.998 ms] UART0: storage 8 of 8
+[     0.998 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

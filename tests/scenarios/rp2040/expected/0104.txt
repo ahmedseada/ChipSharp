@@ -1,0 +1,22 @@
+booting {program} (18 UF2 blocks), running 50 ms of simulated time
+[     0.338 ms] GPIO2 input pull-down
+[     0.338 ms] GPIO2 low
+[     0.656 ms] GPIO3 input pull-down
+[     0.656 ms] GPIO3 low
+[     0.975 ms] GPIO4 input pull-down
+[     0.975 ms] GPIO4 low
+[     1.293 ms] GPIO5 input pull-down
+[     1.293 ms] GPIO5 low
+[     1.611 ms] GPIO6 input pull-down
+[     1.611 ms] GPIO6 low
+[     1.930 ms] GPIO7 input pull-down
+[     1.930 ms] GPIO7 low
+[     2.248 ms] GPIO8 input pull-down
+[     2.248 ms] GPIO8 low
+[     2.566 ms] GPIO9 input pull-down
+[     2.566 ms] GPIO9 low
+[     2.570 ms] UART0 baud 116604
+[     2.570 ms] UART0 baud 115207
+[     2.570 ms] GPIO0 input pull-down
+[     2.603 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 10 cannot be a bit stream: PIO0's and PIO1's 8 state machines drive 8 other pins already.
+[     2.603 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000744, e.g. a division by zero

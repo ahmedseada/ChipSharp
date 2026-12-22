@@ -1,0 +1,66 @@
+booting {program} (12 UF2 blocks), running 10500 ms of simulated time
+[     0.021 ms] GPIO2 input pull-down
+[     0.021 ms] GPIO2 low
+[     0.021 ms] GPIO3 input pull-down
+[     0.021 ms] GPIO3 low
+[     0.021 ms] GPIO4 input pull-down
+[     0.021 ms] GPIO4 low
+[     0.022 ms] GPIO5 input pull-down
+[     0.022 ms] GPIO5 low
+[     0.022 ms] GPIO6 input pull-down
+[     0.022 ms] GPIO6 low
+[     0.022 ms] GPIO7 input pull-down
+[     0.022 ms] GPIO7 low
+[     0.023 ms] GPIO8 input pull-down
+[     0.023 ms] GPIO8 low
+[     0.023 ms] GPIO2 high
+[     0.023 ms] GPIO3 high
+[     0.023 ms] GPIO4 high
+[     0.024 ms] GPIO5 high
+[     0.024 ms] GPIO6 high
+[     0.024 ms] GPIO7 high
+[     0.025 ms] UART0 baud 116604
+[     0.025 ms] UART0 baud 115207
+[     0.025 ms] GPIO0 input pull-down
+[     0.028 ms] UART0: digit 0
+[  1000.030 ms] GPIO2 low
+[  1000.030 ms] GPIO5 low
+[  1000.030 ms] GPIO6 low
+[  1000.030 ms] GPIO7 low
+[  1000.034 ms] UART0: digit 1
+[  2000.036 ms] GPIO2 high
+[  2000.036 ms] GPIO4 low
+[  2000.036 ms] GPIO5 high
+[  2000.036 ms] GPIO6 high
+[  2000.036 ms] GPIO8 high
+[  2000.040 ms] UART0: digit 2
+[  3000.042 ms] GPIO4 high
+[  3000.042 ms] GPIO6 low
+[  3000.046 ms] UART0: digit 3
+[  4000.047 ms] GPIO2 low
+[  4000.048 ms] GPIO5 low
+[  4000.048 ms] GPIO7 high
+[  4000.051 ms] UART0: digit 4
+[  5000.052 ms] GPIO2 high
+[  5000.052 ms] GPIO3 low
+[  5000.052 ms] GPIO5 high
+[  5000.056 ms] UART0: digit 5
+[  6000.058 ms] GPIO6 high
+[  6000.062 ms] UART0: digit 6
+[  7000.064 ms] GPIO3 high
+[  7000.064 ms] GPIO5 low
+[  7000.064 ms] GPIO6 low
+[  7000.064 ms] GPIO7 low
+[  7000.064 ms] GPIO8 low
+[  7000.068 ms] UART0: digit 7
+[  8000.070 ms] GPIO5 high
+[  8000.070 ms] GPIO6 high
+[  8000.070 ms] GPIO7 high
+[  8000.070 ms] GPIO8 high
+[  8000.074 ms] UART0: digit 8
+[  9000.076 ms] GPIO6 low
+[  9000.080 ms] UART0: digit 9
+[ 10000.082 ms] GPIO6 high
+[ 10000.082 ms] GPIO8 low
+[ 10000.085 ms] UART0: digit 0
+[ 10500.000 ms] stopped: 10500 ms of simulated time have passed
