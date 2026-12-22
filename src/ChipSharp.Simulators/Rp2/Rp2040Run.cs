@@ -7,9 +7,11 @@
 // --padauk, --pin, --lcd, --wave and --loop. And (W6e P2) the USB port: the USB host (usb-host.mjs and usb-classes.mjs: UsbHost and
 // UsbClasses, whose options they parse) on rp2040js's USB controller, attached and finished as run.mjs does it, with every --usb-*
 // option and --no-usb-host. And (W6e P3) the devices on the UARTs, --serial (devices/serial-devices.mjs and its devices: the
-// shared SerialDevices, which avr-sim's --serial will use too). Every other option is parsed as run.mjs parses it (the same messages and exit codes), and the
-// parts that are a later phase's are marked "// later: <phase>"; a run that asks for one of those stops with a message
-// (exit code 2) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
+// shared SerialDevices, which avr-sim's --serial will use too), the rest of uart-line.mjs (--uart-timing: the bytes sent
+// timed, FR's BUSY, TXFE and TXFF), profile.mjs's --profile, --profile-from and --profile-waits (the shared Profile) and
+// devices/i2s.mjs's --i2s (Devices/I2s.cs): every option of run.mjs. Every option is parsed as run.mjs parses it (the same
+// messages and exit codes); a run whose --i2c or --spi part chipsim's shared devices do not have stops with a message
+// (exit code 2, MissingDevice) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
 //
 // Numbers are written as JavaScript writes them (Devices/JsText.cs), a line ends with "\n" as Node's console.log ends it.
 
@@ -60,7 +62,7 @@ public static partial class Rp2040Run
     private const double ERASE_NANOS = 30e6;
     private const double PROGRAM_NANOS = 0.5e6;
 
-    // ---- uart-line.mjs's (what every run does of it, and --break) ----------------------------------------------------
+    // ---- uart-line.mjs's (what every run does of it, --break and --uart-timing) ----------------------------------------
     private const uint UARTDR = 0x00;
     private const uint UARTLCR_H = 0x2c;
     private const uint DR_BE = 1 << 10;
@@ -68,6 +70,10 @@ public static partial class Rp2040Run
     private const uint LCR_PEN = 1 << 1;
     private const uint LCR_EPS = 1 << 2;
     private const uint LCR_STP2 = 1 << 3;
+    private const uint FR_BUSY = 1 << 3;
+    private const uint FR_TXFF = 1 << 5;
+    private const uint FR_TXFE = 1 << 7;
+    private const int FIFO_DEPTH = 32;
 
     // ---- The usage: run.mjs's, with the parts its modules give ---------------------------------------------------------
     // devices/catalog.mjs's I2C_MORE, busUsage([0, 1]) (devices/buses.mjs's USAGE)
@@ -697,7 +703,7 @@ public static partial class Rp2040Run
             _ => $"\\x{value.ToString("x2", CultureInfo.InvariantCulture)}",
         }));
 
-        // ---- the options of the devices and the parts of later phases, parsed as their modules parse them -------------
+        // ---- the options of the devices, parsed as their modules parse them -------------------------------------------
 
         // devices/buses.mjs's parseBusOption: the device an --i2c or --spi value names
         private object ParseBusOption(string option, string value)
@@ -1105,6 +1111,35 @@ public static partial class Rp2040Run
             return null;
         }
 
+        // --profile-from's address as the shared Profile takes it (profile.mjs compares it with the PC as it is): one past
+        // 32 bits, which no PC reaches, as -1
+        private static long? ProfileFrom(double? from) => from is { } address ? (address <= uint.MaxValue ? (long)address : -1) : null;
+
+        // --profile-waits' list ([[start, end, kind], ...]) as the shared Profile takes it; none for null (profile.mjs's
+        // `?? []`). A start that is not a whole number never meets a PC, so its wait is left out; an end is the first whole
+        // address it reaches; a kind other than 1 and 2 is counted apart from both, as profile.mjs counts it. (Only a list of
+        // [start, end, kind] numbers is read as profile.mjs reads it: anything else stops the run here.)
+        private static List<ProfileWait> ProfileWaits(JsonDocument? waits)
+        {
+            if (waits is null || waits.RootElement.ValueKind == JsonValueKind.Null)
+            {
+                return [];
+            }
+
+            var list = new List<ProfileWait>();
+            foreach (var wait in waits.RootElement.EnumerateArray())
+            {
+                var start = wait[0].GetDouble();
+                var kind = wait[2].GetDouble();
+                if (IsInteger(start))
+                {
+                    list.Add(new ProfileWait((long)start, (long)Math.Ceiling(wait[1].GetDouble()), kind is 1 or 2 ? (int)kind : 0));
+                }
+            }
+
+            return list;
+        }
+
         // uart-line.mjs's parseUartLineOption: an error's text, or null
         private static string? ParseUartLineOption(string arg, string? value, Options options)
         {
@@ -1347,17 +1382,6 @@ public static partial class Rp2040Run
             return true;
         }
 
-        // The first option of a later phase's part that the run asks for, or null.
-        private static string? LaterOption(Options options)
-        {
-            // later: P3 (devices/i2s.mjs, profile.mjs, uart-line.mjs's --uart-timing, the I2S parts); a catalog part the
-            // shared devices do not have waits in MissingDevice
-            return options.I2s.Count > 0 ? "--i2s"
-                : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
-                : options.UartTiming ? "--uart-timing"
-                : null;
-        }
-
         // run.mjs's TM1638_STATES: a pin's state as the TM1638 board takes it (a bus keeper's input as an input)
         private static Simulators.PinState Tm1638State(GPIOPinState state) => state switch
         {
@@ -1471,13 +1495,6 @@ public static partial class Rp2040Run
                     $"0x{JsHex(actual)}, but bytes 252-255 say 0x{JsHex(expected)}.");
             }
 
-            if (LaterOption(options) is { } later)
-            {
-                // not run.mjs's: chipsim's port has not got this part yet, and a run without it would print other lines
-                Error($"run.mjs: {later} is not in chipsim's RP2040 simulator yet (a later phase of its port).");
-                return 2;
-            }
-
             if (MissingDevice(options) is { } missing)
             {
                 // not run.mjs's: chipsim's shared devices have not got this one yet
@@ -1514,7 +1531,24 @@ public static partial class Rp2040Run
             // the pins an --input drives (from its time on): the others follow their pad's pull, as the chip's pads do (a pin with
             // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
             var driven = chip.Driven;
-            // later: P3 (devices/i2s.mjs): the I2S parts (--i2s), each taking its pins' highs and lows
+            // the I2S parts (--i2s: devices/i2s.mjs, Devices/I2s.cs): each takes its pins' highs and lows, which are not printed; a
+            // microphone drives its data pin
+            var i2sDevices = options.I2s.Select(option => I2sDevice.Create(new Devices.I2sOption(option.Kind, option.Pins, option.Hertz, option.File),
+                chip, text => Log($"{Milliseconds(clock.Nanos)} {text}"), chip.Drive)).ToList();
+            var i2sPins = new Dictionary<int, List<I2sDevice>>();
+            for (var n = 0; n < options.I2s.Count; n++)
+            {
+                foreach (var i2sPin in options.I2s[n].Pins)
+                {
+                    if (!i2sPins.TryGetValue(i2sPin, out var parts))
+                    {
+                        i2sPins[i2sPin] = parts = [];
+                    }
+
+                    parts.Add(i2sDevices[n]);
+                }
+            }
+
             // a TM1638 board (--tm1638: devices/tm1638.mjs, the shared Tm1638OnPins): its three pins' states are the board's, not
             // printed; it drives DIO's level from outside
             var tm1638 = options.Tm1638 is { } board
@@ -1546,7 +1580,11 @@ public static partial class Rp2040Run
                         return; // a PWM output: measured below, not printed edge by edge
                     }
 
-                    // later: P3: an I2S part's pin (--i2s): its edges are the part's, not printed
+                    if (i2sPins.TryGetValue(pinIndex, out var i2sParts) && (state == GPIOPinState.High || state == GPIOPinState.Low))
+                    {
+                        i2sParts.ForEach(part => part.Level(pinIndex, state == GPIOPinState.High));
+                        return; // an I2S part's pin: its edges are the part's
+                    }
 
                     if (chip.DevicePins.Contains(pinIndex) && (state == GPIOPinState.High || state == GPIOPinState.Low))
                     {
@@ -1666,7 +1704,8 @@ public static partial class Rp2040Run
                 _breakpoint = code;
             };
 
-            // later: P3 (profile.mjs): --profile, the cycles of each instruction
+            // --profile: the cycles of each instruction (profile.mjs, the shared Profile)
+            var profile = options.Profile is null ? null : new Profile(chip, ProfileFrom(options.ProfileFrom), ProfileWaits(options.ProfileWaits));
 
             var end = options.Ms * 1e6;
             var reason = $"{JsText.Number(options.Ms)} ms of simulated time have passed";
@@ -1704,6 +1743,7 @@ public static partial class Rp2040Run
                     }
 
                     var nanos = Math.Min(clock.NanosToNextAlarm, end - clock.Nanos);
+                    profile?.Slept(nanos);
                     clock.Tick(nanos);
                 }
                 else
@@ -1711,7 +1751,10 @@ public static partial class Rp2040Run
                     var pc = core.PC;
                     try
                     {
+                        var nanos = clock.Nanos;
+                        var entered = profile is null ? 0 : core.SP;
                         var cycles = core.ExecuteInstruction();
+                        profile?.Executed(pc, cycles, core.SP, nanos, entered);
                         if (pio.Busy())
                         {
                             // a PIO with bits to send: cycle by cycle, so each edge has its cycle's time
@@ -1791,7 +1834,7 @@ public static partial class Rp2040Run
             finishPins();
             finishLcd();
             tm1638?.Finish();
-            // later: P3: the I2S parts' (devices/i2s.mjs)
+            i2sDevices.ForEach(device => device.Finish());
             socket?.Finish();
             finishSerial(); // (not run.mjs's: the ESP-AT modem's sockets of the PC closed, as Node.js's end closes them)
 
@@ -1810,7 +1853,7 @@ public static partial class Rp2040Run
                 File.WriteAllBytes(options.Uart0, [.. uartBytes]);
             }
 
-            // later: P3 (profile.mjs): the profile's file
+            profile?.Write(options.Profile!, clock.Nanos);
 
             Log($"{Milliseconds(clock.Nanos)} stopped: {reason}");
             return exitCode;
@@ -1896,8 +1939,10 @@ public static partial class Rp2040Run
             }
         }
 
-        // uart-line.mjs's attachUartLine, what every run does of it: a frame format other than the one printed last (8N1 to
-        // begin with) and a break sent, each printed; and --break's breaks into a receiver
+        // uart-line.mjs's attachUartLine: a frame format other than the one printed last (8N1 to begin with) and a break
+        // sent, each printed; with --uart-timing the bytes sent timed as the PL011 sends them (FR's BUSY, TXFE and TXFF; each
+        // run of them printed once its last stop bit has gone); and --break's breaks into a receiver. (Its onStart, which
+        // only two-chips.mjs's uart-wire.mjs gives, is not here.)
         private void AttachUartLine(Options options)
         {
             var clock = _clock;
@@ -1907,8 +1952,26 @@ public static partial class Rp2040Run
                 var name = $"UART{port.ToString(CultureInfo.InvariantCulture)}";
                 var shown = "8N1"; // the format last printed: 8N1 to begin with
                 double? breakSince = null;
-                // later: P3 (uart-line.mjs): --uart-timing, the bytes sent timed as the PL011 sends them (FR's BUSY, TXFE and
-                // TXFF; "UART1 sent 8 bytes: ...")
+                // --uart-timing: when each byte waiting starts (nanos), when the last one ends, and the bytes of the run
+                var starts = new Queue<double>();
+                var end = 0.0;
+                var run = new List<uint>();
+                IAlarm idle = null!;
+                idle = clock.CreateAlarm(() =>
+                {
+                    if (clock.Nanos < end)
+                    {
+                        idle.Schedule(end - clock.Nanos);
+                        return;
+                    }
+
+                    var shownBytes = string.Join(' ', run.Take(16).Select(value => JsText.Hex((int)value)));
+                    var more = run.Count > 16 ? $" and {(run.Count - 16).ToString(CultureInfo.InvariantCulture)} more" : "";
+                    Log($"{Milliseconds(clock.Nanos)} {name} sent {run.Count.ToString(CultureInfo.InvariantCulture)} byte{(run.Count == 1 ? "" : "s")}: " +
+                        $"{shownBytes}{more}, the last stop bit at {JsText.Fixed(end / 1e6, 3)} ms");
+                    run.Clear();
+                });
+
                 uart.ReplacedWriteUint32 = (offset, value) =>
                 {
                     if (offset == UARTLCR_H)
@@ -1931,9 +1994,42 @@ public static partial class Rp2040Run
                             breakSince = null;
                         }
                     }
+                    else if (offset == UARTDR && options.UartTiming)
+                    {
+                        // the byte starts once the one before has ended, and takes its frame's bits (LCR_H's, as it was before
+                        // this write) at 16 * the divisor clk_peri cycles a bit
+                        var bitNanos = (16 * uart.BaudDivider * 1e9) / _mcu.ClkPeri;
+                        var start = Math.Max(clock.Nanos, end);
+                        starts.Enqueue(start);
+                        end = start + BitsOf(uart.LineCtrlRegister) * bitNanos;
+                        if (run.Count == 0)
+                        {
+                            idle.Schedule(end - clock.Nanos);
+                        }
+
+                        run.Add(unchecked((uint)value) & 0xff);
+                    }
 
                     uart.WriteUint32(offset, value);
                 };
+
+                if (options.UartTiming)
+                {
+                    // FR as the PL011 has it while it sends, in place of the class's (uart-line.mjs defines its own flags on the
+                    // object, which readUint32 reads): BUSY until the last stop bit has gone, TXFE only when no byte waits to
+                    // start, TXFF when 32 do
+                    uart.ReplacedFlags = () =>
+                    {
+                        while (starts.Count > 0 && starts.Peek() <= clock.Nanos)
+                        {
+                            starts.Dequeue();
+                        }
+
+                        var sending = clock.Nanos < end;
+                        return (uart.Flags & ~(FR_TXFE | FR_TXFF)) | (sending ? FR_BUSY : 0) | (starts.Count == 0 ? FR_TXFE : 0) |
+                            (starts.Count >= FIFO_DEPTH ? FR_TXFF : 0);
+                    };
+                }
             }
 
             foreach (var (port, at) in options.Breaks)
@@ -1991,6 +2087,9 @@ public static partial class Rp2040Run
         var parity = (lcr & LCR_PEN) == 0 ? 'N' : (lcr & LCR_EPS) != 0 ? 'E' : 'O';
         return $"{5 + ((lcr >> 5) & 3)}{parity}{((lcr & LCR_STP2) != 0 ? 2 : 1)}";
     }
+
+    // The bits of a character in LCR_H's format: start, data, parity, stop (uart-line.mjs's bitsOf).
+    private static uint BitsOf(uint lcr) => 1 + 5 + ((lcr >> 5) & 3) + ((lcr & LCR_PEN) != 0 ? 1u : 0) + ((lcr & LCR_STP2) != 0 ? 2u : 1);
 
     // CRC-32/MPEG-2 (polynomial 0x04c11db7, not reflected, starting at 0xffffffff, not inverted): the boot ROM's.
     private static uint BootRomCrc(ReadOnlySpan<byte> bytes)
