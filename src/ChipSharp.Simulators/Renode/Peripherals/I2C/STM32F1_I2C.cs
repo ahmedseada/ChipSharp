@@ -247,10 +247,9 @@ namespace ChipSharp.Simulators.Renode.Peripherals.I2C
                 })
             ;
 
-            // Kept from Renode: FREQ outside 2 to 42 MHz is refused and keeps its value (the chip takes 2 to 36 MHz on
-            // the STM32F1, up to 50 MHz on the STM32F4), and it times each byte (8 / FREQ microseconds, TxE or RxNE
-            // then BTF a byte later), not CCR's SCL clock; DMAEN and LAST are tags, so RxDMARequest and TxDMARequest
-            // never move.
+            // Kept from Renode: FREQ outside 2 to 42 MHz is refused and keeps its value (RM0008 and RM0383 allow 2 to
+            // 50 MHz, bounded by the APB clock), and it times each byte (8 / FREQ microseconds, TxE or RxNE then BTF a
+            // byte later), not CCR's SCL clock; DMAEN and LAST are tags, so RxDMARequest and TxDMARequest never move.
             Registers.Control2.Define(this, 0x4)
                 .WithValueField(0, 6, out frequency,
                     changeCallback: (oldVal, newVal) =>
