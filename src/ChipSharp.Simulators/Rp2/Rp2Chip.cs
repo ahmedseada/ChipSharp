@@ -272,6 +272,12 @@ public sealed class Rp2Chip : SimulatedChip
     /// <summary>An alarm due now: it runs at the clock's next tick (the end of the instruction running now).</summary>
     public override void RunSoon(Action action) => Schedule(0, action);
 
+    /// <summary>
+    /// False: an RP2 chip runs through its runner's loop on its clock (<see cref="Step"/> is never called), so an event
+    /// put in <see cref="SimulatedChip.At"/>'s queue would never happen; Schedule and RunSoon go to the clock instead.
+    /// </summary>
+    protected override bool RunsTickEvents => false;
+
     /// <summary>The alarm <see cref="Schedule"/> made for <paramref name="action"/> is cancelled: it leaves the clock's list.</summary>
     public override void Unschedule(Action action)
     {
