@@ -80,6 +80,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
 - [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411 and the ESP32-S3, under `SdCardSdio`
 - [CAN bus](hardware/can.md): the chips' own CAN controllers (the ESP32 family's TWAI, the Blue Pill's bxCAN, the STM32H743's FDCAN), standard bitrates, filters, loopback, a transceiver's wiring, ICanBus
+- [Camera bus](hardware/camera-bus.md): the parallel bus of the ESP32-CAM's camera, under `Ov2640`
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
 - [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32; since E3, Storage, ConsolePort and the heap in the PSRAM (targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)
 - [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host) with a scripted phone and a trace, and beacons on the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (tested on a Renode stand-in for the SoftDevice)
@@ -95,6 +96,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600
 - [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685
 - [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
+- [Camera](components/camera.md): the OV2640, JPEG pictures of up to 400 x 296
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver

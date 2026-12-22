@@ -35,22 +35,44 @@ public sealed class BusLibraryTests
         Assert.Equal(
             [
                 "I2c.Open(Int32 bus, Int32 sda, Int32 scl, Int32 frequency)", "I2c.Probe(Int32 bus, Int32 address)",
-                "I2c.Read(Int32 bus, Int32 address, Span`1 data)", "I2c.Scan(Int32 bus, Span`1 addresses)",
+                "I2c.Read(Int32 bus, Int32 address, Span`1 data)",
+                // the no-hex helpers: a register's value in, a value out, no buffer of one's own
+                "I2c.ReadByte(Int32 bus, Int32 address)", "I2c.ReadByte(Int32 bus, Int32 address, Int32 register)",
+                "I2c.ReadRegisters(Int32 bus, Int32 address, Int32 register, Span`1 data)",
+                "I2c.ReadUInt16BigEndian(Int32 bus, Int32 address, Int32 register)",
+                "I2c.ReadUInt16LittleEndian(Int32 bus, Int32 address, Int32 register)",
+                "I2c.Scan(Int32 bus, Span`1 addresses)",
+                "I2c.TryReadInt16BigEndian(Int32 bus, Int32 address, Int32 register, Int16& value)",
+                "I2c.TryReadInt16LittleEndian(Int32 bus, Int32 address, Int32 register, Int16& value)",
+                "I2c.TryReadUInt32BigEndian(Int32 bus, Int32 address, Int32 register, UInt32& value)",
+                "I2c.TryReadUInt32LittleEndian(Int32 bus, Int32 address, Int32 register, UInt32& value)",
                 "I2c.Write(Int32 bus, Int32 address, ReadOnlySpan`1 data)",
+                "I2c.WriteByte(Int32 bus, Int32 address, Byte value)", "I2c.WriteByte(Int32 bus, Int32 address, Int32 register, Byte value)",
                 "I2c.WriteRead(Int32 bus, Int32 address, ReadOnlySpan`1 write, Span`1 read)",
+                "I2c.WriteUInt16BigEndian(Int32 bus, Int32 address, Int32 register, Int32 value)",
+                "I2c.WriteUInt16LittleEndian(Int32 bus, Int32 address, Int32 register, Int32 value)",
+                "I2c.WriteUInt32BigEndian(Int32 bus, Int32 address, Int32 register, UInt32 value)",
+                "I2c.WriteUInt32LittleEndian(Int32 bus, Int32 address, Int32 register, UInt32 value)",
                 "Spi.Open(Int32 bus, Int32 sck, Int32 tx, Int32 rx, Int32 frequency, Int32 mode)",
-                "Spi.Read(Int32 bus, Span`1 data)", "Spi.Transfer(Int32 bus, ReadOnlySpan`1 write, Span`1 read)",
-                "Spi.Write(Int32 bus, ReadOnlySpan`1 data)",
+                "Spi.Read(Int32 bus, Span`1 data)", "Spi.ReadByte(Int32 bus)", "Spi.Transfer(Int32 bus, ReadOnlySpan`1 write, Span`1 read)",
+                "Spi.TransferByte(Int32 bus, Byte value)", "Spi.Write(Int32 bus, ReadOnlySpan`1 data)", "Spi.WriteByte(Int32 bus, Byte value)",
             ],
             BusMethods.Select(m => $"{m.DeclaringType!.Name}.{m.Name}(" +
                     $"{string.Join(", ", m.GetParameters().Select(p => $"{p.ParameterType.Name} {p.Name}"))})")
                 .Order(StringComparer.Ordinal));
 
-        // spans of bytes only, and I2C's transfers say whether the device answered
+        // spans of bytes only; I2C's transfers say whether the device answered, but the reads that give their value (a
+        // byte, 16 bits: -1 when nothing answered); the bytes they write are given as they are (params)
         Assert.All(BusMethods.SelectMany(m => m.GetParameters()).Where(p => p.ParameterType.IsGenericType),
             p => Assert.Equal(typeof(byte), p.ParameterType.GetGenericArguments().Single()));
-        Assert.All(BusMethods.Where(m => m.DeclaringType == typeof(I2c) && m.Name is not ("Open" or "Scan")),
+        Assert.All(BusMethods.Where(m => m.DeclaringType == typeof(I2c) && m.Name is not ("Open" or "Scan" or "ReadByte"
+                or "ReadUInt16BigEndian" or "ReadUInt16LittleEndian")),
             m => Assert.Equal(typeof(bool), m.ReturnType));
+        Assert.All(BusMethods.Where(m => m.Name is "Scan" or "ReadByte" or "ReadUInt16BigEndian" or "ReadUInt16LittleEndian"
+                or "TransferByte"),
+            m => Assert.Equal(typeof(int), m.ReturnType));
+        Assert.All(BusMethods.Where(m => m.Name == "Write"), m => Assert.True(m.GetParameters()[^1]
+            .IsDefined(typeof(System.Runtime.CompilerServices.ParamCollectionAttribute), false)));
     }
 
     [Fact]
@@ -69,6 +91,24 @@ public sealed class BusLibraryTests
             ("Spi.Write", () => Spi.Write(0, bytes)),
             ("Spi.Read", () => Spi.Read(0, bytes)),
             ("Spi.Transfer", () => Spi.Transfer(0, bytes, bytes)),
+            ("I2c.ReadByte", () => I2c.ReadByte(0, 0x68)),
+            ("I2c.ReadByte", () => I2c.ReadByte(0, 0x68, 117)),
+            ("I2c.WriteByte", () => I2c.WriteByte(0, 0x68, 1)),
+            ("I2c.WriteByte", () => I2c.WriteByte(0, 0x68, 107, 0)),
+            ("I2c.ReadRegisters", () => I2c.ReadRegisters(0, 0x68, 59, bytes)),
+            ("I2c.ReadUInt16BigEndian", () => I2c.ReadUInt16BigEndian(0, 0x68, 59)),
+            ("I2c.ReadUInt16LittleEndian", () => I2c.ReadUInt16LittleEndian(0, 0x68, 59)),
+            ("I2c.TryReadInt16BigEndian", () => I2c.TryReadInt16BigEndian(0, 0x68, 59, out _)),
+            ("I2c.TryReadInt16LittleEndian", () => I2c.TryReadInt16LittleEndian(0, 0x68, 59, out _)),
+            ("I2c.WriteUInt16BigEndian", () => I2c.WriteUInt16BigEndian(0, 0x68, 59, 1)),
+            ("I2c.WriteUInt16LittleEndian", () => I2c.WriteUInt16LittleEndian(0, 0x68, 59, 1)),
+            ("I2c.TryReadUInt32BigEndian", () => I2c.TryReadUInt32BigEndian(0, 0x68, 59, out _)),
+            ("I2c.TryReadUInt32LittleEndian", () => I2c.TryReadUInt32LittleEndian(0, 0x68, 59, out _)),
+            ("I2c.WriteUInt32BigEndian", () => I2c.WriteUInt32BigEndian(0, 0x68, 59, 1)),
+            ("I2c.WriteUInt32LittleEndian", () => I2c.WriteUInt32LittleEndian(0, 0x68, 59, 1)),
+            ("Spi.WriteByte", () => Spi.WriteByte(0, 1)),
+            ("Spi.ReadByte", () => Spi.ReadByte(0)),
+            ("Spi.TransferByte", () => Spi.TransferByte(0, 1)),
         ];
 
         Assert.Equal(BusMethods.Count(), calls.Length);

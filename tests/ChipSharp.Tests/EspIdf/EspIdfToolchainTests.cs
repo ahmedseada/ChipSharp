@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
+using ChipSharp.Build;
 using ChipSharp.Image.Esp;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Contract;
@@ -103,6 +104,8 @@ public sealed class EspIdfToolchainTests : IDisposable
     {
         var text = EspIdfProject.ComponentCMakeLists(["espidf_xtensa.c", "espidf_wifi.c"],
             ["WifiProto.ll.o", "chipsharp_heap.c.o"], EspIdfProject.Requires([EspIdfBuild.Wifi], "openeth"), "openeth");
+        var other = EspIdfProject.ComponentCMakeLists(["espidf_xtensa.c", "espidf_wifi.c"],
+            ["Other.ll.o"], EspIdfProject.Requires([EspIdfBuild.Wifi], "openeth"), "openeth");
 
         Assert.Contains("idf_component_register(SRCS \"espidf_xtensa.c\" \"espidf_wifi.c\"\n", text, StringComparison.Ordinal);
         Assert.Contains("INCLUDE_DIRS \"include\"\n", text, StringComparison.Ordinal);
@@ -110,9 +113,26 @@ public sealed class EspIdfToolchainTests : IDisposable
         Assert.Contains("WHOLE_ARCHIVE)\n", text, StringComparison.Ordinal);
         Assert.Contains("target_compile_definitions(${COMPONENT_LIB} PRIVATE CHIPSHARP_ESP_IDF=1 CHIPSHARP_NET_openeth=1)\n", text,
             StringComparison.Ordinal);
-        Assert.Contains("        \"WifiProto.ll.o\"\n        \"chipsharp_heap.c.o\"\n        )\n", text, StringComparison.Ordinal);
-        Assert.Contains("target_link_libraries(${COMPONENT_LIB} INTERFACE \"${CMAKE_CURRENT_LIST_DIR}/objects/${object}\")", text,
-            StringComparison.Ordinal);
+        // the objects through a response file on the link line, and the link depends on their hash (the Wi-Fi gaps:
+        // the file is the same for every set of objects, so another program is only linked again, no CMake run)
+        Assert.Contains("target_link_libraries(${COMPONENT_LIB} INTERFACE \"-Wl,@../components/chipsharp/objects/objects.rsp\")\n",
+            text, StringComparison.Ordinal);
+        Assert.Contains("set_property(TARGET ${COMPONENT_LIB} APPEND PROPERTY INTERFACE_LINK_DEPENDS " +
+            "\"${CMAKE_CURRENT_LIST_DIR}/objects/objects.stamp\")\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("WifiProto.ll.o", text, StringComparison.Ordinal);
+        Assert.Equal(text, other);
+        Assert.Equal("objects.rsp", EspIdfProject.ObjectsResponseFileName);
+        Assert.Equal("objects.stamp", EspIdfProject.ObjectsStampFileName);
+        Assert.Equal("../components/chipsharp/objects/WifiProto.ll.o\n../components/chipsharp/objects/chipsharp_heap.c.o\n",
+            EspIdfProject.ObjectsResponse(["WifiProto.ll.o", "chipsharp_heap.c.o"]));
+
+        // the stamp: a hash of the objects' names and bytes, which changes with either
+        byte[][] bytes = [[1, 2, 3], [4]];
+        var stamp = EspIdfProject.ObjectsStamp(["a.o", "b.o"], bytes);
+        Assert.Matches("^[0-9a-f]{64}\n$", stamp);
+        Assert.Equal(stamp, EspIdfProject.ObjectsStamp(["a.o", "b.o"], [[1, 2, 3], [4]]));
+        Assert.NotEqual(stamp, EspIdfProject.ObjectsStamp(["a.o", "c.o"], bytes));
+        Assert.NotEqual(stamp, EspIdfProject.ObjectsStamp(["a.o", "b.o"], [[1, 2, 3], [5]]));
     }
 
     [Fact]
@@ -164,15 +184,17 @@ public sealed class EspIdfToolchainTests : IDisposable
     }
 
     [Fact]
-    public void The_partition_table_has_nvs_and_phy_init_then_the_app_in_the_rest_of_the_flash()
+    public void The_partition_table_has_nvs_and_phy_init_then_the_app_in_1536_KB_and_Storage_in_the_rest_of_the_flash()
     {
         var csv = EspIdfProject.Partitions(DevKitC()).Split('\n').Where(line => line.Length > 0 && !line.StartsWith('#'));
 
+        // the app's partition 1.5 MB, Storage's the rest (Wi-Fi wave 2's E3; the app had all of it before)
         Assert.Equal(
             [
                 "nvs,      data, nvs,     0x9000,  0x6000,",
                 "phy_init, data, phy,     0xf000,  0x1000,",
-                "factory,  app,  factory, 0x10000, 0x7f0000,",
+                "factory,  app,  factory, 0x10000, 0x180000,",
+                "storage,  data, undefined, 0x190000, 0x670000,",
             ],
             csv);
     }
@@ -311,7 +333,7 @@ public sealed class EspIdfToolchainTests : IDisposable
     /// <summary>
     /// The images and the report of an ESP-IDF build: Name.bin (the app, an ESP image whose segments ESP-IDF's bootloader
     /// maps from the flash), the bootloader (an ESP image for the S3, chip id 9) and the partition table (nvs, phy_init, the
-    /// app in the rest of the 8 MB), the merged image with each at its offset; the memory report from ESP-IDF's size tool;
+    /// app in 1.5 MB, Storage in the rest of the 8 MB), the merged image with each at its offset; the memory report from ESP-IDF's size tool;
     /// the openeth program within its budget (360 KB: the handoff of 2026-12-20, section 9). Then a changed program is only
     /// linked again (a few of Ninja's steps in its own log, not a whole build), and its image has the change.
     /// </summary>
@@ -328,7 +350,8 @@ public sealed class EspIdfToolchainTests : IDisposable
         Assert.Equal(9, EspImage.Read(bootloader).ChipId);
         Assert.Equal(9, EspImage.Read(app).ChipId);
         Assert.Contains(EspImage.Read(app).Segments, segment => EspChip.Esp32s3.IsMapped(segment.Address));
-        Assert.Equal([("nvs", 0x9000u, 0x6000u), ("phy_init", 0xF000u, 0x1000u), ("factory", 0x10000u, 0x7F0000u)], Partitions(partitions));
+        Assert.Equal([("nvs", 0x9000u, 0x6000u), ("phy_init", 0xF000u, 0x1000u), ("factory", 0x10000u, 0x180000u),
+            ("storage", 0x190000u, 0x670000u)], Partitions(partitions));
         Assert.Equal(0x10000 + app.Length, merged.Length);
         Assert.Equal(bootloader, merged[..bootloader.Length]);
         Assert.Equal(partitions, merged[0x8000..(0x8000 + partitions.Length)]);
@@ -337,11 +360,11 @@ public sealed class EspIdfToolchainTests : IDisposable
 
         var sizes = Assert.IsType<EspIdfSizes>(result.Memory.EspIdf);
         Assert.Equal((ulong)app.Length, sizes.App);
-        Assert.Equal(0x7F0000UL, sizes.Partition);
+        Assert.Equal(0x180000UL, sizes.Partition);
         Assert.InRange(sizes.Ram, 64UL * 1024 + 16 * 1024, sizes.RamTotal);
         Assert.True(sizes.FlashCode > 0 && sizes.FlashData > 0, sizes.Text);
         Assert.True(sizes.App <= 360 * 1024, $"the openeth program's app is {sizes.App} bytes, over its budget of 360 KB");
-        Assert.StartsWith($"ESP-IDF app {MemorySize.Text(sizes.App)} of its 8128 KB partition", result.Memory.Text, StringComparison.Ordinal);
+        Assert.StartsWith($"ESP-IDF app {MemorySize.Text(sizes.App)} of its 1536 KB partition", result.Memory.Text, StringComparison.Ordinal);
         Assert.EndsWith("(the managed heap's 64 KB and the program's stack of 16 KB in it)", result.Memory.Text, StringComparison.Ordinal);
 
         var changed = Prototype.Replace("Console.WriteLine(\"done\");", "Console.WriteLine(\"done, linked again\");", StringComparison.Ordinal);
@@ -409,6 +432,44 @@ public sealed class EspIdfToolchainTests : IDisposable
         }
 
         return entries;
+    }
+
+    /// <summary>
+    /// Wave 2's gaps: a program with other objects (here one that makes objects, so its build has the heap's files, then
+    /// one that makes none) is only linked again: the component's CMakeLists.txt is the same, so CMake does not run again
+    /// ("Configuring" is in neither build's log after the first build of the configuration), and the link reads the
+    /// objects from objects.rsp.
+    /// </summary>
+    [EspIdfFact]
+    [RunsLong]
+    public void A_program_with_other_objects_is_only_linked_again_with_no_CMake_run()
+    {
+        const string WithObjects = """
+            using System;
+            using System.Collections.Generic;
+            using ChipSharp.Hardware;
+
+            _ = Wifi.IsConnected;
+            var list = new List<int> { 1, 2 };
+            Console.WriteLine(list.Count);
+            """;
+        const string WithoutObjects = """
+            using System;
+            using ChipSharp.Hardware;
+
+            _ = Wifi.IsConnected;
+            Console.WriteLine(42);
+            """;
+
+        var first = EspIdfTestBuild.Build(WithObjects, Path.Combine(_scratch, "objects"), "openeth", "Relink");
+        var second = EspIdfTestBuild.Build(WithoutObjects, Path.Combine(_scratch, "none"), "openeth", "Relink");
+        var third = EspIdfTestBuild.Build(WithObjects, Path.Combine(_scratch, "objects-again"), "openeth", "Relink");
+
+        string Log(BuildResult result) => File.ReadAllText(Assert.Single(result.IntermediatePaths,
+            path => path.EndsWith(EspIdfToolchain.LogSuffix, StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain("Configuring", Log(second), StringComparison.Ordinal);
+        Assert.DoesNotContain("Configuring", Log(third), StringComparison.Ordinal);
+        Assert.True(File.Exists(first.OutputPath) && File.Exists(second.OutputPath) && File.Exists(third.OutputPath));
     }
 
     /// <summary>A declaration of <paramref name="symbol"/>: its name, then "(" or "[", at the end of a line's declaration.</summary>

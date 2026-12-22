@@ -13,10 +13,11 @@ namespace ChipSharp.Tests.EspIdf;
 /// with ESP-IDF (Wi-Fi wave 1's piece C: the handoff of 2026-12-20, 2.1 and 4 C; the owner's decision of 2026-11-29): the
 /// check sees the board as loaded, before the build's switch, and a board whose chip file has an <c>"espIdf"</c> block
 /// (every S3 board) lets the program call Wifi. In such a program it refuses, once per kind, what the ESP-IDF build has
-/// no runtime for yet (the block's <c>"capabilities"</c> turn them off: Storage and the parts that keep data there,
-/// ConsolePort; UART1 and UART2, I2C and SPI are on since Wi-Fi wave 2's piece E1: EspIdfPeripheralsE1Tests; PWM, the ADC
+/// no runtime for yet (the block's <c>"capabilities"</c> turn them off: the serial ports' control, Uart.Close and
+/// DetectBaud; UART1 and UART2, I2C and SPI are on since Wi-Fi wave 2's piece E1: EspIdfPeripheralsE1Tests; PWM, the ADC
 /// and the temperature sensor since E2a: EspIdfAnalogE2aTests; the pulse counters, the bit streams and Ws2812Pin since
-/// E2b: EspIdfTimingE2bTests), saying
+/// E2b: EspIdfTimingE2bTests; Storage and the parts that keep data there, and ConsolePort, since E3:
+/// EspIdfStorageE3Tests), saying
 /// "X is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with ESP-IDF (...)"; the same
 /// program without Wifi passes, as the freestanding build has them all. ADC2's pins (the block's <c>"adc2"</c>) are
 /// refused while Wifi is on, now that the shipped block has the ADC (E2a), with ADC1's pins named in the hint. The chips
@@ -143,23 +144,19 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     /// <summary>
-    /// Each kind the S3's ESP-IDF build has no runtime for yet (wave 1's, less E1's serial ports, I2C and SPI, E2a's PWM,
-    /// ADC and temperature sensor, and E2b's pulse counters, bit streams and Ws2812Pin: <see cref="BroughtByE2"/>), on the
-    /// DevKitC-1, whose freestanding build has them all:
-    /// a statement that uses it (twice, where a class has two calls to make), and the names its refusal's X may give (the
-    /// class, or the class a part gives its pin or its data to: PartPins, StorageRules).
+    /// What Wi-Fi wave 2's piece E3 brought to the S3's ESP-IDF build (Storage, the parts that keep data there, ConsolePort):
+    /// the statements this class's rows of the refused kinds had, which pass now, with Wifi as without.
     /// </summary>
-    public static TheoryData<string, string, string[]> Kinds => new()
+    public static TheoryData<string, string> Kinds => new()
     {
-        { "Storage", "Span<byte> b = stackalloc byte[4]; Storage.Read(0, b); Storage.Write(0, b);", ["Storage"] },
-        { "Settings", "Settings.SetInt(1, 42); Console.WriteLine(Settings.GetInt(1));", ["Settings", "Storage"] },
-        { "ConsolePort", "ConsolePort.Open(); ConsolePort.WriteByte(65);", ["ConsolePort"] },
+        { "Storage", "Span<byte> b = stackalloc byte[4]; Storage.Read(0, b); Storage.Write(0, b);" },
+        { "Settings", "Settings.SetInt(1, 42); Console.WriteLine(Settings.GetInt(1));" },
+        { "ConsolePort", "ConsolePort.Open(); ConsolePort.WriteByte(65);" },
     };
 
     [Theory]
     [MemberData(nameof(Kinds))]
-    public void In_a_Wifi_program_what_the_ESP_IDF_build_has_no_runtime_for_yet_is_refused_once_saying_so(string kind,
-        string statement, string[] names)
+    public void In_a_Wifi_program_what_E3_brought_passes_as_without_Wifi(string kind, string statement)
     {
         var target = Shipped.Load("esp32s3-devkitc");
         var console = kind == "ConsolePort" ? "" : "Console.WriteLine(\"start\");";
@@ -168,12 +165,8 @@ public sealed class EspIdfCheckTests : IDisposable
             target);
         var freestanding = WholeProgramPass.Check(Load(Program(console + statement)), target);
 
-        // one line for the kind (both its calls), in the handoff's words, naming the class; Wifi itself is not refused
-        Assert.False(wifi.IsSupported, kind);
-        var line = Assert.Single(wifi.Groups, group => group.Line.Contains(NotInWifiProgram, StringComparison.Ordinal)).Line;
-        Assert.Contains(names, name => line.Contains(name, StringComparison.Ordinal));
-        Assert.Contains("built with ESP-IDF", line, StringComparison.Ordinal);
-        Assert.DoesNotContain(wifi.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.Wifi", StringComparison.Ordinal));
+        Assert.True(wifi.IsSupported, $"{kind} with Wifi: {wifi.Summary}");
+        Assert.DoesNotContain(wifi.Groups, group => group.Line.Contains(NotInWifiProgram, StringComparison.Ordinal));
         Assert.True(freestanding.IsSupported, $"{kind} without Wifi: {freestanding.Summary}");
     }
 
@@ -209,10 +202,10 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     [Fact]
-    public void Several_kinds_in_one_Wifi_program_are_one_line_each()
+    public void Several_kinds_E2_and_E3_brought_in_one_Wifi_program_are_no_line()
     {
-        // the kinds still off in the S3's block (Storage, twice, and ConsolePort) are one line each; E2a's and E2b's
-        // (Adc, PulseCounter, Pwm), which were refused here before, are none
+        // E3's (Storage, twice, and ConsolePort) and E2a's and E2b's (Adc, PulseCounter, Pwm), refused here before, are no
+        // line: the S3's block turns nothing of them off now
         var analysis = WholeProgramPass.Check(Load(Program("""
             Span<byte> b = stackalloc byte[4];
             Storage.Read(0, b);
@@ -225,13 +218,8 @@ public sealed class EspIdfCheckTests : IDisposable
             Wifi.Connect("MyNetwork", "password");
             """)), Shipped.Load("esp32s3-devkitc"));
 
-        var lines = analysis.Groups.Select(group => group.Line).Where(line => line.Contains(NotInWifiProgram, StringComparison.Ordinal))
-            .ToList();
-        Assert.Equal(2, lines.Count);
-        Assert.Single(lines, line => line.Contains("Storage", StringComparison.Ordinal) && line.Contains("2 places", StringComparison.Ordinal));
-        Assert.Single(lines, line => line.Contains("ConsolePort", StringComparison.Ordinal));
-        Assert.DoesNotContain(analysis.Groups, group => group.Line.Contains("Pwm", StringComparison.Ordinal)
-            || group.Line.Contains("Adc", StringComparison.Ordinal) || group.Line.Contains("PulseCounter", StringComparison.Ordinal));
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        Assert.DoesNotContain(analysis.Groups, group => group.Line.Contains(NotInWifiProgram, StringComparison.Ordinal));
     }
 
     [Theory]

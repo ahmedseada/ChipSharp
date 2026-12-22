@@ -21,6 +21,8 @@ and license text as well.
  11. STMicroelectronics: the STM32F411's SVD file, and the headers made from it (ST's SVD license)
  12. Nordic Semiconductor: the nRF52840's SVD file, and the headers made from it (BSD-3-Clause)
  13. STMicroelectronics: the STM32H743's SVD file, and the headers made from it (ST's SVD license)
+ 14. Espressif esp32-camera: the OV2640 camera's settings (Apache-2.0), with the register names' values of its OpenMV file
+     (MIT)
 
 
 1. LLVM compiler-rt
@@ -440,3 +442,44 @@ interrupts, which src/ChipSharp.Chips reads; and the headers the tests make from
 (src/ChipSharp.Chips/Generated/stm32h743vi_*), which the STM32H743VI's runtime (the WeAct MiniSTM32H743's) is compiled
 with. ST distributes its SVD files under the End User License Agreement for STMicroelectronics (Version 1.0), whose
 text is in section 10 above (cmsis-svd-data's data/STMicro/License.html).
+
+
+14. Espressif esp32-camera: the OV2640 camera's settings
+--------------------------------------------------------
+
+Where: src/ChipSharp.Components/Ov2640Settings.cs, three tables of register values from Espressif's camera driver
+(github.com/espressif/esp32-camera, sensors/private_include/ov2640_settings.h, commit
+823cf9d4056e47a926a095d9f7a3a250a9ee99cd: ov2640_settings_cif, ov2640_settings_to_cif and ov2640_settings_jpeg3), changed:
+written as C#, their names replaced by numbers. The file keeps Espressif's copyright line and license text. The project has
+no NOTICE file. A program for an ESP32-CAM that uses Ov2640 contains them.
+License: Apache License, Version 2.0 (SPDX: Apache-2.0).
+
+Copyright 2015-2016 Espressif Systems (Shanghai) PTE LTD
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the
+License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific
+language governing permissions and limitations under the License.
+
+The numbers those names stand for are from sensors/private_include/ov2640_regs.h of the same commit, a file of the OpenMV
+project, whose header says: "This work is licensed under the MIT license, see the file LICENSE for details."
+License: MIT (SPDX: MIT).
+
+Copyright (c) 2013/2014 Ibrahim Abdelkader <i.abdalkader@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -7,9 +7,10 @@ namespace ChipSharp.Tests.Analysis;
 /// <summary>
 /// ChipSharp.Hardware's <c>Ble</c> and <c>BleSerial</c> in the whole-program pass (step 1 of Bluetooth LE: the API and
 /// its check): every chip's file says <c>"ble": false</c> (the PC's stand-in of step 2 is BleHostCheckTests'; the nRF52840
-/// SuperMini's beacon of step 3, linked for its SoftDevice, BleNrf52840CheckTests'), so <c>chipsharp check</c> refuses
-/// them on the others, saying the target has no Bluetooth radio, or that it has one (the ESP32s', the Pico W's) that
-/// ChipSharp does not drive yet. A constant UUID in
+/// SuperMini's beacon, peripheral and serial link of steps 3 to 6, linked for its SoftDevice, BleNrf52840CheckTests'), so
+/// <c>chipsharp check</c> refuses them on the others, saying the target has no Bluetooth radio, or that it has one (the
+/// ESP32s', the Pico W's) that ChipSharp does not drive yet, and where Bluetooth LE runs (<see cref="Plan"/>: since step 4
+/// the PC and the SuperMini, no longer "No chip runs it yet."). A constant UUID in
 /// neither of its forms, a constant name of no bytes or more than 26, a constant maxLength outside 1 to 20 are problems
 /// on every target and without one; an interrupt handler cannot call the members that wait for the radio.
 /// </summary>
@@ -65,6 +66,14 @@ public sealed class BleCheckTests
         { "pico-w", "the board's CYW43439, Bluetooth 5.2" },
     };
 
+    /// <summary>
+    /// What the lines of a target that runs no Bluetooth LE end with (since step 4: where it runs, without "No chip runs it
+    /// yet."): the PC's stand-in and the nRF52840 SuperMini, then the ESP32 family.
+    /// </summary>
+    internal const string Plan = "ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), and on " +
+        "the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini); the ESP32 family " +
+        "through ESP-IDF comes next (docs/hardware/ble.md).";
+
     [Theory]
     [InlineData("uno")]
     [InlineData("nano")]
@@ -85,17 +94,14 @@ public sealed class BleCheckTests
         var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), description);
 
         Assert.False(analysis.IsSupported);
-        var hint = "No chip runs it yet. ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone " +
-            "(-t host); the nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 " +
-            "family through ESP-IDF (docs/hardware/ble.md).";
         var ble = Assert.Single(analysis.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.Ble ", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Ble needs Bluetooth LE, and the target '{target}' has no Bluetooth radio: " +
             "9 places in Program.Main", ble);
-        Assert.EndsWith(hint, ble);
+        Assert.EndsWith(Plan, ble);
         var serial = Assert.Single(analysis.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.BleSerial ", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.BleSerial needs Bluetooth LE, and the target '{target}' has no Bluetooth " +
             "radio: 8 places in Program.Main", serial);
-        Assert.EndsWith(hint, serial);
+        Assert.EndsWith(Plan, serial);
         Assert.Contains($"the target '{target}'", analysis.Details);
     }
 
@@ -112,9 +118,7 @@ public sealed class BleCheckTests
         var ble = Assert.Single(analysis.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.Ble ", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Ble needs Bluetooth LE, and the target '{target}' has a radio ({radio}), but " +
             "ChipSharp does not drive it yet: 9 places in Program.Main", ble);
-        Assert.EndsWith("ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone (-t host); the " +
-            "nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 family through " +
-            "ESP-IDF (docs/hardware/ble.md).", ble);
+        Assert.EndsWith(Plan, ble);
         Assert.Single(analysis.Groups, group => group.Line.StartsWith($"ChipSharp.Hardware.BleSerial needs Bluetooth LE, and " +
             $"the target '{target}' has a radio ({radio}), but ChipSharp does not drive it yet: 8 places in Program.Main",
             StringComparison.Ordinal));

@@ -210,6 +210,36 @@ public sealed partial class Esp32s3QemuTests : IDisposable
             "Index was outside the bounds of the array.\r\n", run.Text);
     }
 
+    /// <summary>
+    /// Wave 2's gaps: Spi.Open with an RX pin the S3 does not have (GPIO 22; pins from volatile fields, which check does
+    /// not see) stops the program naming the RX pin and its parameter, where it named the TX pin before.
+    /// </summary>
+    [QemuFact]
+    public async Task Spi_Open_with_an_RX_pin_the_chip_lacks_names_the_RX_pin()
+    {
+        var build = Build("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Console.WriteLine("open");
+            Spi.Open(0, Pins.Sck, Pins.Tx, Pins.Rx, 1_000_000, 0);
+            Console.WriteLine("not here");
+
+            static class Pins
+            {
+                public static volatile int Sck = 12;
+                public static volatile int Tx = 11;
+                public static volatile int Rx = 22;
+            }
+            """, "S3SpiRx");
+
+        var run = await EspQemu.RunAsync(new QemuOptions { Machine = QemuMachine.Esp32s3, Kernel = Elf(build), Milliseconds = 1000 });
+
+        Assert.True(run.Stop == QemuStop.Failed && run.At?.Function == "chipsharp_halt_failure", run.ToString());
+        Assert.Equal("open\r\nUnhandled exception. System.ArgumentException: GPIO 22 is not an RX pin: SPI2 can use GPIO0 to " +
+            "GPIO21 and GPIO26 to GPIO48, or -1 for none. (Parameter 'rx')\r\n", run.Text);
+    }
+
     private static long Number(string text, string label)
     {
         var match = Regex.Match(text, "^" + Regex.Escape(label) + @": (\d+)", RegexOptions.Multiline);

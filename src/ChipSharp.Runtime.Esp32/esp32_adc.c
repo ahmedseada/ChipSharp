@@ -47,7 +47,10 @@
 // datasheet's accurate range at 12 dB is 150 to 2450 mV.
 //
 // ESP32 errata GPIO-3.11: powering ADC1 or ADC2 up pulls GPIO36 and GPIO39 down for about 80 ns. The SAR is powered once,
-// at the first Adc.Read, and stays on: a program that watches GPIO36 or 39 may see one short low pulse then.
+// at the first Adc.Read, and stays on: a program that watches GPIO36 or 39 may see one short low pulse then. On the
+// ESP32-CAM they are two of the camera's data lines, so in a program that uses a camera (esp32_camera.h, which only such a
+// program's build has) the first Adc.Input powers it, before a picture, and one that comes in the middle of a picture, from
+// an interrupt handler, stops the program: no reading powers anything up then.
 //
 // A pin that is not an analog input, or an input used before Adc.Input, stops the program with a message
 // (chipsharp_hardware_failure, esp32_failures.c).
@@ -90,10 +93,30 @@ static unsigned int check_pin(chipsharp_i32 pin)
     return adc_of[pin];
 }
 
+#if __has_include("esp32_camera.h")
+extern volatile unsigned char chipsharp_esp32_camera_capturing; // a frame is being received (esp32_camera.h)
+static void power_up(void);
+#endif
+
 void ChipSharp_Runtime_AdcInput(chipsharp_i32 pin)
 {
     check_pin(pin);
+#if __has_include("esp32_camera.h")
+    if (!powered && chipsharp_esp32_camera_capturing)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: Adc.Input({0}) came while the camera was taking a "
+            "picture, and starting the ADC would damage it: call Adc.Input before the first picture.", pin, 0, 0, 0);
+    }
+#endif
+
     unsigned int ps = esp32_interrupts_off();
+#if __has_include("esp32_camera.h")
+    if (!powered)
+    {
+        power_up();
+    }
+#endif
+
     ChipSharp_Runtime_PinInput(pin); // not driven, no pull, the GPIO's pad (an RTC pad's MUX_SEL clear)
     ESP32_IO_MUX(chipsharp_esp32_pad(pin)->iomux) &= ~IO_MUX_GPIO0_FUN_IE_MASK;
     inputs |= 1ull << pin;

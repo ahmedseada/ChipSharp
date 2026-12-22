@@ -71,6 +71,8 @@
     <Project Path="examples/esp32c6-servo/Esp32c6Servo.csproj" />
     <Project Path="examples/esp32c6-timer-blink/Esp32c6TimerBlink.csproj" />
     <Project Path="examples/esp32cam-blink/Esp32CamBlink.csproj" />
+    <Project Path="examples/esp32cam-i2s-probe/Esp32CamI2sProbe.csproj" />
+    <Project Path="examples/esp32cam-snapshot/Esp32CamSnapshot.csproj" />
     <Project Path="examples/esp32s3-blink/Esp32s3Blink.csproj" />
     <Project Path="examples/esp32s3-button/Esp32s3Button.csproj" />
     <Project Path="examples/esp32s3-classes/Esp32s3Classes.csproj" />

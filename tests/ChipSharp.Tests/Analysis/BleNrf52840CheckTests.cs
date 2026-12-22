@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Analysis;
+using ChipSharp.Frontend.Il;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Support;
 
@@ -17,9 +18,9 @@ namespace ChipSharp.Tests.Analysis;
 /// builds from exactly the settings it had before):
 /// <list type="bullet">
 /// <item>targets/chip/nrf52840.json, <c>"ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE", "roles":
-/// ["beacon"], "softDeviceNeeded": "S140 6.1.1", "ramStart": "0x2000...." }</c>: <c>"roles"</c> is what ChipSharp
-/// drives on the radio so far, "beacon" (Ble.Advertise and Ble.Stop); step 4 adds "peripheral" (Ble.Characteristic,
-/// Start, Write, Read, IsConnected, IsSubscribed) and step 6 "serial" (BleSerial). <c>"softDeviceNeeded"</c> is the
+/// ["beacon", "peripheral", "serial"], "softDeviceNeeded": "S140 6.1.1", "ramStart": "0x2000...." }</c>: <c>"roles"</c>
+/// is what ChipSharp drives on the radio, "beacon" (Ble.Advertise and Ble.Stop: step 3), "peripheral"
+/// (Ble.Characteristic, Start, Write, Read, IsConnected, IsSubscribed: step 4) and "serial" (BleSerial: step 6). <c>"softDeviceNeeded"</c> is the
 /// SoftDevice ChipSharp's nRF52840 port is written for, as Adafruit's bootloader writes it in INFO_UF2.TXT
 /// ("SoftDevice: S140 6.1.1": src/usb/uf2/ghostfat.c, "S" + SD_ID_GET + " " + SD_VERSION_GET as major.minor.bugfix).
 /// <c>"ramStart"</c> is where the program's RAM starts in a program that uses Ble: below it is the SoftDevice's
@@ -34,14 +35,14 @@ namespace ChipSharp.Tests.Analysis;
 /// </list>
 /// </para>
 /// <para>
-/// THE RULES, each tested below: on nrf52840-supermini Ble.Advertise and Ble.Stop pass; every other member of Ble, and
-/// BleSerial, is refused in one line that says the target runs beacons so far; a target whose file has no SoftDevice
-/// (rule 2 of the study's 5.4), or another one, refuses Ble and BleSerial saying which it needs; the USB console board
-/// refuses them until its console runs beside the SoftDevice (step 5), pointing at nrf52840-supermini; in a program
-/// that uses Ble, Storage.Write, Storage.Erase and Adc.Temperature are refused (the SoftDevice keeps the NVMC and TEMP
-/// for itself: S140 SoftDevice Specification, "Hardware peripherals", restricted), and every other part of
-/// ChipSharp.Hardware passes (none of it is on RADIO, TIMER0, RTC0, CCM, AAR, ECB, RNG, EGU/SWI or PPI); the constant
-/// checks (names, UUIDs, maxLength) hold there as everywhere.
+/// THE RULES, each tested below: on nrf52840-supermini every member of Ble and BleSerial passes (since step 6; the
+/// nRF52840 SuperMini's USB console board too, since step 5); a target whose roles are fewer refuses the members of the
+/// others in one line that says what it runs so far: with ["beacon", "peripheral"] (step 4's) BleSerial, with
+/// ["beacon"] (step 3's) every member but Ble.Advertise and Ble.Stop; a target whose file has no SoftDevice (rule 2 of
+/// the study's 5.4), or another one, refuses Ble and BleSerial saying which it needs; in a program that uses Ble every
+/// part of ChipSharp.Hardware passes (none of it is on RADIO, TIMER0, RTC0, CCM, AAR, ECB, RNG, EGU/SWI or PPI; since
+/// step 5 Storage's writes and Adc.Temperature go through the SoftDevice's calls); the constant checks (names, UUIDs,
+/// maxLength) hold there as everywhere.
 /// </para>
 /// <para>
 /// None needs LLVM or Renode. The assertions that changed with step 3: BleCheckTests'
@@ -50,7 +51,9 @@ namespace ChipSharp.Tests.Analysis;
 /// capability stays false (the BLE build's copy of the target has it: src/ChipSharp.Abstractions/SoftDeviceBuild.cs);
 /// BleInterfaceTests' On_a_target_code_over_them_is_refused_as_Ble_and_BleSerial_are lost its nrf52840-supermini row
 /// (the code over the interfaces gets the beacon line instead); BleRules.Radio accepts a "ble" object of more than one
-/// key.
+/// key. With step 4 (wave 2's tests): the SuperMini's lines of the peripheral and BleSerial became the tests of the
+/// targets of fewer roles (nrf52840-gatt, nrf52840-beacon), as main has run every member there since step 6; the USB
+/// console board's refusal became its pass (step 5).
 /// </para>
 /// </summary>
 public sealed class BleNrf52840CheckTests : IDisposable
@@ -125,6 +128,47 @@ public sealed class BleNrf52840CheckTests : IDisposable
         "(docs/hardware/ble.md); meanwhile a beacon's Ble.Advertise(name, manufacturerData) carries a few bytes to every " +
         "phone in reach.";
 
+    /// <summary>
+    /// The peripheral's refusal of BleSerial (Bluetooth LE step 4, on a target whose roles are "beacon" and "peripheral"),
+    /// one line for every member of BleSerial, after the heading's "N places in ...".
+    /// </summary>
+    private static string SerialNotYet(string target) =>
+        $"ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target '{target}' so far (every member of " +
+        "Ble), not yet BleSerial";
+
+    private const string SerialNotYetHint = "BleSerial, the Nordic UART Service, comes in a later step " +
+        "(docs/hardware/ble.md); meanwhile a characteristic of your own with BleAccess.Write | BleAccess.Notify carries " +
+        "bytes both ways, up to 20 at a time (Ble.Read and Ble.Write).";
+
+    /// <summary>
+    /// A SuperMini whose file drives fewer roles of the radio than the chip's: "nrf52840-gatt" those of step 4 (beacon and
+    /// peripheral), "nrf52840-beacon" step 3's (beacon), as a board of one's own may say.
+    /// </summary>
+    private static readonly Dictionary<string, string> FewerRoles = new()
+    {
+        ["nrf52840-gatt"] = """{ "inherits": "nrf52840-supermini", "ble": { "roles": ["beacon", "peripheral"] } }""",
+        ["nrf52840-beacon"] = """{ "inherits": "nrf52840-supermini", "ble": { "roles": ["beacon"] } }""",
+    };
+
+    /// <summary>Each member of Ble, alone, as a statement of <see cref="Program"/>'s Main: its three forms of Advertise and of Characteristic.</summary>
+    private static readonly string[] BleMembers =
+    [
+        "Ble.Advertise(\"ChipSharp\");", "Ble.Advertise(\"ChipSharp\", value);",
+        "Ble.Advertise(\"ChipSharp\", BleCompany.Testing, value);",
+        "got = Ble.Characteristic(\"180F\", \"2A19\", BleAccess.Read);",
+        "got = Ble.Characteristic(BleService.Battery, BleCharacteristic.BatteryLevel, BleAccess.Read | BleAccess.Notify, 1);",
+        "got = Ble.Characteristic(\"6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001\", BleCharacteristic.Temperature, BleAccess.Read, 2);",
+        "Ble.Start(\"ChipSharp\");", "Ble.Stop();", "on = Ble.IsConnected;", "Ble.Write(0, value);", "got = Ble.Read(0, value);",
+        "on = Ble.IsSubscribed(0);",
+    ];
+
+    /// <summary>Each member of BleSerial, alone, as a statement of <see cref="Program"/>'s Main.</summary>
+    private static readonly string[] BleSerialMembers =
+    [
+        "BleSerial.Open(\"ChipSharp\");", "BleSerial.Write(value);", "BleSerial.WriteByte(1);", "got = BleSerial.Read(value);",
+        "got = BleSerial.ReadByte();", "got = BleSerial.Available();", "BleSerial.Flush();", "on = BleSerial.Connected();",
+    ];
+
     /// <summary>What the lines of a target whose file has no SoftDevice, or another one than S140 6.1.1, end with.</summary>
     private const string SoftDeviceHint = "ChipSharp drives the nRF52840's radio through S140 6.1.1, which Adafruit's UF2 " +
         "bootloader keeps at 0x1000-0x26000 on the nRF52840 SuperMini (-t nrf52840-supermini), below the program at " +
@@ -138,7 +182,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         // program's RAM in a program that uses Ble; no SoftDevice of its own (a bare chip has none)
         var chip = Targets.Load("nrf52840").Settings["ble"]!.AsObject();
         Assert.Equal("the chip's own 2.4 GHz radio, Bluetooth 5 LE", (string)chip["radio"]!);
-        Assert.Equal(["beacon"], chip["roles"]!.AsArray().Select(role => (string)role!));
+        Assert.Equal(["beacon", "peripheral", "serial"], chip["roles"]!.AsArray().Select(role => (string)role!));
         Assert.Equal("S140 6.1.1", (string)chip["softDeviceNeeded"]!);
         Assert.Null(chip["softDevice"]);
         var ramStart = (string)chip["ramStart"]!;
@@ -154,7 +198,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
             Assert.Equal("S140 6.1.1", (string)ble["softDevice"]!);
             Assert.Equal(("the chip's own 2.4 GHz radio, Bluetooth 5 LE", "S140 6.1.1", ramStart),
                 ((string)ble["radio"]!, (string)ble["softDeviceNeeded"]!, (string)ble["ramStart"]!));
-            Assert.Equal(["beacon"], ble["roles"]!.AsArray().Select(role => (string)role!));
+            Assert.Equal(["beacon", "peripheral", "serial"], ble["roles"]!.AsArray().Select(role => (string)role!));
         }
 
         // only the nRF52840 says what ChipSharp drives: the ESP32s' radios are named, not driven yet
@@ -176,46 +220,131 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Bluetooth LE steps 4 and 6: the GATT peripheral (every member of Ble) and BleSerial run on the SuperMini, so a
+    /// program of all of them passes, with the default engine and the native one.
+    /// </summary>
     [Fact]
-    public void On_the_SuperMini_the_peripheral_and_BleSerial_are_refused_in_one_line_saying_it_runs_beacons_so_far()
+    public void On_the_SuperMini_every_member_of_Ble_and_BleSerial_passes_with_both_engines()
     {
-        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load("nrf52840-supermini"));
+        foreach (var engine in (string?[])[null, "native"])
+        {
+            var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load("nrf52840-supermini"), engine);
+
+            Assert.True(analysis.IsSupported, analysis.Summary);
+            Assert.Empty(analysis.Problems);
+        }
+    }
+
+    /// <summary>
+    /// Step 4's line, on a target whose roles are "beacon" and "peripheral": BleSerial's eight places in one line that
+    /// says the target runs beacons and the GATT peripheral so far; every member of Ble passes.
+    /// </summary>
+    [Fact]
+    public void With_the_peripherals_roles_BleSerial_is_refused_in_one_line_saying_it_runs_beacons_and_the_GATT_peripheral_so_far()
+    {
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), TargetsWith(FewerRoles).Load("nrf52840-gatt"));
+
+        Assert.False(analysis.IsSupported);
+        var line = Assert.Single(analysis.Groups).Line;
+        Assert.StartsWith(SerialNotYet("nrf52840-gatt") + ": 8 places in Program.Main", line);
+        Assert.EndsWith(SerialNotYetHint, line);
+        Assert.Equal(8, analysis.Problems.Count);
+    }
+
+    /// <summary>
+    /// Step 3's line, on a target whose role is "beacon" alone: every member of Ble but Advertise and Stop (6) and
+    /// BleSerial's 8 in one line that says the target runs beacons so far.
+    /// </summary>
+    [Fact]
+    public void With_the_beacons_role_alone_the_peripheral_and_BleSerial_are_refused_in_one_line_saying_it_runs_beacons_so_far()
+    {
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), TargetsWith(FewerRoles).Load("nrf52840-beacon"));
 
         Assert.False(analysis.IsSupported);
         // one line for Characteristic, Start, IsConnected, Write, Read, IsSubscribed (6) and BleSerial's 8; the two
         // Advertise calls and Stop are not in it
         var line = Assert.Single(analysis.Groups).Line;
-        Assert.StartsWith(BeaconsSoFar("nrf52840-supermini") + ": 14 places in Program.Main", line);
+        Assert.StartsWith(BeaconsSoFar("nrf52840-beacon") + ": 14 places in Program.Main", line);
         Assert.EndsWith(BeaconsSoFarHint, line);
         Assert.Equal(14, analysis.Problems.Count);
         Assert.DoesNotContain("UUID", line, StringComparison.Ordinal); // BleCheckTests' UUID test finds its own line alone
     }
 
     [Fact]
-    public void On_the_SuperMini_each_member_but_Advertise_and_Stop_is_refused_alone_too()
+    public void Each_member_alone_passes_on_the_SuperMini_and_is_refused_where_its_role_is_not_driven()
     {
-        // one member at a time: Advertise and Stop pass, each of the others is the beacon line with 1 place
-        string[] passing = ["Ble.Advertise(\"ChipSharp\");", "Ble.Advertise(\"ChipSharp\", value);", "Ble.Stop();"];
-        string[] refused =
-        [
-            "got = Ble.Characteristic(\"180F\", \"2A19\", BleAccess.Read);", "Ble.Start(\"ChipSharp\");",
-            "on = Ble.IsConnected;", "Ble.Write(0, value);", "got = Ble.Read(0, value);", "on = Ble.IsSubscribed(0);",
-            "BleSerial.Open(\"ChipSharp\");", "BleSerial.Write(value);", "BleSerial.WriteByte(1);", "got = BleSerial.Read(value);",
-            "got = BleSerial.ReadByte();", "got = BleSerial.Available();", "BleSerial.Flush();", "on = BleSerial.Connected();",
-        ];
-
-        foreach (var statement in passing)
+        // one member at a time: on the SuperMini every one; with the peripheral's roles every member of Ble, and each of
+        // BleSerial's is its line with 1 place; with the beacon's alone Advertise and Stop, and each other its line
+        var targets = TargetsWith(FewerRoles);
+        string[] beacon = [BleMembers[0], BleMembers[1], BleMembers[2], "Ble.Stop();"];
+        foreach (var statement in BleMembers.Concat(BleSerialMembers))
         {
-            var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Program(statement)), Targets.Load("nrf52840-supermini"));
-            Assert.True(analysis.IsSupported, $"{statement}\n{analysis.Summary}");
-        }
+            var program = InterruptCheckTests.Load(Program(statement));
+            var supermini = WholeProgramPass.Check(program, Targets.Load("nrf52840-supermini"));
+            Assert.True(supermini.IsSupported, $"{statement}\n{supermini.Summary}");
 
-        foreach (var statement in refused)
-        {
-            var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Program(statement)), Targets.Load("nrf52840-supermini"));
-            var line = Assert.Single(analysis.Groups).Line;
-            Assert.StartsWith(BeaconsSoFar("nrf52840-supermini") + ": 1 place in Program.Main", line);
+            var gatt = WholeProgramPass.Check(program, targets.Load("nrf52840-gatt"));
+            if (BleMembers.Contains(statement))
+            {
+                Assert.True(gatt.IsSupported, $"{statement}\n{gatt.Summary}");
+            }
+            else
+            {
+                Assert.StartsWith(SerialNotYet("nrf52840-gatt") + ": 1 place in Program.Main", Assert.Single(gatt.Groups).Line);
+            }
+
+            var beacons = WholeProgramPass.Check(program, targets.Load("nrf52840-beacon"));
+            if (beacon.Contains(statement))
+            {
+                Assert.True(beacons.IsSupported, $"{statement}\n{beacons.Summary}");
+            }
+            else
+            {
+                Assert.StartsWith(BeaconsSoFar("nrf52840-beacon") + ": 1 place in Program.Main", Assert.Single(beacons.Groups).Line);
+            }
         }
+    }
+
+    /// <summary>
+    /// Code over ChipSharp.Components' IBlePeripheral, given the chip's own radio (BleRadio), passes on the SuperMini as
+    /// Ble does (step 4: the radio runs the peripheral); the handler rule is as before.
+    /// </summary>
+    [Fact]
+    public void On_the_SuperMini_code_over_IBlePeripheral_given_BleRadio_passes()
+    {
+        const string OverRadio = """
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main() => Serve(new BleRadio());
+
+                static void Serve<TRadio>(TRadio radio) where TRadio : struct, IBlePeripheral
+                {
+                    var led = radio.Characteristic("6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001", "6E7C0002-2B5E-4C1A-9C33-5E1D0B7A0001",
+                        BleAccess.Write, maxLength: 1);
+                    var count = radio.Characteristic("180F", "2A19", BleAccess.Read | BleAccess.Notify);
+                    radio.Start("ChipSharp LED");
+                    Span<byte> value = stackalloc byte[1];
+                    if (radio.Read(led, value) == 1 && radio.IsConnected && radio.IsSubscribed(count))
+                    {
+                        radio.Write(count, value);
+                    }
+
+                    radio.Stop();
+                    radio.Advertise("ChipSharp", value);
+                }
+            }
+            """;
+        var assembly = IlAssembly.Load(CSharpCompiler.Compile([OverRadio], [Pico.PicoBuild.HardwareAssembly,
+            Pico.PicoBuild.ComponentsAssembly], "OverRadio"), "OverRadio.dll", [IlAssembly.Load(Pico.PicoBuild.ComponentsAssembly)]);
+
+        var analysis = WholeProgramPass.Check(assembly, Targets.Load("nrf52840-supermini"));
+
+        Assert.True(analysis.IsSupported, analysis.Summary);
     }
 
     /// <summary>Rule 2 of the study's 5.4: an nRF52840 whose target file has no SoftDevice.</summary>
@@ -271,31 +400,21 @@ public sealed class BleNrf52840CheckTests : IDisposable
         Assert.EndsWith(SoftDeviceHint, line);
     }
 
-    /// <summary>Decision 3 of step 3: the USB console (POWER's USB events, IRQ 0, the SoftDevice's) comes beside it in step 5.</summary>
+    /// <summary>
+    /// Bluetooth LE step 5 (on main since the merge of steps 5 and 6): the USB console runs beside the SoftDevice (POWER's
+    /// USB events through its calls), so the USB console board runs a beacon, and every member of Ble and BleSerial, as
+    /// the UARTE0 board does. Step 4's refusal there ("... where Bluetooth LE runs; the USB console beside the SoftDevice
+    /// comes in a later step") is gone with it.
+    /// </summary>
     [Fact]
-    public void The_USB_console_board_refuses_Ble_and_points_at_the_UART_board()
+    public void The_USB_console_board_runs_Ble_and_BleSerial_as_the_UART_board_does()
     {
-        foreach (var (source, ble, serial) in (ValueTuple<string, int, int>[])[(Beacon, 3, 0), (Uses, 9, 8)])
+        foreach (var source in (string[])[Beacon, Uses])
         {
             var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(source), Targets.Load("nrf52840-supermini-usb"));
 
-            Assert.False(analysis.IsSupported);
-            Assert.Equal(serial == 0 ? 1 : 2, analysis.Groups.Count);
-            foreach (var (type, places) in (ValueTuple<string, int>[])[("Ble", ble), ("BleSerial", serial)])
-            {
-                if (places == 0)
-                {
-                    continue;
-                }
-
-                var line = Assert.Single(analysis.Groups, group => group.Line.StartsWith($"ChipSharp.Hardware.{type} ", StringComparison.Ordinal)).Line;
-                Assert.StartsWith($"ChipSharp.Hardware.{type} needs Bluetooth LE, and the target 'nrf52840-supermini-usb' has its " +
-                    $"console on the chip's USB port, which ChipSharp does not run beside the SoftDevice yet: {places} places in " +
-                    "Program.Main", line);
-                Assert.EndsWith("Build for -t nrf52840-supermini, the same board with its console on UARTE0 (P0.06 TX, P0.08 RX, " +
-                    "through a USB-UART adapter), where Bluetooth LE beacons run; the USB console beside the SoftDevice comes in " +
-                    "a later step (docs/hardware/ble.md).", line);
-            }
+            Assert.True(analysis.IsSupported, analysis.Summary);
+            Assert.Empty(analysis.Problems);
         }
     }
 
@@ -451,10 +570,16 @@ public sealed class BleNrf52840CheckTests : IDisposable
     /// The shipped target files with the boards of <paramref name="boards"/> added (name: the board file's JSON, without
     /// its "name"), in a folder of the test's own.
     /// </summary>
-    private TargetLoader TargetsWith(Dictionary<string, string> boards)
+    private TargetLoader TargetsWith(Dictionary<string, string> boards) => TargetsWith(_scratch, boards);
+
+    /// <summary>
+    /// The shipped target files with the boards of <paramref name="boards"/> added (name: the board file's JSON, without
+    /// its "name"), in <paramref name="scratch"/>\targets.
+    /// </summary>
+    internal static TargetLoader TargetsWith(string scratch, Dictionary<string, string> boards)
     {
         var shipped = Path.Combine(AppContext.BaseDirectory, "targets");
-        var targets = Path.Combine(_scratch, "targets");
+        var targets = Path.Combine(scratch, "targets");
         foreach (var file in Directory.GetFiles(shipped, "*", SearchOption.AllDirectories))
         {
             var copy = Path.Combine(targets, Path.GetRelativePath(shipped, file));

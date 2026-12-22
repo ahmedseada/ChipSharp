@@ -243,8 +243,12 @@ public sealed partial class NameHintsTests : IDisposable
         Assert.DoesNotContain("hint:", error, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The names sweep (wave 2) gave the examples their names: the Uno's LCD clock passes LcdAddress.Pcf8574 now, so its
+    /// check, which said "hint: 0x27 is LcdAddress.Pcf8574: 1 place in the top-level statements" before, says no hint.
+    /// </summary>
     [Fact]
-    public async Task The_Unos_LCD_clock_example_is_hinted_its_LCDs_address_in_the_top_level_statements()
+    public async Task The_Unos_LCD_clock_example_gets_no_hint_since_it_names_its_LCDs_address()
     {
         var dll = Path.Combine(_scratch, "UnoLcdClock", "UnoLcdClock.dll");
         Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
@@ -254,9 +258,42 @@ public sealed partial class NameHintsTests : IDisposable
         var (exitCode, _, error) = await ChipSharpCli.RunAsync("check", dll, "-t", "uno");
 
         Assert.Equal(0, exitCode);
-        var hint = Assert.Single(error.ReplaceLineEndings("\n").Split('\n'), line => line.StartsWith("hint: ", StringComparison.Ordinal));
-        Assert.Equal("hint: 0x27 is LcdAddress.Pcf8574: 1 place in the top-level statements (IL_*). Pass LcdAddress.Pcf8574 " +
-            "in its place, or leave it out: Lcd.Open(bus, columns: 16, rows: 2) takes it.", Offsets(hint));
+        Assert.DoesNotContain(error.ReplaceLineEndings("\n").Split('\n'), line => line.StartsWith("hint: ", StringComparison.Ordinal));
+        Assert.Contains("LcdAddress.Pcf8574", File.ReadAllText(Path.Combine(Repository.Examples, "uno-lcd-clock", "Program.cs")),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The 20 examples main's check hinted before the names sweep (19 LCD addresses, "0x27 is LcdAddress.Pcf8574", and
+    /// the Pico's WS2812, "255, 0, 0 is Color.Red"), each on its board: no hint now (the sweep left 0 hints on all 165).
+    /// </summary>
+    [Theory]
+    [InlineData("blackpill-lcd-clock", "blackpill-f411")]
+    [InlineData("bluepill-lcd-clock", "bluepill")]
+    [InlineData("ch32v003-lcd", "ch32v003-evt")]
+    [InlineData("ch32v003-lcd-clock", "ch32v003-evt")]
+    [InlineData("esp32c3-lcd-clock", "esp32c3-supermini")]
+    [InlineData("esp32c5-lcd-clock", "esp32c5-devkitc")]
+    [InlineData("esp32c6-lcd-clock", "esp32c6-supermini")]
+    [InlineData("esp32-lcd-clock", "esp32-devkitc")]
+    [InlineData("esp32s3-lcd-clock", "esp32s3-devkitc")]
+    [InlineData("nano-lcd-clock", "nano")]
+    [InlineData("nano-traffic-light", "nano")]
+    [InlineData("nrf52840-lcd-clock", "nrf52840-supermini")]
+    [InlineData("pico-clock", "pico")]
+    [InlineData("pico-i2c-lcd1602", "pico")]
+    [InlineData("pico-ws2812", "pico")]
+    [InlineData("rp2350zero-clock", "rp2350-zero")]
+    [InlineData("rp2350zero-i2c-lcd1602", "rp2350-zero")]
+    [InlineData("stm8-lcd", "stm8s103-board")]
+    [InlineData("uno-lcd-clock", "uno")]
+    [InlineData("uno-traffic-light", "uno")]
+    public void The_examples_main_hinted_before_the_names_sweep_get_no_hint(string example, string target)
+    {
+        var analysis = WholeProgramPass.Check(LoadExample(example), Targets.Load(target));
+
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        Assert.Empty(analysis.Hints);
     }
 
     /// <summary><paramref name="text"/> with each IL offset written IL_*.</summary>

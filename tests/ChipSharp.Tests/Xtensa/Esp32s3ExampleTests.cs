@@ -254,7 +254,7 @@ public sealed partial class Esp32s3ExampleTests(ITestOutputHelper output) : IDis
 
         Assert.Equal("No DS1307 running: the clock starts at 2026-11-27 18:00:00\r\n", Board.Text(halted));
         Assert.Equal("|18:00:02        |", halted.After("LCD 0x27: ")[^1][10..]);
-        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", Board.Text(noLcd));
+        Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", Board.Text(noLcd));
     }
 
     /// <summary>
