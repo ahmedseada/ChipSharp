@@ -101,6 +101,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
 - [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
+- [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radio (SX1276, RFM95W), RS485 with Modbus RTU
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone
 - [Multiplexers](components/multiplexers.md): select-pin analog muxes (74HC4051, CD74HC4067, CD4051B, CD4067B, 4052, 4053) and I2C muxes (TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A, PCA9547)
 - [Timing-protocol parts](components/timing-protocol-parts.md): HC-SR04, DHT22 and DHT11, 1-Wire and DS18B20, HX711, infrared remote (NEC), keypad

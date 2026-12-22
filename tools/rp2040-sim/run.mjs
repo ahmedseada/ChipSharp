@@ -13,6 +13,7 @@
 //                                              [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
 //                                              [--send <uart>=<text>[@<simulated milliseconds>ms]]...
 //                                              [--send-file <uart>=<file>[@<simulated milliseconds>ms]]...
+//                                              [--serial <uart>=<device>[@<option>]]...
 //                                              [--uart-timing] [--break <uart>[@<simulated milliseconds>ms]]...
 //                                              [--flash-file <file to keep the flash in>]
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
@@ -182,6 +183,7 @@ import { createI2sDevice, I2S_USAGE, parseI2sOption } from './devices/i2s.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
 import { parseDeviceAnalog } from './devices/catalog.mjs';
 import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from './devices/padauk-socket.mjs';
+import { parseSerialOption, SERIAL_USAGE, startSerialDevices } from './devices/serial-devices.mjs';
 import { createPio } from './pio.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from './usb-host.mjs';
@@ -209,6 +211,7 @@ function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${LCD_USAGE} ${I2S_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    `${SERIAL_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     `${USB_USAGE} ${UART_LINE_USAGE}`);
   process.exit(2);
@@ -222,7 +225,7 @@ function fail(message) {
 function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], i2s: [], waves: [],
-    loops: [], profile: null, padauk: null,
+    loops: [], profile: null, padauk: null, serial: [],
     profileFrom: null, profileWaits: null, usb: usbOptions(), uartLine: uartLineOptions(),
   };
   for (let i = 0; i < args.length; i++) {
@@ -278,6 +281,14 @@ function parseArguments(args) {
       }
 
       options.buses.push(device);
+    } else if (arg === '--serial') {
+      // a simulated device on a UART (devices/serial-devices.mjs)
+      const device = parseSerialOption(args[++i]);
+      if (device.error !== undefined) {
+        usage(device.error);
+      }
+
+      options.serial.push(device);
     } else if (arg === '--pin') {
       // a simulated device on a pin (devices/ws2812-pin.mjs)
       const device = parsePinOption(args[++i], 30);
@@ -849,6 +860,7 @@ for (const { pin, high, at } of options.inputs) {
 
 startSerialAnalog(options);
 attachUartLine(mcu.uart, clock, options.uartLine, (nanos, text) => console.log(`${milliseconds(nanos)} ${text}`));
+startSerialDevices(options.serial, mcu, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
 // the waves and loops on pins (--wave, --loop): their pins driven as an --input drives them, their edges not printed
 startWaves({ now: () => clock.nanos, alarm: (callback) => clock.createAlarm(callback) }, options.waves, options.loops,
