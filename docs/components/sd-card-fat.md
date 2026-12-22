@@ -2,6 +2,19 @@
 
 A card of 64 GB or more comes formatted exFAT: [exFAT](#exfat) reads it.
 
+**Two ways to wire an SD card.** Both are an `IBlockDevice`, so `Fat` and `ExFat` run on either, unchanged:
+
+| | On an SPI bus: [`SdCard`](#sd-card) | On the SD bus: [`SdCardSdio`](#sd-card-on-the-sd-bus) |
+|---|---|---|
+| Boards | Any with an SPI bus, but the STM8S103, which has no room for it | `weact-h743` (its microSD slot), `blackpill-f411-usb`, `esp32s3-devkitc`, `esp32s3-n16r8` |
+| Pins | 4, and the bus can have other devices | 6, for the card alone |
+| Bits a clock | 1 | 4 |
+| Clock | 4 MHz unless you ask for more, 25 MHz at most | 25 MHz (STM32H743), 24 MHz (STM32F411), 20 MHz (ESP32-S3) |
+| CRCs | On request (`crc: true`) | Always, by the hardware |
+| Modules | Any, also the 6-pin ones with a level shifter | A 3.3 V breakout that brings out all four data lines |
+
+Take the SPI bus unless the card's speed matters or the board has a slot on the SD bus.
+
 The same `Fat` also mounts a volume in the chip's own flash, through `StorageBlocks`: see
 [Storage](../hardware/storage.md#settings-and-storageblocks).
 
@@ -85,6 +98,74 @@ the Pico's and the Uno's simulators: with no card, by `Open` saying `false` once
 a card (`--spi 0=sdcard@17=card.img`, [Buses in the simulator](../hardware/simulator.md#buses-in-the-simulator)), which it
 starts, reads and writes. The model does what this driver's sources say a card does, and was not checked against a card, so
 the owner's board will be its first real run.
+
+## SD card on the SD bus
+
+`SdCardSdio` in `ChipSharp.Components` is the same card on the chip's own 4-bit SD bus
+([SD bus](../hardware/sd-bus.md)), four bits a clock instead of one:
+
+```csharp
+var card = new SdCardSdio(clock: 44, command: 50, data0: 40, data1: 41, data2: 42, data3: 43);   // the WeAct H743's slot
+Span<byte> sector = stackalloc byte[512];
+if (card.Open())
+{
+    var disk = new Fat<SdCardSdio>(card, sector);
+    if (disk.Mount() && disk.Append("LOG.TXT", out var log))
+    {
+        disk.Write(ref log, "hello\r\n"u8);
+        disk.Close(ref log);
+    }
+}
+else
+{
+    var why = card.Error;                              // NoCard, Unusable, Timeout, ...
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new SdCardSdio(clock, command, data0, data1, data2, data3, frequency = 25_000_000)` | A card on the bus's six pins, not touched yet. `frequency` is the clock once the card is open, 25 MHz at most: the chip makes the nearest at or below |
+| `Open()` | Starts the card and finds what it is, with one data line and a clock below 400 kHz, then switches it to four lines and the faster clock |
+| `ReadBlock(block, data)`, `WriteBlock(block, data)` | A block of 512 bytes, as `SdCard`'s |
+| `Type`, `HighCapacity`, `BlockCount`, `Error` | As `SdCard`'s |
+| `Result` | What the bus said last (`SdBusResult`), for more than `Error` tells |
+
+**A write is done only when all of this went well:** the card took the command with no error, said that the block's CRC
+was right, let go of data line 0, and then reported no error and that it is ready again. Anything else makes `WriteBlock`
+`false`, and `Error` says why. The driver then brings the card back to where the next block can work. It tries nothing
+again by itself.
+
+**The wiring.** A card is a 3.3 V part, on 3V3 (2.7 to 3.6 V, up to 100 mA while it writes). All six lines are needed:
+the common 6-pin SD modules bring out only the four of an SPI bus. Take a 3.3 V breakout with all four data lines, for
+example Adafruit's Micro SD SPI or SDIO Card Breakout Board, and keep the wires short, under 10 cm.
+
+| Board | CLK | CMD | DAT0 | DAT1 | DAT2 | DAT3 |
+|---|---|---|---|---|---|---|
+| `weact-h743`, `weact-h743-usb` | PC12 (44) | PD2 (50) | PC8 (40) | PC9 (41) | PC10 (42) | PC11 (43) |
+| `blackpill-f411-usb` | PB15 (31) | PA6 (6) | PB7 (23) | PA8 (8) | PA9 (9) | PB5 (21) |
+| `esp32s3-devkitc`, `esp32s3-n16r8` | GPIO12 | GPIO11 | GPIO13 | GPIO14 | GPIO9 | GPIO10 |
+
+- On the WeAct board the slot is wired already: only a card goes in.
+- On the Black Pill the target is `blackpill-f411-usb`: DAT2 can only be PA9, which is the console on `blackpill-f411`.
+- On the ESP32-S3 other pins work too, but not the strapping pins 0, 3, 45 and 46
+  ([which, and why](../hardware/sd-bus.md#which-boards-have-it)).
+- On an ESP32 the card goes on an SPI bus. The ESP32-CAM's own slot takes it there:
+  `new SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13)`.
+
+**Pull-ups.** CMD and DAT0 to DAT3 need 10 to 100 kOhm each to 3.3 V; CLK needs none. The WeAct board has them. On a
+breakout without them add 10 kOhm to each, on DAT3 above all: a card that sees DAT3 low when it is reset goes into its
+SPI mode and does not answer on this bus. `Open` turns the chip's own pull-ups on as well, which is enough on short
+wires.
+
+**Where the protocol is from.** The SD Association's specification is offered only against accepting its licence, so it
+was not read for this driver. The commands and their order come from the card makers' own documents and ST's reference
+manual, which the source names fact by fact (`src/ChipSharp.Components/SdCardSdio.cs`).
+
+**How far it is proven:** not yet tried on a real board or a real card. The driver ran on .NET against a scripted card:
+cards of the three kinds, starts that fail and blocks that fail, each followed by one that works. With `Fat` it ran in
+Renode (STM32H743, STM32F411) and in Espressif's QEMU (ESP32-S3)
+([what that shows](../hardware/sd-bus.md#how-far-it-is-proven)). Not there yet: the 50 MHz high-speed mode, several
+blocks in one command, one data line, and the slot's card-detect switch.
 
 ## W25Q flash (SPI NOR)
 

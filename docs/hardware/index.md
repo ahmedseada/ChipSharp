@@ -20,7 +20,8 @@ outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the bit strea
 (`PulseCounter`: [Pulse counters](pulse-counter.md)), the console's own port as raw bytes (`ConsolePort`, for a
 binary link with a PC: [The console's port](console-port.md)), and the flash the program leaves free or the data
 EEPROM, for data that stays without power (`Storage`: [Storage](storage.md)), and the board's own flash chip that the
-chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)), and
+chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)), the
+4-bit SD bus of the chips with an SD host controller (`SdBus`, under `SdCardSdio`: [SD bus](sd-bus.md)), and
 Bluetooth LE on the chip's own radio, a beacon or a GATT peripheral and the Nordic UART Service (`Ble`, `BleSerial`:
 [Bluetooth LE](ble.md); on the PC's stand-in, and on the nRF52840 SuperMini through its SoftDevice: beacons, the GATT peripheral and BleSerial). Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
@@ -42,7 +43,8 @@ without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)
-refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`.
+refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`;
+one without `"sdBus"` refuses `SdBus` and `SdCardSdio` ([the boards that have it](sd-bus.md#which-boards-have-it)).
 Every chip's file says `"ble": false` (the PC runs them on its stand-in, and the nRF52840 SuperMini runs every member of `Ble` and `BleSerial` in a build for its SoftDevice, on both its boards); elsewhere: `ChipSharp.Hardware.Ble needs
 Bluetooth LE, and the target 'uno' has no Bluetooth radio`, or, on the ESP32s and the Pico W, that
 ChipSharp does not drive their radio yet.
