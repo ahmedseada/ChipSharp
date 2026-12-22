@@ -65,8 +65,8 @@ internal sealed class LlvmFunctionWriter
         _declarations = declarations;
     }
 
-    /// <summary>True when the function checks the stack where it starts (see <see cref="LlvmStackChecks"/>).</summary>
-    public bool ChecksStack { get; init; }
+    /// <summary>Where the function checks the stack: see <see cref="LlvmStackChecks"/>.</summary>
+    public LlvmStackCheck StackCheck { get; init; }
 
     /// <summary>The line that clears the callee-saved registers before a call that collects (<see cref="LlvmCollectCalls"/>).</summary>
     public string? ForgetRegisters { get; init; }
@@ -127,9 +127,19 @@ internal sealed class LlvmFunctionWriter
         // drop the rest. nounwind: nothing unwinds yet, and without it ARM targets would want the C++ unwinder linked in.
         var parameters = string.Join(", ", _function.Parameters.Select(Typed));
         var linkage = LlvmExports.Linkage(_function);
+        var symbol = _symbols[_function];
+        if (StackCheck == LlvmStackCheck.BeforeFrame)
+        {
+            WriteStackCheck(linkage, symbol, parameters);
+            (linkage, symbol) = ("internal ", symbol + LlvmStackChecks.FrameSuffix);
+        }
+
+        // the part with the frame stays out of line: inlined, its arrays would be in the frame of the function that checks,
+        // or of its caller, whose stack pointer would be below them before the check
+        var staysOutOfLine = StaysOutOfLine || StackCheck == LlvmStackCheck.BeforeFrame;
         _text.Append(CultureInfo.InvariantCulture,
-            $"define {linkage}{_types.Of(_function.ReturnType)} @{_symbols[_function]}({parameters}) nounwind" +
-            $"{(StaysOutOfLine ? " noinline" : "")}{Flash?.FunctionAttributes} {{\n");
+            $"define {linkage}{_types.Of(_function.ReturnType)} @{symbol}({parameters}) nounwind" +
+            $"{(staysOutOfLine ? " noinline" : "")}{Flash?.FunctionAttributes} {{\n");
 
         // LLVM's entry block cannot be a jump target, and TIR's may be (a loop at the very start of a method),
         // so the slots get a block of their own. Each starts at zero, like the locals of IL's ".locals init".
@@ -137,6 +147,14 @@ internal sealed class LlvmFunctionWriter
         foreach (var slot in _function.Slots)
         {
             Line($"{_slots[slot]} = alloca {_types.Of(slot.Type)}, align {SlotAlignment(slot)}");
+        }
+
+        string? stackOverflow = null;
+        if (StackCheck == LlvmStackCheck.BeforeSlots)
+        {
+            var slots = Unique("slots");
+            stackOverflow = CheckStack(slots);
+            _text.Append('\n').Append(slots).Append(":\n");
         }
 
         foreach (var slot in _function.Slots)
@@ -160,20 +178,9 @@ internal sealed class LlvmFunctionWriter
             }
         }
 
-        string? stackOverflow = null;
-        if (ChecksStack)
+        if (StackCheck == LlvmStackCheck.AfterSlots)
         {
-            stackOverflow = Unique("stack_overflow");
-            foreach (var line in LlvmStackChecks.Check("%" + Unique("stack.pointer"), "%" + Unique("stack.low"),
-                stackOverflow, _labels[_function.EntryBlock!]))
-            {
-                Line(line);
-            }
-
-            foreach (var declaration in LlvmStackChecks.Declarations)
-            {
-                _declarations.Add(declaration);
-            }
+            stackOverflow = CheckStack(_labels[_function.EntryBlock!]);
         }
         else
         {
@@ -204,6 +211,50 @@ internal sealed class LlvmFunctionWriter
         }
 
         _text.Append("}\n");
+    }
+
+    /// <summary>
+    /// The check of a function in its own frame: goes on at <paramref name="next"/>, or to the block this returns, which
+    /// calls <see cref="LlvmStackChecks.OverflowSymbol"/>.
+    /// </summary>
+    private string CheckStack(string next)
+    {
+        var (pointer, low, overflow) = ("%" + Unique("stack.pointer"), "%" + Unique("stack.low"), Unique("stack_overflow"));
+        CheckStack(pointer, low, 0, overflow, next);
+        return overflow;
+    }
+
+    private void CheckStack(string pointer, string low, long bytes, string overflow, string next)
+    {
+        foreach (var line in LlvmStackChecks.Check(pointer, low, bytes, _types.Of(TirType.NativeInt), overflow, next))
+        {
+            Line(line);
+        }
+
+        foreach (var declaration in LlvmStackChecks.Declarations)
+        {
+            _declarations.Add(declaration);
+        }
+    }
+
+    /// <summary>
+    /// The function under its own symbol, for one with large slots (<see cref="LlvmStackCheck.BeforeFrame"/>): it has none,
+    /// checks that there is room for them, and calls the part that has them.
+    /// </summary>
+    private void WriteStackCheck(string linkage, string symbol, string parameters)
+    {
+        var returns = _types.Of(_function.ReturnType);
+        _text.Append($"define {linkage}{returns} @{symbol}({parameters}) nounwind{Flash?.FunctionAttributes} {{\ncheck:\n");
+        CheckStack("%stack.pointer", "%stack.low", LlvmStackChecks.FrameBytes(_function, _types.Layout), "stack_overflow", "frame");
+        _text.Append("\nframe:\n");
+        var call = $"tail call {returns} @{symbol}{LlvmStackChecks.FrameSuffix}({parameters})";
+        var isVoid = _function.ReturnType.Kind == TirTypeKind.Void;
+        Line(isVoid ? call : $"%result = {call}");
+        Line(isVoid ? "ret void" : $"ret {returns} %result");
+        _text.Append("\nstack_overflow:\n");
+        Line($"call void @{LlvmStackChecks.OverflowSymbol}()");
+        Line("unreachable");
+        _text.Append("}\n\n");
     }
 
     private void Write(TirInstruction instruction)
