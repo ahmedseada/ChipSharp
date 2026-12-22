@@ -112,6 +112,22 @@ public interface IStorageRuntime
 }
 
 /// <summary>
+/// A chip runtime with device mode, the chip as another's I2C target or SPI peripheral (ChipSharp.Hardware's I2cTarget and
+/// SpiPeripheral; its target's <c>"i2cTarget"</c> and <c>"spiPeripheral"</c>): the files a program that uses one adds to
+/// the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's ChipSharp_Runtime_I2cTarget...
+/// or ChipSharp_Runtime_SpiPeripheral... functions and the interrupt handlers they need. Only such a program has them
+/// (<see cref="DeviceModeRuntime"/>).
+/// </summary>
+public interface IDeviceModeRuntime
+{
+    /// <summary>The files of I2cTarget, for <paramref name="target"/>.</summary>
+    RuntimeSources I2cTarget(TargetDescription target);
+
+    /// <summary>The files of SpiPeripheral, for <paramref name="target"/>.</summary>
+    RuntimeSources SpiPeripheral(TargetDescription target);
+}
+
+/// <summary>
 /// A chip runtime whose heap can have a region the board may not have: a PSRAM that some of the board's modules carry
 /// (the ESP32-S3-DevKitC-1's, the ESP32-DevKitC's), listed in "link.heap" after the first. The runtime brings it up when
 /// the heap starts and the heap takes it only when found; <c>chipsharp build</c> reports it as such.

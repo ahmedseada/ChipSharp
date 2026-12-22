@@ -103,6 +103,7 @@ public static partial class WholeProgramPass
         forTarget |= WifiRules.Apply(target, methods, problems);
         forTarget |= EspIdfRules.Apply(target, methods, problems);
         forTarget |= BitstreamRules.Apply(target, methods, problems);
+        forTarget |= DeviceModeRules.Apply(target, methods, problems);
         forTarget |= ConsolePortRules.Apply(target, engine, methods, problems);
         forTarget |= StorageRules.Apply(target, methods, problems);
         forTarget |= ExternalFlashRules.Apply(target, methods, problems);

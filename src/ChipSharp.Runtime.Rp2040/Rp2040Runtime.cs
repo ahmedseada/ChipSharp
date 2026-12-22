@@ -35,7 +35,7 @@ namespace ChipSharp.Runtime.Rp2040;
 /// and the files the RP2350 shares (<see cref="UsbCdcConsole"/>). Not yet tried on a real board.</item>
 /// </list>
 /// </summary>
-public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
+public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime, IDeviceModeRuntime
 {
     /// <summary>The live loader's C file, the same on every chip (src/ChipSharp.Runtime.Shared), and its header.</summary>
     public const string LiveFileName = "chipsharp_live.c";
@@ -69,6 +69,23 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "chipsharp_rp2_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "chipsharp_rp2_spi_peripheral.c";
+
+    /// <summary>What those two files need of this chip: its addresses, interrupts and pins.</summary>
+    public const string DeviceHeaderFileName = "rp2040_device.h";
+
+    /// <summary>I2cTarget's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(SpiPeripheralFileName)]);
 
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>
     public const string SourceFileName = "rp2040_runtime.c";

@@ -350,6 +350,50 @@ void ChipSharp_Runtime_SpiRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_
 // Sends write_count bytes and receives as many; the program stops when read_count is not the same.
 void ChipSharp_Runtime_SpiTransfer(chipsharp_i32 bus, const chipsharp_u8 *write, chipsharp_i32 write_count, chipsharp_u8 *read, chipsharp_i32 read_count) CHIPSHARP_REENTRANT;
 
+// ---- The I2C target: ChipSharp.Hardware.I2cTarget (i2cTarget) -------------------------------------------------------
+//
+// The chip as a device at an address on an I2C bus, by the numbers and pins of the "i2c" table. The runtime's interrupt
+// moves the bytes, and calls the program's [Interrupt(Event.I2cTarget)] method (the target's "interrupts" table), if it
+// has one, after a write and at the start of a read. None of these waits. Only a program that calls them has their files.
+
+// I2cTarget.Open: the bus as the target at the address (8 to 119). The runtime writes the controller's bytes into
+// received, never past received_count, and keeps a reply in reply, both until I2cTargetClose; both 1 byte at least.
+void ChipSharp_Runtime_I2cTargetOpen(chipsharp_i32 bus, chipsharp_i32 sda, chipsharp_i32 scl, chipsharp_i32 address, chipsharp_u8 *received, chipsharp_i32 received_count, chipsharp_u8 *reply, chipsharp_i32 reply_count) CHIPSHARP_REENTRANT;
+
+// The write that waits into data, at most count bytes (the rest is dropped); how many that is, 0 when none waits. The reply
+// that stood is gone after it, and a read waits for the next one, or for this function called again (no answer: 255s).
+chipsharp_i32 ChipSharp_Runtime_I2cTargetRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// 1 while the controller reads and waits for the first byte of a reply, else 0.
+chipsharp_i32 ChipSharp_Runtime_I2cTargetRequested(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// The bytes the controller's reads get until its next write is read, then 255s. 0, and nothing changed, while a write waits
+// to be read or a reply is being read; the program stops when they are more than the reply buffer holds.
+chipsharp_i32 ChipSharp_Runtime_I2cTargetReply(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// I2cTarget.Close: off the bus, its pins inputs; nothing for a bus that is not open.
+void ChipSharp_Runtime_I2cTargetClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// ---- The SPI peripheral: ChipSharp.Hardware.SpiPeripheral (spiPeripheral) -------------------------------------------
+//
+// The chip as a device on an SPI bus, by the numbers, pins and modes of the "spiPeripheral" table, 8 bits a word, most
+// significant bit first; a transfer is from the select pin going low to it going high. The runtime moves the bytes, and
+// calls the program's [Interrupt(Event.SpiPeripheral)] method, if it has one, after each transfer. None of these waits.
+// Only a program that calls them has their files.
+
+// SpiPeripheral.Open: the bus on this chip's pins (tx sends, rx receives) in mode 0 to 3. The buffers as I2cTargetOpen's.
+void ChipSharp_Runtime_SpiPeripheralOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 select, chipsharp_i32 mode, chipsharp_u8 *received, chipsharp_i32 received_count, chipsharp_u8 *reply, chipsharp_i32 reply_count) CHIPSHARP_REENTRANT;
+
+// The bytes of the transfer that waits into data, at most count (the rest is dropped); how many that is, 0 when none waits.
+chipsharp_i32 ChipSharp_Runtime_SpiPeripheralRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// The bytes the next transfer gets, once, then 255s. 0, and nothing changed, while a transfer waits to be read or is under
+// way; the program stops when they are more than the reply buffer holds.
+chipsharp_i32 ChipSharp_Runtime_SpiPeripheralReply(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// SpiPeripheral.Close: off the bus, its pins inputs; nothing for a bus that is not open.
+void ChipSharp_Runtime_SpiPeripheralClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
 // ---- Analog inputs: ChipSharp.Hardware.Adc (adc) --------------------------------------------------------------------
 //
 // The pins of the target's "pinFunctions" adc, each made an input first; readings in the chip's own range, 0 to

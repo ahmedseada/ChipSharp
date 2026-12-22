@@ -261,6 +261,33 @@ public static class HardwareContract
         Call("The SPI buses", "spi", "SpiTransfer", $"{ChipRuntime}.SpiTransfer", Void, ("bus", I32),
             ("write", HardwareType.Bytes), ("write_count", I32), ("read", HardwareType.WritableBytes), ("read_count", I32)),
 
+        // ChipSharp.Hardware.I2cTarget: the chip as a device on an I2C bus; the runtime keeps Open's two buffers, and its
+        // interrupt moves the bytes; none waits (a late program holds the bus's clock); the native code's only (see
+        // Interpreter), and only a program that calls them has their files (DeviceModeRuntime)
+        Call("The I2C target", "i2cTarget", "I2cTargetOpen", $"{ChipRuntime}.I2cTargetOpen", Void, ("bus", I32), ("sda", I32),
+            ("scl", I32), ("address", I32), ("received", HardwareType.WritableBytes), ("received_count", I32),
+            ("reply", HardwareType.WritableBytes), ("reply_count", I32)) with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetRead", $"{ChipRuntime}.I2cTargetRead", I32, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetRequested", $"{ChipRuntime}.I2cTargetRequested", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetReply", $"{ChipRuntime}.I2cTargetReply", I32, ("bus", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("The I2C target", "i2cTarget", "I2cTargetClose", $"{ChipRuntime}.I2cTargetClose", Void, ("bus", I32))
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.SpiPeripheral: the chip as a device on an SPI bus, as the I2C target (but nothing holds the
+        // controller's clock: a late program's transfers get filler bytes)
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralOpen", $"{ChipRuntime}.SpiPeripheralOpen", Void, ("bus", I32),
+            ("sck", I32), ("tx", I32), ("rx", I32), ("select", I32), ("mode", I32), ("received", HardwareType.WritableBytes),
+            ("received_count", I32), ("reply", HardwareType.WritableBytes), ("reply_count", I32)) with { Interpreter = false },
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralRead", $"{ChipRuntime}.SpiPeripheralRead", I32, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralReply", $"{ChipRuntime}.SpiPeripheralReply", I32,
+            ("bus", I32), ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("The SPI peripheral", "spiPeripheral", "SpiPeripheralClose", $"{ChipRuntime}.SpiPeripheralClose", Void,
+            ("bus", I32)) with { Interpreter = false },
+
         // ChipSharp.Hardware.Adc
         Call("Analog inputs", "adc", "AdcInput", $"{ChipRuntime}.AdcInput", Void, ("pin", I32)),
         Call("Analog inputs", "adc", "AdcRead", $"{ChipRuntime}.AdcRead", I32, ("pin", I32)),

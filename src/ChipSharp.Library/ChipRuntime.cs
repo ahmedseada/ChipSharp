@@ -46,6 +46,35 @@ internal static class ChipRuntime
     public static void SpiTransfer(int bus, in byte write, int writeCount, ref byte read, int readCount) =>
         throw ChipOnly("Spi.Transfer");
 
+    /// <summary>I2cTarget.Open: the runtime keeps the two buffers until I2cTargetClose.</summary>
+    public static void I2cTargetOpen(int bus, int sda, int scl, int address, ref byte received, int receivedCount,
+        ref byte reply, int replyCount) => throw ChipOnly("I2cTarget.Open");
+
+    /// <summary>I2cTarget.Read: the write that waits, at most <paramref name="count"/> bytes; how many that is, or 0.</summary>
+    public static int I2cTargetRead(int bus, ref byte data, int count) => throw ChipOnly("I2cTarget.Read");
+
+    /// <summary>I2cTarget.IsRequested: a read waits for its first byte.</summary>
+    public static bool I2cTargetRequested(int bus) => throw ChipOnly("I2cTarget.IsRequested");
+
+    /// <summary>I2cTarget.Reply: the bytes the controller's reads get; false when they cannot be the answer now.</summary>
+    public static bool I2cTargetReply(int bus, in byte data, int count) => throw ChipOnly("I2cTarget.Reply");
+
+    /// <summary>I2cTarget.Close.</summary>
+    public static void I2cTargetClose(int bus) => throw ChipOnly("I2cTarget.Close");
+
+    /// <summary>SpiPeripheral.Open: the runtime keeps the two buffers until SpiPeripheralClose.</summary>
+    public static void SpiPeripheralOpen(int bus, int sck, int tx, int rx, int select, int mode, ref byte received,
+        int receivedCount, ref byte reply, int replyCount) => throw ChipOnly("SpiPeripheral.Open");
+
+    /// <summary>SpiPeripheral.Read: the transfer that waits, at most <paramref name="count"/> bytes; how many that is, or 0.</summary>
+    public static int SpiPeripheralRead(int bus, ref byte data, int count) => throw ChipOnly("SpiPeripheral.Read");
+
+    /// <summary>SpiPeripheral.Reply: the bytes the next transfer gets; false when they cannot be that now.</summary>
+    public static bool SpiPeripheralReply(int bus, in byte data, int count) => throw ChipOnly("SpiPeripheral.Reply");
+
+    /// <summary>SpiPeripheral.Close.</summary>
+    public static void SpiPeripheralClose(int bus) => throw ChipOnly("SpiPeripheral.Close");
+
     /// <summary>Uart.Open: the port on its TX and RX pins at a speed; it receives into a buffer from then on.</summary>
     public static void UartOpen(int port, int tx, int rx, int baud) => throw ChipOnly("Uart.Open");
 
