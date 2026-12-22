@@ -5,9 +5,9 @@
 // written) and its quotient and remainder doubles, JavaScript's / and % (a signed quotient is not truncated until it is
 // read); the interpolators are rp2040js's, ported as Rp2040.Interpolator (rp2350js's interpolator.ts differs only in
 // reusing its two InterpolatorConfig objects and in its save-state code), given the uint32 of a written value; the
-// FIFOs are Rp2040.FIFO (rp2350js's utils/fifo.ts differs only in keeping its capacity apart and in its save-state code),
-// pushed the uint32 its Uint32Array stores; the chip is an IRPChip (not generic); console.warn writes to the chip's
-// ConsoleWarn. No save-state code (transferState). Nothing else.
+// FIFOs are Rp2040.FIFO (rp2350js's utils/fifo.ts differs only in keeping its capacity apart and in its save-state
+// code), pushed the uint32 its Uint32Array stores; the chip is an IRPChip (not generic); console.warn writes to the
+// chip's ConsoleWarn. No save-state code (transferState). Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -39,8 +39,8 @@ using ChipSharp.Simulators.Rp2040;
 namespace ChipSharp.Simulators.Rp2350;
 
 /// <summary>
-/// rp2350js's RPSIOCore: one core's view of the SIO's per-core parts, the hardware divider, the two interpolators and its
-/// ends of the inter-core FIFOs (FIFO_ST, FIFO_WR, FIFO_RD).
+/// rp2350js's RPSIOCore: one core's view of the SIO's per-core parts, the hardware divider, the two interpolators and
+/// its ends of the inter-core FIFOs (FIFO_ST, FIFO_WR, FIFO_RD).
 /// </summary>
 public sealed class RPSIOCore
 {
@@ -59,9 +59,12 @@ public sealed class RPSIOCore
     private const uint INTERP0_BASE0 = 0x088; // Read/write access to BASE0 register
     private const uint INTERP0_BASE1 = 0x08c; // Read/write access to BASE1 register
     private const uint INTERP0_BASE2 = 0x090; // Read/write access to BASE2 register
-    private const uint INTERP0_POP_LANE0 = 0x094; // Read LANE0 result, and simultaneously write lane results to both accumulators (POP)
-    private const uint INTERP0_POP_LANE1 = 0x098; // Read LANE1 result, and simultaneously write lane results to both accumulators (POP)
-    private const uint INTERP0_POP_FULL = 0x09c; // Read FULL result, and simultaneously write lane results to both accumulators (POP)
+    // Read LANE0 result, and simultaneously write lane results to both accumulators (POP)
+    private const uint INTERP0_POP_LANE0 = 0x094;
+    // Read LANE1 result, and simultaneously write lane results to both accumulators (POP)
+    private const uint INTERP0_POP_LANE1 = 0x098;
+    // Read FULL result, and simultaneously write lane results to both accumulators (POP)
+    private const uint INTERP0_POP_FULL = 0x09c;
     private const uint INTERP0_PEEK_LANE0 = 0x0a0; // Read LANE0 result, without altering any internal state (PEEK)
     private const uint INTERP0_PEEK_LANE1 = 0x0a4; // Read LANE1 result, without altering any internal state (PEEK)
     private const uint INTERP0_PEEK_FULL = 0x0a8; // Read FULL result, without altering any internal state (PEEK)
@@ -69,15 +72,19 @@ public sealed class RPSIOCore
     private const uint INTERP0_CTRL_LANE1 = 0x0b0; // Control register for lane 1
     private const uint INTERP0_ACCUM0_ADD = 0x0b4; // Values written here are atomically added to ACCUM0
     private const uint INTERP0_ACCUM1_ADD = 0x0b8; // Values written here are atomically added to ACCUM1
-    private const uint INTERP0_BASE_1AND0 = 0x0bc; // On write, the lower 16 bits go to BASE0, upper bits to BASE1 simultaneously
+    // On write, the lower 16 bits go to BASE0, upper bits to BASE1 simultaneously
+    private const uint INTERP0_BASE_1AND0 = 0x0bc;
     private const uint INTERP1_ACCUM0 = 0x0c0; // Read/write access to accumulator 0
     private const uint INTERP1_ACCUM1 = 0x0c4; // Read/write access to accumulator 1
     private const uint INTERP1_BASE0 = 0x0c8; // Read/write access to BASE0 register
     private const uint INTERP1_BASE1 = 0x0cc; // Read/write access to BASE1 register
     private const uint INTERP1_BASE2 = 0x0d0; // Read/write access to BASE2 register
-    private const uint INTERP1_POP_LANE0 = 0x0d4; // Read LANE0 result, and simultaneously write lane results to both accumulators (POP)
-    private const uint INTERP1_POP_LANE1 = 0x0d8; // Read LANE1 result, and simultaneously write lane results to both accumulators (POP)
-    private const uint INTERP1_POP_FULL = 0x0dc; // Read FULL result, and simultaneously write lane results to both accumulators (POP)
+    // Read LANE0 result, and simultaneously write lane results to both accumulators (POP)
+    private const uint INTERP1_POP_LANE0 = 0x0d4;
+    // Read LANE1 result, and simultaneously write lane results to both accumulators (POP)
+    private const uint INTERP1_POP_LANE1 = 0x0d8;
+    // Read FULL result, and simultaneously write lane results to both accumulators (POP)
+    private const uint INTERP1_POP_FULL = 0x0dc;
     private const uint INTERP1_PEEK_LANE0 = 0x0e0; // Read LANE0 result, without altering any internal state (PEEK)
     private const uint INTERP1_PEEK_LANE1 = 0x0e4; // Read LANE1 result, without altering any internal state (PEEK)
     private const uint INTERP1_PEEK_FULL = 0x0e8; // Read FULL result, without altering any internal state (PEEK)
@@ -85,7 +92,8 @@ public sealed class RPSIOCore
     private const uint INTERP1_CTRL_LANE1 = 0x0f0; // Control register for lane 1
     private const uint INTERP1_ACCUM0_ADD = 0x0f4; // Values written here are atomically added to ACCUM0
     private const uint INTERP1_ACCUM1_ADD = 0x0f8; // Values written here are atomically added to ACCUM1
-    private const uint INTERP1_BASE_1AND0 = 0x0fc; // On write, the lower 16 bits go to BASE0, upper bits to BASE1 simultaneously
+    // On write, the lower 16 bits go to BASE0, upper bits to BASE1 simultaneously
+    private const uint INTERP1_BASE_1AND0 = 0x0fc;
 
     // FIFO
     private const uint FIFO_ST_VLD_BITS = 0x01;
@@ -400,8 +408,8 @@ public sealed class RPSIOCore
                 Interp1.SetBase01(Js.ToUint32(value));
                 break;
             case FIFO_ST:
-                // kept from rp2350js: `value | FIFO_ST_WOF_BITS` (and ROE's) is never 0, so any write clears both flags;
-                // on the silicon only a 1 written to a flag's bit clears it
+                // kept from rp2350js: `value | FIFO_ST_WOF_BITS` (and ROE's) is never 0, so any write clears both
+                // flags; on the silicon only a 1 written to a flag's bit clears it
                 WOF = false;
                 ROE = false;
                 if (!WOF && !ROE && _rxFIFO.Empty)
@@ -411,9 +419,9 @@ public sealed class RPSIOCore
 
                 break;
             case FIFO_WR:
-                // kept from rp2350js: the FIFO interrupt is raised by a push (the other core's), WOF and ROE, and lowered
-                // only by a FIFO_ST write that finds the FIFO empty, not as reads empty it; on the silicon it is the
-                // RX FIFO's VLD, WOF or ROE (RP2350 datasheet, SIO: the inter-processor FIFOs)
+                // kept from rp2350js: the FIFO interrupt is raised by a push (the other core's), WOF and ROE, and
+                // lowered only by a FIFO_ST write that finds the FIFO empty, not as reads empty it; on the silicon it
+                // is the RX FIFO's VLD, WOF or ROE (RP2350 datasheet, SIO: the inter-processor FIFOs)
                 if (_txFIFO.Full)
                 {
                     WOF = true;
@@ -459,7 +467,9 @@ public sealed class RPSIOCore
         _rpchip.Core[_cpuCore].AddCycles(8);
     }
 
-    /// <summary>JavaScript's value.toString(16) of an integer: lowercase digits, a minus sign before a negative one's.</summary>
+    /// <summary>
+    /// JavaScript's value.toString(16) of an integer: lowercase digits, a minus sign before a negative one's.
+    /// </summary>
     private static string JsHex(long value) =>
         value < 0
             ? "-" + (-value).ToString("x", CultureInfo.InvariantCulture)

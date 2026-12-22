@@ -58,8 +58,8 @@ public interface IRPChip
     void LoadDisassembly(string dis);
 
     /// <summary>
-    /// A profiler trace tag the core found after a branch (chip.onTrace, a field run.mjs may set): the core's index, the
-    /// branch's address and the tag.
+    /// A profiler trace tag the core found after a branch (chip.onTrace, a field run.mjs may set): the core's index,
+    /// the branch's address and the tag.
     /// </summary>
     void OnTrace(int coreNumber, uint pc, string tag);
 
@@ -73,7 +73,9 @@ public interface IRPChip
 
     IReadOnlyList<GPIOPin> Gpio { get; }
 
-    /// <summary>The input levels of 32 pins from <paramref name="startIndex"/> on, a bit each (the SIO's GPIO_IN).</summary>
+    /// <summary>
+    /// The input levels of 32 pins from <paramref name="startIndex"/> on, a bit each (the SIO's GPIO_IN).
+    /// </summary>
     uint GpioValues(int startIndex);
 
     bool GpioRawOutputValue(int index);
@@ -92,8 +94,8 @@ public interface IRPChip
     byte[] Sram { get; }
 
     /// <summary>
-    /// Drop cached instruction decodes covering a flash byte range (offsets into <see cref="Flash"/>). The RP2350's decode
-    /// cache is its Hazard3 cores' (not ported), so on the Arm cores this does nothing.
+    /// Drop cached instruction decodes covering a flash byte range (offsets into <see cref="Flash"/>). The RP2350's
+    /// decode cache is its Hazard3 cores' (not ported), so on the Arm cores this does nothing.
     /// </summary>
     void InvalidateFlashDecode(uint address, int len);
 

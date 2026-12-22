@@ -1,11 +1,12 @@
 // Ported to C# from c1570/rp2350js src/utils/load-firmware.ts, src/utils/load-uf2.ts and src/utils/load-hex.ts at
-// commit b0d4cd4494bf80ee5497934113276da66e73f954 (the commit tools/rp2350-sim/setup.mjs pins), and the decodeBlock they
-// import from the uf2 package (2.0.0, MIT, Copyright (C) 2021 Uri Shaked, the version tools/rp2350-sim's package-lock
-// pins), changed: the modules' functions are the static class Firmware's; C# names and types (an address a uint, an
-// option's number a double or a uint); LoadFirmwareOptions and LoadFirmwareResult classes; the file reads are .NET's
-// (File.ReadAllBytes, File.ReadAllText as UTF-8); decodeBlock's UF2DecodeError is an InvalidDataException with its text;
-// parseInt(text, 16) is ParseHex (the leading hex digits, NaN when there are none), and a typed array's write at an
-// index it does not have is skipped, as JavaScript's is. Nothing else.
+// commit b0d4cd4494bf80ee5497934113276da66e73f954 (the commit tools/rp2350-sim/setup.mjs pins), and the decodeBlock
+// they import from the uf2 package (2.0.0, MIT, Copyright (C) 2021 Uri Shaked, the version tools/rp2350-sim's
+// package-lock pins), changed: the modules' functions are the static class Firmware's; C# names and types (an address a
+// uint, an option's number a double or a uint); LoadFirmwareOptions and LoadFirmwareResult classes; the file reads are
+// .NET's (File.ReadAllBytes; a text file decoded as UTF-8 with its byte order mark kept, as Node's readFileSync keeps
+// it); decodeBlock's UF2DecodeError is an InvalidDataException with its text; parseInt(text, 16) is ParseHex (the
+// leading hex digits, NaN when there are none), and a typed array's write at an index it does not have is skipped, as
+// JavaScript's is. Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -58,8 +59,8 @@ public sealed class LoadFirmwareOptions
 
     /// <summary>
     /// Optional explicit entry PC. When set AND <see cref="InitChip"/> is true, the bootrom-based handoff is bypassed:
-    /// cores are restarted at entryPc directly (no watchdog scratch setup, no reset() re-run). Useful for synthetic test
-    /// fixtures that have no picobin IMAGE_DEF block, or for forcing a specific entry into an image.
+    /// cores are restarted at entryPc directly (no watchdog scratch setup, no reset() re-run). Useful for synthetic
+    /// test fixtures that have no picobin IMAGE_DEF block, or for forcing a specific entry into an image.
     /// </summary>
     public double? EntryPc { get; init; }
 }
@@ -83,9 +84,9 @@ public sealed class LoadFirmwareResult
 /// Firmware loading helpers.
 /// </summary>
 /// <remarks>
-/// For SRAM images, watchdog scratch[4..7] is set up as a "vectored reboot" handshake that causes the bootrom to scan the
-/// SRAM window for an IMAGE_DEF block and launch the firmware — replicating what nsboot does on real hardware after a
-/// UF2 upload. For flash images, the bootrom does its normal flash scan.
+/// For SRAM images, watchdog scratch[4..7] is set up as a "vectored reboot" handshake that causes the bootrom to scan
+/// the SRAM window for an IMAGE_DEF block and launch the firmware — replicating what nsboot does on real hardware after
+/// a UF2 upload. For flash images, the bootrom does its normal flash scan.
 ///
 /// The bootrom does NOT auto-scan SRAM on a plain reset; RAM boot requires the vectored-reboot handshake (see
 /// vendor_docs/pico-bootrom-rp2350/src/main/arm/varm_boot_path.c). The layout of scratch[2..7] matches
@@ -173,9 +174,9 @@ public static class Firmware
     }
 
     /// <summary>
-    /// Set up watchdog scratch[2..7] for a vectored RAM boot. After this is called (and the chip is reset to its bootrom
-    /// reset vector), the bootrom will scan [windowBase, windowBase + windowSize) for an IMAGE_DEF block and launch the
-    /// firmware it finds there. No-op if the chip is not an RP2350 (RP2040 has no vectored boot).
+    /// Set up watchdog scratch[2..7] for a vectored RAM boot. After this is called (and the chip is reset to its
+    /// bootrom reset vector), the bootrom will scan [windowBase, windowBase + windowSize) for an IMAGE_DEF block and
+    /// launch the firmware it finds there. No-op if the chip is not an RP2350 (RP2040 has no vectored boot).
     /// </summary>
     public static void SetupVectoredRamBoot(IRPChip chip, uint windowBase, uint windowSize)
     {
@@ -260,9 +261,9 @@ public static class Firmware
     }
 
     /// <summary>
-    /// Load firmware from a file path. Auto-detects HEX vs UF2 by extension, auto-detects SRAM vs flash from the image's
-    /// address records, and (unless options.InitChip is false) initialises the chip so the cores start ready to boot the
-    /// loaded image.
+    /// Load firmware from a file path. Auto-detects HEX vs UF2 by extension, auto-detects SRAM vs flash from the
+    /// image's address records, and (unless options.InitChip is false) initialises the chip so the cores start ready to
+    /// boot the loaded image.
     /// </summary>
     /// <remarks>
     /// Boot behaviour depends on the options:
@@ -287,7 +288,7 @@ public static class Firmware
         }
         else
         {
-            result = LoadFirmwareFromHex(chip, File.ReadAllText(path, Encoding.UTF8), path);
+            result = LoadFirmwareFromHex(chip, ReadUtf8(path), path);
         }
 
         var initChip = options is not null ? options.InitChip ?? true : true;
@@ -328,8 +329,8 @@ public static class Firmware
     }
 
     /// <summary>
-    /// Determine whether a HEX image targets SRAM or flash by scanning the extended-linear-address records. Also returns
-    /// the lowest absolute data address seen.
+    /// Determine whether a HEX image targets SRAM or flash by scanning the extended-linear-address records. Also
+    /// returns the lowest absolute data address seen.
     /// </summary>
     private static (bool UseSram, uint LoadBase) InspectHex(string hex)
     {
@@ -387,7 +388,7 @@ public static class Firmware
             return;
         }
 
-        chip.LoadDisassembly(File.ReadAllText(disPath, Encoding.UTF8));
+        chip.LoadDisassembly(ReadUtf8(disPath));
     }
 
     /// <summary>The uf2 package's decodeBlock: a block's flash address and payload, after its checks.</summary>
@@ -396,7 +397,8 @@ public static class Firmware
         if (data.Length != UF2_BLOCK_SIZE)
         {
             throw new InvalidDataException(
-                $"Invalid UF2 block size. Block size must be exactly {UF2_BLOCK_SIZE.ToString(CultureInfo.InvariantCulture)} bytes.");
+                "Invalid UF2 block size. Block size must be exactly " +
+                $"{UF2_BLOCK_SIZE.ToString(CultureInfo.InvariantCulture)} bytes.");
         }
 
         foreach (var (offset, value) in Uf2MagicValues)
@@ -431,7 +433,9 @@ public static class Firmware
         return text[start..end];
     }
 
-    /// <summary>JavaScript's parseInt(text, 16): its leading hex digits (after spaces and a sign), NaN if none.</summary>
+    /// <summary>
+    /// JavaScript's parseInt(text, 16): its leading hex digits (after spaces and a sign), NaN if none.
+    /// </summary>
     private static double ParseHex(string text)
     {
         var i = 0;
@@ -469,7 +473,14 @@ public static class Firmware
 
     private static int ToInt32(double value) => Rp2.Js.ToInt32(value);
 
-    /// <summary>target[index] = value on a Uint8Array: skipped at an index it does not have; the value's low 8 bits.</summary>
+    /// <summary>
+    /// readFileSync(path, 'utf-8'): the file as UTF-8, a byte order mark kept as U+FEFF, as Node keeps.
+    /// </summary>
+    private static string ReadUtf8(string path) => Encoding.UTF8.GetString(File.ReadAllBytes(path));
+
+    /// <summary>
+    /// target[index] = value on a Uint8Array: skipped at an index it does not have; the value's low 8 bits.
+    /// </summary>
     private static void SetByte(byte[] target, double index, double value)
     {
         if (index >= 0 && index < target.Length && index == Math.Floor(index))

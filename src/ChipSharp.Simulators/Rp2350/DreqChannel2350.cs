@@ -28,7 +28,9 @@
 
 namespace ChipSharp.Simulators.Rp2350;
 
-/// <summary>The RP2350's DMA requests (DREQ numbers, datasheet 12.6.4.1), by the block and direction that raise them.</summary>
+/// <summary>
+/// The RP2350's DMA requests (DREQ numbers, datasheet 12.6.4.1), by the block and direction that raise them.
+/// </summary>
 public static class DREQChannel2350
 {
     public const int DREQ_PIO0_TX0 = 0;
