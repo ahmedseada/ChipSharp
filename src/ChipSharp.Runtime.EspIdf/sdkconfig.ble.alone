@@ -1,0 +1,5 @@
+# The sdkconfig line of a program that uses Bluetooth LE without Wi-Fi (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs):
+# no coexistence of the two radios' users (default y when Wi-Fi and Bluetooth are on: components/esp_coex/Kconfig,
+# ESP_COEX_SW_COEXIST_ENABLE, "If only Bluetooth is used, it is recommended to disable this option to reduce binary file
+# size"; esp_wifi's own Kconfig has ESP_WIFI_ENABLED on whether or not the program calls it)
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=n

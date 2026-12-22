@@ -1,0 +1,13 @@
+# The sdkconfig lines of a program that uses Bluetooth LE on the ESP32 alone (the chip file's "espIdf.target" "esp32"),
+# after sdkconfig.ble's (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs). Names and defaults checked in ESP-IDF
+# v6.1.1's components/bt/controller/esp32/Kconfig.in.
+#
+# The controller in Bluetooth LE mode alone, as every NimBLE example's sdkconfig.defaults.esp32 has it (the choice's first,
+# so its default too); nimble_port_init releases classic Bluetooth's memory (nimble_port.c:
+# esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT))
+CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y
+CONFIG_BTDM_CTRL_MODE_BR_EDR_ONLY=n
+CONFIG_BTDM_CTRL_MODE_BTDM=n
+# one phone at a time, as NimBLE's CONFIG_BT_NIMBLE_MAX_CONNECTIONS (its Kconfig: "is expected to configure
+# BTDM_CTRL_BLE_MAX_CONN from controller menu"): "Each connection uses 1KB static DRAM" (default 3)
+CONFIG_BTDM_CTRL_BLE_MAX_CONN=1
