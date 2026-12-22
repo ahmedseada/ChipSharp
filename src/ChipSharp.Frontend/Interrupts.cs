@@ -127,6 +127,12 @@ public static class Interrupts
         "ChipSharp.Runtime.ThreadAddress", "ChipSharp.Runtime.ThreadOpen", "ChipSharp.Runtime.ThreadClose",
         "ChipSharp.Runtime.ThreadSend", "ChipSharp.Runtime.ThreadReceive", "ChipSharp.Runtime.ThreadSender",
         "ChipSharp.Runtime.ThreadSenderPort", "ChipSharp.Runtime.ThreadError",
+        // Zigbee, every member: for the same reason (HardwareContract's "Zigbee": none reentrant)
+        "ChipSharp.Runtime.ZigbeeAddDevice", "ChipSharp.Runtime.ZigbeeHasNetwork", "ChipSharp.Runtime.ZigbeeJoin",
+        "ChipSharp.Runtime.ZigbeeJoinWithCode", "ChipSharp.Runtime.ZigbeeCreateCode", "ChipSharp.Runtime.ZigbeeAddress",
+        "ChipSharp.Runtime.ZigbeeForget", "ChipSharp.Runtime.ZigbeeLeave", "ChipSharp.Runtime.ZigbeeState",
+        "ChipSharp.Runtime.ZigbeeReport", "ChipSharp.Runtime.ZigbeeReadChange", "ChipSharp.Runtime.ZigbeeChangeValue",
+        "ChipSharp.Runtime.ZigbeeError",
     };
 
     /// <summary>

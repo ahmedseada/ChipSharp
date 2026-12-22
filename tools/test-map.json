@@ -82,6 +82,16 @@
         "tests": ["ThreadHostTests", "ThreadCheckTests", "Ipv6AddressTests", "LibrarySubstituteTests", "contract:"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/ThreadRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Thread.cs"],
         "tests": ["ThreadCheckTests", "ThreadHostTests", "analysis:"] },
+    // Zigbee: the core every Zigbee radio will share and the PC's stand-in (built in for a target with "zigbee", linked only
+    // into a program that calls Zigbee), the classes and their twins, and their check; and the finder of keys and codes
+    // written in a program, which Thread's check uses too
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_zigbee.c", "src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c"],
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Hardware/Zigbee*.cs", "src/ChipSharp.Library/Zigbee*.cs"],
+        "tests": ["ZigbeeHostTests", "ZigbeeCheckTests", "LibrarySubstituteTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/ZigbeeRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Zigbee.cs"],
+        "tests": ["ZigbeeCheckTests", "ZigbeeHostTests", "analysis:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/WrittenTexts.cs"], "tests": ["ThreadCheckTests", "ZigbeeCheckTests", "analysis:"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
     // targets' and the contract's

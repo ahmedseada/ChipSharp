@@ -213,14 +213,15 @@ public static partial class WholeProgramPass
     }
 
     /// <summary>
-    /// The handler problem of a runtime function of Net, WifiAccessPoint, EspNow or ThreadNetwork (one message for each class, whichever
-    /// of its functions a place runs); null for any other.
+    /// The handler problem of a runtime function of Net, WifiAccessPoint, EspNow, ThreadNetwork or Zigbee (one message for each
+    /// class, whichever of its functions a place runs); null for any other.
     /// </summary>
     private static Unsupported? NetworkInHandler(string external) =>
         external.StartsWith("ChipSharp.Runtime.Net", StringComparison.Ordinal) ? Unsupported.NetInHandler
         : external.StartsWith("ChipSharp.Runtime.AccessPoint", StringComparison.Ordinal) ? Unsupported.AccessPointInHandler
         : external.StartsWith("ChipSharp.Runtime.EspNow", StringComparison.Ordinal) ? Unsupported.EspNowInHandler
         : external.StartsWith("ChipSharp.Runtime.Thread", StringComparison.Ordinal) ? Unsupported.ThreadInHandler
+        : external.StartsWith("ChipSharp.Runtime.Zigbee", StringComparison.Ordinal) ? Unsupported.ZigbeeInHandler
         : null;
 
     /// <summary>

@@ -110,6 +110,7 @@ public static partial class WholeProgramPass
         forTarget |= AccessPointRules.Apply(target, methods, problems);
         forTarget |= EspNowRules.Apply(target, methods, problems);
         forTarget |= ThreadRules.Apply(target, engine, methods, problems);
+        forTarget |= ZigbeeRules.Apply(target, engine, methods, problems);
         forTarget |= EspIdfRules.Apply(target, methods, problems);
         forTarget |= BitstreamRules.Apply(target, methods, problems);
         forTarget |= I2sRules.Apply(target, methods, problems);
@@ -139,7 +140,7 @@ public static partial class WholeProgramPass
             Narrowing = TargetNarrowing.For(target),
             LineEnd = lineEnd,
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
-            Warnings = [.. PinWarnings.Find(target, methods), .. ThreadRules.WrittenKeys(methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
+            Warnings = [.. PinWarnings.Find(target, methods), .. ThreadRules.WrittenKeys(methods), .. ZigbeeRules.WrittenCodes(methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
             Hints = NameHints.Find(assembly, methods),
             Catches = catches,
             Failures = failures,
