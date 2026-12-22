@@ -26,6 +26,10 @@
          its scripted phone and trace -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
     <EmbeddedResource Include="chipsharp_ble_windows.c" LogicalName="chipsharp_ble_windows.c" />
+    <!-- the network's sockets (a target with "net"): the core shared with the chips' runtimes, and Windows' own sockets
+         (Winsock 2) under it -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_net.c" LogicalName="chipsharp_net.c" />
+    <EmbeddedResource Include="chipsharp_net_windows.c" LogicalName="chipsharp_net_windows.c" />
     <EmbeddedResource Include="chipsharp_chkstk.S" LogicalName="chipsharp_chkstk.S" />
     <!-- objects, the allocator and the garbage collector, shared with the other runtimes; and what they need from Windows -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />

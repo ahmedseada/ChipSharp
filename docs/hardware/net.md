@@ -27,9 +27,9 @@ var length = Net.Receive(udp, buffer, out var from, timeoutMilliseconds: 1_000);
 Console.WriteLine(from);                                 // 10.0.2.2:9000
 ```
 
-**What step 0 gives you today: the API and its check, on no target yet.** The members below are in
-`ChipSharp.Hardware`, documented, and `chipsharp check` knows them: it refuses them on every target and says why. No
-chip runs them yet, and neither does the PC. What comes next is in [What is coming](#what-is-coming).
+**Where it runs today: the PC** (`-t host`, `host-c` and `host-vm`, built on Windows), over Windows' own sockets: see
+[On the PC](#on-the-pc). `chipsharp check` refuses `Net` on every other target and says why; the ESP32-S3 and ESP32
+boards come next ([What is coming](#what-is-coming)).
 
 ## The members
 
@@ -89,8 +89,14 @@ an interrupt handler cannot use the network (ChipSharp.Hardware.Net): 1 place in
 ```
 
 The pattern: the handler sets a flag (a static volatile field), and Main calls `Net.Available` in its loop. Between
-`Interrupts.Off` and `Interrupts.Restore`, which no check can see, a call stops the program with a message once the
-runtimes come.
+`Interrupts.Off` and `Interrupts.Restore`, which no check can see, a call stops the program on a chip whose stack cannot
+be waited for then:
+
+```
+Unhandled exception. System.InvalidOperationException: Net.Read waits for the network, which it cannot do while Interrupts.Off holds the interrupts off: call it after Interrupts.Restore.
+```
+
+On the PC `Interrupts.Off` holds nothing off, so it never stops there.
 
 ## Any network part: INetwork
 
@@ -128,30 +134,70 @@ check` where `Net` is. Coming behind the same interface: an ESP-AT modem on any 
 `ChipSharp.Components` keep the network they are given by value, so they take a part whose state is not in its struct:
 `NetStack`, `EspAtNet`, the W5500's.
 
-## Where it runs
+## On the PC
 
-Nowhere yet: no target's file says `"net": true`, and `chipsharp check` refuses `Net` on each with what it lacks:
+`-t host` (and `host-c`, `host-vm`), built on Windows, has `Net` (`"net": true` in `host.json`): Windows' own sockets
+(Winsock 2, `ws2_32.dll`, which only a program that calls `Net` imports), under the core every IP stack shares
+(`src/ChipSharp.Runtime.Shared/chipsharp_net.c`, over `src/ChipSharp.Runtime.Windows/chipsharp_net_windows.c`). So a
+program that uses the network runs and is tested on the PC, against servers on the PC itself. What is the PC's own:
+
+- **No network to join.** The PC's is always there, and its loopback (127.0.0.1) without one: `Net` works without
+  `Wifi.Connect`, and never says `NoNetwork` for that.
+- **Servers are on the PC itself.** A listener (`Net.Listen`), and a UDP socket on a port of its own
+  (`Net.OpenUdp(port)`), are on 127.0.0.1 unless the environment variable `CHIPSHARP_NET_LISTEN` is `any`: Windows'
+  firewall asks, in a window, the first time a program listens for other machines, and each build is a new program. To
+  serve other machines, set `CHIPSHARP_NET_LISTEN=any` and allow the program when Windows asks. A UDP socket on port 0
+  (a client's) is on every interface, so it sends anywhere.
+- **Names are Windows'.** `Resolve` asks Windows (`getaddrinfo`), which has no timeout of its own: it waits as long as
+  Windows does (a missing name took 71 ms on the PC this was written on; offline it may take seconds). Plain ASCII names.
+  `localhost` is 127.0.0.1.
+- **A refused connection takes about 2 seconds.** Windows sends the SYN again before it gives up on a closed port of
+  127.0.0.1 (2,062 ms here), so give such a `Connect` 5 seconds or more.
+- **UDP's leftovers.** A datagram sent to a closed port makes Windows report an error at the socket's next receive;
+  `Receive` drops it, as a chip's stack does. A datagram longer than the buffer is cut to it, the rest dropped.
+- `Net.MaxSockets` is 8.
+
+A number that is not open, or a socket of the wrong kind, stops the program with what to call instead:
 
 ```
-ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). No target runs it yet. ChipSharp's Net is its API and these checks today: ...
+Unhandled exception. System.InvalidOperationException: Net.Receive: socket 5 is not open.
+Unhandled exception. System.InvalidOperationException: Net.Read: socket 0 is a UDP socket: use Net.Receive.
+Unhandled exception. System.InvalidOperationException: Net.Write: socket 1 is a listener: use the sockets Net.Accept gives.
+Unhandled exception. System.InvalidOperationException: Net.Accept: socket 0 is not a listener.
+Unhandled exception. System.InvalidOperationException: Net.Send: socket 1 is not a UDP socket: use Net.Write.
+```
+
+(`IsConnected` of a number that is not open is `false`, and `Close` of one does nothing.)
+
+**On Linux** (`chipsharp` running there, whose `host` is a Linux program: [On Linux](../tools/setup.md#on-linux)), `Net` is not there
+yet: its twin over the kernel's own sockets comes later, and `chipsharp check` says so:
+
+```
+ChipSharp.Hardware.Net runs on the PC under Windows so far, and this build of the target 'host' is a Linux program: ...
+```
+
+## Where it does not run yet
+
+`chipsharp check` refuses `Net` on every target without `"net"`, with what it lacks:
+
+```
+ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets; the ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port gets Net's members next, on any board: ChipSharp.Components.EspAt (and EspAtNet, an INetwork) (docs/hardware/net.md).
 ChipSharp.Hardware.Net needs a network, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ...
-ChipSharp.Hardware.Net needs the network's sockets, and ChipSharp has Wifi on the target 'host' but not Net yet: ...
+ChipSharp.Hardware.Net needs the network's sockets, and ChipSharp has Wifi on the target 'esp32s3-devkitc' but not Net yet: ...
 ```
 
 ## What is coming
 
-1. **The PC** (`-t host`): `Net` over Windows' own sockets (Winsock), with no Wi-Fi to join: the PC's network is always
-   there, and a program's servers listen on the PC itself (127.0.0.1) unless `CHIPSHARP_NET_LISTEN=any`, because
-   Windows' firewall asks the user, in a window, the first time a program listens for other machines.
-2. **The ESP32-S3 and ESP32 boards**: `Net` over ESP-IDF's lwIP, in the same ESP-IDF build as `Wifi`
+1. **The ESP32-S3 and ESP32 boards**: `Net` over ESP-IDF's lwIP, in the same ESP-IDF build as `Wifi`
    ([ESP-IDF builds](../targets/esp-idf.md)); in QEMU over its emulated Ethernet, so programs are tested against
    servers on the PC.
-3. **ESP-AT modems** on any board's serial port: `ChipSharp.Components.EspAt` gets `Net`'s members, so a program moves
+2. **ESP-AT modems** on any board's serial port: `ChipSharp.Components.EspAt` gets `Net`'s members, so a program moves
    between the chip's own stack and a modem by a using alias (`using Net = ChipSharp.Components.EspAt;`), as it does for
    `Wifi`.
-4. **HTTP/1.1, MQTT 3.1.1 and SNTP clients** in `ChipSharp.Components`, in plain C# over `INetwork`, so they run over
+3. **HTTP/1.1, MQTT 3.1.1 and SNTP clients** in `ChipSharp.Components`, in plain C# over `INetwork`, so they run over
    every backend.
-5. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md), whose API and check are in step 0 too.
+4. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md), whose API and check are already here.
+5. `Net` on the PC under Linux, over the kernel's own sockets.
 
 Not in this round: TLS (HTTPS, MQTTS), which needs a certificate check, the time for it, and 25 to 32 KB of heap a
 connection on an ESP32; IPv6; multicast.

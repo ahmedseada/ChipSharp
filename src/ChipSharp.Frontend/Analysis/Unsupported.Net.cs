@@ -7,36 +7,50 @@ namespace ChipSharp.Frontend.Analysis;
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// Where docs/hardware/net.md says Net is coming (the networking handoff of 2026-12-22, section 9: the PC's sockets
-    /// first, then ESP-IDF's lwIP on the ESP32-S3 and the ESP32, and ESP-AT modems).
+    /// The ESP-AT modem, which any board with a serial port gets Net's members through next (the networking handoff of
+    /// 2026-12-22, section 4.3).
     /// </summary>
-    private const string NetPlan = "ChipSharp's Net is its API and these checks today: the PC's own sockets come next " +
-        "(-t host), then the ESP32-S3 and ESP32 boards through ESP-IDF's lwIP, in the same ESP-IDF build as Wifi " +
-        "(-t esp32s3-devkitc, -t esp32-devkitc), and an ESP-AT modem on any board's serial port, whose " +
-        "ChipSharp.Components.EspAt gets Net's members (EspAtNet, an INetwork) (docs/hardware/net.md).";
+    private const string NetModem = "An ESP-AT modem on a serial port gets Net's members next, on any board: " +
+        "ChipSharp.Components.EspAt (and EspAtNet, an INetwork) (docs/hardware/net.md).";
 
     /// <summary>A call of ChipSharp.Hardware.Net on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoNet(string target) => Rule(
         $"ChipSharp.Hardware.Net needs a network, and the target '{target}' has none",
-        $"No target runs it yet. {NetPlan}");
+        "Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets; the ESP32-S3 " +
+        "and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with " +
+        $"ESP-IDF. {NetModem}");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Net on a target whose radio ChipSharp does not drive yet (the target file's
-    /// <c>"wifi": { "radio": ... }</c>, where Wifi does not run either): the ESP32-C3's, C5's and C6's, the Pico W's.
+    /// <c>"wifi": { "radio": ... }</c>, where Wifi does not run either): the ESP32-C3's, C5's and C6's, the Pico W's. It
+    /// says what is planned (as <see cref="WifiRadioNotSupported"/> does), where Net runs now, and the modem.
     /// </summary>
     public static Unsupported NetRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.Net needs a network, and the target '{target}' has a radio ({radio}), which ChipSharp does " +
         "not drive yet",
-        $"No target runs it yet. {NetPlan}");
+        "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios after them; the " +
+        "Pico W's CYW43439 later. The PC has Net now (-t host, the PC's own sockets), and the ESP32-S3 and ESP32 boards " +
+        $"come next (-t esp32s3-devkitc, -t esp32-devkitc). {NetModem}");
 
     /// <summary>
-    /// A call of ChipSharp.Hardware.Net on a target where Wifi runs (the PC, the ESP32-S3 and ESP32 boards) but Net does
-    /// not yet: no capability "net", and no ESP-IDF feature for it.
+    /// A call of ChipSharp.Hardware.Net on a target where Wifi runs (the ESP32-S3 and ESP32 boards) but Net does not yet:
+    /// no capability "net", and no ESP-IDF feature for it until networking's piece N2.
     /// </summary>
     public static Unsupported NetNotYet(string target) => Rule(
         $"ChipSharp.Hardware.Net needs the network's sockets, and ChipSharp has Wifi on the target '{target}' but not " +
         "Net yet",
-        NetPlan);
+        "Net on the ESP32-S3 and ESP32 boards comes next, through ESP-IDF's lwIP in the same ESP-IDF build as Wifi. The " +
+        "PC has it now (-t host, the PC's own sockets) (docs/hardware/net.md).");
+
+    /// <summary>
+    /// A call of ChipSharp.Hardware.Net in a build of the PC's target for Linux (host.json's "linux" part, runtime
+    /// linux-x64), whose runtime has no sockets yet.
+    /// </summary>
+    public static Unsupported NetOnLinux(string target) => Rule(
+        $"ChipSharp.Hardware.Net runs on the PC under Windows so far, and this build of the target '{target}' is a " +
+        "Linux program",
+        "Build the program on Windows, where -t host's Net is Windows' own sockets; Net in a Linux build, over the " +
+        "kernel's own sockets, comes later (docs/hardware/net.md).");
 
     /// <summary>
     /// A call of a member of Net in what an interrupt handler runs: every one waits for the network's stack or reads its
