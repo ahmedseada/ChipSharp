@@ -281,7 +281,10 @@ is written. The C code generator does the same for the STM8 (`src/ChipSharp.Back
 
 A struct or an array of 1 KB or more (32 bytes on an AVR) is no value of LLVM's in the `.ll` but bytes in memory
 (`src/ChipSharp.Backend.Llvm/LlvmMemoryValues.cs`): copied with `memcpy`, passed and returned by its address, as a copy of
-the caller's. As a value LLVM would have a register for each element, and clang takes minutes over a few KB. A function that
-copies such structs stays one, as LLVM removes most of the copies once it has inlined the function: it checks the stack
-pointer in its own frame before it writes there, and so do the functions that call it, whose frame then has the copies LLVM
-left. In a program with a heap `Main` is not inlined into `chipsharp_entry` then: the heap is set up there first.
+the caller's. As a value LLVM would have a register for each element, and clang takes minutes over a few KB. A copy from or to
+memory that others can reach (a static field, an array, an object, a `ref`) has a fence on both sides, inline assembly with no
+instruction: LLVM drops copies it finds needless, and cannot see that an interrupt handler may write the original next.
+
+A function that copies such structs stays one, as LLVM removes most of the copies once it has inlined the function: it checks
+the stack pointer in its own frame before it writes there, and so do the functions that call it, whose frame then has the
+copies LLVM left. In a program with a heap `Main` is not inlined into `chipsharp_entry` then: the heap is set up there first.

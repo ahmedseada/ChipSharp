@@ -21,16 +21,25 @@ namespace ChipSharp.Toolchain.Clang;
 /// (<c>std Y+62, r0</c>, which stores the flags) gets it through r24, 8 bytes. A source without that is compiled as ever.
 /// </para>
 /// <para>
-/// What this cannot put right is compiled without the coalescer (<see cref="WithoutCoalescer"/>), and the build says so
-/// (<see cref="Note"/>). To see whether a later LLVM still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang"
-/// (<see cref="ModeOf"/>), and then the programs of its tests must print what .NET prints.
+/// The more a function keeps in its frame, the likelier it is, so the code generator keeps large functions apart
+/// (LlvmAvrCalls.StaysOutOfLine) and the target turns the machine-sink pass off: 68 of 487 generated programs lose one so, 194
+/// without the two. In November 2026, when both were made, the fault was laid to the register allocation, as LLVM's machine
+/// verifier says "Using an undefined physical register" of spills in such functions. That is no fault: one byte of the pair
+/// holds nothing, is stored with the other and is never read (54 of them in 29 programs, written as garbage, changed nothing).
+/// </para>
+/// <para>
+/// What this cannot put right (seen: LLVM shared the end of an access between two ways that lead there) is compiled without
+/// the coalescer (<see cref="WithoutCoalescer"/>), and the build says so (<see cref="Note"/>). To see whether a later LLVM
+/// still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang" (<see cref="ModeOf"/>), and then the programs of
+/// its tests must print what .NET prints.
 /// </para>
 /// </summary>
 internal static partial class AvrProducts
 {
     /// <summary>
-    /// Clang's arguments that keep LLVM from it altogether, for assembly <see cref="Repair"/> cannot put right: without the
-    /// coalescer, every product goes to a register of its own. The code is some 13% bigger.
+    /// Clang's arguments for assembly <see cref="Repair"/> cannot put right: without the coalescer, most products go to a
+    /// register of their own. Not all: LLVM may still store one far in the frame straight from r0, so that assembly is read
+    /// and put right too. The code is some 13% bigger.
     /// </summary>
     public static IReadOnlyList<string> WithoutCoalescer { get; } = ["-mllvm", "-join-liveintervals=false"];
 
@@ -189,9 +198,6 @@ internal static partial class AvrProducts
 
         return true;
     }
-
-    /// <summary>True when <paramref name="assembly"/> loses a product.</summary>
-    public static bool Loses(string assembly) => Lost(Parse(assembly.Split('\n'))).Count > 0;
 
     /// <summary>
     /// The instructions of <paramref name="lines"/>, and the labels something jumps to: a local label nothing names (one of

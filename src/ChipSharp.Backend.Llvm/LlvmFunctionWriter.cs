@@ -197,6 +197,14 @@ internal sealed class LlvmFunctionWriter
             }
         }
 
+        // here, in LLVM's entry block: after a check of the stack it would be a variable made as the program runs, and with one
+        // of those LLVM makes room for each call's arguments right before it again, frame pointer or not
+        var frame = HasFrame ? "%" + Unique("avr.frame") : null;
+        if (frame is not null)
+        {
+            Line(LlvmAvrCalls.FrameVariable(frame));
+        }
+
         if (takesBlock)
         {
             // each parameter's value, from the caller's struct before anything can change it: the function has a copy
@@ -229,12 +237,9 @@ internal sealed class LlvmFunctionWriter
             Line($"call void asm sideeffect \"\", \"r,~{{memory}}\"(ptr {_slots[slot]})");
         }
 
-        if (HasFrame)
+        if (frame is not null)
         {
-            foreach (var line in LlvmAvrCalls.FrameLines("%" + Unique("avr.frame")))
-            {
-                Line(line);
-            }
+            Line(LlvmAvrCalls.FrameStore(frame));
         }
 
         if (StackCheck == LlvmStackCheck.AfterSlots)
@@ -383,7 +388,8 @@ internal sealed class LlvmFunctionWriter
             case TirLoad or TirPointerLoad when _types.IsInMemory(instruction.Type):
                 if (!_inMemory.IsDirect(instruction))
                 {
-                    CopyInto(Value(instruction), _types.Alignment(instruction.Type), instruction, isVolatile: false, isOwn: true);
+                    CopyInto(Value(instruction), _types.Alignment(instruction.Type), instruction, isVolatile: false, isOwn: true,
+                        isShared: false);
                 }
 
                 break;
@@ -397,7 +403,8 @@ internal sealed class LlvmFunctionWriter
                 break;
 
             case TirStore store when _types.IsInMemory(store.Value.Type):
-                CopyInto(_slots[store.Slot], _types.Alignment(store.Slot.Type), store.Value, store.Slot.IsVolatile, isOwn: true);
+                CopyInto(_slots[store.Slot], _types.Alignment(store.Slot.Type), store.Value, store.Slot.IsVolatile, isOwn: true,
+                    _inMemory.IsShared(store.Slot));
                 break;
 
             case TirStore store:
@@ -452,7 +459,7 @@ internal sealed class LlvmFunctionWriter
 
             case TirPointerStore { IsVolatile: false } store when _types.IsInMemory(store.Value.Type):
                 CopyInto(Value(store.Address), store.IsUnaligned ? 1 : _types.Alignment(store.Value.Type), store.Value,
-                    isVolatile: false, isOwn: false);
+                    isVolatile: false, isOwn: false, _inMemory.IsShared(store.Address));
                 break;
 
             case TirPointerStore store when _types.IsInMemory(store.Value.Type):
@@ -633,7 +640,7 @@ internal sealed class LlvmFunctionWriter
                 }
                 else
                 {
-                    CopyInto(_result, _types.Alignment(value.Type), value, isVolatile: false, isOwn: true);
+                    CopyInto(_result, _types.Alignment(value.Type), value, isVolatile: false, isOwn: true, isShared: false);
                 }
 
                 Line("ret void");
@@ -700,6 +707,15 @@ internal sealed class LlvmFunctionWriter
     /// <summary>
     /// Copies the bytes of <paramref name="value"/>, a value in memory, or those a direct load reads
     /// (<see cref="LlvmMemoryValues.IsDirect"/>), or a load whose place <paramref name="target"/> is.
+    /// <para>
+    /// A copy from or to memory that others can reach has a fence before and after it: inline assembly without an instruction,
+    /// which LLVM must take to read and write any memory but the function's own variables. So the bytes that others can reach
+    /// are read, or written, between the two, and the original may be another from there on: LLVM cannot read it again in place
+    /// of the copy, nor build the copy in it before its time. It holds for any write LLVM cannot see, as the assembly may be any
+    /// of them, an interrupt handler of the module included. No address goes to the assembly: given that of the copy, LLVM had
+    /// to keep every byte of it (the tests' Structs/Large took 1271 bytes of stack on the Uno for 155); so it keeps what the
+    /// function uses, read there and then, and drops the copies between its variables as before.
+    /// </para>
     /// </summary>
     /// <param name="target">Where to.</param>
     /// <param name="align">The alignment the target has.</param>
@@ -709,8 +725,12 @@ internal sealed class LlvmFunctionWriter
     /// True for a target that no address of the program reaches into the middle of: a slot of the function, or a place that
     /// only this function and its caller know. The source is then the same bytes, or others.
     /// </param>
-    private void CopyInto(string target, int align, TirValue value, bool isVolatile, bool isOwn)
+    /// <param name="isShared">True for a target that others can reach (<see cref="LlvmMemoryValues.IsShared(TirValue)"/>).</param>
+    private void CopyInto(string target, int align, TirValue value, bool isVolatile, bool isOwn, bool isShared)
     {
+        // see the remarks above
+        const string Fence = "call void asm sideeffect \"\", \"~{memory}\"()";
+        var sharesSource = false;
         var (type, size) = (_types.Of(value.Type), LlvmText.Integer(_types.Layout.SizeOf(value.Type)));
         var length = _types.Of(TirType.NativeInt);
         var (source, sourceAlign, mayOverlap) = (_values.GetValueOrDefault(value) ?? "", _types.Alignment(value.Type), false);
@@ -721,6 +741,7 @@ internal sealed class LlvmFunctionWriter
             {
                 case TirLoad load:
                     source = _slots[load.Slot];
+                    sharesSource = _inMemory.IsShared(load.Slot);
                     isVolatile |= load.Slot.IsVolatile;
                     mayOverlap = !isOwn;
                     break;
@@ -733,6 +754,7 @@ internal sealed class LlvmFunctionWriter
 
                 case TirPointerLoad load:
                     source = Value(load.Address);
+                    sharesSource = _inMemory.IsShared(load.Address);
                     sourceAlign = load.IsUnaligned ? 1 : sourceAlign;
                     mayOverlap = isDirect;
                     if (Memory(load.Address) == TirMemory.Constants
@@ -749,10 +771,20 @@ internal sealed class LlvmFunctionWriter
             }
         }
 
+        var isFenced = sharesSource || isShared;
+        if (isFenced)
+        {
+            Line(Fence);
+        }
+
         var copy = $"llvm.{(mayOverlap ? "memmove" : "memcpy")}.p0.p0.{length}";
         _declarations.Add($"declare void @{copy}(ptr, ptr, {length}, i1 immarg)");
         Line($"call void @{copy}(ptr align {align} {target}, ptr align {sourceAlign} {source}, {length} {size}, " +
             $"i1 {(isVolatile ? "true" : "false")})");
+        if (isFenced)
+        {
+            Line(Fence);
+        }
     }
 
     /// <summary>

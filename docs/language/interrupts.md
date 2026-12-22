@@ -33,6 +33,21 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 | A handler makes no object (`new`, a box, text, a lambda, `+=` on an event); printing numbers, bools, chars, enums, dates and `IpAddress`es makes none: `Console.WriteLine($"{count} at {Wifi.Address}")`, `Console.WriteLine(x)` and `Console.WriteLine("{0}", x)` write them straight to the console, their box never made | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
+A struct a handler fills goes in an array (`static readonly Packet[] Box = new Packet[1];`) beside a `volatile` flag. A copy
+of it is yours from the statement that makes it, whatever its size and wherever it goes from there:
+
+```csharp
+if (full)                    // static volatile bool full: the handler sets it when Box[0] is whole
+{
+    var packet = Box[0];     // copied here, once
+    full = false;            // from here on the handler may fill Box[0] again
+    Handle(packet);          // still the packet that was copied
+}
+```
+
+Take the copy before you clear the flag: a handler that writes `Box[0]` while it is copied leaves you half of each packet, as
+on .NET.
+
 The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes. A chip
 may watch fewer pins than it has: the PFS154 only PA0 and PB0, and the CH32V003 one pin of each number at a time (PC3
 or PD3, its EXTI lines); `check` refuses the others given as constants (see [CH32V003](../targets/ch32v003.md)).

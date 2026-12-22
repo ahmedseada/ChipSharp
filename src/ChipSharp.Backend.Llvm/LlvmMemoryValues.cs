@@ -15,7 +15,14 @@ namespace ChipSharp.Backend.Llvm;
 /// <item>a function takes such an argument as the address of the caller's value, reads it and never writes it, and writes
 /// such a result where its caller says, a place in the caller's frame that nothing else knows.</item>
 /// </list>
-/// LLVM drops the places it can do without (its memcpy optimizer), where it can see that nothing is written in between.
+/// <para>
+/// LLVM drops the places it can do without (its memcpy optimizer), where it can see that nothing is written in between. What it
+/// cannot see is another writer: an interrupt handler that fills <c>Items[0]</c> again as soon as Main has copied it. So a copy
+/// from or to memory that others can reach (<see cref="IsShared(TirValue)"/>) is a copy LLVM must make, there and then: the
+/// code generator puts a fence on both sides of it (LlvmFunctionWriter's CopyInto). Without, a function that only reads its
+/// argument got <c>Items[0]</c> itself in place of the caller's copy, and 64 of 1500 packets of 40 bytes changed under it on
+/// the Uno. A value of LLVM's own needs none: a load gives it once.
+/// </para>
 /// </summary>
 internal sealed class LlvmMemoryValues
 {
@@ -26,6 +33,9 @@ internal sealed class LlvmMemoryValues
     /// <summary>The places of values another block takes: no other value has them.</summary>
     private readonly HashSet<int> _kept = [];
 
+    /// <summary>The slots whose address goes somewhere: to a call, into memory, into a number.</summary>
+    private readonly HashSet<TirSlot> _shared = [];
+
     public LlvmMemoryValues(TirFunction function, LlvmTypes types)
     {
         var instructions = function.Blocks.SelectMany(block => block.Instructions);
@@ -34,6 +44,23 @@ internal sealed class LlvmMemoryValues
         if (!instructions.Any(instruction => types.IsInMemory(instruction.Type)))
         {
             return;
+        }
+
+        foreach (var instruction in instructions)
+        {
+            foreach (var operand in instruction.Operands)
+            {
+                if (SlotOf(operand) is { } slot && !(instruction switch
+                {
+                    TirFieldAddress or TirPointerLoad => true,
+                    TirElementAddress element => element.Address == operand,
+                    TirPointerStore store => store.Address == operand && store.Value != operand,
+                    _ => false,
+                }))
+                {
+                    _shared.Add(slot);
+                }
+            }
         }
 
         var uses = instructions.SelectMany(instruction => instruction.Operands).OfType<TirInstruction>()
@@ -100,6 +127,31 @@ internal sealed class LlvmMemoryValues
 
     /// <summary>True for a load whose bytes go from where they are straight to the write that takes them.</summary>
     public bool IsDirect(TirValue value) => value is TirInstruction instruction && _direct.Contains(instruction);
+
+    /// <summary>
+    /// True for memory that others than this function can reach, as far as it can tell: all but its own slots whose address goes
+    /// nowhere, and constant data, which nobody writes.
+    /// </summary>
+    public bool IsShared(TirValue address) => address switch
+    {
+        TirSlotAddress slot => IsShared(slot.Slot),
+        TirFieldAddress field => IsShared(field.Address),
+        TirElementAddress element => IsShared(element.Address),
+        TirGlobalAddress global => !global.Global.IsConstant,
+        _ => true,
+    };
+
+    /// <summary>True for a slot whose address goes somewhere.</summary>
+    public bool IsShared(TirSlot slot) => _shared.Contains(slot);
+
+    /// <summary>The slot <paramref name="address"/> is in, by itself, a field or an element; null for any other address.</summary>
+    private static TirSlot? SlotOf(TirValue address) => address switch
+    {
+        TirSlotAddress slot => slot.Slot,
+        TirFieldAddress field => SlotOf(field.Address),
+        TirElementAddress element => SlotOf(element.Address),
+        _ => null,
+    };
 
     /// <summary>
     /// True when instruction <paramref name="load"/> is a load, and a store or a return takes its value with nothing in between
