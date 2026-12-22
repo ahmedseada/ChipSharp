@@ -84,6 +84,14 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2040js, the boot ROM | bus writes change it | read-only | RP2040 datasheet 2.6 |
 | rp2040js, an unaligned word read of the boot ROM | gives 0 (undefined), after logger.error when the logger does not throw | a fault | RP2040 datasheet 2.6 |
 
+| rp2040js, CLK_REF_DIV, CLK_ADC_DIV, CLK_RTC_DIV | read their divider from bits 5:4 | bits 9:8 (the integer part) | RP2040 datasheet 2.15.7 |
+| rp2040js, the XOSC | stable at once; its COUNT does not count down | starts up, COUNT counts down | RP2040 datasheet 2.16 |
+| rp2040js, the watchdog | ignores TICK's COUNT and CYCLES; after a timeout with the default handler, its periodic alarm fires again at the same instant for ever (the run hangs, in Node too) | counts down CYCLES; resets the chip | RP2040 datasheet 4.7 |
+| rp2040js, the UART | TX is always empty, and its TX interrupt always raised | the FIFO fills and drains at the baud rate | RP2040 datasheet 4.2 |
+| rp2040js, the SSI and the bus | the SSI always reads ready; the bus performance counters never count | | RP2040 datasheet 2.1.5, 4.10 |
+| rp2040js, the RTC | its alarm is not modelled | raises its interrupt | RP2040 datasheet 4.8 |
+| rp2040js, PWM | EN always reads 0 (each channel's en has no getter); a B pin's edges are counted only while gpioDirection is 0 (`&&` where `&` was meant) | EN reads back; B counts on its own pin's edges | RP2040 datasheet 4.5 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
