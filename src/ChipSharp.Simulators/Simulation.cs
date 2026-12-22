@@ -486,6 +486,10 @@ public static partial class Simulation
         --usart0, --input D2=high, --send, --send-file, --eeprom-file, --adc A0=2.5V, --i2c, --spi, --pin, --lcd,
         --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says more.
 
+        chipsim rp2040 <image.uf2> runs a Raspberry Pi Pico's image as tools/rp2040-sim/run.mjs runs it on rp2040js, with
+        run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break) and run.mjs's lines;
+        its devices, PIO, the USB host, --profile and --uart-timing are not in it yet.
+
         --input drives a pin from outside, as a button or another chip would, e.g. --input PA3=high, or
         --input PA3=low@100ms (the pin changes then, and the change is printed). Give a pin several times to change it
         several times. A pin no --input drives reads high when the program turns its pull-up on, else low.
@@ -798,6 +802,14 @@ public static partial class Simulation
                 }
 
                 return Avr.AtmegaRun.Command(arguments, output, errors);
+            }
+
+            if (arguments[0] == "rp2040")
+            {
+                // the RP2040: tools/rp2040-sim/run.mjs's options and lines (Rp2/Rp2040Run.cs), its standard output in UTF-8
+                using var utf8 = ReferenceEquals(output, Console.Out)
+                    ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
+                return Rp2.Rp2040Run.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
             }
 
             var options = SimulationOptions.Parse(arguments[0], arguments[1..]);
