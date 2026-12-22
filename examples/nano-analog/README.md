@@ -36,13 +36,19 @@ chipsharp build bin\Release\net10.0\NanoAnalog.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoAnalog.dll -t nano
 ```
 
-It takes **5.3 KB** of the Nano's 30 KB of flash and **68 bytes** of its 2 KB of RAM (`build` says `flash 5.3 KB of 30 KB (17.7%), RAM 68 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoAnalog.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **5.3 KB** of the Nano's 30 KB of flash and **68 bytes** of its 2 KB of RAM (`build` says `flash 5.3 KB of 30 KB (17.7%), RAM 68 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoAnalog.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoAnalog.dll -t nano-old-bootloader
 ```
 
-Without a board, with the knobs at 1 V and 4 V, then A6 turned to 2.5 V at 0.4 s and A7 to 0 V at 0.7 s (a reading works too: `--adc A6=512`):
+Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with the knobs at 1 V and 4 V, then A6 turned to 2.5 V at 0.4 s and A7 to 0 V at 0.7 s (a reading works too: `--adc A6=512`):
+
+```
+chipsim atmega328p chipsharp-output\nano\NanoAnalog.hex --ms 1000 --adc A6=1V --adc A7=4V --adc A6=2.5V@400ms --adc A7=0V@700ms
+```
+
+Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoAnalog.hex --ms 1000 --adc A6=1V --adc A7=4V --adc A6=2.5V@400ms --adc A7=0V@700ms

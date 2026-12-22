@@ -18,7 +18,7 @@ configuration, Digistump's `boards.txt`). On it run the language without a heap 
 cd examples\attiny85-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\Attiny85Blink.dll -t attiny85                 # chipsharp-output\attiny85\Attiny85Blink.hex
-chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --port COM5     # avrdude through the Uno as ISP on COM5
+chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --port COM5     # through the Uno as ISP on COM5
 chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --programmer usbasp   # or through a USBASP, no port
 chipsim attiny85 chipsharp-output\attiny85\Attiny85Blink.hex --ms 2000           # or run it in the simulator
 
@@ -40,7 +40,7 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 | CPU clock | 8 MHz, the internal RC oscillator (CKSEL 0010); the runtime sets the prescaler to 1 (CLKPR), so a new chip's CKDIV8 (1 MHz) does not slow the program | 16.5 MHz: the PLL's 64 MHz / 4 with OSCCAL as micronucleus tuned it to USB (lfuse 0xE1) |
 | Memory for the program | flash 0x0000–0x1FFF (8192 bytes); RAM 0x60–0x25F (512 bytes) | flash 0x0000–0x177B (6012 bytes: Digistump's `upload.maximum_size`); the same RAM |
 | Heap, stack | no heap; 256 bytes of stack reserved at the end of RAM | the same |
-| Flash, the image | Intel HEX from 0; avrdude `stk500v1` at 19200 baud through an Uno running ArduinoISP, or `usbasp` through a USBASP (`--programmer usbasp`), the flash erased first | Intel HEX from 0; `micronucleus --run` through the board's USB plug |
+| Flash, the image | Intel HEX from 0; STK500 version 1 at 19200 baud through an Uno running ArduinoISP ([avr-serial](../tools/avr-serial.md)), or through a USBASP (`--programmer usbasp`: the flasher `usbasp`), both ChipSharp's own, the flash erased first | Intel HEX from 0; ChipSharp's own client of micronucleus (`micronucleus-usb`) through the board's USB plug (`--flasher micronucleus`: `micronucleus --run`) |
 | USB, the console | no USB, no UART: the console is sent bit by bit on PB3 (pin 2), 115200 baud 8N1, read with a USB-UART adapter | the USB plug is micronucleus's (USB 16d0:0753) and no serial port: the console is sent on P0, 115200 baud 8N1 |
 | Time | Timer0 at 8 MHz / 64: a count every 8 us, a round of 2.048 ms counted by its overflow | Timer0 at 16.5 MHz / 64: a count every 3.88 us (128/33), a round of 992.97 us |
 | Pins a program has | PB0–PB4 (0–4); PB5 is the reset | P0–P4 (PB0–PB4); P3 and P4 are USB's D− and D+ (a pull-up, zeners); P5 is the reset |
@@ -64,7 +64,7 @@ core for both (whose bootloaders chipsim's bootloader scenarios run; chipsim its
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
-| avrdude | only to flash the chip on its own: the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE` |
+| avrdude | only for `chipsharp flash --flasher avrdude` (and the fuses, by hand): the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`. `chipsharp flash` itself writes the chip with ChipSharp's own flashers, avr-serial and usbasp (`attiny85.json`: `"flasher": "avr-serial"`) |
 | An Arduino Uno as ISP | only to flash the chip on its own: the Uno runs Arduino's ArduinoISP sketch ([below](#the-uno-as-isp)) |
 | Or a USBASP | only to flash the chip on its own, in place of the Uno: a USBASP on USB, with WinUSB installed once with [Zadig](https://zadig.akeo.ie) (a udev rule on Linux) ([below](#the-usbasp)) |
 | micronucleus | only for `--flasher micronucleus` (a Digispark with micronucleus 1.x, or one with the libusb-win32 driver): micronucleus's command-line tool ([releases](https://github.com/micronucleus/micronucleus/releases): v2.6's `micronucleus-cli-...-x86_64-MINGW64_NT-...zip` for Windows; it publishes no checksum), or Digistump's Arduino core's copy; ChipSharp finds it on the PATH, in `D:\Tools\micronucleus` or where `CHIPSHARP_MICRONUCLEUS` says |
@@ -90,16 +90,20 @@ version 1 at 19200 baud (its `BAUDRATE`), the target's reset on D10 and SPI on D
 | `GND` | pin 4, GND |
 
 and a **10 uF capacitor from the Uno's RESET to GND** (minus to GND), after the sketch is on it: opening the Uno's port
-would otherwise reset it into its own bootloader, and avrdude would talk to that. `chipsharp flash -t attiny85 --port
-COM5` then runs:
+would otherwise reset it into its own bootloader, and the flasher would talk to that. `chipsharp flash -t attiny85
+--port COM5` then talks STK500 version 1 to ArduinoISP at 19200 baud, with ChipSharp's own client
+([avr-serial](../tools/avr-serial.md)): it checks the chip's signature, erases the chip (through ISP the flash is
+erased first), writes the pages and reads each one back. It writes what avrdude writes with this line, which
+`--flasher avrdude` runs:
 
 ```
 avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Attiny85Blink.hex:i
 ```
 
-with no `-D`: through ISP the flash is erased first. `--port` is needed (ChipSharp never guesses which serial port is a
-programmer), and nothing writes a fuse. PB3 and PB4 are free of the ISP wires, so the console (PB3) and the examples' LED
-(PB4) can stay wired while the Uno does.
+with no `-D`. `--port` is needed (ChipSharp never guesses which serial port is a programmer), and nothing writes a
+fuse. avr-serial has not been tried with a real ArduinoISP yet: only with a model of its command loop
+([avr-serial](../tools/avr-serial.md#what-has-been-tried)). PB3 and PB4 are free of the ISP wires, so the console (PB3)
+and the examples' LED (PB4) can stay wired while the Uno does.
 
 ## The USBASP
 
@@ -205,7 +209,7 @@ these are commands to run by hand.
    back and says `verified`.
 3. Move the chip into the HW-260's socket, notch to the notch. The board is now a `digispark` target:
    micronucleus runs for some 6 s after the board is plugged in (`AUTO_EXIT_MS 6000`), and `chipsharp flash
-   <Name>.dll -t digispark` writes the program through it ([On a Digispark](#build-simulate-and-flash), and the libusb
+   <Name>.dll -t digispark` writes the program through it ([On a Digispark](#build-simulate-and-flash), and the WinUSB
    driver for the bootloader, USB `16d0:0753`, under [Setting up](#setting-up-for-the-attiny85)).
 
 **Not 0x5D.** The same Makefile's `FUSEOPT_DISABLERESET` writes the high fuse 0x5D (RSTDISBL programmed), which makes P5
@@ -225,7 +229,8 @@ always take the chip back (to write it again as an `attiny85`, or to update micr
 - **In Wokwi.** Wokwi simulates the ATtiny85 (`wokwi-attiny85`, Timer0 but not Timer1, so the clock runs and PWM
   does not), but its part's drawing is not among the wokwi-elements whose pin positions the repository's circuits are
   checked against: the examples have no `diagram.json`.
-- **On the chip on its own.** `chipsharp flash <Name>.dll -t attiny85 --port COM5`: avrdude through the Uno as ISP; or
+- **On the chip on its own.** `chipsharp flash <Name>.dll -t attiny85 --port COM5`: ChipSharp's own STK500 client
+  (avr-serial) through the Uno as ISP; or
   `chipsharp flash <Name>.dll -t attiny85 --programmer usbasp`: through a USBASP, no port. When the programmer does not
   reach the chip, the message says to check the wiring (the programmer's pins to the chip's), and for the Uno the
   capacitor.

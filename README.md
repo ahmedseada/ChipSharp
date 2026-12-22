@@ -172,7 +172,7 @@ the board you build for, which ChipSharp runs but does not carry. **`chipsharp s
 recommended way:
 
 ```powershell
-chipsharp setup -t uno            # Zig and avrdude, for the Arduino Uno
+chipsharp setup -t uno            # Zig, for the Arduino Uno (ChipSharp flashes it itself)
 chipsharp setup -t pico --check   # only says which of the Pico's tools are there, and what the rest would download
 ```
 
@@ -195,7 +195,7 @@ Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use
 | [LLVM](https://github.com/llvm/llvm-project/releases) (clang and ld.lld; `winget install LLVM.LLVM`) | Turning the program into native code. ChipSharp finds it in `C:\Program Files\LLVM\bin` or on the PATH, or set `CHIPSHARP_LLVM_BIN` to its `bin` folder |
 | [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the AVR boards', which their tests run for now; chipsim runs the same programs without Node.js), `cd tools\rp2350-sim; npm ci` (the RP2350-Zero's; it also needs git) |
 | [Zig](https://ziglang.org/download/) 0.17 or later | Only for the AVR boards (the Uno, the Nano, the Pro Micro, the ATtiny85): its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](docs/targets/uno.md#setting-up-for-the-uno)) |
-| avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`: [Build, simulate and flash](docs/targets/uno.md#build-simulate-and-flash)) |
+| avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | With 0.1.0, to flash a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`); a build from source flashes the AVR boards with its own flasher, [avr-serial](docs/tools/avr-serial.md), and runs avrdude only with `--flasher avrdude` ([Build, simulate and flash](docs/targets/uno.md#build-simulate-and-flash)) |
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the Xtensa chips (the ESP32, the ESP32-S3, the ESP8266): LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)) |
 | [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an Espressif board (`chipsharp flash -t esp32-devkitc`) |
 | [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt` or `-t ch32v003-core`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |

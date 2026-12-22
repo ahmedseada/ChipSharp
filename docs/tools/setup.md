@@ -2,7 +2,8 @@
 
 ChipSharp turns a program into native code with tools it does not carry: LLVM's clang and ld.lld for the Arm and
 RISC-V boards and the PC, Zig for the AVR boards, Espressif's LLVM for the Xtensa chips, SDCC for the Padauk and STM8
-chips, and each board's flasher (avrdude, esptool, probe-rs, ...). `chipsharp setup -t <board>` downloads the ones a
+chips, and the boards' outside flashers (esptool, easypdkprog, ...; with `--with-fallback`, the outside tools
+ChipSharp's own flashers replaced: avrdude, probe-rs, ...). `chipsharp setup -t <board>` downloads the ones a
 board needs from their publishers and unpacks them into a folder of ChipSharp's own, where `chipsharp build` and
 `chipsharp flash` find them. It runs no installer, changes no PATH and needs no administrator.
 
@@ -48,7 +49,7 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
 | `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`, for the RP2 boards), Arduino's AVR core (for the AVR boards: the two GPL bootloaders chipsim's bootloader scenarios run; chipsim itself needs no tool), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
 | `--with-wifi` | Also what a program that uses Wifi (or Ble, Bluetooth LE) builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
-| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
+| `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: avrdude on the AVR boards (whose flasher is `avr-serial`, ChipSharp's own client of their bootloaders and of ArduinoISP), esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
 | `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
 
@@ -140,7 +141,7 @@ port, or WinUSB through the device's own descriptors) has no such file.
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
 | ST-LINK V2 (USB `0483:3748`) | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
 | WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt`, `ch32v003-core` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
-| The Digispark's bootloader (USB `16d0:0753`) | `digispark` | libusb-win32 with Zadig, within the 6 s the bootloader runs after a plug-in, or Digistump's drivers ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
+| The Digispark's bootloader (USB `16d0:0753`) | `digispark` | WinUSB with Zadig, within the 6 s the bootloader runs after a plug-in, for ChipSharp's own flasher (libusb-win32, or Digistump's drivers, only for `--flasher micronucleus`) ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
 
 The other boards need none: the Pico, the RP2350-Zero and the nRF52840 SuperMini are flashed by a copy onto the drive
 they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's ports, the USB consoles of `bluepill-usb`,

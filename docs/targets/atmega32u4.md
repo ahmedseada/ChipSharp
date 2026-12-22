@@ -15,7 +15,7 @@ Leonardo's `Serial` is. What it does not do is in [The ATmega32U4 limits](#the-a
 cd examples\promicro-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\ProMicroBlink.dll -t promicro      # chipsharp-output\promicro\ProMicroBlink.hex
-chipsharp flash bin\Release\net10.0\ProMicroBlink.dll -t promicro      # resets the board into Caterina, then avrdude
+chipsharp flash bin\Release\net10.0\ProMicroBlink.dll -t promicro      # resets the board into Caterina, then AVR109 to it
 chipsim atmega32u4 chipsharp-output\promicro\ProMicroBlink.hex --ms 1600   # or run it in the simulator
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroBlink.hex --chip atmega32u4 --ms 1600   # or in tools\avr-sim
 ```
@@ -32,7 +32,7 @@ flash 3.3 KB of 28 KB (11.9%), RAM 30 bytes of 2.5 KB (stack 512 bytes reserved)
 | CPU clock | 16 MHz from the crystal; the runtime makes sure the prescaler is 1 (CLKPR) |
 | Memory for the program | flash 0x0000–0x6FFF (28672 bytes); RAM 0x100–0xAFD (2558 bytes: RAMEND−1 and RAMEND are the bootloader key's) |
 | Heap, stack | no heap; 512 bytes of stack reserved at the end of RAM |
-| Flash, the image | Intel HEX from 0; avrdude `avr109` writes it through Caterina |
+| Flash, the image | Intel HEX from 0; ChipSharp's own AVR109 client ([avr-serial](../tools/avr-serial.md)) writes it through Caterina (`--flasher avrdude`: avrdude's `avr109`) |
 | USB, the console | the chip's own USB on the board's USB-C: a CDC ACM port (`usbser.sys`, no driver), USB 1209:0001 (pid.codes' test id, for testing only) |
 | Time | Timer1 at 16 MHz / 8, two counts a microsecond, its overflow counting rounds |
 | Pins a program has | D0–D10, D14–D16, A0–A3 (18–21) on the headers; the RX LED (17) and the TX LED (30) |
@@ -55,7 +55,7 @@ From ChipSharp 0.2.0, `chipsharp setup -t promicro` installs Zig (and avrdude wi
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
-| avrdude | only to flash: the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`; it speaks `avr109` to Caterina |
+| avrdude | only for `chipsharp flash --flasher avrdude`: the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`; it speaks `avr109` to Caterina. `chipsharp flash` itself needs no tool: its flasher is ChipSharp's own, avr-serial (`promicro.json`: `"flasher": "avr-serial"`) |
 | The USB driver | none on Windows 10 and 11: the program's port and Caterina's are CDC serial ports, which `usbser.sys` takes |
 | Node.js 18 or later | only for `tools\avr-sim`, which the tests run for now (`cd tools\avr-sim; npm ci`); chipsim, the other simulator, is built with ChipSharp and needs nothing more |
 
@@ -73,7 +73,9 @@ From ChipSharp 0.2.0, `chipsharp setup -t promicro` installs Zig (and avrdude wi
   1. Opens the program's port at 1200 baud and closes it. Without `--port` it uses only a port with the target's USB
      ids or an Arduino/SparkFun sketch's (2341:8036/8037, 1B4F:9206/9204).
   2. Waits up to 8 s for Caterina's new port (2341:0036/0037, 1B4F:9205/9203).
-  3. Runs `avrdude -c avr109 -p atmega32u4 -P <that port> -b 57600 -D -U flash:w:<hex>:i`.
+  3. Writes the `.hex` to Caterina on that port with ChipSharp's own AVR109 client, at 57600 baud, and reads every
+     page back ([avr-serial](../tools/avr-serial.md)). `--flasher avrdude` runs
+     `avrdude -c avr109 -p atmega32u4 -P <that port> -b 57600 -D -U flash:w:<hex>:i` instead.
   4. When no port answers (the first upload, a program that stopped answering USB), it asks for a double tap of RST to
      GND and waits 30 s more.
 
