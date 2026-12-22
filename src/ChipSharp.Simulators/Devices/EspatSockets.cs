@@ -38,11 +38,12 @@ internal sealed record EspAtNetMessage(EspAtNet Kind, int Conn = 0, int Port = 0
 
 /// <summary>
 /// The PC's side of the simulated ESP-AT modem (EspAtModem): real sockets, TCP and UDP, as
-/// tools/rp2040-sim/devices/espat-sockets.mjs has them. There they are in a thread of their own, as the simulators' main
-/// loops never return to Node.js's while a program runs; here .NET's sockets do their work on threads of their own, and
-/// the modem calls these methods from the simulation's: what it asks for (each at once, as the thread would take it), what
-/// came of it (<see cref="Receive"/>, receiveMessageOnPort), and a counter that goes up with each message, which
-/// <see cref="Wait"/> waits on (Atomics.wait).
+/// tools/rp2040-sim/devices/espat-sockets.mjs has them. There they are in a worker thread of their own, as the simulators'
+/// main loops never return to Node.js's while a program runs; here too: what the modem asks for goes to a thread of the
+/// sockets' own, which takes it in turn (from the first, as the worker starts with it), and .NET's sockets do the rest on
+/// threads of theirs. The modem's calls, from the simulation's thread, never wait: what it asks for, what came of it
+/// (<see cref="Receive"/>, receiveMessageOnPort), and a counter that goes up with each message, which <see cref="Wait"/>
+/// waits on (Atomics.wait).
 /// <para>
 /// It connects to 127.0.0.1 alone, and sends datagrams there alone, unless the modem was given the option "any" by the
 /// person who runs it. A server listens on 127.0.0.1 whatever the options; a UDP socket is on 127.0.0.1 too, but with
@@ -74,6 +75,8 @@ internal sealed class EspatSockets(bool any) : IDisposable
     private readonly ConcurrentDictionary<int, object> _connections = new(); // a Tcp, or a UDP Socket
     private int _signal;
     private Socket? _server;
+    private readonly BlockingCollection<Action> _actions = [];
+    private Thread? _worker;
     private int _clients;
     private bool _disposed;
 
@@ -107,7 +110,39 @@ internal sealed class EspatSockets(bool any) : IDisposable
         }
     }
 
-    public void Connect(int conn, string address, int port)
+    public void Connect(int conn, string address, int port) => Do(() => ConnectNow(conn, address, port));
+
+    public void Udp(int conn, int port, bool open) => Do(() => UdpNow(conn, port, open));
+
+    public void Send(int conn, byte[] data, string? address, int port) => Do(() => SendNow(conn, data, address, port));
+
+    public void More(int conn) => Do(() => MoreNow(conn));
+
+    public void Close(int conn) => Do(() => CloseNow(conn));
+
+    public void Listen(int port) => Do(() => ListenNow(port));
+
+    public void Unlisten() => Do(UnlistenNow);
+
+    public void Resolve(string name) => Do(() => ResolveNow(name));
+
+    /// <summary>
+    /// The run is over: every socket closes, as they do when Node.js's process ends (after what was asked before, which the
+    /// thread finishes first: a second at most).
+    /// </summary>
+    public void Dispose()
+    {
+        if (_worker is null || _actions.IsAddingCompleted)
+        {
+            return;
+        }
+
+        _actions.Add(DisposeNow);
+        _actions.CompleteAdding();
+        _worker.Join(TimeSpan.FromSeconds(1));
+    }
+
+    private void ConnectNow(int conn, string address, int port)
     {
         if (!Allowed(address))
         {
@@ -133,7 +168,7 @@ internal sealed class EspatSockets(bool any) : IDisposable
         });
     }
 
-    public void Udp(int conn, int port, bool open)
+    private void UdpNow(int conn, int port, bool open)
     {
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         try
@@ -145,7 +180,7 @@ internal sealed class EspatSockets(bool any) : IDisposable
             socket.Dispose();
             if (port >= 49152 && port <= IPEndPoint.MaxPort)
             {
-                Udp(conn, 0, open); // a program that asked for any port may have got one of the PC's
+                UdpNow(conn, 0, open); // a program that asked for any port may have got one of the PC's
             }
             else
             {
@@ -184,20 +219,37 @@ internal sealed class EspatSockets(bool any) : IDisposable
         });
     }
 
-    public void Send(int conn, byte[] data, string? address, int port)
+    private void SendNow(int conn, byte[] data, string? address, int port)
     {
         var socket = _connections.GetValueOrDefault(conn);
         if (socket is null || (address is not null && !Allowed(address)))
         {
             Post(new EspAtNetMessage(EspAtNet.Sent, conn, Ok: false));
         }
-        else if (address is not null && socket is Socket udp)
+        else if (address is not null && socket is Socket udp && IPAddress.TryParse(address, out var to) &&
+            to.AddressFamily == AddressFamily.InterNetwork)
+        {
+            // (on this thread, as Node.js's send of a datagram calls back once it is out, before any answer can come)
+            bool ok;
+            try
+            {
+                udp.SendTo(data, new IPEndPoint(to, port));
+                ok = true;
+            }
+            catch (Exception e) when (e is SocketException or ObjectDisposedException or ArgumentException)
+            {
+                ok = false;
+            }
+
+            Post(new EspAtNetMessage(EspAtNet.Sent, conn, Ok: ok));
+        }
+        else if (address is not null && socket is Socket named)
         {
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await udp.SendToAsync(data, new IPEndPoint(await AddressOf(address).ConfigureAwait(false), port)).ConfigureAwait(false);
+                    await named.SendToAsync(data, new IPEndPoint(await AddressOf(address).ConfigureAwait(false), port)).ConfigureAwait(false);
                     Post(new EspAtNetMessage(EspAtNet.Sent, conn, Ok: true));
                 }
                 catch (Exception e) when (e is SocketException or ObjectDisposedException or ArgumentException)
@@ -216,7 +268,7 @@ internal sealed class EspatSockets(bool any) : IDisposable
         }
     }
 
-    public void More(int conn)
+    private void MoreNow(int conn)
     {
         if (_connections.GetValueOrDefault(conn) is Tcp tcp)
         {
@@ -224,7 +276,7 @@ internal sealed class EspatSockets(bool any) : IDisposable
         }
     }
 
-    public void Close(int conn)
+    private void CloseNow(int conn)
     {
         _connections.TryRemove(conn, out var socket);
         switch (socket)
@@ -238,7 +290,7 @@ internal sealed class EspatSockets(bool any) : IDisposable
         }
     }
 
-    public void Listen(int port)
+    private void ListenNow(int port)
     {
         var server = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         try
@@ -276,13 +328,13 @@ internal sealed class EspatSockets(bool any) : IDisposable
         });
     }
 
-    public void Unlisten()
+    private void UnlistenNow()
     {
         _server?.Dispose();
         _server = null;
     }
 
-    public void Resolve(string name) => _ = Task.Run(async () =>
+    private void ResolveNow(string name) => _ = Task.Run(async () =>
     {
         string? address = null;
         try
@@ -302,11 +354,10 @@ internal sealed class EspatSockets(bool any) : IDisposable
         Post(new EspAtNetMessage(EspAtNet.Resolved, Address: address));
     });
 
-    /// <summary>The run is over: every socket closes, as they do when Node.js's process ends.</summary>
-    public void Dispose()
+    private void DisposeNow()
     {
         _disposed = true;
-        Unlisten();
+        UnlistenNow();
         foreach (var conn in _connections.Keys)
         {
             if (_connections.TryRemove(conn, out var socket))
@@ -341,6 +392,39 @@ internal sealed class EspatSockets(bool any) : IDisposable
                 ?? throw new SocketException((int)SocketError.HostNotFound);
 
     private bool Allowed(string address) => any || address == HERE;
+
+    // What the modem asks for, taken in turn by the sockets' own thread (espat-sockets.mjs's worker, which starts with the
+    // first), so that its answers come as they come there: a little later, not at once.
+    private void Do(Action action)
+    {
+        if (_worker is null)
+        {
+            _worker = new Thread(() =>
+            {
+                foreach (var next in _actions.GetConsumingEnumerable())
+                {
+                    try
+                    {
+                        next();
+                    }
+                    catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException)
+                    {
+                        // a socket closed meanwhile: what came of it, if anything, is told by its own events
+                    }
+                }
+            })
+            {
+                IsBackground = true, // (worker.unref(): the run ends when the program's does)
+                Name = "ESP-AT sockets",
+            };
+            _worker.Start();
+        }
+
+        if (!_actions.IsAddingCompleted)
+        {
+            _actions.Add(action);
+        }
+    }
 
     private void Post(EspAtNetMessage message)
     {
