@@ -113,6 +113,17 @@
 
 **ChipSharp.Hardware**
 
+- Ethernet on the ESP32's own MAC (new, native Ethernet A): `ChipSharp.Hardware.Ethernet` (`Connect` with DHCP,
+  `Connect(address, subnetMask, gateway, nameServer)` with a fixed address in W5500.UseAddress's order, `IsConnected`,
+  `Address`, `Disconnect`), native-only, with `Net` unchanged over it, on two new boards: the WT32-ETH01 (`wt32-eth01`) and
+  the Olimex ESP32-POE (`olimex-esp32-poe`), each a LAN8720A whose address and pins are the board file's, every pin cited.
+  Built with ESP-IDF's esp_eth and its generic IEEE 802.3 PHY driver (nothing ported, nothing more to install): 327 KB
+  with Net, no Wi-Fi linked. A cable pulled and put back is connected again by itself. With Wifi too, Net goes over Wi-Fi
+  while it is up; on the Olimex board, whose ESP32 makes the Ethernet's clock, `chipsharp check` refuses the radio beside
+  Ethernet (Espressif's errata). Its code runs in QEMU over the OpenCores MAC (DHCP, a fixed address, Net to the PC); the
+  boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
+  `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
+
 - Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
   `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
   runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,
