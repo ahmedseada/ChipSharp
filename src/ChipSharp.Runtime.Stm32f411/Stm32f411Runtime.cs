@@ -36,7 +36,7 @@ namespace ChipSharp.Runtime.Stm32f411;
 /// targets/chip/stm32f411ce.json says what the chip is and why the start-up is as it is; docs/targets/blackpill.md has
 /// the board, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
+public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime, IDeviceModeRuntime, ISdBusRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32f411ce.json).</summary>
     public const string RegistersFileName = "stm32f411ce_registers.h";
@@ -103,6 +103,42 @@ public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
+    }
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget, the STM32F103's and the STM32F411's; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "chipsharp_stm32_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral, the STM32F103's and the STM32F411's; only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "chipsharp_stm32_spi_peripheral.c";
+
+    /// <summary>What those two files need of this chip: its pins, DMA and interrupts.</summary>
+    public const string DeviceHeaderFileName = "stm32f411_device.h";
+
+    /// <summary>I2cTarget's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(SpiPeripheralFileName)]);
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
+
+    /// <summary>
+    /// The C file of the SD bus (ChipSharp.Hardware.SdBus): the SDIO host on PB15, PA6, PB7 or PB4, PA8, PA9 and PB5, its
+    /// blocks through DMA2's stream 6; only a program that uses SdBus has it.
+    /// </summary>
+    public const string SdBusFileName = "stm32f411_sdio.c";
+
+    /// <summary>The SD bus's file (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    public RuntimeSources SdBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(SdBusFileName)]);
     }
 
     /// <summary>

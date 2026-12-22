@@ -10,11 +10,11 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
 /// var memory = new Eeprom25(bus: 0, cs: 17, size: 32768);       // a 25LC256 (its pages 64 bytes)
-/// Span&lt;byte&gt; settings = stackalloc byte[16];
+/// Bytes16 settings = default;
 /// if (memory.Open())
 /// {
-///     memory.Write(0x0100, settings);                            // waits for each page to be stored (6 ms at most)
-///     memory.Read(0x0100, settings);
+///     memory.Write(256, settings);                               // waits for each page to be stored (6 ms at most)
+///     memory.Read(256, settings);
 /// }
 /// </code>
 /// </summary>
@@ -106,7 +106,7 @@ public struct Eeprom25
     /// most on the 25LC256). True when every page was stored and reads back as written; false for an empty span, one past
     /// the memory's end, before <see cref="Open"/>, for a protected block, or a chip that does not answer or stays busy.
     /// </summary>
-    public bool Write(int address, ReadOnlySpan<byte> data) => _core.Write(address, data);
+    public bool Write(int address, params ReadOnlySpan<byte> data) => _core.Write(address, data);
 
     /// <summary>
     /// The smallest page any 25-series EEPROM of <paramref name="size"/> bytes has (Microchip's 25AA and 25LC, Atmel's
@@ -212,7 +212,7 @@ public struct Eeprom25Core<TDevice> : IByteMemory where TDevice : struct, ISpiDe
     }
 
     /// <inheritdoc cref="Eeprom25.Write"/>
-    public bool Write(int address, ReadOnlySpan<byte> data)
+    public bool Write(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

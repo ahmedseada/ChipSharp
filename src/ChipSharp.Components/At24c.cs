@@ -3,16 +3,16 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// An AT24C serial EEPROM on an I2C bus, at 0x50 to 0x57 (its A2, A1 and A0 pins): bytes that stay when the power goes,
+/// An AT24C serial EEPROM on an I2C bus, at 80 to 87 (its A2, A1 and A0 pins): bytes that stay when the power goes,
 /// from the 24C01's 128 to the 24C512's 64 KB, for settings, counters, calibration. Give its size in bytes (4096 for
 /// an AT24C32, 256 for a 24C02); <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-/// var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 of a DS3231 module
+/// var memory = new At24c(bus: 0, AddressPins.A0 | AddressPins.A1 | AddressPins.A2, size: 4096);   // a DS3231 module's AT24C32
 /// if (memory.Open())
 /// {
-///     memory.Write(0x0100, 42);               // one byte; it waits for the chip to store it
-///     int value = memory.Read(0x0100);        // 42, or -1 when the chip does not answer
+///     memory.Write(256, 42);                  // one byte; it waits for the chip to store it
+///     int value = memory.Read(256);           // 42, or -1 when the chip does not answer
 /// }
 /// </code>
 /// </summary>
@@ -40,7 +40,7 @@ namespace ChipSharp.Components;
 /// bytes of the stack for a page and its address. Nothing allocates and nothing stops the program: an address or a
 /// length outside the memory, a size that is not one of an AT24C (128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768
 /// or 65536), or a memory made with <c>default</c> makes the methods say false (-1). The DS3231 "ZS-042" modules have
-/// an AT24C32 at 0x57 (their A0 to A2 pulled high).
+/// an AT24C32 at 87 (their A0 to A2 pulled high).
 /// </para>
 /// <para>
 /// How it is proven, for now: on .NET, <see cref="PageSize"/>, <see cref="Chunk"/>, <see cref="DeviceAddress"/> and
@@ -74,7 +74,7 @@ public readonly struct At24c : IByteMemory
     private readonly byte _page;               // the page size, 8 to 128; 0 for no memory
 
     /// <summary>
-    /// An AT24C of <paramref name="size"/> bytes (4096 for an AT24C32) at <paramref name="address"/> (0x50 to 0x57; the
+    /// An AT24C of <paramref name="size"/> bytes (4096 for an AT24C32) at <paramref name="address"/> (80 to 87; the
     /// base, 0x50, for a 24C04 to 24C16) on <paramref name="bus"/>, which <see cref="I2c.Open"/> has set up. It only
     /// keeps them: <see cref="Open"/> asks the chip.
     /// </summary>
@@ -173,7 +173,7 @@ public readonly struct At24c : IByteMemory
     /// store each page (5 ms at most each). True when it took and stored every page; false for an empty span, one that
     /// goes past the memory's end, or when the chip does not answer.
     /// </summary>
-    public bool Write(int address, ReadOnlySpan<byte> data)
+    public bool Write(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

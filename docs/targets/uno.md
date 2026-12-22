@@ -44,8 +44,8 @@ flash's contents, the starting values of the variables included.
   the rest of the circuit too: `--input D2=low@500ms` drives a pin from outside (a button between D2 and GND pressed at
   0.5 s); `--send "text\n@50ms"` types into USART0 and `--usart0 file.bin` saves what it sent; `--adc A0=2.5V` sets
   an analog input (`A1=512`, a reading; `temp=30C`, the chip's temperature; `@100ms`, from a time on); the Pico
-  simulator's devices go on the Uno's buses ([below](../hardware/simulator.md#buses-in-the-simulator)): `--i2c 0:0x27=lcd1602`,
-  `--i2c 0:0x68=ds1307` (`ds1307@2026-11-27T18:00:00`, `ds1307@halted`), `--spi 0=74hc595@D10` (its latch on D10). A
+  simulator's devices go on the Uno's buses ([below](../hardware/simulator.md#buses-in-the-simulator)): `--i2c 0:39=lcd1602`,
+  `--i2c 0:104=ds1307` (`ds1307@2026-11-27T18:00:00`, `ds1307@halted`), `--spi 0=74hc595@D10` (its latch on D10). A
   run stops when the program has finished (it sleeps with interrupts off) or reaches a `break` (a fatal error, exit
   code 3).
 - **In Wokwi** ([wokwi.com](https://wokwi.com), in the browser): start a new Arduino Uno project, replace its
@@ -129,6 +129,9 @@ SPI, the ADC, PWM).
 - **SPI** (`Spi`) is bus 0, SCK on D13, TX (MOSI) on D11, RX (MISO) on D12, modes 0 to 3, at 16 MHz / 2, 4, 8, ...,
   128 (8 MHz to 125 kHz), the fastest at or below the frequency. D10 (SS) becomes an output, high, as the Arduino
   core's `SPI.begin` makes it: as an input that goes low it would make the chip a device; it is the usual chip select.
+- **As a device on another board's bus**: `I2cTarget` answers at an address on A4 and A5, to 400 kHz
+  ([I2C target](../hardware/i2c-target.md)), and `SpiPeripheral` behind D10 on D11 to D13, at 125 kHz, or faster with a
+  pause between the bytes ([SPI peripheral](../hardware/spi-peripheral.md)). Both pages have the wiring to a 3.3 V board.
 - **Analog inputs** (`Adc`) are A0 to A5, read in the chip's own 10 bits, 0 to 1023 against the 5 V supply (AVcc), as
   Arduino's `analogRead` reads them: `Adc.Read` is the chip's range (the Pico's is 0 to 4095), and `Adc.Volts` the
   volts on both (reading * 5 / 1024 here). A reading takes 104 microseconds, with interrupts on (a handler that reads
@@ -262,5 +265,5 @@ across a part: the LEDs' and the display's commons on GND, the button between D2
 DS1307 on 5V, the servo and the knob on 5V. Where two parts' pins come in another order than the Uno's (an LCD's SDA
 above its SCL, A4 to the left of A5), two wires cross each other. In the simulator they all run as the tests run them
 (`node tools\avr-sim\run.mjs ...`, as each `Program.cs` says): the traffic light with
-`--input D2=low@2500ms --input D2=high@2700ms --i2c 0:0x27=lcd1602`, the clock with `--i2c 0:0x27=lcd1602
---i2c 0:0x68=ds1307`, the servo with `--adc A0=2.5V`.
+`--input D2=low@2500ms --input D2=high@2700ms --i2c 0:39=lcd1602`, the clock with `--i2c 0:39=lcd1602
+--i2c 0:104=ds1307`, the servo with `--adc A0=2.5V`.

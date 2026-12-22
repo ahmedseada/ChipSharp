@@ -41,6 +41,8 @@
 //                                          them), its bytes from the file and back to it at the end
 //                                          mcp4822@<chip select pin>   a two-channel 12-bit DAC (mcp4822.mjs): each
 //                                          write a line
+//                                          sdcard@<chip select pin>=<disk image>   an SD card (sd-card.mjs), its blocks
+//                                          the file's, what the program writes back in it at the end
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. A device
 // is made with the simulation's clock ({ nanos, createAlarm(callback) }, whose alarms schedule(nanos) and cancel(), as
@@ -54,6 +56,7 @@ import { Lcd } from './lcd1602.mjs';
 import { Mpu6050 } from './mpu6050.mjs';
 import { Mb85rc, MB85RC_SIZES } from './mb85rc.mjs';
 import { Mcp4822 } from './mcp4822.mjs';
+import { SdCard, sdCardImageError } from './sd-card.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
@@ -137,7 +140,7 @@ const I2C_AT_TAKES = {
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
   return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115|${I2C_MORE}>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>>]...`;
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>>]...`;
 }
 
 // The devices from compasses.mjs, motion-power.mjs, temperature.mjs, optical.mjs and io-parts.mjs, for the usage.
@@ -176,22 +179,28 @@ export function parseI2cOption(value, buses) {
 // given; pinOf(text) is the chip's pin a name or number stands for (null when it has none), example a pin as the chip
 // names it. { error } when the value is not valid.
 export function parseSpiOption(value, buses, pinOf, example) {
-  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'mcp4822',
+  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'mcp4822', 'sdcard',
     ...Object.keys(SPI_MEMORIES)];
   const match = new RegExp(`^(\\d+)=(${names.join('|')})(?:@([A-Za-z]*\\d+))?(?:=(.+))?$`).exec(value);
   const pin = match === null || match[3] === undefined ? null : pinOf(match[3]);
   const flash = match !== null && match[2] in W25Q_DEVICES;
   const memory = match !== null && match[2] in SPI_MEMORIES;
   const leds = match !== null && (match[2] === 'ws2812' || match[2] === 'sk6812rgbw');
+  const card = match !== null && match[2] === 'sdcard';
   if (match === null || !buses.includes(Number(match[1])) || (match[3] !== undefined && pin === null) ||
-      ((match[2] === '74hc595' || match[2] === 'mcp4822' || flash || memory) && pin === null) ||
-      (match[4] !== undefined && !flash && !memory) ||
+      ((match[2] === '74hc595' || match[2] === 'mcp4822' || flash || memory || card) && pin === null) ||
+      (match[4] !== undefined && !flash && !memory && !card) || (card && match[4] === undefined) ||
       (leds && match[3] !== undefined)) {
     return { error: `--spi takes a bus (${busList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe ` +
       `@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its ` +
       `bytes>, a memory@<its chip select pin> (${Object.keys(SPI_MEMORIES).join(', ')}), maybe =<a file of its bytes>, ` +
-      `mcp4822@<its chip select pin>, or ws2812 or sk6812rgbw ` +
+      `mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, or ws2812 or sk6812rgbw ` +
       `(no pin: the LEDs take every byte), e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
+  }
+
+  const unusable = card ? sdCardImageError(match[4]) : null;
+  if (unusable !== null) {
+    return { error: `--spi sdcard takes a disk image, and '${match[4]}' ${unusable}.` };
   }
 
   return { kind: 'spi', bus: Number(match[1]), device: match[2], pin, file: match[4] ?? null };
@@ -229,6 +238,11 @@ export function makeSpiDevices(options, bus, report, watchLatch, clock) {
       const dac = new Mcp4822(report);
       watchLatch(option.pin, () => dac.deselect());
       devices.push({ device: dac, select: option.pin });
+    } else if (option.device === 'sdcard') {
+      // the card takes a command, and what follows it, while its chip select is low
+      const card = new SdCard(option.file, clock, report);
+      watchLatch(option.pin, () => card.deselect());
+      devices.push({ device: card, select: option.pin });
     } else if (option.device in SPI_MEMORIES) {
       // a memory takes the bytes sent while its chip select is low and carries out a write when it goes high
       const memory = SPI_MEMORIES[option.device](clock, report, option.file);

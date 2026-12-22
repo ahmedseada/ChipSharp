@@ -253,10 +253,27 @@ void chipsharp_isr_irq9(void)
     changed(1u << 3);
 }
 
+#if __has_include("stm32f103_device.h")
+// The program is an SPI peripheral, or an I2C target (ChipSharp.Hardware's SpiPeripheral and I2cTarget): line 4 is the
+// select pin's while an SPI peripheral is open (chipsharp_stm32_spi_peripheral.c), 1 when the interrupt was for that
+__attribute__((weak)) u32 stm32_select_rose(void)
+{
+    return 0;
+}
+
+void chipsharp_isr_irq10(void)
+{
+    if (!stm32_select_rose())
+    {
+        changed(1u << 4);
+    }
+}
+#else
 void chipsharp_isr_irq10(void)
 {
     changed(1u << 4);
 }
+#endif
 
 void chipsharp_isr_irq23(void)
 {

@@ -9,7 +9,7 @@ namespace ChipSharp.Hardware;
 /// standard output and input.
 /// <code>
 /// ConsolePort.Open();
-/// Span&lt;byte&gt; frame = stackalloc byte[64];
+/// Bytes64 frame = default;
 /// while (true)
 /// {
 ///     var count = ConsolePort.Read(frame);   // what has arrived, at once
@@ -54,7 +54,7 @@ public static class ConsolePort
     /// Sends <paramref name="bytes"/> as they are, waiting while the port has no room for them: on a UART until its send
     /// FIFO takes each byte; on a USB port while a PC is there to take them (with none, they are dropped).
     /// </summary>
-    public static void Write(ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("ConsolePort.Write");
+    public static void Write(params ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("ConsolePort.Write");
 
     /// <summary>Sends one byte, as <see cref="Write"/> does.</summary>
     public static void WriteByte(byte value) => throw ChipOnly.Method("ConsolePort.WriteByte");

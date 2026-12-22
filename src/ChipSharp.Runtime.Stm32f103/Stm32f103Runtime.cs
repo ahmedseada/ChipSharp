@@ -36,7 +36,7 @@ namespace ChipSharp.Runtime.Stm32f103;
 /// targets/chip/stm32f103c8.json says what the chip is and why the start-up is as it is; docs/targets/bluepill.md has the
 /// ARMv7-M base's design, which the chips to come build on.
 /// </summary>
-public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime
+public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime, IDeviceModeRuntime, ICanRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32f103c8.json).</summary>
     public const string RegistersFileName = "stm32f103c8_registers.h";
@@ -104,6 +104,47 @@ public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
+    }
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget, the STM32F103's and the STM32F411's; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "chipsharp_stm32_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral, the STM32F103's and the STM32F411's; only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "chipsharp_stm32_spi_peripheral.c";
+
+    /// <summary>What those two files need of this chip: its pins, DMA and interrupts.</summary>
+    public const string DeviceHeaderFileName = "stm32f103_device.h";
+
+    /// <summary>I2cTarget's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(SpiPeripheralFileName)]);
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
+
+    /// <summary>The C file of the bxCAN (ChipSharp.Hardware.Can), bus 0; only a program that uses Can has it.</summary>
+    public const string CanFileName = "stm32f103_can.c";
+
+    /// <summary>
+    /// The CAN file (<see cref="ICanRuntime"/>), for a program that uses Can. Not on a board whose console is the USB port:
+    /// bxCAN and USB share their 512 bytes of SRAM and cannot run together (RM0008 Rev 21, 24.1), which chipsharp check
+    /// says first (the chip's "can.usbConsole").
+    /// </summary>
+    public RuntimeSources Can(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return ConsoleOnUsb(target)
+            ? throw new ChipSharpException($"Target '{target.Name}': its console is the USB port, and the STM32F103's bxCAN " +
+                "and USB share their 512 bytes of SRAM and cannot run together (RM0008 Rev 21, 24.1): build the program " +
+                "for 'bluepill', whose console is USART1, to use Can.")
+            : new RuntimeSources([Source(CanFileName)]);
     }
 
     /// <summary>

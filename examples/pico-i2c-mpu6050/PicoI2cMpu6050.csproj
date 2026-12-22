@@ -7,5 +7,7 @@
   <ItemGroup>
     <!-- I2c and Timing: the Pico's hardware from C# -->
     <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <!-- Mpu6050.Address: the chip's address by name -->
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
   </ItemGroup>
 </Project>

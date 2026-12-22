@@ -11,7 +11,7 @@ A potentiometer's reading and its voltage on a 16x2 character LCD, on WCH's CH32
 
 The board reads the knob ten times a second on an analog input (`Adc.Read`: A7 on PD4, 0 to 1023 against the chip's
 VDD) and writes the row again when the reading has moved by 2 or more. The LCD is an HD44780 behind a PCF8574 I2C
-backpack at 0x27, on I2C1 (SDA PC1, SCL PC2), driven by `Lcd` from ChipSharp.Components, unchanged from the Pico's,
+backpack at its usual address (39, `LcdAddress.Pcf8574`), on I2C1 (SDA PC1, SCL PC2), driven by `Lcd` from ChipSharp.Components, unchanged from the Pico's,
 the Uno's and the STM8's. No heap.
 
 It is `stm8-lcd` on the CH32V003, the backpack on the same legs of the chip (the CH32V003F4P6 has the STM8S103F3P6's
@@ -58,10 +58,10 @@ It takes **6.0 KB** of the 16 KB of flash and **76 bytes** of the 2 KB of SRAM; 
 [CH32V003 page](../../docs/targets/ch32v003.md#flashing-the-ch32v003) says.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a simulated LCD at
-0x27, the knob at 0 V and at half way from 400 ms:
+address 39, the knob at 0 V and at half way from 400 ms:
 
 ```
-chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Lcd.bin --ms 1000 --i2c 0:0x27=lcd1602 --adc PD4=0V --adc PD4=1.65V@400ms
+chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Lcd.bin --ms 1000 --i2c 0:39=lcd1602 --adc PD4=0V --adc PD4=1.65V@400ms
 ```
 
 It prints the I2C transfers and, once they have settled, the LCD's rows: `LCD 0x27: |0000 = 0.000 V  |` at 98 ms

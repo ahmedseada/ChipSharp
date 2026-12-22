@@ -5,10 +5,7 @@ namespace ChipSharp.Components;
 /// the one the part meant: the SHT3x's (<see cref="Sht31"/>) and the AHT20's (<see cref="Aht20"/>), and the 1-Wire
 /// devices' (<see cref="OneWire"/>, <see cref="Ds18b20"/>).
 /// <code>
-/// Span&lt;byte&gt; word = stackalloc byte[2];
-/// word[0] = 0xBE;
-/// word[1] = 0xEF;
-/// var crc = Crc8.Sensirion(word);                 // 0x92
+/// var crc = Crc8.Sensirion(190, 239);             // 146: the SHT3x datasheet's example word
 /// var rom = Crc8.Maxim(romBytes[..7]);            // a 1-Wire ROM's eighth byte
 /// </code>
 /// </summary>
@@ -39,7 +36,7 @@ public static class Crc8
     /// The CRC of <paramref name="data"/> as the SHT3x and the AHT20 compute it (polynomial 0x31, start 0xFF, no
     /// reflection, no final XOR): 0x92 for 0xBE 0xEF; 0xFF for no bytes.
     /// </summary>
-    public static byte Sensirion(ReadOnlySpan<byte> data)
+    public static byte Sensirion(params ReadOnlySpan<byte> data)
     {
         var crc = 0xFF;
         for (var i = 0; i < data.Length; i++)
@@ -58,7 +55,7 @@ public static class Crc8
     /// final XOR): 0xA2 for the ROM bytes 02 1C B8 01 00 00 00 (Maxim's Application Note 27), 0xA1 for "123456789";
     /// 0 for no bytes, and for bytes followed by their own CRC.
     /// </summary>
-    public static byte Maxim(ReadOnlySpan<byte> data)
+    public static byte Maxim(params ReadOnlySpan<byte> data)
     {
         var crc = 0;
         for (var i = 0; i < data.Length; i++)

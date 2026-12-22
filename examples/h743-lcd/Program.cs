@@ -5,8 +5,8 @@
 // (77), and its backlight on PE10 (74) through a P-MOSFET, so it is lit while PE10 is low. It has no reset pin of its own
 // (the chip's reset resets it too), and SPI4 has no MISO here (PE13 is D/C). The panel is the IPS kind Adafruit calls the
 // "mini plugin": BGR, inverted, 26 columns and 1 row in (TftPanel.St7735MiniPlugin), which in rotation 1 is what
-// WeAct's own driver sets (MADCTL 0xA8: MY, MV, BGR; 1 column and 26 rows in). SPI4 runs at 12.5 MHz (its 100 MHz clock
-// / 8), under the ST7735's 15 MHz for writes.
+// WeAct's own driver sets (MADCTL with MY, MV and BGR set; 1 column and 26 rows in). SPI4 runs at 12.5 MHz (its
+// 100 MHz clock / 8), under the ST7735's 15 MHz for writes.
 //
 // Build (after dotnet build -c Release of the repository), in this folder:
 //   dotnet build -c Release

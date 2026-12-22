@@ -11,18 +11,18 @@ namespace ChipSharp.Frontend.Analysis;
 /// <see cref="EspIdfBuild.On"/> copy after the program is translated), so the rules here say what that copy will be:
 /// <list type="bullet">
 /// <item>it has the feature: <see cref="Lets"/>, which <see cref="WifiRules"/> asks before it refuses Wifi;</item>
-/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's pieces E2a and E2b:
-/// Storage and the parts that keep data there, ExternalFlash, and Uart.Close and DetectBaud, which the S3 has in no build;
-/// its serial ports UART0-2 with the uart event, I2C and SPI (E1), PWM and the ADC with the temperature sensor (E2a), the
-/// pulse counters and the bit streams with Ws2812Pin (E2b) are on, the block saying nothing of them:
-/// targets/chip/esp32s3.json; the classic ESP32's PWM, ADC and DAC (E2a), and its serial ports with Uart.Close and
-/// DetectBaud, I2C, SPI, pulse counters and bit streams (E2b) are on too: targets/chip/esp32.json; a block that turns a
-/// kind off has it refused here: the Wi-Fi handoff of 2026-12-20, 2.2 and 4 C; wave 2's piece E brings the rest; a kind
-/// the chip has in no build, the S3's DAC and the ESP32's temperature sensor, is refused by its own rule with the
-/// freestanding build's words, as <see cref="Lacks"/> leaves it), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
-/// there (its guard is "console": HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at
-/// all its places, which says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the
-/// freestanding build, which has them all;</item>
+/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's piece E3:
+/// ExternalFlash, which no ESP32 has in either build, and Uart.Close and DetectBaud, which the S3 has in no build; its
+/// serial ports UART0-2 with the uart event, I2C and SPI (E1), PWM and the ADC with the temperature sensor (E2a), the
+/// pulse counters and the bit streams with Ws2812Pin (E2b), Storage and the parts that keep data there, and ConsolePort
+/// (E3) are on, the block saying nothing of them: targets/chip/esp32s3.json; the classic ESP32's PWM, ADC and DAC (E2a),
+/// its serial ports with Uart.Close and DetectBaud, I2C, SPI, pulse counters and bit streams (E2b), Storage and
+/// ConsolePort (E3) are on too: targets/chip/esp32.json; a block that turns a kind off has it refused here: the Wi-Fi
+/// handoff of 2026-12-20, 2.2 and 4 C; a kind the chip has in no build, the S3's DAC and Uart.Close, the ESP32's
+/// temperature sensor and both chips' ExternalFlash, is refused by its own rule with the freestanding build's words, as
+/// <see cref="Lacks"/> leaves it): each kind is one problem, at all its places, which says so
+/// (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the freestanding build, which has
+/// them all;</item>
 /// <item>a bus clock the ESP-IDF build cannot make though the freestanding build can: the block's <c>"i2c"</c> and
 /// <c>"spi"</c> <c>"frequency"</c>, where it gives one, narrow the target's own (the ESP32's: its I2C and SPI controllers
 /// count the APB, which ESP-IDF runs at 80 MHz where the freestanding build has 40, so the slowest clocks are 2442 and 153
@@ -59,12 +59,21 @@ internal static class EspIdfRules
     /// What an ESP-IDF build may lack, by the class of ChipSharp.Hardware whose calls need it (and, for two, the methods):
     /// the capabilities each needs (those of src/ChipSharp.Abstractions/HardwareContract.cs's guards, which
     /// <see cref="SerialAnalogRules"/>, <see cref="TargetRules"/> and the other rules check), and whether an ESP-IDF build
-    /// has it at all yet (<c>Built</c>: false for ConsolePort, whatever the capabilities say).
+    /// has it at all yet (<c>Built</c>: true for each since Wi-Fi wave 2's piece E3 brought ConsolePort, whose guard, the
+    /// console, every build has; a kind a later feature's build lacks whatever the capabilities say would be false).
     /// </summary>
     private static readonly Kind[] Kinds =
     [
         new("ChipSharp.Hardware.Uart", null, ["uart"], true, "serial ports of its own (the console stays on UART0)"),
         new("ChipSharp.Hardware.Uart", ["Close", "DetectBaud"], ["uart", "uartControl"], true, "Uart.Close and Uart.DetectBaud"),
+        // Uart's line control, which no ESP-IDF build has yet ("uartLine": false in each block): Open with a frame format
+        // (Open with 7 parameters only) and the five methods, each its own problem
+        new("ChipSharp.Hardware.Uart", ["Open"], ["uart", "uartLine"], true, "frame formats for Uart.Open") { Parameters = 7 },
+        new("ChipSharp.Hardware.Uart", ["WaitSent"], ["uart", "uartLine"], true, "Uart.WaitSent"),
+        new("ChipSharp.Hardware.Uart", ["Sending"], ["uart", "uartLine"], true, "Uart.Sending"),
+        new("ChipSharp.Hardware.Uart", ["SendBreak"], ["uart", "uartLine"], true, "Uart.SendBreak"),
+        new("ChipSharp.Hardware.Uart", ["BreakReceived"], ["uart", "uartLine"], true, "Uart.BreakReceived"),
+        new("ChipSharp.Hardware.Uart", ["DriverEnable"], ["uart", "uartLine"], true, "Uart.DriverEnable"),
         new("ChipSharp.Hardware.I2c", null, ["i2c"], true, "I2C buses"),
         new("ChipSharp.Hardware.Spi", null, ["spi"], true, "SPI buses"),
         // PWM, the ADC with the temperature sensor, and the DAC: on in the ESP32-S3's and the ESP32's blocks since Wi-Fi
@@ -78,7 +87,13 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Bitstream", null, ["bitstream"], true, "bit streams (Ws2812Pin's among them)"),
         new("ChipSharp.Hardware.Storage", null, ["storage"], true, "storage (ESP-IDF has the flash)"),
         new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
-        new("ChipSharp.Hardware.ConsolePort", null, ["console"], false, "console port as bytes"),
+        new("ChipSharp.Hardware.SdBus", null, ["sdBus"], true, "SD bus"),
+        // ConsolePort on UART0 (and the S3's USB Serial/JTAG port): src/ChipSharp.Runtime.EspIdf/espidf_console_port.c (E3)
+        new("ChipSharp.Hardware.ConsolePort", null, ["console"], true, "console port as bytes"),
+        // I2S: the freestanding builds of the ESP32 and the ESP32-S3 have it (esp32_i2s.h, esp32s3_i2s.h); the ESP-IDF
+        // build's comes later, so the blocks turn "i2s" off
+        new("ChipSharp.Hardware.I2s", null, ["i2s"], false, "I2S buses"),
+        new("ChipSharp.Hardware.Can", null, ["can"], true, "driver of the TWAI controller (Can)"),
     ];
 
     /// <summary>
@@ -147,7 +162,7 @@ internal static class EspIdfRules
                     continue;
                 }
 
-                if (Lacks(target, variant, type, callee.Name) is { } kind)
+                if (Lacks(target, variant, type, callee.Name, callee.ParameterTypes.Count) is { } kind)
                 {
                     if (!kinds.TryGetValue(kind, out var unsupported))
                     {
@@ -215,8 +230,10 @@ internal static class EspIdfRules
     /// (<paramref name="variant"/>) lacks it and the target as loaded has it (where the target lacks it too, its own rule
     /// says so); null otherwise. A class's own kind comes before its methods'.
     /// </summary>
-    private static Kind? Lacks(TargetDescription target, TargetDescription variant, string type, string member) =>
-        Kinds.Where(kind => kind.Class == type && (kind.Members is null || kind.Members.Contains(member)))
+    private static Kind? Lacks(TargetDescription target, TargetDescription variant, string type, string member,
+        int parameters) =>
+        Kinds.Where(kind => kind.Class == type && (kind.Members is null || kind.Members.Contains(member))
+                && (kind.Parameters is null || kind.Parameters == parameters))
             .OrderBy(kind => kind.Members is null ? 0 : 1)
             .FirstOrDefault(kind => kind.Capabilities.All(capability => HardwareContract.Has(target, capability))
                 && (!kind.Built || kind.Capabilities.Any(capability => !HardwareContract.Has(variant, capability))));
@@ -264,6 +281,9 @@ internal static class EspIdfRules
     /// </summary>
     private sealed record Kind(string Class, string[]? Members, string[] Capabilities, bool Built, string Missing)
     {
+        /// <summary>The members' number of parameters, when only those overloads are the kind's (Uart.Open's with a format).</summary>
+        public int? Parameters { get; init; }
+
         /// <summary>What the problem names: the class, or its methods.</summary>
         public string Name => Members is null ? Class : $"{Class}.{string.Join(" and ", Members)}";
     }

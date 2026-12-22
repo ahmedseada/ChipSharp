@@ -100,7 +100,7 @@ internal struct ModuleLink<TPort, TPins> where TPort : struct, ISerialPort where
     }
 
     /// <summary>Sends <paramref name="bytes"/>.</summary>
-    public void Write(ReadOnlySpan<byte> bytes)
+    public void Write(params ReadOnlySpan<byte> bytes)
     {
         for (var i = 0; i < bytes.Length; i++)
         {

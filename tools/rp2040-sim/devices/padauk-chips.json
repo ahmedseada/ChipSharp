@@ -10,7 +10,13 @@
     "block (words a write takes at once, groups of pulses, pulses a group) and the erase's clocks. 'factoryWords' are",
     "the factory's IHRC and bandgap trims of the flash chips, each a 'ret k' (PDK14 and PDK15: 0x0200 | k) of",
     "chipsim's own value, 0x80, at the words chipsim's Pdk14 models put them (src/ChipSharp.Simulators/Pdk14/Models);",
-    "the OTP chips' are not modelled. 'like' takes every fact of another chip but its name."
+    "the OTP chips' are not modelled. 'like' takes every fact of another chip but its name.",
+    "The PMS150G is not in easypdkprog 1.3: its facts are free-pdk's development table's (branch development,",
+    "fpdkicdata.c), but the write's VDD: the table asks 7.0 V and notes that the Easy PDK's ~6.6 V works, which is",
+    "the VDD here (ChipSharp asks 6.5 V; within 5 % of 6.6 V). Its 'scramble' is how the chip keeps its words: in each run",
+    "of 'period' words from word 0, the first 'length' have their bits moved, the chip's bit (15 - p) being the program",
+    "word's bit (15 - digit p of 'bits'). The devices keep the program's words (what the chip runs, what file= holds) and",
+    "move the bits on the lines: a read sends the chip's word, a write takes it."
   ],
   "chips": [
     {
@@ -48,6 +54,15 @@
       "volts": { "read": [3.0, 5.0], "write": [5.8, 10.5] },
       "block": { "words": 2, "groups": 1, "pulses": 8 },
       "source": "fpdkicdata.c line 100"
+    },
+    {
+      "name": "PMS150G", "kind": "OTP1_2", "core": "PDK13", "id": "0x639", "addressBits": 12, "dataBits": 13,
+      "words": 1024, "excluded": ["0x3F5", "0x400"],
+      "commandVolts": { "read": [2.5, 5.5], "write": [3.5, 6.5] },
+      "volts": { "read": [2.0, 2.0], "write": [6.6, 6.5] },
+      "block": { "words": 2, "groups": 1, "pulses": 8 },
+      "scramble": { "length": 32, "period": 64, "bits": "0123f5b78da6c9e4" },
+      "source": "free-pdk's development branch, fpdkicdata.c, the PMS150G's entry (vdd_write_hv 7.0 asked, ~6.6 V works)"
     },
     {
       "name": "PMS154C", "kind": "OTP1_2", "core": "PDK14", "id": "0xE06", "addressBits": 12, "dataBits": 14,

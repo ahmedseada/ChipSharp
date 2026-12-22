@@ -18,7 +18,7 @@ already know.
 - **Write normal C#.** Pins, timers, serial ports, I2C, SPI, analog inputs and PWM come from a small library,
   `ChipSharp.Hardware`; drivers for displays, sensors, motors and other parts from `ChipSharp.Components`.
 - **Names, not numbers.** A part's I2C address, a colour, a Bluetooth company or service, a register's value in its
-  byte order: each has a name, so a program needs no hex, and `chipsharp check` points at the numbers it could name
+  byte order, a row of a picture (`Picture.Row(".##..##.")`, worked out as it builds): each has a name, so a program needs no hex, and `chipsharp check` points at the numbers it could name
   ([Names, not numbers](docs/hardware/names.md)).
 - **Build, then flash.** `chipsharp build` makes the file for the board you name (`-t uno`); `chipsharp flash`
   builds it and writes it onto the board.
@@ -72,14 +72,14 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
     [Differences from .NET and gaps](docs/language/differences-and-gaps.md) · [Memory](docs/language/memory.md) ·
     [Interrupts](docs/language/interrupts.md) · [Date and time](docs/language/date-and-time.md)
   - **Hardware** ([`ChipSharp.Hardware`](docs/hardware/index.md)): [Pins](docs/hardware/pins.md) ·
-    [Serial ports](docs/hardware/uart.md) · [The console's port](docs/hardware/console-port.md) ·
+    [Serial ports](docs/hardware/uart.md) (frame formats, breaks, RS485 driver-enable) · [The console's port](docs/hardware/console-port.md) ·
     [Analog inputs](docs/hardware/adc.md) · [PWM](docs/hardware/pwm.md) · [Analog outputs](docs/hardware/dac.md) ·
-    [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [Bit streams](docs/hardware/bitstream.md) ·
-    [Wi-Fi](docs/hardware/wifi.md) · [Bluetooth LE](docs/hardware/ble.md) · [In the simulators](docs/hardware/simulator.md)
+    [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [I2C target](docs/hardware/i2c-target.md) · [SPI peripheral](docs/hardware/spi-peripheral.md) · [SD bus](docs/hardware/sd-bus.md) · [CAN bus](docs/hardware/can.md) · [Bit streams](docs/hardware/bitstream.md) · [I2S audio](docs/hardware/i2s.md) ·
+    [Wi-Fi](docs/hardware/wifi.md) · [Bluetooth LE](docs/hardware/ble.md) · [USB devices](docs/hardware/usb-devices.md) · [Networking](docs/hardware/net.md) · [Wi-Fi access point](docs/hardware/wifi-access-point.md) · [ESP-NOW](docs/hardware/esp-now.md) · [In the simulators](docs/hardware/simulator.md)
   - **Components** ([`ChipSharp.Components`](docs/index.md#components)): [Displays](docs/components/displays.md) ·
     [LCD](docs/components/lcd.md) · [7-segment](docs/components/seven-segment.md) ·
     [I2C sensors](docs/components/i2c-sensors.md) · [I2C and SPI parts](docs/components/i2c-spi-parts.md) · [Multiplexers](docs/components/multiplexers.md) ·
-    [Clock (DS1307)](docs/components/ds1307.md) · [Clock (DS1302)](docs/components/ds1302.md) · [SD card and FAT](docs/components/sd-card-fat.md) ·
+    [Clock (DS1307)](docs/components/ds1307.md) · [Clock (DS1302)](docs/components/ds1302.md) · [Audio parts](docs/components/audio.md) · [SD card (SPI or SD bus), FAT and exFAT](docs/components/sd-card-fat.md) ·
     [Pin, PWM and serial parts](docs/components/pin-pwm-serial-parts.md) · [Radio parts](docs/components/radio-parts.md) · [Bluetooth modules](docs/components/bluetooth-modules.md) ·
     [Timing-protocol parts](docs/components/timing-protocol-parts.md)
   - **Tools:** [The chipsharp command](docs/tools/chipsharp-command.md) · [Setting up the tools](docs/tools/setup.md) ·
@@ -111,7 +111,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `blackpill-f411-usb` the Black Pill with its console on its own USB-C port (a CDC serial port, no adapter)
     - 🧪 `weact-h743` WeAct MiniSTM32H743 ([STM32H743VI](docs/targets/h743.md)): Cortex-M7 at 400 MHz, an LCD on board
       - 🧪 `weact-h743-usb` the MiniSTM32H743 with its console on its own USB-C port (a CDC serial port, no adapter)
-    - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout; Bluetooth LE beacons and a GATT peripheral through the board's SoftDevice S140 6.1.1 ([Bluetooth LE](docs/hardware/ble.md#the-nrf52840-beacon))
+    - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout; Bluetooth LE beacons, a GATT peripheral and BleSerial (the Nordic UART Service) through the board's SoftDevice S140 6.1.1, with Storage, the temperature and the USB console beside them ([Bluetooth LE](docs/hardware/ble.md#the-nrf52840-beacon))
       - 🧪 `nrf52840-supermini-usb` the SuperMini with its console on its own USB port (a CDC serial port, no adapter; a 1200-baud touch for uploads)
     - [RP2350](docs/targets/rp2350.md), its Arm cores: Cortex-M33 at 150 MHz, a 480 KB heap
       - 🧪 `rp2350-zero` Waveshare RP2350-Zero: its only LED is a WS2812, lit through PIO
@@ -136,22 +136,25 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `ch32v003-evt` WCH's evaluation board ([CH32V003](docs/targets/ch32v003.md)): 16 KB of flash, 2 KB of RAM
     - 🧪 `ch32v003-core` The black CH32V003F4P6 core board with USB-C ([CH32V003](docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core)): all 18 pins, no crystal, no LED a program can switch
   - **Xtensa**, through [Espressif's LLVM](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)
-    - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch; a program that uses `Wifi` is built as an ESP-IDF app by itself, as on the S3 ([ESP-IDF build](docs/targets/esp-idf.md#the-classic-esp32-esp32-devkitc-esp32-cam); `chipsharp setup -t esp32-devkitc --with-wifi`; wave 2 D1, proven in QEMU so far; since E2a `Pwm`, `Adc` (ADC1) and `Dac`; since E2b `Uart` (with `Close` and `DetectBaud`), `I2c`, `Spi`, `PulseCounter`, `Bitstream` and `Ws2812Pin`)
-    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM and SRAM1; no camera or SD driver yet; `Wifi` as on the DevKitC (an ESP-IDF app; its PSRAM is not the heap then)
-    - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports; a program that uses `Wifi` is built as an ESP-IDF app by itself ([ESP-IDF build](docs/targets/esp-idf.md); install it once with `chipsharp setup -t esp32s3-devkitc --with-wifi`, about 0.8 GB; wave 1, proven in QEMU so far: Main in a task on core 1, with the console, clock, events, heap and try/catch as in the freestanding build; since wave 2 E1 also `Uart` (UART0–2 and the uart event), `I2c` and `Spi`; since E2a `Pwm`, `Adc` (ADC1) and `Adc.Temperature`; since E2b `PulseCounter`, `Bitstream` and `Ws2812Pin`)
+    - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch; a program that uses `Wifi` is built as an ESP-IDF app by itself, as on the S3 ([ESP-IDF build](docs/targets/esp-idf.md#the-classic-esp32-esp32-devkitc-esp32-cam); `chipsharp setup -t esp32-devkitc --with-wifi`; wave 2 D1, proven in QEMU so far; since E2a `Pwm`, `Adc` (ADC1) and `Dac`; since E2b `Uart` (with `Close` and `DetectBaud`), `I2c`, `Spi`, `PulseCounter`, `Bitstream` and `Ws2812Pin`; since E3 `Storage` (Settings, StorageBlocks) and `ConsolePort`)
+    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM and SRAM1; no camera driver yet; a card in its slot works on an SPI bus, not yet tried on a real board; `Wifi` as on the DevKitC (an ESP-IDF app; its PSRAM is not the heap then)
+    - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports; a program that uses `Wifi` is built as an ESP-IDF app by itself ([ESP-IDF build](docs/targets/esp-idf.md); install it once with `chipsharp setup -t esp32s3-devkitc --with-wifi`, about 0.8 GB; wave 1, proven in QEMU so far: Main in a task on core 1, with the console, clock, events, heap and try/catch as in the freestanding build; since wave 2 E1 also `Uart` (UART0–2 and the uart event), `I2c` and `Spi`; since E2a `Pwm`, `Adc` (ADC1) and `Adc.Temperature`; since E2b `PulseCounter`, `Bitstream` and `Ws2812Pin`; since E3 `Storage` (Settings, StorageBlocks), `ConsolePort`, and on the N16R8 the PSRAM as the heap)
     - 🧪 `esp32s3-n16r8` USB-C ESP32-S3 N16R8 board ([ESP32-S3](docs/targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)): 16 MB of flash; the heap is its 8 MB of octal PSRAM; its WS2812 on GPIO 48 lit through the RMT (esp32s3n16r8-rgb-led)
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input, no Wi-Fi
   - **x86-64**
     - 🏠 `host` your PC: a small Windows x64 program, checked against .NET
 - **`c`**: C, compiled by [SDCC](docs/targets/pfs154-stm8s103.md) or by clang
-  - **Padauk PDK14**, one runtime and one set of examples (`examples/padauk-*`) for six chips
+  - **Padauk** (PDK13, PDK14, PDK15), one runtime and one set of examples (`examples/padauk-*`) for eight chips
     - 🧪 `pfs154-bare` the [PFS154](docs/targets/pfs154.md) on its own: 2K words of flash, 128 bytes of RAM, a console sent bit by bit on PA7
     - 🧪 `pfs172-bare` the [PFS172](docs/targets/pfs172.md) on its own: the PFS154's peer with its own pinout; discontinued
     - 🧪 `pfs122-bare` the [PFS122](docs/targets/pfs122.md) on its own: the PFS172's replacement
     - 🧪 `pms154c-bare` the [PMS154C](docs/targets/pms154c.md) on its own: the PFS154, one-time programmable
     - 🧪 `pms171b-bare` the [PMS171B](docs/targets/pms171b.md) on its own: one-time programmable, 96 bytes of RAM
     - 🧪 `pms152-bare` the [PMS152](docs/targets/pms152.md) on its own: one-time programmable, 80 bytes of RAM, one PWM output
-    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
+    - 🧪 `pms150c-bare` the [PMS150C](docs/targets/pms150c.md) on its own: the PDK13 core, one-time programmable, 1K words and 64 bytes of RAM, no port B
+    - 🧪 `pms150g-bare` the [PMS150G](docs/targets/pms150g.md) on its own: the PMS150C's successor (PDK13, one-time programmable, 1K words, 64 bytes of RAM, pull-lows), written by ChipSharp's own Easy PDK client, not easypdkprog
+    - 🧪 `pfs173-bare` the [PFS173](docs/targets/pfs173.md) on its own: the PDK15 core, 3K words of flash and 256 bytes of RAM; discontinued
+    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz`, `pms150c-bare-8mhz`, `pms150g-bare-8mhz`, `pfs173-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
   - **STM8**
     - 🧪 `stm8s103-board` the blue STM8S103F3P6 board ([STM8S103](docs/targets/stm8s103.md)): 1 KB of RAM, no `double`
   - **x86-64**

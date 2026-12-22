@@ -3,12 +3,12 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A PCA9685 on an I2C bus: sixteen PWM outputs (LED0 to LED15) of 12 bits at one frequency, 24 to 1526 Hz, at 0x40
-/// (0x40 to 0x7F as its A0 to A5 pins choose); the chip of the 16-channel servo boards. Make one,
+/// A PCA9685 on an I2C bus: sixteen PWM outputs (LED0 to LED15) of 12 bits at one frequency, 24 to 1526 Hz, at 64
+/// (64 to 127 as its A0 to A5 pins choose); the chip of the 16-channel servo boards. Make one,
 /// <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it at a frequency:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-/// var servos = new Pca9685(bus: 0);           // 0x40
+/// var servos = new Pca9685(bus: 0);           // A0 to A5 to GND
 /// servos.Open(50);                            // 50 Hz, for servos
 /// servos.Pulse(0, 1500);                      // channel 0: a 1.5 ms pulse, a servo's middle
 /// servos.Duty(15, 1024);                      // channel 15: high a quarter of the time (of 4096)

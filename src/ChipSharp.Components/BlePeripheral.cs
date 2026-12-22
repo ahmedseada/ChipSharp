@@ -41,13 +41,13 @@ public interface IBlePeripheral
     /// Advertises <paramref name="name"/> and <paramref name="manufacturerData"/> as a beacon
     /// (<see cref="Ble.Advertise(string, ReadOnlySpan{byte})"/>).
     /// </summary>
-    void Advertise(string name, ReadOnlySpan<byte> manufacturerData);
+    void Advertise(string name, params ReadOnlySpan<byte> manufacturerData);
 
     /// <summary>
     /// Advertises <paramref name="name"/>, <paramref name="company"/>'s identifier and <paramref name="data"/> as a beacon
     /// (<see cref="Ble.Advertise(string, BleCompany, ReadOnlySpan{byte})"/>).
     /// </summary>
-    void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data);
+    void Advertise(string name, BleCompany company, params ReadOnlySpan<byte> data);
 
     /// <summary>
     /// Adds a characteristic before <see cref="Start"/>; its number
@@ -77,7 +77,7 @@ public interface IBlePeripheral
     bool IsConnected { get; }
 
     /// <summary>Sets a characteristic's value, notified to a phone that subscribed (<see cref="Ble.Write"/>).</summary>
-    void Write(int characteristic, ReadOnlySpan<byte> value);
+    void Write(int characteristic, params ReadOnlySpan<byte> value);
 
     /// <summary>The oldest value the phone wrote to a characteristic, into the buffer; its length, 0 for none (<see cref="Ble.Read"/>).</summary>
     int Read(int characteristic, Span<byte> buffer);
@@ -101,10 +101,10 @@ public readonly struct BleRadio : IBlePeripheral
     public void Advertise(string name) => Ble.Advertise(name);
 
     /// <inheritdoc/>
-    public void Advertise(string name, ReadOnlySpan<byte> manufacturerData) => Ble.Advertise(name, manufacturerData);
+    public void Advertise(string name, params ReadOnlySpan<byte> manufacturerData) => Ble.Advertise(name, manufacturerData);
 
     /// <inheritdoc/>
-    public void Advertise(string name, BleCompany company, ReadOnlySpan<byte> data) => Ble.Advertise(name, company, data);
+    public void Advertise(string name, BleCompany company, params ReadOnlySpan<byte> data) => Ble.Advertise(name, company, data);
 
     /// <inheritdoc/>
     public int Characteristic(string service, string uuid, BleAccess access, int maxLength = 20) =>
@@ -128,7 +128,7 @@ public readonly struct BleRadio : IBlePeripheral
     public bool IsConnected => Ble.IsConnected;
 
     /// <inheritdoc/>
-    public void Write(int characteristic, ReadOnlySpan<byte> value) => Ble.Write(characteristic, value);
+    public void Write(int characteristic, params ReadOnlySpan<byte> value) => Ble.Write(characteristic, value);
 
     /// <inheritdoc/>
     public int Read(int characteristic, Span<byte> buffer) => Ble.Read(characteristic, buffer);

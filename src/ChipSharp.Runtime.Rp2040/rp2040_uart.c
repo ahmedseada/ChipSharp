@@ -10,7 +10,10 @@
 //   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event of [Interrupt(Event.Uart)] methods
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's
 //                                      input, UTF-8 decoded as .NET decodes it; waits for it
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   chipsharp_console_receive          the next byte of UART0's input, or -1, for the live loader (rp2040_live.c)
+//   ChipSharp_Runtime_UartFormat, ...  Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and
+//                                      DriverEnable: the end of this file, only in the build of a program that uses one
 //
 // Receiving: from Open on, each port's receive interrupt (UART0_IRQ is IRQ 20, UART1_IRQ IRQ 21; on 16 bytes in the
 // FIFO, or when the line has been quiet for 32 bits' time) moves the bytes from the FIFO into the port's buffer of
@@ -31,6 +34,11 @@
 
 #if __has_include("rp2040_usb_console.h")
 #define RP2040_USB_CONSOLE 1 // the build's marker of the USB console (Rp2040Runtime adds it for such a board alone)
+#endif
+
+#if __has_include("chipsharp_uart_line.h")
+#include "chipsharp_uart_line.h"
+#define RP2040_UART_LINE 1 // the build's marker of the line control (UartLineRuntime adds it for a program that uses it)
 #endif
 
 #define REG(address) (*(volatile unsigned int *)(address))
@@ -65,10 +73,16 @@
 #define UART_FR_BUSY (1u << 3)
 #define UART_FR_RXFE (1u << 4)
 #define UART_FR_TXFF (1u << 5)
+#define UART_DR_BE (1u << 10) // a break received (with a 0), the line control's (the end of this file)
 #define UART_LCR_H_8_BITS (3u << 5)
 #define UART_LCR_H_FIFO_ENABLE (1u << 4)
 #define UART_CR_ENABLE ((1u << 0) | (1u << 8) | (1u << 9)) // UARTEN, TXE, RXE
+#if defined(CHIPSHARP_UART_BREAKS)
+// and BEIM (a break received), in the build of a program that watches for breaks (the end of this file)
+#define UART_RECEIVE_INTERRUPTS ((1u << 4) | (1u << 6) | (1u << 9))
+#else
 #define UART_RECEIVE_INTERRUPTS ((1u << 4) | (1u << 6))  // RXIM (the FIFO is half full), RTIM (the line is quiet)
+#endif
 #define UART_IRQ(port) (20u + (unsigned int)(port))
 #define PORT_COUNT 2
 
@@ -105,9 +119,36 @@ struct port
     int tx; // the pins, while it is open
     int rx;
     unsigned char bytes[BUFFER_SIZE];
+#if defined(RP2040_UART_LINE)
+    unsigned int lcr; // LCR_H as Open and the frame format left it, which DetectBaud's reset keeps
+#if defined(CHIPSHARP_UART_BREAKS)
+    // While a break waits (break_waiting), where it came among the bytes received (a count, as head): the program takes
+    // the bytes before it, then the break (UartBreakReceived), then the bytes after it.
+    volatile unsigned int break_at;
+    volatile unsigned int break_waiting;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    unsigned int driver; // the driver-enable pin's bit in SIO's GPIO registers; 0 for none
+    volatile unsigned int driver_check; // while driver_waits, when the alarm looks at the port next (TIMERAWL's count)
+    volatile unsigned int driver_waits;
+#endif
+#endif
 };
 
 static struct port ports[PORT_COUNT];
+
+#if defined(CHIPSHARP_UART_BREAKS)
+static void break_came(struct port *port); // the line control's, at the end of this file
+#define TAKEABLE(port) ((port)->head != (port)->tail && !((port)->break_waiting && (port)->tail == (port)->break_at))
+#define RECEIVED(port) ((port)->break_waiting ? (port)->break_at : (port)->head)
+#else
+#define TAKEABLE(port) ((port)->head != (port)->tail)
+#define RECEIVED(port) ((port)->head)
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+static void driver_on(int index);
+static void driver_forget(struct port *port);
+#endif
 
 // The vector table, in RAM, once the first port is open; aligned as VTOR needs (its bits 31-8).
 static vector vectors_in_ram[VECTOR_COUNT] __attribute__((aligned(256)));
@@ -132,7 +173,17 @@ static void receive(int index)
     unsigned int base = UART_BASE(index);
     while ((REG(base + UART_FR) & UART_FR_RXFE) == 0)
     {
+#if defined(CHIPSHARP_UART_BREAKS)
+        unsigned int data = REG(base + UART_DR);
+        unsigned int value = data & 0xffu;
+        if ((data & UART_DR_BE) != 0) // a break: its zero byte is not kept
+        {
+            break_came(port);
+            continue;
+        }
+#else
         unsigned int value = REG(base + UART_DR) & 0xffu; // (bits 8-11 say what went wrong with it, if anything)
+#endif
         if (port->head - port->tail < BUFFER_SIZE)
         {
             port->bytes[port->head % BUFFER_SIZE] = (unsigned char)value;
@@ -276,6 +327,15 @@ void ChipSharp_Runtime_UartOpen(int port, int tx, int rx, int baud)
     state->rx = rx;
     state->head = 0;
     state->tail = 0;
+#if defined(RP2040_UART_LINE)
+    state->lcr = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // 8N1 again, until a frame format
+#if defined(CHIPSHARP_UART_BREAKS)
+    state->break_waiting = 0;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_forget(state);
+#endif
+#endif
 
     handle(UART_IRQ(port), port == 0 ? received_on_uart0 : received_on_uart1);
     REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
@@ -310,6 +370,9 @@ void ChipSharp_Runtime_UartWriteByte(int port, int value)
     {
     }
 
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_on(port); // the driver-enable pin high, its alarm set
+#endif
     REG(base + UART_DR) = (unsigned int)value & 0xffu;
 }
 
@@ -319,7 +382,7 @@ static int take(struct port *port)
 {
     unsigned int primask = interrupts_off();
     int value = -1;
-    if (port->head != port->tail)
+    if (TAKEABLE(port))
     {
         value = port->bytes[port->tail % BUFFER_SIZE];
         port->tail++;
@@ -337,7 +400,7 @@ int ChipSharp_Runtime_UartReadByte(int port)
 int ChipSharp_Runtime_UartAvailable(int port)
 {
     struct port *state = open_port(port);
-    return (int)(state->head - state->tail);
+    return (int)(RECEIVED(state) - state->tail);
 }
 
 // ---- The uart event ----------------------------------------------------------------------------------------------
@@ -487,6 +550,34 @@ int ChipSharp_Runtime_ConsoleRead(void)
     return (int)value;
 }
 
+// Console.KeyAvailable: 1 when Console.Read has input waiting, the second half of a char it began or a byte it read too
+// far, a byte in UART0's buffer (with the live loader, its next byte that is not a frame's, which Console.Read then takes
+// first); never waits. UART0 starts receiving on the first call, as on Console.Read's.
+#if defined(RP2040_USB_CONSOLE)
+// on a board with the USB console, rp2040_usb.c's is Console.KeyAvailable; this is UART0's, for the live loader's firmware
+#define ChipSharp_Runtime_ConsoleKeyAvailable rp2040_uart0_console_key_available
+#endif
+int ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!ports[0].open)
+    {
+        ChipSharp_Runtime_UartOpen(0, 0, 1, 115200);
+    }
+
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    if (chipsharp_live_console_byte != 0)
+    {
+        console_next = chipsharp_live_console_byte();
+        return console_next >= 0;
+    }
+
+    return ports[0].head != ports[0].tail;
+}
+
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
 //
 // Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
@@ -614,6 +705,351 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
 #endif
 #endif
 
+// ---- Uart's line control: frame formats, WaitSent and Sending, breaks, the driver-enable pin ------------------------
+//
+// Only the build of a program that uses one has this part (the build has chipsharp_uart_line.h, ChipSharp.Abstractions'
+// UartLineRuntime): every other program is compiled without it, to the byte. The header says too whether the program
+// calls Uart.BreakReceived (CHIPSHARP_UART_BREAKS: the receive interrupt above takes breaks apart from bytes) and
+// Uart.DriverEnable (CHIPSHARP_UART_DRIVER_ENABLE: UartWriteByte switches the pin on); a program that does not has
+// neither.
+//
+//   ChipSharp_Runtime_UartFormat        LCR_H's WLEN (5 to 8 bits: 7 or 8 here), PEN and EPS (the parity), STP2 (two
+//                                       stop bits), datasheet 4.2.8; the PL011 takes a new LCR_H only while it is off
+//                                       (pico-sdk 2.x's uart_set_format turns UARTEN off around it), so the port is
+//                                       off for the moment of the write, right after Open, with nothing to send yet
+//   ChipSharp_Runtime_UartWaitSent      waits until FR's BUSY is clear: "set as soon as the transmit FIFO becomes
+//   ChipSharp_Runtime_UartSending       non-empty, and remains set until the complete byte, including all the stop
+//                                       bits, has been sent from the shift register" (PL011 TRM, UARTFR); then the
+//                                       driver-enable pin low
+//   ChipSharp_Runtime_UartSendBreak     LCR_H's BRK: "a low-level is continually output on the UARTTXD output, after
+//                                       completing transmission of the current character" (datasheet 4.2.8), set once
+//                                       BUSY is clear, cleared after the break's time on TIMERAWL (a microsecond a
+//                                       count), then the mark's time, polled with the interrupts on
+//   ChipSharp_Runtime_UartBreakReceived a byte received with DR's BE set is a break (the line low past a whole
+//                                       character: the PL011 then loads a 0 into the FIFO with BE, PL011 TRM UARTDR);
+//                                       BEIM makes it raise the interrupt at once. The byte is dropped and the place
+//                                       kept (break_at), up to which UartReadByte and UartAvailable give bytes until
+//                                       UartBreakReceived takes it
+//   ChipSharp_Runtime_UartDriverEnable  the pin an SIO output, low. The PL011 has no transmit-complete interrupt (its TX
+//                                       interrupt is the FIFO's level), so timer alarm 3 (TIMER_IRQ_3: alarm 0 is the
+//                                       delays', alarm 1 the timer event's) looks at the port a character's time after
+//                                       the first byte; BUSY still set, it looks again a bit's time later when the FIFO
+//                                       is empty (TXFE), a character's when not; BUSY clear, the pin goes low: at most
+//                                       a bit's time after the last stop bit. Its handler is in the RAM vector table,
+//                                       as the receive handlers are.
+
+#if defined(RP2040_UART_LINE)
+
+#define UART_FR_TXFE (1u << 7)
+#define UART_LCR_H_BRK (1u << 0)
+#define UART_LCR_H_PEN (1u << 1)
+#define UART_LCR_H_EPS (1u << 2)
+#define UART_LCR_H_STP2 (1u << 3)
+#define UART_LCR_H_WLEN_SHIFT 5
+
+#define LINE_TIMERAWL 0x40054028u
+#define SIO_GPIO_OUT_SET 0xd0000014u
+#define SIO_GPIO_OUT_CLR 0xd0000018u
+
+// The time on TIMERAWL, a microsecond a count, passes microseconds (at least: a count that has begun is not counted).
+static void line_wait(int microseconds)
+{
+    unsigned int begun = REG(LINE_TIMERAWL);
+    while (REG(LINE_TIMERAWL) - begun <= (unsigned int)microseconds)
+    {
+    }
+}
+
+void ChipSharp_Runtime_UartFormat(int port, int parity, int data_bits, int stop_bits)
+{
+    struct port *state = open_port(port);
+    if (data_bits != 7 && data_bits != 8)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: UART{0} cannot send {1} data bits: ChipSharp's "
+            "serial ports send 7 or 8. (Parameter 'dataBits')", port, data_bits, 0, 0);
+    }
+
+    if (parity < CHIPSHARP_UART_PARITY_NONE || parity > CHIPSHARP_UART_PARITY_EVEN)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartParity: None (0), Odd (1) or "
+            "Even (2). (Parameter 'parity')", parity, 0, 0, 0);
+    }
+
+    if (stop_bits != 1 && stop_bits != 2)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartStopBits: One (1) or Two (2). "
+            "(Parameter 'stopBits')", stop_bits, 0, 0, 0);
+    }
+
+    unsigned int lcr = ((unsigned int)(data_bits - 5) << UART_LCR_H_WLEN_SHIFT) | UART_LCR_H_FIFO_ENABLE
+        | (parity != CHIPSHARP_UART_PARITY_NONE ? UART_LCR_H_PEN : 0u)
+        | (parity == CHIPSHARP_UART_PARITY_EVEN ? UART_LCR_H_EPS : 0u) | (stop_bits == 2 ? UART_LCR_H_STP2 : 0u);
+    unsigned int base = UART_BASE(port);
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+    unsigned int primask = interrupts_off();
+    REG(base + UART_CR) = 0;
+    REG(base + UART_LCR_H) = lcr;
+    REG(base + UART_CR) = UART_CR_ENABLE;
+    state->lcr = lcr;
+    interrupts_back(primask);
+}
+
+int ChipSharp_Runtime_UartSending(int port)
+{
+    open_port(port);
+    return (REG(UART_BASE(port) + UART_FR) & UART_FR_BUSY) != 0;
+}
+
+void ChipSharp_Runtime_UartWaitSent(int port)
+{
+    struct port *state = open_port(port);
+    unsigned int base = UART_BASE(port);
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    unsigned int primask = interrupts_off();
+    if (state->driver != 0 && (REG(base + UART_FR) & UART_FR_BUSY) == 0) // (a handler may have sent since)
+    {
+        REG(SIO_GPIO_OUT_CLR) = state->driver;
+        state->driver_waits = 0;
+    }
+
+    interrupts_back(primask);
+#else
+    (void)state;
+#endif
+}
+
+void ChipSharp_Runtime_UartSendBreak(int port, int break_time, int mark_time)
+{
+    struct port *state = open_port(port);
+    unsigned int base = UART_BASE(port);
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    // the pin high from now on, for the break and the mark, and no alarm to take it low: the bytes after them set one
+    unsigned int primask = interrupts_off();
+    if (state->driver != 0)
+    {
+        REG(SIO_GPIO_OUT_SET) = state->driver;
+        state->driver_waits = 0;
+    }
+
+    interrupts_back(primask);
+#else
+    (void)state;
+#endif
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+    if (break_time > 0)
+    {
+        REG(base + UART_LCR_H + ALIAS_SET) = UART_LCR_H_BRK; // (BRK alone may change while the port is on)
+        line_wait(break_time);
+        REG(base + UART_LCR_H + ALIAS_CLEAR) = UART_LCR_H_BRK;
+    }
+
+    if (mark_time > 0)
+    {
+        line_wait(mark_time);
+    }
+}
+
+#if defined(CHIPSHARP_UART_BREAKS)
+// A break has come, after the bytes before it (head): it waits there; one that comes while another waits drops the bytes
+// between the two (head back at the first), as the port keeps one. Interrupts are off (the receive handler).
+static void break_came(struct port *port)
+{
+    if (port->break_waiting)
+    {
+        port->head = port->break_at;
+    }
+    else
+    {
+        port->break_at = port->head;
+        port->break_waiting = 1;
+    }
+}
+
+int ChipSharp_Runtime_UartBreakReceived(int port)
+{
+    struct port *state = open_port(port);
+    unsigned int primask = interrupts_off();
+    int taken = state->break_waiting && state->tail == state->break_at;
+    if (taken)
+    {
+        state->break_waiting = 0;
+    }
+
+    interrupts_back(primask);
+    return taken;
+}
+#else
+// A program that does not call Uart.BreakReceived has none of it (the header says), but the contract's function is there
+int ChipSharp_Runtime_UartBreakReceived(int port)
+{
+    open_port(port);
+    return 0;
+}
+#endif
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+
+#define LINE_TIMER_ALARM3 0x4005401cu
+#define LINE_TIMER_ARMED 0x40054020u
+#define LINE_TIMER_INTR 0x40054034u
+#define LINE_TIMER_INTE 0x40054038u
+#define LINE_TIMER_INTF 0x4005403cu
+#define LINE_TIMER_ALARM3_BIT (1u << 3)
+#define LINE_TIMER_IRQ_3 3u
+
+// The time bits take on the port, in microseconds, rounded up: the divisor (IBRD and FBRD, 64ths of a bit's 16 clocks) over
+// clk_peri / 16, 500 of its 64ths a microsecond at 125 MHz; and a character's bits, from LCR_H.
+static unsigned int line_bits_time(unsigned int base, unsigned int bits)
+{
+    unsigned int divisor = 64u * REG(base + UART_IBRD) + REG(base + UART_FBRD);
+    return (bits * divisor + 499u) / 500u;
+}
+
+static unsigned int line_character_bits(unsigned int base)
+{
+    unsigned int lcr = REG(base + UART_LCR_H);
+    return 1u + 5u + ((lcr >> UART_LCR_H_WLEN_SHIFT) & 3u) + ((lcr & UART_LCR_H_PEN) != 0) + ((lcr & UART_LCR_H_STP2) != 0 ? 2u : 1u);
+}
+
+// Alarm 3 at when (TIMERAWL's count), as rp2040_interrupts.c sets alarm 1: one for a time that has passed already is
+// disarmed and its interrupt forced (INTF), as the alarm itself would not fire until the count comes round again.
+static void driver_alarm_at(unsigned int when)
+{
+    REG(LINE_TIMER_ALARM3) = when;
+    if ((int)(REG(LINE_TIMERAWL) - when) >= 0 && (REG(LINE_TIMER_ARMED) & LINE_TIMER_ALARM3_BIT) != 0)
+    {
+        REG(LINE_TIMER_ARMED) = LINE_TIMER_ALARM3_BIT; // write 1 to disarm
+        REG(LINE_TIMER_INTF + ALIAS_SET) = LINE_TIMER_ALARM3_BIT;
+    }
+}
+
+// Each port whose pin waits and whose time has come: BUSY clear, the pin low; else a look again later. Then the alarm at
+// the earliest look to come. Interrupts are off.
+static void driver_look(void)
+{
+    unsigned int now = REG(LINE_TIMERAWL);
+    unsigned int next = 0;
+    unsigned int any = 0;
+    for (int index = 0; index < PORT_COUNT; index++)
+    {
+        struct port *port = &ports[index];
+        if (!port->driver_waits)
+        {
+            continue;
+        }
+
+        if ((int)(now - port->driver_check) >= 0)
+        {
+            unsigned int base = UART_BASE(index);
+            unsigned int flags = REG(base + UART_FR);
+            if ((flags & UART_FR_BUSY) == 0)
+            {
+                REG(SIO_GPIO_OUT_CLR) = port->driver;
+                port->driver_waits = 0;
+                continue;
+            }
+
+            port->driver_check = now + line_bits_time(base, (flags & UART_FR_TXFE) != 0 ? 1u : line_character_bits(base));
+        }
+
+        if (!any || (int)(port->driver_check - next) < 0)
+        {
+            next = port->driver_check;
+            any = 1;
+        }
+    }
+
+    if (any)
+    {
+        driver_alarm_at(next);
+    }
+}
+
+static void driver_alarm(void)
+{
+    REG(LINE_TIMER_INTF + ALIAS_CLEAR) = LINE_TIMER_ALARM3_BIT;
+    REG(LINE_TIMER_INTR) = LINE_TIMER_ALARM3_BIT; // write 1 to clear
+    driver_look();
+}
+
+// Before a byte goes into the FIFO: the pin high and, unless one is set, a look a character's time from now.
+static void driver_on(int index)
+{
+    struct port *port = &ports[index];
+    if (port->driver == 0)
+    {
+        return;
+    }
+
+    unsigned int primask = interrupts_off();
+    REG(SIO_GPIO_OUT_SET) = port->driver;
+    if (!port->driver_waits)
+    {
+        unsigned int base = UART_BASE(index);
+        port->driver_check = REG(LINE_TIMERAWL) + line_bits_time(base, line_character_bits(base));
+        port->driver_waits = 1;
+        driver_look();
+    }
+
+    interrupts_back(primask);
+}
+
+// Open and Close: the pin low, an output still, and no longer the port's.
+static void driver_forget(struct port *port)
+{
+    if (port->driver != 0)
+    {
+        REG(SIO_GPIO_OUT_CLR) = port->driver;
+        port->driver = 0;
+        port->driver_waits = 0;
+    }
+}
+
+void ChipSharp_Runtime_UartDriverEnable(int port, int pin)
+{
+    struct port *state = open_port(port);
+    if (pin < 0 || pin >= PIN_COUNT)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The RP2040 has GPIO 0 to 29; there is no GPIO "
+            "{0}. (Parameter 'pin')", pin, 0, 0, 0);
+    }
+
+    if (pin == state->tx || pin == state->rx)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is UART{1}'s TX or RX: the driver-enable pin is "
+            "another. (Parameter 'pin')", pin, port, 0, 0);
+    }
+
+    ChipSharp_Runtime_PinWrite(pin, 0);
+    ChipSharp_Runtime_PinOutput(pin);
+    unsigned int primask = interrupts_off();
+    driver_forget(state);
+    state->driver = 1u << pin;
+    handle(LINE_TIMER_IRQ_3, driver_alarm);
+    REG(LINE_TIMER_INTE + ALIAS_SET) = LINE_TIMER_ALARM3_BIT;
+    REG(NVIC_ISER) = 1u << LINE_TIMER_IRQ_3;
+    interrupts_back(primask);
+}
+#else
+// A program that does not call Uart.DriverEnable has none of it (the header says), but the contract's function is there
+void ChipSharp_Runtime_UartDriverEnable(int port, int pin)
+{
+    (void)pin;
+    open_port(port);
+}
+#endif
+#endif
+
 // ---- Uart.Close and Uart.DetectBaud ----------------------------------------------------------------------------------
 //
 // Only the build of a program that calls one has this part (the build has chipsharp_uart_control.h, ChipSharp.Abstractions'
@@ -679,6 +1115,12 @@ void ChipSharp_Runtime_UartClose(int port)
     state->watched = 0;
     state->head = 0;
     state->tail = 0;
+#if defined(CHIPSHARP_UART_BREAKS)
+    state->break_waiting = 0;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_forget(state); // the pin low: the transceiver receives
+#endif
     if (port == 0)
     {
         chipsharp_uart0_started = 0; // the console starts UART0 again, on GPIO 0 and 1 at 115200 baud
@@ -801,11 +1243,18 @@ int ChipSharp_Runtime_UartDetectBaud(int port, int timeout)
 
                 REG(base + UART_IBRD) = divisor >> 7;
                 REG(base + UART_FBRD) = (divisor & 0x7fu) >> 1;
+#if defined(RP2040_UART_LINE)
+                REG(base + UART_LCR_H) = state->lcr; // the port's frame format; also latches the divisors
+#else
                 REG(base + UART_LCR_H) = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // also latches the divisors
+#endif
                 REG(base + UART_CR) = UART_CR_ENABLE;
                 REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
                 state->head = 0;
                 state->tail = 0;
+#if defined(CHIPSHARP_UART_BREAKS)
+                state->break_waiting = 0;
+#endif
             }
 
             interrupts_back(primask);

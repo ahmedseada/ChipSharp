@@ -31,7 +31,7 @@ public struct OneWireSearch
 /// var search = default(OneWireSearch);
 /// while (bus.Search(ref search, out var rom))          // each device's ROM, once
 /// {
-///     Console.WriteLine(rom);                           // its byte 0 is its family: 0x28 for a DS18B20
+///     Console.WriteLine(rom);                           // its byte 0 is its family: Ds18b20.Family for a DS18B20
 /// }
 /// </code>
 /// </summary>

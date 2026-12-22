@@ -27,7 +27,8 @@ public sealed record PadaukSense(string Pin, double Divider, double Offset);
 /// <summary>
 /// A chip of tools/rp2040-sim/devices/padauk-chips.json, as a programmer meets it: its programming algorithm, its id, the
 /// bits of an address and of a word, its words, the excluded words (from the first to before the second), the factory's
-/// words, VDD and VPP for each operation (by name: "read", "write", "erase"), and the write's block.
+/// words, VDD and VPP for each operation (by name: "read", "write", "erase"), and the write's block; and, for a chip that
+/// keeps its words scrambled (the PMS150G), how (<see cref="Scramble"/>).
 /// </summary>
 public sealed record PadaukChip(
     string Name,
@@ -42,7 +43,66 @@ public sealed record PadaukChip(
     IReadOnlyDictionary<string, (double Vdd, double Vpp)> Volts,
     int BlockWords,
     int BlockGroups,
-    int BlockPulses);
+    int BlockPulses)
+{
+    /// <summary>How the chip keeps its words scrambled, or null (every chip but the PMS150G).</summary>
+    public PadaukScrambling? Scramble { get; init; }
+}
+
+/// <summary>
+/// How a Padauk chip keeps its words (padauk-chips.json's "scramble"; the PMS150G's, from free-pdk's development table):
+/// in each run of <paramref name="Period"/> words from word 0, the first <paramref name="Length"/> have their bits moved;
+/// <paramref name="ProgramBit"/>[n] is the program word's bit that the chip's bit n holds. The socket keeps the program's
+/// words (what the chip runs) and moves them on the lines: a read sends the chip's word, a write's word is the chip's.
+/// </summary>
+public sealed record PadaukScrambling(int Length, int Period, IReadOnlyList<int> ProgramBit)
+{
+    /// <summary>The scrambling of a "bits" text: 16 hex digits, MSB first, digit p naming the program bit of the chip's bit (15 - p).</summary>
+    public static PadaukScrambling Parse(int length, int period, string bits)
+    {
+        var programBit = new int[16];
+        for (var p = 0; p < 16; p++)
+        {
+            programBit[15 - p] = 15 - Convert.ToInt32(bits.Substring(p, 1), 16);
+        }
+
+        return new PadaukScrambling(length, period, programBit);
+    }
+
+    /// <summary>The chip's word at <paramref name="address"/> for the program's <paramref name="word"/>.</summary>
+    public int ToChip(int address, int word)
+    {
+        if (address % Period >= Length)
+        {
+            return word;
+        }
+
+        var chip = word & ~0xFFFF;
+        for (var bit = 0; bit < 16; bit++)
+        {
+            chip |= ((word >> ProgramBit[bit]) & 1) << bit;
+        }
+
+        return chip;
+    }
+
+    /// <summary>The program's word at <paramref name="address"/> for the chip's <paramref name="word"/>.</summary>
+    public int FromChip(int address, int word)
+    {
+        if (address % Period >= Length)
+        {
+            return word;
+        }
+
+        var program = word & ~0xFFFF;
+        for (var bit = 0; bit < 16; bit++)
+        {
+            program |= ((word >> bit) & 1) << ProgramBit[bit];
+        }
+
+        return program;
+    }
+}
 
 /// <summary>
 /// A Padauk chip in a programmer's socket, in programming mode, on chipsim's pins: tools/rp2040-sim/devices/padauk-socket.mjs
@@ -498,7 +558,8 @@ public sealed partial class PadaukSocket
             return _blank;
         }
 
-        return _memory[address];
+        // a chip that scrambles its words sends them as it keeps them
+        return _model.Scramble?.ToChip(address, _memory[address]) ?? _memory[address];
     }
 
     // A bit of a write's frame: a block of words and its address (FLASH_2: the address first). An OTP chip puts its id
@@ -637,6 +698,9 @@ public sealed partial class PadaukSocket
             {
                 continue;
             }
+
+            // the word as the chip keeps it, scrambled on a chip that scrambles (a blank word stays blank): the program's here
+            word = model.Scramble?.FromChip(where, word) ?? word;
 
             s.WrittenWords++;
             s.WriteLow = Math.Min(s.WriteLow, where);
@@ -879,7 +943,13 @@ public sealed partial class PadaukSocket
                     operation => (operation.Value[0].GetDouble(), operation.Value[1].GetDouble())),
                 block.GetProperty("words").GetInt32(),
                 block.GetProperty("groups").GetInt32(),
-                block.GetProperty("pulses").GetInt32());
+                block.GetProperty("pulses").GetInt32())
+            {
+                Scramble = facts.TryGetProperty("scramble", out var scramble)
+                    ? PadaukScrambling.Parse(scramble.GetProperty("length").GetInt32(), scramble.GetProperty("period").GetInt32(),
+                        scramble.GetProperty("bits").GetString()!)
+                    : null,
+            };
         }
 
         return chips;

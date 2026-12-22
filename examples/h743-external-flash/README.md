@@ -4,7 +4,7 @@ A table and a boot count in the WeAct H743's own flash chip, the W25Q64 (8 MB) o
 
 - the first run finds the flash erased, and writes a table of 256 sine steps after a `SINE` mark in its first 4 KB sector;
 - every run reads the table back and draws a quarter of the wave on the console;
-- every run counts itself: one byte a boot in the second sector, written in the first place that still reads 0xFF (no erase needed), so the count goes on across power cycles and new programs.
+- every run counts itself: one byte a boot in the second sector, written in the first place that still reads 255, all bits 1 as an erase leaves them (no erase needed), so the count goes on across power cycles and new programs.
 
 ## Wiring
 

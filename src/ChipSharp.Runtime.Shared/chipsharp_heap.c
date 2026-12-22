@@ -16,7 +16,10 @@
 //   ChipSharp_Runtime_GcCollectionCount  how many collections ran
 //   ChipSharp_Runtime_GcTotalMemory      the bytes of the objects not known to be garbage
 //   ChipSharp_Runtime_GcTotalAllocatedBytes  the bytes of every object ever made
-//   ChipSharp_Runtime_GcHeapSize         the bytes the heap has for objects
+//   ChipSharp_Runtime_GcHeapSize         the bytes the heap has for objects (ChipSharp.Hardware's Memory.HeapSize)
+//   ChipSharp_Runtime_GcHeapFree         the bytes of its free blocks (Memory.HeapFree)
+//   ChipSharp_Runtime_SystemFreeMemory   0: the RAM a system outside ChipSharp has free (Memory.SystemFree; an ESP-IDF
+//                                        build's glue has its own)
 //
 // What each runtime gives this file (chipsharp_heap_windows.c on a PC, armv6m_heap.c on an ARMv6-M chip):
 //
@@ -1166,6 +1169,32 @@ long long ChipSharp_Runtime_GcHeapSize(void)
     return (long long)heap_bytes;
 #endif
 }
+
+// ---- ChipSharp.Hardware's Memory ------------------------------------------------------------------------------------
+//
+// Numbers read at once, no object made (an interrupt handler may read them): what GcHeapSize gives is Memory.HeapSize.
+
+// Memory.HeapFree: the bytes of the free blocks, the heap's blocks less those of the objects not known to be garbage
+// (used_bytes, as GC.GetTotalMemory(false) counts them); what new objects can take now.
+long long ChipSharp_Runtime_GcHeapFree(void)
+{
+#ifndef CHIPSHARP_HEAP_REGIONS
+    uintptr_t blocks = (uintptr_t)(heap_end - heap_start);
+#else
+    uintptr_t blocks = heap_bytes;
+#endif
+    uintptr_t used = used_bytes;
+    return (long long)(blocks > used ? blocks - used : 0);
+}
+
+#ifndef CHIPSHARP_ESP_IDF
+// Memory.SystemFree: 0 where nothing but ChipSharp takes RAM (a freestanding chip, the PC: the heap is ChipSharp's
+// alone). An ESP-IDF build's glue gives ESP-IDF's free internal RAM instead (src/ChipSharp.Runtime.EspIdf/espidf_xtensa.c).
+long long ChipSharp_Runtime_SystemFreeMemory(void)
+{
+    return 0;
+}
+#endif
 
 // ---- The heap verifier (chipsharp build --verify-heap) ------------------------------------------------------------
 

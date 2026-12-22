@@ -7,7 +7,7 @@
 //
 // The board reads the knob on an analog input (Adc.Read: AIN4, on PD3, in 10 bits against the board's 3.3 V) ten
 // times a second, and writes the row again when the reading has moved by 2 or more. The LCD is an HD44780 behind a
-// PCF8574 I2C backpack at address 0x27, on the chip's I2C bus: SDA on PB5, SCL on PB4. PB5 is also the board's LED,
+// PCF8574 I2C backpack at address 39, on the chip's I2C bus: SDA on PB5, SCL on PB4. PB5 is also the board's LED,
 // which so shows the bus's traffic: it glows while the LCD is written, and the program cannot blink it.
 //
 // Lcd comes from ChipSharp.Components, unchanged from the Pico's and the Uno's. It and the I2C bus take most of the
@@ -24,8 +24,8 @@
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\Stm8Lcd.dll -t stm8s103-board
 //   chipsharp flash bin\Release\net10.0\Stm8Lcd.dll -t stm8s103-board
-// Simulate (an LCD at 0x27, the knob at 0 V, then at half way after 400 ms):
-//   chipsim stm8s103 chipsharp-output\stm8s103-board\Stm8Lcd.hex --ms 1000 --i2c 0:0x27=lcd1602 --adc PD3=0V
+// Simulate (an LCD at address 39, the knob at 0 V, then at half way after 400 ms):
+//   chipsim stm8s103 chipsharp-output\stm8s103-board\Stm8Lcd.hex --ms 1000 --i2c 0:39=lcd1602 --adc PD3=0V
 //     --adc PD3=1.65V@400ms
 
 using ChipSharp.Components;
@@ -36,7 +36,7 @@ const int Knob = 27;            // PD3 (AIN4), the potentiometer's wiper: 0 to 3
 
 Adc.Input(Knob);
 I2c.Open(Bus, sda: 13, scl: 12, frequency: 100_000);
-Lcd.Open(Bus, 0x27, columns: 16, rows: 2);  // false when no LCD answers: the Lcd calls then do nothing
+Lcd.Open(Bus);  // a 16x2 behind the usual backpack; false when no LCD answers: the Lcd calls then do nothing
 Lcd.Line(0, "Knob on PD3");
 Lcd.Line(1, "0000 = 0.000 V");
 var shown = -100;

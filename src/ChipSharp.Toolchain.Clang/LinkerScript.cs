@@ -282,6 +282,13 @@ internal static class LinkerScript
             : $"  /* down to the variables at most: the stack has all the RAM they leave */\n  {StackBottom} = {BssEnd};");
         Line($"  /* a function that checks the stack stops the program below this (see LlvmStackChecks) */");
         Line($"  {StackLimit} = {StackBottom} + {Hex(settings.StackMargin ?? StackMargin(stack))};");
+        Line();
+        // the tools' names and versions (.comment: "clang version ...", "Linker: LLD ..."), which builds of one tool write
+        // differently (Espressif's esp-clang for Linux says "Espressif clang version", its Windows build "clang version"):
+        // no part of the program, and left out, so that the .elf, and an image that holds its SHA-256 (an ESP app's
+        // app_elf_sha256), are the same whichever build of the tools made them
+        Line("  /* the tools' names and versions: not the program's, and left out */");
+        Line("  /DISCARD/ : { *(.comment) }");
         Line("}");
         return text.ToString();
     }

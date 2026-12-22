@@ -90,8 +90,8 @@ static void Leave()
 }
 
 // The timer event, every half second: the LED toggles, and every 10 s the status line; none while Main prints or waits
-// for Wi-Fi (Quiet). A handler makes no object (docs/language/interrupts.md): no text of its own, and no box, so the
-// line is written piece by piece and the address number by number (Console.WriteLine(Wifi.Address) would box it).
+// for Wi-Fi (Quiet). A handler makes no object (docs/language/interrupts.md); text printed straight away makes none, the
+// address's included, so the status line is one Console.WriteLine.
 static class Heartbeat
 {
     public const int Led = 4;
@@ -107,19 +107,7 @@ static class Heartbeat
         halfSeconds++;
         if (halfSeconds % 20 == 0 && !Quiet)
         {
-            Console.Write("[");
-            Console.Write(halfSeconds / 2);
-            Console.Write(" s] IsConnected ");
-            Console.Write(Wifi.IsConnected);
-            Console.Write(", Address ");
-            var address = Wifi.Address.Value;   // 192.168.1.42 is 0xC0A8012A
-            Console.Write((int)(address >> 24));
-            Console.Write('.');
-            Console.Write((int)((address >> 16) & 0xFF));
-            Console.Write('.');
-            Console.Write((int)((address >> 8) & 0xFF));
-            Console.Write('.');
-            Console.WriteLine((int)(address & 0xFF));
+            Console.WriteLine($"[{halfSeconds / 2} s] IsConnected {Wifi.IsConnected}, Address {Wifi.Address}");
         }
     }
 }

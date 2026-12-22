@@ -89,8 +89,15 @@ sealed class SevenSegment
 {
     const bool CommonAnode = false;      // true for displays whose segments light when their pin is low
 
-    // which segments each digit lights: bit 0 = A, bit 1 = B, ... bit 6 = G (a constant table: it stays in flash)
-    static readonly byte[] Digits = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
+    // the segments' bits: A the top, B and C down the right, D the bottom, E and F up the left, G the middle
+    const int A = 1 << 0, B = 1 << 1, C = 1 << 2, D = 1 << 3, E = 1 << 4, F = 1 << 5, G = 1 << 6;
+
+    // which segments each digit lights, 0 to 9 (a constant table: it stays in flash)
+    static readonly byte[] Digits =
+    {
+        A | B | C | D | E | F, B | C, A | B | D | E | G, A | B | C | D | G, B | C | F | G, A | C | D | F | G,
+        A | C | D | E | F | G, A | B | C, A | B | C | D | E | F | G, A | B | C | D | F | G,
+    };
 
     readonly int firstPin;
 

@@ -15,4 +15,7 @@ public static class Environment
     public static int TickCount => (int)Runtime.ClockTickCount64();
 
     public static long TickCount64 => Runtime.ClockTickCount64();
+
+    /// <summary>The line end, as .NET's on the OS the program runs on: "\r\n" on Windows and the chips, "\n" on Linux (LineEndText).</summary>
+    public static string NewLine => LineEndText.NewLine;
 }

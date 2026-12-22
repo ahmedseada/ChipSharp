@@ -44,8 +44,10 @@ public sealed class I2cMuxLogicTests
         Assert.InRange(Unsafe.SizeOf<I2cMux>(), 1, 8);
         Assert.Equal(
             [
+                ".ctor(Int32 bus, AddressPins pins, I2cMuxChip chip = Tca9548a, Int32 reset = -1)",
                 ".ctor(Int32 bus, Int32 address = 112, I2cMuxChip chip = Tca9548a, Int32 reset = -1)",
-                "Buses(I2cMuxChip chip, Int32 control)", "Command(I2cMuxChip chip, Int32 mask)", "Connect(Int32 mask)",
+                "Buses(I2cMuxChip chip, Int32 control)", "Command(I2cMuxChip chip, Int32 mask)", "Connect(I2cMuxChannels channels)",
+                "Connect(Int32 mask)",
                 "Connected()", "Disconnect()", "Interrupts()", "Interrupts(I2cMuxChip chip, Int32 control)", "Reset()",
                 "Select(Int32 channel)", "get_Address()", "get_Channels()", "get_Chip()",
             ],

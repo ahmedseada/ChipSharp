@@ -113,8 +113,8 @@ significant bit first; the ROM commands; and the search of Maxim's Application N
 ```csharp
 var bus = new OneWire(pin: 15);
 var search = default(OneWireSearch);
-while (bus.Search(ref search, out var rom)) { ... }     // each ROM once; its byte 0 the family (0x28: a DS18B20)
-bus.Reset(); bus.Select(rom); bus.Write(0x44);          // Skip(), Read(), WriteBit(bit), ReadBit()
+while (bus.Search(ref search, out var rom)) { ... }     // each ROM once; its byte 0 the family (Ds18b20.Family: a DS18B20)
+bus.Reset(); bus.Select(rom); bus.Write(Ds18b20.ConvertT);   // Skip(), Read(), WriteBit(bit), ReadBit()
 ```
 
 A slot's short times (a low of at least 1 µs, the read before 15 µs from its start) are made of `Pin.Read` calls, as
@@ -157,7 +157,7 @@ if (water.ConvertAndWait() && water.Read()) Console.WriteLine(water.CelsiusHundr
 water.Resolution(10);                            // 9 to 12 bits: 94, 188, 375 or 750 ms a measurement
 ```
 
-`CelsiusSixteenths` is the datasheet's own number (Table 1: 0x0191 is +25.0625 °C, 0xFC90 -55 °C), its undefined low
+`CelsiusSixteenths` is the datasheet's own number (Table 1: 401 is +25.0625 °C, -880 is -55 °C), its undefined low
 bits cleared at 9 to 11 bits; `Celsius` is a double. +85 °C right after power-up is the sensor's value before its first
 conversion. Only the CRC is checked, not the reserved bytes, which clones send otherwise. Several at once:
 `Ds18b20.Start(ref bus, 0)` starts them all, `Ds18b20.Wait(ref bus, 750)` waits, then each `Read`s its own. A struct of

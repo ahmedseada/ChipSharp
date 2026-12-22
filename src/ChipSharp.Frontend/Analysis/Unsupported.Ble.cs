@@ -50,8 +50,8 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A member of BleSerial on a target whose radio ChipSharp drives as a beacon and a GATT peripheral (its file's
-    /// <c>"ble.roles"</c> <c>["beacon", "peripheral"]</c>: every member of Ble), not yet as the Nordic UART Service: the
-    /// nRF52840 SuperMini since Bluetooth LE step 4. One line for all of them.
+    /// <c>"ble.roles"</c> <c>["beacon", "peripheral"]</c>: every member of Ble), not yet as the Nordic UART Service (the
+    /// role "serial", which the nRF52840 SuperMini has since Bluetooth LE step 6). One line for all of them.
     /// </summary>
     public static Unsupported BleSerialNotYet(string target) => Rule(
         $"ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target '{target}' so far (every member of " +
@@ -76,30 +76,6 @@ internal sealed partial record Unsupported
         $"{type} needs Nordic's SoftDevice {needed} in the nRF52840's flash, and the target '{target}' " +
         (present is null ? "does not have one" : $"has {present}"),
         SoftDeviceHint(needed));
-
-    /// <summary>
-    /// A call of ChipSharp.Hardware.Ble or BleSerial on a board whose console is the chip's USB port: its POWER interrupt
-    /// (IRQ 0) is the SoftDevice's, and the USB console beside it comes in a later step; <paramref name="uartBoard"/> is
-    /// the same board with its console on UARTE0.
-    /// </summary>
-    public static Unsupported BleBesideUsbConsole(string type, string target, string uartBoard) => Rule(
-        $"{type} needs Bluetooth LE, and the target '{target}' has its console on the chip's USB port, which ChipSharp " +
-        "does not run beside the SoftDevice yet",
-        $"Build for -t {uartBoard}, the same board with its console on UARTE0 (P0.06 TX, P0.08 RX, through a USB-UART " +
-        "adapter), where Bluetooth LE runs; the USB console beside the SoftDevice comes in a later step " +
-        "(docs/hardware/ble.md).");
-
-    /// <summary>
-    /// Storage.Write, Storage.Erase or Adc.Temperature in a program that uses Bluetooth LE on the nRF52840: the SoftDevice
-    /// keeps the NVMC and TEMP for itself (S140 SoftDevice Specification, "Hardware peripherals": restricted, through its
-    /// sd_flash_write, sd_flash_page_erase and sd_temp_get alone).
-    /// </summary>
-    public static Unsupported SoftDeviceKeepsFlashAndTemperature(string target) => Rule(
-        "the SoftDevice keeps the nRF52840's flash controller (NVMC) and temperature sensor (TEMP) for itself in a program " +
-        "that uses Bluetooth LE, so Storage.Write, Storage.Erase and Adc.Temperature cannot use them on the target " +
-        $"'{target}'",
-        "Through the SoftDevice's own calls they come in a later step (docs/hardware/ble.md); Storage.Read and the analog " +
-        "inputs (Adc.Read, Adc.Volts) work beside Ble, and a program without Ble has all of them.");
 
     /// <summary>A constant UUID of Ble.Characteristic in neither of its forms.</summary>
     public static Unsupported BadBleUuid(string text) => Rule(

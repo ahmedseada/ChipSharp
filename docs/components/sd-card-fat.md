@@ -1,5 +1,20 @@
 # SD card, W25Q flash and FAT file system
 
+A card of 64 GB or more comes formatted exFAT: [exFAT](#exfat) reads it.
+
+**Two ways to wire an SD card.** Both are an `IBlockDevice`, so `Fat` and `ExFat` run on either, unchanged:
+
+| | On an SPI bus: [`SdCard`](#sd-card) | On the SD bus: [`SdCardSdio`](#sd-card-on-the-sd-bus) |
+|---|---|---|
+| Boards | Any with an SPI bus, but the STM8S103, which has no room for it | `weact-h743` (its microSD slot), `blackpill-f411-usb`, `esp32s3-devkitc`, `esp32s3-n16r8` |
+| Pins | 4, and the bus can have other devices | 6, for the card alone |
+| Bits a clock | 1 | 4 |
+| Clock | 4 MHz unless you ask for more, 25 MHz at most | 25 MHz (STM32H743), 24 MHz (STM32F411), 20 MHz (ESP32-S3) |
+| CRCs | On request (`crc: true`) | Always, by the hardware |
+| Modules | Any, also the 6-pin ones with a level shifter | A 3.3 V breakout that brings out all four data lines |
+
+Take the SPI bus unless the card's speed matters or the board has a slot on the SD bus.
+
 The same `Fat` also mounts a volume in the chip's own flash, through `StorageBlocks`: see
 [Storage](../hardware/storage.md#settings-and-storageblocks).
 
@@ -77,25 +92,95 @@ the ESP32-C5, 2.2 KB of flash on the Pico, 2.5 KB of IRAM on the ESP32 and the E
 Uno; no RAM of its own but the struct and the program's 512 bytes, and nothing in a program that does not use it. It
 does not fit the STM8S103's 8 KB, and the build says so. The driver is plain C# over `Spi`, `Pin` and `Timing`
 (`src/ChipSharp.Components/SdCard.cs`). **How far it is proven:** the protocol's pieces are tested on .NET against the
-specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 0xFF, CSDs of both versions).
-The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
-the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
-has an SD card, and the owner's board will be its first real run.
+specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 255, CSDs of both versions).
+The SPI conversation itself is proven by building it for each board above (it compiles, links and fits) and, in
+the Pico's and the Uno's simulators: with no card, by `Open` saying `false` once its bound has passed, and with a model of
+a card (`--spi 0=sdcard@17=card.img`, [Buses in the simulator](../hardware/simulator.md#buses-in-the-simulator)), which it
+starts, reads and writes. The model does what this driver's sources say a card does, and was not checked against a card, so
+the owner's board will be its first real run.
+
+## SD card on the SD bus
+
+`SdCardSdio` in `ChipSharp.Components` is the same card on the chip's own 4-bit SD bus
+([SD bus](../hardware/sd-bus.md)), four bits a clock instead of one:
+
+```csharp
+var card = new SdCardSdio(clock: 44, command: 50, data0: 40, data1: 41, data2: 42, data3: 43);   // the WeAct H743's slot
+Span<byte> sector = stackalloc byte[512];
+if (card.Open())
+{
+    var disk = new Fat<SdCardSdio>(card, sector);
+    if (disk.Mount() && disk.Append("LOG.TXT", out var log))
+    {
+        disk.Write(ref log, "hello\r\n"u8);
+        disk.Close(ref log);
+    }
+}
+else
+{
+    var why = card.Error;                              // NoCard, Unusable, Timeout, ...
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new SdCardSdio(clock, command, data0, data1, data2, data3, frequency = 25_000_000)` | A card on the bus's six pins, not touched yet. `frequency` is the clock once the card is open, 25 MHz at most: the chip makes the nearest at or below |
+| `Open()` | Starts the card and finds what it is, with one data line and a clock below 400 kHz, then switches it to four lines and the faster clock |
+| `ReadBlock(block, data)`, `WriteBlock(block, data)` | A block of 512 bytes, as `SdCard`'s |
+| `Type`, `HighCapacity`, `BlockCount`, `Error` | As `SdCard`'s |
+| `Result` | What the bus said last (`SdBusResult`), for more than `Error` tells |
+
+**A write is done only when all of this went well:** the card took the command with no error, said that the block's CRC
+was right, let go of data line 0, and then reported no error and that it is ready again. Anything else makes `WriteBlock`
+`false`, and `Error` says why. The driver then brings the card back to where the next block can work. It tries nothing
+again by itself.
+
+**The wiring.** A card is a 3.3 V part, on 3V3 (2.7 to 3.6 V, up to 100 mA while it writes). All six lines are needed:
+the common 6-pin SD modules bring out only the four of an SPI bus. Take a 3.3 V breakout with all four data lines, for
+example Adafruit's Micro SD SPI or SDIO Card Breakout Board, and keep the wires short, under 10 cm.
+
+| Board | CLK | CMD | DAT0 | DAT1 | DAT2 | DAT3 |
+|---|---|---|---|---|---|---|
+| `weact-h743`, `weact-h743-usb` | PC12 (44) | PD2 (50) | PC8 (40) | PC9 (41) | PC10 (42) | PC11 (43) |
+| `blackpill-f411-usb` | PB15 (31) | PA6 (6) | PB7 (23) | PA8 (8) | PA9 (9) | PB5 (21) |
+| `esp32s3-devkitc`, `esp32s3-n16r8` | GPIO12 | GPIO11 | GPIO13 | GPIO14 | GPIO9 | GPIO10 |
+
+- On the WeAct board the slot is wired already: only a card goes in.
+- On the Black Pill the target is `blackpill-f411-usb`: DAT2 can only be PA9, which is the console on `blackpill-f411`.
+- On the ESP32-S3 other pins work too, but not the strapping pins 0, 3, 45 and 46
+  ([which, and why](../hardware/sd-bus.md#which-boards-have-it)).
+- On an ESP32 the card goes on an SPI bus. The ESP32-CAM's own slot takes it there:
+  `new SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13)`.
+
+**Pull-ups.** CMD and DAT0 to DAT3 need 10 to 100 kOhm each to 3.3 V; CLK needs none. The WeAct board has them. On a
+breakout without them add 10 kOhm to each, on DAT3 above all: a card that sees DAT3 low when it is reset goes into its
+SPI mode and does not answer on this bus. `Open` turns the chip's own pull-ups on as well, which is enough on short
+wires.
+
+**Where the protocol is from.** The SD Association's specification is offered only against accepting its licence, so it
+was not read for this driver. The commands and their order come from the card makers' own documents and ST's reference
+manual, which the source names fact by fact (`src/ChipSharp.Components/SdCardSdio.cs`).
+
+**How far it is proven:** not yet tried on a real board or a real card. The driver ran on .NET against a scripted card:
+cards of the three kinds, starts that fail and blocks that fail, each followed by one that works. With `Fat` it ran in
+Renode (STM32H743, STM32F411) and in Espressif's QEMU (ESP32-S3)
+([what that shows](../hardware/sd-bus.md#how-far-it-is-proven)). Not there yet: the 50 MHz high-speed mode, several
+blocks in one command, one data line, and the slot's card-detect switch.
 
 ## W25Q flash (SPI NOR)
 
 `W25q`, a struct of 8 bytes: a Winbond W25Q16 to W25Q128 (2 to 16 MB, 3-byte addresses; not the W25Q256) on SPI, mode 0
 or 3, its /CS on any pin. 256-byte pages programmed (bits from 1 to 0 only: erase first), 4 KB sectors and 32 or 64 KB
-blocks erased to 0xFF, read from any address.
+blocks erased to 255 (every bit 1), read from any address.
 
 ```csharp
 Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
 var flash = new W25q(bus: 0, cs: 17);
-if (flash.Open())                                  // JedecId 0xEF4016, Size 4_194_304 on a W25Q32
+if (flash.Open())                                  // Size 4_194_304 on a W25Q32, from its JedecId
 {
-    flash.EraseSector(0x1000);                     // 45 ms, at most 400
-    flash.Program(0x1000, "hello"u8);              // split at the 256-byte pages itself
-    flash.Read(0x1000, bytes);                     // FastRead for SPI above 50 MHz
+    flash.EraseSector(4096);                       // 45 ms, at most 400
+    flash.Program(4096, "hello"u8);                // split at the 256-byte pages itself
+    flash.Read(4096, bytes);                       // FastRead for SPI above 50 MHz
 }
 ```
 
@@ -174,7 +259,7 @@ if (card.Open())
 | Member | What it does |
 |---|---|
 | `new Fat<TDevice>(device, sector)` | A volume on a device the program has opened, with 512 bytes of the program's as its buffer (`stackalloc byte[512]`, or a `static byte[]`); it reads nothing yet |
-| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. FAT12, FAT16 or FAT32. `false` with `Error` `NoFileSystem` (a blank card, a new memory chip), `Unsupported` (exFAT, sectors of other than 512 bytes, a damaged boot sector) or `Device` |
+| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. FAT12, FAT16 or FAT32. `false` with `Error` `NoFileSystem` (a blank card, a new memory chip), `Unsupported` (exFAT, which [`ExFat`](#exfat) reads; sectors of other than 512 bytes; a damaged boot sector) or `Device` |
 | `Format()` | A new, empty volume over the whole device, then mounted: FAT12 up to 2 MB, FAT16 above, up to about 2 GB ([Format](#format)). What the device held is gone. `false` with `Unsupported` (fewer than 4 blocks, or more than about 2 GB) or `Device` |
 | `Open(path, out file)` | A file that is there, at its start, to read and write (a READ_ONLY one to read) |
 | `Create(path, out file)` | A file made empty: a new one, or one that is there cut to nothing, its clusters freed |
@@ -211,7 +296,7 @@ deleted (`ReadOnly`).
 
 What it leaves out: **long names**: it writes 8.3 names only, in upper case, and reads directories that have long names
 without them, so a file with one is found by its 8.3 alias (`"LONGFI~1.TXT"`); a name the card keeps in lower case
-(Windows' `lower.txt`) `Name` shows so. **exFAT**: a card of 64 GB or more comes exFAT; format it FAT32. **A FAT32
+(Windows' `lower.txt`) `Name` shows so. **exFAT**: a card of 64 GB or more comes exFAT; read it with [`ExFat`](#exfat), or format it FAT32 to write it. **A FAT32
 format**: `Format` makes FAT12 and FAT16 only, up to about 2 GB; format a bigger card FAT32 on a PC. Sectors other than 512 bytes, GPT and the MBR's extended partitions; renaming and moving; cutting a file to any size
 but 0; a `Seek` past the end (`OutOfRange`); reading or writing several blocks in one command; FAT32's backup boot
 sector and the "clean" bits of the FAT, which it leaves as they are; the time of day, which is the program's to set in
@@ -273,8 +358,8 @@ then one file deleted and the other's every entry whole; a full volume; a full r
 (rp2040js, avr8js, chipsim's ch32v003, esp32c5, esp32 and esp32s3) over that RAM disk, a FAT16 volume the program makes
 up block by block: it reads `HELLO.TXT` to the byte and lists the root, appends a line to `LOG.TXT`, and calls every
 member (but on the CH32V003, where that does not fit), printing exactly what the same program prints on .NET. It has
-not run on a card yet: no simulator here has an SD card, so `examples/pico-sd-log` is proven by building it and by its
-wiring, and the owner's card will be its first real run.
+not run on a real card yet: on the simulated Pico `examples/pico-sd-log` appends its lines to a FAT16 volume on the model of a
+card (above), and the owner's card will be its first real run.
 
 ### Format
 
@@ -323,3 +408,105 @@ directory, nothing else: 3 blocks on 32 KB, 45 on 2 MB; on an EEPROM through `Ee
 bytes that change. Proven on .NET for every size in the table and more (up to 2 GB, over a device that keeps only the blocks
 written), the volumes checked by fsck.fat, mtools, 7-Zip and pyfatfs as above, and on the simulated Pico on an
 MB85RS256 FRAM, a 25LC256 EEPROM and an MB85RC256V FRAM.
+
+## exFAT
+
+SDXC cards, 64 GB and up, come formatted exFAT, and so may a USB stick or a smaller card that a PC formatted so. `Fat`
+refuses such a card (`Unsupported`); `ExFat` in `ChipSharp.Components` reads it: its files and directories by their path,
+with long names, files over 4 GB, and the same method names as `Fat`. **It only reads**: it has no code that writes a
+block, so it cannot harm the card, and every call that would write is refused with `ReadOnly`. To log on a big card, format
+it FAT32 on a PC.
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0
+Span<byte> sector = stackalloc byte[512];                                   // the volume's one buffer
+Span<byte> data = stackalloc byte[64];
+if (card.Open())
+{
+    var disk = new ExFat<SdCard>(card, sector);
+    if (disk.Mount() && disk.Open("Data/Settings 2026.txt", out var file))
+    {
+        int read;
+        while ((read = disk.Read(ref file, data)) > 0)
+        {
+            for (var i = 0; i < read; i++)
+            {
+                Console.Write((char)data[i]);
+            }
+        }
+    }
+}
+```
+
+A program that takes a card of either kind tries `Fat` first, then `ExFat` over the same 512 bytes:
+
+```csharp
+var fat = new Fat<SdCard>(card, sector);
+if (fat.Mount())
+{
+    // FAT12, FAT16 or FAT32: fat reads and writes it
+}
+else if (fat.Error == FatError.Unsupported)
+{
+    var exFat = new ExFat<SdCard>(card, sector);     // fat is not used after this: they share the buffer
+    var mounted = exFat.Mount();                     // false, too, for a card that is neither: exFat.Error says why
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new ExFat<TDevice>(device, sector)` | A volume on a device the program has opened, with 512 bytes of the program's as its buffer; it reads nothing yet |
+| `Mount()` | Finds the volume: on block 0, or in the first of the MBR's four partitions that holds an exFAT boot sector; checks its boot region's checksum (and takes the backup region when the first is damaged) and its numbers. `false` with `Error` `NoFileSystem` (a blank card), `Unsupported` (another file system: try `Fat`; sectors of other than 512 bytes; a later major revision), `Damaged` or `Device` |
+| `Open(path, out file)`, `Open(entry, out file)` | A file at its start, to read: by its path, or one that `Next` or `Find` gave, with no search |
+| `Read(ref file, data)` | From the file's `Position`, which moves on: the bytes read, 0 at its end; fewer than asked on a failure, with `Error` set, and -1 when it read none |
+| `Seek(ref file, position)` | The file's `Position`, anywhere from 0 to its `Size`; it reads nothing, the next `Read` finds the place |
+| `Close(ref file)` | Closes it; nothing is left to write, so a file needs no close |
+| `file.Size`, `file.ValidSize`, `file.Position` | 64-bit numbers (`ulong`). `ValidSize` is how much of the file was ever written: what is after it reads as zeros |
+| `Find(path, out entry)` | A file's or a directory's entry: `Size`, `ValidSize`, `Attributes`, `IsDirectory`, `FirstCluster`, `NameLength` and `Modified` (as `Fat.Stamp` has a time, in the local time of what wrote it) |
+| `OpenDirectory(path, out directory)`, `OpenDirectory(entry, out directory)`, `Next(ref directory, out entry)` | A directory ("" or "/" for the root), then its files and directories one at a time; `Next` says `false` at its end, with `Error` `None` |
+| `Name(entry, into)` | The entry's name into a span of chars: how many it wrote, the whole name or as much as fits (255 chars hold any). The names stay on the card until a program asks for one |
+| `Clusters`, `ClusterBytes`, `Error`, `Device` | The volume's size in clusters, and a cluster's in bytes (up to 32 MB); why the last call failed, `None` when it did not; the device as the volume holds it, a copy |
+| `Create`, `Append`, `Write`, `Delete`, `CreateDirectory` | Refused: `false` (0 for `Write`) with `Error` `ReadOnly`, and the card is not touched |
+
+A path is names with '/' or '\' between them: 1 to 255 chars each, any but the control characters and `" * : < > ? |`. The
+case of its letters does not matter, ASCII's or not: the volume has a table of upper case letters, which it reads when a
+letter outside ASCII differs. An entry is found by its path from the root each time; to read many files of a big
+directory, go through it with `Next` and open each entry it gives.
+
+As Microsoft's exFAT file system specification has it (revision 1.00, 26 August 2019:
+https://learn.microsoft.com/windows/win32/fileio/exfat-specification), it reads files in one run of clusters (the usual way:
+a `Seek` in one costs nothing) and files in a chain of the FAT (a `Seek` back follows it from its start), one FAT or two,
+and any volume up to 2 TB, the most `IBlockDevice`'s block numbers reach. It leaves out sectors of other than 512 bytes, a
+GPT, the volume's label and the free space.
+
+**A damaged card, or one made to do harm,** gives `Damaged`: never a hang, a read outside the volume or a write. A boot
+region and each file's entries are used only when their checksum is right; sizes and cluster numbers are checked against
+the volume, and a chain that goes round is found. `Next` says `Damaged` at a file whose entries are damaged, and goes on
+after it when it is called again, so a loop over a directory can keep on until `false` with `None`. Two things are the
+program's to mind: a directory can hold itself, so a program that goes down into every directory needs a limit to its
+depth; and a name from such a card can hold characters that no name should have.
+
+What it takes, over the same program with `SdCard` alone (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`, `Name`), next
+to the same program on `Fat`:
+
+| Board | `ExFat`, reading | `Fat`, reading | The whole program: `SdCard` and `ExFat` | `SdCard`, `Fat` and `ExFat`, the second example above |
+|---|---|---|---|---|
+| `pico` | 6.8 KB of flash | 6.8 KB | 14.4 KB | 18.8 KB |
+| `uno` | 15.7 KB of flash | 17.1 KB | 25.8 KB of 31.5 | does not fit (36.4 KB) |
+| `esp32s3-devkitc` | 9.3 KB of IRAM | 8.3 KB | 19.1 KB | 25.1 KB |
+| `nrf52840-supermini` | 6.5 KB of flash | 7.0 KB | 15.8 KB | 20.1 KB |
+| `ch32v003-evt` | 8.7 KB of flash | 8.0 KB | 15.3 KB of 16 | does not fit (20.5 KB) |
+
+It is a type of its own, so a program that uses only `Fat` is the same, byte for byte, as before there was an `ExFat`. It
+takes no RAM but the struct, the program's 512 bytes and what is on the stack: an `ExFatFile` is 48 bytes.
+
+**How far it is proven:** on .NET over volumes that a script makes from the specification (its own up-case table, whose
+checksum the specification gives): with an MBR and without, clusters of 512 bytes to 32 MB, two FATs, a damaged main boot
+region, files in one run and in pieces, names of 255 chars, letters outside ASCII and sizes past what was written, every
+byte compared; two files of 4.5 and 5 GB on a 128 GB volume (at their start, on both sides of 4 GB and at their end) and
+the last block of a 2 TB one; about 50 volumes with one thing wrong in each, and 12,000 with bytes changed at random, with
+no hang, no write and no read outside the volume. And over 18 of the test images of exfatprogs (made by another
+implementation, most damaged on purpose): what is whole in them is read, and what is damaged is said to be. On the
+simulated Pico, RP2350 and Uno, with `SdCard` on the model of a card, a program that calls every member prints what the
+same program prints on .NET. On the ESP32-S3, the nRF52840 and the CH32V003 it is built only. Not yet tried on a real
+board or a real card.

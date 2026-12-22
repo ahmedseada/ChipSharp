@@ -2,11 +2,11 @@
 
 ```csharp
 if (ExternalFlash.Size == 0) { /* no flash answered */ }
-ExternalFlash.Erase(0, ExternalFlash.EraseSize);     // the first 4096 bytes to 0xFF
-ExternalFlash.Write(0, "hello"u8);                   // only where the bytes read 0xFF
+ExternalFlash.Erase(0, ExternalFlash.EraseSize);     // the first 4096 bytes to 255 (every bit 1)
+ExternalFlash.Write(0, "hello"u8);                   // only where the bytes read 255
 Span<byte> back = stackalloc byte[5];
 ExternalFlash.Read(0, back);                         // "hello"
-var word = Registers.Read(ExternalFlash.Address);    // the same bytes, where the flash is mapped: 0x6C6C6568
+var word = Registers.Read(ExternalFlash.Address);    // the same bytes, where the flash is mapped: "hell", 1819043176
 ```
 
 Some boards carry a flash chip of their own beside the microcontroller, and the chip maps it into its memory. A program
@@ -17,11 +17,11 @@ pictures, logs. `ChipSharp.Hardware.ExternalFlash` reads, writes and erases it.
 |---|---|
 | `ExternalFlash.Size` | The flash's bytes, as its ID says: 8388608 on the WeAct board. 0 when no flash answers |
 | `ExternalFlash.EraseSize` | 4096: a sector, what `Erase` works in |
-| `ExternalFlash.WriteSize` | 1: `Write` takes any byte that reads 0xFF |
+| `ExternalFlash.WriteSize` | 1: `Write` takes any byte that reads 255 |
 | `ExternalFlash.Address` | Where the flash reads like memory between calls: 0x90000000 on the STM32H743. 0 when no flash answers |
 | `ExternalFlash.Read(offset, buffer)` | Copies bytes from the flash into the buffer. True; false only when no flash answers |
-| `ExternalFlash.Write(offset, data)` | Writes the bytes, then reads them back. Every byte there must read 0xFF first: otherwise nothing is written and the result is false |
-| `ExternalFlash.Erase(offset, length)` | Sets whole sectors to 0xFF, then reads them back |
+| `ExternalFlash.Write(offset, data)` | Writes the bytes, then reads them back. Every byte there must read 255 first: otherwise nothing is written and the result is false |
+| `ExternalFlash.Erase(offset, length)` | Sets whole sectors to 255, then reads them back |
 
 The rules are `Storage`'s ([Storage](storage.md)):
 

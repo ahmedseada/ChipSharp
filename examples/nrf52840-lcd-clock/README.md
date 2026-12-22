@@ -1,6 +1,6 @@
 # nrf52840-lcd-clock
 
-A clock on a 16x2 character LCD (with its PCF8574 I2C backpack at 0x27), its time from a DS1307 real-time clock at 0x68: the program reads the DS1307 once and starts the chip's clock from it (`Clock.Start`), then shows the date and the time each second. A DS1307 that does not answer or run is set to a date to start from.
+A clock on a 16x2 character LCD (with its PCF8574 I2C backpack at its usual address, 39: `LcdAddress.Pcf8574`), its time from a DS1307 real-time clock (at 104, its one address): the program reads the DS1307 once and starts the chip's clock from it (`Clock.Start`), then shows the date and the time each second. A DS1307 that does not answer or run is set to a date to start from.
 
 ## Wiring
 
@@ -31,6 +31,6 @@ chipsharp flash bin\Release\net10.0\Nrf52840LcdClock.dll -t nrf52840-supermini
 
 ## In Renode
 
-The tests run it in Renode's nRF52840 (`Nrf52840RenodeTests`; [the nRF52840 in Renode](../../docs/targets/nrf52840.md#the-nrf52840-in-renode)), from the .elf `chipsharp build --keep` writes beside the .uf2: with nothing on its bus (Renode has no LCD or DS1307 to put there), TWIM0's address 0x27 is not acknowledged, and the program says `No LCD answers at 0x27: check its wiring.` and ends.
+The tests run it in Renode's nRF52840 (`Nrf52840RenodeTests`; [the nRF52840 in Renode](../../docs/targets/nrf52840.md#the-nrf52840-in-renode)), from the .elf `chipsharp build --keep` writes beside the .uf2: with nothing on its bus (Renode has no LCD or DS1307 to put there), TWIM0's address byte to the LCD's address (39) is not acknowledged, and the program says `No LCD answers at address 39: check its wiring.` and ends.
 
 **Not yet tried on a real board**: the nRF52840 support is built from Nordic's manuals, and no SuperMini has run it yet.

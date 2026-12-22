@@ -3,8 +3,8 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// An InvenSense MPU-6050 accelerometer and gyroscope (the GY-521 modules) on an I2C bus, at address 0x68 (AD0 low) or
-/// 0x69 (AD0 high: the address to use beside a DS1307 or DS3231, which are at 0x68 too). Make one, <see cref="Open"/>
+/// An InvenSense MPU-6050 accelerometer and gyroscope (the GY-521 modules) on an I2C bus, at address 104 (AD0 low) or
+/// 105 (AD0 high: the address to use beside a DS1307 or DS3231, which are at 104 too). Make one, <see cref="Open"/>
 /// it with the ranges, then each <see cref="Read"/> takes the latest measurement:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);

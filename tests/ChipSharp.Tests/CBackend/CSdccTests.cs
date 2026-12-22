@@ -19,7 +19,7 @@ public sealed class CSdccTests(ITestOutputHelper output) : IDisposable
         Scratch.Delete(_scratch);
     }
 
-    public static TheoryData<string> Ports => ["pdk14", "stm8"];
+    public static TheoryData<string> Ports => ["pdk13", "pdk14", "pdk15", "stm8"];
 
     [SdccFact]
     [RunsLong]

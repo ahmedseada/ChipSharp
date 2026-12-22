@@ -33,7 +33,7 @@ strip.Brightness = 64;  // a quarter: red 255 shows as 64, the background's blue
 for (var at = 0; ; at = (at + 1) % Leds)
 {
     strip.Fill(0, 0, 40);
-    strip.Set(at, 255, 0, 0);
+    strip.Set(at, Color.Red);
     strip.Show();
     Timing.DelayMilliseconds(200);
 }

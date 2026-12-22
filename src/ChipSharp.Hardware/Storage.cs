@@ -5,10 +5,10 @@ namespace ChipSharp.Hardware;
 /// leaves free, or the data EEPROM on the chips that have one and cannot write their flash (the AVRs, the STM8S103).
 /// Offsets count from the start of that area, 0 to <see cref="Size"/>:
 /// <code>
-/// Span&lt;byte&gt; count = stackalloc byte[32];          // 32: a multiple of every chip's WriteSize
+/// Bytes32 count = default;                             // 32: a multiple of every chip's WriteSize
 /// var last = Storage.Size - Storage.EraseSize;          // the area's last erase unit
-/// Storage.Read(last, count);                            // 0xFF in every byte: never written
-/// var boots = count[0] == 0xFF ? 1 : count[0] + 1;
+/// Storage.Read(last, count);                            // Storage.Erased in every byte: never written
+/// var boots = count[0] == Storage.Erased ? 1 : count[0] + 1;
 /// Storage.Erase(last, Storage.EraseSize);               // flash: erase before writing again
 /// count[0] = (byte)boots;
 /// Storage.Write(last, count);
@@ -29,9 +29,9 @@ namespace ChipSharp.Hardware;
 /// on a target without it (the PFS154, the ESP8266 for now, the PC), and <c>chipsharp build</c> says how big the area is.
 /// </para>
 /// <para>
-/// Flash is erased before it is written: <see cref="Erase"/> sets whole erase units to 0xFF, and <see cref="Write"/>
-/// writes only to bytes that read 0xFF. An EEPROM needs no erase: <see cref="EraseSize"/> and <see cref="WriteSize"/>
-/// are 1, any byte can be written at any time, and <see cref="Erase"/> sets bytes to 0xFF.
+/// Flash is erased before it is written: <see cref="Erase"/> sets whole erase units to <see cref="Erased"/>, and <see cref="Write"/>
+/// writes only to bytes that read 255. An EEPROM needs no erase: <see cref="EraseSize"/> and <see cref="WriteSize"/>
+/// are 1, any byte can be written at any time, and <see cref="Erase"/> sets bytes to 255.
 /// </para>
 /// <para>
 /// A negative offset or length, a range that runs past the end of the area, or a Write or Erase whose offset or length
@@ -55,6 +55,12 @@ namespace ChipSharp.Hardware;
 /// </remarks>
 public static class Storage
 {
+    /// <summary>
+    /// What a byte of erased flash reads, every bit 1: 255. A byte still <c>Erased</c> was never written since the last
+    /// <see cref="Erase"/>, and only such a byte can be written on flash. An EEPROM's new bytes read it too.
+    /// </summary>
+    public const byte Erased = 255;
+
     /// <summary>
     /// The bytes in the area, a multiple of <see cref="EraseSize"/>: on a 2 MB Pico about 2 MB less the program, on a 4 MB
     /// ESP32 board about 4 MB less the program, 1024 on an Uno. 0 when the program fills the flash.
@@ -81,16 +87,16 @@ public static class Storage
 
     /// <summary>
     /// Writes <paramref name="data"/> into the area at <paramref name="offset"/>, then reads it back. On flash every byte
-    /// there must read 0xFF (erased) first: when one does not, nothing is written and the result is false. The offset
+    /// there must read <see cref="Erased"/> first: when one does not, nothing is written and the result is false. The offset
     /// and the length are multiples of <see cref="WriteSize"/>. False when a byte did not read back as written (a worn
     /// or protected memory); true otherwise.
     /// </summary>
-    public static bool Write(int offset, ReadOnlySpan<byte> data) => throw ChipOnly.Method("Storage.Write");
+    public static bool Write(int offset, params ReadOnlySpan<byte> data) => throw ChipOnly.Method("Storage.Write");
 
     /// <summary>
-    /// Erases <paramref name="length"/> bytes of the area from <paramref name="offset"/> on: every byte becomes 0xFF. Both
-    /// are multiples of <see cref="EraseSize"/>: nothing outside the range is erased. False when a byte did not read 0xFF
-    /// after; true otherwise.
+    /// Erases <paramref name="length"/> bytes of the area from <paramref name="offset"/> on: every byte becomes <see cref="Erased"/>. Both
+    /// are multiples of <see cref="EraseSize"/>: nothing outside the range is erased. False when a byte did not read
+    /// <see cref="Erased"/> after; true otherwise.
     /// </summary>
     public static bool Erase(int offset, int length) => throw ChipOnly.Method("Storage.Erase");
 }

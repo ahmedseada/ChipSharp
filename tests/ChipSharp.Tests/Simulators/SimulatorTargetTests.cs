@@ -72,7 +72,7 @@ public sealed class SimulatorTargetTests : IDisposable
         {
             Assert.Contains(word, reserved);
             Assert.True(word < model.RomWords, $"0x{word:x3}");
-            Assert.Equal(0x0200 | model.FactoryTrim, chip.Cpu.Rom[word]);
+            Assert.Equal(model.Core.Encode(PdkOp.RetK, model.FactoryTrim), chip.Cpu.Rom[word]); // ret k, in the core's code
         }
 
         Assert.Equal(model.HasTm3, target.Setting("ioRegisters.tm3c") is not null);
@@ -90,6 +90,32 @@ public sealed class SimulatorTargetTests : IDisposable
         Assert.Equal(SimulatedChip.TicksPerSecond, (long)clocks["ihrcHz"]!);
         Assert.InRange(SimulatedChip.TicksPerSecond / (double)model.TicksPerIlrc, 0.99 * (double)clocks["ilrcHz"]!,
             1.01 * (double)clocks["ilrcHz"]!);
+    }
+
+    /// <summary>
+    /// Each Padauk chip's simulator runs the core its target's arch says ("pdk": the PDK13's, PDK14's or PDK15's widths),
+    /// and puts every register of its model in that core's I/O space.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Chips), MemberType = typeof(PadaukBoards))]
+    public void Every_Padauk_chips_simulator_runs_the_core_its_targets_arch_says(string chipName, string board)
+    {
+        var target = SdccPrograms.Shipped.Load(chipName);
+        Directory.CreateDirectory(_scratch);
+        var image = Path.Combine(_scratch, chipName + ".ihx");
+        File.WriteAllText(image, ":02000000760088\n:00000001FF\n"); // a word, to load
+        var model = Assert.IsType<Pdk14Chip>(Simulation.Chips[chipName](image)).Model;
+
+        Assert.True(int.Parse(target.Setting("pdk.core")!, CultureInfo.InvariantCulture) == model.Core.Number, $"{board}: {model.Core}");
+        Assert.Equal(
+            (target.Setting("pdk.ioSpace"), target.Setting("pdk.programWords"), target.Setting("pdk.ramBytes")),
+            (Text(model.Core.IoSpace), Text(model.Core.ProgramWords), Text(model.Core.RamBytes)));
+        Assert.All(model.IoRegisters, register => Assert.True(register.Value < model.Core.IoSpace,
+            $"{board}: {register.Key} at 0x{register.Value:x2}, past the {model.Core}'s I/O space"));
+        Assert.InRange(model.RomWords, 1, model.Core.ProgramWords);
+        Assert.InRange(model.RamBytes, 1, model.Core.RamBytes);
+
+        static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
     }
 
     [Fact]

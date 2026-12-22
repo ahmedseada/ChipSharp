@@ -225,7 +225,7 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
 
     /// <summary>
     /// The objects' names in the component: each source's with ".o"; the program's own .ll is always program.ll.o, so that
-    /// two programs with the same runtime have the same CMakeLists.txt and the second is only linked again.
+    /// two programs with the same runtime's files have the same list of objects (EspIdfProject.ObjectsResponse).
     /// </summary>
     internal static IReadOnlyList<string> ObjectNames(IReadOnlyList<string> sources)
     {
@@ -264,7 +264,9 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
 
     /// <summary>
     /// The project's files and objects into <paramref name="folder"/>, each only when it changed (ESP-IDF's build then does
-    /// only what a change needs); files of the component a build before had and this one does not are deleted.
+    /// only what a change needs), and the objects' response file and stamp (EspIdfProject.ObjectsResponse, ObjectsStamp),
+    /// which the component's CMakeLists.txt links with and depends on; files of the component a build before had and this
+    /// one does not are deleted.
     /// </summary>
     private static void WriteProject(string folder, IReadOnlyDictionary<string, string> project, IReadOnlyList<string> objects,
         IReadOnlyList<string> objectNames)
@@ -284,20 +286,35 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
 
             var objectsFolder = Path.Combine(folder, EspIdfProject.ObjectsFolder.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(objectsFolder);
+            var contents = new List<byte[]>();
             for (var i = 0; i < objects.Count; i++)
             {
                 var target = Path.Combine(objectsFolder, objectNames[i]);
                 var bytes = File.ReadAllBytes(objects[i]);
+                contents.Add(bytes);
                 if (!File.Exists(target) || !File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
                 {
                     File.WriteAllBytes(target, bytes);
                 }
             }
 
+            // the objects' list for the linker and their hash, which the link depends on (each only when it changed)
+            string[] listed = [EspIdfProject.ObjectsResponseFileName, EspIdfProject.ObjectsStampFileName];
+            string[] texts = [EspIdfProject.ObjectsResponse(objectNames), EspIdfProject.ObjectsStamp(objectNames, contents)];
+            for (var i = 0; i < listed.Length; i++)
+            {
+                var path = Path.Combine(objectsFolder, listed[i]);
+                var bytes = Encoding.UTF8.GetBytes(texts[i]);
+                if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+                {
+                    File.WriteAllBytes(path, bytes);
+                }
+            }
+
             // what a build before left that this one has not
             var component = Path.Combine(folder, EspIdfProject.ComponentFolder.Replace('/', Path.DirectorySeparatorChar));
             var kept = new HashSet<string>(project.Keys.Select(path => Path.GetFullPath(Path.Combine(folder, path))), StringComparer.OrdinalIgnoreCase);
-            kept.UnionWith(objectNames.Select(name => Path.GetFullPath(Path.Combine(objectsFolder, name))));
+            kept.UnionWith(objectNames.Concat(listed).Select(name => Path.GetFullPath(Path.Combine(objectsFolder, name))));
             foreach (var stale in Directory.EnumerateFiles(component, "*", SearchOption.AllDirectories)
                          .Where(path => !kept.Contains(Path.GetFullPath(path))).ToList())
             {

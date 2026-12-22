@@ -6,7 +6,7 @@ namespace ChipSharp.Hardware;
 /// sends are the program's to read, the bytes the program writes go to it.
 /// <code>
 /// BleSerial.Open("ChipSharp");
-/// Span&lt;byte&gt; bytes = stackalloc byte[64];
+/// Bytes64 bytes = default;
 /// while (true)
 /// {
 ///     var count = BleSerial.Read(bytes);   // what the phone sent, at once
@@ -29,10 +29,10 @@ namespace ChipSharp.Hardware;
 /// UART, so read them in time.
 /// </para>
 /// <para>
-/// <b>On the PC only, so far</b>: <c>-t host</c> runs it on the stand-in with a scripted phone. <c>chipsharp check</c>
-/// refuses it on every chip, the nRF52840 SuperMini too, whose radio runs <see cref="Ble"/> (BleSerial comes there in a
-/// later step), saying so for the chips whose radio ChipSharp does not drive yet (docs/hardware/ble.md). Native code
-/// only.
+/// <b>Where it runs</b>: on the PC, <c>-t host</c>, on the stand-in with a scripted phone; on the nRF52840 SuperMini
+/// (<c>-t nrf52840-supermini</c>, and <c>nrf52840-supermini-usb</c>), through Nordic's SoftDevice S140 6.1.1 that its
+/// bootloader keeps (examples/nrf52840-ble-serial). <c>chipsharp check</c> refuses it on every other chip, saying so
+/// for the chips whose radio ChipSharp does not drive yet (docs/hardware/ble.md). Native code only.
 /// </para>
 /// <para>
 /// These methods run in a program built with ChipSharp. On .NET itself they throw
@@ -60,7 +60,7 @@ public static class BleSerial
     /// is full. With no phone connected, or one that has not subscribed to TX (its app has not opened the port), they are
     /// dropped, as the USB console's are without a PC. It may wait, so an interrupt handler never calls it.
     /// </summary>
-    public static void Write(ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("BleSerial.Write");
+    public static void Write(params ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("BleSerial.Write");
 
     /// <summary>Sends one byte, as <see cref="Write"/> does.</summary>
     public static void WriteByte(byte value) => throw ChipOnly.Method("BleSerial.WriteByte");

@@ -1,10 +1,10 @@
 # Names, not numbers
 
-A ChipSharp program never needs a hex number or bytes packed by hand to talk to the chip or its parts. Each value
-that has a meaning has a name: a part's I2C address, a register's 16-bit value in its byte order, a colour, a
-Bluetooth company or service, a segment of a digit. Every name and helper here is heap-free: an enum member is a
-constant the compiler puts where it is used, and a helper is a few lines of C# over the bus, with a byte or two on the
-stack. They run on every chip, and `chipsharp check` points at the numbers a program could name
+A ChipSharp program never needs a hex number or bytes packed by hand to talk to the chip or its parts. Each value that
+has a meaning has a name: a part's I2C address, a register's 16-bit value in its byte order, a colour, a Bluetooth
+company or service, a segment of a digit, a row of a picture. Every name and helper here is heap-free: an enum member
+is a constant the compiler puts where it is used, and a helper is a few lines of C# over the bus, with a byte or two
+on the stack. They run on every chip, and `chipsharp check` points at the numbers a program could name
 ([Hints](#hints-chipsharp-check-names-the-numbers)).
 
 ```csharp
@@ -16,6 +16,8 @@ var id = I2c.ReadByte(0, Mpu6050.Address, register: 117);            // one regi
 leds.Set(0, Color.Orange);                                           // a colour by name
 leds.Set(1, new Hsv(hue: 200));                                      // or by its place on the colour wheel
 Ble.Advertise("ChipSharp", BleCompany.Testing, count);               // the company's identifier put in for you
+Uart.Write(0, 13, 10);                                               // the bytes themselves: a params span
+matrix.Row(0, Picture.Row(".##..##."));                              // a row of a picture, drawn as text
 ```
 
 ## Values from the I2C bus
@@ -181,7 +183,94 @@ Where a part takes a set of options or bits, a `[Flags]` enum names them, combin
 | `I2cMuxChannels` | `I2cMux.Connect(channels)` | `Channel0` to `Channel7`, `None` |
 | `BleAccess` | `Ble.Characteristic` | `Read`, `Write`, `Notify` |
 
-A digit's whole shape is `SevenSegment.Pattern(digit)`: a table of digits needs no hex either.
+A digit's whole shape is `SevenSegment.Pattern(digit)`: a table of digits needs no hex either. A byte that erased
+flash holds has its name too: `Storage.Erased` and `ExternalFlash.Erased` (255, every bit 1), what a byte reads before
+it is written (`if (mark[0] == ExternalFlash.Erased)`).
+
+## The bytes themselves: params
+
+Where a method sends or keeps a few bytes, it takes them one by one as well as in a span: its last parameter is a
+`params ReadOnlySpan<byte>`, so `Uart.Write(0, 13, 10)` sends a line end, with no buffer filled by hand. C# keeps the
+bytes on the stack ([Stack buffers](../language/what-compiles.md#stack-buffers)), with no heap, and a call that passes
+a span is the same call as before.
+
+| Where | Methods that take the bytes themselves |
+|---|---|
+| `ChipSharp.Hardware` | `I2c.Write(bus, address, ...)`, `Spi.Write(bus, ...)`, `Uart.Write(port, ...)`, `ConsolePort.Write(...)`, `BleSerial.Write(...)`, `Bitstream.Write(pin, ...)`, `Storage.Write(offset, ...)`, `ExternalFlash.Write(offset, ...)`, `Ble.Advertise(name, ...)`, `Ble.Advertise(name, company, ...)`, `Ble.Write(characteristic, ...)` |
+| Displays | `LedMatrix.Show(...)`, `Max7219.Show(...)`, `Tm1637.Show(...)`, `Lcd.Character(code, ...)`, `Frame.Picture(frame, width, x, y, ...)` |
+| Memories | `Write(address, ...)` of `At24c`, `Eeprom25`, `Sram23`, `Mb85rs`, `Aps6404` and of `IByteMemory`; `W25q.Program(address, ...)`; `StorageArea.Write(offset, ...)`, `ExternalFlashArea.Write(offset, ...)`, `Ds1302.WriteRam(address, ...)`, `Settings.Set(key, ...)` |
+| Other parts | `Hc595.Write(...)`, `I2cDevice.Write(...)` (and `II2cDevice`), `Nrf24.Address(...)`, `Nrf24.Listen(pipe, ...)`, `Nrf24.Send(...)`, `ModuleLink.Write(...)`, `IBlePeripheral` and `BleRadio`'s `Advertise` and `Write` |
+| Checks | `Crc8.Sensirion(...)`, `Crc8.Maxim(...)`, `Rc522.CrcA(...)`, `Rc522.Bcc(...)`, `SdCard.Crc7(...)`, `SdCard.Crc16(...)`: `Crc8.Sensirion(190, 239)` is 146, the SHT3x datasheet's example |
+
+```csharp
+I2c.Write(0, address, register, value);          // the register's number and its value, in one transfer
+Spi.Write(0, command, high, low);
+memory.Write(256, 1, 2, 3);                      // three bytes into an AT24C32 from address 256
+Bitstream.Write(16, 0, 255, 0);                  // one WS2812's green, red and blue: red
+```
+
+The arguments live in an inline array, which the interpreter (`host-vm`, `--engine interpreter`) does not have: there
+`chipsharp check` says so, and a span (of `stackalloc` or an array) does the same.
+
+## Pictures drawn as text
+
+A picture for an LED matrix, a character of your own on an LCD or an icon on an OLED is rows of pixels. `Picture.Row`
+(in `ChipSharp.Components`) takes a row drawn as text, a `#` for a pixel on and a `.` for one off, and gives its byte,
+so a picture is written as it looks:
+
+```csharp
+matrix.Show(                                    // an 8x8 matrix: LedMatrix or Max7219
+    Picture.Row("........"),
+    Picture.Row(".##..##."),
+    Picture.Row("########"),
+    Picture.Row("########"),
+    Picture.Row(".######."),
+    Picture.Row("..####.."),
+    Picture.Row("...##..."),
+    Picture.Row("........"));
+
+Lcd.Character(0,                                // an LCD's character 0, 5 pixels a row
+    Picture.Row("..#.."),
+    Picture.Row(".###."),
+    Picture.Row("#####"),
+    Picture.Row("..#.."),
+    Picture.Row("..#.."),
+    Picture.Row("..#.."),
+    Picture.Row("..#.."),
+    Picture.Row("....."));
+Lcd.WriteCharacter(15, 0, 0);                   // an arrow at the end of row 0
+
+Frame.Picture(frame, 128, 60, 28, Picture.Row("..####.."), Picture.Row(".#....#."), Picture.Row("..####.."));
+```
+
+| Part | Takes the rows | A row |
+|---|---|---|
+| `LedMatrix`, `Max7219` | `Show(rows)`, `Row(row, bits)` | 8 pixels, bit 7 the leftmost |
+| `Lcd` | `Character(code, rows)`, shown with `WriteCharacter(column, row, code)` ([LCD](../components/lcd.md#characters-of-your-own)) | 5 pixels, bit 4 the leftmost |
+| `Frame` (`Ssd1306`'s pictures) | `Picture(frame, width, x, y, rows)` | 8 pixels, bit 7 the leftmost |
+
+A row is read as a binary number, its first char the most significant bit: 8 chars give bit 7 for the leftmost pixel,
+5 chars bit 4. `.`, a space and `0` are a pixel off and any other char one on, so `"X..X"` and `"1001"` read as well as
+`"#..#"`. A row has up to 8 chars (past 8 the first ones drop off the left, as bits shifted out of a byte do); `""` and
+null are 0. `Picture.Row(".##..##.")` is 102.
+
+**What it costs: nothing.** When the row is a string literal, ChipSharp works its byte out while it builds the
+program: the call becomes the constant (src/ChipSharp.Frontend/Pictures.cs), so the string is not in the image and the
+program is the one it would be with the numbers written by hand, byte for byte (checked on the Uno, the Pico, the
+STM8S103 and the PC). The rows of a picture passed one by one are on the stack, as any `params` call's are, and a
+table of pictures in a static field is constant data in flash, as one of numbers is (on the Uno too):
+
+```csharp
+static readonly byte[] Arrows =
+{
+    Picture.Row("...#...."), Picture.Row("..###..."), Picture.Row(".#####.."), Picture.Row("...#...."),   // up
+    Picture.Row("...#...."), Picture.Row(".#####.."), Picture.Row("..###..."), Picture.Row("...#...."),   // down
+};
+matrix.Show(Arrows.AsSpan(4 * which, 4));                 // 4 rows from the top, the rest blank
+```
+
+A row that is not a literal (a string variable) is read char by char when the program runs, with no heap. It works on every chip
+and on the interpreter, where a picture's rows go in a span (`stackalloc`) rather than one by one.
 
 ## Hints: chipsharp check names the numbers
 
@@ -202,8 +291,8 @@ A hint is no problem: the program compiles, `build` does not write hints, and no
 
 - the address a program gives a part's overload that takes a number (`Lcd.Open`, `new Bme280`, `new Pcf8574`, ...),
   when the part has a name for it. A value that overload has by default gets none, as `new Bme280(bus)` and
-  `new Bme280(bus, 0x76)` are the same to the compiler; `Lcd.Open`'s number overload has no default, so 0x27 there
-  gets one;
+  `new Bme280(bus, 118)` are the same to the compiler; `Lcd.Open`'s number overload has no default, so 39 there gets
+  one;
 - red, green and blue given as three numbers to a part (`Set(index, red, green, blue)`, `new Rgb(...)`,
   `Tft.Rgb565(...)`) when `Color` has that colour;
 - a UUID as text that the SIG assigns, given to `Ble.Characteristic` where an overload takes its name (a SIG's
@@ -213,4 +302,4 @@ A hint is no problem: the program compiles, `build` does not write hints, and no
 
 A name is a constant too, so the hint goes only where a number's overload is called while a name's exists: a call
 of the name's overload gets none, and nor does a number given to `I2c`'s own methods (`Mpu6050.Address` there is a
-number as much as 0x68 is).
+number as much as 104 is).

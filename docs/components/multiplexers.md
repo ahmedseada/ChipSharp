@@ -7,7 +7,7 @@ ChipSharp.Components has two drivers, each for a whole family of chips:
   signals on one analog input (or one digital pin), picked with 1 to 4 select pins.
 - `I2cMux`: the I2C muxes, TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A and PCA9547. One I2C bus of the
   board fanned out to 2, 4 or 8 buses, so that chips with the same address each get a bus of their own: two BME280s at
-  0x76, or eight identical sensors.
+  the same address, or eight identical sensors.
 
 Both are structs of a few bytes with nothing on a heap, so they run on the smallest chips (the Uno, the CH32V003) too.
 
@@ -124,19 +124,19 @@ pin each (`new AnalogMux(common: 26, s0: 2, enable: 6)`, `... s0: 3 ...`, `... s
 
 | Chip (`I2cMuxChip`) | Buses | At once | Address | RESET | Interrupts |
 |---|---|---|---|---|---|
-| TCA9548A (TI), PCA9548A (NXP): `Tca9548a`, the default | 8 | any set | 0x70 to 0x77 | yes | no |
-| PCA9546A: `Pca9546a` | 4 | any set | 0x70 to 0x77 | yes | no |
-| PCA9545A: `Pca9545a` | 4 | any set | 0x70 to 0x73 | yes | yes |
-| PCA9544A: `Pca9544a` | 4 | one | 0x70 to 0x77 | no | yes |
-| PCA9542A: `Pca9542a` | 2 | one | 0x70 to 0x77 | no | yes |
-| PCA9547: `Pca9547` | 8 | one | 0x70 to 0x77 | yes | no |
+| TCA9548A (TI), PCA9548A (NXP): `Tca9548a`, the default | 8 | any set | 112 to 119 | yes | no |
+| PCA9546A: `Pca9546a` | 4 | any set | 112 to 119 | yes | no |
+| PCA9545A: `Pca9545a` | 4 | any set | 112 to 115 | yes | yes |
+| PCA9544A: `Pca9544a` | 4 | one | 112 to 119 | no | yes |
+| PCA9542A: `Pca9542a` | 2 | one | 112 to 119 | no | yes |
+| PCA9547: `Pca9547` | 8 | one | 112 to 119 | yes | no |
 
 How they work (TCA9548A, SCPS207H, 7.5.3 and 7.5.4; NXP's datasheets, 6.2): the chip is a single register, written as
 the one byte after its address (no register number) and read back the same way. The switches (TCA9548A, PCA9548A,
 PCA9546A, PCA9545A) take a bit for each bus, bit n for bus n, any set at once. The multiplexers take the bus's number and
-an enable bit, one bus at a time: 0x04 + n on the PCA9544A and PCA9542A, 0x08 + n on the PCA9547 (each one's Table 4).
-The address is 1110 A2 A1 A0: 0x70 with A0 to A2 to GND, up to 0x77 (TCA9548A Table 7-1); the PCA9545A has no A2, so
-0x70 to 0x73.
+an enable bit, one bus at a time: 4 + n on the PCA9544A and PCA9542A, 8 + n on the PCA9547 (each one's Table 4).
+The address is 1110 A2 A1 A0: 112 with A0 to A2 to GND, up to 119 (TCA9548A Table 7-1); the PCA9545A has no A2, so
+112 to 115.
 
 ### Your other I2C drivers work unchanged
 
@@ -144,7 +144,7 @@ After `Select`, the board's SDA and SCL are wired straight through to that bus: 
 STOP is on the bus (TCA9548A 7.5.4). Every I2C driver then works on it as it is, on the same ChipSharp bus number, as if
 its chip were on the board's own bus: `Bme280`, `Ssd1306`, `Lcd`, `Ds3231`, anything over `I2c`. Only the chips on the
 buses connected see the transfers. The others keep their state (a BME280 keeps its settings) and answer again when
-their bus is selected again. So two BME280s, both at 0x76, are two `Bme280` structs on bus 0, one used after
+their bus is selected again. So two BME280s, both at the same address, are two `Bme280` structs on bus 0, one used after
 `Select(0)`, the other after `Select(1)`:
 
 ```csharp
@@ -152,9 +152,9 @@ using ChipSharp.Components;
 using ChipSharp.Hardware;
 
 I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);     // the Pico; on the Uno: I2c.Open(0, sda: 18, scl: 19, ...)
-var mux = new I2cMux(bus: 0, address: 0x70);         // a TCA9548A, A0 to A2 to GND
-var inside = new Bme280(bus: 0);                     // at 0x76, on the mux's SD0/SC0
-var outside = new Bme280(bus: 0);                    // at 0x76 too, on SD1/SC1
+var mux = new I2cMux(bus: 0);                        // a TCA9548A, A0 to A2 to GND
+var inside = new Bme280(bus: 0);                     // SDO low, on the mux's SD0/SC0
+var outside = new Bme280(bus: 0);                    // SDO low too, on SD1/SC1
 
 mux.Select(0); inside.Open();
 mux.Select(1); outside.Open();
@@ -179,7 +179,7 @@ A TCA9548A breakout on a Pico (3.3 V) or an Uno (5 V):
 | VIN (VCC) | 3V3 (OUT) | 5V |
 | GND | GND | GND |
 | SDA, SCL | GPIO 4, GPIO 5 | A4 (SDA), A5 (SCL) |
-| A0, A1, A2 | GND for 0x70 (A0 to VCC adds 1, A1 adds 2, A2 adds 4) | the same |
+| A0, A1, A2 | GND for 112 (A0 to VCC adds 1, A1 adds 2, A2 adds 4: `AddressPins`) | the same |
 | RST | a pin of yours (`reset:`), or VCC through a resistor (many breakouts have one on it already) | the same |
 | SD0/SC0 to SD7/SC7 | a sensor's SDA/SCL on each | the same |
 
@@ -192,7 +192,7 @@ run the bus at up to 400 kHz.
 
 | Member | What it does |
 |---|---|
-| `new I2cMux(bus, address = 0x70, chip = I2cMuxChip.Tca9548a, reset = -1)` | Keeps the bus and address; makes the RESET pin an output, high, if one is given. Writes nothing to the chip. An address the chip cannot have makes one that answers nothing |
+| `new I2cMux(bus, address = 112, chip = I2cMuxChip.Tca9548a, reset = -1)` | Keeps the bus and address; makes the RESET pin an output, high, if one is given. Writes nothing to the chip. An address the chip cannot have makes one that answers nothing |
 | `new I2cMux(bus, pins, chip = I2cMuxChip.Tca9548a, reset = -1)` | The same, the address by its pins: `AddressPins.A0 \| AddressPins.A2` for A0 and A2 high, A1 low ([Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
 | `Select(channel)` | Connects that bus alone, the others off |
 | `Connect(mask)` | Connects the buses whose bits are set (bit n for bus n); 0 connects none. A multiplexer takes one at most |

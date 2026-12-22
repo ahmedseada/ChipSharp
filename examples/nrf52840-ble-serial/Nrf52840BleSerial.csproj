@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Nordic UART Service on the nRF52840 SuperMini: a phone's serial terminal over Bluetooth LE, each line it sends
+       back with its number, through Nordic's SoftDevice S140 6.1.1 its bootloader keeps: build with ChipSharp for the
+       target "nrf52840-supermini" or "nrf52840-supermini-usb" (see README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- BleSerial: the chip's radio from C#; Settings: values kept in the chip's flash, which ChipSharp compiles with the
+         program -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

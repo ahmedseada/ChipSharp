@@ -120,7 +120,7 @@ Things to know:
 - `Baud(1200)` is refused on an HM-10: the data sheet warns that after a start at 1200 it takes no more commands.
 
 Phone apps: "Serial Bluetooth Terminal" (Android; its "Bluetooth LE" device list), nRF Connect (Android and iPhone:
-the data are in service 0xFFE0, characteristic 0xFFE1), LightBlue (iPhone). A BLE module does not show in the phone's
+the data are in service `FFE0`, characteristic `FFE1`), LightBlue (iPhone). A BLE module does not show in the phone's
 Bluetooth settings list; the app finds it.
 
 ## HC-05 (classic Bluetooth)

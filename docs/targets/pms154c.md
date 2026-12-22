@@ -99,7 +99,7 @@ program 264 words of 2024 words (13.0%), RAM 9 bytes of 128 bytes (stack 48 byte
   2 MHz would be 17 cycles, 2.1% fast: too far for a USB-UART adapter beside the oscillator's own error.
 - Interrupts are off while a byte goes out: a timer or pin event waits for it, at most 174 us at 57600 baud, 87 us at
   115200.
-- Before the first byte the console sends a `U` (0x55) by itself, the line idle (high) for 16 bits before and after it.
+- Before the first byte the console sends a `U` (85, bits 01010101) by itself, the line idle (high) for 16 bits before and after it.
   easypdkprog's run mode times it to find the speed and shows what comes after it. The program does not need to know.
 - PA7 is the console's from the first write on: a program that writes to the console uses PA7 for nothing else. The
   PMS154C has PA7 on its SOP16 and DIP16 (pin 6), SOP14 (pin 5), MSOP10 (pin 3) and SOP8 (pin 2); not its SOT23-6

@@ -63,6 +63,12 @@ public sealed class IlProgram
     public Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
 
     /// <summary>
+    /// The line end of the text the library makes (<see cref="LineEnds"/>), the target's: "\r\n" unless its file says
+    /// "lineEnd": "lf". The translation folds the bodies with it, as the whole-program pass did.
+    /// </summary>
+    public string LineEnd { get; init; } = LineEnds.CarriageReturnLineFeed;
+
+    /// <summary>
     /// True when the program catches exceptions (it has a catch, and its target's code generator compiles one): its
     /// methods are those of catch mode (see <see cref="ExceptionFrames"/>), which the translation keeps to.
     /// </summary>

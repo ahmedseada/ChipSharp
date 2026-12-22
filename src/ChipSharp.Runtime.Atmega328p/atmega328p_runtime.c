@@ -663,6 +663,22 @@ void chipsharp_failure_write(const char *text, unsigned int count)
 #endif
 }
 
+#if __has_include("chipsharp_uart_line.h")
+// Uart's line control (atmega328p_uart.c's end), only in the build of a program that uses it: 1 while USART0 still sends
+// (a byte has gone to it and TXC0, which each byte clears, is not set yet: Uart.WaitSent and Sending); and the TX
+// complete interrupt's word that it has taken TXC0 (executing it clears the flag, ATmega328P datasheet 24.12.2), the last
+// byte gone, so nothing is sending.
+u8 chipsharp_usart0_sending(void)
+{
+    return sent && (REG(UCSR0A) & UCSR0A_TXC0) == 0;
+}
+
+void chipsharp_usart0_sent(void)
+{
+    sent = 0;
+}
+#endif
+
 // Before the program stops (it ended, or failed): what USART0 is still sending goes out. Polling, as interrupts may be
 // off already.
 void chipsharp_before_halt(void)

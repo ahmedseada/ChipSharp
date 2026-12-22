@@ -22,7 +22,7 @@
 //   button      between 2 and 3V3 (Pull.Down: the pin reads low until it is pressed): GPIO 2 is a strapping pin, which
 //               a button to 3V3 leaves as the board holds it at reset unless it is pressed then (an LED to GND there
 //               could hold it low)
-//   LCD         I2C backpack at 0x27 on I2C bus 0: SDA to 8, SCL to 9 (the board's SDA and SCL in Arduino's pin map),
+//   LCD         I2C backpack at 39 on I2C bus 0: SDA to 8, SCL to 9 (the board's SDA and SCL in Arduino's pin map),
 //               VCC to 5V (3V3 if the module works on it), GND to GND. Both are strapping pins, which the bus's pull-ups
 //               hold high at reset, as booting the program needs; 8 is the board's LED too, which flickers as the bus
 //               works, and 9 the BOOT button, not to be pressed while the program runs
@@ -44,7 +44,7 @@ using ChipSharp.Hardware;
 List<Lane> lanes = [new(1), new(2)];
 
 var signal = new Signal(red: 0, yellow: 1, green: 3);
-var screen = new Screen(bus: 0, sda: 8, scl: 9, address: 0x27);
+var screen = new Screen(bus: 0, sda: 8, scl: 9, address: LcdAddress.Pcf8574);
 var crossing = new Crossing(lanes, signal, turnDisplay: new(a: 4, b: 5, c: 6, d: 7, e: 10, f: 20, g: 21), screen);
 crossing.Interrupted += (lane, next) =>
     Console.WriteLine($"lane : {lane.Number} interrupted, move to lane {next.Number}");
@@ -93,10 +93,10 @@ sealed class Screen
 {
     const int SecondsColumn = 14;        // "...8s": the digit in column 14, the "s" in column 15
 
-    public Screen(int bus, int sda, int scl, int address)
+    public Screen(int bus, int sda, int scl, LcdAddress address)
     {
         I2c.Open(bus, sda, scl, frequency: 100_000);
-        Lcd.Open(bus, address, columns: 16, rows: 2);   // false when no LCD answers: the Lcd calls then do nothing
+        Lcd.Open(bus, address);   // a 16x2; false when no LCD answers: the Lcd calls then do nothing
     }
 
     public void Road(int lane, int turnLeft) => Lcd.Line(0, $"Road {lane}   turn {turnLeft}s");

@@ -29,6 +29,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <item><see cref="BitstreamFileName"/>: the RP2040's bit streams (ChipSharp.Hardware.Bitstream), on the same PIO.</item>
 /// <item><see cref="PulseCounterFileName"/>: the pulse counters (ChipSharp.Hardware.PulseCounter), a pin's edges counted
 /// by PIO2's state machines.</item>
+/// <item><see cref="I2sFileName"/>: the RP2040's I2S bus (ChipSharp.Hardware.I2s), a state machine of PIO1 with DMA.</item>
 /// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
 /// the flash after the program.</item>
 /// <item><see cref="PsramFileName"/> and <see cref="PsramHeaderFileName"/>, for a board whose heap is in a PSRAM on the
@@ -47,7 +48,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// engine is the native one alone. targets/chip/rp2350.json says what the chip is and why the start-up is as it is;
 /// docs/targets/rp2350.md has the rest.
 /// </summary>
-public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
+public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime, IDeviceModeRuntime
 {
     /// <summary>What the runtime's C files share: the registers by hand, the clocks, the interrupts, the events' entries.</summary>
     public const string ChipHeaderFileName = "rp2350_chip.h";
@@ -81,6 +82,9 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the pulse counters (PulseCounter): PIO2's state machines counting a pin's edges.</summary>
     public const string PulseCounterFileName = "rp2350_pulse_counter.c";
+
+    /// <summary>The C file with the I2S bus (I2s): a state machine of PIO1 drives SCK and WS, DMA fills and empties rings.</summary>
+    public const string I2sFileName = "rp2350_i2s.c";
 
     /// <summary>
     /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
@@ -157,6 +161,29 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
         return new RuntimeSources([Source(StorageFileName)]);
     }
 
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "chipsharp_rp2_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "chipsharp_rp2_spi_peripheral.c";
+
+    /// <summary>What those two files need of this chip: its addresses, interrupts and pins.</summary>
+    public const string DeviceHeaderFileName = "rp2350_device.h";
+
+    /// <summary>I2cTarget's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(SpiPeripheralFileName)]);
+
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
 
@@ -200,7 +227,7 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
             Source(ChipHeaderFileName), Source(SourceFileName), Source(PinsSourceFileName), Source(UartFileName),
             Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
-            Source(BitstreamFileName), Source(PulseCounterFileName),
+            Source(BitstreamFileName), Source(PulseCounterFileName), Source(I2sFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
             .. psram ? new[] { Source(PsramHeaderFileName), Source(PsramFileName), ArmV7MRuntime.HeapMemoryHeader } : [],
         ]);

@@ -4,8 +4,8 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A Texas Instruments ADS1115 analog-to-digital converter (16 bits, four inputs; an ADS1015, its 12-bit sibling, works
-/// the same way) on an I2C bus, at address 0x48 (ADDR to GND, the modules' usual one), 0x49 (to VDD), 0x4A (to SDA) or
-/// 0x4B (to SCL). Make one with its range, <see cref="Open"/> it, then each <see cref="Read(int)"/> converts an input once:
+/// the same way) on an I2C bus, at address 72 (ADDR to GND, the modules' usual one), 73 (to VDD), 74 (to SDA) or
+/// 75 (to SCL). Make one with its range, <see cref="Open"/> it, then each <see cref="Read(int)"/> converts an input once:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);
 /// var adc = new Ads1115(bus: 1, range: 4096);     // ±4.096 V
@@ -64,7 +64,7 @@ namespace ChipSharp.Components;
 /// </remarks>
 public struct Ads1115
 {
-    /// <summary>The address of an ADS1115 whose ADDR is on GND; 0x49 on VDD, 0x4A on SDA, 0x4B on SCL.</summary>
+    /// <summary>The address of an ADS1115 whose ADDR is on GND; 73 on VDD, 74 on SDA, 75 on SCL.</summary>
     public const int Address = 0x48;
 
     // the registers
@@ -82,7 +82,7 @@ public struct Ads1115
     private bool _open;
 
     /// <summary>
-    /// The ADS1115 at <paramref name="address"/> (0x48 to 0x4B) on <paramref name="bus"/>, which <see cref="I2c.Open"/>
+    /// The ADS1115 at <paramref name="address"/> (72 to 75) on <paramref name="bus"/>, which <see cref="I2c.Open"/>
     /// sets up, reading ±<paramref name="range"/> mV: 6144, 4096, 2048, 1024, 512 or 256 (another value, the smallest
     /// of them that holds it, 6144 at most). Nothing is sent until <see cref="Open"/>.
     /// </summary>

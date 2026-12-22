@@ -35,8 +35,8 @@ Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 16_000_000, mode: 0);
 var ram = new Sram23(bus: 0, cs: 17, size: 131_072);     // a 23LC1024
 if (ram.Open())                                          // sets sequential mode and reads it back
 {
-    ram.Write(0x1F000, line);                            // any address, any length that fits
-    ram.Read(0x1F000, line);
+    ram.Write(100_000, line);                            // any address, any length that fits
+    ram.Read(100_000, line);
 }
 ```
 
@@ -65,8 +65,8 @@ Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 33_000_000, mode: 0);
 var ram = new Aps6404(bus: 0, cs: 17, frequency: 33_000_000);   // the clock given to Spi.Open
 if (ram.Open())                                                  // reset, then Read ID: Size 8_388_608
 {
-    ram.Write(0x700000, line);
-    ram.Read(0x700000, line);
+    ram.Write(7_000_000, line);
+    ram.Read(7_000_000, line);
 }
 ```
 
@@ -107,9 +107,9 @@ Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
 var memory = new Mb85rs(bus: 0, cs: 17, size: 8192);      // an MB85RS64V
 if (memory.Open())
 {
-    memory.Read(0x0100, counter);
+    memory.Read(256, counter);
     counter[0]++;
-    memory.Write(0x0100, counter);                        // stored at once
+    memory.Write(256, counter);                           // stored at once
 }
 ```
 
@@ -138,21 +138,21 @@ give the FRAM's size. Its writes are stored at once, so each page's probe is ans
 page splits `At24c` makes cost a little time and nothing else (an FRAM has no pages).
 
 ```csharp
-var fram = new At24c(bus: 0, address: 0x50, size: 32768);     // an MB85RC256V (the Adafruit board)
+var fram = new At24c(bus: 0, size: 32768);                    // an MB85RC256V (the Adafruit board), A0 to A2 low
 ```
 
-| FRAM | `size` | `address` |
+| FRAM | `size` | Its address |
 |---|---|---|
-| MB85RC04V (512 bytes) | 512 | 0x50 + A2, A1 pins (the address's bit 8 is the device address's bit 0) |
-| MB85RC16, MB85RC16V (2 KB) | 2048 | 0x50 (the address's bits 8 to 10 are the device address's bits 0 to 2) |
-| MB85RC64TA, MB85RC64V, MB85RC128A, MB85RC256V, MB85RC512T | 8192, 16384, 32768, 65536 | 0x50 + A2, A1, A0 pins |
-| MB85RC1MT (128 KB) | 65536, twice | two: 0x50 + A2, A1 pins for the lower 64 KB, one more for the upper (A16 is the device address's bit 0) |
+| MB85RC04V (512 bytes) | 512 | 80, with the A2 and A1 pins (`AddressPins.A1`, `AddressPins.A2`: the address's bit 8 is the device address's bit 0) |
+| MB85RC16, MB85RC16V (2 KB) | 2048 | 80, the default (the address's bits 8 to 10 are the device address's bits 0 to 2) |
+| MB85RC64TA, MB85RC64V, MB85RC128A, MB85RC256V, MB85RC512T | 8192, 16384, 32768, 65536 | 80, with the A2, A1 and A0 pins (`AddressPins`) |
+| MB85RC1MT (128 KB) | 65536, twice | two: 80 with the A2 and A1 pins for the lower 64 KB, one more for the upper (A16 is the device address's bit 0) |
 
-The MB85RC1MT is two `At24c` of 64 KB each: `new At24c(bus: 0, address: 0x50, size: 65536)` and
-`new At24c(bus: 0, address: 0x51, size: 65536)`; a write does not run from one into the other. Cypress's FM24 FRAMs
-of the same sizes take the same addresses.
+The MB85RC1MT is two `At24c` of 64 KB each: `new At24c(bus: 0, size: 65536)` and `new At24c(bus: 0, AddressPins.A0,
+size: 65536)` (one up, the bit A16 takes, as `AddressPins.A0` adds); a write does not run from one into the other.
+Cypress's FM24 FRAMs of the same sizes take the same addresses.
 
-Proven in the simulated Pico against a model of the MB85RC (`--i2c 0:0x50=mb85rc256`): an MB85RC256V, both halves of
+Proven in the simulated Pico against a model of the MB85RC (`--i2c 0:80=mb85rc256`): an MB85RC256V, both halves of
 an MB85RC1MT and an MB85RC16, each page's probe answered at once. A board will be its first real run.
 
 ## SPI EEPROM (25LC, AT25, M95)
@@ -165,8 +165,8 @@ Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
 var memory = new Eeprom25(bus: 0, cs: 17, size: 32768);         // a 25LC256: pages of 64 bytes
 if (memory.Open())
 {
-    memory.Write(0x0100, settings);                              // a page at a time, each waited for
-    memory.Read(0x0100, settings);
+    memory.Write(256, settings);                                 // a page at a time, each waited for
+    memory.Read(256, settings);
 }
 ```
 
@@ -247,7 +247,7 @@ if (fram.Open())                                                // open it befor
 Proven on .NET over the test project's models of the chips (`Fat` finds no volume on a new chip, formats it, writes
 files that read back after a remount, the chip's bytes whole by the tests' own FAT reader; on the 25LC256 the exact
 pages written), and on the simulated Pico (`--spi 0=mb85rs256@17=fram.bin`, `--spi 0=25lc256@17`,
-`--i2c 0:0x50=mb85rc256`): an MB85RS256 formatted and a file of 1500 bytes written across clusters and read back after
+`--i2c 0:80=mb85rc256`): an MB85RS256 formatted and a file of 1500 bytes written across clusters and read back after
 a remount, the FRAM's bytes whole after the run; a 25LC256 and an MB85RC256V as two volumes at once, a log appended to
 on each and read back. The volumes `Format` makes pass fsck.fat, and mtools, 7-Zip and pyfatfs read their files. A
 board will be their first real run.

@@ -105,11 +105,15 @@ static void check_pin(chipsharp_i32 bus, chipsharp_i32 pin, int role)
         return;
     }
 
+    // role 0 is SCK, 1 TX (MOSI), 2 RX (MISO), which alone may be -1 (none)
     chipsharp_hardware_failure(role == 0
         ? "System.ArgumentException: GPIO {0} is not an SCK pin: " ESP_SPI_NAME(1) " can use " ESP_PINS_TEXT ". "
             "(Parameter 'sck')"
-        : "System.ArgumentException: GPIO {0} is not a TX pin: " ESP_SPI_NAME(1) " can use " ESP_PINS_TEXT ". "
-            "(Parameter 'tx')",
+        : role == 1
+        ? "System.ArgumentException: GPIO {0} is not a TX pin: " ESP_SPI_NAME(1) " can use " ESP_PINS_TEXT ". "
+            "(Parameter 'tx')"
+        : "System.ArgumentException: GPIO {0} is not an RX pin: " ESP_SPI_NAME(1) " can use " ESP_PINS_TEXT
+            ", or -1 for none. (Parameter 'rx')",
         pin, ESP_SPI_CONTROLLER(BUS(bus)), 0, 0);
 }
 

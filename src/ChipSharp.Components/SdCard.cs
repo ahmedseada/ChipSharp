@@ -152,9 +152,10 @@ public enum SdError : byte
 /// How it is proven: the protocol's pieces (the command frames and their CRC7, the CRC16 of a block, what the R1, R3 and
 /// R7 answers, the data tokens and the CSD say) are public static methods, which tests run on .NET against the
 /// specification's own values. The SPI conversation itself, <see cref="Open"/>, <see cref="ReadBlock"/> and
-/// <see cref="WriteBlock"/>, is proven only by building it for each chip (it compiles, links and fits), and, in the Pico's
-/// and the Uno's simulators with no card at all, by <see cref="Open"/> saying false once its bound has passed: no
-/// simulator here has an SD card, and the owner's board will be its first real run.
+/// <see cref="WriteBlock"/>, is proven by building it for each chip (it compiles, links and fits), and in the Pico's and
+/// the Uno's simulators: with no card at all, by <see cref="Open"/> saying false once its bound has passed, and with a
+/// model of a card of high capacity (tools/rp2040-sim/devices/sd-card.mjs, no real card's measure), whose blocks it reads
+/// and writes. The owner's board will be its first real run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Open"/>, <see cref="Spi.Transfer"/>, <see cref="Spi.Write"/>, <see cref="Pin.Output"/>,
@@ -329,7 +330,7 @@ public struct SdCard : IBlockDevice
     /// divided by x^7 + x^3 + 1 (the specification's section 4.5). A command's is of its first 5 bytes: 0x4A for CMD0
     /// with 0, sent as 0x95; a CSD's of its first 15.
     /// </summary>
-    public static byte Crc7(ReadOnlySpan<byte> bytes)
+    public static byte Crc7(params ReadOnlySpan<byte> bytes)
     {
         // a byte at a time, with no loop over its bits (a loop LLVM may make a table of 256 bytes, which on the Uno is
         // RAM): the register shifted by one with the byte in, u, times x^7 and reduced with x^7 = x^3 + 1 is
@@ -368,7 +369,7 @@ public struct SdCard : IBlockDevice
     /// The CRC16 a block of <paramref name="data"/> goes with, sent most significant byte first: CRC-16/XMODEM, of
     /// x^16 + x^12 + x^5 + 1 from 0 (the specification's section 4.5): 0x7FA1 for 512 bytes of 0xFF.
     /// </summary>
-    public static ushort Crc16(ReadOnlySpan<byte> data)
+    public static ushort Crc16(params ReadOnlySpan<byte> data)
     {
         // a byte at a time: the eight steps of the division folded into shifts of the byte that leaves the register
         // (x ^ x >> 4, then the polynomial's x^12, x^5 and 1), so no loop over the bits and no table

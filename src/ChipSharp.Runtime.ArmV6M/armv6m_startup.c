@@ -52,6 +52,12 @@ __attribute__((noreturn)) void chipsharp_halt(void)
     }
 }
 
+#if __has_include("chipsharp_usb_class.h")
+// A program with a USB keyboard, mouse or gamepad (only its build has chipsharp_usb_class.h): what it held on the PC when
+// Main ended is let go (chipsharp_usb_class.c), as nothing could do it later
+void chipsharp_usb_class_release(void);
+#endif
+
 __attribute__((noreturn)) void chipsharp_reset(void)
 {
     // word by word: the linker script aligns both sections to 4 bytes
@@ -68,6 +74,9 @@ __attribute__((noreturn)) void chipsharp_reset(void)
 
     chipsharp_chip_init();
     chipsharp_exit_code = chipsharp_entry();
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
 
     // the program has ended: nothing is left to do but sleep (interrupts still wake the core and are handled)
     for (;;)

@@ -192,6 +192,15 @@ PSRAM. SRAM1 keeps the code, the constants, the static fields and the stack.
 - **Not done.** 40 and 80 MHz (the CPU would have to run on the PLL; 80 MHz needs ESP-IDF's timing tuning too); ECC;
   more heap from SRAM besides the PSRAM. Checked in Espressif's QEMU with 8 MB of octal PSRAM; not yet tried on a real
   board.
+- **In a program that uses Wi-Fi** (an ESP-IDF app, Wi-Fi wave 2's E3) the heap is in the PSRAM too, but ESP-IDF brings
+  the PSRAM up at start-up, as an octal PSRAM at 40 MHz (`CONFIG_SPIRAM`, `CONFIG_SPIRAM_MODE_OCT`: the board's
+  `"espIdf": { "heap": "8M", "psram": "octal" }`), and runs the app's code and constants from it
+  (`CONFIG_SPIRAM_XIP_FROM_PSRAM`), so the cache stays on, and the program's `[Interrupt]` handlers run, while Storage
+  writes the flash. The heap is the largest block of the PSRAM ESP-IDF has free, up to 8 MB: 7,864,320 bytes (7680
+  KB) measured in QEMU for a program on QEMU's Ethernet, 7,602,176 (7424 KB) for one with the radio, whose bigger code
+  ESP-IDF keeps in the PSRAM too. A module without the PSRAM stops at start-up with ESP-IDF's `Failed to init external
+  RAM!`
+  ([ESP-IDF builds](esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)).
 
 ## The two images and the boot
 
@@ -351,7 +360,7 @@ freestanding runtime gives it, on top of ESP-IDF:
 | What | How, in an ESP-IDF build |
 |---|---|
 | Where `Main` runs | A FreeRTOS task of its own on **core 1** (ESP-IDF's Wi-Fi task is on core 0), priority 5, a static 16 KB stack (the chip file's `"espIdf"` block: `"core"`, `"priority"`, `"stack"`) |
-| The heap | A static block of 64 KB (`"espIdf.heap"`), one region; ESP-IDF keeps the rest of the RAM. The collector scans the task's stack after ESP-IDF's `xthal_window_spill` has put every register window on it |
+| The heap | A static block of 64 KB (`"espIdf.heap"`), one region; ESP-IDF keeps the rest of the RAM. On a board whose block names a PSRAM (`esp32s3-n16r8`, `esp32-cam`: `"psram"`), a block of the PSRAM instead, the largest ESP-IDF has free, up to 8 MB or 4 MB (`espidf_psram.c`, Wi-Fi wave 2 E3). The collector scans the task's stack after ESP-IDF's `xthal_window_spill` has put every register window on it |
 | A stack that runs out | Caught by the same stack checks as the freestanding build (2 KB above the task stack's bottom), with .NET's `Stack overflow.`; FreeRTOS's own check never sees it |
 | The console | UART0 at 115200 baud, ESP-IDF's console (the DevKitC-1's port marked UART); its USB port gets the same text as ESP-IDF's secondary output. One `\r\n` a line, never `\r\r\n` (ESP-IDF's stdout writes `\n` as it is: `CONFIG_LIBC_STDOUT_LINE_ENDING_LF`). `Console.Read` and `ReadLine` read UART0 (not the USB port yet), byte for byte |
 | Delays, the clock, `Stopwatch` | ESP-IDF's microsecond timer (`esp_timer`); a delay sleeps in FreeRTOS for its whole milliseconds (FreeRTOS's tick at 1 kHz, not ESP-IDF's 100 Hz) and waits out the rest, so it is never shorter than asked. `Stopwatch.Frequency` is 1,000,000, as on every ESP32 |
@@ -363,8 +372,10 @@ freestanding runtime gives it, on top of ESP-IDF:
 | The end of `Main` | The task is suspended; the program's events run on, as on the freestanding chips |
 | Watchdogs | ESP-IDF's task watchdog no longer watches core 1's idle task, nor its interrupt watchdog core 1's interrupts, so a C# loop that never waits and a long `Interrupts.Off` are left alone; both still watch core 0 |
 
-What a program that uses Wi-Fi does not have yet (wave 2): `Storage`, `ExternalFlash` and `ConsolePort`; `chipsharp check`
-says so. The pins, open drain, `Pin.PulseIn`, `Registers`, the events, the clock, the console both ways, the heap and
+What a program that uses Wi-Fi does not have: `ExternalFlash`, which no ESP32 board has in either build; `chipsharp check`
+says so. Storage (with `Settings` and `StorageBlocks`, on the partition table's `storage` partition) and `ConsolePort`
+(UART0, and the S3's USB Serial/JTAG port too) came with wave 2's E3 (`espidf_storage.c`, `espidf_console_port.c`,
+[ESP-IDF builds](esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). The pins, open drain, `Pin.PulseIn`, `Registers`, the events, the clock, the console both ways, the heap and
 try/catch are all there, the serial ports with the uart event, I2C and SPI (wave 2's E1 on the S3, E2b on the ESP32 with
 `Uart.Close` and `DetectBaud`: `espidf_uart.c`, `espidf_i2c.c`, `espidf_spi.c`,
 [ESP-IDF builds](esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)), on both chips the pulse counters and bit
@@ -443,6 +454,7 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 | The RGB LED (the S3's WS2812: GPIO 38 on a v1.1 board, 48 on a v1.0 board and the N16R8 clones) | `Ws2812Pin` (ChipSharp.Components) lights it through the RMT, not yet tried on a real board: chipsim's RMT model runs it (`esp32s3n16r8-rgb-led`). The ESP32-DevKitC has no LED a program can switch |
 | Pins | The ESP32: GPIO 6-11 (the module's flash) and 37-38 (not brought out) are not a program's; 34-39 are inputs without pulls (`Pin.Output` and a pull do nothing there); UART0 only on GPIO 1 and 3. The S3: GPIO 19-20 (USB), 26-37 (the flash and the octal PSRAM) and 43-44 (UART0) are not a program's as plain pins; UART0 only on 43 and 44. Strapping pins are read at reset (the runtime sections above) |
 | Storage | The SPI flash after the program's image (the ESP32's at 0x1000, the S3's at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash (`esp.flashSize`): 4 MB or 8 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions. With the heap in PSRAM (the ESP32-CAM, an S3 board with PSRAM) the interrupts are masked and the cache stopped for each of the ROM's calls (a sector's erase: 45 ms typical); otherwise the code and the interrupts run on ([Storage](../hardware/storage.md)) |
+| The SD bus | The S3: `SdCardSdio` on the SD/MMC host's first slot, at up to 20 MHz from the crystal, on any pins but the strapping ones ([SD card on the SD bus](../components/sd-card-fat.md#sd-card-on-the-sd-bus)); not in a program that uses `Wifi`. The ESP32: `check` refuses it, as its host runs from the PLL, which the runtime does not start; a card goes on an SPI bus |
 | UART0 and `Uart` port 0 | The same UART0 as the console on both chips: `Uart.Open(0, ...)` sets the console's speed too, and from then on `Console.Read` reads the port's buffer, so a program that reads both gets each byte once |
 | `Console.ReadLine` | Does not echo what is typed: turn on the terminal's local echo. On the ESP32, until `Uart.Open(0, 1, 3, 115_200)` gives UART0 its 256-byte buffer, UART0's 128-byte receive FIFO is all the input a busy program keeps (no flow control) |
 | UART0's input with the S3's UART port unplugged | The CP2102N bridge is then unpowered, and what its TX pin does to GPIO 44 is for a board to show (noise would reach `Console.Read`) |

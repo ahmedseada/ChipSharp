@@ -104,11 +104,13 @@ setup alone.
   [The tools `chipsharp setup` installs](setup-tools.md) gives the source of each.
 - **What unpacks what.** zip and tar.gz: .NET itself. tar.xz and 7z: 7-Zip's `7zr.exe`, a single program setup
   downloads first when a board's tools need it (LLVM, Espressif's LLVM, Espressif's QEMU). tar.bz2 and NSIS installers:
-  the full 7-Zip, which setup unpacks from 7-Zip's own installer with `7zr` (for SDCC and stm8flash).
+  the full 7-Zip, which setup unpacks from 7-Zip's own installer with `7zr` (for SDCC and stm8flash). On Linux the
+  system's own `xz` and `bzip2` undo those layers instead ([On Linux](#on-linux)).
 - **Installers are never run.** SDCC comes as an NSIS installer and 7-Zip as a self-extracting one: 7-Zip reads their
   files out, and neither runs. One reason: SDCC's installer once replaced a user's whole PATH.
-- **Nothing else changes.** No PATH, no registry, no administrator. Every file stays inside the tool's folder, and a
-  link in a tar becomes a copy (Windows makes symbolic links for administrators only).
+- **Nothing else changes.** No PATH, no registry, no administrator. Every file stays inside the tool's folder, and on
+  Windows a link in a tar becomes a copy (Windows makes symbolic links for administrators only; on Linux it stays a
+  link).
 - **A stalled download** (nothing for 2 minutes) fails, saying so, and leaves nothing behind.
 
 ## The drivers setup does not install
@@ -137,6 +139,64 @@ they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's po
 Arduino-made Uno's ATmega16U2 and the Easy PDK programmer are serial ports Windows drives itself. So is the console of
 `nrf52840-supermini-usb`, a CDC serial port on the board's own USB port, beside the bootloader's drive, a USB drive.
 
+## On Linux
+
+`chipsharp setup`, `build` and `flash` work on Linux x86-64 too, with the same tool versions as on Windows: each tool's
+`linux-x64` download in [setup/tools.json](../../setup/tools.json) is its publisher's own portable Linux build, checked
+by its SHA-256 as on Windows. What differs:
+
+- **.NET without an installer.** Microsoft's `dotnet-install.sh` puts the SDK in a folder of your own and changes no
+  system file ([dotnet-install scripts](https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script)):
+
+  ```bash
+  curl -fsSLO https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.sh
+  bash dotnet-install.sh --channel 10.0 --install-dir ~/.dotnet --no-path
+  export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:~/.dotnet/tools:$PATH
+  dotnet tool install -g ChipSharp
+  chipsharp setup -t uno
+  ```
+
+- **Where the tools go:** `$XDG_DATA_HOME/ChipSharp/tools`, else `~/.local/share/ChipSharp/tools`, or `CHIPSHARP_TOOLS`
+  (src/ChipSharp.Abstractions/InstalledTools.cs).
+- **What unpacks what:** zip and tar.gz by .NET; the xz and bzip2 layers of a tar.xz and a tar.bz2 by the system's own
+  `xz` and `bzip2` (`xz -dc`, `bzip2 -dc`), which every Linux distribution has; setup says how to install one that is
+  missing. 7-Zip is not needed, and publishes no single-program `7zr` for Linux. A tar's symbolic links stay links
+  (inside the tool's folder only), and each tool's program is made executable.
+- **Linux's LLVM is three times Windows'** (12.4 GB unpacked, with flang, MLIR and LLDB): its `"exclude"` leaves out the
+  programs neither ChipSharp nor its tests run, which leaves 1.9 GB.
+- **Some tools take libraries from the system,** as most Linux programs do:
+
+  | Tool | Needs (Debian and Ubuntu package) |
+  |---|---|
+  | Espressif's QEMU (`--with-emulators` on an ESP32 board) | SDL 2, libslirp, libgcrypt, pixman, zlib (`libsdl2-2.0-0`, `libslirp0`, `libgcrypt20`, `libpixman-1-0`, `zlib1g`) |
+  | stm8flash | libusb 1.0 (`libusb-1.0-0`) |
+  | wlink | libudev (`libudev1`) |
+  | LLVM 23.1.6 | glibc 2.34 and GCC 12's libstdc++ (Ubuntu 22.04, Debian 12 or later) |
+  | SDCC 4.6.0 | glibc 2.33 and GCC 11's libstdc++ |
+
+  Each tool's note in setup/tools.json says what it needs.
+- **USB devices need no driver, but access:** the kernel drives the boards' USB-serial chips itself, and their port is
+  `/dev/ttyUSB0` or `/dev/ttyACM0` (the next number for each more). `setup` and `--check` say, for each device a board
+  has, what lets you open it, reading files only and changing nothing:
+  - a USB-serial chip (CH340, CP2102, FT232RL, PL2303): the group that owns the port, `dialout` (`uucp` on Arch), and
+    whether you are in it; if not: `sudo usermod -aG dialout $USER`, then log out and in again;
+  - a device a flasher opens itself (ST-LINK, WCH-LinkE, USBASP, the Digispark's bootloader, a probe-rs probe): whether a
+    udev rule names its USB id; if none does, a line such as
+    `SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="3748", MODE="0660", TAG+="uaccess"` (the ST-LINK V2's
+    id, as `lsusb` shows it) in a file such as `/etc/udev/rules.d/70-chipsharp.rules`, then
+    `sudo udevadm control --reload-rules` and plug the device in again. probe-rs, micronucleus and the Easy PDK
+    programmer publish rules files of their own.
+- **A UF2 board's drive** (the Pico's `RPI-RP2`) is found where the desktop mounts it, `/media/<you>/RPI-RP2` or
+  `/run/media/<you>/RPI-RP2`; without a desktop, mount it and give the folder with `--port`.
+- **The host target is a Linux program:** `chipsharp build -t host` (and `-t host-c`) makes a static x86-64 executable
+  with no C library and no `.exe`, through the runtime `linux-x64` (src/ChipSharp.Runtime.Linux, host.json's `"linux"`
+  part). It has what the Windows one has (the heap, the clock and time zone, Wifi as the PC's network, the Bluetooth LE
+  stand-in, a stack overflow's "Stack overflow."), and prints what .NET prints on Linux: lines end with `\n`.
+
+The text ChipSharp.Library makes ends its lines with `\n` there too (`StringBuilder.AppendLine`, `Environment.NewLine`,
+an exception's text): host.json's `"linux"` part says `"lineEnd": "lf"`, which the compiler folds in as it builds, so a
+Windows or chip build is what it was. Not yet: `host-vm` (the interpreter's PC target) was not tried on Linux.
+
 ## What each board needs and downloads
 
 Each board's tools come from its target file's `"tools"` (`"build"`, `"flash"`, `"emulate"`, `"wifi"` and `"drivers"`),
@@ -160,7 +220,8 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
 | `digispark` | Zig | micronucleus | Node.js | 95.9 MB (132.0 MB) |
 | `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
-| `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `pms150g-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol | Nothing | SDCC's size |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
 | `--all` | All of the above | All of the above | Node.js, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
 

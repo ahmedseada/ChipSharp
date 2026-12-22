@@ -22,7 +22,7 @@ public enum As5600Magnet : byte
 }
 
 /// <summary>
-/// An ams AS5600 magnetic angle sensor (the "AS5600 encoder" modules) on an I2C bus, at its one address, 0x36: the angle
+/// An ams AS5600 magnetic angle sensor (the "AS5600 encoder" modules) on an I2C bus, at its one address, 54: the angle
 /// of a diametrically magnetized magnet turning above it, in 4096 steps a turn, with no contact. <see cref="I2c.Open"/>
 /// the bus (up to 1 MHz), <see cref="Open"/> it, then read it as often as you like:
 /// <code>
@@ -88,7 +88,7 @@ public enum As5600Magnet : byte
 /// </remarks>
 public readonly struct As5600
 {
-    /// <summary>The AS5600's I2C address: 0x36, its only one.</summary>
+    /// <summary>The AS5600's I2C address: 54, its only one.</summary>
     public const int Address = 0x36;
 
     // the registers (figure 21): the first of each pair holds bits 11:8, the second 7:0
@@ -118,7 +118,7 @@ public readonly struct As5600
     }
 
     /// <summary>
-    /// Waits the 10 ms the sensor takes to power up, then asks for it at 0x36: true when it answered; false when nothing
+    /// Waits the 10 ms the sensor takes to power up, then asks for it at 54: true when it answered; false when nothing
     /// did (then the other methods say -1 too, as nothing answers them).
     /// </summary>
     public bool Open()

@@ -2,10 +2,9 @@
 
 ```csharp
 I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);    // bus 0 (I2C0) on GPIO 4 and 5, 400 kHz
-Span<byte> register = stackalloc byte[1];
-Span<byte> id = stackalloc byte[1];
-register[0] = 0x75;                                  // the MPU-6050's WHO_AM_I
-if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   // 0x68
+const int Mpu6050 = 104, WhoAmI = 117;               // an MPU-6050's address (AD0 low) and its WHO_AM_I register
+int id = I2c.ReadByte(0, Mpu6050, WhoAmI);           // the register's number sent, a repeated start, its byte read
+Console.WriteLine(id);                               // 104 (-1 when nothing answers)
 ```
 
 | Method | What it does |
@@ -15,9 +14,11 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
 | `I2c.Probe(bus, address)` | Whether a device answers at the address (it reads one byte) |
-| `I2c.Scan(bus, addresses)` | Probes 0x08 to 0x77 and puts each address that answers into the span; returns how many |
+| `I2c.Scan(bus, addresses)` | Probes 8 to 119 (the addresses not reserved) and puts each address that answers into the span; returns how many |
 | `I2c.ReadByte(bus, address, register)`, `I2c.WriteByte(bus, address, register, value)`, `I2c.ReadRegisters(...)`, `I2c.ReadUInt16BigEndian(...)` and the other 16- and 32-bit forms | One register's value read or written as a value, its byte order named, with no buffer of the program's: -1 (or false) when the device does not answer. [Names, not numbers](names.md#values-from-the-i2c-bus) lists them |
 
 Write, Read and WriteRead say whether it worked: `true` when the device answered its address and took every byte,
 `false` when nothing answered, when the device refused a byte, or when the bus did not move for a byte's time limit (1 ms
 and 50 clock periods), as when a device holds the clock low: a missing or stuck device never hangs the program.
+
+The chip can be the device on another board's bus too, at an address of its own: [I2C target](i2c-target.md).

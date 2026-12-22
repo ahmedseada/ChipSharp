@@ -9,7 +9,7 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
 /// var reader = new Rc522(bus: 0, cs: 17, reset: 20);   // SDA on GPIO 17, RST on 20
-/// Span&lt;byte&gt; uid = stackalloc byte[10];
+/// Bytes16 uid = default;                            // 4, 7 or 10 bytes come
 /// if (reader.Open() &amp;&amp; reader.Present() &amp;&amp; reader.ReadUid(uid, out var length))
 ///     Console.WriteLine($"{uid[0]:X2}{uid[1]:X2}{uid[2]:X2}{uid[3]:X2} ({length} bytes)");
 /// </code>
@@ -156,7 +156,7 @@ public struct Rc522
     /// each byte least significant bit first, no final XOR; its low byte goes first. 0x1EA0 for 00 00, 0xCD57 for HLTA's
     /// 50 00.
     /// </summary>
-    public static ushort CrcA(ReadOnlySpan<byte> data)
+    public static ushort CrcA(params ReadOnlySpan<byte> data)
     {
         // annex B's update, a byte at a time with shifts: no table (one of 256 would take an eighth of an Uno's RAM,
         // where the compiler puts a table of its own making for a loop of single bits)
@@ -172,7 +172,7 @@ public struct Rc522
     }
 
     /// <summary>The BCC of a cascade level's four UID bytes: the XOR of <paramref name="bytes"/>.</summary>
-    public static byte Bcc(ReadOnlySpan<byte> bytes)
+    public static byte Bcc(params ReadOnlySpan<byte> bytes)
     {
         var bcc = 0;
         for (var i = 0; i < bytes.Length; i++)

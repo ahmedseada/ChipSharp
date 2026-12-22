@@ -29,6 +29,7 @@ using ChipSharp.Runtime.Esp32c6;
 using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.EspIdf;
 using ChipSharp.Runtime.Esp8266;
+using ChipSharp.Runtime.Linux;
 using ChipSharp.Runtime.Nrf52840;
 using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Pdk14;
@@ -104,6 +105,7 @@ public static class DefaultComponents
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C
             .Register(new EspIdfToolchain(espIdf, [espIdfXtensa])) // toolchain "esp-idf": a program that uses Wifi, as an ESP-IDF app
             .Register(new WindowsX64Runtime())      // runtime "windows-x64"
+            .Register(new LinuxX64Runtime())        // runtime "linux-x64": the host target on Linux (host.json's "linux")
             .Register(new ArmV6MRuntime())          // runtime "armv6m": any Cortex-M0/M0+ chip
             .Register(new Rp2040Runtime())          // runtime "rp2040": Raspberry Pi Pico
             .Register(new ArmV7MRuntime())          // runtime "armv7m": any Cortex-M3/M4/M7 chip (and M33)
@@ -169,6 +171,7 @@ public static class DefaultComponents
         .Register(new AvrdudeFlasher())             // flasher "avrdude": the .hex through an Arduino's USB port
         .Register(new MicronucleusFlasher())        // flasher "micronucleus": the .hex into a Digispark through its bootloader
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer
+        .Register(new EasyPdkClientFlasher())       // flasher "easypdk-client": ChipSharp's own Easy PDK client (the PMS150G)
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM
         .Register(new EsptoolFlasher())             // flasher "esptool": the .bin into an ESP32 board through its USB port
         .Register(new WlinkFlasher())               // flasher "wlink": the .bin into a CH32V003 through a WCH-LinkE's SWIO

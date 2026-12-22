@@ -18,6 +18,7 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 1:0x68=ds1307`, `ds1307@2026-11-27T18:00:00`, `ds1307@halted` | A DS1307 real-time clock: its registers, RAM and clock-halt bit, counting with the simulated time from the PC's local time, from a date, or halted as a new one is; a write of the time prints `DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running` |
 | `--i2c 0:0x48=ads1115` | An ADS1115 16-bit analog-to-digital converter (`devices/ads1115.mjs`): its four registers, single-shot and continuous conversions at the data rate's time (8 to 860 a second), the six ranges, single and differential inputs; its inputs' voltages from `--adc` (below). Not in chipsim |
 | `--spi 0=mcp4822@17` | An MCP4822 two-channel 12-bit DAC with its chip select on GPIO 17 (`devices/mcp4822.mjs`): each write a line, `SPI0 MCP4822 A: code 2048, gain 2x, on: 2.048 V` or `SPI0 MCP4822 B: code 0, gain 1x, shut down`. Not in chipsim |
+| `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written. Not in chipsim |
 
 An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
 chip's analog pins: `--adc 0x48:A0=1.25V`, or `--adc 0x48:A1=0.6V@100ms` from a time on (printed then, `input: ADS1115
@@ -49,6 +50,38 @@ change (the example, `--i2c 1:0x27=lcd1602`):
 A write that comes while the HD44780 is busy (the datasheet's 37 us, 1.52 ms for a clear, 40 ms after power-up) is
 lost, as on a real one, and is a line too: `LCD 0x27 busy: lost a write 0.912 ms into power-up (40.000 ms)`.
 
+## Two boards in the simulator
+
+`tools/rp2040-sim/two-chips.mjs` runs two programs at once, each on a simulated board of its own, with the I2C or SPI
+controller of the first joined to the second's, which its program has made a device ([`I2cTarget`](i2c-target.md),
+[`SpiPeripheral`](spi-peripheral.md)). A `.uf2` runs on an RP2040 or an RP2350, a `.hex` on an Uno; each folder used
+(`tools/rp2040-sim`, `tools/rp2350-sim`, `tools/avr-sim`) needs its own `npm ci`.
+
+```powershell
+node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.uf2 --i2c 0=0 --ms 200         # the two boards' I2C0
+node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200   # a Pico's SPI0, an Uno's
+```
+
+| Option | What it joins |
+|---|---|
+| `--i2c 0=0` | The first board's bus 0 to the second's bus 0 |
+| `--spi 0=0@17=17` | The two SPI buses, TX to RX both ways, and the first board's pin 17 (its chip select) to the second's select pin 17 |
+| `--wire 15=14` | The first board's pin 15, an output, to the second's pin 14 |
+| `--late 300` | The second board starts 300 µs after the first |
+| `--ms 200` | How long it runs, in simulated time |
+
+The first board's lines begin with `A:`, the second's with `B:`. The device's side of the buses is in
+`device-mode.mjs` (here and in `tools/avr-sim`), as rp2040js, rp2350js and avr8js have only the controller's; it was
+written from the datasheets, and prints a line where a program does what they forbid. `run.mjs` is as it was.
+
+`tools/stm32-sim/device-mode.mjs` runs a Blue Pill's or a Black Pill's program as the device in Renode, with a script as
+the controller (`w 66 1 200` a write, `r 66 2` a read, `t 1000000 1 2 3` an SPI transfer at 1 MHz; its first lines list
+them all):
+
+```powershell
+node tools/stm32-sim/device-mode.mjs bluepill Device.elf --i2c script.txt --ms 50
+```
+
 ## Serial ports, analog inputs and PWM in the simulator
 
 `tools/rp2040-sim/run.mjs` plays the other end. `--send "0=led on\r@100ms"` sends text to UART0's RX (or UART1's, with
@@ -77,11 +110,58 @@ console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-op
 `--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
 the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
+The host has a driver for the [USB classes](usb-devices.md) too (`tools/rp2040-sim/usb-classes.mjs`). It reads the
+report descriptor and prints each report by it (`USB keyboard: e1 0b`, `USB mouse: buttons 1, X 5, Y -5, Wheel 0`), and
+at the end what the keyboard typed on the US layout; prints each MIDI message; and checks each status of the drive.
+`--usb-lights 2@300ms` sets the keyboard's lights (Caps Lock), `--usb-midi "09 90 3c 64@300ms"` sends MIDI events,
+`--usb-scsi "28 00 00 00 00 00 00 00 01 00:in:512@300ms"` sends the drive a command (`:out:5a*512` with data, `:file:<path>`
+with a file's), `--usb-disk-read disk.img@500ms` reads the whole disk into a file, `--usb-disk-raw` sends a packet that is
+no command, `--usb-disk-reset 1@600ms` does a Reset Recovery, and `--usb-control "<setup bytes>[:<data>]@300ms"` sends
+any control transfer and prints the answer or `STALL`.
+
 chipsim's USB Serial/JTAG port (the ESP32-S3's, C3's, C5's and C6's console) has a host that takes each packet 50
 microseconds after it is ready, and sends its bytes while the OUT FIFO has room (64 bytes: it waits, as a PC's USB
 does, while the FIFO is full). Its start of frame comes every millisecond: INT_RAW's SOF bit is set by the first frame
 after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
 ([The console's port](console-port.md)).
+
+## Serial line control in the simulators
+
+What `Uart`'s frame formats, breaks, `WaitSent` and driver-enable pin ([Serial ports](uart.md#frame-formats)) do is
+printed where a simulator has the UART:
+
+```
+[     0.036 ms] UART1 format 8E1
+[     0.037 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     4.625 ms] UART1 sent 8 bytes: 01 03 00 00 00 02 c4 0b, the last stop bit at 4.625 ms
+[     4.626 ms] GPIO6 low
+[     0.038 ms] UART1 break
+[     0.214 ms] UART1 break ended, 176.352 us low
+```
+
+- `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` (`tools/rp2040-sim/uart-line.mjs`): a frame format other
+  than 8N1 when `LCR_H` sets one, and each break `LCR_H`'s `BRK` makes, with its length. rp2040js and rp2350js send a
+  byte the moment the program writes it and never say `BUSY`; `--uart-timing` times the bytes as the PL011 would (each
+  its frame's bits at the port's speed, one after the other; `BUSY` from the first until the last one's stop bit,
+  `TXFE` while none waits, `TXFF` at 32) and prints each run of them once its last stop bit has gone, so a
+  driver-enable pin's fall can be set against it. Without it the UART is rp2040js's as before. `--break 1@10ms` puts a
+  break in UART1's receiver then: a 0 with `BE`, as the PL011 loads one.
+- `tools/avr-sim/run.mjs`: a frame format other than 8N1; avr8js times each byte by its format's bits. With
+  `--uart-timing` the USART has the transmit buffer the chip has in front of its shift register (avr8js sets `UDRE` and
+  `TXC` together a character after each write, so bytes went with a gap and a driver-enable pin dropped between them)
+  and each run is printed once its last stop bit has gone. A break is D1's own lines (`D1 low`, `D1 high`): the
+  runtime gives the pin to the port while the transmitter is off. `--break @10ms` puts a 0 with `FE` in the receiver.
+- chipsim: the ESP32's, ESP32-S3's, C3's and ESP8266's UARTs (`EspUart`) and the C5's and C6's (`Esp32c5Uart`) print a
+  frame format other than 8N1 when a byte goes out in it, and each break `CONF0`'s `TXD_INV` makes, with its length; the
+  ESP32's two stop bits (one, and `RS485_CONF`'s `DL1_EN`) count in a frame's time. The CH32V003's USART1 and the
+  STM8S103's UART1 print their formats; their breaks are the TX pin's lines (`PD5 low`, `PD5 high`). Their frames are
+  timed by their formats and their `TC` comes after the last stop bit, so a driver-enable pin's fall is the runtime's
+  interrupt's, as on the chip.
+
+None of them computes or checks a parity bit, and only rp2040-sim, rp2350-sim and avr-sim put a break in a receiver.
+The STM32s and the nRF52840 run in Renode, the tests' simulator for them, which models none of this: their line
+control builds, and is checked on a board.
 
 ## DAC outputs in the simulators
 
@@ -123,7 +203,8 @@ protocol, on the Pico and the RP2350-Zero (`tools/rp2040-sim/run.mjs`, `tools/rp
 `src/ChipSharp.Simulators/Devices/PadaukSocket.cs`). Both read their chips from
 `tools/rp2040-sim/devices/padauk-chips.json`: the PFS154, PFS173, PFS172, PFS122 (as a PFS172, as ChipSharp writes it),
 PMS150C, PMS154C, PMS171B, PMS152 and PMS133 (read only, as easypdkprog 1.3 has it), each with easypdkprog 1.3's
-facts, and `empty` for a socket with nothing in it. The option names the chip, then the programmer's pins and supplies:
+facts, the PMS150G with free-pdk's development table's ([PMS150G](../targets/pms150g.md)), and `empty` for a socket
+with nothing in it. The option names the chip, then the programmer's pins and supplies:
 
 | Key | What it is |
 |---|---|
@@ -161,6 +242,9 @@ sense takes it off.) What the chip does, as easypdkprog 1.3's firmware drives it
   area (the words easypdkprog leaves alone) is blank once VDD goes.
 - **Voltages**: a write's pulses and an erase's must come at the chip's VDD and VPP for them, within 5 % or 0.2 V; at
   others the block is not written (the erase not done), and a line says so.
+- **Scrambling** (the PMS150G): the chip keeps the first 32 words of every 64 with bits moved (0 and 11, 2 and 6, 4 and 9
+  swapped). The socket keeps the program's words, the ones the chip runs (so `file=` holds what `chipsim pms150g` can
+  run), and sends a read's word and takes a write's word as the chip keeps them.
 
 Its lines, each `socket <CHIP> ...`:
 
@@ -237,6 +321,7 @@ AVR's loop counted in cycles:
 | `--pin 16=ws2812` | WS2812B LEDs, 24 bits each (green, red, blue), held to the WS2812B-V5's table and the SK6812's |
 | `--pin 4=ws2812-classic` | The earlier WS2812B's, held to its table (a 1's low 600 ns at most) |
 | `--pin 3=sk6812rgbw` | SK6812RGBW LEDs, 32 bits each (red, green, blue, white) |
+| `--lcd 12,11,5,4,3,2=lcd1602` | In the three `run.mjs` (not `--chip attiny85`, not chipsim): a 16x2 (`lcd2004`: 20x4) character LCD with no backpack, its RS, E and D4 to D7 on those pins and RW on GND ([LcdPins](../components/lcd.md#without-a-backpack-lcdpins)); a seventh pin lights the backlight when high. It prints its rows as the LCD on a backpack does, as `LCD pins`, and once for each kind a pulse shorter than the HD44780's bus timing at 2.7 to 4.5 V: `LCD pins E high 125 ns: PWEH is at least 450 ns` (`tools/rp2040-sim/devices/lcd-pins.mjs`) |
 
 A bit is read by its high, as the LED does (longer than the middle between the longest 0 and the shortest 1: a 1); a
 low longer than the table's reset ends the frame, and the colours of the LEDs, the first first, are a line. With each

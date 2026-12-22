@@ -176,3 +176,28 @@ A collection then takes 2 to 3 times as long. The GC tests run with it on.
 
 **`System.GC`:** `GC.Collect()` collects now; `GC.GetTotalMemory(bool)` gives the bytes of the objects not known to be
 garbage (after a collection when asked); `GC.KeepAlive(object)` keeps an object until there.
+
+## How much is free: `Memory`
+
+`ChipSharp.Hardware.Memory` says how much memory a running program has left, as numbers read at once (no object made,
+so an interrupt handler may read them too):
+
+```csharp
+using ChipSharp.Hardware;
+
+Console.WriteLine($"heap: {Memory.HeapFree} of {Memory.HeapSize} bytes free");
+Console.WriteLine($"ESP-IDF: {Memory.SystemFree} bytes free");   // 0 but in an ESP-IDF build
+```
+
+| Member | What it is |
+|---|---|
+| `Memory.HeapSize` | The bytes the heap has for objects: the target's `"heap"` less the collector's own bitmaps (1/32 of it) and mark stack, all its RAMs for a heap in several, a PSRAM that answered included; the same throughout a run. The Pico's is 221,952 bytes, the ESP32-S3's freestanding 306,432, an ESP-IDF build's 63,232 (its 64 KB block), the PC's 260,292,864 |
+| `Memory.HeapFree` | The bytes of the heap's free blocks, which new objects take: `HeapSize` less what `GC.GetTotalMemory(false)` counts, so garbage not collected yet counts as taken (after `GC.Collect()` it is what the live objects leave). Free memory can be in pieces: an object as big as `HeapFree` may still not fit |
+| `Memory.SystemFree` | In an ESP-IDF build (a program that uses `Wifi`), the internal RAM ESP-IDF's own heap has free for data (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL \| MALLOC_CAP_8BIT)`): what Wi-Fi, lwIP and FreeRTOS have left beside the program's heap and stack (288,660 bytes on the S3 in QEMU, joined over its Ethernet). 0 where nothing but ChipSharp takes RAM: a freestanding chip, the PC |
+
+They are the heap's, as `System.GC`'s methods are: a program that reads one has a heap (on the Pico, its 224 KB region
+and the collector), and on a target without a heap (the Uno, the ATtiny85, the PFS154, the STM8S103, ...) `chipsharp
+check` refuses them: `ChipSharp.Hardware.Memory (HeapFree, HeapSize, SystemFree) needs a heap, and the target 'uno' (2 KB
+RAM) has no heap`. They are native code's (the `llvm` and `c` code generators); the interpreter's list of functions
+(its ABI 3) does not have them. Checked on the PC (`host`, `host-c`), the Pico in rp2040js, and the ESP32-S3 in
+Espressif's QEMU, freestanding and as an ESP-IDF app.

@@ -61,7 +61,7 @@ public static class Interrupts
     public const string AttributeType = "ChipSharp.Hardware.InterruptAttribute";
 
     /// <summary>The events of ChipSharp.Hardware.Event, which the program is checked against when no target is given.</summary>
-    public static IReadOnlyList<string> LibraryEvents { get; } = ["timer", "pin", "uart"];
+    public static IReadOnlyList<string> LibraryEvents { get; } = ["timer", "pin", "uart", "i2cTarget", "spiPeripheral"];
 
     /// <summary>The runtime functions (of <see cref="KnownExternals"/>) that start an event, and the event they start.</summary>
     internal static IReadOnlyDictionary<string, string> Starters { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -88,6 +88,10 @@ public static class Interrupts
         // ExternalFlash waits too: its first call brings the flash up, and Write and Erase wait for the flash
         "ChipSharp.Runtime.ExternalFlashSize", "ChipSharp.Runtime.ExternalFlashAddress", "ChipSharp.Runtime.ExternalFlashRead",
         "ChipSharp.Runtime.ExternalFlashWrite", "ChipSharp.Runtime.ExternalFlashErase",
+        // the SD bus waits for the device on it, a block's write up to 600 ms, and a handler could come in the middle of one
+        "ChipSharp.Runtime.SdBusOpen", "ChipSharp.Runtime.SdBusClose", "ChipSharp.Runtime.SdBusClock",
+        "ChipSharp.Runtime.SdBusWidth", "ChipSharp.Runtime.SdBusCommand", "ChipSharp.Runtime.SdBusResponse",
+        "ChipSharp.Runtime.SdBusRead", "ChipSharp.Runtime.SdBusWrite",
         // Bluetooth LE waits for the radio's stack: Advertise, Start and Stop bring it up or down, Write and BleSerial's
         // Write and Flush wait while its queue is full, and its events cannot come while a handler runs
         "ChipSharp.Runtime.BleAdvertise", "ChipSharp.Runtime.BleStart", "ChipSharp.Runtime.BleStop", "ChipSharp.Runtime.BleWrite",
@@ -95,6 +99,24 @@ public static class Interrupts
         // Wi-Fi waits for the network: Connect for its address, up to its timeout, Disconnect until it has left; the
         // radio's (or the PC's) events cannot come while a handler runs (HardwareContract's "Wi-Fi": both not reentrant)
         "ChipSharp.Runtime.WifiConnect", "ChipSharp.Runtime.WifiDisconnect",
+        // the USB classes wait until the PC has taken the change before
+        "ChipSharp.Runtime.UsbKeyboardKey", "ChipSharp.Runtime.UsbKeyboardTap", "ChipSharp.Runtime.UsbKeyboardRelease",
+        "ChipSharp.Runtime.UsbMouseMove", "ChipSharp.Runtime.UsbMouseButton", "ChipSharp.Runtime.UsbGamepadButton",
+        "ChipSharp.Runtime.UsbGamepadStick", "ChipSharp.Runtime.UsbGamepadHat", "ChipSharp.Runtime.UsbMidiSend",
+        // Net, every member: each waits for the network's stack or reads its state under the stack's lock (lwIP's socket
+        // calls take a mutex and message its thread, which an interrupt may not), so even Available and IsConnected do
+        // (HardwareContract's "Networking": none reentrant)
+        "ChipSharp.Runtime.NetResolve", "ChipSharp.Runtime.NetConnect", "ChipSharp.Runtime.NetListen",
+        "ChipSharp.Runtime.NetAccept", "ChipSharp.Runtime.NetWrite", "ChipSharp.Runtime.NetRead",
+        "ChipSharp.Runtime.NetAvailable", "ChipSharp.Runtime.NetConnected", "ChipSharp.Runtime.NetRemoteAddress",
+        "ChipSharp.Runtime.NetRemotePort", "ChipSharp.Runtime.NetOpenUdp", "ChipSharp.Runtime.NetSend",
+        "ChipSharp.Runtime.NetReceive", "ChipSharp.Runtime.NetClose", "ChipSharp.Runtime.NetError",
+        "ChipSharp.Runtime.NetSockets",
+        // the Wi-Fi access point waits for the radio to come up or go down; its reads (IsStarted, Address, Stations) do not
+        "ChipSharp.Runtime.AccessPointStart", "ChipSharp.Runtime.AccessPointStop",
+        // ESP-NOW: Start and Stop wait for the radio, Send for the peer's acknowledgement; Receive, Available and Address
+        // do not
+        "ChipSharp.Runtime.EspNowStart", "ChipSharp.Runtime.EspNowStop", "ChipSharp.Runtime.EspNowSend",
     };
 
     /// <summary>

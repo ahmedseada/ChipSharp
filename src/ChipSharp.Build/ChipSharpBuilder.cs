@@ -253,6 +253,14 @@ public static class ChipSharpBuilder
             .. StorageRuntime.Files(parts.Runtime, module, linked),
             // a program that uses ExternalFlash: the chip's external flash files (only then, as Storage's)
             .. ExternalFlashRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses UsbKeyboard, UsbMidi or another USB class: its files (only then, as Storage's)
+            .. UsbClassRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses I2cTarget or SpiPeripheral: the chip's device mode files (only then, as Storage's)
+            .. DeviceModeRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses SdBus: the chip's SD host controller's files (only then, as Storage's)
+            .. SdBusRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses Can: the chip's CAN files and the header they share (only then, as Storage's)
+            .. CanRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         return (code, binary);
     }

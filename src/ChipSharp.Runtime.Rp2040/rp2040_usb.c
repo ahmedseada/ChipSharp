@@ -91,10 +91,12 @@ int chipsharp_rp2_usb_started(void);
 void chipsharp_usb_write(const char *bytes, u32 count);
 void chipsharp_usb_flush(void);
 int chipsharp_usb_read(void);
+int chipsharp_usb_key_available(void);
 
 // UART0's console (rp2040_runtime.c, rp2040_uart.c), the live loader's firmware's
 void rp2040_uart0_console_write(const char *bytes, unsigned int count);
 int rp2040_uart0_console_read(void);
+int rp2040_uart0_console_key_available(void);
 
 static void unreset(u32 blocks)
 {
@@ -273,8 +275,21 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     return LIVE ? rp2040_uart0_console_read() : chipsharp_usb_read();
 }
 
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    return LIVE ? rp2040_uart0_console_key_available() : chipsharp_usb_key_available();
+}
+#if __has_include("chipsharp_usb_class.h")
+// A program with a keyboard, a mouse or a gamepad (only its build has chipsharp_usb_class.h): whatever it held on the PC
+// is let go when it fails or faults (and when it ends: armv6m_startup.c)
+void chipsharp_usb_class_release(void);
+#endif
+
 void chipsharp_before_halt(void)
 {
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     if (!LIVE)
     {
         chipsharp_usb_flush();
@@ -300,6 +315,9 @@ void chipsharp_isr_hardfault(void)
         }
     }
 
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     for (;;)
     {
         chipsharp_rp2_usb_interrupt();

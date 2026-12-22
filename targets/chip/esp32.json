@@ -142,6 +142,8 @@
     "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, timer 0's count at each edge
     "uart": 3,                // serial ports for Uart: UART0 (the console's too), UART1 and UART2 (esp32_uart.c)
     "uartControl": true,      // Uart.Close and Uart.DetectBaud (the UART's autobaud: TRM v5, 19.3.4; esp32_uart.c)
+    "uartLine": true,         // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                              // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below, esp32_i2c.c)
     "spi": true,              // ChipSharp.Hardware.Spi: SPI2 (HSPI) and SPI3 (VSPI), buses 0 and 1 ("spi" below, esp32_spi.c)
     "adc": 18,                // analog inputs for Adc: ADC1's 8 channels and ADC2's 10, 12 bits at 12 dB (esp32_adc.c)
@@ -153,6 +155,9 @@
     "dac": 2,
     "pwm": 16,                // PWM outputs: the LEDC's 8 high-speed and 8 low-speed channels, on up to 8 frequencies (esp32_pwm.c)
     "pulseCounter": 8,        // pulse counters: the PCNT's 8 units, each a pin's rising edges (esp32_pulse_counter.h; TRM v5, chapter 23)
+    // I2s: I2S0 and I2S1, their own DMA filling and emptying a ring of buffers, any pin through the GPIO matrix (esp32_i2s.h;
+    // TRM v5, chapter 12)
+    "i2s": 2,
     // Bitstream: a pin an RMT channel times, up to 8 pins (esp32_bitstream.h; TRM v5.9, 30.1: "The RMT module has eight
     // channels"; 64 words of memory each, ESP-IDF v6.0's soc/esp32 soc_caps.h SOC_RMT_MEM_WORDS_PER_CHANNEL). Not yet
     // tried on a real board
@@ -162,6 +167,10 @@
     "wifi": false,
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
     "storage": true,
+    // ChipSharp.Hardware.Can: the TWAI controller, an SJA1000 in PeliCAN mode, bus 0 (ESP32 TRM v5, chapter 21; soc_caps.h
+    // SOC_TWAI_CONTROLLER_NUM 1): espressif_twai.c with esp32_twai.h, which a build adds for a program that uses Can ("can"
+    // below). Not yet tried on a real board
+    "can": 1,
     // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
     // ChipSharp.Hardware.Ble and BleSerial saying so
     "ble": false
@@ -173,8 +182,19 @@
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // 0x1000, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's SPIEraseSector, SPIWrite
-  // and SPIRead: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  // and SPIRead: erased a sector at a time, written a byte at a time (whole words padded with 0xFF). In a program that uses
+  // Wifi, the partition "storage" to the end of the flash ("espIdf" below), the same erase and write
   "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
+  // ChipSharp.Hardware.Can's bus, the TWAI controller: its TX and RX through the GPIO matrix (the output signal
+  // TWAI_TX_IDX 123 on a pin that drives, the input signal TWAI_RX_IDX 94 from any pin: gpio_sig_map.h), and the standard
+  // bitrates its clock makes exactly: APB's 40 MHz over a prescaler of 2 to 128 (esp32_twai.h; the bit timing
+  // src/ChipSharp.Runtime.Shared/chipsharp_can.h finds), so not 10000. chipsharp check holds Can.Open's constants to them
+  // (and to the board's plain pins)
+  "can": {
+    "bitrates": [20000, 50000, 100000, 125000, 250000, 500000, 800000, 1000000],
+    "buses": [ { "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+                 "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39] } ]
+  },
   // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz). The freestanding build above does not drive it ("wifi":
   // false); a program that uses ChipSharp.Hardware.Wifi is built with ESP-IDF, whose Wi-Fi driver does ("espIdf" below).
   "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n" },
@@ -204,8 +224,13 @@
   //     DAC (piece E2a: src/ChipSharp.Runtime.EspIdf/espidf_pwm.c, espidf_adc.c, espidf_dac.c; the ADC's ADC1 only while
   //     Wi-Fi is on: "adc2" below; no temperature sensor, as without Wifi), and the serial ports UART0-2 with the uart
   //     event, Uart.Close and DetectBaud, I2C, SPI, the pulse counters and the bit streams with Ws2812Pin (piece E2b:
-  //     espidf_uart.c, espidf_i2c.c, espidf_spi.c, espidf_pulse_counter.c, espidf_bitstream.c) are the chip's own above,
-  //     so the block says nothing of them;
+  //     espidf_uart.c, espidf_i2c.c, espidf_spi.c, espidf_pulse_counter.c, espidf_bitstream.c), Storage (piece E3:
+  //     espidf_storage.c, on the partition table's "storage" partition from the end of the 1.5 MB app partition to the end
+  //     of the flash) and ConsolePort (espidf_console_port.c: UART0, as the freestanding build's) are the chip's own above,
+  //     so the block says nothing of them; no external flash, in either build. A board with a PSRAM names it in its own
+  //     block ("psram": the ESP32-CAM's esp32-cam.json), and its heap is then a block of the PSRAM (espidf_psram.c);
+  //     Uart's frame formats, breaks, WaitSent and driver-enable pin are off ("uartLine": false: espidf_uart.c has
+  //     none of them yet);
   //   "i2c", "spi": the clocks the buses make in such a build, which narrow "i2c" and "spi" below for chipsharp check
   //     (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): ESP-IDF runs the APB the controllers count at 80 MHz with the
   //     CPU at 160 (soc/esp32/include/soc/soc.h APB_CLK_FREQ), not the freestanding build's 40, so the slowest I2C clock is
@@ -226,7 +251,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "storage": false, "externalFlash": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false },
     "i2c": { "frequency": [2442, 1000000] },
     "spi": { "frequency": [153, 40000000] },
     "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]
@@ -263,7 +288,11 @@
   "dac": { "value": [0, 255] },
   // the speeds the UARTs make from the APB's 40 MHz (esp32_uart.c: BAUD_MIN, the slowest whose divider fits its 20 bits,
   // to BAUD_MAX, soc_caps.h SOC_UART_BITRATE_MAX)
-  "uart": { "baud": [39, 5000000] },
+  // Uart.Open's frame formats (TRM v5 19, UART_CONF0_REG: BIT_NUM 5 to 8 data bits, PARITY_EN and PARITY,
+  // STOP_BIT_NUM; two stop bits as ESP-IDF v6.1.1 sets them, components/esp_hal_uart/esp32/include/hal/uart_ll.h
+  // lines 528-537: STOP_BIT_NUM 1 and RS485_CONF's DL1_EN, the chip's two being short), all twelve
+  "uart": { "baud": [39, 5000000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the I2C and SPI controllers: the clocks they make from the APB's 40 MHz, lowest and highest, in hertz, and the pins
   // each bus can use through the GPIO matrix (bus 0 and bus 1 each: I2C0 and I2C1; SPI2 and SPI3, whose own IO MUX pins,
   // SPI2's 14, 13 and 12 and SPI3's 18, 23 and 19, are the ones that run at 40 MHz: through the matrix 13.3 MHz is the most with an rx pin, 20 MHz without,
@@ -293,5 +322,19 @@
   "esp": { "chipId": 0, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "40m", "flashSize": "4MB" },
   // the flasher ("esptool": src/ChipSharp.Flasher.Esptool): esptool --chip esp32 -b 460800 write-flash 0x1000 <image>;
   // 0x1000 is BOOTLOADER_FLASH_OFFSET, where the ROM looks for the image
-  "esptool": { "chip": "esp32", "offset": "0x1000", "baud": 460800 }
+  "esptool": { "chip": "esp32", "offset": "0x1000", "baud": 460800 },
+  // ChipSharp.Hardware.I2s's buses, I2S0 and I2S1 (esp32_i2s.h; TRM v5, 12.2-12.4): SCK, WS and the data out any GPIO
+  // that can drive (the GPIO matrix's outputs: GPIO 34-39 are inputs only), the data in any GPIO, but GPIO 6-11, every
+  // module's SPI flash (the ESP32 datasheet's pin notes, the WROOM-32's "not recommended for other uses"); slots of 16
+  // or 32 bits; sample rates 8 to 96 kHz from PLL_D2_CLK's 160 MHz (the module clock 256 times the rate, ESP-IDF's default,
+  // divided by 6 to 78). chipsharp check holds I2s.Open's constants to these
+  "i2s": {
+    "sampleRate": [8000, 96000], "bits": [16, 32],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], "ws": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+        "dataIn": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39], "dataOut": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33] },
+      { "sck": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], "ws": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+        "dataIn": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39], "dataOut": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33] }
+    ]
+  }
 }

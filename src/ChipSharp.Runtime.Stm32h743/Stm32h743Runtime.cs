@@ -35,7 +35,7 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime, IUsbClassRuntime, ISdBusRuntime, ICanRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -106,6 +106,12 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
     }
 
     /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
+
+    /// <summary>
     /// The C file of the board's external flash (ChipSharp.Hardware.ExternalFlash): QUADSPI bank 1 on PB2, PB6, PD11-PD13
     /// and PE2, the flash mapped at 0x90000000, written and erased in indirect mode; only a program that uses
     /// ExternalFlash has it.
@@ -117,6 +123,32 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(ExternalFlashFileName)]);
+    }
+
+    /// <summary>
+    /// The C file of the SD bus (ChipSharp.Hardware.SdBus): SDMMC1 on PC12, PD2 and PC8 to PC11, the WeAct board's microSD
+    /// slot, its blocks through the FIFO; only a program that uses SdBus has it.
+    /// </summary>
+    public const string SdBusFileName = "stm32h743_sdmmc.c";
+
+    /// <summary>The SD bus's file (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    public RuntimeSources SdBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(SdBusFileName)]);
+    }
+
+    /// <summary>
+    /// The C file of FDCAN1 and FDCAN2 in classic CAN mode (ChipSharp.Hardware.Can, buses 0 and 1), their part of the
+    /// message RAM; only a program that uses Can has it.
+    /// </summary>
+    public const string CanFileName = "stm32h743_can.c";
+
+    /// <summary>The CAN file (<see cref="ICanRuntime"/>), for a program that uses Can.</summary>
+    public RuntimeSources Can(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(CanFileName)]);
     }
 
     /// <summary>

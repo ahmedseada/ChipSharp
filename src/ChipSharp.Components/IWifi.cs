@@ -61,15 +61,19 @@ public interface IWifi
 
 /// <summary>
 /// The chip's own Wi-Fi radio as an <see cref="IWifi"/>: each member is <see cref="Wifi"/>'s. <c>new WifiRadio()</c>
-/// wherever code takes a <c>TWifi : struct, IWifi</c>.
+/// wherever code takes a <c>TWifi : struct, IWifi</c>; and as an <see cref="IWifiAccessPoint"/>, whose members are
+/// <see cref="WifiAccessPoint"/>'s, wherever code takes a <c>TRadio : struct, IWifiAccessPoint</c>.
 /// </summary>
 /// <remarks>
 /// A readonly struct with no fields: the chip has one radio, <see cref="Wifi"/>'s, and the struct only reaches it. Where
 /// <see cref="Wifi"/> runs, it runs (the PC, as the PC's own connection; an ESP32-S3 board, whose program is then built
-/// with ESP-IDF), and <c>chipsharp check</c> refuses it where it refuses <see cref="Wifi"/> (docs/hardware/wifi.md). On
-/// .NET itself its members reach ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
+/// with ESP-IDF), and <c>chipsharp check</c> refuses it where it refuses <see cref="Wifi"/> (docs/hardware/wifi.md); its
+/// access point's members where it refuses <see cref="WifiAccessPoint"/>. They are written as the interface's own
+/// (<c>IWifiAccessPoint.Start</c>, ...), so that <see cref="Address"/> stays the station's and <c>radio.Stop()</c> is
+/// not mistaken for leaving the network: code reaches them through the interface. On .NET itself its members reach
+/// ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </remarks>
-public readonly struct WifiRadio : IWifi
+public readonly struct WifiRadio : IWifi, IWifiAccessPoint
 {
     /// <inheritdoc/>
     public bool Connect(string network, string password, int timeoutMilliseconds = 30_000) =>
@@ -83,4 +87,20 @@ public readonly struct WifiRadio : IWifi
 
     /// <inheritdoc/>
     public void Disconnect() => Wifi.Disconnect();
+
+    /// <inheritdoc/>
+    bool IWifiAccessPoint.Start(string network, string password, int channel, int maxStations) =>
+        WifiAccessPoint.Start(network, password, channel, maxStations);
+
+    /// <inheritdoc/>
+    void IWifiAccessPoint.Stop() => WifiAccessPoint.Stop();
+
+    /// <inheritdoc/>
+    bool IWifiAccessPoint.IsStarted => WifiAccessPoint.IsStarted;
+
+    /// <inheritdoc/>
+    IpAddress IWifiAccessPoint.Address => WifiAccessPoint.Address;
+
+    /// <inheritdoc/>
+    int IWifiAccessPoint.Stations => WifiAccessPoint.Stations;
 }

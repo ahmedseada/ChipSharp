@@ -66,6 +66,16 @@ typedef unsigned long u32;
 
 // In atmega328p_runtime.c.
 extern void (*volatile chipsharp_interrupt_hooks[4])(u8 source);
+
+// How the pin event's handler is put in, and the pins of a port watched for others: in a program that uses SpiPeripheral
+// its select pin's edges come through port B's interrupt too (atmega328p_spi_peripheral.c)
+#if __has_include("atmega328p_spi_peripheral.h")
+#include "atmega328p_spi_peripheral.h"
+#else
+#define PINS_HANDLER(handler) (chipsharp_interrupt_hooks[HOOK_PINS] = (handler))
+#define OTHER_PINS(group) 0u
+#endif
+
 u8 chipsharp_pin_port(i32 pin, u8 *mask);
 void chipsharp_clock_read(u32 *rounds, u16 *count);
 u32 chipsharp_clock_microseconds(void);
@@ -136,7 +146,7 @@ static void watch(i32 pin, u8 edges)
     }
 
     u8 sreg = interrupts_off();
-    chipsharp_interrupt_hooks[HOOK_PINS] = pin_event;
+    PINS_HANDLER(pin_event);
     if (pin == 2 || pin == 3)
     {
         u8 bit = pin == 2 ? 1u : 2u;   // in EIMSK and EIFR
@@ -156,7 +166,7 @@ static void watch(i32 pin, u8 edges)
         rising[group] = edges & EDGE_RISING ? rising[group] | mask : rising[group] & (u8)~mask;
         falling[group] = edges & EDGE_FALLING ? falling[group] | mask : falling[group] & (u8)~mask;
         levels[group] = (levels[group] & (u8)~mask) | (REG(port) & mask);
-        u8 watched = rising[group] | falling[group];
+        u8 watched = rising[group] | falling[group] | OTHER_PINS(group);
         REG(PCMSK0 + group) = watched;
         u8 enable = (u8)(1u << group);
         REG(PCICR) = watched != 0 ? REG(PCICR) | enable : REG(PCICR) & (u8)~enable;

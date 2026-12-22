@@ -72,7 +72,7 @@ internal static class WholeProgram
           Enumerable.ToList and Enumerable.ToArray of System.Collections.Generic.IEnumerable<TSource>
           KeyCollection: GetEnumerator, CopyTo, Contains, its constructors and properties
           ValueCollection: GetEnumerator, CopyTo, its constructors and properties
-          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bitstream, Ble, BleSerial, Clock, ConsolePort, Dac, ExternalFlash, I2c, IpAddress, PulseCounter, Pwm, Spi, Storage, Uart, Wifi (see the README)
+          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bits, Bitstream, Ble, BleSerial, Clock, ConsolePort, Dac, ExternalFlash, I2c, IpAddress, PulseCounter, Pwm, Spi, Storage, Uart, Wifi (see the README)
         """.ReplaceLineEndings("\n");
 
     /// <summary>The lines the details end with when the program calls a library method ChipSharp does not have.</summary>
@@ -161,18 +161,19 @@ internal static class WholeProgram
           ChipSharp.Hardware.Registers: Read(uint), Write(uint, uint)
           ChipSharp.Hardware.Interrupts: Off(), Restore(int)
           ChipSharp.Hardware.Adc: Input(int), Read(int), Volts(int), Temperature()
+          ChipSharp.Hardware.Bits: IsSet(int, int), With(int, int, bool), Mask(int), Field(int, int, int), WithField(int, int, int, int), LowByte(int), HighByte(int), ByteAt(int, int), ByteAt(uint, int), Word(byte, byte)
           ChipSharp.Hardware.Bitstream: Open(int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>)
-          ChipSharp.Hardware.Ble: Advertise(string), Advertise(string, System.ReadOnlySpan<byte>), Characteristic(string, string, ChipSharp.Hardware.BleAccess, int), Start(string), Stop(), IsConnected, Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), IsSubscribed(int)
+          ChipSharp.Hardware.Ble: Advertise(string), Advertise(string, System.ReadOnlySpan<byte>), Advertise(string, ChipSharp.Hardware.BleCompany, System.ReadOnlySpan<byte>), Characteristic(string, string, ChipSharp.Hardware.BleAccess, int), Characteristic(ChipSharp.Hardware.BleService, ChipSharp.Hardware.BleCharacteristic, ChipSharp.Hardware.BleAccess, int), Characteristic(string, ChipSharp.Hardware.BleCharacteristic, ChipSharp.Hardware.BleAccess, int), Start(string), Stop(), IsConnected, Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), IsSubscribed(int)
           ChipSharp.Hardware.BleSerial: Open(string), Write(System.ReadOnlySpan<byte>), WriteByte(byte), Read(System.Span<byte>), ReadByte(), Available(), Flush(), Connected()
           ChipSharp.Hardware.Clock: Start(System.DateTime)
           ChipSharp.Hardware.ConsolePort: Open(), Write(System.ReadOnlySpan<byte>), WriteByte(byte), Read(System.Span<byte>), ReadByte(), Available(), Flush(), Connected()
           ChipSharp.Hardware.Dac: Output(int), Write(int, int), Volts(int, double), Stop(int)
           ChipSharp.Hardware.ExternalFlash: Size, EraseSize, WriteSize, Address, Read(int, System.Span<byte>), Write(int, System.ReadOnlySpan<byte>), Erase(int, int)
-          ChipSharp.Hardware.I2c: Open(int, int, int, int), Write(int, int, System.ReadOnlySpan<byte>), Read(int, int, System.Span<byte>), WriteRead(int, int, System.ReadOnlySpan<byte>, System.Span<byte>), Probe(int, int), Scan(int, System.Span<byte>)
+          ChipSharp.Hardware.I2c: Open(int, int, int, int), Write(int, int, System.ReadOnlySpan<byte>), Read(int, int, System.Span<byte>), WriteRead(int, int, System.ReadOnlySpan<byte>, System.Span<byte>), Probe(int, int), Scan(int, System.Span<byte>), ReadByte(int, int), ReadByte(int, int, int), WriteByte(int, int, byte), WriteByte(int, int, int, byte), ReadRegisters(int, int, int, System.Span<byte>), ReadUInt16BigEndian(int, int, int), ReadUInt16LittleEndian(int, int, int), TryReadInt16BigEndian(int, int, int, ref short), TryReadInt16LittleEndian(int, int, int, ref short), WriteUInt16BigEndian(int, int, int, int), WriteUInt16LittleEndian(int, int, int, int), TryReadUInt32BigEndian(int, int, int, ref uint), TryReadUInt32LittleEndian(int, int, int, ref uint), WriteUInt32BigEndian(int, int, int, uint), WriteUInt32LittleEndian(int, int, int, uint)
           ChipSharp.Hardware.IpAddress: new IpAddress(uint), new IpAddress(byte, byte, byte, byte), None, Value, Equals(ChipSharp.Hardware.IpAddress), GetHashCode(), ToString(), TryFormat(System.Span<char>, ref int), operator ==(ChipSharp.Hardware.IpAddress, ChipSharp.Hardware.IpAddress), operator !=(ChipSharp.Hardware.IpAddress, ChipSharp.Hardware.IpAddress)
           ChipSharp.Hardware.PulseCounter: Open(int), Read(int), Clear(int), Measure(int, int), Gate(int, int, int, int), Close(int)
           ChipSharp.Hardware.Pwm: Output(int, int), Duty(int, double), PulseMicroseconds(int, int), Stop(int)
-          ChipSharp.Hardware.Spi: Open(int, int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), Transfer(int, System.ReadOnlySpan<byte>, System.Span<byte>)
+          ChipSharp.Hardware.Spi: Open(int, int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), Transfer(int, System.ReadOnlySpan<byte>, System.Span<byte>), WriteByte(int, byte), ReadByte(int), TransferByte(int, byte)
           ChipSharp.Hardware.Storage: Size, EraseSize, WriteSize, Read(int, System.Span<byte>), Write(int, System.ReadOnlySpan<byte>), Erase(int, int)
           ChipSharp.Hardware.Uart: Open(int, int, int, int), Write(int, System.ReadOnlySpan<byte>), WriteByte(int, byte), Read(int, System.Span<byte>), ReadByte(int), Available(int), Watch(int), Unwatch(int), Close(int), DetectBaud(int, int)
           ChipSharp.Hardware.Wifi: Connect(string, string, int), IsConnected, Address, Disconnect()

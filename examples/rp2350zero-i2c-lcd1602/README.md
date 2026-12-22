@@ -1,6 +1,6 @@
 # rp2350zero-i2c-lcd1602
 
-A title and a count on a 16x2 character LCD (an HD44780 behind a PCF8574 backpack at 0x27) on I2C1, no heap.
+A title and a count on a 16x2 character LCD (an HD44780 behind a PCF8574 backpack at address 39, `LcdAddress.Pcf8574`) on I2C1, no heap.
 
 ## Wiring
 
@@ -23,7 +23,7 @@ chipsharp flash bin\Release\net10.0\Rp2350ZeroI2cLcd1602.dll -t rp2350-zero
 rp2350js runs it through the RP2350's own bootrom (tools/rp2350-sim: `npm ci` there once):
 
 ```
-node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroI2cLcd1602.uf2 --ms 1200 --i2c 1:0x27=lcd1602
+node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroI2cLcd1602.uf2 --ms 1200 --i2c 1:39=lcd1602
 ```
 
 `LCD 0x27: |Hello, ChipSharp|` and `|count 1         |` (`Rp2350SimulatorTests`).

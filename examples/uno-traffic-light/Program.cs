@@ -30,7 +30,7 @@
 //   the display:     a common-cathode 7-segment display, segments A D3, B D4, C D7, D D8, E D9, F D11, G D10 (each
 //                    through a 220 ohm resistor), COM to GND
 //   the button:      between D2 and GND (Pull.Up turns the pin's own pull-up on, so it needs no resistor)
-//   the LCD:         its I2C backpack (address 0x27): SDA to A4, SCL to A5, VCC to 5V, GND to GND
+//   the LCD:         its I2C backpack (address 39): SDA to A4, SCL to A5, VCC to 5V, GND to GND
 // D0 and D1 are the serial port's, D13 the LED "L"'s; D5, D6, D12 and A3 are free. Without an LCD connected,
 // Lcd.Open returns false and the traffic light runs without it.
 //
@@ -39,9 +39,9 @@
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\UnoTrafficLight.dll -t uno
 //   chipsharp flash bin\Release\net10.0\UnoTrafficLight.dll -t uno
-// Simulate (the button pressed at 2.5 s, during lane 1's green; an LCD at 0x27 on the Uno's I2C bus):
+// Simulate (the button pressed at 2.5 s, during lane 1's green; an LCD at address 39 on the Uno's I2C bus):
 //   node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoTrafficLight.hex --ms 16000 --input D2=low@2500ms
-//     --input D2=high@2700ms --i2c 0:0x27=lcd1602
+//     --input D2=high@2700ms --i2c 0:39=lcd1602
 
 using System;
 using ChipSharp.Components;
@@ -107,7 +107,7 @@ static class Screen
     public static void Open()
     {
         I2c.Open(Bus, sda: 18, scl: 19, frequency: 100_000);    // A4 and A5
-        Lcd.Open(Bus, 0x27, columns: 16, rows: 2);   // false when no LCD answers: the Lcd calls then do nothing
+        Lcd.Open(Bus);   // a 16x2 behind the usual backpack; false when no LCD answers: the Lcd calls then do nothing
     }
 
     public static void Road(int lane, int turnLeft)

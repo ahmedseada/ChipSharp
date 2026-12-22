@@ -112,6 +112,22 @@ public interface IStorageRuntime
 }
 
 /// <summary>
+/// A chip runtime with device mode, the chip as another's I2C target or SPI peripheral (ChipSharp.Hardware's I2cTarget and
+/// SpiPeripheral; its target's <c>"i2cTarget"</c> and <c>"spiPeripheral"</c>): the files a program that uses one adds to
+/// the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's ChipSharp_Runtime_I2cTarget...
+/// or ChipSharp_Runtime_SpiPeripheral... functions and the interrupt handlers they need. Only such a program has them
+/// (<see cref="DeviceModeRuntime"/>).
+/// </summary>
+public interface IDeviceModeRuntime
+{
+    /// <summary>The files of I2cTarget, for <paramref name="target"/>.</summary>
+    RuntimeSources I2cTarget(TargetDescription target);
+
+    /// <summary>The files of SpiPeripheral, for <paramref name="target"/>.</summary>
+    RuntimeSources SpiPeripheral(TargetDescription target);
+}
+
+/// <summary>
 /// A chip runtime whose heap can have a region the board may not have: a PSRAM that some of the board's modules carry
 /// (the ESP32-S3-DevKitC-1's, the ESP32-DevKitC's), listed in "link.heap" after the first. The runtime brings it up when
 /// the heap starts and the heap takes it only when found; <c>chipsharp build</c> reports it as such.
@@ -132,4 +148,41 @@ public interface IExternalFlashRuntime
 {
     /// <summary>The external flash's files, for <paramref name="target"/>.</summary>
     RuntimeSources ExternalFlash(TargetDescription target);
+}
+
+/// <summary>
+/// A chip runtime whose USB console can have other device classes beside it (its target's <c>"usbClasses"</c>): the files
+/// a program that calls UsbKeyboard, UsbMouse, UsbGamepad, UsbMidi or UsbDisk adds to the runtime's
+/// (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's ChipSharp_Runtime_Usb... functions and the
+/// device's descriptors. Only such a program has them (<see cref="UsbClassRuntime.UsedBy"/>), so a program with the
+/// console alone is built from the same files as before.
+/// </summary>
+public interface IUsbClassRuntime
+{
+    /// <summary>The files for the classes <paramref name="classes"/> on <paramref name="target"/>.</summary>
+    RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes);
+}
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.SdBus (its target's <c>"sdBus"</c>): the files a program that calls SdBus
+/// adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_SdBus... functions. Only such a program has them (<see cref="SdBusRuntime.UsedBy"/>), so a program
+/// without SdBus is built from the same files as before.
+/// </summary>
+public interface ISdBusRuntime
+{
+    /// <summary>The SD bus's files, for <paramref name="target"/>.</summary>
+    RuntimeSources SdBus(TargetDescription target);
+}
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.Can (its target's <c>"can"</c>: how many buses): the files a program that
+/// calls Can adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_Can... functions, beside the header every chip's CAN file shares (<see cref="CanRuntime"/>). Only such
+/// a program has them (<see cref="CanRuntime.UsedBy"/>), so a program without Can is built from the same files as before.
+/// </summary>
+public interface ICanRuntime
+{
+    /// <summary>The CAN files, for <paramref name="target"/>.</summary>
+    RuntimeSources Can(TargetDescription target);
 }

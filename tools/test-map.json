@@ -65,10 +65,10 @@
     // a program that calls Ble or BleSerial): their runs, the PC runtime's file lists, the contract's, the nRF52840's
     // beacon (the core over its SoftDevice port, in Renode with the stand-in); and their check
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_ble.c", "src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c"],
-        "tests": ["BleHostTests", "BleHostCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:",
+        "tests": ["BleHostTests", "BleNamesHostTests", "BleHostCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
-        "tests": ["BleCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "analysis:",
+        "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
@@ -169,7 +169,7 @@
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
         "PinPartsSimulatorTests", "UnoPinPartsTests", "Esp32c5PinPartsTests", "TimingSimulatorTests", "UnoTimingTests", "Esp32c5TimingTests",
         "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "Hm10SimulatorTests", "DriverSizeTests",
-        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests",
+        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests", "UnoNamesSimulatorTests", "NamesProgramTests",
         "ExternalMemorySimulatorTests", "UnoExternalMemoryTests", "Fat12Tests", "Fat12ToolTests", "MemoryBlocksSimulatorTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
@@ -231,12 +231,12 @@
     { "paths": ["targets/board/pico-usb.json"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "Uf2CopyFlasherTests", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
     // the Padauk chips (PFS*, PMS*; the PDK13, PDK14 and PDK15 cores) and their boards (at 2 MHz, and at 8 MHz:
-    // pfs154-bare-8mhz, ...): the Padauk tests on every board (PadaukBoards), the PFS154's everywhere, and the list of the
-    // boards with a flasher (each board has easypdkprog)
+    // pfs154-bare-8mhz, ...): the Padauk tests on every board (PadaukBoards), the PFS154's everywhere, the list of the
+    // boards with a flasher (each board has easypdkprog), and easypdkprog's words of each core (the arch's "pdk.core")
     { "paths": ["targets/chip/pfs*.json", "targets/chip/pms*.json", "targets/board/pfs*-bare.json", "targets/board/pms*-bare.json",
         "targets/board/pfs*-bare-*.json", "targets/board/pms*-bare-*.json", "targets/arch/pdk13.json", "targets/arch/pdk14.json",
         "targets/arch/pdk15.json"],
-        "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
+        "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "PdkWordsTests"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:",
         "PinWarningCheckTests", "BleCheckTests"] },
@@ -390,6 +390,8 @@
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
     // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
     { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
+    // the STM32s' I2C1 and SPI1 as devices in Renode (I2cTarget, SpiPeripheral): run by hand, no test runs it yet
+    { "paths": ["tools/stm32-sim/**"], "tests": [] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },

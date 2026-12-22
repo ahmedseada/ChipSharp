@@ -85,7 +85,7 @@ public static class EspAt
     private static EspAtCore<UartPort> _modem;
 
     /// <summary>
-    /// The modem on UART <paramref name="port"/>, which <see cref="Uart.Open"/> has set up (at 115200 baud unless the
+    /// The modem on UART <paramref name="port"/>, which <see cref="Uart.Open(int, int, int, int)"/> has set up (at 115200 baud unless the
     /// modem was set otherwise): true when it answered within <paramref name="timeoutMilliseconds"/> (3 seconds unless
     /// the call says), echo off, a station on no network. False when it did not, and then nothing else sends.
     /// </summary>

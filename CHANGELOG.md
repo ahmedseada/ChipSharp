@@ -4,6 +4,11 @@
 
 **The chipsharp command**
 
+- **Linux.** `chipsharp setup`, `build` and `flash` run on Linux x86-64: setup/tools.json has a `linux-x64` download
+  for every tool with an official portable Linux build (all but 7zr, which Linux does not need: its `xz` and `bzip2`
+  undo the tar.xz and tar.bz2 downloads), at the same versions as on Windows; `setup` explains the dialout group and
+  udev rules where Windows names drivers; `-t host` and `-t host-c` build a static Linux program (the new runtime
+  `linux-x64`, a target file's `"linux"` part) that prints what .NET prints on Linux. docs/tools/setup.md, On Linux.
 - `chipsharp check` writes hints (`hint: ...`, new) where a program passes a number that ChipSharp has a name for: an
   I2C part's address (`0x27 is LcdAddress.Pcf8574`), a colour given as red, green and blue (`255, 165, 0 is
   Color.Orange`), a Bluetooth UUID as text (`"180F" is BleService.Battery`) or manufacturer data that starts with a
@@ -38,6 +43,14 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- `chipsharp check` refuses a constant pin the target's chip does not have, from the target file's `"ports"` (each
+  port with the bits of it that are pins, numbered port * 8 + bit), wherever the target lists no pins of its own for
+  what the program does with the pin (`"pinFunctions"`): `the target 'pms150c-bare' has no pin 8. Its chip has pins 0
+  (PA0) and 3 to 7 (PA3 to PA7).` Every Padauk chip (pins 1, 2 and 16 and up; 8 and up on the PMS150C, which has no
+  port B) and the STM8S103 (the 16 pins of its package) have it; before, such a pin built and the runtime ignored it.
+  A pin known only when the program runs is the runtime's to check, as before; a target whose file gives no `"ports"`
+  checks as before. Every example checks and builds as before, byte for byte (docs/targets/padauk-cores.md, "Pins the
+  chip does not have").
 - A program that uses Wifi on the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) is built as an ESP-IDF app
   (wave 1 of Wi-Fi): `chipsharp build` sees the calls to `ChipSharp.Hardware.Wifi` and switches by itself; every other
   program is the freestanding build, byte for byte as before. The build says which, with the CPU's clock
@@ -62,6 +75,43 @@
 
 **ChipSharp.Hardware**
 
+- Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
+  own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
+  `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a
+  `NetError`: `Timeout`, `NotFound`, `Refused`, `Closed`, `NoNetwork`, `NoSocket`, ...) and `MaxSockets`; sockets are
+  numbers, every wait has a timeout, nothing allocates. `IpEndPoint` (an address and a port, printed `10.0.2.2:8080`
+  with no heap), `IpAddress.Loopback`, `Broadcast` and `TryParse`. `WifiAccessPoint` (`Start`, `Stop`, `IsStarted`,
+  `Address`, `Stations`), the radio as a network of the board's own; `EspNow` (`Start`, `Stop`, `Send`, `Receive`,
+  `Available`, `Address`) and `MacAddress` (printed `24:0a:c4:12:34:56`, `TryParse`, `Broadcast`), messages between
+  ESP32s by MAC address. ChipSharp.Components: `INetwork`, `Net`'s members as an interface, with `NetStack`, the
+  target's own stack; `IWifiAccessPoint`, which `WifiRadio` is too. `chipsharp check` refuses `Net`, `WifiAccessPoint`
+  and `EspNow` on every target, saying whether it has no radio, a radio ChipSharp does not drive yet, or Wifi but not
+  this yet, and refuses each member that waits in an interrupt handler (every member of `Net`). The PC's sockets,
+  ESP-IDF's lwIP on the ESP32-S3 and ESP32, ESP-AT modems, and HTTP, MQTT and SNTP clients come next. Every program
+  that does not use them builds as before, byte for byte (docs/hardware/net.md, wifi-access-point.md, esp-now.md).
+
+- I2S audio, step 1 (new): `I2s.Open(bus, sck, ws, dataIn, dataOut, sampleRate, bits, channels)` makes the chip the
+  bus's controller in the Philips format, receiving and/or sending as the data pins say (-1 for none), 8 to 96 kHz,
+  16- or 32-bit slots; `Read` and `Write` take spans of `short` or `int` (a sample left-aligned: a short a slot's top 16
+  bits, an int all 32), `Available` says how many wait, `Close`; `I2sChannels` `Stereo`, `Left`, `Right`, `Mono`. The
+  chip moves the samples with DMA through rings in the runtime's memory, no heap and no interrupt: on the RP2040 and the
+  RP2350 a PIO1 state machine and five DMA channels (one bus, WS the GPIO after SCK; what was written plays once, then
+  silence, put back by the DMA itself), on the ESP32 and the ESP32-S3 their I2S0 and I2S1 with DMA descriptors (the
+  ESP32's BBPLL started for PLL_D2_CLK on the first `Open`). `chipsharp check` refuses `I2s` on every other target, and
+  in a Wi-Fi program on the ESP32s, and names each constant pin, rate, width and channels a target's `"i2s"` table
+  does not have; I2s.Open's pins get the boards' caveats. The rp2040js harness has an INMP441 and a MAX98357A
+  (`--i2s mic@...`, `--i2s speaker@...`). The ESP32 path builds but has not run (no emulator models its I2S); not yet
+  tried on a real board. Every program that does not use `I2s` builds as before, byte for byte (docs/hardware/i2s.md).
+
+- USB device classes beside the console (new), on the boards whose console is the chip's own USB port (`pico-usb`,
+  `rp2350-zero-usb`, `bluepill-usb`, `blackpill-f411-usb`, `weact-h743-usb`, `nrf52840-supermini-usb`): `UsbKeyboard`
+  (`Press`, `Tap`, `Type` on the US English layout, the lights), `UsbMouse`, `UsbGamepad`, `UsbMidi` (notes, controls,
+  `TryRead`) and `UsbDisk` (a USB drive whose blocks the program serves). No heap; what the program holds is let go when
+  it ends or fails. `chipsharp check` refuses a target with no such USB port, and on the STM32F411, whose USB has
+  endpoints for one function only, two of them together. The device's ids are pid.codes' test ids: get your own before you
+  give a board away. A program that uses none of them is built as before, byte for byte. Checked in the RP2040's and the
+  RP2350's simulators and in Renode (STM32F411, H743); the Blue Pill and the nRF52840 built only. Not yet tried on a real
+  board (docs/hardware/usb-devices.md; the examples `pico-usb-keyboard`, `pico-usb-midi` and `pico-usb-drive`).
 - Names, not numbers (new): `I2c.ReadByte`, `WriteByte`, `ReadRegisters` and the 16- and 32-bit reads and writes with
   their byte order named (`ReadUInt16BigEndian`, `TryReadInt16LittleEndian`, `WriteUInt32BigEndian`, ...) give and take a
   register's value with no buffer of the program's (-1 or false when the device does not answer); `Spi.WriteByte`,
@@ -98,6 +148,18 @@
   `uno-ws2812-ring`: a ring of 16 LEDs on the Uno's D6 (5.6 KB). Every program that does not use it is built as before,
   byte for byte (every uno, nano, promicro, attiny85 and digispark example, and an empty program, compared with main's
   build). Not yet tried on a real board (docs/hardware/bitstream.md, "The AVRs").
+- `I2cTarget` and `SpiPeripheral` (new): the chip as a device on another board's I2C or SPI bus, at an address of its
+  own or behind a select pin, on the RP2040, the RP2350, the ATmega328P (Uno, Nano, on its own), the STM32F103 and the
+  STM32F411. `Open` takes two static buffers of the program's, the runtime's interrupt (DMA for the STM32s' SPI) moves
+  the bytes, and the program answers whole messages with `Read` and `Reply`, in an `[Interrupt(Event.I2cTarget)]` or
+  `[Interrupt(Event.SpiPeripheral)]` method or by asking in Main's loop. No heap. Bytes past a buffer's end are dropped,
+  never stored. A late answer holds the I2C clock; SPI cannot wait, so the answer to a transfer goes out in the next one,
+  once, and a late one shows as 255s. The RP2040's and RP2350's SPI takes modes 1 and 3 only, the others all four.
+  `chipsharp check` refuses both classes on every other target, and names reserved addresses, pins and modes the chip has
+  not, and buffers that do not last. `tools/rp2040-sim/two-chips.mjs` (new) runs two boards with their buses joined, and
+  `tools/stm32-sim/device-mode.mjs` (new) an STM32 as the device in Renode. Every program that does not use them is built
+  as before, byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/i2c-target.md and
+  spi-peripheral.md, both with the wiring of two boards).
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
@@ -115,6 +177,27 @@
   Other chips come next: until then `chipsharp check` refuses both there (a target says it has them with
   `"uartControl": true`). Every program that does not call them is built as before, byte for byte. Checked in rp2040js,
   rp2350js and chipsim; not yet tried on a real board (docs/hardware/uart.md).
+- `Uart`'s line control (new), for RS485 with Modbus RTU, DMX512 and LIN: `Uart.Open(port, tx, rx, baud, UartParity,
+  dataBits, UartStopBits)` opens a port with another frame format (7 or 8 data bits, parity none, odd or even, one or
+  two stop bits: Modbus RTU's 8E1, DMX512's 8N2); `Uart.WaitSent(port)` waits, and `Uart.Sending(port)` tells, until the
+  last stop bit has left the TX pin; `Uart.SendBreak(port, breakMicroseconds, markMicroseconds)` sends a break and its
+  mark (DMX512's frame start, LIN's header); `Uart.BreakReceived(port)` takes a break that arrived, in its place among
+  the bytes (reads stop at it until it is taken); `Uart.DriverEnable(port, pin)` gives the port an RS485 driver-enable
+  pin, high while it sends and low once the last stop bit has gone, switched by the runtime's interrupt (the UART's TX
+  complete, ESP32s' TX_DONE, the STM32s' TC; the Pico's timer alarm; the nRF52840's TIMER2) or, on the STM32H743's PA12,
+  by the USART itself. On every chip with serial ports (not yet in a program that uses `Wifi`, built with ESP-IDF):
+  the ATmega328P and ATmega32U4 boards, the RP2040 and RP2350, the STM32F103, F411 and H743, the ESP32, S3, C3, C5, C6
+  and ESP8266, the nRF52840, the CH32V003 and the STM8S103. Which formats each chip sends is its target's
+  `"uart.formats"` (the STM32F103/F411, CH32V003 and STM8S103 send 7 data bits only with parity; the nRF52840 8N1,
+  8N2, 8E1 and 8E2), and `chipsharp check` refuses another given as constants, data bits other than 7 or 8, the methods
+  on a target without `"uartLine": true` and `DriverEnable` on the ESP8266, whose UART cannot tell when it is done
+  (`"uartDriverEnable": false`). Every program that does not use them is built as before, byte for byte (the examples
+  against main's CLI). The simulators show it: rp2040-sim and rp2350-sim print a frame format other than 8N1 and each
+  break, and with `--uart-timing` time the bytes sent as the PL011 does and print each run once its last stop bit has
+  gone (`--break` puts a break in a receiver); avr-sim the same, its USART given the transmit buffer the chip has;
+  chipsim's ESP32s', ESP8266's, CH32V003's and STM8S103's UARTs the formats and, the ESP32s', the breaks. Checked there
+  with a Modbus request on a driver-enable pin, a DMX512 frame and a LIN header; the STM32s and the nRF52840 build only;
+  not yet tried on a real board (docs/hardware/uart.md).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
@@ -214,6 +297,34 @@
   carries the unused event pump (12.0 KB, 256 bytes). Not yet tried on a real board. `chipsharp setup` needs nothing
   new. Every program that does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840
   peripheral").
+- Storage, the temperature and the USB console beside Bluetooth LE on the nRF52840 SuperMini, step 5: in a program that
+  uses `Ble`, the runtime goes through the SoftDevice's own calls for the three peripherals it keeps. `Storage.Write`
+  and `Erase` (and `Settings`, `StorageBlocks`) through `sd_flash_write` (256 bytes at a time from a buffer in RAM) and
+  `sd_flash_page_erase`: done at once before the SoftDevice is enabled, after it each operation's end comes as a SoC event
+  that the event pump takes (the program sleeps meanwhile, or polls with interrupts off; one the SoftDevice gives up on is
+  tried again, 8 times in all). `Adc.Temperature` through `sd_temp_get` once the SoftDevice is enabled. On
+  `nrf52840-supermini-usb`, POWER is handed to the SoftDevice before `sd_softdevice_enable` (IRQ 0 and its USB events
+  off), VBUS's changes come as its USB events (`sd_power_usb*_enable`, `sd_power_usbregstatus_get`), the 1200-baud
+  touch writes GPREGRET through `sd_power_gpregret_*`, and after the program's end the console drives POWER itself again.
+  `chipsharp check` no longer refuses `Storage.Write`, `Storage.Erase` and `Adc.Temperature` beside `Ble`, nor `Ble` on
+  `nrf52840-supermini-usb`. The Renode stand-in answers these calls (the flash written and erased a flash's way, with the
+  Product Specification's times; before the enable at once), takes `vbus on|off`, `flash error` and
+  `temperature <celsius>` steps in its script, and logs the USB console's writes to USBD's ENABLE and USBPULLUP (plain
+  memory there). The beacon example 12.1 KB / 260 bytes (the pump takes the SoC's events now), the LED example unchanged
+  in size. Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that does not use `Ble` is
+  built as before, byte for byte (docs/hardware/ble.md, "Beside the SoftDevice").
+- `BleSerial` on the nRF52840 SuperMini (`-t nrf52840-supermini`, `nrf52840-supermini-usb`), step 6: Nordic's UART
+  Service (service 6E400001-B5A3-F393-E0A9-E50E24DCCA9E, RX 6E400002-... written with or without a response, TX
+  6E400003-... notified) last in the SoftDevice's GATT table, through the same port as the peripheral: RX's bytes into
+  the core's 256-byte buffer as they come, `Write` as TX's notifications of 20 bytes, one queued, while the phone has
+  TX subscribed. The chip file's `"ble.roles"` gains "serial", so `chipsharp check` lets every member of `BleSerial`
+  through there (a target whose roles stop at "peripheral" keeps the one "not yet BleSerial" line). In Renode the
+  stand-in plays a terminal from a script (RX written, TX subscribed), and the same program and script give the same
+  phone lines and console on the PC's stand-in (`host`, `host-c`). New example `nrf52840-ble-serial`: each line a phone's
+  terminal (Serial Bluetooth Terminal, nRF Toolbox) sends comes back with its number, the count kept with Settings
+  (23.2 KB of flash, 2.2 KB of RAM; 28.8 KB and 2.8 KB for `nrf52840-supermini-usb`). Not yet tried on a real board.
+  `chipsharp setup` needs nothing new. Every other program is built as before, byte for byte (docs/hardware/ble.md,
+  "BleSerial on the nRF52840").
 
 - `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
   wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the
@@ -231,8 +342,28 @@
   speeds come with the owner's board. `chipsharp setup` needs nothing new; every program without `Wifi` is built as
   before, byte for byte (docs/targets/esp-idf.md).
 
+- CAN (new): `Can` drives the chips' own CAN controllers in CAN 2.0 (classic) mode, heap-free: `Open(bus, tx, rx,
+  bitrate[, CanMode])` at the standard bitrates the chip's clock makes exactly (10 kbit/s to 1 Mbit/s), `Send` and
+  `SendExtended` (11- and 29-bit ids, 0-8 bytes, remote frames through `CanFrame`), `Receive` into a `CanFrame` from a
+  buffer of 16 frames an interrupt fills, `Available`, eight id-and-mask filters a bus (`Filter`, `FilterExtended`,
+  `AcceptAll`), `State`, the error counters, `Lost`, `Recover` and `Close`; `CanMode.Loopback` (the controller hears its
+  own frames, nothing wired) and `ListenOnly`. On the ESP32, ESP32-S3, ESP32-C3 and ESP32-C6 (TWAI), the ESP32-C5 (its
+  TWAI, used for classic CAN), the Blue Pill (bxCAN; not on `bluepill-usb`, whose USB shares bxCAN's memory) and the
+  STM32H743 (FDCAN1 and FDCAN2); `chipsharp check` refuses it on every other chip ("an MCP2515 module on SPI gives
+  one") and in a Wi-Fi (ESP-IDF) program, and names constant pins, pairs, bitrates, filters and ids the target does
+  not take. ChipSharp.Components' `ICanBus` and `CanBus` put the same calls behind one interface. Run in Renode (the Blue
+  Pill with Renode's STM32 CAN model, the STM32H743) and, for sending, Espressif's QEMU; not yet on a real board. Every
+  program without `Can` is built as before, byte for byte (docs/hardware/can.md).
+
 **ChipSharp.Components**
 
+- `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
+  `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),
+  the I2S class-D amplifier: `Write`, `Tone` (a square wave from a stack buffer), `Silence`, `Mute` and `Unmute` on its
+  SD pin, the GAIN pin's wiring in its notes. On ChipSharp.Hardware's I2s (docs/components/audio.md).
+
+- `UsbDrive` (new): any `IBlockDevice` (an SD card, `StorageBlocks`, `MemoryBlocks`, RAM) as a USB drive on the PC,
+  read-only or writable, over `UsbDisk`. The PC reaches the device's blocks and nothing else (docs/hardware/usb-devices.md).
 - Every I2C part takes its address by name (new): `Lcd.Open(bus)` (the usual backpack and a 16x2 by default) and
   `LcdAddress`; `Bme280Address`, `Mpu6050Address`, `Sht31Address`, `Bh1750Address`, `Ads1115Address`, `Ssd1306Address` by
   the level of their address pin; `AddressPins` (`A0` to `A5`, `[Flags]`) for `Pcf8574` (and `Pcf8574Chip`), `Mcp23017`,
@@ -242,6 +373,29 @@
   (docs/hardware/names.md).
 - `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it
   took the digit's shape from `SevenSegment.Pattern(int)`, which stops at 9. Only programs that call `Digit` change.
+- `LcdPins` (new): a character LCD (HD44780) with no I2C backpack, its RS, E and D4 to D7 on six of the chip's pins, RW
+  on GND, and an optional pin for the backlight. It has `Lcd`'s members (`Write`, `Line`, `Clear`, `Character`,
+  `WriteCharacter`, `Backlight`), is a struct of 9 bytes with no heap, and waits by the datasheet's times at its slowest
+  oscillator, as the busy flag cannot be read. 4.4 KB on the Uno for text and a number. Checked in the simulated Uno,
+  Pico and RP2350; not yet tried on a real board. `Lcd` and every program that uses it are built as before, byte for
+  byte (docs/components/lcd.md#without-a-backpack-lcdpins).
+- `ExFat` (new): reads exFAT, what SD cards of 64 GB and more come formatted with and `Fat` refuses: mount, list, find,
+  open, read and seek, with long names, files over 4 GB and volumes up to 2 TB, over any `IBlockDevice` and a buffer of
+  512 bytes, with no heap. It never writes: `Create`, `Append`, `Write`, `Delete` and `CreateDirectory` are refused with
+  `FatError.ReadOnly`. A damaged volume gives `FatError.Damaged`, with no hang and no read outside it. Written from
+  Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
+  reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
+  volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
+- `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
+  with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
+  Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
+  they are. A write counts as done only when the card took the command, said that the CRC was right, finished, and
+  reported no error; a block that fails leaves the card ready for the next one. `SdBus` in ChipSharp.Hardware (new) is
+  the bus under it, commands and blocks with no card's protocol. `chipsharp check` refuses both elsewhere, and says why
+  on the ESP32, whose controller needs a clock that ChipSharp's programs do not start yet, and on `blackpill-f411`, whose
+  console is on one of the pins. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
+  a real board or a real card. `SdCard` and every other program are built as before, byte for byte
+  (docs/components/sd-card-fat.md#sd-card-on-the-sd-bus, docs/hardware/sd-bus.md).
 
 - `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
   `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
@@ -488,6 +642,40 @@
   the core's codes (`and a, #k` 0x1400 on the PDK13, 0x5400 on the PDK15; blank words 0x1FFF, 0x7FFF). Every PDK14
   board builds the same images as before, byte for byte. No PDK13 or PDK15 chip yet: their target files come next
   (docs/targets/padauk-cores.md).
+- `pms150c-bare` and `pms150c-bare-8mhz` (new): the Padauk PMS150C on its own, the first chip on the PDK13 core and the
+  smallest ChipSharp builds for: 1K words of one-time programmable memory (1008 for a program), 64 bytes of RAM, 6 pins
+  (PA0, PA3-PA7: no port B), T16 and TM2 (PWM on PA3 or PA4), the pin event on PA0, the console on PA7 (57600 baud at
+  2 MHz, 115200 at 8 MHz); no factory trim, no code options, no clock for `DateTime` and `Stopwatch` (`"clock":
+  false`). The target keeps 36 bytes of RAM for the stack, not 48, measured in chipsim with `--stack`: the timer blink
+  goes 38 bytes deep at worst and leaves 2 of the 64. The blink (247 words, 9 bytes), the button (362, 12), the timer
+  blink (585, 23) and the hello (435, 21 at 8 MHz) fit and run in `chipsim pms150c`; the PWM fade needs 17 bytes more
+  RAM, the traffic light 355 words and 44 bytes more. `chipsharp flash` runs easypdkprog with `-n PMS150C` after its
+  OTP check (the program run in chipsim, the chip read back as 13-bit words). **Each real write burns a chip.** The
+  SOP8 and DIP8 go into the programmer's socket as the PFS154's middle pins. Not yet tried on a real board
+  (docs/targets/pms150c.md).
+- `pfs173-bare` and `pfs173-bare-8mhz` (new): the Padauk PFS173 on its own, the chip of the PDK15 core: 3K words of
+  flash (3008 for a program), 256 bytes of RAM, the PFS154's pins, timers and 16-pin pinout, its own register map (PB at
+  0x13, TM2 at 0x30, ILRCR, BGTR and ROP at 0x60, 0x63 and 0x67), the factory's trim at word 0xBED; the start-up writes
+  its code options (ROP) 0. Every Padauk example fits, at the PFS172's sizes, 8 words more where it toggles a pin (the
+  PDK15's `Pin.Toggle` without `xor io, a`), and runs in `chipsim pfs173`. `chipsharp flash` runs easypdkprog with `-n
+  PFS173`. Discontinued by Padauk. Not yet tried on a real board (docs/targets/pfs173.md).
+- `pms150g-bare` and `pms150g-bare-8mhz` (new): the Padauk PMS150G on its own, the PMS150C's successor on the PDK13
+  core: its registers at the PMS150C's addresses with pull-lows added (PAPL; `Pull.Down` still refused, the runtime does
+  not drive them yet), VDD from 1.8 V, the ILRC at 57 kHz. Every example builds to the PMS150C's image, byte for byte
+  (the blink 247 words, the button 362, the timer blink 585, the hello 434 and 435 at 8 MHz), and runs in `chipsim
+  pms150g`. easypdkprog 1.3 cannot write it (its words are scrambled in the chip, its write asks a higher VDD), so
+  `chipsharp flash -t pms150g-bare` uses ChipSharp's own client of the Easy PDK protocol (below). **Each real write
+  burns a chip.** Not yet tried on a real board (docs/targets/pms150g.md).
+- `chipsharp flash`'s flasher `easypdk-client` (new): ChipSharp's own client of the Easy PDK programmer's protocol 1.3,
+  with no easypdkprog: it talks to the programmer (the owner's PdkSharp) on its serial port, the frames easypdkprog 1.3
+  sends, and writes a one-time programmable Padauk chip as its target's `"programming"` describes it (algorithm, id,
+  bits, words left alone, voltages, write block, scrambling). It probes the socket (the target's chip must answer), reads
+  the chip whole and compares it with the program (blank: written; this program: left alone; anything else: refused),
+  blank-checks it, writes the words scrambled as the chip keeps them, verifies them, runs the calibration ('C') with
+  easypdkprog's calibration loop and writes the trim, then reads the chip back and compares it again; any failure
+  switches the programmer's supplies off ('Q') before it is reported. Used by the PMS150G, whose write asks VDD 6.5 V
+  (PdkSharp lets this chip alone go up to 6.6 V); the other Padauk targets keep easypdkprog. Checked end to end against
+  PdkSharp's ESP32 firmware in chipsim with a simulated PMS150G; not yet on a real board (docs/targets/pms150g.md).
 - The Padauk examples are one set for every Padauk chip. `examples/pfs154-*` are now `examples/padauk-blink`,
   `padauk-button`, `padauk-timer-blink`, `padauk-pwm-fade` and `padauk-traffic-light` (projects `PadaukBlink`, ...):
   the same C#, built for a chip with its board (`-t pfs154-bare`, `-t pms171b-bare`, ...). Each README has a table, a
@@ -729,6 +917,26 @@
   4 about the slowest clocks). A Wi-Fi program without them is the same app as before; programs that do not use Wi-Fi
   build to the same bytes. Not yet tried on a real board (docs/targets/esp-idf.md, "Pulse counters and bit streams in a
   Wi-Fi program").
+- `Storage` (with `Settings` and `StorageBlocks`), `ConsolePort`, and the managed heap in the PSRAM in a program that uses
+  `Wifi` on the ESP32-S3 and ESP32 boards (Wi-Fi wave 2, piece E3), where `chipsharp check` refused the first two before.
+  Storage is ChipSharp's partition table's new data partition `storage`, from the end of a 1.5 MB app partition to the end
+  of the flash (6592 KB on the S3 DevKitC-1, 14784 KB on the N16R8, 2496 KB on the ESP32 boards), the same table for
+  every Wi-Fi program of a board; it ends where the freestanding build's area ends, so what `Settings` keeps is in the same
+  sectors in both builds. It is written through ESP-IDF's partition API (`src/ChipSharp.Runtime.EspIdf/espidf_storage.c`),
+  which keeps the cache, the other core and the Wi-Fi driver's own flash writes safe, with the freestanding build's checks
+  and answers. `ConsolePort` is UART0 as port 0, and the S3's USB Serial/JTAG port too, as without Wifi
+  (`espidf_console_port.c`); the runtime's text goes nowhere from start-up on, and ESP-IDF's log is turned off at the
+  port's first use. On `esp32s3-n16r8` (octal) and `esp32-cam` (quad) ESP-IDF brings the PSRAM up and the heap is the
+  largest block of it, up to 8 MB and 4 MB (`espidf_psram.c`, `sdkconfig.psram`; the boards' `"espIdf": { "psram" }`),
+  instead of the 64 KB static block, which the internal RAM gets back; the N16R8 runs the app from its PSRAM
+  (`CONFIG_SPIRAM_XIP_FROM_PSRAM`), so the program's `[Interrupt]` handlers run while Storage writes the flash. The heap
+  on the boards without PSRAM stays 64 KB. `ExternalFlash` stays refused, as without Wifi: no ESP32 board has one.
+  Proven in Espressif's QEMU: Storage, `Settings` and `StorageBlocks` kept across a restart on all four boards, a
+  freestanding program's settings read by its Wi-Fi build, `ConsolePort` echoing every byte value on both chips with a
+  silent failure after, the PSRAM's heap filled on the N16R8 and the ESP32-CAM with the network up. A Wi-Fi program that
+  uses none of them is the same app as before on the DevKitC boards (its partition table is the new one); programs that
+  do not use Wi-Fi build to the same bytes. `chipsharp setup` needs nothing new. Not yet tried on a real board
+  (docs/targets/esp-idf.md, "Storage, ConsolePort and the heap in the PSRAM in a Wi-Fi program").
 
 **ChipSharp.Hardware**
 
@@ -804,6 +1012,15 @@
 
 **Simulators**
 
+- `--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>` (new) in `tools/rp2040-sim`, `tools/rp2350-sim` and
+  `tools/avr-sim`: a character LCD on pins of its own, with no backpack. It prints its rows, a byte lost because the
+  display was busy, and a pulse shorter than the datasheet's (docs/hardware/simulator.md#pins-in-the-simulator).
+- `--spi <bus>=sdcard@<chip select pin>=<disk image>` (new) in the same three: an SD card in its SPI mode over a file, which
+  `SdCard`, `Fat` and `ExFat` run on (docs/hardware/simulator.md#buses-in-the-simulator).
+- The Pico's and the RP2350's simulators' USB host reads the USB classes (new): the reports of a keyboard, a mouse and a
+  gamepad, MIDI both ways, and the drive by the Bulk-Only Transport; `--usb-lights`, `--usb-midi`, `--usb-scsi`,
+  `--usb-disk-read`, `--usb-disk-raw`, `--usb-disk-reset` and `--usb-control` (docs/hardware/simulator.md). In the Pico's,
+  a `switch` compiled to a jump table works in an interrupt handler: rp2040js starts a handler with an odd PC.
 - chipsim's PFS154 is now one PDK14 chip of several to come: `Pdk14Chip` runs what a chip's model says
   (`Pdk14ChipModel`, one file a chip in `src/ChipSharp.Simulators/Pdk14/Models`: the PFS154's first): its program
   memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,
@@ -849,6 +1066,10 @@
   line. Its measurement can feed the programmer's ADC or an ADS1115, so the firmware's regulation runs as on a board.
   PdkSharp's ESP32, Pico and RP2350-Zero firmware find every chip with it; not a model of the silicon beyond the
   protocol (docs/hardware/simulator.md, "A Padauk chip in a programmer's socket").
+- `chipsim pms150g` and `--padauk pms150g` (new): the PMS150G's model (the PMS150C's, its ILRC at 57 kHz), and a
+  PMS150G in the simulated programmer's socket, which answers with its id 0x639, keeps the program's words (`file=`
+  holds what `chipsim pms150g` runs) and sends and takes them scrambled on the lines as the chip does; its write must
+  come within 5 % of VDD 6.6 V and VPP 6.5 V (free-pdk's development table, which reports ~6.6 V works for its 7.0 V).
 
 **The compiler**
 
@@ -869,6 +1090,92 @@
   bytes and chars on the stack (`Bytes16 reply = default; I2c.Read(bus, address, reply);`), indexed, sliced and passed
   where a span is wanted. `I2c.Write` and `Spi.Write` take a `params` span: `I2c.Write(bus, address, register, value)`
   sends the bytes themselves (docs/language/what-compiles.md, "Stack buffers").
+
+**The compiler**
+
+- Pictures drawn as text cost nothing: a call of `Picture.Row` (ChipSharp.Components) on a string literal becomes the
+  byte it returns while the program builds, so the string is not in the image and a picture is the same program, byte
+  for byte, as one written with the numbers by hand (checked on the Uno, the Pico, the STM8S103 and the PC; the
+  interpreter gets the constant too). A row that is not a literal runs `Picture.Row`'s C# (docs/hardware/names.md,
+  "Pictures drawn as text").
+
+**ChipSharp.Hardware**
+
+- The bytes themselves (new): `Uart.Write`, `ConsolePort.Write`, `BleSerial.Write`, `Bitstream.Write`,
+  `Storage.Write`, `ExternalFlash.Write`, both `Ble.Advertise` with data and `Ble.Write` take a `params` span, as
+  `I2c.Write` and `Spi.Write` do: `Uart.Write(0, 13, 10)`, `Bitstream.Write(16, 0, 255, 0)`, kept on the stack. A call
+  that passes a span builds as before. `Storage.Erased` and `ExternalFlash.Erased` (new) name what erased flash reads,
+  255 (docs/hardware/names.md, "The bytes themselves: params").
+
+**ChipSharp.Components**
+
+- `Picture.Row(".##..##.")` (new): a row of a picture drawn as text, '#' a pixel on and '.' off, its first char the
+  most significant bit, for `LedMatrix.Show`, `Max7219.Show`, `Lcd.Character` and `Frame.Picture`, which take the
+  rows one by one (docs/hardware/names.md, "Pictures drawn as text").
+- `Lcd.Character(code, rows)` and `Lcd.WriteCharacter(column, row, code)` (new): the HD44780's 8 characters of the
+  program's own, 5 by 8 pixels each, made and shown; the simulators' LCD shows them as `▯` (docs/components/lcd.md,
+  "Characters of your own"). `Frame.Picture(frame, width, x, y, rows)` (new) draws a picture of 8-pixel rows on an
+  SSD1306's buffer.
+- The parts that send or keep a few bytes take them one by one too (`params`): `LedMatrix.Show`, `Max7219.Show`,
+  `Tm1637.Show`, `Hc595.Write`, `I2cDevice.Write`, `Settings.Set`, `Nrf24.Address`, `Listen` and `Send`,
+  `ModuleLink.Write`, the memories' `Write` (`At24c`, `Eeprom25`, `Sram23`, `Mb85rs`, `Aps6404`, `IByteMemory`,
+  `StorageArea`, `ExternalFlashArea`), `W25q.Program`, `Ds1302.WriteRam`, `IBlePeripheral`'s and `BleRadio`'s `Advertise`
+  and `Write`, and the checks `Crc8.Sensirion` and `Maxim`, `Rc522.CrcA` and `Bcc`, `SdCard.Crc7` and `Crc16`.
+
+**Examples and docs**
+
+- No hex where a program is written or read: the examples give parts their addresses by name (`Lcd.Open(bus)`,
+  `Mpu6050.Address`, `LcdAddress.Pcf8574` in the traffic lights' `Screen`), the MPU-6050 examples read and write their
+  registers with `I2c.ReadByte`, `WriteByte` and `ReadRegisters`, the 7-segment tables name their segments (`A | B | C`),
+  the simulator commands give I2C addresses in decimal (`--i2c 0:39=lcd1602`, which every simulator takes), and the
+  programs print addresses in decimal ("No LCD answers at address 39: check its wiring."). The docs' and the XML docs'
+  snippets use the names, the helpers, `params` calls and the ready-made buffers. Memory maps, fuse bytes, USB ids and
+  what the tools print keep the form those have.
+**ChipSharp.Hardware: Wi-Fi's gaps**
+
+- `Memory` (new): `Memory.HeapFree` and `Memory.HeapSize`, the bytes of the heap's free blocks and the bytes it has for
+  objects, and `Memory.SystemFree`, in an ESP-IDF build the internal RAM ESP-IDF's own heap has left
+  (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)`: what Wi-Fi and lwIP take from), 0 elsewhere.
+  Numbers read at once, no object made; a program that reads one has a heap, as with `GC.GetTotalMemory`, and a
+  target without a heap refuses them. Every target with a heap, ESP-IDF builds included; checked on the PC, the Pico
+  and the ESP32-S3 freestanding and as an ESP-IDF app in QEMU (docs/language/memory.md, "How much is free").
+- `Console.KeyAvailable` (new): true when the console's input waits, so `Console.Read` returns at once; it never waits,
+  makes no object and may be read in an interrupt handler. Every chip whose console reads has it (each runtime's
+  `ChipSharp_Runtime_ConsoleKeyAvailable`, a new function of the hardware contract's "console's input"), on UART and
+  USB consoles, and an ESP-IDF build; a target whose console does not read refuses it. The STM8S103's is compiled only
+  into a program that reads it (`chipsharp_console_key.h`), as SDCC links a runtime file whole; every other program is
+  built as before, byte for byte. Checked in the simulators of the Pico (UART0, USB), the RP2350 and the Uno, and in
+  QEMU on the ESP32, the S3 and the S3's ESP-IDF build (docs/hardware/uart.md, "Is a key waiting?").
+
+**Small fixes**
+
+- ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
+  that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
+  again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the
+  objects: `objects\objects.rsp` lists them for the linker (`-Wl,@`, in the same place on the link line) and the link
+  depends on `objects\objects.stamp`, their hash. The app's code and data are the same as before; ESP-IDF's image
+  holds its ELF's SHA-256, which a change of the glue's sources changes (docs/targets/esp-idf.md, "What the build
+  does").
+- `Spi.Open` with an RX pin the chip does not have, fixed: on the ESP32-C3, C5, C6 and S3 (and in the S3's ESP-IDF
+  build) it stopped the program saying `GPIO 22 is not a TX pin: ... (Parameter 'tx')`; it now names the RX pin, `GPIO
+  22 is not an RX pin: SPI2 can use GPIO0 to GPIO21 and GPIO26 to GPIO48, or -1 for none. (Parameter 'rx')`. Only the
+  images of programs that call `Spi` on those chips change.
+- `Timing.DelayMilliseconds`, `DelayMicroseconds` and `Delay(TimeSpan)` on the PC (`host`, `host-c`, `host-vm`), fixed:
+  such a program passed `chipsharp check` and then failed to link (`undefined symbol:
+  ChipSharp_Runtime_DelayMilliseconds`); the PC's runtime now waits at least the time given, by the performance counter
+  (Windows' `Sleep` for all but the last 16 ms). `Pin`'s calls and `Registers.Read` and `Write`, which failed to link
+  the same way, are refused by the check on the PC, which has neither (`ChipSharp.Hardware.Pin needs a chip's pins, and
+  the target 'host' has none`) (docs/hardware/index.md, "On the PC").
+- `chipsharp check` and `build` no longer note "a date or time written as text" where a program writes an `IpAddress`
+  (`Console.WriteLine(Wifi.Address)`, `$"{address}"`, `ToString`, `TryFormat`): its dotted form is the same with every
+  culture in .NET, so it has no note. Dates and times keep theirs.
+- An interrupt handler may print with `Console.WriteLine(x)` and `Console.WriteLine("{0}", x)` a number, bool, char,
+  enum, date or `IpAddress` (`Console.WriteLine(Wifi.Address)`, as docs/hardware/wifi.md says): `chipsharp check`
+  refused their box as an object, though the print makes none (the value waits in a slot; no heap). The check now also
+  finds what a handler's text does make, which the runtime stopped while the check let it through: kept text (`var s =
+  $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
+  `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
+  (docs/language/interrupts.md).
 
 ## 0.2.0 (2026-12-06)
 

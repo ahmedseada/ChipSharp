@@ -132,8 +132,13 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
-  // of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32H743" },
+  // of its own. "endpoints": OTG_HS2's endpoints beside endpoint 0 in each direction (RM0433 57.2.3, device mode: 8 IN and
+  // 8 OUT beside the control one). The console takes 3, the classes of a board with "usbClasses" (UsbKeyboard and the
+  // others) those after them; "board" is such a board, which chipsharp check names to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32H743",
+    "endpoints": 8, "board": "weact-h743-usb"
+  },
   "interrupts": {
     // the events an [Interrupt] method can handle, numbered past the NVIC's 150 (as the Blue Pill's): their interrupts are
     // the runtime's, TIM5's (IRQ 50: the alarm, shared with the delays), the EXTI lines' (IRQ 6-10, 23 and 40: a watched
@@ -150,6 +155,8 @@
     "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud)
     "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud)
     "uart": 1,              // serial ports for Uart: USART1 (TX PA9, RX PA10)
+    "uartLine": true,       // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                            // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 400 a microsecond
     "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PB7 (SDA) and PB6 (SCL) ("i2c" below)
@@ -161,12 +168,27 @@
     "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // Storage: the flash after the program ("storage" below; stm32h743_storage.c)
     "storage": true,
+    // ChipSharp.Hardware.Can: FDCAN1 and FDCAN2 in classic CAN mode, buses 0 and 1 (RM0433 chapter 56; stm32h743_can.c,
+    // which a build adds for a program that uses Can; "can" below). Not yet tried on a real board
+    "can": 2,
     // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
     "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the flash from the first 128 KB sector after the program to the end of the 2 MB
   // (all of bank 2 while the program is under 1 MB), erased a sector at a time, written a 32-byte flash word at a time
   "storage": { "memory": "flash", "erase": 131072, "write": 32 },
+  // ChipSharp.Hardware.Can's buses: FDCAN1 (bus 0) with RX on PB8 or PD0 and TX on PB9 or PD1, FDCAN2 (bus 1) with RX on
+  // PB5 or PB12 and TX on PB6 or PB13, AF9 each, any RX with any TX of its bus (DS12110 Rev 11, Table 10); FDCAN1's PA11
+  // and PA12 are the WeAct boards' USB port and not taken. The standard bitrates the HSE's 25 MHz, FDCAN's kernel clock
+  // after reset (RCC_D2CCIP1R's FDCANSEL 00), makes exactly: every one but 800000 (stm32h743_can.c; chipsharp_can.h's
+  // bit timing)
+  "can": {
+    "bitrates": [10000, 20000, 50000, 100000, 125000, 250000, 500000, 1000000],
+    "buses": [
+      { "tx": [25, 49], "rx": [24, 48] },
+      { "tx": [22, 29], "rx": [21, 28] }
+    ]
+  },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch: all of the package's but PA13 and PA14 (SWDIO, SWCLK) and PH0
     // and PH1 (the HSE crystal's), which chipsharp check refuses as constants (the runtime leaves them alone)
@@ -221,7 +243,10 @@
   },
   // the speeds USART1 makes (stm32h743_usart.c: 100 MHz / BRR, BRR 16 to 65535), baud: chipsharp check refuses a
   // constant outside them
-  "uart": { "baud": [1526, 6250000] },
+  // Uart.Open's frame formats (RM0433 48.8, USART registers: CR1's M1 and M0 make 7, 8 or 9 bits with the parity bit,
+  // PCE and PS; CR2's STOP 1 or 2), all twelve of 7 or 8 data bits (7N with M 10)
+  "uart": { "baud": [1526, 6250000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the DAC's steps (stm32h743_adc.c: 12 bits, 4096 VREF+): chipsharp check refuses a constant Dac.Write value outside
   "dac": { "value": [0, 4095] },
   "pwm": {

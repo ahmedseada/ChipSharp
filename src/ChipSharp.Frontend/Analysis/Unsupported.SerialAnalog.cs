@@ -35,6 +35,12 @@ internal sealed partial record Unsupported
         "On a chip the console reads a serial port (on the Pico, UART0's RX: GPIO 1, at 115200 baud): build the " +
         "program for one, e.g. with -t pico.");
 
+    /// <summary>Console.KeyAvailable on a target whose console does not read.</summary>
+    public static Unsupported NoConsoleKeys(string target) => Rule(
+        $"Console.KeyAvailable needs a console that reads, and the target '{target}' has none",
+        "On a chip the console reads a serial port (on the Pico, UART0's RX: GPIO 1, at 115200 baud): build the " +
+        "program for one, e.g. with -t pico.");
+
     /// <summary>Console.ReadLine, which returns a new string, on a target without a heap.</summary>
     public static Unsupported ReadLineWithoutHeap(string target) => Rule(
         $"Console.ReadLine makes a string, which needs a heap, and the target '{target}' has no heap",
@@ -63,6 +69,16 @@ internal sealed partial record Unsupported
         $"Pin.Input(pin, Pull.Down) needs a pull-down, and the target '{target}' has none (\"pullDown\": false)",
         "Use Pull.Up with a button to ground (every chip has a pull-up), or wire a resistor from the pin to ground.");
 
+    /// <summary>Pin.Output, Input, Write, Toggle, Read, Low or Release on a PC (host, host-c, host-vm), which has no pins.</summary>
+    public static Unsupported NoPins(string target) => Rule(
+        $"ChipSharp.Hardware.Pin needs a chip's pins, and the target '{target}' has none",
+        "Pins are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.");
+
+    /// <summary>Registers.Read or Registers.Write on a PC (host, host-c, host-vm), which has no chip's registers.</summary>
+    public static Unsupported NoRegisters(string target) => Rule(
+        $"ChipSharp.Hardware.Registers needs a chip's registers, and the target '{target}' has none",
+        "Registers are a chip's, not a PC's: build the program for a chip, e.g. with -t pico.");
+
     /// <summary>Pin.PulseIn on a target whose runtime does not time pulses (no "pulseIn": true: the PFS154, the PC).</summary>
     public static Unsupported NoPulseIn(string target) => Rule(
         $"Pin.PulseIn needs the runtime's timing of a pulse, and the target '{target}' has none (no \"pulseIn\": true " +
@@ -79,6 +95,45 @@ internal sealed partial record Unsupported
         "The Raspberry Pi Pico's and the RP2350's runtimes have Uart.Close and Uart.DetectBaud, and the ESP32's; on this " +
         "one, time a 'U''s bit on the RX pin with Pin.PulseIn and open the port at that speed, and let the pins go with " +
         "Pin.Input.");
+
+    /// <summary>
+    /// Uart's line control (<paramref name="what"/>: "Open with a frame format", "WaitSent", "SendBreak", ...) on a target
+    /// with serial ports whose runtime does not have it yet (no "uartLine": true).
+    /// </summary>
+    public static Unsupported NoUartLine(string target, string what) => Rule(
+        $"Uart.{what} is not in the runtime of the target '{target}' yet (no \"uartLine\": true in its file)",
+        "A target whose runtime has Uart's frame formats, breaks, WaitSent, Sending and the driver-enable pin says " +
+        "\"uartLine\": true (docs/hardware/uart.md lists the chips); on this one, open the port at 8N1.");
+
+    /// <summary>
+    /// Uart.DriverEnable on a target whose UART has nothing to tell the runtime when the last stop bit has gone
+    /// ("uartDriverEnable": false: the ESP8266's).
+    /// </summary>
+    public static Unsupported NoUartDriverEnable(string target) => Rule(
+        $"Uart.DriverEnable needs a transmit-complete interrupt, and the target '{target}' has none " +
+        "(\"uartDriverEnable\": false)",
+        "Switch the driver-enable pin in C#: Pin.Write(pin, true) before Uart.Write, then Uart.WaitSent(port) and " +
+        "Pin.Write(pin, false).");
+
+    /// <summary>A constant number of data bits (Uart.Open's dataBits) that is not 7 or 8.</summary>
+    public static Unsupported UartDataBits(int bits) => Rule(
+        $"{bits} data bits (Uart.Open's dataBits) is not a size ChipSharp's serial ports send",
+        "They send 7 or 8 data bits a character. 9 is left out: the RP2040's, the RP2350's, the ESP32s' and the " +
+        "nRF52840's UARTs have no 9-bit frames.");
+
+    /// <summary>A constant parity or stop bits (Uart.Open's) that is not one of its enum's values.</summary>
+    public static Unsupported UartFrameValue(string parameter, int value, string values) => Rule(
+        $"{value} is not a value of Uart.Open's {parameter}",
+        $"It is one of {values}.");
+
+    /// <summary>
+    /// A frame format, given as constants, that the target's UART does not send ("uart.formats"): "a frame format of 7
+    /// data bits, no parity and 1 stop bit (7N1) is not one the target 'bluepill' sends".
+    /// </summary>
+    public static Unsupported UartFormat(string target, string format, IReadOnlyList<string> formats) => Rule(
+        $"a frame format of {format} (Uart.Open's parity, dataBits and stopBits) is not one the target '{target}' sends",
+        $"It sends {(formats.Count == 1 ? formats[0] : $"{string.Join(", ", formats.Take(formats.Count - 1))} and {formats[^1]}")} " +
+        "(data bits, parity N, E or O, stop bits).");
 
     /// <summary>A constant PWM frequency (Pwm.Output) outside what the target's timers make ("pwm.frequency").</summary>
     public static Unsupported PwmFrequency(string target, int hertz, int lowest, int highest) => Rule(
@@ -128,4 +183,12 @@ internal sealed partial record Unsupported
         PinNames.Why(target, pin) + (pins.Count == 0
             ? $"No pin of the target can be {role}."
             : $"{char.ToUpperInvariant(role[0])}{role[1..]} can be {PinNames.List(target, pins, "or")}."));
+
+    /// <summary>
+    /// A pin, given as a constant, that the target's chip does not have (<see cref="ChipPins"/>, from its "ports"): "the
+    /// target 'pms150c-bare' has no pin 8", with the pins it has: "Its chip has pins 0 (PA0) and 3 to 7 (PA3 to PA7)."
+    /// </summary>
+    public static Unsupported NoSuchPin(TargetDescription target, int pin, IReadOnlyList<int> pins) => Rule(
+        $"the target '{target.Name}' has no {PinNames.Number(target, pin)}",
+        $"Its chip has {PinNames.List(target, pins, "and")}.");
 }

@@ -23,6 +23,9 @@
 //                                      method's entry chipsharp_isr_irq152 (stm32h743vi.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of USART1's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, the core asleep (WFI) until an interrupt comes
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
+//   ChipSharp_Runtime_UartFormat, ...  Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and
+//                                      DriverEnable: the end of this file, only in the build of a program that uses one
 //
 // Receiving: from Open (or the first Console.Read, which starts receiving at the console's speed), USART1's interrupt
 // (IRQ 37: RXNE, or ORE, with RXNEIE) moves each byte into a buffer of BUFFER_SIZE bytes, so that bytes are not lost while
@@ -47,6 +50,11 @@
 #define BRR_OF(baud) ((STM32_USART1_KERNEL_HZ + (u32)(baud) / 2u) / (u32)(baud))
 #define BRR_115200 BRR_OF(115200) // 868
 
+#if __has_include("chipsharp_uart_line.h")
+#include "chipsharp_uart_line.h"
+#define STM32_UART_LINE 1 // the build's marker of the line control (UartLineRuntime adds it for a program that uses it)
+#endif
+
 #define TX_PIN STM32H743VI_PIN_PA9
 #define RX_PIN STM32H743VI_PIN_PA10
 #define AF_USART1 7u // PA9's USART1_TX and PA10's USART1_RX (DS12110 Table 10)
@@ -65,6 +73,29 @@ static volatile u8 head;
 static volatile u8 tail;
 static volatile u8 watched;
 static u8 bytes[BUFFER_SIZE];
+
+#if defined(STM32_UART_LINE)
+// The bits of a received byte that are data: all 8, or 7 in a 7-bit frame (RDR's MSB holds the parity bit when PCE is
+// set, RM0433 48.5)
+static u8 data_bits_mask = 0xffu;
+#endif
+#if defined(CHIPSHARP_UART_BREAKS)
+// While a break waits (break_waiting), where it came among the bytes received (a count, as head): the program takes the
+// bytes before it, then the break (UartBreakReceived), then the bytes after it.
+static volatile u8 break_at;
+static volatile u8 break_waiting;
+#define TAKEABLE() (head != tail && !(break_waiting && tail == break_at))
+#define RECEIVED() (break_waiting ? break_at : head)
+#else
+#define TAKEABLE() (head != tail)
+#define RECEIVED() (head)
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+static void driver_on(void); // the line control's, at the end of this file
+static void driver_armed(void);
+static void driver_off(void);
+static void driver_forget(void);
+#endif
 
 volatile u8 stm32_usart_started;
 
@@ -180,7 +211,29 @@ static void received(void)
             break;
         }
 
+#if defined(STM32_UART_LINE)
+        u8 value = (u8)USART1_RDR & data_bits_mask;
+#if defined(CHIPSHARP_UART_BREAKS)
+        // a 0 without its stop bit (FE) is a break, the line low past the frame: it waits where it came, its 0 not kept;
+        // one that comes while another waits drops the bytes between the two (the port keeps one)
+        if ((status & USART1_ISR_FE_MASK) != 0 && value == 0)
+        {
+            if (break_waiting)
+            {
+                head = break_at;
+            }
+            else
+            {
+                break_at = head;
+                break_waiting = 1;
+            }
+
+            continue;
+        }
+#endif
+#else
         u8 value = (u8)USART1_RDR;
+#endif
         if ((u8)(head - tail) < BUFFER_SIZE)
         {
             bytes[head % BUFFER_SIZE] = value;
@@ -189,7 +242,11 @@ static void received(void)
     }
 
     armv7m_wake();
+#if defined(CHIPSHARP_UART_BREAKS)
+    if (watched && (head != tail || break_waiting)) // a break runs the method too
+#else
     if (watched && head != tail)
+#endif
     {
         UART_EVENT();
     }
@@ -199,6 +256,13 @@ static void received(void)
 // and clears the flags, so that it does not come again and again.
 void chipsharp_isr_irq37(void)
 {
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    // TC with TCIE: the last stop bit has gone (the line control's driver-enable pin, at the end of this file)
+    if ((USART1_CR1 & USART1_CR1_TCIE_MASK) != 0 && (USART1_ISR & USART1_ISR_TC_MASK) != 0)
+    {
+        driver_off();
+    }
+#endif
     void (*hook)(void) = receive_hook;
     if (hook != 0)
     {
@@ -223,7 +287,16 @@ static void start_receiving(u32 brr)
     receive_hook = received;
     head = 0;
     tail = 0;
+#if defined(STM32_UART_LINE)
+    data_bits_mask = 0xffu; // 8N1 again (start), until a frame format
+#endif
+#if defined(CHIPSHARP_UART_BREAKS)
+    break_waiting = 0;
+#endif
     armv7m_unmask(mask);
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_forget();
+#endif
     start(brr, 1);
 }
 
@@ -276,7 +349,13 @@ void ChipSharp_Runtime_UartWriteByte(chipsharp_i32 port, chipsharp_i32 value)
 {
     check_open(port);
     char byte = (char)value;
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_on();
     send(&byte, 1);
+    driver_armed();
+#else
+    send(&byte, 1);
+#endif
 }
 
 // The next byte in the buffer, or -1. The runtime's interrupts are masked for the moment it takes, as the program's main
@@ -285,7 +364,7 @@ static chipsharp_i32 take(void)
 {
     u32 mask = armv7m_mask();
     chipsharp_i32 value = -1;
-    if (head != tail)
+    if (TAKEABLE())
     {
         value = bytes[tail % BUFFER_SIZE];
         tail++;
@@ -304,7 +383,7 @@ chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
 chipsharp_i32 ChipSharp_Runtime_UartAvailable(chipsharp_i32 port)
 {
     check_open(port);
-    return (u8)(head - tail);
+    return (u8)(RECEIVED() - tail);
 }
 
 // ---- The uart event --------------------------------------------------------------------------------------------------
@@ -437,6 +516,282 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in the buffer), else 0; never waits. USART1 starts receiving on the first call, as on Console.Read's.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (!receiving())
+    {
+        start_receiving(STM32_USART_STARTED() ? USART1_BRR : BRR_115200);
+    }
+
+    return console_low_surrogate != 0 || console_next != 0 || head != tail;
+}
+#endif
+
+// ---- Uart's line control: frame formats, WaitSent and Sending, breaks, the driver-enable pin ------------------------
+//
+// Only the build of a program that uses one has this part (the build has chipsharp_uart_line.h, ChipSharp.Abstractions'
+// UartLineRuntime): every other program is compiled without it, to the byte. The header says too whether the program
+// calls Uart.BreakReceived (CHIPSHARP_UART_BREAKS: the receive interrupt above takes breaks apart from bytes) and
+// Uart.DriverEnable (CHIPSHARP_UART_DRIVER_ENABLE: UartWriteByte switches a pin the USART does not on, its TC interrupt
+// off). RM0433 48 (USART): 48.8 the registers.
+//
+//   ChipSharp_Runtime_UartFormat        CR1's M1 and M0 (a frame of 7, 8 or 9 bits with the parity bit, which PCE puts
+//                                       last: 7N is M 10, 7E/7O and 8N M 00, 8E/8O M 01), PCE and PS, and CR2's STOP
+//                                       (00 one, 10 two); M, PCE, PS and STOP "can only be written when the USART is
+//                                       disabled (UE=0)", so UE is off for the moment of the writes, once TC says
+//                                       nothing is going out, right after Open
+//   ChipSharp_Runtime_UartWaitSent      ISR's TC: the last frame's stop bit gone with TDR empty (reset value 1); then
+//   ChipSharp_Runtime_UartSending       the driver-enable pin low
+//   ChipSharp_Runtime_UartSendBreak     once TC is set, PA9 a general-purpose output (MODER 01) low for the break's time
+//                                       (the base's microseconds, polled, so a handler may call it), high, AF7 again,
+//                                       then the mark's time
+//   ChipSharp_Runtime_UartBreakReceived a 0 received with ISR's FE set (no stop bit) is a break; the receive interrupt
+//                                       above keeps its place
+//   ChipSharp_Runtime_UartDriverEnable  on PA12, USART1's own DE pin (its AF7, USART1_RTS/USART1_DE: DS12110 Table 10;
+//                                       Linux's pinctrl-stm32h743.c has PA12's USART1_RTS at PA9's USART1_TX's AF),
+//                                       the USART switches it: CR3's DEM on, DEP 0 (high while sending), CR1's DEAT and
+//                                       DEDT 0 (no extra time before the start bit or after the last stop bit), with UE
+//                                       off for the write (RM0433 48.5, "RS485 driver enable"); PA12 is the WeAct board's
+//                                       USB D+ too, so not with the USB port in use. On any other pin, as the F103's:
+//                                       the pin high before each byte, TC's interrupt then on, USART1's interrupt (IRQ
+//                                       37) takes it low once TC is set and turns itself off.
+
+#if defined(STM32_UART_LINE)
+
+#define DE_PIN STM32H743VI_PIN_PA12
+
+// The base's microseconds pass, at least microseconds of them (polled: a handler may wait so).
+static void line_wait(chipsharp_i32 microseconds)
+{
+    u64 begun = armv7m_microseconds();
+    while (armv7m_microseconds() - begun <= (u64)microseconds)
+    {
+    }
+}
+
+// The bits of CR1 and CR3 that only a USART off takes, written: UE off, the writes, UE on as it was.
+static void line_configure(u32 cr1_clear, u32 cr1_set, u32 cr2_clear, u32 cr2_set, u32 cr3_set)
+{
+    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    {
+    }
+
+    u32 mask = armv7m_mask();
+    u32 control = USART1_CR1;
+    USART1_CR1 = control & ~USART1_CR1_UE_MASK;
+    USART1_CR2 = (USART1_CR2 & ~cr2_clear) | cr2_set;
+    USART1_CR3 |= cr3_set;
+    USART1_CR1 = ((control & ~cr1_clear) | cr1_set) & ~USART1_CR1_UE_MASK;
+    USART1_CR1 = (control & ~cr1_clear) | cr1_set;
+    armv7m_unmask(mask);
+}
+
+void ChipSharp_Runtime_UartFormat(chipsharp_i32 port, chipsharp_i32 parity, chipsharp_i32 data_bits,
+    chipsharp_i32 stop_bits)
+{
+    check_open(port);
+    if (data_bits != 7 && data_bits != 8)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: Serial port {0} cannot send {1} data bits: "
+            "ChipSharp's serial ports send 7 or 8. (Parameter 'dataBits')", port, data_bits, 0, 0);
+    }
+
+    if (parity < CHIPSHARP_UART_PARITY_NONE || parity > CHIPSHARP_UART_PARITY_EVEN)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartParity: None (0), Odd (1) or "
+            "Even (2). (Parameter 'parity')", parity, 0, 0, 0);
+    }
+
+    if (stop_bits != 1 && stop_bits != 2)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartStopBits: One (1) or Two (2). "
+            "(Parameter 'stopBits')", stop_bits, 0, 0, 0);
+    }
+
+    u32 with_parity = parity != CHIPSHARP_UART_PARITY_NONE;
+    u32 word = data_bits == 7 ? (with_parity ? 0u : USART1_CR1_M1_MASK) : (with_parity ? USART1_CR1_M0_MASK : 0u);
+    line_configure(USART1_CR1_M1_MASK | USART1_CR1_M0_MASK | USART1_CR1_PCE_MASK | USART1_CR1_PS_MASK,
+        word | (with_parity ? USART1_CR1_PCE_MASK : 0u) | (parity == CHIPSHARP_UART_PARITY_ODD ? USART1_CR1_PS_MASK : 0u),
+        USART1_CR2_STOP_MASK, USART1_CR2_STOP(stop_bits == 2 ? 2u : 0u), 0u);
+    data_bits_mask = data_bits == 7 ? 0x7fu : 0xffu;
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartSending(chipsharp_i32 port)
+{
+    check_open(port);
+    return (USART1_ISR & USART1_ISR_TC_MASK) == 0;
+}
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+static chipsharp_i32 driver = -1; // the driver-enable pin the runtime switches; -1 for none (or PA12, the USART's)
+
+// Before a byte: the pin high (the start bit follows it).
+static void driver_on(void)
+{
+    if (driver >= 0)
+    {
+        STM32_BSRR(driver) = STM32_MASK(driver);
+    }
+}
+
+// After a byte has gone into TDR (which cleared TC): TC's interrupt on.
+static void driver_armed(void)
+{
+    if (driver >= 0)
+    {
+        u32 mask = armv7m_mask();
+        USART1_CR1 |= USART1_CR1_TCIE_MASK;
+        armv7m_unmask(mask);
+    }
+}
+
+// USART1's interrupt, TC set with TCIE: the pin low, TCIE off.
+static void driver_off(void)
+{
+    USART1_CR1 &= ~USART1_CR1_TCIE_MASK;
+    if (driver >= 0)
+    {
+        STM32_BSRR(driver) = STM32_MASK(driver) << 16;
+    }
+}
+
+// Open: the pin low, an output still, no longer the port's (start clears CR3, DEM with it; PA12 back to the port).
+static void driver_forget(void)
+{
+    u32 mask = armv7m_mask();
+    if (STM32_USART_STARTED())
+    {
+        USART1_CR1 &= ~USART1_CR1_TCIE_MASK;
+    }
+
+    if (driver >= 0)
+    {
+        STM32_BSRR(driver) = STM32_MASK(driver) << 16;
+        driver = -1;
+    }
+    else if (STM32_USART_STARTED() && (USART1_CR3 & USART1_CR3_DEM_MASK) != 0)
+    {
+        STM32_BSRR(DE_PIN) = STM32_MASK(DE_PIN) << 16;
+        stm32_mode(DE_PIN, STM32_MODE_OUTPUT);
+    }
+
+    armv7m_unmask(mask);
+}
+
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    check_open(port);
+    if (!STM32_IS_USABLE(pin))
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The STM32H743VI's board has no pin {0} a program "
+            "can use. (Parameter 'pin')", pin, 0, 0, 0);
+    }
+
+    if (pin == TX_PIN || pin == RX_PIN)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: Pin {0} is serial port 0's TX or RX: the driver-enable pin "
+            "is another. (Parameter 'pin')", pin, 0, 0, 0);
+    }
+
+    driver_forget();
+    if (pin == DE_PIN)
+    {
+        // the USART's own DE: low while idle (DEP 0), so the pin is the USART's at once
+        line_configure(USART1_CR1_DEAT4_MASK | USART1_CR1_DEAT3_MASK | USART1_CR1_DEAT2_MASK | USART1_CR1_DEAT1_MASK
+            | USART1_CR1_DEAT0_MASK | USART1_CR1_DEDT4_MASK | USART1_CR1_DEDT3_MASK | USART1_CR1_DEDT2_MASK
+            | USART1_CR1_DEDT1_MASK | USART1_CR1_DEDT0_MASK, 0u, 0u, 0u, USART1_CR3_DEM_MASK);
+        stm32_alternate(DE_PIN, AF_USART1, 0, STM32_SPEED_LOW, STM32_PULL_NONE);
+        return;
+    }
+
+    u32 mask = armv7m_mask();
+    driver = pin;
+    STM32_BSRR(pin) = STM32_MASK(pin) << 16;
+    armv7m_unmask(mask);
+    stm32_mode(pin, STM32_MODE_OUTPUT);
+}
+#else
+// A program that does not call Uart.DriverEnable has none of it (the header says), but the contract's function is there
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    (void)pin;
+    check_open(port);
+}
+#endif
+
+void ChipSharp_Runtime_UartWaitSent(chipsharp_i32 port)
+{
+    check_open(port);
+    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    {
+    }
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    u32 mask = armv7m_mask();
+    if (driver >= 0 && (USART1_ISR & USART1_ISR_TC_MASK) != 0) // (a handler may have sent since)
+    {
+        driver_off();
+    }
+
+    armv7m_unmask(mask);
+#endif
+}
+
+void ChipSharp_Runtime_UartSendBreak(chipsharp_i32 port, chipsharp_i32 break_time, chipsharp_i32 mark_time)
+{
+    check_open(port);
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    // a pin the runtime switches high from now on, for the break and the mark, and no interrupt to take it low: the
+    // bytes after them arm it (PA12, the USART's own, goes high with the first of them: not for the break)
+    u32 mask = armv7m_mask();
+    USART1_CR1 &= ~USART1_CR1_TCIE_MASK;
+    driver_on();
+    armv7m_unmask(mask);
+#endif
+    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    {
+    }
+
+    if (break_time > 0)
+    {
+        STM32_BSRR(TX_PIN) = STM32_MASK(TX_PIN) << 16;
+        stm32_mode(TX_PIN, STM32_MODE_OUTPUT); // PA9 the port's now: low
+        line_wait(break_time);
+        STM32_BSRR(TX_PIN) = STM32_MASK(TX_PIN);
+        stm32_mode(TX_PIN, STM32_MODE_ALTERNATE); // and the USART's again (AF7): high, idle
+    }
+
+    if (mark_time > 0)
+    {
+        line_wait(mark_time);
+    }
+}
+
+#if defined(CHIPSHARP_UART_BREAKS)
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    check_open(port);
+    u32 mask = armv7m_mask();
+    chipsharp_i32 taken = break_waiting && tail == break_at;
+    if (taken)
+    {
+        break_waiting = 0;
+    }
+
+    armv7m_unmask(mask);
+    return taken;
+}
+#else
+// A program that does not call Uart.BreakReceived has none of it (the header says), but the contract's function is there
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    check_open(port);
+    return 0;
+}
+#endif
 #endif
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------

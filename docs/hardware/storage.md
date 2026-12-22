@@ -10,8 +10,8 @@ using ChipSharp.Hardware;
 
 Span<byte> boots = stackalloc byte[32];        // 32: a multiple of every chip's WriteSize
 var last = Storage.Size - Storage.EraseSize;   // the area's last erase unit
-Storage.Read(last, boots);                     // 0xFF: never written
-var count = boots[0] == 0xFF ? 1 : boots[0] + 1;
+Storage.Read(last, boots);                     // 255 (every bit 1): never written
+var count = boots[0] == Storage.Erased ? 1 : boots[0] + 1;
 Storage.Erase(last, Storage.EraseSize);        // flash: erase before writing again
 boots[0] = (byte)count;
 Storage.Write(last, boots);
@@ -30,7 +30,7 @@ the area (see [Settings and StorageBlocks](#settings-and-storageblocks)).
 | `int WriteSize` | The bytes `Write` works in: 1 on most chips, 2, 4 or 32 on some (table below). |
 | `bool Read(int offset, Span<byte> buffer)` | Copies bytes from the area. True; false only when the memory did not answer. |
 | `bool Write(int offset, ReadOnlySpan<byte> data)` | Writes bytes, then reads them back. False when they did not read back as written. |
-| `bool Erase(int offset, int length)` | Sets whole erase units to 0xFF, then reads them back. False when a byte is not 0xFF. |
+| `bool Erase(int offset, int length)` | Sets whole erase units to `Storage.Erased` (255, every bit 1), then reads them back. False when a byte is not. |
 
 Offsets count from the start of the area: 0 to `Size`.
 
@@ -75,10 +75,10 @@ over that part of the area, and the data there is gone. Flashing never touches t
 
 ## Rules
 
-- **Erase before writing flash.** Flash can only turn bits from 1 to 0. `Erase` sets bytes to 0xFF. `Write` checks
-  first that every byte it would write reads 0xFF. When one does not, it writes nothing and returns false.
+- **Erase before writing flash.** Flash can only turn bits from 1 to 0. `Erase` sets bytes to 255. `Write` checks
+  first that every byte it would write reads 255. When one does not, it writes nothing and returns false.
 - **An EEPROM needs no erase.** `EraseSize` and `WriteSize` are 1. `Write` writes any byte at any time, and skips the
-  bytes that already hold their value. `Erase` writes 0xFF.
+  bytes that already hold their value. `Erase` writes 255.
 - **Whole units.** A `Write`'s offset and length are multiples of `WriteSize`. An `Erase`'s offset and length are
   multiples of `EraseSize`. `Erase` never rounds: it erases exactly the range it is given.
 - **Mistakes stop the program.** A negative offset or length, a range past the end of the area, or a `Write` or
@@ -113,7 +113,7 @@ the area starts at the first erase unit after the program.
 | `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects; on the DevKitC when the module's PSRAM answered at start-up) or the program's code in the flash: interrupts masked and the caches suspended for each of the ROM's calls |
 | `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With a region of the heap in the PSRAM (`esp32-cam`: the PSRAM, then SRAM1; on the DevKitC a WROVER's, when it answered at start-up) or the program's code in the flash: interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
 | `d1-mini` (ESP8266) | The SPI flash after the program's code (at 0x10000), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | The code runs from this flash through the cache, which is off while the flash works: the interrupts are held off for each 4 KB sector's erase (45 ms typical, 400 ms at most) and each 256 bytes written (about 1 ms). See [the ESP8266's flash](#the-esp8266s-flash) |
-| `nrf52840-supermini` (nRF52840) | The flash after the program, to 0xF4000: past the program's region (0xEA000), the 40 KB the UF2 bootloader keeps for an application's data | 784 KB + 40 KB less the program | 4096 | 4 | The CPU halts while the NVMC works (the code is in this flash): up to 85 ms for a page's erase, 41 us for a word |
+| `nrf52840-supermini` (nRF52840) | The flash after the program, to 0xF4000: past the program's region (0xEA000), the 40 KB the UF2 bootloader keeps for an application's data | 784 KB + 40 KB less the program | 4096 | 4 | The CPU halts while the NVMC works (the code is in this flash): up to 85 ms for a page's erase, 41 us for a word. In a program that uses `Ble`, through the SoftDevice (`sd_flash_write`, `sd_flash_page_erase`), which fits each operation between the radio's events ([Bluetooth LE](ble.md#beside-the-softdevice-storage-the-temperature-and-the-usb-console)) |
 | `bluepill` (STM32F103C8) | The flash after the program, to the end of the 64 KB | 64 KB less the program | 1024 | 2 | The code runs from this one bank and waits: 20 to 40 ms for each page erased, 52.5 us (70 at most) for each half-word |
 | `blackpill-f411` (STM32F411CE) | The 128 KB sectors after the program (sectors 5-7: never below 0x08020000) | 384 KB (less any 128 KB sector the program reaches into) | 131072 | 1 | The code runs from this one bank and waits: 1 s (2 s at most) for a sector's erase, 16 us a byte. Serial bytes that arrive meanwhile are lost |
 | `weact-h743` (STM32H743VI) | The 128 KB sectors after the program, to the end of the 2 MB: all of bank 2 while the program is under 1 MB | 2 MB less the program, in 128 KB | 131072 | 32 | In bank 2 the code goes on (read-while-write between the banks); in bank 1 it waits: 1.1 s (2.2 s at most) for a sector's erase, 130 us for a 32-byte flash word |
@@ -121,6 +121,22 @@ the area starts at the first erase unit after the program.
 | `uno`, `nano`, `nano-old-bootloader` (ATmega328P), `promicro` (ATmega32U4) | The data EEPROM | 1 KB | 1 | 1 | The program waits 3.4 ms for each byte written (the bytes that already hold their value are skipped); interrupts are off for two instructions a byte only |
 | `attiny85`, `digispark` (ATtiny85) | The data EEPROM | 512 bytes | 1 | 1 | As the Uno |
 | `stm8s103-board` (STM8S103F3) | The data EEPROM at 0x4000 | 640 bytes | 1 | 1 | Each byte, or each whole word of four from a multiple of 4, takes 6 ms, and the CPU (code in flash, no read-while-write) and its interrupts wait meanwhile |
+
+**In a program that uses Wi-Fi** on the ESP32 and ESP32-S3 boards (an ESP-IDF app: [the ESP-IDF
+build](../targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program); Wi-Fi wave 2, piece E3)
+the area is a partition of its own, with the same erase and write sizes and the same answers:
+
+| Target, in a program that uses Wi-Fi | Area | Size | EraseSize | WriteSize | While it works |
+|---|---|---|---|---|---|
+| `esp32s3-devkitc` | The partition "storage", 0x190000 to the end of the 8 MB | 6592 KB | 4096 | 1 | ESP-IDF stops the cache for each sector's erase and each 256 bytes written: interrupts that run code from the flash, the program's events among them, wait meanwhile and run as soon as it is done |
+| `esp32s3-n16r8` | 0x190000 to the end of the 16 MB | 14784 KB | 4096 | 1 | Nothing stops: the program's code runs from the PSRAM there (ESP-IDF's XiP from PSRAM), so the cache stays on and the events run while the flash works |
+| `esp32-devkitc`, `esp32-cam` | 0x190000 to the end of the 4 MB | 2496 KB | 4096 | 1 | As the S3 DevKitC-1 |
+
+Its size does not change with the program: the app's partition before it is 1.5 MB, whatever the program's size. It
+ends where the area of the same board's freestanding build ends, at the end of the flash, so what `Settings` keeps there
+(its last two units) is in the same sectors in both builds: a program keeps its settings when `Wifi` comes into it, or
+goes. What a freestanding program kept at the start of its area is not in the partition (that area starts right after
+the program's image), and `chipsharp build` warns of it as for a program that grew.
 
 Targets without it, which `chipsharp check` refuses Storage on:
 
@@ -135,6 +151,8 @@ in the flash, by its header: at the ROM's boot offset (where `chipsharp flash` w
 the image's last byte (its SHA-256 included) and ends at the flash size the image's header says (the board's
 `esp.flashSize`). The runtime tells the ROM's flash functions that size first: after a ROM-direct boot they take 2 MB.
 Behind ESP-IDF's bootloader, other partitions after the app (a partition table of your own) would be inside the area.
+(A program that uses Wi-Fi is another build, an ESP-IDF app with ChipSharp's own partition table: its area is the
+partition "storage", above.)
 
 A board whose flash is bigger than its file says has the rest unused: build for a board file with the real
 `esp.flashSize` (an N16R8 module: `esp32s3-n16r8`, 16 MB, not `esp32s3-devkitc`'s 8 MB).

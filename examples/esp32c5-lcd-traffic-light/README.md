@@ -19,7 +19,7 @@ One set of three lights shows the active lane's light, one 7-segment display cou
 |---|---|---|
 | `6`, `8`, `9` | red, yellow and green LED anodes, each through 220 ohm | plain pins |
 | `10` | one leg of a push button, the other to `3V3` (`Pull.Down`: no resistor) | a plain pin: a button held at reset on a strapping pin could pick another boot mode |
-| `4` (SDA), `5` (SCL) | the LCD backpack's SDA and SCL (address 0x27, I2C bus 0), its VCC to `5V` (or `3V3` if the module works on it), its GND to `GND` | the JTAG pins MTCK and MTDO, free while JTAG is on USB, its default |
+| `4` (SDA), `5` (SCL) | the LCD backpack's SDA and SCL (address 39, I2C bus 0), its VCC to `5V` (or `3V3` if the module works on it), its GND to `GND` | the JTAG pins MTCK and MTDO, free while JTAG is on USB, its default |
 | `23` | an LED's anode through 220 ohm: the heartbeat | a plain pin (the board's own LED is an RGB LED on GPIO 27, not a pin to toggle) |
 | `0`, `1`, `2`, `3`, `11`, `12`, `24` | 7-segment segments A, B, C, D, E, F, G (common cathode to `GND`), each through 220 ohm | 0 and 1 are the 32 kHz crystal pins (no crystal is fitted); 2 and 3 are strapping pins (MTMS, MTDI) that a segment to GND leaves low, as at reset; 11 and 12 are the UART bridge's pins, which this program does not use |
 | `GND` | every LED's cathode, the display's common cathode | |
@@ -44,7 +44,7 @@ It takes **20.5 KB** of the 8 MB of flash (`build` says `SRAM 21.9 KB + heap 224
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
 
 ```
-chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdTrafficLight.bin --ms 16000 --i2c 0:0x27=lcd1602 --input GPIO10=high@2500ms --input GPIO10=low@2700ms
+chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdTrafficLight.bin --ms 16000 --i2c 0:39=lcd1602 --input GPIO10=high@2500ms --input GPIO10=low@2700ms
 ```
 
 It prints the console lines (`USB: road : 1`, ...) and the LCD (`LCD 0x27: |Road 1   turn 8s|`, ...) with the button pressed at 2.5 s, during lane 1's green: the same lines and the same LCD text as the Pico version prints in its simulator.
