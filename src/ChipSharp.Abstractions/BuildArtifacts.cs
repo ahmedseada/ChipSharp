@@ -47,7 +47,12 @@ public sealed record RuntimeSources(IReadOnlyList<GeneratedFile> Files);
 /// a board whose chip has no bootloader: "usbasp", a USBASP on USB, for avrdude's ISP targets (attiny85,
 /// atmega328p-bare). Null: the target's own programmer (its "avrdude.programmer").
 /// </param>
-public sealed record FlashOptions(string? Port = null, string? Programmer = null);
+/// <param name="Flasher">
+/// The flasher to use in place of the one the target names (<c>chipsharp flash --flasher</c>): another registered
+/// flasher that writes the same board, such as "minichlink" for the CH32V003, whose target names "wlink", or the outside
+/// tool one of ChipSharp's own flashers replaced. Null: the target's own (its "flasher").
+/// </param>
+public sealed record FlashOptions(string? Port = null, string? Programmer = null, string? Flasher = null);
 
 /// <summary>Progress of a flash: what it is doing and how far (0 to 1).</summary>
 public sealed record FlashProgress(string Stage, double Fraction);
