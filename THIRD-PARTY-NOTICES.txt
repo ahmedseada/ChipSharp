@@ -36,7 +36,8 @@ and license text as well.
  24. esp_lcd_ili9488: the ILI9488 TFT's settings (MIT)
  25. LUFA's Caterina bootloader, SparkFun's Pro Micro build: a binary the AVR bootloader scenarios run (LUFA's license)
  26. Adafruit_SSD1327: the SSD1327 greyscale OLED's settings (BSD-3-Clause)
- 27. lwIP 2.1.3: the TCP/IP stack under Ethernet and Net on the STM32H743's own Ethernet port (BSD-3-Clause)
+ 27. uf2: the decoding of a UF2 block, ported to C# in chipsim (MIT)
+ 28. lwIP 2.1.3: the TCP/IP stack under Ethernet and Net on the STM32H743's own Ethernet port (BSD-3-Clause)
 
 
 1. LLVM compiler-rt
@@ -840,12 +841,14 @@ THE SOFTWARE.
 22. rp2350js: the RP2350's Cortex-M33 core and its peripherals
 ---------------------------------------------------------------
 
-Where: src/ChipSharp.Simulators/Rp2350/ (being ported, from W6e's third phase on: the Cortex-M33 core with its FPU,
-the chip and its peripherals; not its Hazard3 RISC-V cores), rp2350js's src (github.com/c1570/rp2350js, a fork of rp2040js, commit
+Where: src/ChipSharp.Simulators/Rp2350/ (being ported in W6e: the Cortex-M33 core with its FPU, the chip and its
+peripherals; not its Hazard3 RISC-V cores), rp2350js's src (github.com/c1570/rp2350js, a fork of rp2040js, commit
 b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins) ported to C#, each file naming
 what it changed, the six fixes setup.mjs applies among them. Each file keeps rp2350js's license text. chipsim contains
-them; no program ChipSharp builds does. The RP2350's boot ROM, which the simulator will run, is not part of ChipSharp:
-chipsharp setup --with-emulators is to download it from Raspberry Pi (BSD-3-Clause), pinned by its SHA-256.
+them; no program ChipSharp builds does. The RP2350's boot ROM, which the simulator runs, is not part of ChipSharp:
+setup/tools.json lists it (rp2350-bootrom, Raspberry Pi's release A2, pinned by its SHA-256), and chipsim takes the
+file CHIPSHARP_RP2350_BOOTROM names or setup's copy; it is BSD-3-Clause but for two mufplib files its LICENSE.TXT says
+are licensed separately.
 License: MIT (SPDX: MIT).
 
 The MIT License (MIT)
@@ -1052,7 +1055,39 @@ All text above, and the splash screen below must be included in any
 redistribution
 *********************************************************************/
 
-27. lwIP 2.1.3: the TCP/IP stack under Ethernet and Net on the STM32H743's own Ethernet port
+
+27. uf2: the decoding of a UF2 block
+------------------------------------
+
+Where: src/ChipSharp.Simulators/Rp2350/LoadFirmware.cs, the uf2 package's decodeBlock (npm uf2 2.0.0,
+github.com/wokwi/uf2, the version tools/rp2350-sim's package-lock.json installs, which rp2350js's load-uf2.ts imports)
+ported to C#. chipsim contains it; no program ChipSharp builds does.
+License: MIT (SPDX: MIT).
+
+The MIT License (MIT)
+
+Copyright (c) 2021 Uri Shaked
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+28. lwIP 2.1.3: the TCP/IP stack under Ethernet and Net on the STM32H743's own Ethernet port
 ------------------------------------------------------------------------------------------
 
 Where: not in the repository. chipsharp setup -t nucleo-h743zi2 (or -t weact-h743-lan8720) downloads lwIP 2.1.3's

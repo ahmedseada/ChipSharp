@@ -13,7 +13,7 @@ A program that makes objects is refused, place by place (see [What runs on the U
 ## Setting up for the Uno
 
 From ChipSharp 0.2.0, `chipsharp setup -t uno` installs Zig (and avrdude with `--with-fallback`), and with
-`--with-emulators` Node.js, for `tools/avr-sim`, which the tests run (chipsim needs no tool):
+`--with-emulators` Arduino's AVR core, whose bootloaders chipsim's bootloader scenarios run:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |

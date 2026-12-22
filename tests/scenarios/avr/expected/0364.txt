@@ -1,0 +1,24 @@
+booting {program} (28618 bytes of flash), running 6000 ms of simulated time
+[     0.184 ms] USART0 baud 117647
+[     0.713 ms] USART0: AT
+[     2.854 ms] USART0: ATE0
+[     5.603 ms] USART0: AT+CWMODE=1
+[     7.410 ms] USART0: 
+[     7.756 ms] USART0: AT
+[    10.236 ms] USART0: AT+CWQAP
+[    12.291 ms] USART0: 
+[    12.636 ms] USART0: AT
+[    16.241 ms] USART0: AT+CWJAP="lab","open"
+[   317.327 ms] UART0 ESP-AT joins lab
+[   520.028 ms] USART0: AT+CIFSR
+[   529.060 ms] USART0: 
+[   529.405 ms] USART0: AT
+[   531.777 ms] USART0: ATE0
+[   535.161 ms] USART0: AT+CIPSERVER=0,1
+[   538.296 ms] USART0: AT+CIPCLOSE=5
+[   541.559 ms] USART0: AT+CIPMUX=1
+[   544.701 ms] USART0: AT+CIPDINFO=0
+[   548.253 ms] USART0: AT+CIPRECVTYPE=5,1
+[   551.940 ms] USART0: AT+CIPRECVMODE=1
+[   555.049 ms] USART0: no page 3
+[   555.135 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

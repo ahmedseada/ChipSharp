@@ -7,7 +7,7 @@ namespace ChipSharp.Abstractions;
 /// the STM32H743's ETH; <see cref="EthernetRuntime"/>). lwIP is not in the repository: <c>chipsharp setup -t &lt;board&gt;</c>
 /// unpacks its release archive (setup/tools.json's "lwip", pinned by SHA-256) into the tools' folder, or
 /// <see cref="Variable"/> names an lwIP 2.1.3 folder. Its licence (lwIP's COPYING: "Copyright (c) 2001, 2002 Swedish
-/// Institute of Computer Science", three clauses) asks a binary to reproduce its notice: THIRD-PARTY-NOTICES's entry 27,
+/// Institute of Computer Science", three clauses) asks a binary to reproduce its notice: THIRD-PARTY-NOTICES's entry 28,
 /// and docs/hardware/ethernet.md for the firmware users build.
 /// <para>
 /// The build compiles <see cref="Sources"/> (IPv4, ARP, TCP, UDP, DHCP, DNS, ICMP: what lwipopts.h turns on) with the

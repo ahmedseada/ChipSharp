@@ -6,6 +6,11 @@ chips can be compared with avr-sim run for run (docs/contributing/chipsim-avr.md
 main's run.mjs as of commit f4ed275, and again as of commit 710767b (the same placeholders, CRLF kept): each time only
 0266's standard error changed, the usage text with main's new parts (--serial; then pack E's and --tm1638).
 
+Runs 0355 to 0366 were recorded later the same way (main's run.mjs as of commit 77c7c0a, each run twice and the same
+both times): `--serial` with the devices of tools/rp2040-sim/devices/serial-devices.mjs (0355 passes only with the
+interrupt delay run.mjs applies with --serial; the ESP-AT rows open no socket of the PC's, so they repeat). Their
+programs are small ChipSharp programs written for these runs; each one's C# is in `sources/<name>/Program.cs`.
+
 - `scenarios.jsonl`: one run a line: its `id`, the `chip`, the `program` (a file of `programs/`, named by its SHA-256),
   the `args` run.mjs got after the script (with `{program}`, `{usart0}`, `{usb-file}`, `{eeprom-file}` and
   `{input:<name>}` in place of the files the test made), the `inputs` (files of `inputs/`), the `expected` files and the
