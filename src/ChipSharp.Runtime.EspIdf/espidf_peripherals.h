@@ -25,8 +25,15 @@
 // do (espidf_xtensa.c's run_event). The GPIO matrix's registers are written as the freestanding build writes them, one
 // register per pin and signal.
 //
-// The ESP32-S3's only (its registers, its GPIO matrix signals, its texts): the classic ESP32's ESP-IDF build (piece D1)
-// turns the three off in its "espIdf" block, so its glue has none of these files (EspIdfXtensaRuntime.Glue).
+// The ESP32-S3's first (its registers, its GPIO matrix signals, its texts); since Wi-Fi wave 2's piece E2b the classic
+// ESP32's too, and the pulse counters (espidf_pulse_counter.c) and bit streams (espidf_bitstream.c) of both: what differs
+// on the ESP32 is under CONFIG_IDF_TARGET_ESP32 below and in each file, the S3's lines as they were. On the ESP32 (the
+// freestanding esp32 runtime's esp32_bus.h and esp32_chip.h, whose rules these follow): its pins are GPIO 0-19, 21-23,
+// 25-27 and 32-39, GPIO 34-39 inputs only (soc_caps.h SOC_GPIO_VALID_OUTPUT_GPIO_MASK); a pad that is an RTC GPIO too is
+// the IO MUX's only while its RTCIO MUX_SEL is clear, and takes its pulls in RTCIO (ESP32 errata GPIO-3.6), as
+// espidf_xtensa.c's set_pull and select_gpio do; and its UARTs, I2C and SPI controllers and RMT count the APB, which
+// ESP-IDF runs at 80 MHz with the CPU at 160 MHz (soc/esp32/include/soc/soc.h APB_CLK_FREQ; the freestanding runtime runs
+// it at the crystal's 40 MHz), not the crystal.
 
 #ifndef ESPIDF_PERIPHERALS_H
 #define ESPIDF_PERIPHERALS_H
@@ -38,8 +45,13 @@
 #include "hal/gpio_types.h"
 #include "chipsharp_espidf.h"
 
-#if !CONFIG_IDF_TARGET_ESP32S3
-#error "espidf_peripherals.h: UART1 and UART2, I2C and SPI in an ESP-IDF build are the ESP32-S3's (Wi-Fi wave 2, piece E1)"
+#if !CONFIG_IDF_TARGET_ESP32S3 && !CONFIG_IDF_TARGET_ESP32
+#error "espidf_peripherals.h: the peripherals of an ESP-IDF build are the ESP32-S3's and the ESP32's (Wi-Fi wave 2, E1 and E2b)"
+#endif
+
+#if CONFIG_IDF_TARGET_ESP32
+#include "soc/soc.h"
+#include "hal/rtc_io_ll.h"
 #endif
 
 #if __has_include("esp_timer.h")
@@ -50,9 +62,22 @@
 int64_t esp_timer_get_time(void);
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32
+// How the messages name the ESP32, its pins and those that can drive (the freestanding esp32 runtime's texts:
+// esp32_pulse_counter.h, esp32_uart.c, esp32_spi.c)
+#define ESPIDF_CHIP_NAME "ESP32"
+#define ESPIDF_PINS_TEXT "GPIO 0-19, 21-23, 25-27 and 32-39"
+#define ESPIDF_OUTPUTS_TEXT "GPIO 0-19, 21-23, 25-27, 32 and 33"
+
+// The APB's clock under ESP-IDF, the ESP32's UARTs', I2C controllers', SPI controllers' and RMT's: 80 MHz with the CPU on
+// the PLL (soc/esp32/include/soc/soc.h APB_CLK_FREQ; the TRM v5, 3.2.3: APB_CLK is 80 MHz whenever the CPU runs from the
+// PLL; ESP-IDF changes it only with power management, CONFIG_PM_ENABLE, which the runtime's sdkconfig leaves off)
+#define ESPIDF_APB_HZ ((unsigned int)APB_CLK_FREQ)
+#else
 // How the messages name the chip and its pins (the freestanding S3's esp32s3_chip.h: ESP_CHIP_NAME, ESP_PINS_TEXT)
 #define ESPIDF_CHIP_NAME "ESP32-S3"
 #define ESPIDF_PINS_TEXT "GPIO0 to GPIO21 and GPIO26 to GPIO48"
+#endif
 
 // The 40 MHz crystal, the clock of the three (the chip takes no other: soc_caps.h SOC_XTAL_SUPPORT_40M), so a bus's speed
 // does not depend on APB (80 MHz under ESP-IDF at 160 MHz) or the CPU's clock, and is the freestanding build's
@@ -81,6 +106,22 @@ static inline void espidf_interrupts_back(unsigned int ps)
     __asm__ volatile("wsr %0, PS\n\trsync" : : "r"(ps) : "memory");
 }
 
+#if CONFIG_IDF_TARGET_ESP32
+// GPIO 0-19, 21-23, 25-27 and 32-39: soc_caps.h's SOC_GPIO_VALID_GPIO_MASK (through hal/gpio_types.h GPIO_IS_VALID_GPIO)
+// without GPIO 20, which only the ESP32-PICO-V3's package has, as the freestanding esp32 runtime's pads leave it out
+// (esp32_runtime.c's table, chipsharp_esp32_pad)
+static inline int espidf_is_pin(int pin)
+{
+    return GPIO_IS_VALID_GPIO(pin) && pin != 20;
+}
+
+// A pin with an output driver: GPIO 34-39 have none (soc_caps.h SOC_GPIO_VALID_OUTPUT_GPIO_MASK; esp32_bus.h's
+// esp32_output_pin)
+static inline int espidf_is_output_pin(int pin)
+{
+    return GPIO_IS_VALID_OUTPUT_GPIO(pin) && pin != 20;
+}
+#else
 // GPIO 0-21 and 26-48 (hal/gpio_types.h GPIO_IS_VALID_GPIO with soc_caps.h's SOC_GPIO_PIN_COUNT 49 and
 // SOC_GPIO_VALID_GPIO_MASK, "0~48 valid except 22~25": the freestanding S3's esp_is_pin)
 static inline int espidf_is_pin(int pin)
@@ -88,6 +129,49 @@ static inline int espidf_is_pin(int pin)
     return GPIO_IS_VALID_GPIO(pin);
 }
 
+// Every pin of the S3 drives (soc_caps.h SOC_GPIO_VALID_OUTPUT_GPIO_MASK is SOC_GPIO_VALID_GPIO_MASK)
+static inline int espidf_is_output_pin(int pin)
+{
+    return GPIO_IS_VALID_GPIO(pin);
+}
+#endif
+
+#if CONFIG_IDF_TARGET_ESP32
+// The pad becomes the GPIO matrix's (IO MUX function PIN_FUNC_GPIO), its input on and its pull-down off; its pull-up on
+// with pull_up, else off. An RTC pad is given to the IO MUX first (RTCIO's MUX_SEL cleared: rtcio_ll_function_select's
+// RTCIO_LL_FUNC_DIGITAL) and its pulls are RTCIO's (RUE, RDE: errata GPIO-3.6; rtc_io_num_map, hal/rtc_io_periph.h, the
+// pad's RTC GPIO number or -1; GPIO 34-39 have no pulls, which rtcio_ll leaves alone), as esp32_bus.h's esp32_select
+// writes them; any other pad's are the IO MUX's FUN_WPU and FUN_WPD
+static inline void espidf_pad(int pin, int pull_up)
+{
+    int rtc = rtc_io_num_map[pin];
+    if (rtc >= 0)
+    {
+        rtcio_ll_function_select(rtc, RTCIO_LL_FUNC_DIGITAL);
+        rtcio_ll_pulldown_disable(rtc);
+        if (pull_up)
+        {
+            rtcio_ll_pullup_enable(rtc);
+        }
+        else
+        {
+            rtcio_ll_pullup_disable(rtc);
+        }
+    }
+
+    gpio_ll_func_sel(&GPIO, (uint8_t)pin, PIN_FUNC_GPIO);
+    gpio_ll_input_enable(&GPIO, (uint32_t)pin);
+    gpio_ll_pulldown_dis(&GPIO, (uint32_t)pin);
+    if (pull_up && rtc < 0)
+    {
+        gpio_ll_pullup_en(&GPIO, (uint32_t)pin);
+    }
+    else
+    {
+        gpio_ll_pullup_dis(&GPIO, (uint32_t)pin);
+    }
+}
+#else
 // The pad becomes the GPIO matrix's (IO MUX function PIN_FUNC_GPIO), its input on and its pull-down off; its pull-up on
 // with pull_up, else off (the freestanding layer's esp_pad, espressif.h)
 static inline void espidf_pad(int pin, int pull_up)
@@ -104,6 +188,7 @@ static inline void espidf_pad(int pin, int pull_up)
         gpio_ll_pullup_dis(&GPIO, (uint32_t)pin);
     }
 }
+#endif
 
 // The pin's driver open-drain or push-pull (GPIO_PINn's PAD_DRIVER: hal/gpio_ll.h gpio_ll_od_enable)
 static inline void espidf_open_drain(int pin, int on)

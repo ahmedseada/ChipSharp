@@ -35,6 +35,9 @@
 //
 // A bus, pin, frequency or mode the chip does not have, or a bus used before Spi.Open stops the program with the
 // freestanding build's message (chipsharp_hardware_failure, espressif_failures.c).
+//
+// The classic ESP32's SPI (Wi-Fi wave 2, piece E2b) is the freestanding esp32 runtime's esp32_spi.c on ESP-IDF, under
+// CONFIG_IDF_TARGET_ESP32 below (its own section says how); the S3's lines are as they were.
 
 #include <stdint.h>
 #include "sdkconfig.h"
@@ -44,6 +47,340 @@
 #include "soc/spi_reg.h"
 #include "hal/spi_ll.h"
 #include "espidf_peripherals.h"
+#if CONFIG_IDF_TARGET_ESP32
+#include "soc/gpio_pins.h"
+#endif
+
+#if CONFIG_IDF_TARGET_ESP32
+
+// ---- The ESP32: esp32_spi.c on ESP-IDF (Wi-Fi wave 2, piece E2b) -------------------------------------------------------
+//
+// The freestanding esp32 runtime's SPI (that file says how it works), with its pins, behaviour and messages: bus 0 is SPI2
+// (HSPI), bus 1 SPI3 (VSPI) (soc/esp32/register/soc/spi_reg.h REG_SPI_BASE(2) and (3)); each on its own IO MUX pins
+// (function 1: soc/esp32/include/soc/spi_pins.h, HSPI 14, 13, 12; VSPI 18, 23, 19), its inputs read from the IO MUX, or on
+// any other pins through the GPIO matrix (HSPICLK_OUT_IDX 8, HSPIQ_IN_IDX 9, HSPID_OUT_IDX 10; VSPICLK 63, VSPIQ 64, VSPID
+// 65: gpio_sig_map.h); RX may be -1 (MISO reads the matrix's constant 0, GPIO_MATRIX_CONST_ZERO_INPUT); user transactions
+// of up to 64 bytes in full duplex, SLAVE's TRANS_DONE polled; the mode in PIN's CK_IDLE_EDGE and USER's CK_OUT_EDGE; no
+// hardware chip select. The registers are spi_reg.h's; the clock and reset under ESP-IDF's lock (spi_ll_enable_bus_clock
+// and spi_ll_reset_register in PERIPH_RCC_ATOMIC).
+//
+// The clock: the APB, 80 MHz under ESP-IDF (espidf_peripherals.h; the freestanding build's 40), over SPI_CLOCK's
+// CLKDIV_PRE (1 to 8192) times CLKCNT_N (2 to 64), the nearest at or below the frequency asked for: from 153 Hz (the APB
+// over 8192 * 64, where the freestanding build's slowest is 77: a constant below it in a Wifi program is a problem for
+// chipsharp check, EspIdfRules, the block's "spi" in targets/chip/esp32.json) to 40 MHz on the bus's own pins (the APB over
+// 2), and through the GPIO matrix the freestanding build's highest, 13333333 Hz with an rx pin and 20 MHz without (the APB
+// over 6 and 4: an input through the matrix comes two APB cycles late, 25 ns at 80 MHz, ESP-IDF's GPIO_LL_MATRIX_DELAY_NS,
+// so the APB over the delay and 1, 26.7 MHz, is ESP-IDF's highest there, spi_hal_get_freq_limit; these stay below it).
+// MISO is sampled half a clock later when the delay is a quarter of a clock or less (CTRL2's MISO_DELAY_MODE by mode, as
+// esp32_spi.c's miso_delay). A transaction that has not ended within twice its bits' time and a millisecond is given up,
+// and the transfer with it, as on the S3 (the freestanding build waits without a limit).
+
+#define BUS_COUNT 2
+#define FREQUENCY_MIN 153u             // the APB over 8192 * 64, 152.6 Hz, and up
+#define FREQUENCY_MAX 40000000u        // the freestanding build's most, the APB over 2 here
+#define MATRIX_DELAY_CYCLES 2u         // an input through the GPIO matrix, in APB cycles (above)
+#define MATRIX_MAX 13333333u           // full duplex through the matrix: the freestanding build's, the APB over 6
+#define MATRIX_NO_RX_MAX 20000000u     // through the matrix without an rx pin: the APB over 4
+#define BLOCK_BYTES 64u
+#define IO_MUX_SPI 1u                  // HSPI_FUNC_NUM, VSPI_FUNC_NUM
+
+// The bus's register: spi_reg.h's SPI_..._REG(i) of its controller, SPI2 or SPI3
+#define SPI_CONTROLLER(bus) ((bus) + 2)
+#define SPI(bus, reg) (*(volatile uint32_t *)(uintptr_t)(reg(SPI_CONTROLLER(bus))))
+
+struct spi
+{
+    signed char sck, mosi, miso;   // the IO MUX pins
+    unsigned char sck_signal, miso_signal, mosi_signal;
+};
+
+static const struct spi buses[BUS_COUNT] =
+{
+    { 14, 13, 12, HSPICLK_OUT_IDX, HSPIQ_IN_IDX, HSPID_OUT_IDX },
+    { 18, 23, 19, VSPICLK_OUT_IDX, VSPIQ_IN_IDX, VSPID_OUT_IDX },
+};
+
+static unsigned int frequency_of[BUS_COUNT]; // the clock a bus runs at, once it is open, else 0
+
+// ---- Mistakes in the program ---------------------------------------------------------------------------------------
+
+static void check_bus(chipsharp_i32 bus)
+{
+    if (bus < 0 || bus >= BUS_COUNT)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: SPI bus {0} does not exist: the ESP32 has bus 0 (SPI2, "
+            "HSPI) and bus 1 (SPI3, VSPI). (Parameter 'bus')", bus, 0, 0, 0);
+    }
+}
+
+static void check_pins(chipsharp_i32 sck, chipsharp_i32 tx, chipsharp_i32 rx)
+{
+    if (!espidf_is_output_pin(sck))
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is not an SCK pin: SCK is any pin that can drive, "
+            "GPIO 0-19, 21-23, 25-27, 32 or 33. (Parameter 'sck')", sck, 0, 0, 0);
+    }
+
+    if (!espidf_is_output_pin(tx) || tx == sck)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is not a TX pin: TX (MOSI) is any pin that can "
+            "drive, GPIO 0-19, 21-23, 25-27, 32 or 33, but SCK. (Parameter 'tx')", tx, 0, 0, 0);
+    }
+
+    if (rx != -1 && (!espidf_is_pin(rx) || rx == sck || rx == tx))
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is not an RX pin: RX (MISO) is any pin of GPIO 0-19, "
+            "21-23, 25-27 or 32-39 but SCK and TX, or -1 for none. (Parameter 'rx')", rx, 0, 0, 0);
+    }
+}
+
+static void check_open(chipsharp_i32 bus)
+{
+    check_bus(bus);
+    if (frequency_of[bus] == 0)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: SPI{0} is not open: call Spi.Open({0}, sck, tx, rx, "
+            "frequency, mode) first.", bus, 0, 0, 0);
+    }
+}
+
+// ---- The controller ---------------------------------------------------------------------------------------------------
+
+// The clock's register for the highest frequency at or below hertz, and that frequency; 0 when none (below the lowest).
+// The APB over pre * n (pre 1 to 8192, n 2 to 64: more n, a finer duty cycle, wins a tie): esp32_spi.c's find_clock.
+static unsigned int find_clock(unsigned int hertz, uint32_t *value)
+{
+    unsigned int best = 0, best_pre = 0, best_n = 0;
+    for (unsigned int n = 2; n <= 64; n++)
+    {
+        unsigned int pre = (ESPIDF_APB_HZ + n * hertz - 1u) / (n * hertz); // the smallest pre whose clock is not above hertz
+        if (pre < 1u)
+        {
+            pre = 1u;
+        }
+
+        if (pre > 8192u)
+        {
+            continue;
+        }
+
+        unsigned int clock = ESPIDF_APB_HZ / (pre * n);
+        if (clock <= hertz && clock >= best)
+        {
+            best = clock;
+            best_pre = pre;
+            best_n = n;
+        }
+    }
+
+    if (best == 0)
+    {
+        return 0;
+    }
+
+    unsigned int high = (128u * best_n + 127u) / 256u; // an even duty cycle: the clock high for half of n
+    *value = ((best_n - 1u) << SPI_CLKCNT_L_S) | ((high - 1u) << SPI_CLKCNT_H_S) | ((best_n - 1u) << SPI_CLKCNT_N_S)
+        | ((best_pre - 1u) << SPI_CLKDIV_PRE_S);
+    return best;
+}
+
+// CTRL2's MISO_DELAY_MODE for the clock and the pins (esp32_spi.c's miso_delay: spi_hal_cal_timing and
+// spi_hal_setup_trans): the input two APB cycles late through the matrix, none on the IO MUX; when that is a quarter of a
+// clock or less, MISO sampled half a clock later, by mode.
+static uint32_t miso_delay(unsigned int clock, int iomux, chipsharp_i32 mode)
+{
+    unsigned int delay_cycles = iomux ? 0u : MATRIX_DELAY_CYCLES;
+    unsigned int clock_cycles = ESPIDF_APB_HZ / clock;
+    if (delay_cycles * 4u > clock_cycles)
+    {
+        return 0;
+    }
+
+    return (mode == 0 || mode == 3 ? 2u : 1u) << SPI_MISO_DELAY_MODE_S;
+}
+
+// A pin of the bus on its own IO MUX function (an output's driver and an input's path the IO MUX's, not the matrix's).
+static void select_spi(chipsharp_i32 pin)
+{
+    espidf_pad(pin, 0);
+    gpio_ll_func_sel(&GPIO, (uint8_t)pin, IO_MUX_SPI);
+    espidf_open_drain(pin, 0);
+}
+
+void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i32 tx, chipsharp_i32 rx,
+    chipsharp_i32 frequency, chipsharp_i32 mode)
+{
+    check_bus(bus);
+    check_pins(sck, tx, rx);
+    const struct spi *spi = &buses[bus];
+    int iomux = sck == spi->sck && tx == spi->mosi && (rx == -1 || rx == spi->miso);
+    unsigned int highest = iomux ? FREQUENCY_MAX : rx >= 0 ? MATRIX_MAX : MATRIX_NO_RX_MAX;
+    uint32_t clock_value = 0;
+    unsigned int asked = frequency > 0 && (unsigned int)frequency > highest ? highest : (unsigned int)frequency;
+    unsigned int actual = frequency >= (chipsharp_i32)FREQUENCY_MIN && frequency <= (chipsharp_i32)FREQUENCY_MAX
+        ? find_clock(asked, &clock_value) : 0;
+    if (actual == 0)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: An SPI clock of {0} Hz is not one the ESP32 makes: it is "
+            "from 153 to 40000000 Hz (40000000 on the bus's own pins; through the GPIO matrix 13333333 with an rx pin, 20000000 "
+            "without). "
+            "(Parameter 'frequency')", frequency, 0, 0, 0);
+    }
+
+    if (mode < 0 || mode > 3)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: SPI mode {0} does not exist: the mode is 0, 1, 2 or 3. "
+            "(Parameter 'mode')", mode, 0, 0, 0);
+    }
+
+    // the controller's clock and a reset under ESP-IDF's lock
+    spi_host_device_t host = bus == 0 ? SPI2_HOST : SPI3_HOST;
+    PERIPH_RCC_ATOMIC()
+    {
+        spi_ll_enable_bus_clock(host, true);
+        spi_ll_reset_register(host);
+    }
+
+    frequency_of[bus] = actual;
+
+    // a controller (SLAVE's MODE 0, its interrupts off), CPU transfers, MSB first, one line, no command, address or dummy
+    // phase, full duplex; the mode's CK_OUT_EDGE and CK_IDLE_EDGE; no chip select (esp32_spi.c's values)
+    SPI(bus, SPI_SLAVE_REG) = 0;
+    SPI(bus, SPI_CTRL_REG) = 0;
+    SPI(bus, SPI_CTRL2_REG) = miso_delay(actual, iomux, mode);
+    SPI(bus, SPI_CLOCK_REG) = clock_value;
+    SPI(bus, SPI_USER1_REG) = 0;
+    SPI(bus, SPI_USER2_REG) = 0;
+    SPI(bus, SPI_USER_REG) = SPI_DOUTDIN | SPI_USR_MOSI | SPI_USR_MISO | SPI_CK_I_EDGE
+        | (mode == 1 || mode == 2 ? SPI_CK_OUT_EDGE : 0u);
+    SPI(bus, SPI_PIN_REG) = SPI_CS0_DIS | SPI_CS1_DIS | SPI_CS2_DIS | (mode >= 2 ? SPI_CK_IDLE_EDGE : 0u);
+
+    // the pins: SCK and MOSI driven (push-pull), MISO read; the clock's idle level is the controller's from now on
+    unsigned int ps = espidf_interrupts_off();
+    if (iomux)
+    {
+        // ESP-IDF's bus_iomux_pins_set: the IO MUX function, and the input signal from the IO MUX (SIG_IN_SEL 0)
+        select_spi(sck);
+        select_spi(tx);
+        if (rx >= 0)
+        {
+            select_spi(rx);
+            GPIO.func_in_sel_cfg[spi->miso_signal].val = 0;
+        }
+        else
+        {
+            GPIO.func_in_sel_cfg[spi->miso_signal].val = GPIO_MATRIX_CONST_ZERO_INPUT | ESPIDF_IN_SEL_MATRIX;
+        }
+    }
+    else
+    {
+        espidf_pad(sck, 0);
+        espidf_open_drain(sck, 0);
+        espidf_connect_output(sck, spi->sck_signal);
+        gpio_ll_output_enable(&GPIO, (uint32_t)sck);
+        espidf_pad(tx, 0);
+        espidf_open_drain(tx, 0);
+        espidf_connect_output(tx, spi->mosi_signal);
+        gpio_ll_output_enable(&GPIO, (uint32_t)tx);
+        if (rx >= 0)
+        {
+            espidf_pad(rx, 0);
+            espidf_connect_input(rx, spi->miso_signal);
+        }
+        else
+        {
+            GPIO.func_in_sel_cfg[spi->miso_signal].val = GPIO_MATRIX_CONST_ZERO_INPUT | ESPIDF_IN_SEL_MATRIX;
+        }
+    }
+
+    espidf_interrupts_back(ps);
+}
+
+// One transaction of count bytes (1 to 64): the bytes to send (zeros when send is 0), and the bytes that came in (when
+// receive is not 0). 0 when the controller did not end it in time (the bytes in are not read then).
+static int transact(chipsharp_i32 bus, const chipsharp_u8 *send, chipsharp_u8 *receive, unsigned int count)
+{
+    for (unsigned int word = 0; word < (count + 3u) / 4u; word++)
+    {
+        unsigned int value = 0;
+        for (unsigned int i = 0; i < 4u && word * 4u + i < count; i++)
+        {
+            value |= (send != 0 ? (unsigned int)send[word * 4u + i] : 0u) << (8u * i);
+        }
+
+        *(volatile uint32_t *)(uintptr_t)(SPI_W0_REG(SPI_CONTROLLER(bus)) + 4u * word) = value;
+    }
+
+    unsigned long long bits = 8ull * count;
+    unsigned long long deadline = espidf_ticks() + 2ull * bits * ESPIDF_TICKS_PER_MICROSECOND * 1000000ull / frequency_of[bus]
+        + 1000ull * ESPIDF_TICKS_PER_MICROSECOND;
+    SPI(bus, SPI_MOSI_DLEN_REG) = count * 8u - 1u;
+    SPI(bus, SPI_MISO_DLEN_REG) = count * 8u - 1u;
+    SPI(bus, SPI_SLAVE_REG) = 0; // TRANS_DONE cleared (spi_ll_clear_int_stat)
+    SPI(bus, SPI_CMD_REG) = SPI_USR;
+    while ((SPI(bus, SPI_SLAVE_REG) & SPI_TRANS_DONE) == 0)
+    {
+        if (espidf_ticks() > deadline)
+        {
+            return 0;
+        }
+    }
+
+    if (receive != 0)
+    {
+        for (unsigned int word = 0; word < (count + 3u) / 4u; word++)
+        {
+            unsigned int value = *(volatile uint32_t *)(uintptr_t)(SPI_W0_REG(SPI_CONTROLLER(bus)) + 4u * word);
+            for (unsigned int i = 0; i < 4u && word * 4u + i < count; i++)
+            {
+                receive[word * 4u + i] = (chipsharp_u8)(value >> (8u * i));
+            }
+        }
+    }
+
+    return 1;
+}
+
+static void run(chipsharp_i32 bus, const chipsharp_u8 *send, chipsharp_u8 *receive, chipsharp_i32 count)
+{
+    for (chipsharp_i32 done = 0; done < count;)
+    {
+        unsigned int block = (unsigned int)(count - done) < BLOCK_BYTES ? (unsigned int)(count - done) : BLOCK_BYTES;
+        if (!transact(bus, send != 0 ? send + done : 0, receive != 0 ? receive + done : 0, block))
+        {
+            return;
+        }
+
+        done += (chipsharp_i32)block;
+    }
+}
+
+void ChipSharp_Runtime_SpiWrite(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    check_open(bus);
+    run(bus, data, 0, count);
+}
+
+void ChipSharp_Runtime_SpiRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count)
+{
+    check_open(bus);
+    run(bus, 0, data, count);
+}
+
+void ChipSharp_Runtime_SpiTransfer(chipsharp_i32 bus, const chipsharp_u8 *write, chipsharp_i32 write_count,
+    chipsharp_u8 *read, chipsharp_i32 read_count)
+{
+    check_open(bus);
+    if (write_count != read_count)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: Spi.Transfer sends and receives the same number of bytes: "
+            "the data to write has {0} and the buffer to read into {1}. (Parameter 'read')", write_count, read_count, 0, 0);
+    }
+
+    run(bus, write, read, write_count);
+}
+
+#else
 
 #define BUS_COUNT 2
 #define FREQUENCY_MAX 20000000u
@@ -309,3 +646,5 @@ void ChipSharp_Runtime_SpiTransfer(chipsharp_i32 bus, const chipsharp_u8 *write,
 
     run(bus, write, read, write_count);
 }
+
+#endif

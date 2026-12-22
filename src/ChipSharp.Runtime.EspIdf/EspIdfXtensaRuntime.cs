@@ -22,9 +22,11 @@ namespace ChipSharp.Runtime.EspIdf;
 /// pin event, pins, registers, Interrupts.Off, the stops: <see cref="EspIdfBuild.GlueSymbols"/> and the rest of
 /// <see cref="HardwareContract.For"/>(target) but the features' sections and the peripherals'); for a program that uses
 /// Wi-Fi, <see cref="WifiFileName"/> (the contract's Wi-Fi section on esp_wifi, QEMU's OpenCores MAC or no network); and,
-/// on a target whose ESP-IDF build has them (the ESP32-S3's: Wi-Fi wave 2, piece E1), the serial ports with the uart event
-/// (<see cref="UartFileName"/>), I2C (<see cref="I2cFileName"/>) and SPI (<see cref="SpiFileName"/>) with the header they
-/// share (<see cref="PeripheralsHeaderFileName"/>), in every program of the target whether it calls them or not (ESP-IDF's
+/// on a target whose ESP-IDF build has them (the ESP32-S3's since Wi-Fi wave 2's piece E1, the ESP32's since E2b), the
+/// serial ports with the uart event (<see cref="UartFileName"/>; on the ESP32 with Uart.Close and DetectBaud, which need
+/// <see cref="UartControlRuntime.HeaderFileName"/>), I2C (<see cref="I2cFileName"/>) and SPI (<see cref="SpiFileName"/>),
+/// the pulse counters (<see cref="PulseCounterFileName"/>) and the bit streams (<see cref="BitstreamFileName"/>: E2b) with
+/// the header they share (<see cref="PeripheralsHeaderFileName"/>), in every program of the target whether it calls them or not (ESP-IDF's
 /// link drops what nothing calls: -Wl,--gc-sections, ESP-IDF v6.1.1's CMakeLists.txt line 291, with -ffunction-sections
 /// and -fdata-sections, tools/cmake/build.cmake line 178), so that the generated component stays the same.</item>
 /// <item><see cref="Sdkconfig"/>: the runtime's lines (<see cref="RuntimeSdkconfigFileName"/>: FreeRTOS at 1 kHz, the
@@ -32,8 +34,9 @@ namespace ChipSharp.Runtime.EspIdf;
 /// the ESP32's FreeRTOS tick on core timer 1), then Wi-Fi's (<see cref="WifiSdkconfigFileName"/>)
 /// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>).</item>
 /// <item><see cref="Components"/>: the HAL components of the peripherals' LL headers (esp_hal_i2c's hal/i2c_ll.h,
-/// esp_hal_gpspi's hal/spi_ll.h; hal/uart_ll.h and hal/gpio_ll.h come with esp_hw_support, which every component
-/// requires), on a target whose ESP-IDF build has I2C and SPI, for every program of it.</item>
+/// esp_hal_gpspi's hal/spi_ll.h, esp_hal_pcnt's hal/pcnt_ll.h, esp_hal_rmt's hal/rmt_ll.h; hal/uart_ll.h and hal/gpio_ll.h
+/// come with esp_hw_support, which every component requires), on a target whose ESP-IDF build has I2C, SPI, the pulse
+/// counters and the bit streams, for every program of it.</item>
 /// </list>
 /// The program's own handlers of the target's events are its objects' (chipsharp_isr_irq&lt;n&gt;, with n the target's
 /// "interrupts" table's "irq"); the glue calls them from the interrupts it allocates on the program's core.
@@ -60,6 +63,12 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>The SPI buses: the "spi" capability's functions.</summary>
     public const string SpiFileName = "espidf_spi.c";
+
+    /// <summary>The pulse counters (the PCNT): the "pulseCounter" capability's functions (Wi-Fi wave 2, piece E2b).</summary>
+    public const string PulseCounterFileName = "espidf_pulse_counter.c";
+
+    /// <summary>The bit streams (the RMT), which Ws2812Pin uses: the "bitstream" capability's functions (piece E2b).</summary>
+    public const string BitstreamFileName = "espidf_bitstream.c";
 
     /// <summary>The sdkconfig lines every ESP-IDF build of this runtime has.</summary>
     public const string RuntimeSdkconfigFileName = "sdkconfig.runtime";
@@ -129,12 +138,17 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. HardwareContract.Has(target, "uart") ? new[] { UartFileName } : [],
             .. HardwareContract.Has(target, "i2c") ? new[] { I2cFileName } : [],
             .. HardwareContract.Has(target, "spi") ? new[] { SpiFileName } : [],
+            .. HardwareContract.Has(target, "pulseCounter") ? new[] { PulseCounterFileName } : [],
+            .. HardwareContract.Has(target, "bitstream") ? new[] { BitstreamFileName } : [],
         ];
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
             .. features.Contains(EspIdfBuild.Wifi) ? new[] { Source(WifiFileName) } : [],
             .. peripherals.Length > 0 ? new[] { Source(PeripheralsHeaderFileName) } : [],
+            // Uart.Close and DetectBaud's shared part (src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h), where the
+            // ESP-IDF build has them (the ESP32's: E2b), in every program of the target, as the files above
+            .. HardwareContract.Has(target, "uart") && HardwareContract.Has(target, "uartControl") ? UartControlRuntime.Files : [],
             .. peripherals.Select(Source),
         ]);
     }
@@ -144,7 +158,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
     /// same for every program of the target (the glue has the files whether a program calls them or not), so programs with
     /// and without a peripheral share one configured ESP-IDF build (EspIdfToolchain.Key) and a switch between them only
     /// links again. ESP-IDF v6.1.1: esp_hal_i2c's CMakeLists.txt (INCLUDE_DIRS "esp32s3/include", REQUIRES soc hal),
-    /// esp_hal_gpspi's (the same, and esp_hal_dma); hal/uart_ll.h and hal/gpio_ll.h are esp_hal_uart's and esp_hal_gpio's,
+    /// esp_hal_gpspi's (the same, and esp_hal_dma), esp_hal_pcnt's and esp_hal_rmt's (INCLUDE_DIRS "include" and the
+    /// chip's, REQUIRES soc hal: the pulse counters' and bit streams', E2b); hal/uart_ll.h and hal/gpio_ll.h are esp_hal_uart's and esp_hal_gpio's,
     /// which esp_hw_support requires publicly (its CMakeLists.txt line 15), and esp_hw_support every component
     /// (tools/cmake/build.cmake, requires_common); esp_private/periph_ctrl.h and esp_intr_alloc.h are esp_hw_support's.
     /// </summary>
@@ -156,6 +171,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         [
             .. HardwareContract.Has(target, "i2c") ? new[] { "esp_hal_i2c" } : [],
             .. HardwareContract.Has(target, "spi") ? new[] { "esp_hal_gpspi" } : [],
+            .. HardwareContract.Has(target, "pulseCounter") ? new[] { "esp_hal_pcnt" } : [],
+            .. HardwareContract.Has(target, "bitstream") ? new[] { "esp_hal_rmt" } : [],
         ];
     }
 
@@ -208,9 +225,21 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             // the uart event's, where the ESP-IDF build has the serial ports (UartFileName, which alone names it)
             .Append("#define CHIPSHARP_UART_EVENT ")
             .Append(HardwareContract.Has(target, "uart") ? EventEntry(target, "uart") : "chipsharp_no_uart_event").Append('\n')
+            // a uart event whose entry runs no clear function (the ESP32's table names none: its freestanding runtime has
+            // nothing to clear), so UartFileName clears before it runs the entry (Wi-Fi wave 2, piece E2b)
+            .Append(HardwareContract.Has(target, "uart") && UartEventClearsItself(target)
+                ? "#define CHIPSHARP_UART_EVENT_NO_CLEAR 1\n" : "")
             .Append("\n#endif\n");
         return new GeneratedFile(TargetHeaderFileName, text.ToString());
     }
+
+    /// <summary>
+    /// True when the target's uart event has an entry but its table names no clear function (the ESP32's: esp32.json's
+    /// <c>"uart": { "irq": 18 }</c>): the entry the code generator writes runs the program's method alone, and
+    /// <see cref="UartFileName"/>'s interrupts clear first (CHIPSHARP_UART_EVENT_NO_CLEAR).
+    /// </summary>
+    private static bool UartEventClearsItself(TargetDescription target) =>
+        target.Setting("interrupts.uart.irq") is not null && target.Setting("interrupts.uart.clear") is null;
 
     /// <summary>The entry the code generator writes for the handler of <paramref name="name"/>, or one nothing defines.</summary>
     private static string EventEntry(TargetDescription target, string name)
@@ -222,7 +251,7 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         }
 
         var clear = target.Setting($"interrupts.{name}.clear");
-        if (clear != ClearFunctions[name])
+        if (clear != ClearFunctions[name] && !(name == "uart" && UartEventClearsItself(target)))
         {
             throw new ChipSharpException($"Target '{target.Name}': the {name} event's clear function is \"{clear}\"; an " +
                 $"ESP-IDF build's runtime (espidf_xtensa.c) has {ClearFunctions[name]}.");

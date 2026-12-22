@@ -33,6 +33,10 @@
     <EmbeddedResource Include="espidf_uart.c" LogicalName="espidf_uart.c" />
     <EmbeddedResource Include="espidf_i2c.c" LogicalName="espidf_i2c.c" />
     <EmbeddedResource Include="espidf_spi.c" LogicalName="espidf_spi.c" />
+    <!-- the pulse counters (the PCNT) and the bit streams (the RMT) of both chips, the ESP32's serial ports, I2C and SPI
+         in the three above (Wi-Fi wave 2, piece E2b) -->
+    <EmbeddedResource Include="espidf_pulse_counter.c" LogicalName="espidf_pulse_counter.c" />
+    <EmbeddedResource Include="espidf_bitstream.c" LogicalName="espidf_bitstream.c" />
     <!-- the runtime's sdkconfig lines; those of a program that uses Wi-Fi, and of the network "openeth" (QEMU's
          OpenCores Ethernet MAC) -->
     <EmbeddedResource Include="sdkconfig.runtime" LogicalName="sdkconfig.runtime" />
