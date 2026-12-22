@@ -870,6 +870,15 @@
   where a span is wanted. `I2c.Write` and `Spi.Write` take a `params` span: `I2c.Write(bus, address, register, value)`
   sends the bytes themselves (docs/language/what-compiles.md, "Stack buffers").
 
+**ChipSharp.Hardware: Wi-Fi's gaps**
+
+- `Memory` (new): `Memory.HeapFree` and `Memory.HeapSize`, the bytes of the heap's free blocks and the bytes it has for
+  objects, and `Memory.SystemFree`, in an ESP-IDF build the internal RAM ESP-IDF's own heap has left
+  (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)`: what Wi-Fi and lwIP take from), 0 elsewhere.
+  Numbers read at once, no object made; a program that reads one has a heap, as with `GC.GetTotalMemory`, and a
+  target without a heap refuses them. Every target with a heap, ESP-IDF builds included; checked on the PC, the Pico
+  and the ESP32-S3 freestanding and as an ESP-IDF app in QEMU (docs/language/memory.md, "How much is free").
+
 **Small fixes**
 
 - `Spi.Open` with an RX pin the chip does not have, fixed: on the ESP32-C3, C5, C6 and S3 (and in the S3's ESP-IDF

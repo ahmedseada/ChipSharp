@@ -1402,3 +1402,19 @@ __attribute__((noinline, noreturn)) void chipsharp_halt_failure(void)
     {
     }
 }
+
+// ---- ChipSharp.Hardware's Memory.SystemFree -------------------------------------------------------------------------
+//
+// ESP-IDF's own heap's free internal RAM that takes byte-addressed data (heap_caps_get_free_size(MALLOC_CAP_INTERNAL |
+// MALLOC_CAP_8BIT): components/heap/include/esp_heap_caps.h, whose heap component every ESP-IDF component requires,
+// tools/cmake/build.cmake's requires_common): what Wi-Fi, lwIP and FreeRTOS have left beside the program's static heap
+// block and its task's stack. esp_get_free_internal_heap_size (esp_system/port/esp_system_chip.c) asks DMA too; this
+// counts every internal byte-addressable region. The portable chipsharp_heap.c leaves its own (0) out of an ESP-IDF
+// build (CHIPSHARP_ESP_IDF), so this is the one linked. A number read at once: an interrupt handler may read it too.
+
+#include "esp_heap_caps.h"
+
+long long ChipSharp_Runtime_SystemFreeMemory(void)
+{
+    return (long long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}

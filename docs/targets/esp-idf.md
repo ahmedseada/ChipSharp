@@ -353,6 +353,9 @@ adds is its runtime file's code and the program's own calls; a program without t
 
 A freestanding program on the same board is 4-29 KB.
 
+While it runs, `Memory.SystemFree` (ChipSharp.Hardware) gives the internal RAM ESP-IDF's own heap has left, which Wi-Fi
+and lwIP take from, and `Memory.HeapFree` and `Memory.HeapSize` the program's 64 KB heap ([How much is free](../language/memory.md#how-much-is-free-memory)).
+
 ## The classic ESP32 (`esp32-devkitc`, `esp32-cam`)
 
 Wave 2's piece D1: `targets/chip/esp32.json` has its own `"espIdf"` block, which both boards inherit. The build, the
