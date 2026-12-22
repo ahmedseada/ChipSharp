@@ -156,20 +156,22 @@
   // interrupts reserved by the SoftDevice cannot be changed. This includes the SVC interrupt"), the RAM from "ramStart",
   // and the start-up checks the SoftDevice's information structure at 0x3000 first. Every other program is built as
   // before.
-  //   - "roles": what ChipSharp drives on the radio so far: "beacon" (Ble.Advertise and Ble.Stop); chipsharp check
-  //     refuses the rest of Ble and BleSerial saying so
+  //   - "roles": what ChipSharp drives on the radio so far: "beacon" (Ble.Advertise and Ble.Stop) and "peripheral" (the
+  //     GATT peripheral: Ble.Characteristic, Start, Stop, IsConnected, Write, Read and IsSubscribed, over the
+  //     SoftDevice's GATT server and its events: nrf52840_ble.c); chipsharp check refuses BleSerial saying so
   //   - "softDeviceNeeded": the SoftDevice ChipSharp's port is written for, as Adafruit's bootloader writes it in
   //     INFO_UF2.TXT ("SoftDevice: S140 6.1.1"); a board says which one it has ("softDevice", the board's file), and a
   //     board without it refuses Ble. The chip itself has none (a bare chip written through SWD)
   //   - "ramStart": where the program's RAM starts in a program that uses Ble; below it is the SoftDevice's (APP_RAM_BASE,
   //     which sd_ble_enable checks for the settings the port gives it: one advertising set, one peripheral link, no
-  //     central; S140 SoftDevice Specification, "Memory resource requirements"). 12 KB for the SoftDevice, a guess with room:
+  //     central, the rest the SoftDevice's defaults, its attribute table's 1408 bytes among them, whatever the program's
+  //     GATT table; S140 SoftDevice Specification, "Memory resource requirements"). 12 KB for the SoftDevice, a guess with room:
   //     Nordic's own S132 examples need 0x20002128 (ble_app_uart) to 0x20002C38 (ble_app_hrs), TinyGo gives S140 6.1.1
   //     with its defaults (three centrals too) 0x20004180. The first run on the board says: when the SoftDevice needs
   //     more, the program says how much and which setting to change, and stops. The heap is smaller by the same
   "ble": {
     "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE",
-    "roles": ["beacon"],
+    "roles": ["beacon", "peripheral"],
     "softDeviceNeeded": "S140 6.1.1",
     "ramStart": "0x20003000"
   },

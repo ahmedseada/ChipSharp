@@ -198,6 +198,23 @@
   of flash, 140 bytes of RAM). Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that
   does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840 beacon").
 
+- The Bluetooth LE GATT peripheral on the nRF52840 SuperMini, step 4: every member of `Ble` runs there now
+  (`Characteristic` in each of its forms, `Start`, `Stop`, `IsConnected`, `Write`, `Read`, `IsSubscribed`), over the
+  SoftDevice S140 6.1.1's own GATT server: the table given to it at the first `Start` (128-bit UUIDs as bases it holds,
+  10 at most, each over that stops the program with a line that says so), values in its memory, notifications one queued
+  at a time (`Write` waits while it is full). Its events come in SWI2 at the runtime's priority: a phone connected or
+  gone (advertising again by itself), its writes and CCCDs, and the requests answered at once (the system attributes,
+  ATT MTU 23, the PHY and data length the SoftDevice chooses, pairing not supported, no memory for long writes, an ATT
+  timeout dropping the phone). `Stop` drops the phone and waits for it; `Start` after it advertises the same table.
+  The chip file's `"ble.roles"` gains "peripheral", so `chipsharp check` lets all of `Ble` through on
+  `nrf52840-supermini` and refuses `BleSerial` there in one line (a later step); its messages for chips without a radio
+  say where Bluetooth LE runs now. The Renode stand-in answers the GATT server's calls and plays a phone from a script in
+  the PC stand-in's format (plus mtu, phy, datalength, pair, prepare and timeout steps), its events raised through SWI2.
+  New example `nrf52840-ble-led`, Nordic's LED Button Service (20.3 KB of flash, 1.9 KB of RAM); the beacon example
+  carries the unused event pump (12.0 KB, 256 bytes). Not yet tried on a real board. `chipsharp setup` needs nothing
+  new. Every program that does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840
+  peripheral").
+
 - `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
   wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the
   console, the rest through the GPIO matrix), speeds, `chipsharp check` rules and failure messages, where `chipsharp

@@ -33,13 +33,30 @@ namespace ChipSharp.Tests.Renode;
 /// <item><b>The failure stop</b>: a hook at chipsharp_halt_failure writes <c>stop 0 chipsharp_halt_failure</c> into the
 /// events, which <see cref="RenodeRun"/> takes as where the program stopped, as a debugger stops at the stop's BKPT
 /// (Renode is none: it turns the BKPT into a HardFault, which with no SoftDevice the MBR forwards into the erased flash).</item>
+/// <item><b>The GATT server and its events</b> (Bluetooth LE step 4; the specification: the comment on
+/// <see cref="SvcScript"/>): the GATT table the program adds (sd_ble_uuid_vs_add, sd_ble_gatts_service_add,
+/// sd_ble_gatts_characteristic_add, with the handles it gives), the values (sd_ble_gatts_value_set), the notifications
+/// (sd_ble_gatts_hvx, one queued, sent a connection interval later), and the events of a phone that
+/// <see cref="Phone"/>'s script plays: each queued and SWI2 (nrf_soc.h's SD_EVT_IRQn) made pending, as the SoftDevice does,
+/// for the program to take with sd_ble_evt_get, and the requests it must answer (the system attributes, the ATT MTU, the
+/// PHY, the data length, pairing, memory for a long write) checked when it answers.</item>
 /// </list>
-/// What it is not: a radio. Nothing is sent; no event comes back (step 4's stand-in raises SWI2 with scripted events).
+/// What it is not: a radio. Nothing is sent over the air; the phone is a script.
 /// </summary>
 /// <param name="Info">The bytes at 0x3000 (the SoftDevice's information structure); null for none, the flash erased.</param>
 /// <param name="RamBase">The least APP_RAM_BASE its sd_ble_enable accepts.</param>
 internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
 {
+    /// <summary>
+    /// The phone's script (Bluetooth LE step 4), null for no phone: a step a line, <c>&lt;ms&gt; &lt;step&gt;
+    /// [arguments]</c>, its time in milliseconds of virtual time, as the PC stand-in's CHIPSHARP_BLE_SCRIPT has them
+    /// (connect, disconnect, subscribe &lt;uuid&gt;, unsubscribe &lt;uuid&gt;, write &lt;uuid&gt; [bytes], read
+    /// &lt;uuid&gt;, end; docs/hardware/ble.md), so that one script runs on both, and the SoftDevice's own requests besides
+    /// (mtu &lt;n&gt;, phy &lt;1m|2m|coded&gt;, datalength &lt;octets&gt;, pair, prepare &lt;uuid&gt;, timeout). A line that is
+    /// not a step stops the run's script with a Python exception that names it.
+    /// </summary>
+    public string? Phone { get; init; }
+
     /// <summary>Where the MBR writes the address of an SVC's stacked registers: plain memory nothing of the nRF52840's uses.</summary>
     public const uint Mailbox = 0x4003F000;
 
@@ -134,10 +151,21 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
         return path;
     }
 
-    /// <summary>The run's Python for the stand-in (after <see cref="RenodeScript.Common"/>): its state, the calls, the hook.</summary>
+    /// <summary>
+    /// The run's Python for the stand-in (after <see cref="RenodeScript.Common"/>): its state, the calls, the hook, the
+    /// phone's steps (<see cref="Phone"/>'s lines as a Python list of strings).
+    /// </summary>
     public string Script() => SvcScript.Replace("RAM_BASE", string.Create(CultureInfo.InvariantCulture, $"0x{RamBase:X8}"),
         StringComparison.Ordinal).Replace("MAILBOX", string.Create(CultureInfo.InvariantCulture, $"0x{Mailbox:X8}"),
-        StringComparison.Ordinal);
+        StringComparison.Ordinal).Replace("PHONE_SCRIPT", PhoneLines(), StringComparison.Ordinal);
+
+    /// <summary><see cref="Phone"/>'s lines as a Python list of string literals (its byte order mark dropped).</summary>
+    private string PhoneLines()
+    {
+        var lines = (Phone ?? "").TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        return "[" + string.Join(", ", lines.Select(line => "'" + line.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("'", "\\'", StringComparison.Ordinal) + "'")) + "]";
+    }
 
     /// <summary>The MBR's bytes: <see cref="MbrSource"/> assembled by clang, its .text alone (llvm-objcopy).</summary>
     private static byte[] Assemble()
@@ -181,23 +209,129 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
     }
 
     /// <summary>
-    /// The SVC handler (the specification: Nrf52840BleRenodeTests.cs's first comment). The values are S140 6.1.1's API
-    /// headers': the SVC numbers (nrf_sdm.h SDM_SVC_BASE 0x10; nrf_soc.h SOC_SVC_BASE_NOT_AVAILABLE 0x2C; ble_ranges.h
-    /// BLE_SVC_BASE 0x60, BLE_GAP_SVC_BASE 0x6C), the results (nrf_error.h, nrf_error_sdm.h, ble_err.h), the structures
-    /// read (nrf_sdm.h nrf_clock_lf_cfg_t and NRF_CLOCK_LF_ACCURACY_*; ble_types.h ble_data_t; ble_gap.h
-    /// ble_gap_adv_data_t, ble_gap_adv_params_t, ble_gap_conn_sec_mode_t, BLE_GAP_ADV_TYPE_*), the interrupts and priority
-    /// levels the SoftDevice keeps (nrf_nvic.h __NRF_NVIC_SD_IRQS_0, __NRF_NVIC_SD_IRQ_PRIOS), the RAM's end (the nRF52840's
-    /// 256 KB from 0x20000000). RAM_BASE and MAILBOX are replaced by the run's.
+    /// The SVC handler (the specification of step 3's calls: Nrf52840BleRenodeTests.cs's first comment) and, for Bluetooth
+    /// LE step 4, the GATT server and the phone. The values are S140 6.1.1's API headers': the SVC numbers (nrf_sdm.h
+    /// SDM_SVC_BASE 0x10; nrf_soc.h SOC_SVC_BASE_NOT_AVAILABLE 0x2C; ble_ranges.h BLE_SVC_BASE 0x60, BLE_GAP_SVC_BASE 0x6C,
+    /// BLE_GATTS_SVC_BASE 0xA8), the results (nrf_error.h, nrf_error_sdm.h, ble_err.h), the structures read and written
+    /// (nrf_sdm.h nrf_clock_lf_cfg_t and NRF_CLOCK_LF_ACCURACY_*; ble_types.h ble_data_t, ble_uuid_t, ble_uuid128_t;
+    /// ble_gap.h ble_gap_adv_data_t, ble_gap_adv_params_t, ble_gap_conn_sec_mode_t, BLE_GAP_ADV_TYPE_*, ble_gap_phys_t;
+    /// ble_gatts.h ble_gatts_char_md_t, ble_gatts_attr_t, ble_gatts_attr_md_t, ble_gatts_char_handles_t,
+    /// ble_gatts_value_t, ble_gatts_hvx_params_t; ble.h ble_evt_t and its events), the interrupts and priority levels the
+    /// SoftDevice keeps (nrf_nvic.h __NRF_NVIC_SD_IRQS_0, __NRF_NVIC_SD_IRQ_PRIOS), the RAM's end (the nRF52840's 256 KB
+    /// from 0x20000000). RAM_BASE, MAILBOX and PHONE_SCRIPT are replaced by the run's.
+    /// <para>
+    /// STEP 4'S CALLS. Each writes one line into the events, as step 3's do (<c>&lt;ms&gt; sd &lt;svc&gt; &lt;call&gt;
+    /// [arguments] -&gt; &lt;result&gt;[, what it gives back]</c>), the SVC's number in decimal. New results named:
+    /// NRF_ERROR_NOT_FOUND, NRF_ERROR_INVALID_PARAM, NRF_ERROR_DATA_SIZE, NRF_ERROR_CONN_COUNT, NRF_ERROR_RESOURCES,
+    /// BLE_ERROR_INVALID_CONN_HANDLE, BLE_ERROR_INVALID_ATTR_HANDLE, BLE_ERROR_GATTS_SYS_ATTR_MISSING. A UUID is written as
+    /// Ble.Characteristic takes it, upper case: "180F", or "6E7C0002-2B5E-4C1A-9C33-5E1D0B7A0001" (a base's with its
+    /// 16-bit part); a permission (ble_gap_conn_sec_mode_t) "open" (sm 1 lv 1), "none" (0 0) or "sm &lt;n&gt; lv &lt;n&gt;";
+    /// bytes as step 3's, "none" for no bytes. The GAP's, the GATT server's and the BLE stack's own calls but sd_ble_enable
+    /// and sd_ble_cfg_set get NRF_ERROR_INVALID_STATE before sd_ble_enable (step 3's rule, widened to 97, 98 and 102).
+    /// <list type="bullet">
+    /// <item><c>75 sd_evt_get -&gt; NRF_SUCCESS, NRF_EVT_HFCLKSTARTED</c>, or <c>-&gt; NRF_ERROR_NOT_FOUND</c>: the SoC's
+    /// events; sd_clock_hfclk_request queues NRF_EVT_HFCLKSTARTED (the crystal runs already) and makes SWI2 pending.</item>
+    /// <item><c>97 sd_ble_evt_get -&gt; NRF_SUCCESS, &lt;event&gt;</c> (below), <c>-&gt; NRF_ERROR_NOT_FOUND</c> when none
+    /// waits, <c>-&gt; NRF_ERROR_DATA_SIZE, &lt;n&gt; bytes</c> when *p_len is less than the event (*p_len set to its
+    /// length, the event kept), NRF_ERROR_INVALID_ADDR for a buffer of 0 or not 4-byte aligned (BLE_EVT_PTR_ALIGNMENT).</item>
+    /// <item><c>98 sd_ble_uuid_vs_add &lt;uuid as given&gt; -&gt; NRF_SUCCESS, type &lt;n&gt;</c>: a base is the UUID but its
+    /// bytes 12 and 13; the first base type 2, the same base again the same type; an 11th base NRF_ERROR_NO_MEM
+    /// (BLE_UUID_VS_COUNT_DEFAULT 10).</item>
+    /// <item><c>168 sd_ble_gatts_service_add primary &lt;uuid&gt; -&gt; NRF_SUCCESS, handle &lt;h&gt;</c>: the handles from
+    /// 12 on (the stand-in's choice), one for the service; a UUID type it did not give, or a type other than primary (1)
+    /// and secondary (2), NRF_ERROR_INVALID_PARAM.</item>
+    /// <item><c>170 sd_ble_gatts_characteristic_add service &lt;h&gt; &lt;uuid&gt; &lt;properties&gt; read &lt;perm&gt; write
+    /// &lt;perm&gt; &lt;stack|user&gt; max &lt;n&gt;[ vlen] value &lt;bytes&gt;[ cccd open|cccd default|cccd read &lt;perm&gt;
+    /// write &lt;perm&gt; &lt;vloc&gt;] -&gt; NRF_SUCCESS, handles &lt;value&gt; &lt;cccd|-&gt;</c>: the properties
+    /// (ble_gatt_char_props_t's bits) by name, comma-separated: broadcast, read, write_wo_resp, write, notify, indicate,
+    /// auth_signed_wr; the value's metadata; its first bytes (init_len of p_value); the CCCD's metadata when it notifies or
+    /// indicates. Handles: the declaration, the value (one more), the CCCD (one more again) when it notifies. Refused with
+    /// NRF_ERROR_INVALID_PARAM: a service that is not the last added ("only sequential population"), a UUID type it did
+    /// not give, a value location other than stack or user, max_len over 512 or init_len over max_len, a CCCD whose value
+    /// is not the SoftDevice's (vloc stack); NRF_ERROR_INVALID_ADDR: a null pointer, a user value outside the program's
+    /// RAM.</item>
+    /// <item><c>172 sd_ble_gatts_value_set conn none handle &lt;h&gt; &lt;bytes&gt;[ offset &lt;n&gt;] -&gt; NRF_SUCCESS</c>
+    /// ("conn none" for BLE_CONN_HANDLE_INVALID): the value a phone reads from now on. NRF_ERROR_NOT_FOUND for a handle that
+    /// is no characteristic's value, NRF_ERROR_DATA_SIZE past its max_len.</item>
+    /// <item><c>174 sd_ble_gatts_hvx conn 0 handle &lt;h&gt; notify &lt;bytes&gt; -&gt; NRF_SUCCESS</c>: queued, the value
+    /// set, sent a connection interval (7.5 ms) later, when the phone's line <c>phone 0 notified &lt;uuid&gt; &lt;bytes&gt;</c>
+    /// and BLE_GATTS_EVT_HVN_TX_COMPLETE (count 1) come. One notification is queued at a time
+    /// (BLE_GATTS_HVN_TX_QUEUE_SIZE_DEFAULT): another before it is sent gets NRF_ERROR_RESOURCES. Refused:
+    /// BLE_ERROR_INVALID_CONN_HANDLE with no phone or another handle; BLE_ERROR_INVALID_ATTR_HANDLE for a handle that is
+    /// no characteristic's value; BLE_ERROR_GATTS_SYS_ATTR_MISSING before sd_ble_gatts_sys_attr_set; NRF_ERROR_INVALID_STATE
+    /// when the phone's CCCD has notifications off, for an indication, or while the link is being dropped.</item>
+    /// <item><c>177 sd_ble_gatts_sys_attr_set conn 0 null flags 0 -&gt; NRF_SUCCESS</c>: the system attributes known (every
+    /// CCCD 0); the CCCD writes that waited for them happen now (their events follow).</item>
+    /// <item><c>181 sd_ble_gatts_exchange_mtu_reply conn 0 mtu 23 -&gt; NRF_SUCCESS, att mtu 23</c>: the answer to the
+    /// phone's mtu step (the ATT MTU agreed, the smaller); NRF_ERROR_INVALID_STATE with no request waiting,
+    /// NRF_ERROR_INVALID_PARAM for a server MTU other than 23 (the connection's, BLE_GATT_ATT_MTU_DEFAULT).</item>
+    /// <item><c>143 sd_ble_gap_phy_update conn 0 tx auto rx auto -&gt; NRF_SUCCESS</c> (auto, 1m, 2m, coded):
+    /// BLE_GAP_EVT_PHY_UPDATE 1 ms later, auto taking the PHY the phone asked for (1 Mbps without a request).</item>
+    /// <item><c>144 sd_ble_gap_data_length_update conn 0 params auto limitation null -&gt; NRF_SUCCESS</c> (or
+    /// <c>params tx &lt;n&gt; rx &lt;n&gt; tx_us &lt;n&gt; rx_us &lt;n&gt;</c>): BLE_GAP_EVT_DATA_LENGTH_UPDATE 1 ms later,
+    /// 27 octets each way (BLE_GAP_DATA_LENGTH_DEFAULT).</item>
+    /// <item><c>127 sd_ble_gap_sec_params_reply conn 0 status 0x85 (pairing not supported) params null keyset null -&gt;
+    /// NRF_SUCCESS</c>: the answer to the phone's pair step; NRF_ERROR_INVALID_STATE with none waiting.</item>
+    /// <item><c>102 sd_ble_user_mem_reply conn 0 block null -&gt; NRF_SUCCESS</c>: the answer to the phone's prepare step,
+    /// then <c>phone 0 prepare &lt;uuid&gt; refused (no memory for queued writes)</c>; NRF_ERROR_INVALID_STATE with none
+    /// waiting.</item>
+    /// <item><c>118 sd_ble_gap_disconnect conn 0 reason 0x13 -&gt; NRF_SUCCESS</c>: 1 ms later <c>phone 0 dropped</c> and
+    /// BLE_GAP_EVT_DISCONNECTED with reason 0x16 (BLE_HCI_LOCAL_HOST_TERMINATED_CONNECTION). NRF_ERROR_INVALID_STATE while
+    /// the link is going already, NRF_ERROR_INVALID_PARAM for a reason other than 0x13 and 0x3B.</item>
+    /// <item>The replies on the link (177, 181, 143, 144, 127, 102, 118) get BLE_ERROR_INVALID_CONN_HANDLE with no phone or
+    /// another handle. And step 3's <c>115 sd_ble_gap_adv_start</c> of a connectable set gets NRF_ERROR_CONN_COUNT while a
+    /// phone is connected (or the link is going): the configuration's one peripheral link (sd_ble_cfg_set's
+    /// BLE_GAP_CFG_ROLE_COUNT, read for its periph_role_count).</item>
+    /// </list>
+    /// </para>
+    /// <para>
+    /// THE EVENTS, as sd_ble_evt_get's line names them (ble_evt_t's bytes as the headers lay them out: the header's evt_id
+    /// and evt_len, the length with the header; a GAP or common event's conn_handle at 4 and its params at 8; a GATT
+    /// server's conn_handle at 4 and its params at 6): <c>BLE_GAP_EVT_CONNECTED conn 0 role periph</c> (a random static
+    /// address, a 7.5 ms interval, no latency, a 4 s timeout, the set's handle and its buffers);
+    /// <c>BLE_GAP_EVT_DISCONNECTED conn 0 reason 0x13</c> (the phone) or <c>0x16</c> (the chip);
+    /// <c>BLE_GATTS_EVT_WRITE conn 0 handle &lt;h&gt; write_req &lt;bytes&gt;</c> (op BLE_GATTS_OP_WRITE_REQ; a CCCD's
+    /// with the UUID 2902 and two bytes, 01 00 or 00 00); <c>BLE_GATTS_EVT_SYS_ATTR_MISSING conn 0 hint 0</c>;
+    /// <c>BLE_GATTS_EVT_EXCHANGE_MTU_REQUEST conn 0 client_rx_mtu &lt;n&gt;</c>; <c>BLE_GAP_EVT_PHY_UPDATE_REQUEST conn 0 tx
+    /// 2m rx 2m</c>, <c>BLE_GAP_EVT_PHY_UPDATE conn 0 tx 2m rx 2m</c>; <c>BLE_GAP_EVT_DATA_LENGTH_UPDATE_REQUEST conn 0 tx
+    /// &lt;n&gt; rx &lt;n&gt;</c>, <c>BLE_GAP_EVT_DATA_LENGTH_UPDATE conn 0 tx 27 rx 27</c>; <c>BLE_GAP_EVT_SEC_PARAMS_REQUEST
+    /// conn 0 bond</c>; <c>BLE_EVT_USER_MEM_REQUEST conn 0 gatts_queued_writes</c>; <c>BLE_GATTS_EVT_TIMEOUT conn 0 src
+    /// protocol</c>; <c>BLE_GATTS_EVT_HVN_TX_COMPLETE conn 0 count 1</c>. Each is queued and SWI2 (IRQ 22) made pending.
+    /// </para>
+    /// <para>
+    /// THE PHONE (<see cref="Phone"/>): its steps at their times (Renode's ScheduleAction; the times are virtual, to about
+    /// a millisecond), each writing <c>&lt;ms&gt; phone 0 &lt;step&gt;[ &lt;uuid&gt;][ &lt;bytes&gt;][ &lt;n&gt;]</c> into
+    /// the events, the PC stand-in's trace line with "0 " after "phone": connect (once the set advertises connectable and
+    /// no phone is connected; until then it waits, and so do the steps after it: BLE_GAP_EVT_CONNECTED, the set stops
+    /// advertising); disconnect (BLE_GAP_EVT_DISCONNECTED, reason 0x13; every CCCD back to 0, the system attributes
+    /// unknown again, a notification not sent yet lost); subscribe and unsubscribe (the CCCD written, 01 00 or 00 00: with
+    /// the system attributes unknown, BLE_GATTS_EVT_SYS_ATTR_MISSING first, once a link, and the write waits for
+    /// sd_ble_gatts_sys_attr_set); write (the value, then BLE_GATTS_EVT_WRITE); read (the line ends with the value the
+    /// stand-in keeps: the first value, sd_ble_gatts_value_set's, hvx's or the phone's); end (no more steps); and the
+    /// SoftDevice's requests: mtu &lt;n&gt;, phy &lt;1m|2m|coded&gt;, datalength &lt;octets&gt;, pair, prepare &lt;uuid&gt;,
+    /// timeout (their events above). Refused as the PC's phone refuses, the line ending " refused (&lt;why&gt;)": not
+    /// connected, not in the table, not readable (read permission none), not writable (write permission none), no
+    /// notifications (no CCCD), too long, max &lt;m&gt;.
+    /// </para>
     /// </summary>
     private const string SvcScript = """
+        from Antmicro.Renode.Time import TimeInterval
+        from System import Action
+
         chipsharp_sd_names = {
             0x0: 'NRF_SUCCESS', 0x2: 'NRF_ERROR_SOFTDEVICE_NOT_ENABLED', 0x4: 'NRF_ERROR_NO_MEM',
-            0x6: 'NRF_ERROR_NOT_SUPPORTED', 0x8: 'NRF_ERROR_INVALID_STATE', 0x9: 'NRF_ERROR_INVALID_LENGTH',
-            0x10: 'NRF_ERROR_INVALID_ADDR', 0x1001: 'NRF_ERROR_SDM_INCORRECT_INTERRUPT_CONFIGURATION',
-            0x3004: 'BLE_ERROR_INVALID_ADV_HANDLE'}
+            0x5: 'NRF_ERROR_NOT_FOUND', 0x6: 'NRF_ERROR_NOT_SUPPORTED', 0x7: 'NRF_ERROR_INVALID_PARAM',
+            0x8: 'NRF_ERROR_INVALID_STATE', 0x9: 'NRF_ERROR_INVALID_LENGTH', 0xC: 'NRF_ERROR_DATA_SIZE',
+            0x10: 'NRF_ERROR_INVALID_ADDR', 0x12: 'NRF_ERROR_CONN_COUNT', 0x13: 'NRF_ERROR_RESOURCES',
+            0x1001: 'NRF_ERROR_SDM_INCORRECT_INTERRUPT_CONFIGURATION', 0x3002: 'BLE_ERROR_INVALID_CONN_HANDLE',
+            0x3004: 'BLE_ERROR_INVALID_ADV_HANDLE', 0x3003: 'BLE_ERROR_INVALID_ATTR_HANDLE',
+            0x3401: 'BLE_ERROR_GATTS_SYS_ATTR_MISSING'}
         chipsharp_sd_ppm = [250, 500, 150, 100, 75, 50, 30, 20, 10, 5, 2, 1]
         chipsharp_sd_irqs = [0, 1, 8, 11, 12, 13, 14, 15, 25, 30]
         chipsharp_sd_ram_end = 0x20040000
+        chipsharp_sd_swi2 = 22
+        chipsharp_sd_first_handle = 12
+        chipsharp_sd_interval_ms = 7.5
 
         class ChipSharpSoftDevice:
             def __init__(self, ram_base):
@@ -210,6 +344,26 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 self.advertising = False
                 self.buffer = None
                 self.kept = None
+                self.adv_type = None
+                self.periph_count = 1
+                self.events = []
+                self.soc_events = []
+                self.bases = []
+                self.next_handle = chipsharp_sd_first_handle
+                self.last_service = None
+                self.characteristics = []
+                self.connection = None
+                self.link = 0
+                self.dropping = False
+                self.sys_attr = False
+                self.held = []
+                self.missing_sent = False
+                self.sending = 0
+                self.mtu = None
+                self.pair = False
+                self.prepare = None
+                self.phy = None
+                self.after = []
 
         chipsharp_sd = ChipSharpSoftDevice(RAM_BASE)
 
@@ -225,8 +379,15 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
         def chipsharp_sd_bytes(address, count):
             return [chipsharp_sd_byte(address + i) for i in range(count)]
 
+        def chipsharp_sd_write_half(address, value):
+            chipsharp_bus.WriteByte(address, value & 0xFF)
+            chipsharp_bus.WriteByte(address + 1, (value >> 8) & 0xFF)
+
         def chipsharp_sd_hex(values):
             return ' '.join(['%02X' % value for value in values])
+
+        def chipsharp_sd_value_text(values):
+            return chipsharp_sd_hex(values) if len(values) > 0 else 'none'
 
         def chipsharp_sd_result(code, more=''):
             return '%s%s' % (chipsharp_sd_names.get(code, '0x%X' % code), more)
@@ -241,6 +402,89 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                     if irq in chipsharp_sd_irqs or level in (0, 1, 4):
                         return irq
             return None
+
+        def chipsharp_sd_le16(value):
+            return [value & 0xFF, (value >> 8) & 0xFF]
+
+        def chipsharp_sd_le32(value):
+            return chipsharp_sd_le16(value & 0xFFFF) + chipsharp_sd_le16((value >> 16) & 0xFFFF)
+
+        def chipsharp_sd_later(milliseconds, action):
+            chipsharp_machine.ScheduleAction(TimeInterval.FromMilliseconds(max(milliseconds, 0.01)), Action[TimeInterval](action))
+
+        # ---- UUIDs: a 16-bit UUID's type is 1 (BLE_UUID_TYPE_BLE), a base's 2 and up (BLE_UUID_TYPE_VENDOR_BEGIN), as
+        # sd_ble_uuid_vs_add gave it; a UUID's text as Ble.Characteristic takes it, upper case
+
+        def chipsharp_sd_uuid128_text(values):
+            text = ''.join(['%02X' % value for value in reversed(values)])
+            return '%s-%s-%s-%s-%s' % (text[0:8], text[8:12], text[12:16], text[16:20], text[20:32])
+
+        def chipsharp_sd_uuid_text(uuid, kind):
+            if kind == 1:
+                return '%04X' % uuid
+            if 2 <= kind < 2 + len(chipsharp_sd.bases):
+                base = list(chipsharp_sd.bases[kind - 2])
+                base[12] = uuid & 0xFF
+                base[13] = (uuid >> 8) & 0xFF
+                return chipsharp_sd_uuid128_text(base)
+            return 'type %d 0x%04X' % (kind, uuid)
+
+        def chipsharp_sd_known_type(kind):
+            return kind == 1 or 2 <= kind < 2 + len(chipsharp_sd.bases)
+
+        def chipsharp_sd_permission(mode):
+            sm = mode & 0xF
+            lv = mode >> 4
+            return 'none' if (sm, lv) == (0, 0) else 'open' if (sm, lv) == (1, 1) else 'sm %d lv %d' % (sm, lv)
+
+        # ---- Events: ble_evt_t (ble.h), its header (evt_id, evt_len: the length with the header) and its union at 4; a GAP or
+        # common event's conn_handle at 4, its params at 8; a GATTS event's conn_handle at 4, its params at 6. Queued, and SWI2
+        # (SD_EVT_IRQn, nrf_soc.h) made pending, as the SoftDevice does when it has an event for the program
+
+        chipsharp_sd_event_names = {
+            0x01: 'BLE_EVT_USER_MEM_REQUEST', 0x10: 'BLE_GAP_EVT_CONNECTED', 0x11: 'BLE_GAP_EVT_DISCONNECTED',
+            0x13: 'BLE_GAP_EVT_SEC_PARAMS_REQUEST', 0x21: 'BLE_GAP_EVT_PHY_UPDATE_REQUEST', 0x22: 'BLE_GAP_EVT_PHY_UPDATE',
+            0x23: 'BLE_GAP_EVT_DATA_LENGTH_UPDATE_REQUEST', 0x24: 'BLE_GAP_EVT_DATA_LENGTH_UPDATE', 0x50: 'BLE_GATTS_EVT_WRITE',
+            0x52: 'BLE_GATTS_EVT_SYS_ATTR_MISSING', 0x55: 'BLE_GATTS_EVT_EXCHANGE_MTU_REQUEST', 0x56: 'BLE_GATTS_EVT_TIMEOUT',
+            0x57: 'BLE_GATTS_EVT_HVN_TX_COMPLETE'}
+
+        def chipsharp_sd_pend():
+            chipsharp_bus.WriteDoubleWord(0xE000E200 + 4 * (chipsharp_sd_swi2 // 32), 1 << (chipsharp_sd_swi2 % 32))
+
+        def chipsharp_sd_event(kind, body, text):
+            values = chipsharp_sd_le16(kind) + chipsharp_sd_le16(4 + len(body)) + body
+            chipsharp_sd.events.append((values, '%s %s' % (chipsharp_sd_event_names[kind], text)))
+            chipsharp_sd_pend()
+
+        def chipsharp_sd_gap_event(kind, connection, params, text):
+            chipsharp_sd_event(kind, chipsharp_sd_le16(connection) + [0, 0] + params, 'conn %d%s' % (connection, text))
+
+        def chipsharp_sd_gatts_event(kind, connection, params, text):
+            chipsharp_sd_event(kind, chipsharp_sd_le16(connection) + params, 'conn %d%s' % (connection, text))
+
+        def chipsharp_sd_written(c, at, values):
+            # ble_gatts_evt_write_t: handle, uuid (ble_uuid_t: uuid, type, a byte of padding), op (BLE_GATTS_OP_WRITE_REQ 1),
+            # auth_required, offset, len, data
+            uuid, kind = (0x2902, 1) if at == c['cccd'] else (c['uuid'], c['type'])
+            params = (chipsharp_sd_le16(at) + chipsharp_sd_le16(uuid) + [kind, 0, 1, 0] + chipsharp_sd_le16(0)
+                + chipsharp_sd_le16(len(values)) + values)
+            chipsharp_sd_gatts_event(0x50, chipsharp_sd.connection, params, ' handle %d write_req %s'
+                % (at, chipsharp_sd_value_text(values)))
+
+        def chipsharp_sd_ended():
+            # the link's end: every CCCD back to 0 and the system attributes unknown (nothing is bonded), notifications not sent
+            chipsharp_sd.connection = None
+            chipsharp_sd.link += 1
+            chipsharp_sd.dropping = False
+            chipsharp_sd.sys_attr = False
+            chipsharp_sd.held = []
+            chipsharp_sd.missing_sent = False
+            chipsharp_sd.sending = 0
+            chipsharp_sd.mtu = None
+            chipsharp_sd.pair = False
+            chipsharp_sd.prepare = None
+            for c in chipsharp_sd.characteristics:
+                c['cccd_value'] = 0
 
         # Each call: its line's text from the arguments (r: r0-r3), then what it does (a function that answers, changing
         # the stand-in's state and what the pointers point at, and returns the result and what the line says after it),
@@ -286,19 +530,18 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
 
         def chipsharp_sd_cfg_set(r):
             def act():
-                return (0x8 if chipsharp_sd.ble_enabled else 0x0), ''
+                if chipsharp_sd.ble_enabled:
+                    return 0x8, ''
+                if r[0] == 0x40 and r[1] != 0:
+                    # BLE_GAP_CFG_ROLE_COUNT: ble_gap_cfg_role_count_t's adv_set_count, then periph_role_count
+                    chipsharp_sd.periph_count = chipsharp_sd_byte(r[1] + 1)
+                return 0x0, ''
             return 'sd_ble_cfg_set 0x%02X' % r[0], act
 
         def chipsharp_sd_name(r):
             count = r[2] & 0xFFFF
             name = ''.join([chr(b) if 32 <= b < 127 and b != 34 else '\\x%02X' % b for b in chipsharp_sd_bytes(r[1], count)])
-            if r[0] == 0:
-                write = 'null'
-            else:
-                mode = chipsharp_sd_byte(r[0])
-                sm = mode & 0xF
-                lv = mode >> 4
-                write = 'none' if (sm, lv) == (0, 0) else 'open' if (sm, lv) == (1, 1) else 'sm %d lv %d' % (sm, lv)
+            write = 'null' if r[0] == 0 else chipsharp_sd_permission(chipsharp_sd_byte(r[0]))
             def act():
                 if r[0] == 0:
                     return 0x10, ''
@@ -338,6 +581,7 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
             given = chipsharp_sd_byte(r[0]) if r[0] != 0 else None
             text = 'sd_ble_gap_adv_set_configure handle %s ' % ('new' if given == 0xFF else given)
             text += chipsharp_sd_parameters(r[2]) if r[2] != 0 else 'no params'
+            kind = chipsharp_sd_byte(r[2]) if r[2] != 0 else None
             data = None
             scan = None
             if r[1] != 0:
@@ -373,6 +617,8 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                     chipsharp_sd.handle = 0
                     more = ', handle 0'
                 chipsharp_sd.configured = True
+                if kind is not None:
+                    chipsharp_sd.adv_type = kind
                 if data is not None:
                     chipsharp_sd.buffer = data
                     chipsharp_sd.kept = chipsharp_sd_bytes(data[0], data[1])
@@ -385,6 +631,9 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                     return 0x3004, ''
                 if chipsharp_sd.advertising or not chipsharp_sd.configured:
                     return 0x8, ''
+                if chipsharp_sd.adv_type == 0x01 and (chipsharp_sd.connection is not None or chipsharp_sd.periph_count == 0):
+                    # connectable, and the one peripheral link is taken (or there is none): ble_gap.h's NRF_ERROR_CONN_COUNT
+                    return 0x12, ''
                 chipsharp_sd.advertising = True
                 return 0x0, ''
             return 'sd_ble_gap_adv_start handle %d' % (r[0] & 0xFF), act
@@ -400,7 +649,12 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
             return 'sd_ble_gap_adv_stop handle %d' % (r[0] & 0xFF), act
 
         def chipsharp_sd_hfclk_request(r):
-            return 'sd_clock_hfclk_request', lambda: (0x0, '')
+            def act():
+                # nrf_soc.h: NRF_EVT_HFCLKSTARTED once the crystal runs (already, here), a SoC event (sd_evt_get)
+                chipsharp_sd.soc_events.append(0)
+                chipsharp_sd_pend()
+                return 0x0, ''
+            return 'sd_clock_hfclk_request', act
 
         def chipsharp_sd_hfclk_is_running(r):
             def act():
@@ -409,15 +663,329 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 return 0x0, ', running'
             return 'sd_clock_hfclk_is_running', act
 
+        def chipsharp_sd_soc_event(r):
+            def act():
+                if r[0] == 0:
+                    return 0x10, ''
+                if len(chipsharp_sd.soc_events) == 0:
+                    return 0x5, ''
+                chipsharp_bus.WriteDoubleWord(r[0], chipsharp_sd.soc_events.pop(0))
+                return 0x0, ', NRF_EVT_HFCLKSTARTED'
+            return 'sd_evt_get', act
+
+        def chipsharp_sd_evt_get(r):
+            def act():
+                if r[0] == 0 or r[0] % 4 != 0 or r[1] == 0:
+                    # BLE_EVT_PTR_ALIGNMENT: "This buffer must be aligned to the extend defined by BLE_EVT_PTR_ALIGNMENT" (4)
+                    return 0x10, ''
+                if len(chipsharp_sd.events) == 0:
+                    return 0x5, ''
+                values, text = chipsharp_sd.events[0]
+                room = chipsharp_sd_half(r[1])
+                chipsharp_sd_write_half(r[1], len(values))
+                if room < len(values):
+                    return 0xC, ', %d bytes' % len(values)
+                for i in range(len(values)):
+                    chipsharp_bus.WriteByte(r[0] + i, values[i])
+                chipsharp_sd.events.pop(0)
+                return 0x0, ', ' + text
+            return 'sd_ble_evt_get', act
+
+        def chipsharp_sd_vs_add(r):
+            given = chipsharp_sd_bytes(r[0], 16) if r[0] != 0 else None
+            def act():
+                if r[0] == 0 or r[1] == 0:
+                    return 0x10, ''
+                base = list(given)
+                base[12] = 0
+                base[13] = 0
+                if base in chipsharp_sd.bases:
+                    kind = 2 + chipsharp_sd.bases.index(base)
+                elif len(chipsharp_sd.bases) == 10:
+                    # BLE_UUID_VS_COUNT_DEFAULT (ble.h): the stand-in's settings are the SoftDevice's defaults
+                    return 0x4, ''
+                else:
+                    chipsharp_sd.bases.append(base)
+                    kind = 1 + len(chipsharp_sd.bases)
+                chipsharp_bus.WriteByte(r[1], kind)
+                return 0x0, ', type %d' % kind
+            return 'sd_ble_uuid_vs_add %s' % (chipsharp_sd_uuid128_text(given) if given is not None else 'null'), act
+
+        def chipsharp_sd_service_add(r):
+            uuid = chipsharp_sd_half(r[1]) if r[1] != 0 else 0
+            kind = chipsharp_sd_byte(r[1] + 2) if r[1] != 0 else 0
+            text = 'sd_ble_gatts_service_add %s %s' % ({1: 'primary', 2: 'secondary'}.get(r[0], 'type %d' % r[0]),
+                chipsharp_sd_uuid_text(uuid, kind) if r[1] != 0 else 'null')
+            def act():
+                if r[1] == 0 or r[2] == 0:
+                    return 0x10, ''
+                if r[0] not in (1, 2) or not chipsharp_sd_known_type(kind):
+                    return 0x7, ''
+                at = chipsharp_sd.next_handle
+                chipsharp_sd.next_handle += 1
+                chipsharp_sd.last_service = at
+                chipsharp_sd_write_half(r[2], at)
+                return 0x0, ', handle %d' % at
+            return text, act
+
+        chipsharp_sd_properties = ['broadcast', 'read', 'write_wo_resp', 'write', 'notify', 'indicate', 'auth_signed_wr']
+
+        def chipsharp_sd_characteristic_add(r):
+            # ble_gatts_char_md_t (props at 0, cccd_md at 20), ble_gatts_attr_t (p_uuid 0, p_attr_md 4, init_len 8, init_offs 10,
+            # max_len 12, p_value 16), ble_gatts_attr_md_t (read_perm, write_perm, then vlen bit 0 and vloc bits 1-2)
+            md = r[1]
+            attr = r[2]
+            if md == 0 or attr == 0 or r[3] == 0 or chipsharp_sd_word(attr) == 0 or chipsharp_sd_word(attr + 4) == 0:
+                def refused():
+                    return 0x10, ''
+                return 'sd_ble_gatts_characteristic_add service %d null' % (r[0] & 0xFFFF), refused
+            props = chipsharp_sd_byte(md)
+            cccd_md = chipsharp_sd_word(md + 20)
+            uuid = chipsharp_sd_half(chipsharp_sd_word(attr))
+            kind = chipsharp_sd_byte(chipsharp_sd_word(attr) + 2)
+            attr_md = chipsharp_sd_word(attr + 4)
+            read = chipsharp_sd_byte(attr_md)
+            write = chipsharp_sd_byte(attr_md + 1)
+            bits = chipsharp_sd_byte(attr_md + 2)
+            vloc = (bits >> 1) & 3
+            init_len = chipsharp_sd_half(attr + 8)
+            max_len = chipsharp_sd_half(attr + 12)
+            pointer = chipsharp_sd_word(attr + 16)
+            value = chipsharp_sd_bytes(pointer, min(init_len, 512)) if pointer != 0 else []
+            names = [chipsharp_sd_properties[i] for i in range(7) if (props >> i) & 1]
+            text = 'sd_ble_gatts_characteristic_add service %d %s %s read %s write %s %s max %d%s value %s' % (
+                r[0] & 0xFFFF, chipsharp_sd_uuid_text(uuid, kind), ','.join(names) if names else 'none',
+                chipsharp_sd_permission(read), chipsharp_sd_permission(write), {1: 'stack', 2: 'user'}.get(vloc, 'vloc %d' % vloc),
+                max_len, ' vlen' if bits & 1 else '', chipsharp_sd_value_text(value))
+            notifies = (props & 0x30) != 0
+            if notifies:
+                if cccd_md == 0:
+                    text += ' cccd default'
+                else:
+                    cccd_vloc = (chipsharp_sd_byte(cccd_md + 2) >> 1) & 3
+                    cccd = (chipsharp_sd_byte(cccd_md), chipsharp_sd_byte(cccd_md + 1), cccd_vloc)
+                    text += ' cccd open' if cccd == (0x11, 0x11, 1) else ' cccd read %s write %s %s' % (
+                        chipsharp_sd_permission(cccd[0]), chipsharp_sd_permission(cccd[1]),
+                        {1: 'stack', 2: 'user'}.get(cccd_vloc, 'vloc %d' % cccd_vloc))
+            def act():
+                if (r[0] & 0xFFFF) != chipsharp_sd.last_service:
+                    # "It is currently only possible to add a characteristic to the last added service" (ble_gatts.h)
+                    return 0x7, ''
+                if not chipsharp_sd_known_type(kind) or vloc not in (1, 2) or max_len > 512 or init_len > max_len:
+                    return 0x7, ''
+                if vloc == 2 and not chipsharp_sd_in_ram(pointer, max_len):
+                    return 0x10, ''
+                if notifies and cccd_md != 0 and ((chipsharp_sd_byte(cccd_md + 2) >> 1) & 3) != 1:
+                    # the CCCD's value must be the SoftDevice's (BLE_GATTS_VLOC_STACK)
+                    return 0x7, ''
+                at = chipsharp_sd.next_handle
+                cccd_at = at + 2 if notifies else 0
+                chipsharp_sd.next_handle = at + (3 if notifies else 2)
+                chipsharp_sd.characteristics.append({'uuid': uuid, 'type': kind, 'text': chipsharp_sd_uuid_text(uuid, kind),
+                    'props': props, 'read': read, 'write': write, 'max': max_len, 'value': list(value), 'handle': at + 1,
+                    'cccd': cccd_at, 'cccd_value': 0})
+                # ble_gatts_char_handles_t: value_handle, user_desc_handle, cccd_handle, sccd_handle
+                chipsharp_sd_write_half(r[3], at + 1)
+                chipsharp_sd_write_half(r[3] + 2, 0)
+                chipsharp_sd_write_half(r[3] + 4, cccd_at)
+                chipsharp_sd_write_half(r[3] + 6, 0)
+                return 0x0, ', handles %d %s' % (at + 1, cccd_at if cccd_at else '-')
+            return text, act
+
+        def chipsharp_sd_find(at):
+            for c in chipsharp_sd.characteristics:
+                if c['handle'] == at:
+                    return c
+            return None
+
+        def chipsharp_sd_value_set(r):
+            count = chipsharp_sd_half(r[2]) if r[2] != 0 else 0
+            offset = chipsharp_sd_half(r[2] + 2) if r[2] != 0 else 0
+            pointer = chipsharp_sd_word(r[2] + 4) if r[2] != 0 else 0
+            values = chipsharp_sd_bytes(pointer, min(count, 512)) if pointer != 0 else []
+            connection = r[0] & 0xFFFF
+            text = 'sd_ble_gatts_value_set conn %s handle %d %s%s' % ('none' if connection == 0xFFFF else connection,
+                r[1] & 0xFFFF, chipsharp_sd_value_text(values), (' offset %d' % offset) if offset else '')
+            def act():
+                if r[2] == 0 or (count > 0 and pointer == 0):
+                    return 0x10, ''
+                c = chipsharp_sd_find(r[1] & 0xFFFF)
+                if c is None:
+                    return 0x5, ''
+                if offset + count > c['max']:
+                    return 0xC, ''
+                c['value'] = (c['value'] + [0] * offset)[:offset] + values
+                return 0x0, ''
+            return text, act
+
+        def chipsharp_sd_hvx(r):
+            p = r[1]
+            at = chipsharp_sd_half(p) if p != 0 else 0
+            kind = chipsharp_sd_byte(p + 2) if p != 0 else 0
+            length_at = chipsharp_sd_word(p + 8) if p != 0 else 0
+            pointer = chipsharp_sd_word(p + 12) if p != 0 else 0
+            count = chipsharp_sd_half(length_at) if length_at != 0 else 0
+            values = chipsharp_sd_bytes(pointer, min(count, 512)) if pointer != 0 else None
+            text = 'sd_ble_gatts_hvx conn %d handle %d %s %s' % (r[0] & 0xFFFF, at, {1: 'notify', 2: 'indicate'}.get(kind,
+                'type %d' % kind), chipsharp_sd_value_text(values) if values is not None else 'current')
+            def act():
+                if p == 0 or length_at == 0:
+                    return 0x10, ''
+                if chipsharp_sd.connection is None or (r[0] & 0xFFFF) != chipsharp_sd.connection:
+                    return 0x3002, ''
+                c = chipsharp_sd_find(at)
+                if c is None:
+                    return 0x3003, ''
+                if kind not in (1, 2):
+                    return 0x7, ''
+                if not chipsharp_sd.sys_attr:
+                    return 0x3401, ''
+                if kind == 2 or (c['cccd_value'] & 1) == 0 or chipsharp_sd.dropping:
+                    return 0x8, ''
+                sent = values if values is not None else c['value']
+                if len(sent) > c['max']:
+                    return 0xC, ''
+                if chipsharp_sd.sending >= 1:
+                    # BLE_GATTS_HVN_TX_QUEUE_SIZE_DEFAULT: one notification queued
+                    return 0x13, ''
+                c['value'] = list(sent)
+                chipsharp_sd.sending += 1
+                link = chipsharp_sd.link
+                def sent_out(t):
+                    if chipsharp_sd.link == link and chipsharp_sd.connection is not None:
+                        chipsharp_sd.sending -= 1
+                        chipsharp_emit('phone 0 notified %s %s' % (c['text'], chipsharp_sd_value_text(sent)))
+                        chipsharp_sd_gatts_event(0x57, chipsharp_sd.connection, [1], ' count 1')
+                chipsharp_sd_later(chipsharp_sd_interval_ms, sent_out)
+                return 0x0, ''
+            return text, act
+
+        def chipsharp_sd_connection_call(name, r, more, check, answer):
+            # a reply on the link: the connection's handle (else BLE_ERROR_INVALID_CONN_HANDLE), the state it answers (else
+            # NRF_ERROR_INVALID_STATE), then what it does
+            def act():
+                if chipsharp_sd.connection is None or (r[0] & 0xFFFF) != chipsharp_sd.connection:
+                    return 0x3002, ''
+                if not check():
+                    return 0x8, ''
+                return answer()
+            return '%s conn %d%s' % (name, r[0] & 0xFFFF, more), act
+
+        def chipsharp_sd_sys_attr_set(r):
+            data = chipsharp_sd_bytes(r[1], min(r[2] & 0xFFFF, 64)) if r[1] != 0 else None
+            def answer():
+                # null: the system attributes of a new phone, every CCCD 0; the CCCD writes that waited for them, done now
+                chipsharp_sd.sys_attr = True
+                held = chipsharp_sd.held
+                chipsharp_sd.held = []
+                for c, on in held:
+                    c['cccd_value'] = 1 if on else 0
+                    chipsharp_sd_written(c, c['cccd'], [1 if on else 0, 0])
+                return 0x0, ''
+            return chipsharp_sd_connection_call('sd_ble_gatts_sys_attr_set', r, ' %s flags %d' % (
+                chipsharp_sd_value_text(data) if data is not None else 'null', r[3]), lambda: True, answer)
+
+        def chipsharp_sd_mtu_reply(r):
+            def answer():
+                if (r[1] & 0xFFFF) != 23:
+                    # 23, BLE_GATT_ATT_MTU_DEFAULT, is the most the stand-in's connection has (its default configuration)
+                    return 0x7, ''
+                mtu = min(chipsharp_sd.mtu, 23)
+                chipsharp_sd.mtu = None
+                return 0x0, ', att mtu %d' % mtu
+            return chipsharp_sd_connection_call('sd_ble_gatts_exchange_mtu_reply', r, ' mtu %d' % (r[1] & 0xFFFF),
+                lambda: chipsharp_sd.mtu is not None, answer)
+
+        chipsharp_sd_phys = {0: 'auto', 1: '1m', 2: '2m', 4: 'coded'}
+
+        def chipsharp_sd_phy_update(r):
+            tx = chipsharp_sd_byte(r[1]) if r[1] != 0 else None
+            rx = chipsharp_sd_byte(r[1] + 1) if r[1] != 0 else None
+            def answer():
+                if r[1] == 0:
+                    return 0x10, ''
+                wish = chipsharp_sd.phy if chipsharp_sd.phy is not None else 1
+                chipsharp_sd.phy = None
+                chosen = [wish if v == 0 else (v & wish) or 1 for v in (tx, rx)]
+                connection = chipsharp_sd.connection
+                def updated(t):
+                    if chipsharp_sd.connection == connection:
+                        chipsharp_sd_gap_event(0x22, connection, [0, chosen[0], chosen[1]], ' tx %s rx %s' % (
+                            chipsharp_sd_phys.get(chosen[0], chosen[0]), chipsharp_sd_phys.get(chosen[1], chosen[1])))
+                chipsharp_sd_later(1, updated)
+                return 0x0, ''
+            return chipsharp_sd_connection_call('sd_ble_gap_phy_update', r, ' tx %s rx %s' % (
+                chipsharp_sd_phys.get(tx, tx), chipsharp_sd_phys.get(rx, rx)) if r[1] != 0 else ' null', lambda: True, answer)
+
+        def chipsharp_sd_data_length_update(r):
+            if r[1] == 0:
+                params = 'auto'
+            else:
+                params = 'tx %d rx %d tx_us %d rx_us %d' % tuple([chipsharp_sd_half(r[1] + 2 * i) for i in range(4)])
+            def answer():
+                # BLE_GAP_DATA_LENGTH_DEFAULT, 27 octets each way (328 us at 1 Mbps): what the stand-in's connection keeps
+                connection = chipsharp_sd.connection
+                def updated(t):
+                    if chipsharp_sd.connection == connection:
+                        chipsharp_sd_gap_event(0x24, connection, chipsharp_sd_le16(27) + chipsharp_sd_le16(27)
+                            + chipsharp_sd_le16(328) + chipsharp_sd_le16(328), ' tx 27 rx 27')
+                chipsharp_sd_later(1, updated)
+                return 0x0, ''
+            return chipsharp_sd_connection_call('sd_ble_gap_data_length_update', r, ' params %s limitation %s' % (
+                params, 'null' if r[2] == 0 else '0x%08X' % r[2]), lambda: True, answer)
+
+        def chipsharp_sd_sec_params_reply(r):
+            def answer():
+                chipsharp_sd.pair = False
+                return 0x0, ''
+            status = r[1] & 0xFF
+            return chipsharp_sd_connection_call('sd_ble_gap_sec_params_reply', r, ' status 0x%02X%s params %s keyset %s' % (
+                status, ' (pairing not supported)' if status == 0x85 else '', 'null' if r[2] == 0 else '0x%08X' % r[2],
+                'null' if r[3] == 0 else '0x%08X' % r[3]), lambda: chipsharp_sd.pair, answer)
+
+        def chipsharp_sd_user_mem_reply(r):
+            def answer():
+                c = chipsharp_sd.prepare
+                chipsharp_sd.prepare = None
+                if r[1] == 0:
+                    chipsharp_sd.after.append('phone 0 prepare %s refused (no memory for queued writes)' % c['text'])
+                return 0x0, ''
+            return chipsharp_sd_connection_call('sd_ble_user_mem_reply', r, ' block %s' % (
+                'null' if r[1] == 0 else '0x%08X' % r[1]), lambda: chipsharp_sd.prepare is not None, answer)
+
+        def chipsharp_sd_disconnect(r):
+            reason = r[1] & 0xFF
+            def answer():
+                if reason not in (0x13, 0x3B):
+                    # BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION or BLE_HCI_CONN_INTERVAL_UNACCEPTABLE (ble_gap.h)
+                    return 0x7, ''
+                chipsharp_sd.dropping = True
+                link = chipsharp_sd.link
+                connection = chipsharp_sd.connection
+                def gone(t):
+                    if chipsharp_sd.link == link:
+                        chipsharp_emit('phone 0 dropped')
+                        chipsharp_sd_ended()
+                        # BLE_HCI_LOCAL_HOST_TERMINATED_CONNECTION: the chip ended the link
+                        chipsharp_sd_gap_event(0x11, connection, [0x16], ' reason 0x16')
+                chipsharp_sd_later(1, gone)
+                return 0x0, ''
+            return chipsharp_sd_connection_call('sd_ble_gap_disconnect', r, ' reason 0x%02X' % reason,
+                lambda: not chipsharp_sd.dropping, answer)
+
         chipsharp_sd_calls = {
-            16: chipsharp_sd_enable, 66: chipsharp_sd_hfclk_request, 68: chipsharp_sd_hfclk_is_running,
-            96: chipsharp_sd_ble_enable, 105: chipsharp_sd_cfg_set, 114: chipsharp_sd_configure, 115: chipsharp_sd_start,
-            116: chipsharp_sd_stop, 124: chipsharp_sd_name}
+            16: chipsharp_sd_enable, 66: chipsharp_sd_hfclk_request, 68: chipsharp_sd_hfclk_is_running, 75: chipsharp_sd_soc_event,
+            96: chipsharp_sd_ble_enable, 97: chipsharp_sd_evt_get, 98: chipsharp_sd_vs_add, 102: chipsharp_sd_user_mem_reply,
+            105: chipsharp_sd_cfg_set, 114: chipsharp_sd_configure, 115: chipsharp_sd_start, 116: chipsharp_sd_stop,
+            118: chipsharp_sd_disconnect, 124: chipsharp_sd_name, 127: chipsharp_sd_sec_params_reply,
+            143: chipsharp_sd_phy_update, 144: chipsharp_sd_data_length_update, 168: chipsharp_sd_service_add,
+            170: chipsharp_sd_characteristic_add, 172: chipsharp_sd_value_set, 174: chipsharp_sd_hvx,
+            177: chipsharp_sd_sys_attr_set, 181: chipsharp_sd_mtu_reply}
 
         # An SVC: the caller's stacked registers at frame (r0-r3, r12, lr, pc, xpsr), its number in the SVC instruction
         # before the stacked pc. First the bytes the SoftDevice advertises from, as given; then the call (refused by the
-        # API's state: the SoC's and the BLE stack's calls before sd_softdevice_enable, the GAP's before sd_ble_enable),
-        # its result into the frame's r0, its line.
+        # API's state: the SoC's and the BLE stack's calls before sd_softdevice_enable, the GAP's, the GATT server's and the BLE
+        # stack's own but sd_ble_enable and sd_ble_cfg_set before sd_ble_enable), its result into the frame's r0, its line.
         def chipsharp_sd_call(cpu, at, width, frame):
             r = [chipsharp_sd_word(frame + 4 * i) for i in range(4)]
             svc = chipsharp_sd_byte(chipsharp_sd_word(frame + 24) - 2)
@@ -432,12 +1000,16 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 text, act = chipsharp_sd_calls[svc](r)
                 if svc != 16 and not chipsharp_sd.enabled:
                     code, more = 0x2, ''
-                elif svc >= 0x6C and not chipsharp_sd.ble_enabled:
+                elif (svc >= 0x6C or svc in (97, 98, 102)) and not chipsharp_sd.ble_enabled:
                     code, more = 0x8, ''
                 else:
                     code, more = act()
             chipsharp_bus.WriteDoubleWord(frame, code)
             chipsharp_emit('sd %d %s -> %s' % (svc, text, chipsharp_sd_result(code, more)))
+            after = chipsharp_sd.after
+            chipsharp_sd.after = []
+            for line in after:
+                chipsharp_emit(line)
 
         chipsharp_bus.AddWatchpointHook(MAILBOX, SysbusAccessWidth.DoubleWord, Access.Write, chipsharp_sd_call)
 
@@ -452,6 +1024,219 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 chipsharp_sd_failure_stop)
         except Exception:
             pass
+
+        # ---- The phone (Bluetooth LE step 4): a script's steps at their times in milliseconds of virtual time, each line
+        # "<ms> <step> [arguments]" as the PC stand-in's CHIPSHARP_BLE_SCRIPT (connect, disconnect, subscribe <uuid>,
+        # unsubscribe <uuid>, write <uuid> [bytes], read <uuid>, end), and the SoftDevice's own requests (mtu <n>, phy
+        # <1m|2m|coded>, datalength <octets>, pair, prepare <uuid>, timeout). Each step writes "phone 0 <step>" into the events
+        # with what it read, and " refused (<why>)" as the PC's phone does; a connect waits until the chip advertises
+        # connectable, and holds back the steps after it.
+
+        class ChipSharpStep:
+            def __init__(self, number, ms, name, uuid, values, number_argument):
+                self.number = number
+                self.ms = ms
+                self.name = name
+                self.uuid = uuid
+                self.values = values
+                self.argument = number_argument
+
+        chipsharp_sd_step_names = ['connect', 'disconnect', 'subscribe', 'unsubscribe', 'write', 'read', 'end', 'mtu', 'phy',
+            'datalength', 'pair', 'prepare', 'timeout']
+
+        def chipsharp_sd_steps(lines):
+            steps = []
+            before = 0
+            for number in range(len(lines)):
+                line = lines[number].strip()
+                if line == '' or line.startswith('#'):
+                    continue
+                words = line.split()
+                where = 'line %d of the Bluetooth LE phone\'s script, "%s"' % (number + 1, line)
+                try:
+                    ms = float(words[0])
+                except ValueError:
+                    raise Exception('%s: "%s" is not a time in milliseconds' % (where, words[0]))
+                if ms < before:
+                    raise Exception('%s: its time is before the step above\'s' % where)
+                before = ms
+                name = words[1].lower() if len(words) > 1 else ''
+                if name not in chipsharp_sd_step_names:
+                    raise Exception('%s: there is no step "%s" (the steps are %s)' % (where, name, ', '.join(chipsharp_sd_step_names)))
+                uuid = None
+                values = []
+                argument = None
+                rest = words[2:]
+                if name in ('subscribe', 'unsubscribe', 'write', 'read', 'prepare'):
+                    if len(rest) == 0:
+                        raise Exception('%s: %s needs a UUID' % (where, name))
+                    uuid = rest[0].upper()
+                    rest = rest[1:]
+                if name == 'write':
+                    for word in rest:
+                        if len(word) != 2:
+                            raise Exception('%s: "%s" is not a byte (two hex digits)' % (where, word))
+                        values.append(int(word, 16))
+                    rest = []
+                if name in ('mtu', 'datalength'):
+                    if len(rest) != 1:
+                        raise Exception('%s: %s needs a number' % (where, name))
+                    argument = int(rest[0])
+                    rest = []
+                if name == 'phy':
+                    if len(rest) != 1 or rest[0].lower() not in ('1m', '2m', 'coded'):
+                        raise Exception('%s: phy needs 1m, 2m or coded' % where)
+                    argument = {'1m': 1, '2m': 2, 'coded': 4}[rest[0].lower()]
+                    rest = []
+                if len(rest) > 0:
+                    raise Exception('%s: "%s" is more than %s takes' % (where, ' '.join(rest), name))
+                steps.append(ChipSharpStep(number + 1, ms, name, uuid, values, argument))
+            return steps
+
+        class ChipSharpPhone:
+            def __init__(self, steps):
+                self.steps = steps
+                self.at = 0
+                self.ended = False
+
+        chipsharp_sd_phone = ChipSharpPhone(chipsharp_sd_steps(PHONE_SCRIPT))
+
+        def chipsharp_sd_phone_line(step, why=None, value=None):
+            text = 'phone 0 %s' % step.name
+            if step.uuid is not None:
+                text += ' %s' % step.uuid
+            if step.name == 'write':
+                text += ''.join([' %02X' % v for v in step.values])
+            if step.argument is not None:
+                text += ' %s' % (chipsharp_sd_phys[step.argument] if step.name == 'phy' else step.argument)
+            if value is not None:
+                text += ''.join([' %02X' % v for v in value])
+            if why is not None:
+                text += ' refused (%s)' % why
+            chipsharp_emit(text)
+
+        def chipsharp_sd_by_uuid(text):
+            for c in chipsharp_sd.characteristics:
+                if c['text'] == text:
+                    return c
+            return None
+
+        # Takes a step; False when it waits (a connect while the chip does not advertise connectable, or is still connected).
+        def chipsharp_sd_take(step):
+            sd = chipsharp_sd
+            if step.name == 'end':
+                chipsharp_sd_phone_line(step)
+                chipsharp_sd_phone.ended = True
+                return True
+            if step.name == 'connect':
+                if not sd.advertising or sd.adv_type != 0x01 or sd.connection is not None:
+                    return False
+                # one link, handle 0: the set stops advertising (BLE_GAP_EVT_CONNECTED); a random static address, a 7.5 ms
+                # interval, no latency, a 4 s supervision timeout; the advertising set's handle and its buffers given back
+                sd.advertising = False
+                sd.connection = 0
+                sd.link += 1
+                chipsharp_sd_phone_line(step)
+                buffer = sd.buffer if sd.buffer is not None else (0, 0)
+                params = ([0x02, 0x11, 0x22, 0x33, 0x44, 0x55, 0xC6, 1] + chipsharp_sd_le16(6) + chipsharp_sd_le16(6)
+                    + chipsharp_sd_le16(0) + chipsharp_sd_le16(400) + [sd.handle if sd.handle is not None else 0xFF, 0, 0, 0]
+                    + chipsharp_sd_le32(buffer[0]) + chipsharp_sd_le16(buffer[1]) + [0, 0] + chipsharp_sd_le32(0)
+                    + chipsharp_sd_le16(0) + [0, 0])
+                chipsharp_sd_gap_event(0x10, 0, params, ' role periph')
+                return True
+            if sd.connection is None or sd.dropping:
+                chipsharp_sd_phone_line(step, 'not connected')
+                return True
+            if step.name == 'disconnect':
+                connection = sd.connection
+                chipsharp_sd_phone_line(step)
+                chipsharp_sd_ended()
+                # BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION: the phone ended the link
+                chipsharp_sd_gap_event(0x11, connection, [0x13], ' reason 0x13')
+                return True
+            if step.name == 'mtu':
+                chipsharp_sd_phone_line(step)
+                sd.mtu = step.argument
+                chipsharp_sd_gatts_event(0x55, sd.connection, chipsharp_sd_le16(step.argument), ' client_rx_mtu %d' % step.argument)
+                return True
+            if step.name == 'phy':
+                chipsharp_sd_phone_line(step)
+                sd.phy = step.argument
+                chipsharp_sd_gap_event(0x21, sd.connection, [step.argument, step.argument], ' tx %s rx %s' % (
+                    chipsharp_sd_phys[step.argument], chipsharp_sd_phys[step.argument]))
+                return True
+            if step.name == 'datalength':
+                chipsharp_sd_phone_line(step)
+                octets = step.argument
+                us = (octets + 14) * 8
+                chipsharp_sd_gap_event(0x23, sd.connection, chipsharp_sd_le16(octets) + chipsharp_sd_le16(octets)
+                    + chipsharp_sd_le16(us) + chipsharp_sd_le16(us), ' tx %d rx %d' % (octets, octets))
+                return True
+            if step.name == 'pair':
+                chipsharp_sd_phone_line(step)
+                sd.pair = True
+                # ble_gap_sec_params_t: bond, then io_caps BLE_GAP_IO_CAPS_NONE (3) in bits 4-6; keys of 7 to 16 bytes
+                chipsharp_sd_gap_event(0x13, sd.connection, [0x31, 7, 16, 0, 0], ' bond')
+                return True
+            if step.name == 'timeout':
+                chipsharp_sd_phone_line(step)
+                chipsharp_sd_gatts_event(0x56, sd.connection, [0], ' src protocol')
+                return True
+            c = chipsharp_sd_by_uuid(step.uuid)
+            if c is None:
+                chipsharp_sd_phone_line(step, 'not in the table')
+                return True
+            if step.name == 'read':
+                if c['read'] == 0:
+                    chipsharp_sd_phone_line(step, 'not readable')
+                else:
+                    chipsharp_sd_phone_line(step, value=c['value'])
+                return True
+            if step.name in ('write', 'prepare'):
+                if c['write'] == 0:
+                    chipsharp_sd_phone_line(step, 'not writable')
+                elif step.name == 'prepare':
+                    chipsharp_sd_phone_line(step)
+                    sd.prepare = c
+                    chipsharp_sd_event(0x01, chipsharp_sd_le16(sd.connection) + [0, 0, 1], 'conn %d gatts_queued_writes' % sd.connection)
+                elif len(step.values) > c['max']:
+                    chipsharp_sd_phone_line(step, 'too long, max %d' % c['max'])
+                else:
+                    chipsharp_sd_phone_line(step)
+                    c['value'] = list(step.values)
+                    chipsharp_sd_written(c, c['handle'], list(step.values))
+                return True
+            # subscribe, unsubscribe: the CCCD; with the system attributes unknown, BLE_GATTS_EVT_SYS_ATTR_MISSING first and the
+            # write held until sd_ble_gatts_sys_attr_set
+            if c['cccd'] == 0:
+                chipsharp_sd_phone_line(step, 'no notifications')
+                return True
+            chipsharp_sd_phone_line(step)
+            on = step.name == 'subscribe'
+            if not sd.sys_attr:
+                sd.held.append((c, on))
+                if not sd.missing_sent:
+                    sd.missing_sent = True
+                    chipsharp_sd_gatts_event(0x52, sd.connection, [0], ' hint 0')
+                return True
+            c['cccd_value'] = 1 if on else 0
+            chipsharp_sd_written(c, c['cccd'], [1 if on else 0, 0])
+            return True
+
+        def chipsharp_sd_tick(t):
+            phone = chipsharp_sd_phone
+            while phone.at < len(phone.steps) and not phone.ended:
+                step = phone.steps[phone.at]
+                if step.ms > chipsharp_now() + 0.000001:
+                    chipsharp_sd_later(step.ms - chipsharp_now(), chipsharp_sd_tick)
+                    return
+                if not chipsharp_sd_take(step):
+                    chipsharp_sd_later(1, chipsharp_sd_tick)
+                    return
+                phone.at += 1
+
+        if len(chipsharp_sd_phone.steps) > 0:
+            chipsharp_sd_later(chipsharp_sd_phone.steps[0].ms, chipsharp_sd_tick)
 
 
         """;

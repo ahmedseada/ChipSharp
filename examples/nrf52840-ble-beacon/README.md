@@ -36,8 +36,9 @@ chipsharp flash bin\Release\net10.0\Nrf52840BleBeacon.dll -t nrf52840-supermini
 
 The program calls `Ble`, so `build` links it for the SoftDevice (`nrf52840-supermini: linked for Nordic's SoftDevice
 S140 6.1.1, as the program uses Bluetooth LE ...`): its RAM starts at 0x20003000, above the SoftDevice's. It writes
-`chipsharp-output\nrf52840-supermini\Nrf52840BleBeacon.uf2` and says what it takes: **11.0 KB** of the 784 KB of
-flash the bootloader leaves and **140 bytes** of the 244 KB of RAM the SoftDevice leaves. `flash` builds it and copies
+`chipsharp-output\nrf52840-supermini\Nrf52840BleBeacon.uf2` and says what it takes: **12.0 KB** of the 784 KB of
+flash the bootloader leaves and **256 bytes** of the 244 KB of RAM the SoftDevice leaves (the SoftDevice's event pump,
+which a beacon does not use, among them). `flash` builds it and copies
 the .uf2 onto the board's `NICENANO` drive (double-tap the reset button first); the board writes the program from
 0x26000 on, after the SoftDevice, restarts and runs it.
 

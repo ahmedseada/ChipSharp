@@ -18,8 +18,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// <c>--engine interpreter</c>), which keeps the hardware functions it had (the contract's Bluetooth entries say
 /// <c>Interpreter = false</c>), each call is a problem that says they are the native code's only. Checked without a
 /// target, a program may use them;</item>
-/// <item>on a target whose radio is driven in some roles (Bluetooth LE step 3: "beacon"): the members of those roles pass
-/// (Ble.Advertise and Ble.Stop) and every other member of Ble and BleSerial is one problem that says what runs so far;
+/// <item>on a target whose radio is driven in some roles (Bluetooth LE step 3: "beacon"; step 4: "peripheral"): the
+/// members of those roles pass (Ble.Advertise and Ble.Stop; every member of Ble) and every other member of Ble and
+/// BleSerial is one problem that says what runs so far;
 /// on such a target whose file names no SoftDevice, or another one than the port's (rule 2 of the BLE study's 5.4), or
 /// whose console is the chip's USB port (its POWER interrupt is the SoftDevice's), every call is a problem that says so;
 /// and in a program that uses them there, Storage.Write, Storage.Erase and Adc.Temperature are a problem (the SoftDevice
@@ -103,7 +104,9 @@ internal static partial class BleRules
                 }
                 else if (driven && !Lets(roles, type.FullName, callee.Name))
                 {
-                    problems.Add(Problem.At(method, instructions[i], Unsupported.BleBeaconsSoFar(target!.Name)));
+                    problems.Add(Problem.At(method, instructions[i], roles.Contains("peripheral")
+                        ? Unsupported.BleSerialNotYet(target!.Name)
+                        : Unsupported.BleBeaconsSoFar(target!.Name)));
                     forTarget = true;
                 }
 

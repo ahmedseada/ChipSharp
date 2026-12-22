@@ -43,7 +43,7 @@ STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the ta
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)
 refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`.
-Every chip's file says `"ble": false` (the PC runs them on its stand-in, and the nRF52840 SuperMini runs beacons, `Ble.Advertise` and `Ble.Stop`, in a build for its SoftDevice); elsewhere: `ChipSharp.Hardware.Ble needs
+Every chip's file says `"ble": false` (the PC runs them on its stand-in, and the nRF52840 SuperMini runs every member of `Ble` (beacon and GATT peripheral; `BleSerial` later) in a build for its SoftDevice); elsewhere: `ChipSharp.Hardware.Ble needs
 Bluetooth LE, and the target 'uno' has no Bluetooth radio`, or, on the ESP32s and the Pico W, that
 ChipSharp does not drive their radio yet.
 
