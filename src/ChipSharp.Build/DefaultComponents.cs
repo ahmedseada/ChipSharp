@@ -8,6 +8,7 @@ using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.ProbeRs;
 using ChipSharp.Flasher.Esptool;
 using ChipSharp.Flasher.Micronucleus;
+using ChipSharp.Flasher.StLink;
 using ChipSharp.Flasher.Stm8Flash;
 using ChipSharp.Flasher.Uf2Copy;
 using ChipSharp.Flasher.WchLink;
@@ -180,5 +181,6 @@ public static class DefaultComponents
         .Register(new WlinkFlasher())               // flasher "wlink": the .bin into a CH32V003 through a WCH-LinkE's SWIO
         .Register(new MinichlinkFlasher())          // flasher "minichlink": the same, with ch32v003fun's minichlink
         .Register(new WchLinkFlasher())             // flasher "wch-link": the same, with ChipSharp's own WCH-LinkE client
-        .Register(new ProbeRsFlasher());            // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
+        .Register(new ProbeRsFlasher())             // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
+        .Register(new StLinkFlasher());             // flasher "stlink": the .elf into an STM32 through an ST-LINK, ChipSharp's own client
 }

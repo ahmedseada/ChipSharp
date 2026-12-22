@@ -28,6 +28,12 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
     /// <summary>What a message adds when none is plugged in: how it is wired to the board; null for nothing.</summary>
     public string? Wiring { get; init; }
 
+    /// <summary>
+    /// A sentence a message ends with when none is plugged in, after the wiring: what to do with another kind of programmer
+    /// ("A probe of another kind ... is flashed with --flasher probe-rs."); null for none.
+    /// </summary>
+    public string? OtherKinds { get; init; }
+
     /// <summary>What else may have it open, for messages ("STM32CubeProgrammer, OpenOCD, probe-rs").</summary>
     public string Others { get; init; } = "another flasher or debugger";
 
@@ -90,7 +96,7 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
         if (found.Count == 0)
         {
             throw new ChipSharpException($"No {Name} is plugged in (no USB device has its ids, {IdList}): plug it in by USB" +
-                (Wiring is null ? "." : $", and wire it to the board: {Wiring}."));
+                (Wiring is null ? "." : $", and wire it to the board: {Wiring}.") + (OtherKinds is null ? "" : $" {OtherKinds}"));
         }
 
         if (port is not null)

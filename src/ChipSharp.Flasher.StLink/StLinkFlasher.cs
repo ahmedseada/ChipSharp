@@ -56,6 +56,8 @@ public sealed class StLinkFlasher : IFlasher
     {
         Fallback = "probe-rs",
         Wiring = SwdWiring,
+        OtherKinds = "A probe of another kind (a CMSIS-DAP probe, such as a WCH-LinkE in its ARM mode or a DAPLink, or a " +
+            "J-Link) is flashed with --flasher probe-rs.",
         Others = "STM32CubeProgrammer, STM32CubeIDE, OpenOCD, probe-rs, st-flash",
         WindowsDriver = "ST's ST-LINK driver (STSW-LINK009, https://www.st.com/en/development-tools/stsw-link009.html) or " +
             "WinUSB through Zadig (https://zadig.akeo.ie: Options > List All Devices, the ST-LINK, WinUSB)",
