@@ -43,7 +43,8 @@ ChipSharp's own I2C and SPI models in place of Renode's), BluePillCanRenodeTests
     example's folder, or `sources/<name>/Program.cs`); `test`, the test that runs it (its class and method);
   - `ms`, the simulated time; `inputs`, the pins driven from outside (`pin`, by ChipSharp's numbering, port times 16
     plus the bit; `level`; `at`, in milliseconds); `sends`, the bytes a serial port receives (`port`, `at`, `bytes`, a
-    file of `inputs/`, and `text`, the same bytes when they are plain text);
+    file of `inputs/`, and `text`, the same bytes when they are plain text). Each time is the one Renode ran: where the
+    test asked for another, `asked` (and `askedMs` for the whole run) has the test's (see "Time" below);
   - `renode`: `platform` and `script`, files of `machines/`, and `monitor`, every command the run gave Renode's monitor,
     in order, with `{platform}`, `{program}`, `{script}` and `{terminal0}` (the port of serial port 0's socket terminal)
     in place of the run's own paths and port;
@@ -68,6 +69,66 @@ ChipSharp's own I2C and SPI models in place of Renode's), BluePillCanRenodeTests
   StackBufferPrograms').
 
 A run's expected files are Renode's, not the test's verdict.
+
+## Time
+
+- **The files keep nanoseconds.** The watches write each time as Renode's virtual time in milliseconds with six
+  decimals (RenodeScript's `'%.6f'` of the machine's elapsed time, which Renode keeps in whole nanoseconds), so the
+  files are exact: no time in them is rounded. Every one of them is a whole multiple of 10 ns: the time of one
+  instruction (below).
+- **The core runs at 100 MIPS.** Renode's Cortex-M takes 10 ns of virtual time an instruction, its PerformanceInMips of
+  100, on both machines, whatever the chip's clock (72 MHz on the Blue Pill, 96 MHz on the Black Pill): code takes the
+  time of its instruction count at 100 million a second. The timers, SysTick and the UARTs count at the clocks the
+  platform and the overlay give them. Renode's time quantum is its default, 100 microseconds (the emulation's and the
+  machine's), and RenodeRun sets `emulation SetAdvanceImmediately true`. Neither ChipSharp's overlays nor its script
+  set the quantum or the MIPS. (Read from Renode 1.17.1 itself: `cpu PerformanceInMips` and the time sources'
+  Quantum, on both machines.)
+- **RunFor's times are to the microsecond.** RenodeRun gives each `emulation RunFor` a TimeSpan of 100 ns ticks
+  printed with six decimals of a second, which drops what is below a microsecond. Only the echo of every byte value
+  (0036 and 0059) has times that are not whole microseconds (its 38 pieces of 8 bytes 0.76389 ms apart, as at 115200
+  baud): Renode ran each step for 0.763 ms, so the pieces came at 20 ms plus multiples of 0.763 ms and the run ended at
+  299.967 ms. Their `at` and `ms` are those, `asked` and `askedMs` the test's.
+- **Renode read each RunFor exactly.** Renode reads a RunFor's decimals as a double, multiplies by 10^9 and truncates
+  (TimeInterval.TryParse), which can lose a nanosecond (0.001041666 s runs 1041665 ns). Every RunFor time these runs
+  gave was checked by Renode's own TimeInterval: each is its exact number of nanoseconds. The recorder works out each
+  act's time that way too (RenodeRun's loop, then Renode's reading of each RunFor) and checks the RunFor times against
+  the run's monitor commands.
+- **Acts come between RunFor steps.** A pin driven or a byte received is a monitor command run while the emulation is
+  paused, at the end of a RunFor, so it takes effect at that exact time. Renode can show an event a model makes from a
+  thread of its own inside a long RunFor a few nanoseconds late (the quantum's synchronisation); no time in these files
+  is off the 10 ns grid.
+- **Rounding.** A comparison at the microsecond (three decimals of a millisecond) meets times that are exactly on a half
+  microsecond in 0006 (0.028500 ms), 0018 (560.476500 and 681.851500 ms, TIM1's PWM edges) and 0049 (2.009500 ms):
+  compare those at the nanosecond.
+
+## The machines
+
+What the platform files are, as Renode 1.17.1 and ChipSharp's overlay make them (RenodeMachine's own comments say why
+each overlay line is there):
+
+- **The Blue Pill** (`machines/bluepill.repl`): Renode's STM32F103 (the Cortex-M3 with its NVIC and SysTick at 72 MHz,
+  USART1 to 5, GPIO A to G with AFIO, EXTI, TIM1 to TIM14, I2C1 and I2C2, DMA). Its flash is one memory of 512 MB from
+  address 0, so the flash's own address is in it but address 0 is not the same bytes: the run sets the core's vector
+  table to the program's. Its SRAM is 256 MB, not 20 KB. It has no RCC (the overlay's tags answer the start-up's waits:
+  the oscillator and the PLL ready, the PLL the system clock), no flash interface (the overlay's Python model: the keys,
+  a page erased, a half-word programmed), no SPI, no ADC, no CAN and nothing at the USB device's place: the
+  `bluepill-usb` console's start-up runs (D+ held low 10 ms) and the program then waits for the port for ever. Its
+  timers count 10 MHz (the overlay: TIM1 to TIM4 at 72 MHz), USART1 its default clock (the overlay: 72 MHz). Its own
+  start-up would fetch an SVD file from the network; the overlay's replaces it.
+- **The Black Pill** (`machines/blackpill-f411.repl`): Renode's STM32F412 (stm32f412.repl over stm32f4.repl: the
+  Cortex-M4F, the STM32F4's RCC, PWR and flash interface, GPIO A to K, EXTI, USART1 to 6, TIM1 to TIM14, I2C1 to 3, SPI1
+  to 5, DMA), with the STM32F411CE's memory (512 KB of flash, 128 KB of SRAM), SysTick at 96 MHz (the platform: 72),
+  TIM1 to TIM5 and USART1 at 96 MHz (the platform: 10 MHz for TIM1, 50 MHz for TIM2 to TIM5). It has no SYSCFG: the
+  overlay puts plain memory there, and every port's pin n reaches EXTI's line n whatever SYSCFG says. It has no ADC.
+  Its GPIO keeps no OTYPER (BlackPillRenodeTests' LCD clock says what that does). When the watches start, the pins that
+  are a peripheral's from reset (PA13 to PA15, PB3, PB4: the debug port) show `edge <n> 0` at 0 ms: the script's
+  receivers getting the lines' levels as they connect, not the program.
+- **The Black Pill's USB port** (`machines/blackpill-f411-usb.repl`): the Black Pill with Renode's DWC2 core
+  (USB.DesignWare_USB_OTG) where the STM32F411's OTG_FS is, its interrupt on NVIC line 67, and Renode's USB host
+  terminal (USB.USB_UART) on it as serial port 0: it enumerates the device, opens the port with DTR on (about 2 s into
+  a run) and never sends SET_LINE_CODING.
+- **On both**: Renode's GPIO models have no pulls; the watches drive an input nothing outside drives to its pull's
+  level, as the pad would. An I2C address byte with nothing on the bus is not acknowledged (the LCD clocks).
 
 ## How they were recorded
 
@@ -97,4 +158,5 @@ The programs were built as their tests build them, with LLVM 23.1.6 as `chipshar
 
 Every run was made twice, all 67 once and then all 67 again, two Renodes at a time (RenodeRun's own limit), and kept
 only when both were the same: the stop and its function, the events file, each serial port's bytes, the monitor's
-commands and the platform and script files. All 67 were.
+commands and the platform and script files. All 67 were. The whole set was then recorded again the same way, twice,
+with the same programs: every expected file came out the same byte for byte.
