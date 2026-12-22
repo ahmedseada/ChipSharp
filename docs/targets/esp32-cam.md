@@ -19,7 +19,7 @@ Espressif's camera pins for this board (arduino-esp32's `camera_pins.h`, `CAMERA
 | Heap | 4224 KB: the PSRAM (4 MB) and SRAM1 (128 KB); DRAM (SRAM2's 192 KB) keeps the static fields and the stack | 256 KB of DRAM's 320 KB (SRAM2's 192 KB and SRAM1) |
 | Pins a program has | GPIO 0-4, 12-15 (the headers) and 33 (the red LED) | GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39 |
 | Analog inputs | GPIO 13 and 14 | 12: GPIO 32-36, 39, 4, 13, 14 and 25-27 |
-| On the board | An OV2640 camera (no driver yet), a microSD slot (on an SPI bus) | Nothing |
+| On the board | An OV2640 camera (`Ov2640`), a microSD slot (on an SPI bus) | Nothing |
 | Wokwi's part | `board-esp32-cam` | `board-esp32-devkit-c-v4` |
 
 ```powershell
@@ -86,10 +86,10 @@ GPIO 4 cannot be an analog input on the target 'esp32-cam'. GPIO 4 is the flash 
 | 33 | The red LED, from 3V3 through 1 kOhm: lit when low. On no header | Allowed for `Pin` and PWM. Not for the buses or serial ports |
 | 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`the module's SPI flash (its CLK)`, ...) |
 | 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock: the runtime's, for the heap | Refused |
-| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`the camera's D0` ... `the camera's D7`) |
-| 22, 23, 25 | The camera's PCLK, HREF, VSYNC | Refused |
-| 26, 27 | The camera's SIOD and SIOC (its I2C-like bus) | Refused |
-| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | Refused |
+| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | The camera's only (`Ov2640`, `CameraBus`); refused for the rest (`the camera's D0` ... `the camera's D7`) |
+| 22, 23, 25 | The camera's PCLK, HREF, VSYNC | The camera's only |
+| 26, 27 | The camera's SIOD and SIOC (its I2C-like bus) | The camera's only |
+| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | The camera's only |
 | 37, 38 | Not brought out by the module | Refused |
 
 - **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's
@@ -149,14 +149,17 @@ static fields and the stack, and has all of SRAM2's 192 KB for them.
 - **Speed.** The PSRAM is read and written through the CPU's 32 KB cache. A miss reads 32 bytes on four lines at
   40 MHz, so code that walks a big array is slower than in SRAM. A collection reads the whole heap: it takes longer
   with 4 MB than with 128 KB.
-- **DMA.** DMA cannot reach the PSRAM. ChipSharp's ESP32 runtime uses no DMA (SPI, the UARTs and I2C move their bytes
-  with the CPU), so nothing changes there. A program that sets up DMA itself through `Registers` must not give it an
+- **DMA.** DMA cannot reach the PSRAM. ChipSharp's ESP32 runtime uses it for `I2s` and the camera alone, into buffers of its
+  own in internal RAM (SPI, the UARTs and I2C move their bytes with the CPU), so nothing changes there. A program that sets up DMA itself through `Registers` must not give it an
   array: on this board an array may be in the PSRAM.
 - **Not done.** 80 MHz (the CPU runs on the 40 MHz crystal); the upper 4 MB of an 8 MB PSRAM (the cache maps 4 MB).
 
 ## The camera and the microSD slot
 
-- **The camera** (OV2640): no driver yet. Its pins are refused (above), so a program cannot fight its outputs.
+- **The camera** (OV2640): JPEG pictures of up to 400 x 296 with `new Ov2640(CameraModule.Esp32Cam)`
+  ([Camera](../components/camera.md)), over the chip's camera bus ([Camera bus](../hardware/camera-bus.md)); not yet tried
+  on a real board. A program that uses it gives up 64 KB of DRAM, I2S bus 0 and one of the two I2C buses. Its pins are
+  refused for everything else (above), so a program cannot fight its outputs.
 - **The microSD slot**: a card in it works on an SPI bus, through `SdCard`:
   `new SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13)` ([SD card](../components/sd-card-fat.md)); not yet tried
   on a real board. It is wired for the 4-bit SD bus (CLK 14, CMD 15, D0 2, D1 4, D2 12, D3 13), which ChipSharp does not
@@ -171,6 +174,7 @@ test runs as written.
 | Example | What it does | IRAM (code), DRAM |
 |---|---|---|
 | `esp32cam-blink` | Blinks the board's red LED (GPIO 33, lit when low) with a delay loop. Nothing to wire | 3.8 KB, 568 bytes |
+| `esp32cam-snapshot` | Takes a JPEG picture every five seconds and prints its size and its first and last bytes, or why there is none. Nothing to wire | 24.3 KB, 69.5 KB + the picture in the PSRAM |
 | `esp32cam-i2s-probe` | Checks that the I2S clock, which audio and the camera need, runs and at the right speed, and prints `PASSED` or which check failed. Nothing to wire; no card in the slot. The first thing to run on a new board | 12.0 KB, 23.6 KB |
 
 How the blink is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
@@ -197,7 +201,7 @@ The heap in the PSRAM (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.Psram.cs`):
 
 | What | Where it stands |
 |---|---|
-| The camera | No driver: its pins are refused |
+| The camera | JPEG only, up to 400 x 296 and 32,768 bytes; no raw pictures, and not in a program that uses `Wifi`. Not yet tried on a real board |
 | The microSD slot | On an SPI bus only, not yet tried on a real board |
 | The PSRAM | The heap, all 4 MB, at 40 MHz, through the PRO CPU's cache; a program stops when it does not answer. Not 80 MHz, not an 8 MB part's upper half; chipsim has no PSRAM |
 | Pins | GPIO 0-4, 12-15 and 33 only; most are strapping pins or the slot's. GPIO 16 is on a header but is the PSRAM's |
