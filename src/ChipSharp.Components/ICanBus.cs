@@ -4,7 +4,7 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// An open CAN bus as code over it reaches it: <see cref="Can"/>'s members for one bus, so that the same code runs over the
-/// chip's own CAN controller (<see cref="CanBus"/>) or, later, over an MCP2515 module on an SPI bus. Code that takes it as
+/// chip's own CAN controller (<see cref="CanBus"/>) or over an MCP2515 module (Mcp2515) on an SPI bus. Code that takes it as
 /// a type argument (<c>where TBus : struct, ICanBus</c>) is compiled for the struct it gets, which ChipSharp calls
 /// directly, with no heap and no boxing; a test on .NET gives the same code a fake instead.
 /// <code>

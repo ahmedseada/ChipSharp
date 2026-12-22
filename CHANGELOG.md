@@ -1267,6 +1267,31 @@
   `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
   (docs/language/interrupts.md).
 
+**ChipSharp.Components: serial and bus parts**
+
+Five parts, each a struct with no heap in which every wait ends, for every chip with the bus, the Uno included. Each has run
+on the simulated Pico against a model of its chip written from the datasheet; none has been tried on a real part yet
+(docs/components/serial-bus-parts.md).
+
+- `DfPlayer` (new): a DFPlayer Mini MP3 player on a serial port. Tracks by folder and number, volume, equalizer, repeats,
+  announcements, sleep, what it is doing, and `Poll` for the end of a track or a card put in or taken out.
+- `Tmc2209` (new): a TMC2209 stepper driver's settings over its one-wire serial port, beside `StepDir`, which moves the
+  motor: the current in milliamperes, 1 to 256 microsteps, StallGuard's load reading and threshold, its faults. Each write
+  is checked and sent again once when it was lost.
+- `Mcp2515` (new): a CAN bus over SPI for a chip that has no controller of its own, as an `ICanBus`, so the code for `Can`'s
+  buses runs over it: 10 kbit/s to 1 Mbit/s from an 8 or a 16 MHz crystal, standard, extended and remote frames in order, six
+  filters each with its own mask, the error state.
+- `Sx1276` (new): LoRa packets with an SX1276 or an RFM95W (not LoRaWAN). The program must give the frequency, as the bands,
+  the power and the duty cycle allowed are each country's law; the power is the least unless it asks for more, and
+  `TimeOnAir` helps to keep to a duty cycle.
+- `ModbusMaster` (new): a Modbus RTU master on RS485, over the UART's 8E1, `WaitSent` and driver-enable pin: reads and
+  writes coils and registers, one or many, with a unit's refusals by name. `Crc16.Modbus` (new) is its CRC. Not with a
+  driver-enable pin on the ESP8266, nor beside `Wifi` on the ESP32s.
+- `ISerialLine` and `SerialLine` (new): a serial port with a clock, for parts whose protocol has times of its own.
+- Three examples: `pico-music-box`, `pico-modbus-can` and `pico-lora-button`. Each waits for a button.
+- `tools/rp2040-sim`: `--serial` puts a device on a UART (`dfplayer`, `tmc2209`, `modbus`), and `--spi` takes an `mcp2515` with a
+  CAN bus and an `sx1276` with a second radio (docs/hardware/simulator.md).
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

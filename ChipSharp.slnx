@@ -122,6 +122,9 @@
     <Project Path="examples/pico-blink/PicoBlink.csproj" />
     <Project Path="examples/pico-button/PicoButton.csproj" />
     <Project Path="examples/pico-displays/PicoDisplays.csproj" />
+    <Project Path="examples/pico-lora-button/PicoLoraButton.csproj" />
+    <Project Path="examples/pico-modbus-can/PicoModbusCan.csproj" />
+    <Project Path="examples/pico-music-box/PicoMusicBox.csproj" />
     <Project Path="examples/pico-thermocouple/PicoThermocouple.csproj" />
     <Project Path="examples/pico-timer-blink/PicoTimerBlink.csproj" />
     <Project Path="examples/pico-touch-paint/PicoTouchPaint.csproj" />
