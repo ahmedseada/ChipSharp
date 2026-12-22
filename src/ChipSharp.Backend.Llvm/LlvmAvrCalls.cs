@@ -12,7 +12,7 @@ namespace ChipSharp.Backend.Llvm;
 /// stack pointer then (seen: the high half of a double passed on, which printed every double as 2.6E-266). A function
 /// with a frame pointer has its calls' stack room set up once, in its prologue, and stores the arguments through the
 /// frame pointer, Y; LLVM gives an AVR function one when it has a variable on the stack. So a function that makes such a
-/// call gets one of a byte (<see cref="FrameLines"/>), which LLVM keeps for its volatile store; a function it is inlined
+/// call gets one of a byte (<see cref="FrameVariable"/>), which LLVM keeps for its volatile store; a function it is inlined
 /// into gets it too, with the call.
 /// <para>
 /// The second fault is in LLVM 22.1.8 (Zig 0.17.1), at every optimization level: a call with more than 63 bytes of arguments
@@ -139,7 +139,13 @@ internal static class LlvmAvrCalls
         return loops && count > OutOfLineSize;
     }
 
-    /// <summary>The lines that give a function a variable of one byte on the stack, which LLVM keeps: <paramref name="name"/>.</summary>
-    public static IEnumerable<string> FrameLines(string name) =>
-        [$"{name} = alloca i8, align 1", $"store volatile i8 0, ptr {name}, align 1"];
+    /// <summary>
+    /// The line that gives a function a variable of one byte on the stack, <paramref name="name"/>. It belongs in LLVM's entry
+    /// block: only a variable from there has its place in the frame (seen: after the check of the stack in a function that
+    /// copies big structs, it was no use, and an argument in Z was the stack pointer).
+    /// </summary>
+    public static string FrameVariable(string name) => $"{name} = alloca i8, align 1";
+
+    /// <summary>The line that makes LLVM keep <see cref="FrameVariable"/>: a volatile store, which writes to the stack.</summary>
+    public static string FrameStore(string name) => $"store volatile i8 0, ptr {name}, align 1";
 }
