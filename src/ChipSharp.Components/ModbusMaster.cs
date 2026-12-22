@@ -221,9 +221,9 @@ public struct ModbusMasterCore<TLine> where TLine : struct, ISerialLine
 
     private TLine _line;
     private ushort _bits;                         // the time of 16 bits, in microseconds; 0: no baud rate
-    private ushort _quiet;                        // the time of 3.5 characters, from when the last byte was read
     private ushort _crc;
     private ushort _error;
+    private uint _quiet;                          // the time of 3.5 characters, from when the last byte was read: 0.13 s at 300 baud
     private int _timeout;
     private int _last;                            // when the line was last heard or used
 
@@ -241,7 +241,7 @@ public struct ModbusMasterCore<TLine> where TLine : struct, ISerialLine
         {
             _bits = (ushort)(Divide(16_000_000, (uint)baud) + 1);
             // half a bit more than 3.5 characters or 1.75 ms: a port has a byte in the middle of its stop bit
-            _quiet = (ushort)(baud > 19_200 ? 1_777 : Time(CharacterBits * 7 + 1) >> 1);
+            _quiet = (uint)(baud > 19_200 ? 1_777 : Time(CharacterBits * 7 + 1) >> 1);
         }
     }
 
