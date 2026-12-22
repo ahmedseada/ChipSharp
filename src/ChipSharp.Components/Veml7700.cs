@@ -54,6 +54,7 @@ public struct Veml7700
     private const int WhiteChannel = 0x05;
 
     private const int ShutDown = 0x01;          // ALS_SD
+    private const int Defined = 0x1BC1;         // the bits written: ALS_GAIN, ALS_IT and ALS_SD; the rest are reserved or the interrupt's
     private const int MostLux = 24_000;         // before its correction: 140000 lx, the most the chip can tell
 
     private readonly byte _bus;
@@ -93,7 +94,7 @@ public struct Veml7700
         var timeBits = time switch { Veml7700Time.Milliseconds25 => 12, Veml7700Time.Milliseconds50 => 8, _ => 3 - ((int)time & 3) };
         var settings = gainBits << 11 | timeBits << 6;
         if (!Put(Configuration, settings | ShutDown) || !Put(PowerSaving, 0) || !Put(Configuration, settings)
-            || !Get(Configuration, out var kept) || kept != settings)
+            || !Get(Configuration, out var kept) || (kept & Defined) != settings)
         {
             return false;
         }

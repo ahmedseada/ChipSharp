@@ -151,7 +151,7 @@ public struct Mpu9250
         _magnetic = false;
         for (var attempt = 0; !Get(WhoAmI, out _id); attempt++)
         {
-            if (attempt == 10)
+            if (attempt == 15)
             {
                 return false;
             }
