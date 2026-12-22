@@ -146,6 +146,11 @@ public abstract class AtmegaChip : SimulatedChip
     private readonly Profile? _profile;
     private readonly Action _finishPins;
     private readonly Action _finishLcd;
+    private readonly AvrBootSection? _bootSection; // ChipSharp's own (--boot): AvrBoot.cs, AvrSpm.cs, AvrUsartFifo.cs, AvrSerialTcp.cs
+    private readonly AvrUsartFifo? _fifo;
+    private readonly AvrSpm? _spm;
+    private readonly AvrBoot? _boot;
+    private readonly AvrSerialTcp? _serial;
     private List<byte> _usartLine = [];
     private long? _baud;
     private string _format = "8N1"; // the frame format last printed (8N1 is not)
@@ -168,7 +173,10 @@ public abstract class AtmegaChip : SimulatedChip
         _loaded = image.Loaded;
         _imageBytes = image.Bytes;
         Log = log;
-        if (board.U4)
+
+        // --boot (ChipSharp's own): the bootloader in the boot section, the flash neither fills erased
+        _bootSection = options.Boot is null ? null : AvrBoot.Load(board, options, _program, _loaded);
+        if (board.U4 && !(_bootSection is not null && _loaded[0x7ffe / 2]))
         {
             // FLASHEND - 1 (0x7ffe): Caterina's last word here, or a newer LUFA bootloader's signature 0xDCFB (--bootloader
             // lufa), which Arduino's CDC.cpp (and the runtime) read to place the bootloader's key; read only, never run
@@ -187,7 +195,13 @@ public abstract class AtmegaChip : SimulatedChip
 
         _ = new AvrEeprom(_cpu, _eeprom, board.Eeprom);
 
-        log($"booting {options.Image} ({_imageBytes} bytes of flash), running {JsText.Number(options.Milliseconds)} ms of simulated time");
+        log($"booting {options.Image} ({(options.HasImage ? _imageBytes : _bootSection!.Bytes)} bytes of flash), running {JsText.Number(options.Milliseconds)} ms of simulated time");
+        if (_bootSection is { } section)
+        {
+            Print(string.Create(CultureInfo.InvariantCulture, $"bootloader: {section.Path}, {section.Bytes} bytes in the boot " +
+                $"section from {Hex(section.StartWord)} ({section.SizeBytes} bytes; the high fuse 0x{section.Fuses.High:x2}, " +
+                $"BOOTRST){(options.HasImage ? "" : ", the rest of the flash erased")}: the chip starts there"));
+        }
 
         // the timers (delays, PWM), with the ports they drive
         foreach (var config in board.Timers)
@@ -196,11 +210,15 @@ public abstract class AtmegaChip : SimulatedChip
         }
 
         // the ATmega32U4's clock prescaler (CLKPR, which its runtime writes) and watchdog (WDT: vector 13, word address
-        // 0x18), whose reset ends the run
+        // 0x18), whose reset ends the run; with --boot the ATmega328P's too (vector 7, 0x0c), and the reset goes on
         if (board.U4)
         {
             _ = new AvrWatchdog(_cpu, AvrWatchdog.WatchdogConfig with { WatchdogInterrupt = 0x18 },
                 new AvrClock(_cpu, _clockHz, AvrClock.ClockConfig));
+        }
+        else if (_bootSection is not null)
+        {
+            _ = new AvrWatchdog(_cpu, AvrWatchdog.WatchdogConfig, new AvrClock(_cpu, _clockHz, AvrClock.ClockConfig));
         }
 
         // the pins: every change printed (a PWM output's measured instead, a --pin chain's decoded); an input no --input
@@ -299,6 +317,9 @@ public abstract class AtmegaChip : SimulatedChip
             }
         };
 
+        // --boot: the receiver's two-byte FIFO, which --send, --break and the serial port on TCP feed (AvrUsartFifo.cs)
+        _fifo = _bootSection is null ? null : new AvrUsartFifo(_cpu, _usart, board.Usart, Print);
+
         if (options.UartTiming)
         {
             UartTiming();
@@ -310,12 +331,18 @@ public abstract class AtmegaChip : SimulatedChip
             _cpu.AddClockEvent(() =>
             {
                 Print($"input: {board.Usart} break");
+                if (_fifo is not null)
+                {
+                    _fifo.Receive(0, frameError: true);
+                    return;
+                }
+
                 _usart.WriteByte(0, true);
                 _cpu.Data[_usart.Config.UCSRA] |= 0x10;
             }, Math.Max(1, (long)JsText.Round(at * _clockHz / 1000)));
         }
 
-        if (options.Breaks.Count > 0)
+        if (options.Breaks.Count > 0 && _fifo is null)
         {
             var read = _cpu.ReadHooks[_usart.Config.UDR]!;
             _cpu.ReadHooks[_usart.Config.UDR] = address =>
@@ -399,10 +426,34 @@ public abstract class AtmegaChip : SimulatedChip
         // the ATmega32U4's USB port (Usb32u4.cs, from tools/avr-sim/usb32u4.mjs)
         _usb = board.U4
             ? new Usb32u4(_cpu, _clockHz, Print, new Usb32u4Options(options.UsbHost, options.UsbOpen, options.UsbSends, options.UsbPorts))
+            {
+                OptionsOnce = _bootSection is not null, // ChipSharp's own: the chip enumerates again after a reset
+            }
             : null;
 
         // --profile: the cycles of each instruction, by its address in bytes (avr8js counts the pc in words)
         _profile = options.Profile is null ? null : new Profile(this, options.ProfileFrom, options.ProfileWaits);
+
+        // --boot (ChipSharp's own): SPM, the start at the boot section, IVSEL and the resets (AvrSpm.cs, AvrBoot.cs); the
+        // external resets of --reset; the serial port on TCP or its replay (AvrSerialTcp.cs)
+        if (_bootSection is { } boot)
+        {
+            byte[] signature = board.U4 ? [0x1e, 0x95, 0x87] : [0x1e, 0x95, 0x0f];
+            _spm = new AvrSpm(_cpu, _program, _loaded, boot.StartWord, _clockHz, boot.Fuses, signature, Print);
+            _boot = new AvrBoot(board, boot, _cpu, _clockHz, _usart, _fifo!, _spm, Print);
+            foreach (var at in options.Resets)
+            {
+                var bootloader = _boot;
+                _cpu.AddClockEvent(() => bootloader.ExternalReset("the RESET pin (--reset)"),
+                    Math.Max(1, (long)JsText.Round(at * _clockHz / 1000)));
+            }
+
+            if (options.SerialTcp is not null || options.SerialReplay is not null)
+            {
+                _serial = new AvrSerialTcp(_cpu, _clockHz, Print, _boot, _usart, _fifo!, _usb, options.SerialTouch,
+                    options.SerialTcp, options.SerialRecord, options.SerialReplay);
+            }
+        }
     }
 
     /// <summary>The CPU, its data space and program memory.</summary>
@@ -491,12 +542,28 @@ public abstract class AtmegaChip : SimulatedChip
         {
             while (_cpu.Cycles < end)
             {
+                if (_boot is not null && _boot.HeldUntil > _cpu.Cycles)
+                {
+                    // ChipSharp's own (--boot): held in reset for the start-up time, only the clock events run
+                    var next = _cpu.NextClockEventCycles ?? long.MaxValue;
+                    _cpu.Cycles = Math.Max(_cpu.Cycles, Math.Min(Math.Min(_boot.HeldUntil, end), next));
+                    _cpu.Tick();
+                    continue;
+                }
+
                 var pc = _cpu.Pc;
                 if (pc >= _program.Length || !_loaded[pc])
                 {
-                    reason = $"the program ran into flash the image does not fill, at pc {Hex(pc)}";
-                    exitCode = 3;
-                    break;
+                    if (_boot is not null && pc < _program.Length)
+                    {
+                        _boot.Erased(pc); // ChipSharp's own (--boot): erased flash runs on, as on the chip
+                    }
+                    else
+                    {
+                        reason = $"the program ran into flash the image does not fill, at pc {Hex(pc)}";
+                        exitCode = 3;
+                        break;
+                    }
                 }
 
                 var opcode = _program[pc];
@@ -516,10 +583,20 @@ public abstract class AtmegaChip : SimulatedChip
 
                 var before = _cpu.Cycles;
                 var entered = _profile is null ? 0 : _cpu.SP;
-                AvrInstruction.Execute(_cpu);
+                if (_spm is null || !_spm.Step(opcode))
+                {
+                    AvrInstruction.Execute(_cpu);
+                }
+
+                var pcBefore = _cpu.Pc;
+                var wdrfBefore = (_cpu.Data[Mcusr] & Wdrf) != 0;
                 _cpu.Tick();
                 _profile?.Executed(pc * 2, _cpu.Cycles - before, _cpu.SP, before * 1e9 / _clockHz, entered);
-                if (_board.U4 && (_cpu.Data[Mcusr] & Wdrf) != 0)
+                if (_boot is not null)
+                {
+                    _boot.AfterTick(pcBefore, wdrfBefore); // ChipSharp's own (--boot): the watchdog's reset goes on
+                }
+                else if (_board.U4 && (_cpu.Data[Mcusr] & Wdrf) != 0)
                 {
                     // the watchdog reset the chip (avr8js's AVRWatchdog: the CPU back at 0, WDRF set): what Caterina would find
                     Print($"watchdog reset: MCUSR WDRF set, the bootloader's key {Word(0x800)} at 0x0800 and {Word(0xafe)} at " +
@@ -534,6 +611,10 @@ public abstract class AtmegaChip : SimulatedChip
             // ChipSharp's own: AvrGpio.cs's guard against avr8js's endless recursion (avr-sim dies there)
             reason = fault.Message;
             exitCode = 3;
+        }
+        finally
+        {
+            _serial?.Dispose();
         }
 
         _usb?.Finish();
@@ -568,6 +649,19 @@ public abstract class AtmegaChip : SimulatedChip
         }
 
         _profile?.Write(_options.Profile!, _cpu.Cycles * 1e9 / _clockHz);
+
+        // --boot (ChipSharp's own): what SPM did; --flash-file: the flash, a byte each, low byte of a word first
+        if (_spm is not null)
+        {
+            Print(string.Create(CultureInfo.InvariantCulture,
+                $"self-programming: SPM wrote {_spm.PagesWritten} pages and erased {_spm.PagesErased} (of {AvrSpm.PageWords * 2} bytes)"));
+        }
+
+        if (_options.FlashFile is { } flashFile)
+        {
+            File.WriteAllBytes(flashFile, [.. _program.SelectMany(word => new[] { (byte)word, (byte)(word >> 8) })]);
+        }
+
         Print($"stopped: {reason}");
         return exitCode;
     }
@@ -838,7 +932,14 @@ public abstract class AtmegaChip : SimulatedChip
 
             if (next < send.Bytes.Length)
             {
-                _usart.WriteByte(send.Bytes[next++], true);
+                if (_fifo is not null)
+                {
+                    _fifo.Receive(send.Bytes[next++]); // ChipSharp's own (--boot): into the receiver's FIFO
+                }
+                else
+                {
+                    _usart.WriteByte(send.Bytes[next++], true);
+                }
             }
 
             var byteCycles = (long)JsText.Round(10.0 * _clockHz / (_usart.BaudRate != 0 ? _usart.BaudRate : 9600));

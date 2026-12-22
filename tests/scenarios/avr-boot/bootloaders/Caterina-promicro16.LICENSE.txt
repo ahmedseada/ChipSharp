@@ -1,0 +1,64 @@
+Caterina-promicro16.hex: Caterina, LUFA's CDC bootloader, as SparkFun Electronics changed it and built it for the Pro
+Micro 5 V (16 MHz). Copied unchanged from SparkFun's Arduino_Boards repository (https://github.com/sparkfun/Arduino_Boards,
+commit b2ccf64208ea990ce764fd60b109931296ad1350, sparkfun/avr/bootloaders/caterina/Caterina-promicro16.hex, the same
+bytes since commit 9c7a4d5ec21b601b9bc5b546f83f1f3628fc8d2b of 2015-03-11). SHA-256:
+bd2cffaedb0636d7cb85664800679ad239f00a736c968a5e5a4329ec37af25e7. Its source is beside it there (Caterina.c, Caterina.h,
+Descriptors.c, Descriptors.h, Makefile; build.txt: make PID=0x9205 F_CPU=16000000), built with LUFA-111009
+(https://github.com/abcminiuser/lufa, tag LUFA-111009, commit beb069b9b845da02de07e4e3e0149e84004d2445).
+
+SparkFun's notice: SparkFun Electronics changed Caterina.c (the changes its comments mark "MAH 8/15/12" and "MAH 31 Aug
+12": the decision at reset, a double tap of RESET, the timeouts at 8 MHz) and its USB IDs and strings (Makefile: VID
+0x1B4F, PID 0x9205; Descriptors.c: "SparkFun Electronics"). Their repository gives no license of its own for these files,
+which carry LUFA's copyright notice and license, below; this binary is distributed under it.
+
+ChipSharp keeps it, unchanged, for its test scenarios only (tests/scenarios/avr-boot): chipsim runs it as a Pro Micro's
+bootloader. No program ChipSharp builds contains it.
+
+The copyright notice of Caterina.c and Descriptors.c:
+
+             LUFA Library
+     Copyright (C) Dean Camera, 2011.
+
+  dean [at] fourwalledcubicle [dot] com
+           www.lufa-lib.org
+
+  Copyright 2011  Dean Camera (dean [at] fourwalledcubicle [dot] com)
+
+  Permission to use, copy, modify, distribute, and sell this
+  software and its documentation for any purpose is hereby granted
+  without fee, provided that the above copyright notice appear in
+  all copies and that both that the copyright notice and this
+  permission notice and warranty disclaimer appear in supporting
+  documentation, and that the name of the author not be used in
+  advertising or publicity pertaining to distribution of the
+  software without specific, written prior permission.
+
+  The author disclaim all warranties with regard to this
+  software, including all implied warranties of merchantability
+  and fitness.  In no event shall the author be liable for any
+  special, indirect or consequential damages or any damages
+  whatsoever resulting from loss of use, data or profits, whether
+  in an action of contract, negligence or other tortious action,
+  arising out of or in connection with the use or performance of
+  this software.
+
+LUFA's license, LUFA-111009's LUFA/License.txt, whole:
+
+Permission to use, copy, modify, and distribute this software
+and its documentation for any purpose is hereby granted without
+fee, provided that the above copyright notice appear in all
+copies and that both that the copyright notice and this
+permission notice and warranty disclaimer appear in supporting
+documentation, and that the name of the author not be used in
+advertising or publicity pertaining to distribution of the
+software without specific, written prior permission.
+
+The author disclaim all warranties with regard to this
+software, including all implied warranties of merchantability
+and fitness.  In no event shall the author be liable for any
+special, indirect or consequential damages or any damages
+whatsoever resulting from loss of use, data or profits, whether
+in an action of contract, negligence or other tortious action,
+arising out of or in connection with the use or performance of
+this software.
+

@@ -1,0 +1,3454 @@
+booting {bootloader} (4090 bytes of flash), running 10000 ms of simulated time
+[     0.000 ms] bootloader: {bootloader}, 4090 bytes in the boot section from 0x7000 (4096 bytes; the high fuse 0xd8, BOOTRST), the rest of the flash erased: the chip starts there
+[     0.000 ms] serial: the USB serial port plays back {input:session} (181 events)
+[    65.115 ms] D13 low
+[    65.115 ms] D17 low
+[    65.115 ms] D30 low
+[    65.116 ms] D30 high
+[    65.116 ms] D17 high
+[    65.232 ms] USB attached, full speed
+[    67.455 ms] D13 high
+[    67.481 ms] D13 low
+[    69.673 ms] D13 high
+[    69.716 ms] D13 low
+[    71.892 ms] D13 high
+[    71.952 ms] D13 low
+[    74.111 ms] D13 high
+[    74.194 ms] D13 low
+[    76.335 ms] D13 high
+[    76.429 ms] D13 low
+[    78.553 ms] D13 high
+[    78.665 ms] D13 low
+[    80.772 ms] D13 high
+[    80.901 ms] D13 low
+[    82.990 ms] D13 high
+[    83.142 ms] D13 low
+[    85.214 ms] D13 high
+[    85.378 ms] D13 low
+[    87.433 ms] D13 high
+[    87.614 ms] D13 low
+[    89.652 ms] D13 high
+[    89.850 ms] D13 low
+[    91.870 ms] D13 high
+[    92.086 ms] D13 low
+[    94.089 ms] D13 high
+[    94.327 ms] D13 low
+[    96.313 ms] D13 high
+[    96.563 ms] D13 low
+[    98.531 ms] D13 high
+[    98.799 ms] D13 low
+[   100.750 ms] D13 high
+[   101.035 ms] D13 low
+[   102.969 ms] D13 high
+[   103.276 ms] D13 low
+[   105.193 ms] D13 high
+[   105.512 ms] D13 low
+[   107.411 ms] D13 high
+[   107.748 ms] D13 low
+[   109.630 ms] D13 high
+[   109.983 ms] D13 low
+[   111.849 ms] D13 high
+[   112.225 ms] D13 low
+[   114.067 ms] D13 high
+[   114.460 ms] D13 low
+[   116.291 ms] D13 high
+[   116.696 ms] D13 low
+[   118.510 ms] D13 high
+[   118.932 ms] D13 low
+[   120.728 ms] D13 high
+[   121.173 ms] D13 low
+[   122.947 ms] D13 high
+[   123.409 ms] D13 low
+[   125.171 ms] D13 high
+[   125.645 ms] D13 low
+[   127.389 ms] D13 high
+[   127.881 ms] D13 low
+[   129.608 ms] D13 high
+[   130.122 ms] D13 low
+[   131.827 ms] D13 high
+[   132.358 ms] D13 low
+[   134.045 ms] D13 high
+[   134.594 ms] D13 low
+[   136.269 ms] D13 high
+[   136.830 ms] D13 low
+[   138.488 ms] D13 high
+[   139.066 ms] D13 low
+[   140.707 ms] D13 high
+[   141.307 ms] D13 low
+[   142.925 ms] D13 high
+[   143.543 ms] D13 low
+[   145.149 ms] D13 high
+[   145.779 ms] D13 low
+[   147.368 ms] D13 high
+[   148.015 ms] D13 low
+[   149.586 ms] D13 high
+[   150.256 ms] D13 low
+[   151.805 ms] D13 high
+[   152.492 ms] D13 low
+[   154.024 ms] D13 high
+[   154.727 ms] D13 low
+[   156.248 ms] D13 high
+[   156.963 ms] D13 low
+[   158.466 ms] D13 high
+[   159.205 ms] D13 low
+[   160.685 ms] D13 high
+[   161.440 ms] D13 low
+[   162.903 ms] D13 high
+[   163.676 ms] D13 low
+[   165.127 ms] D13 high
+[   165.232 ms] USB bus reset
+[   165.912 ms] D13 low
+[   167.346 ms] D13 high
+[   168.153 ms] D13 low
+[   169.565 ms] D13 high
+[   170.389 ms] D13 low
+[   171.783 ms] D13 high
+[   172.625 ms] D13 low
+[   174.002 ms] D13 high
+[   174.861 ms] D13 low
+[   176.235 ms] D13 high
+[   177.106 ms] D13 low
+[   178.454 ms] D13 high
+[   179.348 ms] D13 low
+[   180.673 ms] D13 high
+[   181.583 ms] D13 low
+[   182.891 ms] D13 high
+[   183.819 ms] D13 low
+[   185.110 ms] D13 high
+[   185.377 ms] USB SET_ADDRESS 5
+[   186.172 ms] D13 low
+[   187.478 ms] USB device 1b4f:9205, USB 1.10, class 02/00/00, endpoint 0 of 8 bytes
+[   187.799 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1), notification IN 0x82, bulk IN 0x83 and OUT 0x04 of 16 bytes, 100 mA
+[   187.812 ms] D13 high
+[   188.199 ms] USB strings: manufacturer "Pro Micro 5V  ", product "SparkFun Electronics"
+[   188.239 ms] USB SET_CONFIGURATION 1
+[   188.239 ms] USB port opened: 115200 baud, DTR on
+[   188.339 ms] USB error: SET_CONTROL_LINE_STATE (21 22 03 00 00 00 00 00) was stalled
+[   189.155 ms] D13 low
+[   190.411 ms] D13 high
+[   191.391 ms] D13 low
+[   192.629 ms] D13 high
+[   193.627 ms] D13 low
+[   194.848 ms] D13 high
+[   195.862 ms] D13 low
+[   197.067 ms] D13 high
+[   198.098 ms] D13 low
+[   199.291 ms] D13 high
+[   200.339 ms] D13 low
+[   201.509 ms] D13 high
+[   202.575 ms] D13 low
+[   203.728 ms] D13 high
+[   204.811 ms] D13 low
+[   205.946 ms] D13 high
+[   207.047 ms] D13 low
+[   208.170 ms] D13 high
+[   209.288 ms] D13 low
+[   210.389 ms] D13 high
+[   211.524 ms] D13 low
+[   212.608 ms] D13 high
+[   213.760 ms] D13 low
+[   214.826 ms] D13 high
+[   215.996 ms] D13 low
+[   217.045 ms] D13 high
+[   218.237 ms] D13 low
+[   219.269 ms] D13 high
+[   220.473 ms] D13 low
+[   221.488 ms] D13 high
+[   222.709 ms] D13 low
+[   223.706 ms] D13 high
+[   224.945 ms] D13 low
+[   225.925 ms] D13 high
+[   227.186 ms] D13 low
+[   228.149 ms] D13 high
+[   229.422 ms] D13 low
+[   230.367 ms] D13 high
+[   231.658 ms] D13 low
+[   232.586 ms] D13 high
+[   233.894 ms] D13 low
+[   234.805 ms] D13 high
+[   236.135 ms] D13 low
+[   237.023 ms] D13 high
+[   238.371 ms] D13 low
+[   239.247 ms] D13 high
+[   240.607 ms] D13 low
+[   241.466 ms] D13 high
+[   242.842 ms] D13 low
+[   243.684 ms] D13 high
+[   245.078 ms] D13 low
+[   245.903 ms] D13 high
+[   247.319 ms] D13 low
+[   248.127 ms] D13 high
+[   249.555 ms] D13 low
+[   250.346 ms] D13 high
+[   251.791 ms] D13 low
+[   252.564 ms] D13 high
+[   254.027 ms] D13 low
+[   254.783 ms] D13 high
+[   256.268 ms] D13 low
+[   257.001 ms] D13 high
+[   258.504 ms] D13 low
+[   259.225 ms] D13 high
+[   260.740 ms] D13 low
+[   261.444 ms] D13 high
+[   262.976 ms] D13 low
+[   263.663 ms] D13 high
+[   265.217 ms] D13 low
+[   265.881 ms] D13 high
+[   267.453 ms] D13 low
+[   268.100 ms] D13 high
+[   269.689 ms] D13 low
+[   270.324 ms] D13 high
+[   271.925 ms] D13 low
+[   272.542 ms] D13 high
+[   274.166 ms] D13 low
+[   274.761 ms] D13 high
+[   276.402 ms] D13 low
+[   276.980 ms] D13 high
+[   278.638 ms] D13 low
+[   279.204 ms] D13 high
+[   280.873 ms] D13 low
+[   281.422 ms] D13 high
+[   283.109 ms] D13 low
+[   283.641 ms] D13 high
+[   285.351 ms] D13 low
+[   285.860 ms] D13 high
+[   287.586 ms] D13 low
+[   288.078 ms] D13 high
+[   289.822 ms] D13 low
+[   290.302 ms] D13 high
+[   292.058 ms] D13 low
+[   292.521 ms] D13 high
+[   294.299 ms] D13 low
+[   294.739 ms] D13 high
+[   296.535 ms] D13 low
+[   296.958 ms] D13 high
+[   298.771 ms] D13 low
+[   299.182 ms] D13 high
+[   301.007 ms] D13 low
+[   301.401 ms] D13 high
+[   303.248 ms] D13 low
+[   303.619 ms] D13 high
+[   305.484 ms] D13 low
+[   305.838 ms] D13 high
+[   307.720 ms] D13 low
+[   308.056 ms] D13 high
+[   309.956 ms] D13 low
+[   310.280 ms] D13 high
+[   312.197 ms] D13 low
+[   312.499 ms] D13 high
+[   314.433 ms] D13 low
+[   314.718 ms] D13 high
+[   316.669 ms] D13 low
+[   316.936 ms] D13 high
+[   318.905 ms] D13 low
+[   319.160 ms] D13 high
+[   321.146 ms] D13 low
+[   321.379 ms] D13 high
+[   323.382 ms] D13 low
+[   323.597 ms] D13 high
+[   325.618 ms] D13 low
+[   325.816 ms] D13 high
+[   327.853 ms] D13 low
+[   328.035 ms] D13 high
+[   330.089 ms] D13 low
+[   330.259 ms] D13 high
+[   332.330 ms] D13 low
+[   332.477 ms] D13 high
+[   334.566 ms] D13 low
+[   334.696 ms] D13 high
+[   336.802 ms] D13 low
+[   336.914 ms] D13 high
+[   339.038 ms] D13 low
+[   339.138 ms] D13 high
+[   341.279 ms] D13 low
+[   341.357 ms] D13 high
+[   343.515 ms] D13 low
+[   343.576 ms] D13 high
+[   345.751 ms] D13 low
+[   345.794 ms] D13 high
+[   347.987 ms] D13 low
+[   348.013 ms] D13 high
+[   350.228 ms] D13 low
+[   350.237 ms] D13 high
+[   352.461 ms] D13 low
+[   352.488 ms] D13 high
+[   354.694 ms] D13 low
+[   354.738 ms] D13 high
+[   356.928 ms] D13 low
+[   356.989 ms] D13 high
+[   359.166 ms] D13 low
+[   359.245 ms] D13 high
+[   361.399 ms] D13 low
+[   361.495 ms] D13 high
+[   363.632 ms] D13 low
+[   363.746 ms] D13 high
+[   365.865 ms] D13 low
+[   365.997 ms] D13 high
+[   368.098 ms] D13 low
+[   368.253 ms] D13 high
+[   370.337 ms] D13 low
+[   370.503 ms] D13 high
+[   372.570 ms] D13 low
+[   372.754 ms] D13 high
+[   374.803 ms] D13 low
+[   375.004 ms] D13 high
+[   377.036 ms] D13 low
+[   377.260 ms] D13 high
+[   379.275 ms] D13 low
+[   379.511 ms] D13 high
+[   381.508 ms] D13 low
+[   381.762 ms] D13 high
+[   383.741 ms] D13 low
+[   384.012 ms] D13 high
+[   385.974 ms] D13 low
+[   386.268 ms] D13 high
+[   388.212 ms] D13 low
+[   388.519 ms] D13 high
+[   390.446 ms] D13 low
+[   390.769 ms] D13 high
+[   392.679 ms] D13 low
+[   393.020 ms] D13 high
+[   394.912 ms] D13 low
+[   395.276 ms] D13 high
+[   397.150 ms] D13 low
+[   397.527 ms] D13 high
+[   399.383 ms] D13 low
+[   399.777 ms] D13 high
+[   401.617 ms] D13 low
+[   402.028 ms] D13 high
+[   403.850 ms] D13 low
+[   404.284 ms] D13 high
+[   406.083 ms] D13 low
+[   406.534 ms] D13 high
+[   408.321 ms] D13 low
+[   408.785 ms] D13 high
+[   410.554 ms] D13 low
+[   411.036 ms] D13 high
+[   412.788 ms] D13 low
+[   413.292 ms] D13 high
+[   415.021 ms] D13 low
+[   415.542 ms] D13 high
+[   417.259 ms] D13 low
+[   417.793 ms] D13 high
+[   419.492 ms] D13 low
+[   420.043 ms] D13 high
+[   421.725 ms] D13 low
+[   422.299 ms] D13 high
+[   423.958 ms] D13 low
+[   424.550 ms] D13 high
+[   426.197 ms] D13 low
+[   426.801 ms] D13 high
+[   428.430 ms] D13 low
+[   429.051 ms] D13 high
+[   430.663 ms] D13 low
+[   431.307 ms] D13 high
+[   432.896 ms] D13 low
+[   433.558 ms] D13 high
+[   435.135 ms] D13 low
+[   435.808 ms] D13 high
+[   437.368 ms] D13 low
+[   438.059 ms] D13 high
+[   439.601 ms] D13 low
+[   440.315 ms] D13 high
+[   441.834 ms] D13 low
+[   442.566 ms] D13 high
+[   444.067 ms] D13 low
+[   444.816 ms] D13 high
+[   446.306 ms] D13 low
+[   447.067 ms] D13 high
+[   448.539 ms] D13 low
+[   449.323 ms] D13 high
+[   450.772 ms] D13 low
+[   451.574 ms] D13 high
+[   453.005 ms] D13 low
+[   453.824 ms] D13 high
+[   455.243 ms] D13 low
+[   456.075 ms] D13 high
+[   457.477 ms] D13 low
+[   458.331 ms] D13 high
+[   459.710 ms] D13 low
+[   460.581 ms] D13 high
+[   461.943 ms] D13 low
+[   462.832 ms] D13 high
+[   464.181 ms] D13 low
+[   465.083 ms] D13 high
+[   466.414 ms] D13 low
+[   467.339 ms] D13 high
+[   468.647 ms] D13 low
+[   469.589 ms] D13 high
+[   470.881 ms] D13 low
+[   471.840 ms] D13 high
+[   473.114 ms] D13 low
+[   474.090 ms] D13 high
+[   475.352 ms] D13 low
+[   476.346 ms] D13 high
+[   477.585 ms] D13 low
+[   478.597 ms] D13 high
+[   479.818 ms] D13 low
+[   480.848 ms] D13 high
+[   482.052 ms] D13 low
+[   483.098 ms] D13 high
+[   484.290 ms] D13 low
+[   485.354 ms] D13 high
+[   486.523 ms] D13 low
+[   487.605 ms] D13 high
+[   488.756 ms] D13 low
+[   489.855 ms] D13 high
+[   490.989 ms] D13 low
+[   492.106 ms] D13 high
+[   493.228 ms] D13 low
+[   494.362 ms] D13 high
+[   495.461 ms] D13 low
+[   496.613 ms] D13 high
+[   497.694 ms] D13 low
+[   498.863 ms] D13 high
+[   499.927 ms] D13 low
+[   501.114 ms] D13 high
+[   502.166 ms] D13 low
+[   503.370 ms] D13 high
+[   504.399 ms] D13 low
+[   505.620 ms] D13 high
+[   506.632 ms] D13 low
+[   507.871 ms] D13 high
+[   508.865 ms] D13 low
+[   510.127 ms] D13 high
+[   511.098 ms] D13 low
+[   512.378 ms] D13 high
+[   513.337 ms] D13 low
+[   514.628 ms] D13 high
+[   515.570 ms] D13 low
+[   516.879 ms] D13 high
+[   517.803 ms] D13 low
+[   519.135 ms] D13 high
+[   520.036 ms] D13 low
+[   521.385 ms] D13 high
+[   522.274 ms] D13 low
+[   523.636 ms] D13 high
+[   524.508 ms] D13 low
+[   525.887 ms] D13 high
+[   526.741 ms] D13 low
+[   528.143 ms] D13 high
+[   528.974 ms] D13 low
+[   530.393 ms] D13 high
+[   531.212 ms] D13 low
+[   532.644 ms] D13 high
+[   533.445 ms] D13 low
+[   534.894 ms] D13 high
+[   535.678 ms] D13 low
+[   537.150 ms] D13 high
+[   537.912 ms] D13 low
+[   539.401 ms] D13 high
+[   540.150 ms] D13 low
+[   541.652 ms] D13 high
+[   542.383 ms] D13 low
+[   543.902 ms] D13 high
+[   544.616 ms] D13 low
+[   546.158 ms] D13 high
+[   546.849 ms] D13 low
+[   548.409 ms] D13 high
+[   549.082 ms] D13 low
+[   550.659 ms] D13 high
+[   551.321 ms] D13 low
+[   552.910 ms] D13 high
+[   553.554 ms] D13 low
+[   555.166 ms] D13 high
+[   555.787 ms] D13 low
+[   557.417 ms] D13 high
+[   558.020 ms] D13 low
+[   559.667 ms] D13 high
+[   560.259 ms] D13 low
+[   561.918 ms] D13 high
+[   562.492 ms] D13 low
+[   564.174 ms] D13 high
+[   564.725 ms] D13 low
+[   566.424 ms] D13 high
+[   566.958 ms] D13 low
+[   568.675 ms] D13 high
+[   569.197 ms] D13 low
+[   570.926 ms] D13 high
+[   571.430 ms] D13 low
+[   573.182 ms] D13 high
+[   573.663 ms] D13 low
+[   575.432 ms] D13 high
+[   575.896 ms] D13 low
+[   577.683 ms] D13 high
+[   578.134 ms] D13 low
+[   579.933 ms] D13 high
+[   580.367 ms] D13 low
+[   582.189 ms] D13 high
+[   582.601 ms] D13 low
+[   584.440 ms] D13 high
+[   584.834 ms] D13 low
+[   586.691 ms] D13 high
+[   587.067 ms] D13 low
+[   588.941 ms] D13 high
+[   589.305 ms] D13 low
+[   591.197 ms] D13 high
+[   591.538 ms] D13 low
+[   593.448 ms] D13 high
+[   593.772 ms] D13 low
+[   595.698 ms] D13 high
+[   596.005 ms] D13 low
+[   597.949 ms] D13 high
+[   598.243 ms] D13 low
+[   600.205 ms] D13 high
+[   600.476 ms] D13 low
+[   602.456 ms] D13 high
+[   602.709 ms] D13 low
+[   604.706 ms] D13 high
+[   604.942 ms] D13 low
+[   606.957 ms] D13 high
+[   607.181 ms] D13 low
+[   609.213 ms] D13 high
+[   609.414 ms] D13 low
+[   611.463 ms] D13 high
+[   611.647 ms] D13 low
+[   613.714 ms] D13 high
+[   613.880 ms] D13 low
+[   615.965 ms] D13 high
+[   616.113 ms] D13 low
+[   618.221 ms] D13 high
+[   618.352 ms] D13 low
+[   620.471 ms] D13 high
+[   620.585 ms] D13 low
+[   622.722 ms] D13 high
+[   622.818 ms] D13 low
+[   624.973 ms] D13 high
+[   625.051 ms] D13 low
+[   627.229 ms] D13 high
+[   627.290 ms] D13 low
+[   629.479 ms] D13 high
+[   629.523 ms] D13 low
+[   631.730 ms] D13 high
+[   631.756 ms] D13 low
+[   633.980 ms] D13 high
+[   633.989 ms] D13 low
+[   636.236 ms] D13 high
+[   638.478 ms] D13 low
+[   638.487 ms] D13 high
+[   638.495 ms] D13 low
+[   640.705 ms] D13 high
+[   640.731 ms] D13 low
+[   642.924 ms] D13 high
+[   642.967 ms] D13 low
+[   645.148 ms] D13 high
+[   645.208 ms] D13 low
+[   647.367 ms] D13 high
+[   647.444 ms] D13 low
+[   649.585 ms] D13 high
+[   649.680 ms] D13 low
+[   651.804 ms] D13 high
+[   651.916 ms] D13 low
+[   654.023 ms] D13 high
+[   654.157 ms] D13 low
+[   656.246 ms] D13 high
+[   656.393 ms] D13 low
+[   658.465 ms] D13 high
+[   658.629 ms] D13 low
+[   660.684 ms] D13 high
+[   660.865 ms] D13 low
+[   662.902 ms] D13 high
+[   663.101 ms] D13 low
+[   665.126 ms] D13 high
+[   665.342 ms] D13 low
+[   667.345 ms] D13 high
+[   667.578 ms] D13 low
+[   669.563 ms] D13 high
+[   669.814 ms] D13 low
+[   671.782 ms] D13 high
+[   672.049 ms] D13 low
+[   674.001 ms] D13 high
+[   674.291 ms] D13 low
+[   676.225 ms] D13 high
+[   676.527 ms] D13 low
+[   678.443 ms] D13 high
+[   678.762 ms] D13 low
+[   680.662 ms] D13 high
+[   680.998 ms] D13 low
+[   682.881 ms] D13 high
+[   683.239 ms] D13 low
+[   685.099 ms] D13 high
+[   685.475 ms] D13 low
+[   687.323 ms] D13 high
+[   687.711 ms] D13 low
+[   689.542 ms] D13 high
+[   689.947 ms] D13 low
+[   691.760 ms] D13 high
+[   692.188 ms] D13 low
+[   693.979 ms] D13 high
+[   694.424 ms] D13 low
+[   696.203 ms] D13 high
+[   696.660 ms] D13 low
+[   698.422 ms] D13 high
+[   698.896 ms] D13 low
+[   700.640 ms] D13 high
+[   701.137 ms] D13 low
+[   702.859 ms] D13 high
+[   703.373 ms] D13 low
+[   705.077 ms] D13 high
+[   705.609 ms] D13 low
+[   707.301 ms] D13 high
+[   707.845 ms] D13 low
+[   709.520 ms] D13 high
+[   710.081 ms] D13 low
+[   711.739 ms] D13 high
+[   712.322 ms] D13 low
+[   713.957 ms] D13 high
+[   714.558 ms] D13 low
+[   716.181 ms] D13 high
+[   716.793 ms] D13 low
+[   718.400 ms] D13 high
+[   719.029 ms] D13 low
+[   720.618 ms] D13 high
+[   721.271 ms] D13 low
+[   722.837 ms] D13 high
+[   723.506 ms] D13 low
+[   725.056 ms] D13 high
+[   725.742 ms] D13 low
+[   727.280 ms] D13 high
+[   727.978 ms] D13 low
+[   729.498 ms] D13 high
+[   730.219 ms] D13 low
+[   731.717 ms] D13 high
+[   732.455 ms] D13 low
+[   733.936 ms] D13 high
+[   734.691 ms] D13 low
+[   736.159 ms] D13 high
+[   736.927 ms] D13 low
+[   738.378 ms] D13 high
+[   739.168 ms] D13 low
+[   740.597 ms] D13 high
+[   741.404 ms] D13 low
+[   742.815 ms] D13 high
+[   743.640 ms] D13 low
+[   745.034 ms] D13 high
+[   745.876 ms] D13 low
+[   747.258 ms] D13 high
+[   748.112 ms] D13 low
+[   749.476 ms] D13 high
+[   750.353 ms] D13 low
+[   751.695 ms] D13 high
+[   752.589 ms] D13 low
+[   753.914 ms] D13 high
+[   754.825 ms] D13 low
+[   756.138 ms] D13 high
+[   757.061 ms] D13 low
+[   758.356 ms] D13 high
+[   759.302 ms] D13 low
+[   760.575 ms] D13 high
+[   761.538 ms] D13 low
+[   762.794 ms] D13 high
+[   763.773 ms] D13 low
+[   765.012 ms] D13 high
+[   766.009 ms] D13 low
+[   767.236 ms] D13 high
+[   768.250 ms] D13 low
+[   769.455 ms] D13 high
+[   770.486 ms] D13 low
+[   771.673 ms] D13 high
+[   772.722 ms] D13 low
+[   773.892 ms] D13 high
+[   774.958 ms] D13 low
+[   776.111 ms] D13 high
+[   777.199 ms] D13 low
+[   778.335 ms] D13 high
+[   779.435 ms] D13 low
+[   780.553 ms] D13 high
+[   781.671 ms] D13 low
+[   782.772 ms] D13 high
+[   783.907 ms] D13 low
+[   784.990 ms] D13 high
+[   786.148 ms] D13 low
+[   787.214 ms] D13 high
+[   788.384 ms] D13 low
+[   789.433 ms] D13 high
+[   790.620 ms] D13 low
+[   791.652 ms] D13 high
+[   792.856 ms] D13 low
+[   793.870 ms] D13 high
+[   795.092 ms] D13 low
+[   796.089 ms] D13 high
+[   797.333 ms] D13 low
+[   798.313 ms] D13 high
+[   799.569 ms] D13 low
+[   800.531 ms] D13 high
+[   801.805 ms] D13 low
+[   802.750 ms] D13 high
+[   804.040 ms] D13 low
+[   804.969 ms] D13 high
+[   806.282 ms] D13 low
+[   807.193 ms] D13 high
+[   808.518 ms] D13 low
+[   809.411 ms] D13 high
+[   810.753 ms] D13 low
+[   811.630 ms] D13 high
+[   812.989 ms] D13 low
+[   813.848 ms] D13 high
+[   815.230 ms] D13 low
+[   816.067 ms] D13 high
+[   817.466 ms] D13 low
+[   818.291 ms] D13 high
+[   819.702 ms] D13 low
+[   820.510 ms] D13 high
+[   821.938 ms] D13 low
+[   822.728 ms] D13 high
+[   824.179 ms] D13 low
+[   824.947 ms] D13 high
+[   826.415 ms] D13 low
+[   827.171 ms] D13 high
+[   828.651 ms] D13 low
+[   829.389 ms] D13 high
+[   830.887 ms] D13 low
+[   831.608 ms] D13 high
+[   833.128 ms] D13 low
+[   833.827 ms] D13 high
+[   835.364 ms] D13 low
+[   836.045 ms] D13 high
+[   837.600 ms] D13 low
+[   838.269 ms] D13 high
+[   839.836 ms] D13 low
+[   840.488 ms] D13 high
+[   842.072 ms] D13 low
+[   842.707 ms] D13 high
+[   844.313 ms] D13 low
+[   844.925 ms] D13 high
+[   846.549 ms] D13 low
+[   847.149 ms] D13 high
+[   848.784 ms] D13 low
+[   849.368 ms] D13 high
+[   851.020 ms] D13 low
+[   851.586 ms] D13 high
+[   853.262 ms] D13 low
+[   853.805 ms] D13 high
+[   855.497 ms] D13 low
+[   856.024 ms] D13 high
+[   857.733 ms] D13 low
+[   858.248 ms] D13 high
+[   859.969 ms] D13 low
+[   860.466 ms] D13 high
+[   862.210 ms] D13 low
+[   862.685 ms] D13 high
+[   864.446 ms] D13 low
+[   864.903 ms] D13 high
+[   866.682 ms] D13 low
+[   867.127 ms] D13 high
+[   868.918 ms] D13 low
+[   869.346 ms] D13 high
+[   871.159 ms] D13 low
+[   871.565 ms] D13 high
+[   873.395 ms] D13 low
+[   873.783 ms] D13 high
+[   875.631 ms] D13 low
+[   876.002 ms] D13 high
+[   877.867 ms] D13 low
+[   878.226 ms] D13 high
+[   880.103 ms] D13 low
+[   880.444 ms] D13 high
+[   882.344 ms] D13 low
+[   882.663 ms] D13 high
+[   884.580 ms] D13 low
+[   884.882 ms] D13 high
+[   886.816 ms] D13 low
+[   887.100 ms] D13 high
+[   889.052 ms] D13 low
+[   889.324 ms] D13 high
+[   891.293 ms] D13 low
+[   891.543 ms] D13 high
+[   893.529 ms] D13 low
+[   893.761 ms] D13 high
+[   895.764 ms] D13 low
+[   895.980 ms] D13 high
+[   898.000 ms] D13 low
+[   898.204 ms] D13 high
+[   900.241 ms] D13 low
+[   900.423 ms] D13 high
+[   902.477 ms] D13 low
+[   902.641 ms] D13 high
+[   904.713 ms] D13 low
+[   904.860 ms] D13 high
+[   906.949 ms] D13 low
+[   907.079 ms] D13 high
+[   909.190 ms] D13 low
+[   909.303 ms] D13 high
+[   911.426 ms] D13 low
+[   911.521 ms] D13 high
+[   913.662 ms] D13 low
+[   913.740 ms] D13 high
+[   915.898 ms] D13 low
+[   915.958 ms] D13 high
+[   918.139 ms] D13 low
+[   918.182 ms] D13 high
+[   920.375 ms] D13 low
+[   920.401 ms] D13 high
+[   922.611 ms] D13 low
+[   922.620 ms] D13 high
+[   924.844 ms] D13 low
+[   924.870 ms] D13 high
+[   927.077 ms] D13 low
+[   927.126 ms] D13 high
+[   929.316 ms] D13 low
+[   929.377 ms] D13 high
+[   931.549 ms] D13 low
+[   931.628 ms] D13 high
+[   933.782 ms] D13 low
+[   933.878 ms] D13 high
+[   936.015 ms] D13 low
+[   936.134 ms] D13 high
+[   938.253 ms] D13 low
+[   938.385 ms] D13 high
+[   940.486 ms] D13 low
+[   940.635 ms] D13 high
+[   942.720 ms] D13 low
+[   942.886 ms] D13 high
+[   944.953 ms] D13 low
+[   945.142 ms] D13 high
+[   947.191 ms] D13 low
+[   947.393 ms] D13 high
+[   949.424 ms] D13 low
+[   949.643 ms] D13 high
+[   951.657 ms] D13 low
+[   951.894 ms] D13 high
+[   953.891 ms] D13 low
+[   954.150 ms] D13 high
+[   956.129 ms] D13 low
+[   956.400 ms] D13 high
+[   958.362 ms] D13 low
+[   958.651 ms] D13 high
+[   960.595 ms] D13 low
+[   960.902 ms] D13 high
+[   962.828 ms] D13 low
+[   963.158 ms] D13 high
+[   965.062 ms] D13 low
+[   965.408 ms] D13 high
+[   967.300 ms] D13 low
+[   967.659 ms] D13 high
+[   969.533 ms] D13 low
+[   969.909 ms] D13 high
+[   971.766 ms] D13 low
+[   972.165 ms] D13 high
+[   973.999 ms] D13 low
+[   974.416 ms] D13 high
+[   976.238 ms] D13 low
+[   976.667 ms] D13 high
+[   978.471 ms] D13 low
+[   978.917 ms] D13 high
+[   980.704 ms] D13 low
+[   981.173 ms] D13 high
+[   982.937 ms] D13 low
+[   983.424 ms] D13 high
+[   985.176 ms] D13 low
+[   985.674 ms] D13 high
+[   987.409 ms] D13 low
+[   987.925 ms] D13 high
+[   989.642 ms] D13 low
+[   990.181 ms] D13 high
+[   991.875 ms] D13 low
+[   992.432 ms] D13 high
+[   994.108 ms] D13 low
+[   994.682 ms] D13 high
+[   996.346 ms] D13 low
+[   996.933 ms] D13 high
+[   998.580 ms] D13 low
+[   999.189 ms] D13 high
+[  1000.813 ms] D13 low
+[  1001.439 ms] D13 high
+[  1003.046 ms] D13 low
+[  1003.690 ms] D13 high
+[  1005.284 ms] D13 low
+[  1005.941 ms] D13 high
+[  1007.517 ms] D13 low
+[  1008.197 ms] D13 high
+[  1009.751 ms] D13 low
+[  1010.447 ms] D13 high
+[  1011.984 ms] D13 low
+[  1012.698 ms] D13 high
+[  1014.222 ms] D13 low
+[  1014.948 ms] D13 high
+[  1016.455 ms] D13 low
+[  1017.204 ms] D13 high
+[  1018.688 ms] D13 low
+[  1019.455 ms] D13 high
+[  1020.922 ms] D13 low
+[  1021.706 ms] D13 high
+[  1023.160 ms] D13 low
+[  1023.956 ms] D13 high
+[  1025.393 ms] D13 low
+[  1026.212 ms] D13 high
+[  1027.626 ms] D13 low
+[  1028.463 ms] D13 high
+[  1029.859 ms] D13 low
+[  1030.713 ms] D13 high
+[  1032.092 ms] D13 low
+[  1032.964 ms] D13 high
+[  1034.331 ms] D13 low
+[  1035.220 ms] D13 high
+[  1036.564 ms] D13 low
+[  1037.471 ms] D13 high
+[  1038.797 ms] D13 low
+[  1039.721 ms] D13 high
+[  1041.030 ms] D13 low
+[  1041.972 ms] D13 high
+[  1043.269 ms] D13 low
+[  1044.228 ms] D13 high
+[  1045.502 ms] D13 low
+[  1046.478 ms] D13 high
+[  1047.735 ms] D13 low
+[  1048.729 ms] D13 high
+[  1049.968 ms] D13 low
+[  1050.980 ms] D13 high
+[  1052.207 ms] D13 low
+[  1053.236 ms] D13 high
+[  1054.440 ms] D13 low
+[  1055.486 ms] D13 high
+[  1056.673 ms] D13 low
+[  1057.737 ms] D13 high
+[  1058.906 ms] D13 low
+[  1059.987 ms] D13 high
+[  1061.144 ms] D13 low
+[  1062.243 ms] D13 high
+[  1063.377 ms] D13 low
+[  1064.494 ms] D13 high
+[  1065.611 ms] D13 low
+[  1066.745 ms] D13 high
+[  1067.844 ms] D13 low
+[  1068.995 ms] D13 high
+[  1070.077 ms] D13 low
+[  1071.251 ms] D13 high
+[  1072.315 ms] D13 low
+[  1073.502 ms] D13 high
+[  1074.548 ms] D13 low
+[  1075.753 ms] D13 high
+[  1076.782 ms] D13 low
+[  1078.003 ms] D13 high
+[  1079.015 ms] D13 low
+[  1080.259 ms] D13 high
+[  1081.253 ms] D13 low
+[  1082.510 ms] D13 high
+[  1083.486 ms] D13 low
+[  1084.760 ms] D13 high
+[  1085.719 ms] D13 low
+[  1087.011 ms] D13 high
+[  1087.952 ms] D13 low
+[  1089.267 ms] D13 high
+[  1090.191 ms] D13 low
+[  1091.517 ms] D13 high
+[  1092.424 ms] D13 low
+[  1093.768 ms] D13 high
+[  1094.657 ms] D13 low
+[  1096.019 ms] D13 high
+[  1096.890 ms] D13 low
+[  1098.275 ms] D13 high
+[  1099.129 ms] D13 low
+[  1100.525 ms] D13 high
+[  1101.362 ms] D13 low
+[  1102.776 ms] D13 high
+[  1103.595 ms] D13 low
+[  1105.027 ms] D13 high
+[  1105.828 ms] D13 low
+[  1107.283 ms] D13 high
+[  1108.061 ms] D13 low
+[  1109.533 ms] D13 high
+[  1110.300 ms] D13 low
+[  1111.784 ms] D13 high
+[  1112.533 ms] D13 low
+[  1114.034 ms] D13 high
+[  1114.766 ms] D13 low
+[  1116.290 ms] D13 high
+[  1116.999 ms] D13 low
+[  1118.541 ms] D13 high
+[  1119.237 ms] D13 low
+[  1120.792 ms] D13 high
+[  1121.471 ms] D13 low
+[  1123.042 ms] D13 high
+[  1123.704 ms] D13 low
+[  1125.298 ms] D13 high
+[  1125.937 ms] D13 low
+[  1127.549 ms] D13 high
+[  1128.175 ms] D13 low
+[  1129.799 ms] D13 high
+[  1130.408 ms] D13 low
+[  1132.050 ms] D13 high
+[  1132.641 ms] D13 low
+[  1134.306 ms] D13 high
+[  1134.875 ms] D13 low
+[  1136.557 ms] D13 high
+[  1137.108 ms] D13 low
+[  1138.807 ms] D13 high
+[  1139.346 ms] D13 low
+[  1141.058 ms] D13 high
+[  1141.579 ms] D13 low
+[  1143.314 ms] D13 high
+[  1143.812 ms] D13 low
+[  1145.564 ms] D13 high
+[  1146.046 ms] D13 low
+[  1147.815 ms] D13 high
+[  1148.284 ms] D13 low
+[  1150.066 ms] D13 high
+[  1150.517 ms] D13 low
+[  1152.322 ms] D13 high
+[  1152.750 ms] D13 low
+[  1154.572 ms] D13 high
+[  1154.983 ms] D13 low
+[  1156.823 ms] D13 high
+[  1157.222 ms] D13 low
+[  1159.073 ms] D13 high
+[  1159.455 ms] D13 low
+[  1161.329 ms] D13 high
+[  1161.688 ms] D13 low
+[  1163.580 ms] D13 high
+[  1163.921 ms] D13 low
+[  1165.831 ms] D13 high
+[  1166.160 ms] D13 low
+[  1168.081 ms] D13 high
+[  1168.393 ms] D13 low
+[  1170.337 ms] D13 high
+[  1170.626 ms] D13 low
+[  1172.588 ms] D13 high
+[  1172.859 ms] D13 low
+[  1174.838 ms] D13 high
+[  1175.092 ms] D13 low
+[  1177.089 ms] D13 high
+[  1177.331 ms] D13 low
+[  1179.345 ms] D13 high
+[  1179.564 ms] D13 low
+[  1181.596 ms] D13 high
+[  1181.797 ms] D13 low
+[  1183.846 ms] D13 high
+[  1184.030 ms] D13 low
+[  1186.097 ms] D13 high
+[  1186.268 ms] D13 low
+[  1188.353 ms] D13 high
+[  1188.502 ms] D13 low
+[  1190.603 ms] D13 high
+[  1190.735 ms] D13 low
+[  1192.854 ms] D13 high
+[  1192.968 ms] D13 low
+[  1195.105 ms] D13 high
+[  1195.206 ms] D13 low
+[  1197.361 ms] D13 high
+[  1197.439 ms] D13 low
+[  1199.611 ms] D13 high
+[  1199.672 ms] D13 low
+[  1201.862 ms] D13 high
+[  1201.906 ms] D13 low
+[  1204.112 ms] D13 high
+[  1204.144 ms] D13 low
+[  1206.368 ms] D13 high
+[  1206.377 ms] D13 low
+[  1208.619 ms] D13 high
+[  1210.861 ms] D13 low
+[  1210.870 ms] D13 high
+[  1210.878 ms] D13 low
+[  1213.088 ms] D13 high
+[  1213.114 ms] D13 low
+[  1215.312 ms] D13 high
+[  1215.355 ms] D13 low
+[  1217.531 ms] D13 high
+[  1217.591 ms] D13 low
+[  1219.749 ms] D13 high
+[  1219.827 ms] D13 low
+[  1221.968 ms] D13 high
+[  1222.063 ms] D13 low
+[  1224.192 ms] D13 high
+[  1224.304 ms] D13 low
+[  1226.411 ms] D13 high
+[  1226.540 ms] D13 low
+[  1228.629 ms] D13 high
+[  1228.776 ms] D13 low
+[  1230.848 ms] D13 high
+[  1231.012 ms] D13 low
+[  1233.066 ms] D13 high
+[  1233.253 ms] D13 low
+[  1235.290 ms] D13 high
+[  1235.489 ms] D13 low
+[  1237.509 ms] D13 high
+[  1237.725 ms] D13 low
+[  1239.728 ms] D13 high
+[  1239.960 ms] D13 low
+[  1241.946 ms] D13 high
+[  1242.202 ms] D13 low
+[  1244.170 ms] D13 high
+[  1244.438 ms] D13 low
+[  1246.389 ms] D13 high
+[  1246.673 ms] D13 low
+[  1248.607 ms] D13 high
+[  1248.909 ms] D13 low
+[  1250.826 ms] D13 high
+[  1251.150 ms] D13 low
+[  1253.045 ms] D13 high
+[  1253.386 ms] D13 low
+[  1255.269 ms] D13 high
+[  1255.622 ms] D13 low
+[  1257.487 ms] D13 high
+[  1257.858 ms] D13 low
+[  1259.706 ms] D13 high
+[  1260.094 ms] D13 low
+[  1261.925 ms] D13 high
+[  1262.335 ms] D13 low
+[  1264.148 ms] D13 high
+[  1264.571 ms] D13 low
+[  1266.367 ms] D13 high
+[  1266.807 ms] D13 low
+[  1268.586 ms] D13 high
+[  1269.043 ms] D13 low
+[  1270.804 ms] D13 high
+[  1271.284 ms] D13 low
+[  1273.023 ms] D13 high
+[  1273.520 ms] D13 low
+[  1275.247 ms] D13 high
+[  1275.756 ms] D13 low
+[  1277.466 ms] D13 high
+[  1277.992 ms] D13 low
+[  1279.684 ms] D13 high
+[  1280.233 ms] D13 low
+[  1281.903 ms] D13 high
+[  1282.469 ms] D13 low
+[  1284.127 ms] D13 high
+[  1284.705 ms] D13 low
+[  1286.345 ms] D13 high
+[  1286.940 ms] D13 low
+[  1288.564 ms] D13 high
+[  1289.182 ms] D13 low
+[  1290.783 ms] D13 high
+[  1291.417 ms] D13 low
+[  1293.001 ms] D13 high
+[  1293.653 ms] D13 low
+[  1295.225 ms] D13 high
+[  1295.889 ms] D13 low
+[  1297.444 ms] D13 high
+[  1298.130 ms] D13 low
+[  1299.662 ms] D13 high
+[  1300.366 ms] D13 low
+[  1301.881 ms] D13 high
+[  1302.602 ms] D13 low
+[  1304.100 ms] D13 high
+[  1304.838 ms] D13 low
+[  1306.324 ms] D13 high
+[  1307.074 ms] D13 low
+[  1308.542 ms] D13 high
+[  1309.315 ms] D13 low
+[  1310.761 ms] D13 high
+[  1311.551 ms] D13 low
+[  1312.979 ms] D13 high
+[  1313.787 ms] D13 low
+[  1315.203 ms] D13 high
+[  1316.023 ms] D13 low
+[  1317.422 ms] D13 high
+[  1318.264 ms] D13 low
+[  1319.641 ms] D13 high
+[  1320.500 ms] D13 low
+[  1321.859 ms] D13 high
+[  1322.736 ms] D13 low
+[  1324.078 ms] D13 high
+[  1324.972 ms] D13 low
+[  1326.302 ms] D13 high
+[  1327.213 ms] D13 low
+[  1328.520 ms] D13 high
+[  1329.449 ms] D13 low
+[  1330.739 ms] D13 high
+[  1331.684 ms] D13 low
+[  1332.958 ms] D13 high
+[  1333.920 ms] D13 low
+[  1335.182 ms] D13 high
+[  1336.161 ms] D13 low
+[  1337.400 ms] D13 high
+[  1338.397 ms] D13 low
+[  1339.619 ms] D13 high
+[  1340.633 ms] D13 low
+[  1341.838 ms] D13 high
+[  1342.869 ms] D13 low
+[  1344.056 ms] D13 high
+[  1345.105 ms] D13 low
+[  1346.280 ms] D13 high
+[  1347.346 ms] D13 low
+[  1348.499 ms] D13 high
+[  1349.582 ms] D13 low
+[  1350.717 ms] D13 high
+[  1351.818 ms] D13 low
+[  1352.936 ms] D13 high
+[  1354.054 ms] D13 low
+[  1355.160 ms] D13 high
+[  1356.295 ms] D13 low
+[  1357.379 ms] D13 high
+[  1358.531 ms] D13 low
+[  1359.597 ms] D13 high
+[  1360.767 ms] D13 low
+[  1361.816 ms] D13 high
+[  1363.003 ms] D13 low
+[  1364.034 ms] D13 high
+[  1365.244 ms] D13 low
+[  1366.258 ms] D13 high
+[  1367.480 ms] D13 low
+[  1368.477 ms] D13 high
+[  1369.716 ms] D13 low
+[  1370.696 ms] D13 high
+[  1371.951 ms] D13 low
+[  1372.914 ms] D13 high
+[  1374.193 ms] D13 low
+[  1375.138 ms] D13 high
+[  1376.428 ms] D13 low
+[  1377.357 ms] D13 high
+[  1378.664 ms] D13 low
+[  1379.575 ms] D13 high
+[  1380.900 ms] D13 low
+[  1381.794 ms] D13 high
+[  1383.141 ms] D13 low
+[  1384.013 ms] D13 high
+[  1385.377 ms] D13 low
+[  1386.237 ms] D13 high
+[  1387.613 ms] D13 low
+[  1388.455 ms] D13 high
+[  1389.849 ms] D13 low
+[  1390.674 ms] D13 high
+[  1392.085 ms] D13 low
+[  1392.892 ms] D13 high
+[  1394.326 ms] D13 low
+[  1395.111 ms] D13 high
+[  1396.562 ms] D13 low
+[  1397.335 ms] D13 high
+[  1398.798 ms] D13 low
+[  1399.554 ms] D13 high
+[  1401.034 ms] D13 low
+[  1401.772 ms] D13 high
+[  1403.275 ms] D13 low
+[  1403.991 ms] D13 high
+[  1405.511 ms] D13 low
+[  1406.215 ms] D13 high
+[  1407.747 ms] D13 low
+[  1408.433 ms] D13 high
+[  1409.983 ms] D13 low
+[  1410.652 ms] D13 high
+[  1412.224 ms] D13 low
+[  1412.871 ms] D13 high
+[  1414.460 ms] D13 low
+[  1415.089 ms] D13 high
+[  1416.696 ms] D13 low
+[  1417.313 ms] D13 high
+[  1418.931 ms] D13 low
+[  1419.532 ms] D13 high
+[  1421.173 ms] D13 low
+[  1421.751 ms] D13 high
+[  1423.408 ms] D13 low
+[  1423.969 ms] D13 high
+[  1425.644 ms] D13 low
+[  1426.193 ms] D13 high
+[  1427.880 ms] D13 low
+[  1428.412 ms] D13 high
+[  1430.116 ms] D13 low
+[  1430.630 ms] D13 high
+[  1432.357 ms] D13 low
+[  1432.849 ms] D13 high
+[  1434.593 ms] D13 low
+[  1435.068 ms] D13 high
+[  1436.829 ms] D13 low
+[  1437.292 ms] D13 high
+[  1439.065 ms] D13 low
+[  1439.510 ms] D13 high
+[  1441.306 ms] D13 low
+[  1441.729 ms] D13 high
+[  1443.542 ms] D13 low
+[  1443.947 ms] D13 high
+[  1445.778 ms] D13 low
+[  1446.171 ms] D13 high
+[  1448.014 ms] D13 low
+[  1448.390 ms] D13 high
+[  1450.255 ms] D13 low
+[  1450.609 ms] D13 high
+[  1452.491 ms] D13 low
+[  1452.827 ms] D13 high
+[  1454.727 ms] D13 low
+[  1455.046 ms] D13 high
+[  1456.963 ms] D13 low
+[  1457.270 ms] D13 high
+[  1459.204 ms] D13 low
+[  1459.488 ms] D13 high
+[  1461.440 ms] D13 low
+[  1461.707 ms] D13 high
+[  1463.675 ms] D13 low
+[  1463.926 ms] D13 high
+[  1465.911 ms] D13 low
+[  1466.150 ms] D13 high
+[  1468.152 ms] D13 low
+[  1468.368 ms] D13 high
+[  1470.388 ms] D13 low
+[  1470.587 ms] D13 high
+[  1472.624 ms] D13 low
+[  1472.805 ms] D13 high
+[  1474.860 ms] D13 low
+[  1475.024 ms] D13 high
+[  1477.096 ms] D13 low
+[  1477.248 ms] D13 high
+[  1479.337 ms] D13 low
+[  1479.467 ms] D13 high
+[  1481.573 ms] D13 low
+[  1481.685 ms] D13 high
+[  1483.809 ms] D13 low
+[  1483.904 ms] D13 high
+[  1486.045 ms] D13 low
+[  1486.128 ms] D13 high
+[  1488.286 ms] D13 low
+[  1488.346 ms] D13 high
+[  1490.522 ms] D13 low
+[  1490.565 ms] D13 high
+[  1492.758 ms] D13 low
+[  1492.784 ms] D13 high
+[  1494.994 ms] D13 low
+[  1495.002 ms] D13 high
+[  1497.232 ms] D13 low
+[  1497.258 ms] D13 high
+[  1499.465 ms] D13 low
+[  1499.509 ms] D13 high
+[  1501.698 ms] D13 low
+[  1501.760 ms] D13 high
+[  1503.931 ms] D13 low
+[  1504.010 ms] D13 high
+[  1506.170 ms] D13 low
+[  1506.266 ms] D13 high
+[  1508.403 ms] D13 low
+[  1508.517 ms] D13 high
+[  1510.636 ms] D13 low
+[  1510.767 ms] D13 high
+[  1512.869 ms] D13 low
+[  1513.018 ms] D13 high
+[  1515.102 ms] D13 low
+[  1515.274 ms] D13 high
+[  1517.341 ms] D13 low
+[  1517.525 ms] D13 high
+[  1519.574 ms] D13 low
+[  1519.775 ms] D13 high
+[  1521.807 ms] D13 low
+[  1522.026 ms] D13 high
+[  1524.040 ms] D13 low
+[  1524.282 ms] D13 high
+[  1526.279 ms] D13 low
+[  1526.532 ms] D13 high
+[  1528.512 ms] D13 low
+[  1528.783 ms] D13 high
+[  1530.745 ms] D13 low
+[  1531.034 ms] D13 high
+[  1532.978 ms] D13 low
+[  1533.290 ms] D13 high
+[  1535.216 ms] D13 low
+[  1535.540 ms] D13 high
+[  1537.450 ms] D13 low
+[  1537.791 ms] D13 high
+[  1539.683 ms] D13 low
+[  1540.042 ms] D13 high
+[  1541.916 ms] D13 low
+[  1542.297 ms] D13 high
+[  1544.154 ms] D13 low
+[  1544.548 ms] D13 high
+[  1546.387 ms] D13 low
+[  1546.799 ms] D13 high
+[  1548.620 ms] D13 low
+[  1549.049 ms] D13 high
+[  1550.854 ms] D13 low
+[  1551.305 ms] D13 high
+[  1553.087 ms] D13 low
+[  1553.556 ms] D13 high
+[  1555.325 ms] D13 low
+[  1555.806 ms] D13 high
+[  1557.558 ms] D13 low
+[  1558.057 ms] D13 high
+[  1559.791 ms] D13 low
+[  1560.313 ms] D13 high
+[  1562.025 ms] D13 low
+[  1562.564 ms] D13 high
+[  1564.263 ms] D13 low
+[  1564.814 ms] D13 high
+[  1566.496 ms] D13 low
+[  1567.065 ms] D13 high
+[  1568.729 ms] D13 low
+[  1569.321 ms] D13 high
+[  1570.962 ms] D13 low
+[  1571.572 ms] D13 high
+[  1573.201 ms] D13 low
+[  1573.822 ms] D13 high
+[  1575.434 ms] D13 low
+[  1576.073 ms] D13 high
+[  1577.667 ms] D13 low
+[  1578.329 ms] D13 high
+[  1579.900 ms] D13 low
+[  1580.579 ms] D13 high
+[  1582.139 ms] D13 low
+[  1582.830 ms] D13 high
+[  1584.372 ms] D13 low
+[  1585.081 ms] D13 high
+[  1586.605 ms] D13 low
+[  1587.336 ms] D13 high
+[  1588.838 ms] D13 low
+[  1589.587 ms] D13 high
+[  1591.071 ms] D13 low
+[  1591.838 ms] D13 high
+[  1593.310 ms] D13 low
+[  1594.088 ms] D13 high
+[  1595.543 ms] D13 low
+[  1596.344 ms] D13 high
+[  1597.776 ms] D13 low
+[  1598.595 ms] D13 high
+[  1600.009 ms] D13 low
+[  1600.846 ms] D13 high
+[  1602.247 ms] D13 low
+[  1603.096 ms] D13 high
+[  1604.480 ms] D13 low
+[  1605.352 ms] D13 high
+[  1606.714 ms] D13 low
+[  1607.603 ms] D13 high
+[  1608.947 ms] D13 low
+[  1609.853 ms] D13 high
+[  1611.185 ms] D13 low
+[  1612.104 ms] D13 high
+[  1613.418 ms] D13 low
+[  1614.360 ms] D13 high
+[  1615.651 ms] D13 low
+[  1616.611 ms] D13 high
+[  1617.885 ms] D13 low
+[  1618.861 ms] D13 high
+[  1620.123 ms] D13 low
+[  1621.112 ms] D13 high
+[  1622.356 ms] D13 low
+[  1623.368 ms] D13 high
+[  1624.589 ms] D13 low
+[  1625.618 ms] D13 high
+[  1626.822 ms] D13 low
+[  1627.869 ms] D13 high
+[  1629.055 ms] D13 low
+[  1630.125 ms] D13 high
+[  1631.294 ms] D13 low
+[  1632.376 ms] D13 high
+[  1633.527 ms] D13 low
+[  1634.626 ms] D13 high
+[  1635.760 ms] D13 low
+[  1636.877 ms] D13 high
+[  1637.993 ms] D13 low
+[  1639.133 ms] D13 high
+[  1640.232 ms] D13 low
+[  1641.383 ms] D13 high
+[  1642.465 ms] D13 low
+[  1643.634 ms] D13 high
+[  1644.698 ms] D13 low
+[  1645.885 ms] D13 high
+[  1646.931 ms] D13 low
+[  1648.141 ms] D13 high
+[  1649.170 ms] D13 low
+[  1650.391 ms] D13 high
+[  1651.403 ms] D13 low
+[  1652.642 ms] D13 high
+[  1653.636 ms] D13 low
+[  1654.892 ms] D13 high
+[  1655.869 ms] D13 low
+[  1657.148 ms] D13 high
+[  1658.102 ms] D13 low
+[  1659.399 ms] D13 high
+[  1660.341 ms] D13 low
+[  1661.650 ms] D13 high
+[  1662.574 ms] D13 low
+[  1663.900 ms] D13 high
+[  1664.807 ms] D13 low
+[  1666.156 ms] D13 high
+[  1667.040 ms] D13 low
+[  1668.407 ms] D13 high
+[  1669.278 ms] D13 low
+[  1670.657 ms] D13 high
+[  1671.511 ms] D13 low
+[  1672.908 ms] D13 high
+[  1673.745 ms] D13 low
+[  1675.164 ms] D13 high
+[  1675.978 ms] D13 low
+[  1677.415 ms] D13 high
+[  1678.216 ms] D13 low
+[  1679.665 ms] D13 high
+[  1680.449 ms] D13 low
+[  1681.916 ms] D13 high
+[  1682.682 ms] D13 low
+[  1684.172 ms] D13 high
+[  1684.916 ms] D13 low
+[  1686.422 ms] D13 high
+[  1687.154 ms] D13 low
+[  1688.673 ms] D13 high
+[  1689.387 ms] D13 low
+[  1690.924 ms] D13 high
+[  1691.620 ms] D13 low
+[  1693.180 ms] D13 high
+[  1693.853 ms] D13 low
+[  1695.430 ms] D13 high
+[  1696.086 ms] D13 low
+[  1697.681 ms] D13 high
+[  1698.325 ms] D13 low
+[  1699.931 ms] D13 high
+[  1700.558 ms] D13 low
+[  1702.187 ms] D13 high
+[  1702.791 ms] D13 low
+[  1704.438 ms] D13 high
+[  1705.024 ms] D13 low
+[  1706.689 ms] D13 high
+[  1707.263 ms] D13 low
+[  1708.939 ms] D13 high
+[  1709.496 ms] D13 low
+[  1711.195 ms] D13 high
+[  1711.729 ms] D13 low
+[  1713.446 ms] D13 high
+[  1713.962 ms] D13 low
+[  1715.697 ms] D13 high
+[  1716.200 ms] D13 low
+[  1717.947 ms] D13 high
+[  1718.434 ms] D13 low
+[  1720.203 ms] D13 high
+[  1720.667 ms] D13 low
+[  1722.454 ms] D13 high
+[  1722.900 ms] D13 low
+[  1724.704 ms] D13 high
+[  1725.138 ms] D13 low
+[  1726.955 ms] D13 high
+[  1727.371 ms] D13 low
+[  1729.211 ms] D13 high
+[  1729.605 ms] D13 low
+[  1731.461 ms] D13 high
+[  1731.838 ms] D13 low
+[  1733.712 ms] D13 high
+[  1734.071 ms] D13 low
+[  1735.963 ms] D13 high
+[  1736.309 ms] D13 low
+[  1738.219 ms] D13 high
+[  1738.542 ms] D13 low
+[  1740.469 ms] D13 high
+[  1740.775 ms] D13 low
+[  1742.720 ms] D13 high
+[  1743.009 ms] D13 low
+[  1744.971 ms] D13 high
+[  1745.247 ms] D13 low
+[  1747.226 ms] D13 high
+[  1747.480 ms] D13 low
+[  1749.477 ms] D13 high
+[  1749.713 ms] D13 low
+[  1751.728 ms] D13 high
+[  1751.946 ms] D13 low
+[  1753.978 ms] D13 high
+[  1754.185 ms] D13 low
+[  1756.234 ms] D13 high
+[  1756.418 ms] D13 low
+[  1758.485 ms] D13 high
+[  1758.651 ms] D13 low
+[  1760.736 ms] D13 high
+[  1760.884 ms] D13 low
+[  1762.986 ms] D13 high
+[  1763.123 ms] D13 low
+[  1765.242 ms] D13 high
+[  1765.356 ms] D13 low
+[  1767.493 ms] D13 high
+[  1767.589 ms] D13 low
+[  1769.743 ms] D13 high
+[  1769.822 ms] D13 low
+[  1771.994 ms] D13 high
+[  1772.055 ms] D13 low
+[  1774.250 ms] D13 high
+[  1774.294 ms] D13 low
+[  1776.501 ms] D13 high
+[  1776.527 ms] D13 low
+[  1778.751 ms] D13 high
+[  1778.760 ms] D13 low
+[  1781.002 ms] D13 high
+[  1783.249 ms] D13 low
+[  1783.258 ms] D13 high
+[  1783.266 ms] D13 low
+[  1785.476 ms] D13 high
+[  1785.502 ms] D13 low
+[  1787.695 ms] D13 high
+[  1787.738 ms] D13 low
+[  1789.914 ms] D13 high
+[  1789.974 ms] D13 low
+[  1792.137 ms] D13 high
+[  1792.215 ms] D13 low
+[  1794.356 ms] D13 high
+[  1794.451 ms] D13 low
+[  1796.575 ms] D13 high
+[  1796.687 ms] D13 low
+[  1798.793 ms] D13 high
+[  1798.923 ms] D13 low
+[  1801.012 ms] D13 high
+[  1801.164 ms] D13 low
+[  1803.236 ms] D13 high
+[  1803.400 ms] D13 low
+[  1805.455 ms] D13 high
+[  1805.636 ms] D13 low
+[  1807.673 ms] D13 high
+[  1807.871 ms] D13 low
+[  1809.892 ms] D13 high
+[  1810.107 ms] D13 low
+[  1812.110 ms] D13 high
+[  1812.349 ms] D13 low
+[  1814.334 ms] D13 high
+[  1814.584 ms] D13 low
+[  1816.553 ms] D13 high
+[  1816.820 ms] D13 low
+[  1818.772 ms] D13 high
+[  1819.056 ms] D13 low
+[  1820.990 ms] D13 high
+[  1821.297 ms] D13 low
+[  1823.214 ms] D13 high
+[  1823.533 ms] D13 low
+[  1825.433 ms] D13 high
+[  1825.769 ms] D13 low
+[  1827.651 ms] D13 high
+[  1828.005 ms] D13 low
+[  1829.870 ms] D13 high
+[  1830.246 ms] D13 low
+[  1832.089 ms] D13 high
+[  1832.482 ms] D13 low
+[  1834.313 ms] D13 high
+[  1834.718 ms] D13 low
+[  1836.531 ms] D13 high
+[  1836.954 ms] D13 low
+[  1838.750 ms] D13 high
+[  1839.195 ms] D13 low
+[  1840.968 ms] D13 high
+[  1841.431 ms] D13 low
+[  1843.192 ms] D13 high
+[  1843.667 ms] D13 low
+[  1845.411 ms] D13 high
+[  1845.903 ms] D13 low
+[  1847.630 ms] D13 high
+[  1848.144 ms] D13 low
+[  1849.848 ms] D13 high
+[  1850.380 ms] D13 low
+[  1852.067 ms] D13 high
+[  1852.616 ms] D13 low
+[  1854.291 ms] D13 high
+[  1854.851 ms] D13 low
+[  1856.509 ms] D13 high
+[  1857.087 ms] D13 low
+[  1858.728 ms] D13 high
+[  1859.328 ms] D13 low
+[  1860.947 ms] D13 high
+[  1861.564 ms] D13 low
+[  1863.171 ms] D13 high
+[  1863.800 ms] D13 low
+[  1865.389 ms] D13 high
+[  1866.036 ms] D13 low
+[  1867.608 ms] D13 high
+[  1868.277 ms] D13 low
+[  1869.826 ms] D13 high
+[  1870.513 ms] D13 low
+[  1872.045 ms] D13 high
+[  1872.749 ms] D13 low
+[  1874.269 ms] D13 high
+[  1874.985 ms] D13 low
+[  1876.488 ms] D13 high
+[  1877.226 ms] D13 low
+[  1878.706 ms] D13 high
+[  1879.462 ms] D13 low
+[  1880.925 ms] D13 high
+[  1881.698 ms] D13 low
+[  1883.149 ms] D13 high
+[  1883.934 ms] D13 low
+[  1885.368 ms] D13 high
+[  1886.175 ms] D13 low
+[  1887.586 ms] D13 high
+[  1888.411 ms] D13 low
+[  1889.805 ms] D13 high
+[  1890.647 ms] D13 low
+[  1892.023 ms] D13 high
+[  1892.882 ms] D13 low
+[  1894.247 ms] D13 high
+[  1895.124 ms] D13 low
+[  1896.466 ms] D13 high
+[  1897.360 ms] D13 low
+[  1898.685 ms] D13 high
+[  1899.595 ms] D13 low
+[  1900.903 ms] D13 high
+[  1901.831 ms] D13 low
+[  1903.127 ms] D13 high
+[  1904.067 ms] D13 low
+[  1905.346 ms] D13 high
+[  1906.308 ms] D13 low
+[  1907.564 ms] D13 high
+[  1908.544 ms] D13 low
+[  1909.783 ms] D13 high
+[  1910.780 ms] D13 low
+[  1912.002 ms] D13 high
+[  1913.016 ms] D13 low
+[  1914.226 ms] D13 high
+[  1915.257 ms] D13 low
+[  1916.444 ms] D13 high
+[  1917.493 ms] D13 low
+[  1918.663 ms] D13 high
+[  1919.729 ms] D13 low
+[  1920.881 ms] D13 high
+[  1921.965 ms] D13 low
+[  1923.100 ms] D13 high
+[  1924.206 ms] D13 low
+[  1925.324 ms] D13 high
+[  1926.442 ms] D13 low
+[  1927.543 ms] D13 high
+[  1928.678 ms] D13 low
+[  1929.761 ms] D13 high
+[  1930.914 ms] D13 low
+[  1931.980 ms] D13 high
+[  1933.155 ms] D13 low
+[  1934.204 ms] D13 high
+[  1935.391 ms] D13 low
+[  1936.422 ms] D13 high
+[  1937.627 ms] D13 low
+[  1938.641 ms] D13 high
+[  1939.862 ms] D13 low
+[  1940.860 ms] D13 high
+[  1942.098 ms] D13 low
+[  1943.078 ms] D13 high
+[  1944.340 ms] D13 low
+[  1945.302 ms] D13 high
+[  1946.575 ms] D13 low
+[  1947.521 ms] D13 high
+[  1948.811 ms] D13 low
+[  1949.739 ms] D13 high
+[  1951.047 ms] D13 low
+[  1951.958 ms] D13 high
+[  1953.288 ms] D13 low
+[  1954.182 ms] D13 high
+[  1955.524 ms] D13 low
+[  1956.401 ms] D13 high
+[  1957.760 ms] D13 low
+[  1958.619 ms] D13 high
+[  1959.996 ms] D13 low
+[  1960.838 ms] D13 high
+[  1962.237 ms] D13 low
+[  1963.057 ms] D13 high
+[  1964.473 ms] D13 low
+[  1965.281 ms] D13 high
+[  1966.709 ms] D13 low
+[  1967.499 ms] D13 high
+[  1968.945 ms] D13 low
+[  1969.718 ms] D13 high
+[  1971.186 ms] D13 low
+[  1971.936 ms] D13 high
+[  1973.422 ms] D13 low
+[  1974.160 ms] D13 high
+[  1975.658 ms] D13 low
+[  1976.379 ms] D13 high
+[  1977.894 ms] D13 low
+[  1978.598 ms] D13 high
+[  1980.135 ms] D13 low
+[  1980.816 ms] D13 high
+[  1982.371 ms] D13 low
+[  1983.035 ms] D13 high
+[  1984.607 ms] D13 low
+[  1985.259 ms] D13 high
+[  1986.842 ms] D13 low
+[  1987.477 ms] D13 high
+[  1989.078 ms] D13 low
+[  1989.696 ms] D13 high
+[  1991.319 ms] D13 low
+[  1991.915 ms] D13 high
+[  1993.555 ms] D13 low
+[  1994.139 ms] D13 high
+[  1995.791 ms] D13 low
+[  1996.357 ms] D13 high
+[  1998.027 ms] D13 low
+[  1998.576 ms] D13 high
+[  2000.268 ms] D13 low
+[  2000.794 ms] D13 high
+[  2002.504 ms] D13 low
+[  2003.013 ms] D13 high
+[  2004.740 ms] D13 low
+[  2005.237 ms] D13 high
+[  2006.976 ms] D13 low
+[  2007.456 ms] D13 high
+[  2009.217 ms] D13 low
+[  2009.674 ms] D13 high
+[  2011.453 ms] D13 low
+[  2011.893 ms] D13 high
+[  2013.689 ms] D13 low
+[  2014.111 ms] D13 high
+[  2015.925 ms] D13 low
+[  2016.335 ms] D13 high
+[  2018.166 ms] D13 low
+[  2018.554 ms] D13 high
+[  2020.402 ms] D13 low
+[  2020.773 ms] D13 high
+[  2022.638 ms] D13 low
+[  2022.991 ms] D13 high
+[  2024.873 ms] D13 low
+[  2025.215 ms] D13 high
+[  2027.109 ms] D13 low
+[  2027.434 ms] D13 high
+[  2029.351 ms] D13 low
+[  2029.652 ms] D13 high
+[  2031.586 ms] D13 low
+[  2031.871 ms] D13 high
+[  2033.822 ms] D13 low
+[  2034.090 ms] D13 high
+[  2036.058 ms] D13 low
+[  2036.314 ms] D13 high
+[  2038.299 ms] D13 low
+[  2038.532 ms] D13 high
+[  2040.535 ms] D13 low
+[  2040.751 ms] D13 high
+[  2042.771 ms] D13 low
+[  2042.970 ms] D13 high
+[  2045.007 ms] D13 low
+[  2045.194 ms] D13 high
+[  2047.248 ms] D13 low
+[  2047.412 ms] D13 high
+[  2049.484 ms] D13 low
+[  2049.631 ms] D13 high
+[  2051.720 ms] D13 low
+[  2051.849 ms] D13 high
+[  2053.956 ms] D13 low
+[  2054.068 ms] D13 high
+[  2056.197 ms] D13 low
+[  2056.292 ms] D13 high
+[  2058.433 ms] D13 low
+[  2058.511 ms] D13 high
+[  2060.669 ms] D13 low
+[  2060.729 ms] D13 high
+[  2062.905 ms] D13 low
+[  2062.948 ms] D13 high
+[  2065.146 ms] D13 low
+[  2065.172 ms] D13 high
+[  2067.382 ms] D13 low
+[  2067.390 ms] D13 high
+[  2069.615 ms] D13 low
+[  2069.641 ms] D13 high
+[  2071.848 ms] D13 low
+[  2071.892 ms] D13 high
+[  2074.081 ms] D13 low
+[  2074.148 ms] D13 high
+[  2076.320 ms] D13 low
+[  2076.398 ms] D13 high
+[  2078.553 ms] D13 low
+[  2078.649 ms] D13 high
+[  2080.786 ms] D13 low
+[  2080.900 ms] D13 high
+[  2083.019 ms] D13 low
+[  2083.155 ms] D13 high
+[  2085.257 ms] D13 low
+[  2085.406 ms] D13 high
+[  2087.490 ms] D13 low
+[  2087.657 ms] D13 high
+[  2089.724 ms] D13 low
+[  2089.907 ms] D13 high
+[  2091.957 ms] D13 low
+[  2092.163 ms] D13 high
+[  2094.195 ms] D13 low
+[  2094.414 ms] D13 high
+[  2096.428 ms] D13 low
+[  2096.665 ms] D13 high
+[  2098.661 ms] D13 low
+[  2098.915 ms] D13 high
+[  2100.894 ms] D13 low
+[  2101.171 ms] D13 high
+[  2103.133 ms] D13 low
+[  2103.422 ms] D13 high
+[  2105.366 ms] D13 low
+[  2105.672 ms] D13 high
+[  2107.599 ms] D13 low
+[  2107.923 ms] D13 high
+[  2109.832 ms] D13 low
+[  2110.179 ms] D13 high
+[  2112.065 ms] D13 low
+[  2112.430 ms] D13 high
+[  2114.304 ms] D13 low
+[  2114.680 ms] D13 high
+[  2116.537 ms] D13 low
+[  2116.931 ms] D13 high
+[  2118.770 ms] D13 low
+[  2119.187 ms] D13 high
+[  2121.003 ms] D13 low
+[  2121.437 ms] D13 high
+[  2123.242 ms] D13 low
+[  2123.688 ms] D13 high
+[  2125.475 ms] D13 low
+[  2125.939 ms] D13 high
+[  2127.708 ms] D13 low
+[  2128.195 ms] D13 high
+[  2129.941 ms] D13 low
+[  2130.445 ms] D13 high
+[  2132.180 ms] D13 low
+[  2132.696 ms] D13 high
+[  2134.413 ms] D13 low
+[  2134.946 ms] D13 high
+[  2136.646 ms] D13 low
+[  2137.202 ms] D13 high
+[  2138.879 ms] D13 low
+[  2139.453 ms] D13 high
+[  2141.112 ms] D13 low
+[  2141.704 ms] D13 high
+[  2143.350 ms] D13 low
+[  2143.954 ms] D13 high
+[  2145.584 ms] D13 low
+[  2146.210 ms] D13 high
+[  2147.817 ms] D13 low
+[  2148.461 ms] D13 high
+[  2150.050 ms] D13 low
+[  2150.711 ms] D13 high
+[  2152.288 ms] D13 low
+[  2152.962 ms] D13 high
+[  2154.521 ms] D13 low
+[  2155.218 ms] D13 high
+[  2156.755 ms] D13 low
+[  2157.469 ms] D13 high
+[  2158.988 ms] D13 low
+[  2159.719 ms] D13 high
+[  2161.226 ms] D13 low
+[  2161.970 ms] D13 high
+[  2163.459 ms] D13 low
+[  2164.226 ms] D13 high
+[  2165.692 ms] D13 low
+[  2166.476 ms] D13 high
+[  2167.925 ms] D13 low
+[  2168.727 ms] D13 high
+[  2170.164 ms] D13 low
+[  2170.978 ms] D13 high
+[  2172.397 ms] D13 low
+[  2173.234 ms] D13 high
+[  2174.630 ms] D13 low
+[  2175.484 ms] D13 high
+[  2176.863 ms] D13 low
+[  2177.735 ms] D13 high
+[  2179.096 ms] D13 low
+[  2179.985 ms] D13 high
+[  2181.335 ms] D13 low
+[  2182.241 ms] D13 high
+[  2183.568 ms] D13 low
+[  2184.492 ms] D13 high
+[  2185.801 ms] D13 low
+[  2186.743 ms] D13 high
+[  2188.034 ms] D13 low
+[  2188.993 ms] D13 high
+[  2190.273 ms] D13 low
+[  2191.249 ms] D13 high
+[  2192.506 ms] D13 low
+[  2193.500 ms] D13 high
+[  2194.739 ms] D13 low
+[  2195.751 ms] D13 high
+[  2196.972 ms] D13 low
+[  2198.001 ms] D13 high
+[  2199.210 ms] D13 low
+[  2200.257 ms] D13 high
+[  2201.444 ms] D13 low
+[  2202.508 ms] D13 high
+[  2203.677 ms] D13 low
+[  2204.758 ms] D13 high
+[  2205.910 ms] D13 low
+[  2207.009 ms] D13 high
+[  2208.148 ms] D13 low
+[  2209.265 ms] D13 high
+[  2210.381 ms] D13 low
+[  2211.515 ms] D13 high
+[  2212.615 ms] D13 low
+[  2213.766 ms] D13 high
+[  2214.848 ms] D13 low
+[  2216.017 ms] D13 high
+[  2217.081 ms] D13 low
+[  2218.273 ms] D13 high
+[  2219.319 ms] D13 low
+[  2220.523 ms] D13 high
+[  2221.552 ms] D13 low
+[  2222.774 ms] D13 high
+[  2223.785 ms] D13 low
+[  2225.025 ms] D13 high
+[  2226.019 ms] D13 low
+[  2227.280 ms] D13 high
+[  2228.257 ms] D13 low
+[  2229.531 ms] D13 high
+[  2230.490 ms] D13 low
+[  2231.782 ms] D13 high
+[  2232.723 ms] D13 low
+[  2234.032 ms] D13 high
+[  2234.956 ms] D13 low
+[  2236.288 ms] D13 high
+[  2237.195 ms] D13 low
+[  2238.539 ms] D13 high
+[  2239.428 ms] D13 low
+[  2240.790 ms] D13 high
+[  2241.661 ms] D13 low
+[  2243.040 ms] D13 high
+[  2243.894 ms] D13 low
+[  2245.296 ms] D13 high
+[  2246.133 ms] D13 low
+[  2247.547 ms] D13 high
+[  2248.366 ms] D13 low
+[  2249.797 ms] D13 high
+[  2250.599 ms] D13 low
+[  2252.048 ms] D13 high
+[  2252.832 ms] D13 low
+[  2254.304 ms] D13 high
+[  2255.065 ms] D13 low
+[  2256.555 ms] D13 high
+[  2257.304 ms] D13 low
+[  2258.805 ms] D13 high
+[  2259.537 ms] D13 low
+[  2261.056 ms] D13 high
+[  2261.770 ms] D13 low
+[  2263.312 ms] D13 high
+[  2264.003 ms] D13 low
+[  2265.562 ms] D13 high
+[  2266.241 ms] D13 low
+[  2267.813 ms] D13 high
+[  2268.474 ms] D13 low
+[  2270.064 ms] D13 high
+[  2270.708 ms] D13 low
+[  2272.320 ms] D13 high
+[  2272.941 ms] D13 low
+[  2274.570 ms] D13 high
+[  2275.179 ms] D13 low
+[  2276.821 ms] D13 high
+[  2277.412 ms] D13 low
+[  2279.071 ms] D13 high
+[  2279.645 ms] D13 low
+[  2281.327 ms] D13 high
+[  2281.879 ms] D13 low
+[  2283.578 ms] D13 high
+[  2284.112 ms] D13 low
+[  2285.829 ms] D13 high
+[  2286.350 ms] D13 low
+[  2288.079 ms] D13 high
+[  2288.583 ms] D13 low
+[  2290.335 ms] D13 high
+[  2290.816 ms] D13 low
+[  2292.586 ms] D13 high
+[  2293.050 ms] D13 low
+[  2294.836 ms] D13 high
+[  2295.288 ms] D13 low
+[  2297.087 ms] D13 high
+[  2297.521 ms] D13 low
+[  2299.343 ms] D13 high
+[  2299.754 ms] D13 low
+[  2301.594 ms] D13 high
+[  2301.987 ms] D13 low
+[  2303.844 ms] D13 high
+[  2304.226 ms] D13 low
+[  2306.095 ms] D13 high
+[  2306.459 ms] D13 low
+[  2308.351 ms] D13 high
+[  2308.692 ms] D13 low
+[  2310.601 ms] D13 high
+[  2310.925 ms] D13 low
+[  2312.852 ms] D13 high
+[  2313.164 ms] D13 low
+[  2315.103 ms] D13 high
+[  2315.397 ms] D13 low
+[  2317.359 ms] D13 high
+[  2317.630 ms] D13 low
+[  2319.609 ms] D13 high
+[  2319.863 ms] D13 low
+[  2321.860 ms] D13 high
+[  2322.096 ms] D13 low
+[  2324.110 ms] D13 high
+[  2324.334 ms] D13 low
+[  2326.366 ms] D13 high
+[  2326.568 ms] D13 low
+[  2328.617 ms] D13 high
+[  2328.801 ms] D13 low
+[  2330.868 ms] D13 high
+[  2331.034 ms] D13 low
+[  2333.124 ms] D13 high
+[  2333.272 ms] D13 low
+[  2335.374 ms] D13 high
+[  2335.505 ms] D13 low
+[  2337.625 ms] D13 high
+[  2337.739 ms] D13 low
+[  2339.876 ms] D13 high
+[  2339.972 ms] D13 low
+[  2342.131 ms] D13 high
+[  2342.210 ms] D13 low
+[  2344.382 ms] D13 high
+[  2344.443 ms] D13 low
+[  2346.633 ms] D13 high
+[  2346.676 ms] D13 low
+[  2348.883 ms] D13 high
+[  2348.910 ms] D13 low
+[  2351.139 ms] D13 high
+[  2351.148 ms] D13 low
+[  2353.390 ms] D13 high
+[  2355.632 ms] D13 low
+[  2355.640 ms] D13 high
+[  2355.649 ms] D13 low
+[  2357.859 ms] D13 high
+[  2357.885 ms] D13 low
+[  2360.078 ms] D13 high
+[  2360.126 ms] D13 low
+[  2362.302 ms] D13 high
+[  2362.362 ms] D13 low
+[  2364.520 ms] D13 high
+[  2364.598 ms] D13 low
+[  2366.739 ms] D13 high
+[  2366.834 ms] D13 low
+[  2368.957 ms] D13 high
+[  2369.070 ms] D13 low
+[  2371.181 ms] D13 high
+[  2371.311 ms] D13 low
+[  2373.400 ms] D13 high
+[  2373.547 ms] D13 low
+[  2375.619 ms] D13 high
+[  2375.782 ms] D13 low
+[  2377.837 ms] D13 high
+[  2378.018 ms] D13 low
+[  2380.056 ms] D13 high
+[  2380.260 ms] D13 low
+[  2382.280 ms] D13 high
+[  2382.495 ms] D13 low
+[  2384.498 ms] D13 high
+[  2384.731 ms] D13 low
+[  2386.717 ms] D13 high
+[  2386.967 ms] D13 low
+[  2388.936 ms] D13 high
+[  2389.208 ms] D13 low
+[  2391.160 ms] D13 high
+[  2391.444 ms] D13 low
+[  2393.378 ms] D13 high
+[  2393.680 ms] D13 low
+[  2395.597 ms] D13 high
+[  2395.916 ms] D13 low
+[  2397.816 ms] D13 high
+[  2398.157 ms] D13 low
+[  2400.034 ms] D13 high
+[  2400.393 ms] D13 low
+[  2402.258 ms] D13 high
+[  2402.629 ms] D13 low
+[  2404.477 ms] D13 high
+[  2404.865 ms] D13 low
+[  2406.695 ms] D13 high
+[  2407.101 ms] D13 low
+[  2408.914 ms] D13 high
+[  2409.342 ms] D13 low
+[  2411.138 ms] D13 high
+[  2411.578 ms] D13 low
+[  2413.356 ms] D13 high
+[  2413.814 ms] D13 low
+[  2415.575 ms] D13 high
+[  2416.049 ms] D13 low
+[  2417.794 ms] D13 high
+[  2418.291 ms] D13 low
+[  2420.012 ms] D13 high
+[  2420.526 ms] D13 low
+[  2422.236 ms] D13 high
+[  2422.762 ms] D13 low
+[  2424.455 ms] D13 high
+[  2424.998 ms] D13 low
+[  2426.674 ms] D13 high
+[  2427.239 ms] D13 low
+[  2428.892 ms] D13 high
+[  2429.475 ms] D13 low
+[  2431.111 ms] D13 high
+[  2431.711 ms] D13 low
+[  2433.335 ms] D13 high
+[  2433.947 ms] D13 low
+[  2435.553 ms] D13 high
+[  2436.188 ms] D13 low
+[  2437.772 ms] D13 high
+[  2438.424 ms] D13 low
+[  2439.991 ms] D13 high
+[  2440.660 ms] D13 low
+[  2442.215 ms] D13 high
+[  2442.896 ms] D13 low
+[  2444.433 ms] D13 high
+[  2445.137 ms] D13 low
+[  2446.652 ms] D13 high
+[  2447.373 ms] D13 low
+[  2448.870 ms] D13 high
+[  2449.609 ms] D13 low
+[  2451.089 ms] D13 high
+[  2451.845 ms] D13 low
+[  2453.313 ms] D13 high
+[  2454.081 ms] D13 low
+[  2455.532 ms] D13 high
+[  2456.322 ms] D13 low
+[  2457.750 ms] D13 high
+[  2458.558 ms] D13 low
+[  2459.969 ms] D13 high
+[  2460.794 ms] D13 low
+[  2462.193 ms] D13 high
+[  2463.029 ms] D13 low
+[  2464.411 ms] D13 high
+[  2465.271 ms] D13 low
+[  2466.630 ms] D13 high
+[  2467.506 ms] D13 low
+[  2468.849 ms] D13 high
+[  2469.742 ms] D13 low
+[  2471.067 ms] D13 high
+[  2471.978 ms] D13 low
+[  2473.291 ms] D13 high
+[  2474.219 ms] D13 low
+[  2475.510 ms] D13 high
+[  2476.455 ms] D13 low
+[  2477.729 ms] D13 high
+[  2478.691 ms] D13 low
+[  2479.947 ms] D13 high
+[  2480.927 ms] D13 low
+[  2482.171 ms] D13 high
+[  2483.168 ms] D13 low
+[  2484.390 ms] D13 high
+[  2485.404 ms] D13 low
+[  2486.608 ms] D13 high
+[  2487.640 ms] D13 low
+[  2488.827 ms] D13 high
+[  2489.876 ms] D13 low
+[  2491.046 ms] D13 high
+[  2492.112 ms] D13 low
+[  2493.269 ms] D13 high
+[  2494.353 ms] D13 low
+[  2495.488 ms] D13 high
+[  2496.589 ms] D13 low
+[  2497.707 ms] D13 high
+[  2498.825 ms] D13 low
+[  2499.925 ms] D13 high
+[  2501.061 ms] D13 low
+[  2502.149 ms] D13 high
+[  2503.302 ms] D13 low
+[  2504.368 ms] D13 high
+[  2505.538 ms] D13 low
+[  2506.587 ms] D13 high
+[  2507.773 ms] D13 low
+[  2508.805 ms] D13 high
+[  2510.009 ms] D13 low
+[  2511.024 ms] D13 high
+[  2512.251 ms] D13 low
+[  2513.248 ms] D13 high
+[  2514.486 ms] D13 low
+[  2515.466 ms] D13 high
+[  2516.722 ms] D13 low
+[  2517.685 ms] D13 high
+[  2518.958 ms] D13 low
+[  2519.904 ms] D13 high
+[  2521.199 ms] D13 low
+[  2522.128 ms] D13 high
+[  2523.435 ms] D13 low
+[  2524.346 ms] D13 high
+[  2525.671 ms] D13 low
+[  2526.565 ms] D13 high
+[  2527.907 ms] D13 low
+[  2528.783 ms] D13 high
+[  2530.148 ms] D13 low
+[  2531.002 ms] D13 high
+[  2532.384 ms] D13 low
+[  2533.226 ms] D13 high
+[  2534.620 ms] D13 low
+[  2535.445 ms] D13 high
+[  2536.856 ms] D13 low
+[  2537.663 ms] D13 high
+[  2539.092 ms] D13 low
+[  2539.882 ms] D13 high
+[  2541.333 ms] D13 low
+[  2542.101 ms] D13 high
+[  2543.569 ms] D13 low
+[  2544.324 ms] D13 high
+[  2545.805 ms] D13 low
+[  2546.543 ms] D13 high
+[  2548.040 ms] D13 low
+[  2548.762 ms] D13 high
+[  2550.282 ms] D13 low
+[  2550.980 ms] D13 high
+[  2552.517 ms] D13 low
+[  2553.204 ms] D13 high
+[  2554.753 ms] D13 low
+[  2555.423 ms] D13 high
+[  2556.989 ms] D13 low
+[  2557.642 ms] D13 high
+[  2559.230 ms] D13 low
+[  2559.860 ms] D13 high
+[  2561.466 ms] D13 low
+[  2562.079 ms] D13 high
+[  2563.702 ms] D13 low
+[  2564.303 ms] D13 high
+[  2565.938 ms] D13 low
+[  2566.521 ms] D13 high
+[  2568.179 ms] D13 low
+[  2568.740 ms] D13 high
+[  2570.415 ms] D13 low
+[  2570.959 ms] D13 high
+[  2572.651 ms] D13 low
+[  2573.182 ms] D13 high
+[  2574.887 ms] D13 low
+[  2575.401 ms] D13 high
+[  2577.128 ms] D13 low
+[  2577.620 ms] D13 high
+[  2579.364 ms] D13 low
+[  2579.838 ms] D13 high
+[  2581.600 ms] D13 low
+[  2582.057 ms] D13 high
+[  2583.836 ms] D13 low
+[  2584.281 ms] D13 high
+[  2586.072 ms] D13 low
+[  2586.500 ms] D13 high
+[  2588.313 ms] D13 low
+[  2588.718 ms] D13 high
+[  2590.549 ms] D13 low
+[  2590.937 ms] D13 high
+[  2592.785 ms] D13 low
+[  2593.161 ms] D13 high
+[  2595.020 ms] D13 low
+[  2595.379 ms] D13 high
+[  2597.262 ms] D13 low
+[  2597.598 ms] D13 high
+[  2599.497 ms] D13 low
+[  2599.817 ms] D13 high
+[  2601.733 ms] D13 low
+[  2602.035 ms] D13 high
+[  2603.969 ms] D13 low
+[  2604.259 ms] D13 high
+[  2606.210 ms] D13 low
+[  2606.478 ms] D13 high
+[  2608.446 ms] D13 low
+[  2608.696 ms] D13 high
+[  2610.682 ms] D13 low
+[  2610.915 ms] D13 high
+[  2612.918 ms] D13 low
+[  2613.139 ms] D13 high
+[  2615.159 ms] D13 low
+[  2615.358 ms] D13 high
+[  2617.395 ms] D13 low
+[  2617.576 ms] D13 high
+[  2619.631 ms] D13 low
+[  2619.795 ms] D13 high
+[  2621.867 ms] D13 low
+[  2622.014 ms] D13 high
+[  2624.103 ms] D13 low
+[  2624.237 ms] D13 high
+[  2626.344 ms] D13 low
+[  2626.456 ms] D13 high
+[  2628.580 ms] D13 low
+[  2628.675 ms] D13 high
+[  2630.816 ms] D13 low
+[  2630.893 ms] D13 high
+[  2633.052 ms] D13 low
+[  2633.112 ms] D13 high
+[  2635.293 ms] D13 low
+[  2635.336 ms] D13 high
+[  2637.529 ms] D13 low
+[  2637.555 ms] D13 high
+[  2639.764 ms] D13 low
+[  2639.773 ms] D13 high
+[  2641.998 ms] D13 low
+[  2642.024 ms] D13 high
+[  2644.236 ms] D13 low
+[  2644.280 ms] D13 high
+[  2646.469 ms] D13 low
+[  2646.530 ms] D13 high
+[  2648.702 ms] D13 low
+[  2648.781 ms] D13 high
+[  2650.935 ms] D13 low
+[  2651.032 ms] D13 high
+[  2653.174 ms] D13 low
+[  2653.288 ms] D13 high
+[  2655.407 ms] D13 low
+[  2655.538 ms] D13 high
+[  2657.640 ms] D13 low
+[  2657.789 ms] D13 high
+[  2659.873 ms] D13 low
+[  2660.039 ms] D13 high
+[  2662.106 ms] D13 low
+[  2662.295 ms] D13 high
+[  2664.345 ms] D13 low
+[  2664.546 ms] D13 high
+[  2666.578 ms] D13 low
+[  2666.797 ms] D13 high
+[  2668.811 ms] D13 low
+[  2669.047 ms] D13 high
+[  2671.044 ms] D13 low
+[  2671.303 ms] D13 high
+[  2673.283 ms] D13 low
+[  2673.554 ms] D13 high
+[  2675.516 ms] D13 low
+[  2675.805 ms] D13 high
+[  2677.749 ms] D13 low
+[  2678.055 ms] D13 high
+[  2679.982 ms] D13 low
+[  2680.311 ms] D13 high
+[  2682.220 ms] D13 low
+[  2682.562 ms] D13 high
+[  2684.454 ms] D13 low
+[  2684.812 ms] D13 high
+[  2686.687 ms] D13 low
+[  2687.063 ms] D13 high
+[  2688.920 ms] D13 low
+[  2689.319 ms] D13 high
+[  2691.158 ms] D13 low
+[  2691.570 ms] D13 high
+[  2693.391 ms] D13 low
+[  2693.820 ms] D13 high
+[  2695.624 ms] D13 low
+[  2696.071 ms] D13 high
+[  2697.858 ms] D13 low
+[  2698.327 ms] D13 high
+[  2700.091 ms] D13 low
+[  2700.577 ms] D13 high
+[  2702.329 ms] D13 low
+[  2702.828 ms] D13 high
+[  2704.562 ms] D13 low
+[  2705.079 ms] D13 high
+[  2706.795 ms] D13 low
+[  2707.334 ms] D13 high
+[  2709.028 ms] D13 low
+[  2709.585 ms] D13 high
+[  2711.267 ms] D13 low
+[  2711.836 ms] D13 high
+[  2713.500 ms] D13 low
+[  2714.086 ms] D13 high
+[  2715.733 ms] D13 low
+[  2716.342 ms] D13 high
+[  2717.966 ms] D13 low
+[  2718.593 ms] D13 high
+[  2720.205 ms] D13 low
+[  2720.844 ms] D13 high
+[  2722.438 ms] D13 low
+[  2723.094 ms] D13 high
+[  2724.671 ms] D13 low
+[  2725.350 ms] D13 high
+[  2726.904 ms] D13 low
+[  2727.601 ms] D13 high
+[  2729.143 ms] D13 low
+[  2729.851 ms] D13 high
+[  2731.376 ms] D13 low
+[  2732.102 ms] D13 high
+[  2733.609 ms] D13 low
+[  2734.358 ms] D13 high
+[  2735.842 ms] D13 low
+[  2736.609 ms] D13 high
+[  2738.075 ms] D13 low
+[  2738.859 ms] D13 high
+[  2740.314 ms] D13 low
+[  2741.110 ms] D13 high
+[  2742.547 ms] D13 low
+[  2743.366 ms] D13 high
+[  2744.780 ms] D13 low
+[  2745.616 ms] D13 high
+[  2747.013 ms] D13 low
+[  2747.867 ms] D13 high
+[  2749.251 ms] D13 low
+[  2750.123 ms] D13 high
+[  2751.484 ms] D13 low
+[  2752.374 ms] D13 high
+[  2753.718 ms] D13 low
+[  2754.624 ms] D13 high
+[  2755.951 ms] D13 low
+[  2756.875 ms] D13 high
+[  2758.189 ms] D13 low
+[  2759.131 ms] D13 high
+[  2760.422 ms] D13 low
+[  2761.381 ms] D13 high
+[  2762.655 ms] D13 low
+[  2763.632 ms] D13 high
+[  2764.889 ms] D13 low
+[  2765.883 ms] D13 high
+[  2767.127 ms] D13 low
+[  2768.139 ms] D13 high
+[  2769.360 ms] D13 low
+[  2770.389 ms] D13 high
+[  2771.593 ms] D13 low
+[  2772.640 ms] D13 high
+[  2773.826 ms] D13 low
+[  2774.890 ms] D13 high
+[  2776.059 ms] D13 low
+[  2777.146 ms] D13 high
+[  2778.298 ms] D13 low
+[  2779.397 ms] D13 high
+[  2780.531 ms] D13 low
+[  2781.648 ms] D13 high
+[  2782.764 ms] D13 low
+[  2783.898 ms] D13 high
+[  2784.997 ms] D13 low
+[  2786.154 ms] D13 high
+[  2787.236 ms] D13 low
+[  2788.405 ms] D13 high
+[  2789.469 ms] D13 low
+[  2790.655 ms] D13 high
+[  2791.702 ms] D13 low
+[  2792.906 ms] D13 high
+[  2793.935 ms] D13 low
+[  2795.162 ms] D13 high
+[  2796.173 ms] D13 low
+[  2797.413 ms] D13 high
+[  2798.407 ms] D13 low
+[  2799.663 ms] D13 high
+[  2800.640 ms] D13 low
+[  2801.914 ms] D13 high
+[  2802.873 ms] D13 low
+[  2804.170 ms] D13 high
+[  2805.106 ms] D13 low
+[  2806.420 ms] D13 high
+[  2807.344 ms] D13 low
+[  2808.671 ms] D13 high
+[  2809.578 ms] D13 low
+[  2810.922 ms] D13 high
+[  2811.811 ms] D13 low
+[  2813.178 ms] D13 high
+[  2814.044 ms] D13 low
+[  2815.428 ms] D13 high
+[  2816.282 ms] D13 low
+[  2817.679 ms] D13 high
+[  2818.515 ms] D13 low
+[  2819.930 ms] D13 high
+[  2820.749 ms] D13 low
+[  2822.185 ms] D13 high
+[  2822.982 ms] D13 low
+[  2824.436 ms] D13 high
+[  2825.220 ms] D13 low
+[  2826.687 ms] D13 high
+[  2827.453 ms] D13 low
+[  2828.937 ms] D13 high
+[  2829.686 ms] D13 low
+[  2831.193 ms] D13 high
+[  2831.919 ms] D13 low
+[  2833.444 ms] D13 high
+[  2834.158 ms] D13 low
+[  2835.695 ms] D13 high
+[  2836.391 ms] D13 low
+[  2837.945 ms] D13 high
+[  2838.624 ms] D13 low
+[  2840.201 ms] D13 high
+[  2840.857 ms] D13 low
+[  2842.452 ms] D13 high
+[  2843.090 ms] D13 low
+[  2844.702 ms] D13 high
+[  2845.329 ms] D13 low
+[  2846.953 ms] D13 high
+[  2847.562 ms] D13 low
+[  2849.209 ms] D13 high
+[  2849.795 ms] D13 low
+[  2851.459 ms] D13 high
+[  2852.028 ms] D13 low
+[  2853.710 ms] D13 high
+[  2854.267 ms] D13 low
+[  2855.961 ms] D13 high
+[  2856.500 ms] D13 low
+[  2858.217 ms] D13 high
+[  2858.733 ms] D13 low
+[  2860.467 ms] D13 high
+[  2860.966 ms] D13 low
+[  2862.718 ms] D13 high
+[  2863.204 ms] D13 low
+[  2864.969 ms] D13 high
+[  2865.438 ms] D13 low
+[  2867.224 ms] D13 high
+[  2867.671 ms] D13 low
+[  2869.475 ms] D13 high
+[  2869.904 ms] D13 low
+[  2871.726 ms] D13 high
+[  2872.142 ms] D13 low
+[  2873.976 ms] D13 high
+[  2874.375 ms] D13 low
+[  2876.232 ms] D13 high
+[  2876.608 ms] D13 low
+[  2878.483 ms] D13 high
+[  2878.842 ms] D13 low
+[  2880.734 ms] D13 high
+[  2881.075 ms] D13 low
+[  2882.984 ms] D13 high
+[  2883.313 ms] D13 low
+[  2885.240 ms] D13 high
+[  2885.546 ms] D13 low
+[  2887.491 ms] D13 high
+[  2887.779 ms] D13 low
+[  2889.741 ms] D13 high
+[  2890.013 ms] D13 low
+[  2891.992 ms] D13 high
+[  2892.251 ms] D13 low
+[  2894.248 ms] D13 high
+[  2894.484 ms] D13 low
+[  2896.499 ms] D13 high
+[  2896.717 ms] D13 low
+[  2898.749 ms] D13 high
+[  2898.950 ms] D13 low
+[  2901.000 ms] D13 high
+[  2901.189 ms] D13 low
+[  2903.256 ms] D13 high
+[  2903.422 ms] D13 low
+[  2905.506 ms] D13 high
+[  2905.655 ms] D13 low
+[  2907.757 ms] D13 high
+[  2907.888 ms] D13 low
+[  2910.008 ms] D13 high
+[  2910.127 ms] D13 low
+[  2912.264 ms] D13 high
+[  2912.360 ms] D13 low
+[  2914.514 ms] D13 high
+[  2914.593 ms] D13 low
+[  2916.765 ms] D13 high
+[  2916.826 ms] D13 low
+[  2919.015 ms] D13 high
+[  2919.059 ms] D13 low
+[  2921.271 ms] D13 high
+[  2921.298 ms] D13 low
+[  2923.522 ms] D13 high
+[  2923.531 ms] D13 low
+[  2925.773 ms] D13 high
+[  2928.014 ms] D13 low
+[  2928.023 ms] D13 high
+[  2928.032 ms] D13 low
+[  2930.247 ms] D13 high
+[  2930.273 ms] D13 low
+[  2932.466 ms] D13 high
+[  2932.509 ms] D13 low
+[  2934.684 ms] D13 high
+[  2934.745 ms] D13 low
+[  2936.903 ms] D13 high
+[  2936.981 ms] D13 low
+[  2939.127 ms] D13 high
+[  2939.222 ms] D13 low
+[  2941.345 ms] D13 high
+[  2941.458 ms] D13 low
+[  2943.564 ms] D13 high
+[  2943.693 ms] D13 low
+[  2945.783 ms] D13 high
+[  2945.929 ms] D13 low
+[  2948.001 ms] D13 high
+[  2948.171 ms] D13 low
+[  2950.225 ms] D13 high
+[  2950.406 ms] D13 low
+[  2951.153 ms] serial: a client connected on tcp
+[  2952.444 ms] D13 high
+[  2952.642 ms] D13 low
+[  2953.177 ms] D17 low
+[  2953.181 ms] D30 low
+[  2954.697 ms] D13 high
+[  2954.912 ms] D13 low
+[  2956.918 ms] D13 high
+[  2957.157 ms] D13 low
+[  2959.160 ms] D13 high
+[  2959.423 ms] D13 low
+[  2961.394 ms] D13 high
+[  2961.661 ms] D13 low
+[  2963.631 ms] D13 high
+[  2963.915 ms] D13 low
+[  2965.867 ms] D13 high
+[  2966.175 ms] D13 low
+[  2968.101 ms] D13 high
+[  2968.427 ms] D13 low
+[  2970.344 ms] D13 high
+[  2970.681 ms] D13 low
+[  2972.565 ms] D13 high
+[  2972.918 ms] D13 low
+[  2974.804 ms] D13 high
+[  2975.181 ms] D13 low
+[  2985.698 ms] D13 high
+[  2986.093 ms] D13 low
+[  2987.941 ms] D13 high
+[  2997.019 ms] D13 low
+[  2998.850 ms] D13 high
+[  2999.273 ms] D13 low
+[  3009.745 ms] D13 high
+[  3010.192 ms] D13 low
+[  3011.988 ms] D13 high
+[  3021.118 ms] D13 low
+[  3022.897 ms] D13 high
+[  3023.371 ms] D13 low
+[  3033.784 ms] D13 high
+[  3034.297 ms] D13 low
+[  3036.027 ms] D13 high
+[  3045.208 ms] D13 low
+[  3046.939 ms] D13 high
+[  3047.465 ms] D13 low
+[  3057.832 ms] D13 high
+[  3058.390 ms] D13 low
+[  3060.068 ms] D13 high
+[  3069.302 ms] D13 low
+[  3070.977 ms] D13 high
+[  3071.555 ms] D13 low
+[  3081.880 ms] D13 high
+[  3082.490 ms] D13 low
+[  3084.116 ms] D13 high
+[  3093.409 ms] D13 low
+[  3095.034 ms] D13 high
+[  3095.663 ms] D13 low
+[  3105.936 ms] D13 high
+[  3106.597 ms] D13 low
+[  3116.853 ms] D13 high
+[  3117.517 ms] D13 low
+[  3119.089 ms] D13 high
+[  3119.770 ms] D13 low
+[  3129.983 ms] D13 high
+[  3130.696 ms] D13 low
+[  3140.900 ms] D13 high
+[  3141.616 ms] D13 low
+[  3143.137 ms] D13 high
+[  3143.876 ms] D13 low
+[  3154.039 ms] D13 high
+[  3154.789 ms] D13 low
+[  3156.277 ms] D13 high
+[  3157.051 ms] D13 low
+[  3167.171 ms] D13 high
+[  3167.977 ms] D13 low
+[  3178.079 ms] D13 high
+[  3178.888 ms] D13 low
+[  3180.315 ms] D13 high
+[  3181.142 ms] D13 low
+[  3191.218 ms] D13 high
+[  3192.061 ms] D13 low
+[  3193.456 ms] D13 high
+[  3202.989 ms] D13 low
+[  3204.350 ms] D13 high
+[  3205.228 ms] D13 low
+[  3206.590 ms] D13 high
+[  3207.485 ms] D13 low
+[  3217.484 ms] D13 high
+[  3218.411 ms] D13 low
+[  3219.720 ms] D13 high
+[  3229.331 ms] D13 low
+[  3230.638 ms] D13 high
+[  3231.585 ms] D13 low
+[  3241.532 ms] D13 high
+[  3242.510 ms] D13 low
+[  3243.767 ms] D13 high
+[  3253.421 ms] D13 low
+[  3254.661 ms] D13 high
+[  3255.660 ms] D13 low
+[  3256.908 ms] D13 high
+[  3257.924 ms] D13 low
+[  3267.795 ms] D13 high
+[  3268.843 ms] D13 low
+[  3270.038 ms] D13 high
+[  3279.754 ms] D13 low
+[  3280.947 ms] D13 high
+[  3282.014 ms] D13 low
+[  3291.844 ms] D13 high
+[  3292.943 ms] D13 low
+[  3294.080 ms] D13 high
+[  3303.863 ms] D13 low
+[  3304.997 ms] D13 high
+[  3306.117 ms] D13 low
+[  3315.900 ms] D13 high
+[  3317.051 ms] D13 low
+[  3318.136 ms] D13 high
+[  3327.962 ms] D13 low
+[  3329.044 ms] D13 high
+[  3338.896 ms] D13 low
+[  3339.947 ms] D13 high
+[  3341.149 ms] D13 low
+[  3350.855 ms] D13 high
+[  3352.060 ms] D13 low
+[  3353.091 ms] D13 high
+[  3362.995 ms] D13 low
+[  3363.994 ms] D13 high
+[  3365.249 ms] D13 low
+[  3374.911 ms] D13 high
+[  3376.168 ms] D13 low
+[  3377.147 ms] D13 high
+[  3387.103 ms] D13 low
+[  3388.050 ms] D13 high
+[  3389.356 ms] D13 low
+[  3398.958 ms] D13 high
+[  3400.282 ms] D13 low
+[  3401.194 ms] D13 high
+[  3411.201 ms] D13 low
+[  3412.097 ms] D13 high
+[  3413.455 ms] D13 low
+[  3423.005 ms] D13 high
+[  3424.380 ms] D13 low
+[  3425.241 ms] D13 high
+[  3435.300 ms] D13 low
+[  3436.144 ms] D13 high
+[  3437.554 ms] D13 low
+[  3447.061 ms] D13 high
+[  3448.488 ms] D13 low
+[  3449.297 ms] D13 high
+[  3459.408 ms] D13 low
+[  3460.214 ms] D13 high
+[  3461.661 ms] D13 low
+[  3471.108 ms] D13 high
+[  3472.587 ms] D13 low
+[  3473.344 ms] D13 high
+[  3483.507 ms] D13 low
+[  3484.261 ms] D13 high
+[  3485.760 ms] D13 low
+[  3486.292 ms] USB: CATERIN10Y D Ù !
+[  3486.292 ms] USB: $
+[  3486.292 ms] USB: '
+[  3486.373 ms] USB: *
+[  3486.373 ms] USB: 
+[  3486.373 ms] USB: 
+[  3486.373 ms] USB: -
+[  3486.453 ms] USB: 
+[  3486.453 ms] USB: 0
+[  3486.533 ms] USB: ÍÜ
+[  3486.533 ms] USB: 
+[  3486.533 ms] USB: 
+[  3486.533 ms] USB: 
+[  3486.613 ms] USB: 
+[  3486.613 ms] USB: 9
+[  3486.613 ms] USB: 3
+[  3486.613 ms] USB: 
+[  3486.693 ms] USB: M
+[  3486.693 ms] USB: 
+[  3486.693 ms] USB: 
+[  3486.773 ms] USB: 
+[  3486.773 ms] USB: 6
+[  3486.773 ms] USB: 
+[  3486.773 ms] USB: 
+[  3486.853 ms] USB: 
+[  3486.853 ms] USB: 
+[  3486.853 ms] USB: 
+[  3486.853 ms] USB: 
+[  3487.156 ms] D13 high
+[  3488.686 ms] D13 low
+[  3489.392 ms] D13 high
+[  3490.295 ms] USB: 
+[  3490.295 ms] USB: 
+[  3490.295 ms] USB: 
+[  3490.295 ms] USB: 
+[  3490.375 ms] USB: 
+[  3490.375 ms] USB: 
+[  3490.375 ms] USB: 
+[  3490.375 ms] USB: 
+[  3490.455 ms] USB: 
+[  3490.455 ms] USB: 
+[  3490.455 ms] USB: 
+[  3491.598 ms] D13 low
+[  3492.300 ms] D13 high
+[  3493.858 ms] D13 low
+[  3494.298 ms] USB:      tick  ï@	   	K  ú   	    $ $$$  @	 
+[  3495.196 ms] D13 high
+[  3496.778 ms] D13 low
+[  3497.432 ms] D13 high
+[  3499.700 ms] D13 low
+[  3500.353 ms] D13 high
+[  3501.962 ms] D13 low
+[  3503.254 ms] D13 high
+[  3504.898 ms] D13 low
+[  3505.493 ms] D13 high
+[  3506.327 ms] USB:    @  @  	C h i p S h a r p (C h i p S h a r p   P r o   M i c r o Á66o¯¿Ïßïÿ ààêèlæà\Hx8Æã¸Ã)	µÇè_OHÃOO<ìÏ$¾ÍïÚàÞ¿Í¿ à±àîëôáãàÀ¨¹Ù÷¥ã±àäàÀ¨¹á÷føþÏføþÏpx® 87p6`5ö bÐsðdàñàñeðtðððc°á$ñr°á$ñ½ÏÙú¬`â.f'w'Ë"3DUfwj{(ðj{#
+[  3507.798 ms] D13 low
+[  3508.401 ms] D13 high
+[  3510.062 ms] D13 low
+[  3511.298 ms] D13 high
+[  3512.976 ms] D13 low
+[  3513.534 ms] D13 high
+[  3515.898 ms] D13 low
+[  3516.425 ms] D13 high
+[  3518.156 ms] D13 low
+[  3518.665 ms] D13 high
+[  3519.756 ms] USB: a÷¶/?9: ;0<_O/O?O0< ;:9?/¾èa a ·¿á` ` ·h¿¿   à»o à ·ø   ¿I/U'/'/'++¯¿Ïßïÿ äààðä à0àYA*/Rðaq	ð?·øð à ?¿Ï,Ý$.-3'2/"',)=)(9 1`ó@Q`@p@1àAQun	ô1-1p00	ðÐÏÿïßÏ¿¯?O_o¯¿Ïßïÿ|û/·ø  /¿@àPà!àN_ô!-!p 0	ðEÀ(/3'/'/'++àà/à0à)j<!àà4äøÂèùàð-0¿ô`ärä0Ç	ôÂæ÷è
+[  3519.756 ms] USB: ù
+[  3521.068 ms] D13 low
+[  3521.574 ms] D13 high
+[  3523.598 ms] USB: á_ñäõ	ô!-!p2. í7àJ++È*Ù*Ã¨¶¡¤#- 0jõ	ðÉÏÿïßÏ¿¯o_O?Aà*
+[  3523.994 ms] D13 low
+[  3524.469 ms] D13 high
+[  3526.248 ms] D13 low
+[  3526.705 ms] D13 high
+[  3529.160 ms] D13 low
+[  3529.614 ms] D13 high
+[  3532.086 ms] D13 low
+[  3532.509 ms] D13 high
+[  3534.339 ms] D13 low
+[  3534.744 ms] D13 high
+[  3537.266 ms] D13 low
+[  3537.654 ms] D13 high
+[  3540.169 ms] D13 low
+[  3540.539 ms] D13 high
+[  3542.422 ms] D13 low
+[  3542.776 ms] D13 high
+[  3545.349 ms] D13 low
+[  3545.685 ms] D13 high
+[  3548.260 ms] D13 low
+[  3548.580 ms] D13 high
+[  3550.514 ms] D13 low
+[  3550.816 ms] D13 high
+[  3553.440 ms] D13 low
+[  3553.725 ms] D13 high
+[  3555.299 ms] USB: Ðè/ÿ'5 à0à0ð"3#\>Où 1!1ðù	ßïÿØ à× êØ à¿á½á½|	.ä2Ò.ô	íà!ðµp0ô	2-ó¼Ø ÿïß'à=8ôò./-öÏéØ à á àâ àEÚÏµp¶$ïÿ/?O_o¯¿ÏßïÿÍ·Þ·*¶øÞ¿¾Í¿é è p0	ô¯ÁÞÍ ñ -¨¹Ñ÷ïè /'¬J/U'T/D'H+Y+è.ÿ$iv/pv/8p0Að0Ùðé âë Áààðàúé0Ìð0ôfÀ0	ô©À0	ôiÀ0I÷AQ1÷hÁa:ô2ôàà`àpàGàÀ0ð0À0÷	ôqÀ0	ðÑÏTÀa2	ðÍÏ2	ôMÁ2	ô¦À2	ðÄÏàj0	ô¾Ïò 0qð0ðà'PO à±à ñ -¨¹Ñ÷ïè +Á0÷	ô(À0	ð¡Ï/wã àj0ðïè àj0	ôÁhã Á0	ôUÀ0	ðÏFÎ	`àpàAà3Àoqb0	ðûÀAQ	ð÷Àïpðpp(/$P-?ôlÏé 0	ðÓÀâë äÀoqb0ôïpðp1ã0ñ`ôpé ë ppé Î	`àpàBàPàöÐÀoq`0	ðAÏ0ð>Ï0ð¿FIH¶ÀBáPàiëpà¡0	ôwÀ¢0	ðZÀKäPàkìpà0	ð"ÏlÀGI $à`àpààðAà;æ÷	ôA-Apîïÿç%4\í`àxàïà+?5	ðË@0	ðHÀ@GAp@0	ðBÀLí+?4ð  0Gç'74Að  00ÿ
+[  3555.299 ms] USB:  þ
+[  3556.352 ms] D13 low
+[  3556.619 ms] D13 high
+[  3558.605 ms] D13 low
+[  3558.862 ms] D13 high
+[  3559.342 ms] USB: 'ç7çü1 ` Jáà¨` ` RÀDàPàfáqà£0ô0ðDáPàjáqà£0ô0QðHâPànâqà£0	ð¸Î0	ðµÎààjÏü@QgçG7V	ð-ÀHáPJ¨@` P` @àPàlí+?6!ð@þ
+[  3559.342 ms] USB: Pÿ
+[  3561.543 ms] D13 low
+[  3561.776 ms] D13 high
+[  3564.462 ms] D13 low
+[  3564.677 ms] D13 high
+[  3566.717 ms] D13 low
+[  3566.922 ms] D13 high
+[  3569.652 ms] D13 low
+[  3569.833 ms] D13 high
+[  3571.898 ms] D13 low
+[  3572.061 ms] D13 high
+[  3574.819 ms] D13 low
+[  3574.972 ms] D13 high
+[  3577.731 ms] D13 low
+[  3577.868 ms] D13 high
+[  3579.991 ms] D13 low
+[  3580.103 ms] D13 high
+[  3582.917 ms] D13 low
+[  3583.012 ms] D13 high
+[  3585.823 ms] D13 low
+[  3585.907 ms] D13 high
+[  3588.083 ms] D13 low
+[  3588.143 ms] D13 high
+[  3591.009 ms] D13 low
+[  3591.052 ms] D13 high
+[  3593.921 ms] D13 low
+[  3593.947 ms] D13 high
+[  3596.175 ms] D13 low
+[  3596.183 ms] D13 high
+[  3599.097 ms] D13 low
+[  3599.123 ms] D13 high
+[  3600.830 ms] USB: üQ@Àáë !à0àêð"3ûÏ ê ê àë 0ôHé àj0ðïè *¶øÞ¿¾Í¿ÿïßÏ¿¯o_O?/ÿï¾¶$/á /p-ç)' á 0¸ðé àë ì ãí àð FGIHâ p0ÉðH0©ðàé ò 0±ðãè HH0)ôâ â /¾Hp0)ðè r0÷Hp0÷ÝÏ/?O_o¯¿Ïßïÿt.{l\áñ	ôwÀ@àPà3àÚJ·øE0	ðiÀF0	ôdÀG0	ô_À0é è r0	ð%À¿*c.Ñ¢*;	6-\I0	ðSÀà4àcàpàð-p0	ôEÀ.À'-öêû 01ð/#ôÿwÀñ ®¿(ôè r0I÷ è  rà 0!ôãè àHâ `â I¿J®¿ôÏ¿ÿïßÏ¿¯o_O?/àIëÏE0	ô Àøºh n o q r É qÉ H0)ðâ `â à¿xøüÏ/?O_o¯¿Ïßïÿ9zk\æ÷GðCaq	ôFÀ ààäà,àj0	ð;À¤@Q@4QðÁðõàñÆÙÁÑ)ðüdñÀ``ñ 1¡±y÷ïè àæ÷àð-@4Qô-#ôÃÏp0	ð¿ÏÿïßÏ¿¯o_O?/O_o¯¿Ïßïÿ¸.`¨.|ààà#à0à9,Ll è /-#0	ðÀá p0Ñô.?	¢BSÂÓ!àA41/*S£ÄÕð!-!p 0|	ðÙÏ!/ÿïßÏ¿¯o_Oåà©å±à!àIåQà1à0é ë  ë üd`ì ýd`í 3a÷àê ê é æ/?O_o¯¿Ïßïÿ	ô±Àü8?)/ü"#ð ±Àÿw¥´)/"#2ðüâó Àwüüåô/#2ðýBS 1À¿wý%4ýET`àpàà"01FW	ð-/p0	ðiÀ/#
+[  3601.994 ms] D13 low
+[  3602.038 ms] D13 high
+[  3604.245 ms] D13 low
+[  3604.306 ms] D13 high
+[  3606.273 ms] USB: ôdÀà-#
+[  3607.140 ms] D13 low
+[  3607.219 ms] D13 high
+[  3609.391 ms] D13 low
+[  3609.488 ms] D13 high
+[  3612.302 ms] D13 low
+[  3612.416 ms] D13 high
+[  3615.198 ms] D13 low
+[  3615.329 ms] D13 high
+[  3617.449 ms] D13 low
+[  3617.598 ms] D13 high
+[  3620.360 ms] D13 low
+[  3620.526 ms] D13 high
+[  3623.277 ms] D13 low
+[  3623.461 ms] D13 high
+[  3625.528 ms] D13 low
+[  3625.729 ms] D13 high
+[  3628.448 ms] D13 low
+[  3628.667 ms] D13 high
+[  3630.650 ms] USB: ð-p0	ðdÀàà!à0àl\L,!àÀÑ®¿	ð!-!p 0iôÓ¬½,"#:ð/_?O¥OO_O.À!àô!-!p 0QôC	Ã¶hy	bàÀÑ®¿ô-p0AôÃ¢º¼/_?O¥OO_OIÊaàÀÑ®¿ða-ap`0iZQð®Ïh/w'apppÃ§¼ÿïßÏ¿¯o_O?//?O_o¯¿ÏßïÿÏßÍ·Þ·ÄTÐ@¶øÞ¿¾Í¿Jyk\ à0à¶%?¯.¯%¾à(9ô-p®M[_OZI0	ðÀ©¹ÁÑYðúîÿêû/#Zð ±Àõäõ/#2ðÀÿw¥´Àÿw¨/»'KL	ô#À*0L K pLíÑôr/wwi//-¨¹bs P¼MoEs@Î­&À pÀÎMï_ï¹=o	Ó à0à¢±í)ô°L KÀ*íMï_ï	ð­Î¹o	¢±O__OoOOàN_hyð-p0 à0à	ð|Ïéú`qaq!ðÎbÌ[ßO¶øÞ¿¾Í¿ßÏÿïßÏ¿¯o_O?//?O_o¯¿ÏßïÿÏßÍ·Þ·/¶øÞ¿¾Í¿ZIlàà!1ü1ðààëàðà1Î¸Æ*à0à9@àPàz//YJµÄ§òÈcÑ®¿à
+[  3631.351 ms] D13 low
+[  3631.587 ms] D13 high
+[  3633.604 ms] D13 low
+[  3633.865 ms] D13 high
+[  3634.733 ms] USB: 0Îßô-p10d	ðÖÏß1ðß ±âß}C	màpàn	Èb/¶øÞ¿¾Í¿ßÏÿïßÏ¿¯o_O?/«àà¼duã/þ/ÿ#
+[  3634.813 ms] USB: ðºî#
+[  3636.524 ms] D13 low
+[  3636.796 ms] D13 high
+[  3639.427 ms] D13 low
+[  3639.716 ms] D13 high
+[  3641.680 ms] D13 low
+[  3641.994 ms] D13 high
+[  3644.600 ms] D13 low
+[  3644.931 ms] D13 high
+[  3647.503 ms] D13 low
+[  3647.844 ms] D13 high
+[  3649.757 ms] D13 low
+[  3650.122 ms] D13 high
+[  3652.676 ms] D13 low
+[  3653.059 ms] D13 high
+[  3655.576 ms] D13 low
+[  3655.976 ms] D13 high
+[  3657.832 ms] D13 low
+[  3658.269 ms] D13 high
+[  3660.094 ms] D13 low
+[  3660.523 ms] D13 high
+[  3662.330 ms] D13 low
+[  3662.776 ms] D13 high
+[  3664.566 ms] D13 low
+[  3665.037 ms] D13 high
+[  3666.163 ms] serial: the client closed the connection
+[  3666.802 ms] D13 low
+[  3667.291 ms] D13 high
+[  3669.046 ms] D13 low
+[  3669.544 ms] D13 high
+[  3671.282 ms] D13 low
+[  3671.798 ms] D13 high
+[  3673.518 ms] D13 low
+[  3674.059 ms] D13 high
+[  3675.754 ms] D13 low
+[  3676.313 ms] D13 high
+[  3677.997 ms] D13 low
+[  3678.566 ms] D13 high
+[  3680.234 ms] D13 low
+[  3680.820 ms] D13 high
+[  3682.470 ms] D13 low
+[  3683.081 ms] D13 high
+[  3684.706 ms] D13 low
+[  3685.334 ms] D13 high
+[  3686.949 ms] D13 low
+[  3687.588 ms] D13 high
+[  3689.186 ms] D13 low
+[  3689.842 ms] D13 high
+[  3691.422 ms] D13 low
+[  3692.102 ms] D13 high
+[  3693.658 ms] D13 low
+[  3694.356 ms] D13 high
+[  3695.901 ms] D13 low
+[  3696.610 ms] D13 high
+[  3698.137 ms] D13 low
+[  3698.871 ms] D13 high
+[  3700.374 ms] D13 low
+[  3701.124 ms] D13 high
+[  3702.610 ms] D13 low
+[  3703.378 ms] D13 high
+[  3704.853 ms] D13 low
+[  3705.632 ms] D13 high
+[  3707.089 ms] D13 low
+[  3707.892 ms] D13 high
+[  3709.326 ms] D13 low
+[  3710.146 ms] D13 high
+[  3711.562 ms] D13 low
+[  3712.400 ms] D13 high
+[  3713.798 ms] D13 low
+[  3714.654 ms] D13 high
+[  3716.041 ms] D13 low
+[  3716.914 ms] D13 high
+[  3718.277 ms] D13 low
+[  3719.168 ms] D13 high
+[  3720.514 ms] D13 low
+[  3721.422 ms] D13 high
+[  3722.750 ms] D13 low
+[  3723.676 ms] D13 high
+[  3724.993 ms] D13 low
+[  3725.936 ms] D13 high
+[  3727.229 ms] D13 low
+[  3728.190 ms] D13 high
+[  3729.466 ms] D13 low
+[  3730.444 ms] D13 high
+[  3731.702 ms] D13 low
+[  3732.698 ms] D13 high
+[  3733.945 ms] D13 low
+[  3734.958 ms] D13 high
+[  3736.181 ms] D13 low
+[  3737.212 ms] D13 high
+[  3738.417 ms] D13 low
+[  3739.466 ms] D13 high
+[  3740.654 ms] D13 low
+[  3741.719 ms] D13 high
+[  3742.897 ms] D13 low
+[  3743.980 ms] D13 high
+[  3745.133 ms] D13 low
+[  3746.234 ms] D13 high
+[  3747.369 ms] D13 low
+[  3748.488 ms] D13 high
+[  3749.606 ms] D13 low
+[  3750.741 ms] D13 high
+[  3751.842 ms] D13 low
+[  3753.002 ms] D13 high
+[  3754.085 ms] D13 low
+[  3755.256 ms] D13 high
+[  3756.321 ms] D13 low
+[  3757.509 ms] D13 high
+[  3757.847 ms] D30 high
+[  3757.848 ms] D17 high
+[  3758.558 ms] D13 low
+[  3759.762 ms] D13 high
+[  3760.792 ms] D13 low
+[  3762.020 ms] D13 high
+[  3763.032 ms] D13 low
+[  3764.272 ms] D13 high
+[  3765.266 ms] D13 low
+[  3766.523 ms] D13 high
+[  3767.500 ms] D13 low
+[  3768.775 ms] D13 high
+[  3769.735 ms] D13 low
+[  3771.033 ms] D13 high
+[  3771.975 ms] D13 low
+[  3773.285 ms] D13 high
+[  3774.209 ms] D13 low
+[  3775.536 ms] D13 high
+[  3776.443 ms] D13 low
+[  3777.788 ms] D13 high
+[  3778.678 ms] D13 low
+[  3780.046 ms] D13 high
+[  3780.918 ms] D13 low
+[  3782.297 ms] D13 high
+[  3783.152 ms] D13 low
+[  3784.549 ms] D13 high
+[  3785.386 ms] D13 low
+[  3786.801 ms] D13 high
+[  3787.620 ms] D13 low
+[  3789.059 ms] D13 high
+[  3789.861 ms] D13 low
+[  3791.310 ms] D13 high
+[  3792.095 ms] D13 low
+[  3793.562 ms] D13 high
+[  3794.329 ms] D13 low
+[  3795.814 ms] D13 high
+[  3796.563 ms] D13 low
+[  3798.071 ms] D13 high
+[  3798.798 ms] D13 low
+[  3800.323 ms] D13 high
+[  3801.038 ms] D13 low
+[  3802.575 ms] D13 high
+[  3803.272 ms] D13 low
+[  3804.827 ms] D13 high
+[  3805.506 ms] D13 low
+[  3807.084 ms] D13 high
+[  3807.740 ms] D13 low
+[  3809.336 ms] D13 high
+[  3809.981 ms] D13 low
+[  3811.588 ms] D13 high
+[  3812.215 ms] D13 low
+[  3813.840 ms] D13 high
+[  3814.449 ms] D13 low
+[  3816.097 ms] D13 high
+[  3816.683 ms] D13 low
+[  3818.349 ms] D13 high
+[  3818.923 ms] D13 low
+[  3820.601 ms] D13 high
+[  3821.158 ms] D13 low
+[  3822.858 ms] D13 high
+[  3823.392 ms] D13 low
+[  3825.110 ms] D13 high
+[  3825.626 ms] D13 low
+[  3827.362 ms] D13 high
+[  3827.866 ms] D13 low
+[  3829.613 ms] D13 high
+[  3830.101 ms] D13 low
+[  3831.871 ms] D13 high
+[  3832.335 ms] D13 low
+[  3834.123 ms] D13 high
+[  3834.569 ms] D13 low
+[  3836.375 ms] D13 high
+[  3836.803 ms] D13 low
+[  3838.626 ms] D13 high
+[  3839.043 ms] D13 low
+[  3840.884 ms] D13 high
+[  3841.278 ms] D13 low
+[  3843.136 ms] D13 high
+[  3843.512 ms] D13 low
+[  3845.387 ms] D13 high
+[  3845.746 ms] D13 low
+[  3847.639 ms] D13 high
+[  3847.986 ms] D13 low
+[  3849.897 ms] D13 high
+[  3850.221 ms] D13 low
+[  3852.149 ms] D13 high
+[  3852.455 ms] D13 low
+[  3854.400 ms] D13 high
+[  3854.689 ms] D13 low
+[  3856.652 ms] D13 high
+[  3856.929 ms] D13 low
+[  3858.910 ms] D13 high
+[  3859.163 ms] D13 low
+[  3861.162 ms] D13 high
+[  3861.398 ms] D13 low
+[  3863.413 ms] D13 high
+[  3863.632 ms] D13 low
+[  3865.665 ms] D13 high
+[  3865.872 ms] D13 low
+[  3867.923 ms] D13 high
+[  3868.106 ms] D13 low
+[  3870.174 ms] D13 high
+[  3870.341 ms] D13 low
+[  3872.426 ms] D13 high
+[  3872.575 ms] D13 low
+[  3874.678 ms] D13 high
+[  3874.809 ms] D13 low
+[  3876.936 ms] D13 high
+[  3877.049 ms] D13 low
+[  3879.187 ms] D13 high
+[  3879.283 ms] D13 low
+[  3881.439 ms] D13 high
+[  3881.518 ms] D13 low
+[  3883.691 ms] D13 high
+[  3883.752 ms] D13 low
+[  3885.948 ms] D13 high
+[  3885.992 ms] D13 low
+[  3888.200 ms] D13 high
+[  3888.226 ms] D13 low
+[  3890.452 ms] D13 high
+[  3890.461 ms] D13 low
+[  3892.704 ms] D13 high
+[  3894.952 ms] D13 low
+[  3894.961 ms] D13 high
+[  3894.970 ms] D13 low
+[  3897.181 ms] D13 high
+[  3897.207 ms] D13 low
+[  3899.401 ms] D13 high
+[  3899.444 ms] D13 low
+[  3901.620 ms] D13 high
+[  3901.681 ms] D13 low
+[  3903.840 ms] D13 high
+[  3903.924 ms] D13 low
+[  3906.066 ms] D13 high
+[  3906.161 ms] D13 low
+[  3908.285 ms] D13 high
+[  3908.398 ms] D13 low
+[  3910.505 ms] D13 high
+[  3910.635 ms] D13 low
+[  3912.725 ms] D13 high
+[  3912.877 ms] D13 low
+[  3914.951 ms] D13 high
+[  3915.114 ms] D13 low
+[  3917.170 ms] D13 high
+[  3917.351 ms] D13 low
+[  3919.390 ms] D13 high
+[  3919.588 ms] D13 low
+[  3921.610 ms] D13 high
+[  3921.825 ms] D13 low
+[  3923.830 ms] D13 high
+[  3924.068 ms] D13 low
+[  3926.055 ms] D13 high
+[  3926.305 ms] D13 low
+[  3928.275 ms] D13 high
+[  3928.542 ms] D13 low
+[  3930.495 ms] D13 high
+[  3930.779 ms] D13 low
+[  3932.715 ms] D13 high
+[  3933.022 ms] D13 low
+[  3934.940 ms] D13 high
+[  3935.259 ms] D13 low
+[  3937.160 ms] D13 high
+[  3937.496 ms] D13 low
+[  3939.380 ms] D13 high
+[  3939.733 ms] D13 low
+[  3941.599 ms] D13 high
+[  3941.976 ms] D13 low
+[  3943.819 ms] D13 high
+[  3944.213 ms] D13 low
+[  3946.045 ms] D13 high
+[  3946.450 ms] D13 low
+[  3948.265 ms] D13 high
+[  3948.687 ms] D13 low
+[  3950.484 ms] D13 high
+[  3950.930 ms] D13 low
+[  3952.704 ms] D13 high
+[  3953.167 ms] D13 low
+[  3954.930 ms] D13 high
+[  3955.404 ms] D13 low
+[  3957.149 ms] D13 high
+[  3957.641 ms] D13 low
+[  3959.369 ms] D13 high
+[  3959.884 ms] D13 low
+[  3961.589 ms] D13 high
+[  3962.121 ms] D13 low
+[  3963.809 ms] D13 high
+[  3964.358 ms] D13 low
+[  3966.034 ms] D13 high
+[  3966.595 ms] D13 low
+[  3968.254 ms] D13 high
+[  3968.832 ms] D13 low
+[  3970.474 ms] D13 high
+[  3971.075 ms] D13 low
+[  3972.693 ms] D13 high
+[  3973.312 ms] D13 low
+[  3974.919 ms] D13 high
+[  3975.549 ms] D13 low
+[  3977.139 ms] D13 high
+[  3977.786 ms] D13 low
+[  3979.359 ms] D13 high
+[  3980.029 ms] D13 low
+[  3981.578 ms] D13 high
+[  3982.266 ms] D13 low
+[  3983.798 ms] D13 high
+[  3984.503 ms] D13 low
+[  3986.024 ms] D13 high
+[  3986.740 ms] D13 low
+[  3988.244 ms] D13 high
+[  3988.982 ms] D13 low
+[  3990.463 ms] D13 high
+[  3991.219 ms] D13 low
+[  3992.683 ms] D13 high
+[  3993.456 ms] D13 low
+[  3994.909 ms] D13 high
+[  3995.693 ms] D13 low
+[  3997.128 ms] D13 high
+[  3997.936 ms] D13 low
+[  3999.348 ms] D13 high
+[  4000.173 ms] D13 low
+[  4001.568 ms] D13 high
+[  4002.410 ms] D13 low
+[  4003.788 ms] D13 high
+[  4004.647 ms] D13 low
+[  4006.013 ms] D13 high
+[  4006.890 ms] D13 low
+[  4008.233 ms] D13 high
+[  4009.127 ms] D13 low
+[  4010.453 ms] D13 high
+[  4011.364 ms] D13 low
+[  4012.673 ms] D13 high
+[  4013.601 ms] D13 low
+[  4014.898 ms] D13 high
+[  4015.838 ms] D13 low
+[  4017.118 ms] D13 high
+[  4018.081 ms] D13 low
+[  4019.338 ms] D13 high
+[  4020.318 ms] D13 low
+[  4021.557 ms] D13 high
+[  4022.555 ms] D13 low
+[  4023.777 ms] D13 high
+[  4024.792 ms] D13 low
+[  4026.003 ms] D13 high
+[  4027.035 ms] D13 low
+[  4028.222 ms] D13 high
+[  4029.272 ms] D13 low
+[  4030.442 ms] D13 high
+[  4031.509 ms] D13 low
+[  4032.662 ms] D13 high
+[  4033.746 ms] D13 low
+[  4034.888 ms] D13 high
+[  4035.989 ms] D13 low
+[  4037.107 ms] D13 high
+[  4038.226 ms] D13 low
+[  4039.327 ms] D13 high
+[  4040.463 ms] D13 low
+[  4041.547 ms] D13 high
+[  4042.700 ms] D13 low
+[  4043.767 ms] D13 high
+[  4044.943 ms] D13 low
+[  4045.992 ms] D13 high
+[  4047.180 ms] D13 low
+[  4048.212 ms] D13 high
+[  4049.417 ms] D13 low
+[  4050.432 ms] D13 high
+[  4051.654 ms] D13 low
+[  4052.651 ms] D13 high
+[  4053.897 ms] D13 low
+[  4054.877 ms] D13 high
+[  4056.134 ms] D13 low
+[  4057.097 ms] D13 high
+[  4058.371 ms] D13 low
+[  4059.317 ms] D13 high
+[  4060.608 ms] D13 low
+[  4061.536 ms] D13 high
+[  4062.845 ms] D13 low
+[  4063.756 ms] D13 high
+[  4065.087 ms] D13 low
+[  4065.982 ms] D13 high
+[  4067.324 ms] D13 low
+[  4068.202 ms] D13 high
+[  4069.561 ms] D13 low
+[  4070.421 ms] D13 high
+[  4071.798 ms] D13 low
+[  4072.641 ms] D13 high
+[  4074.041 ms] D13 low
+[  4074.867 ms] D13 high
+[  4076.278 ms] D13 low
+[  4077.086 ms] D13 high
+[  4078.515 ms] D13 low
+[  4079.306 ms] D13 high
+[  4080.752 ms] D13 low
+[  4081.526 ms] D13 high
+[  4082.995 ms] D13 low
+[  4083.746 ms] D13 high
+[  4085.232 ms] D13 low
+[  4085.971 ms] D13 high
+[  4087.469 ms] D13 low
+[  4088.191 ms] D13 high
+[  4089.706 ms] D13 low
+[  4090.411 ms] D13 high
+[  4091.949 ms] D13 low
+[  4092.631 ms] D13 high
+[  4094.186 ms] D13 low
+[  4094.856 ms] D13 high
+[  4096.423 ms] D13 low
+[  4097.076 ms] D13 high
+[  4098.660 ms] D13 low
+[  4099.296 ms] D13 high
+[  4100.903 ms] D13 low
+[  4101.515 ms] D13 high
+[  4103.140 ms] D13 low
+[  4103.735 ms] D13 high
+[  4105.377 ms] D13 low
+[  4105.961 ms] D13 high
+[  4107.614 ms] D13 low
+[  4108.181 ms] D13 high
+[  4109.857 ms] D13 low
+[  4110.400 ms] D13 high
+[  4112.094 ms] D13 low
+[  4112.620 ms] D13 high
+[  4114.331 ms] D13 low
+[  4114.840 ms] D13 high
+[  4116.568 ms] D13 low
+[  4117.065 ms] D13 high
+[  4118.805 ms] D13 low
+[  4119.285 ms] D13 high
+[  4121.048 ms] D13 low
+[  4121.505 ms] D13 high
+[  4123.285 ms] D13 low
+[  4123.725 ms] D13 high
+[  4125.522 ms] D13 low
+[  4125.950 ms] D13 high
+[  4127.759 ms] D13 low
+[  4128.170 ms] D13 high
+[  4130.002 ms] D13 low
+[  4130.390 ms] D13 high
+[  4132.239 ms] D13 low
+[  4132.609 ms] D13 high
+[  4134.476 ms] D13 low
+[  4134.829 ms] D13 high
+[  4136.713 ms] D13 low
+[  4137.055 ms] D13 high
+[  4138.955 ms] D13 low
+[  4139.275 ms] D13 high
+[  4141.192 ms] D13 low
+[  4141.494 ms] D13 high
+[  4143.429 ms] D13 low
+[  4143.714 ms] D13 high
+[  4145.666 ms] D13 low
+[  4145.940 ms] D13 high
+[  4147.909 ms] D13 low
+[  4148.159 ms] D13 high
+[  4150.146 ms] D13 low
+[  4150.379 ms] D13 high
+[  4152.383 ms] D13 low
+[  4152.599 ms] D13 high
+[  4154.620 ms] D13 low
+[  4154.819 ms] D13 high
+[  4156.863 ms] D13 low
+[  4157.044 ms] D13 high
+[  4158.859 ms] USB detached
+[  4158.860 ms] D13 low
+[  4160.010 ms] USB attached, full speed
+[  4212.171 ms] serial: a client connected on tcp
+[  4260.010 ms] USB bus reset
+[  4280.133 ms] USB SET_ADDRESS 5
+[  4282.215 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[  4282.496 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[  4282.816 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[  4282.876 ms] USB SET_CONFIGURATION 1
+[  4282.876 ms] USB port opened: 115200 baud, DTR on
+[  4361.018 ms] USB: ðÉ3A-DQ-!à0àÏßÍ·Þ·(¶øÞ¿¾Í¿KLðààLKëîëÎcàpàb(¶øÞ¿¾Í¿ßÏ¯¿Ïßïÿ¬@\_Oú ±­3± à0àxð\k½zIb¶§ú1 ÙÀ\à 8bsô-põêû0ô bÀààbsô-p0ô/shß  lú ±GÀ!à0ààbsô-p0Ñô/shß/pb'oph'`nl  shú ±!À/shßv/vo / shpb'opa'os`haú ±ú± ÿïßÏ¿¯M0)ôÈ t0Ùóû àÀàÀàÀàÀàÀà	ÀàÀàÀà À¶$/?O_o¯¿ïÿkÿï¿¯o_O?/¾ Â   System.String                            ÿÿÿÿÿÿÿÿÿÿÿÿÿtick 2
+[  4461.018 ms] USB: tick 3
+[  4561.017 ms] USB: tick 4
+[  4661.017 ms] USB: tick 5
+[  4762.017 ms] USB: tick 6
+[  4862.017 ms] USB: tick 7
+[  4962.017 ms] USB: tick 8
+[  5062.016 ms] USB: tick 9
+[  5162.016 ms] USB: tick 10
+[  5262.095 ms] USB: tick 11
+[  5363.036 ms] USB: tick 12
+[  5463.035 ms] USB: tick 13
+[  5563.035 ms] USB: tick 14
+[  5663.035 ms] USB: tick 15
+[  5764.035 ms] USB: tick 16
+[  5864.035 ms] USB: tick 17
+[  5964.034 ms] USB: tick 18
+[  6064.034 ms] USB: tick 19
+[  6164.034 ms] USB: tick 20
+[  6265.035 ms] USB: tick 21
+[  6365.034 ms] USB: tick 22
+[  6465.034 ms] USB: tick 23
+[  6565.033 ms] USB: tick 24
+[  6665.053 ms] USB: tick 25
+[  6766.033 ms] USB: tick 26
+[  6866.032 ms] USB: tick 27
+[  6966.032 ms] USB: tick 28
+[  7066.031 ms] USB: tick 29
+[  7166.131 ms] USB: tick 30
+[  7217.180 ms] serial: the client closed the connection
+[  7267.032 ms] USB: tick 31
+[  7367.031 ms] USB: tick 32
+[  7467.031 ms] USB: tick 33
+[  7567.031 ms] USB: tick 34
+[  7668.031 ms] USB: tick 35
+[  7768.031 ms] USB: tick 36
+[  7868.031 ms] USB: tick 37
+[  7968.030 ms] USB: tick 38
+[  8068.050 ms] USB: tick 39
+[  8169.030 ms] USB: tick 40
+[  8269.029 ms] USB: tick 41
+[  8369.029 ms] USB: tick 42
+[  8469.029 ms] USB: tick 43
+[  8569.108 ms] USB: tick 44
+[  8670.029 ms] USB: tick 45
+[  8770.029 ms] USB: tick 46
+[  8870.029 ms] USB: tick 47
+[  8970.028 ms] USB: tick 48
+[  9071.029 ms] USB: tick 49
+[  9171.049 ms] USB: tick 50
+[  9271.049 ms] USB: tick 51
+[  9371.048 ms] USB: tick 52
+[  9471.048 ms] USB: tick 53
+[  9572.048 ms] USB: tick 54
+[  9672.048 ms] USB: tick 55
+[  9772.048 ms] USB: tick 56
+[  9872.047 ms] USB: tick 57
+[  9972.087 ms] USB: tick 58
+[ 10000.000 ms] self-programming: SPM wrote 42 pages and erased 42 (of 128 bytes)
+[ 10000.000 ms] stopped: 10000 ms of simulated time have passed
