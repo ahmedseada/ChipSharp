@@ -54,6 +54,12 @@ namespace ChipSharp.Flasher.EasyPdkProg;
 /// clock calibrated, is left as it is, and the flash succeeds; one that holds anything else is refused, and nothing is
 /// written. A flash chip is written as before: no read first.
 /// </para>
+/// <para>
+/// The cores: easypdkprog writes the PDK13's PMS150C (13-bit words, one-time programmable) and the PDK15's PFS173
+/// (15-bit, flash) as it writes the PDK14 chips, with the same calibration (easypdkprog 1.3, fpdkicdata.c and
+/// fpdkiccalib.c). Only the words' codes differ, which <see cref="PdkWords"/> gives for the target's "pdk.core": the
+/// marker's <c>and a, #k</c>, the trim's words, a blank word (<see cref="OtpProgram"/>).
+/// </para>
 /// </summary>
 public sealed partial class EasyPdkProgFlasher : IFlasher
 {
@@ -327,9 +333,17 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
     /// calibration (2 bytes), each low byte first, and IHRCR's address (0x0b). In the .hex each word is two bytes, low
     /// first (0x52, 0x2c, 0x43, 0x2c, ...).
     /// </summary>
-    public static IReadOnlyList<ushort> IhrcCalibrationMarker(uint frequency, ushort millivolts)
+    public static IReadOnlyList<ushort> IhrcCalibrationMarker(uint frequency, ushort millivolts) =>
+        IhrcCalibrationMarker(frequency, millivolts, PdkWords.Pdk14);
+
+    /// <summary>
+    /// The ten words of the IHRC calibration's marker (<see cref="IhrcCalibrationMarker(uint, ushort)"/>) in the code of
+    /// <paramref name="core"/>: <c>and a, #k</c> is 0x1400 | k on the PDK13 (the PMS150C's image has 0x1452, 0x1443,
+    /// ...), 0x2c00 | k on the PDK14, 0x5400 | k on the PDK15 (<see cref="PdkWords"/>); IHRCR is at 0x0b on each.
+    /// </summary>
+    public static IReadOnlyList<ushort> IhrcCalibrationMarker(uint frequency, ushort millivolts, PdkWords core)
     {
-        const ushort AndA = 0x2c00;
+        ArgumentNullException.ThrowIfNull(core);
         byte[] values =
         [
             (byte)'R', (byte)'C', 1,
@@ -337,7 +351,7 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
             (byte)millivolts, (byte)(millivolts >> 8),
             0x0b,
         ];
-        return [.. values.Select(value => (ushort)(AndA | value))];
+        return [.. values.Select(value => (ushort)(core.AndAImmediate | value))];
     }
 
     /// <summary>
