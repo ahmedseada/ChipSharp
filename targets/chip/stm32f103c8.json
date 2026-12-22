@@ -131,6 +131,8 @@
     "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud), or the USB port
     "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud), or the USB port
     "uart": 1,              // serial ports for Uart: USART1 (TX PA9, RX PA10)
+    "uartLine": true,       // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                            // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 72 a microsecond
     "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PB7 (SDA) and PB6 (SCL) ("i2c" below)
@@ -208,7 +210,11 @@
   },
   // the speeds USART1 makes (stm32f103_usart.c: 72 MHz / BRR, BRR 16 to 65535), baud: chipsharp check refuses a constant
   // outside them
-  "uart": { "baud": [1099, 4500000] },
+  // Uart.Open's frame formats (RM0008 27.6.4 and 27.6.5: CR1's M is 8 or 9 bits with the parity bit, which PCE
+  // puts in the highest, PS even or odd; CR2's STOP 1 or 2): 7 data bits only with a parity bit (M 0, PCE), 9 not
+  // ChipSharp's
+  "uart": { "baud": [1099, 4500000],
+    "formats": ["7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   "pwm": {
     // the PWM frequencies the timers make (stm32f103_pwm.c), Hz: chipsharp check refuses a constant outside them
     "frequency": [1, 36000000],

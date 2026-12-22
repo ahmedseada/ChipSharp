@@ -7,7 +7,10 @@ namespace ChipSharp.Simulators.Stm8;
 /// or 9 data bits, the stop bits) at the baud rate, which sets TC when nothing follows; each byte is what the serial
 /// output (<see cref="SerialMonitor"/>) prints. A byte arriving (--send) sets RXNE, or OR when the one before has not
 /// been read, and is lost while the receiver is off; reading DR clears RXNE and OR. Its interrupts: vector 17 for TXE
-/// and TC, 18 for RXNE and OR. The baud rate is printed when it changes with TX or RX on ("UART1 baud 9600").
+/// and TC, 18 for RXNE and OR. The baud rate is printed when it changes with TX or RX on ("UART1 baud 9600"), and the
+/// frame format when a byte goes out in another than the last printed, 8N1 to begin with ("UART1 format 8E1": M's 8 or 9
+/// bits less the parity bit PCEN puts last, the parity, CR3's stop bits). Parity is not computed: a byte goes and comes
+/// as it is.
 /// </summary>
 internal sealed class Stm8Uart(SimulatedChip chip, string name, Func<long> ticksPerMasterClock) : ISerialInput
 {
@@ -23,6 +26,7 @@ internal sealed class Stm8Uart(SimulatedChip chip, string name, Func<long> ticks
     private byte _shifting;
     private bool _busy;
     private int _printedBaud;
+    private string _printedFormat = "8N1";
 
     public string Name { get; } = name;
 
@@ -178,6 +182,14 @@ internal sealed class Stm8Uart(SimulatedChip chip, string name, Func<long> ticks
         _shifting = value;
         _busy = true;
         var dataBits = (_registers[Cr1] & 0x10) != 0 ? 9 : 8;
+        var parity = (_registers[Cr1] & 0x04) == 0 ? 'N' : (_registers[Cr1] & 0x02) != 0 ? 'O' : 'E';
+        var format = $"{dataBits - (parity == 'N' ? 0 : 1)}{parity}{((_registers[Cr3] >> 4) & 3) switch { 2 => "2", 3 => "1.5", 1 => "0.5", _ => "1" }}";
+        if (format != _printedFormat)
+        {
+            _printedFormat = format;
+            chip.Print($"{Name} format {format}");
+        }
+
         var halfStopBits = ((_registers[Cr3] >> 4) & 3) switch { 2 => 4, 3 => 3, _ => 2 };
         var halfBits = 2 * (1 + dataBits) + halfStopBits;
         _shiftTicksLeft = Math.Max(1, halfBits * Math.Max(_divider, 16) * ticksPerMasterClock() / 2);

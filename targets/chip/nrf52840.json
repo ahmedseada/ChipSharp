@@ -138,6 +138,8 @@
     "console": true,        // Console.Write and Console.WriteLine go to UARTE0 (115200 baud), or the USB port
     "consoleInput": true,   // Console.Read and ReadLine read UARTE0 (115200 baud), or the USB port
     "uart": 1,              // serial ports for Uart: UARTE0 (UARTE1 is not used)
+    "uartLine": true,       // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                            // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: TIMER1's microseconds
     "pulseIn": true,        // Pin.PulseIn: IN and the microseconds, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: TWIM0, bus 0 ("i2c" below)
@@ -211,7 +213,11 @@
   ],
   // the speeds UARTE0 makes (nrf52840_uarte.c: BAUDRATE = baud * 2^32 / 16 MHz, Nordic's steps), baud: chipsharp check
   // refuses a constant outside them
-  "uart": { "baud": [1200, 1000000] },
+  // Uart.Open's frame formats (nRF52840 PS v1.8, UARTE CONFIG: PARITY excluded or included, even, and STOP one
+  // or two; 8 data bits only, no odd parity: nrfx v3.4.0 mdk/nrf52840_bitfields.h lines 15794-15807 have no
+  // PARITYTYPE): 8N1, 8N2, 8E1 and 8E2
+  "uart": { "baud": [1200, 1000000],
+    "formats": ["8N1", "8N2", "8E1", "8E2"] },
   "pwm": {
     // the PWM frequencies the instances make (nrf52840_pwm.c: 16 MHz / 2^PRESCALER / COUNTERTOP, COUNTERTOP 3 to
     // 32767), Hz: chipsharp check refuses a constant outside them

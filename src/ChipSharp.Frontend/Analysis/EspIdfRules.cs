@@ -66,6 +66,14 @@ internal static class EspIdfRules
     [
         new("ChipSharp.Hardware.Uart", null, ["uart"], true, "serial ports of its own (the console stays on UART0)"),
         new("ChipSharp.Hardware.Uart", ["Close", "DetectBaud"], ["uart", "uartControl"], true, "Uart.Close and Uart.DetectBaud"),
+        // Uart's line control, which no ESP-IDF build has yet ("uartLine": false in each block): Open with a frame format
+        // (Open with 7 parameters only) and the five methods, each its own problem
+        new("ChipSharp.Hardware.Uart", ["Open"], ["uart", "uartLine"], true, "frame formats for Uart.Open") { Parameters = 7 },
+        new("ChipSharp.Hardware.Uart", ["WaitSent"], ["uart", "uartLine"], true, "Uart.WaitSent"),
+        new("ChipSharp.Hardware.Uart", ["Sending"], ["uart", "uartLine"], true, "Uart.Sending"),
+        new("ChipSharp.Hardware.Uart", ["SendBreak"], ["uart", "uartLine"], true, "Uart.SendBreak"),
+        new("ChipSharp.Hardware.Uart", ["BreakReceived"], ["uart", "uartLine"], true, "Uart.BreakReceived"),
+        new("ChipSharp.Hardware.Uart", ["DriverEnable"], ["uart", "uartLine"], true, "Uart.DriverEnable"),
         new("ChipSharp.Hardware.I2c", null, ["i2c"], true, "I2C buses"),
         new("ChipSharp.Hardware.Spi", null, ["spi"], true, "SPI buses"),
         // PWM, the ADC with the temperature sensor, and the DAC: on in the ESP32-S3's and the ESP32's blocks since Wi-Fi
@@ -154,7 +162,7 @@ internal static class EspIdfRules
                     continue;
                 }
 
-                if (Lacks(target, variant, type, callee.Name) is { } kind)
+                if (Lacks(target, variant, type, callee.Name, callee.ParameterTypes.Count) is { } kind)
                 {
                     if (!kinds.TryGetValue(kind, out var unsupported))
                     {
@@ -222,8 +230,10 @@ internal static class EspIdfRules
     /// (<paramref name="variant"/>) lacks it and the target as loaded has it (where the target lacks it too, its own rule
     /// says so); null otherwise. A class's own kind comes before its methods'.
     /// </summary>
-    private static Kind? Lacks(TargetDescription target, TargetDescription variant, string type, string member) =>
-        Kinds.Where(kind => kind.Class == type && (kind.Members is null || kind.Members.Contains(member)))
+    private static Kind? Lacks(TargetDescription target, TargetDescription variant, string type, string member,
+        int parameters) =>
+        Kinds.Where(kind => kind.Class == type && (kind.Members is null || kind.Members.Contains(member))
+                && (kind.Parameters is null || kind.Parameters == parameters))
             .OrderBy(kind => kind.Members is null ? 0 : 1)
             .FirstOrDefault(kind => kind.Capabilities.All(capability => HardwareContract.Has(target, capability))
                 && (!kind.Built || kind.Capabilities.Any(capability => !HardwareContract.Has(variant, capability))));
@@ -271,6 +281,9 @@ internal static class EspIdfRules
     /// </summary>
     private sealed record Kind(string Class, string[]? Members, string[] Capabilities, bool Built, string Missing)
     {
+        /// <summary>The members' number of parameters, when only those overloads are the kind's (Uart.Open's with a format).</summary>
+        public int? Parameters { get; init; }
+
         /// <summary>What the problem names: the class, or its methods.</summary>
         public string Name => Members is null ? Class : $"{Class}.{string.Join(" and ", Members)}";
     }

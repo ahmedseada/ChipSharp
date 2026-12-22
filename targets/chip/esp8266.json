@@ -136,6 +136,10 @@
     "clock": true,            // a clock for DateTime.Now and Stopwatch: CCOUNT, the core's cycle count, made 64 bits
     "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, CCOUNT at each edge
     "uart": 1,                // serial ports for Uart: UART0, the console's too (UART1 only transmits: the DS)
+    "uartLine": true,         // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                              // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
+    "uartDriverEnable": false, // but no Uart.DriverEnable: the UART has no transmit-complete interrupt (no TX_DONE,
+                              // no transmitter state) and FRC1 is the PWM's, so nothing would take the pin low in time
     "i2c": true,              // ChipSharp.Hardware.I2c: bus 0, in software on any two of GPIO0-15 ("i2c" below)
     "spi": true,              // ChipSharp.Hardware.Spi: bus 0, in software on any of GPIO0-16 ("spi" below)
     "adc": 0,                 // no analog input: its registers are undocumented (above); chipsharp check refuses Adc
@@ -169,7 +173,10 @@
   "pwm": { "frequency": [1, 1000] },
   // the speeds UART0 makes from APB's 52 MHz: its divider (UART_CLKDIV, 20 bits: uart_register.h UART_CLKDIV_CNT
   // 0x000FFFFF) from 1048575 (49 baud) down to 13 (4 Mbaud, the fastest a CH340 takes is 2 Mbaud)
-  "uart": { "baud": [50, 4000000] },
+  // Uart.Open's frame formats (ESP8266 Technical Reference, UART registers, UART_CONF0: UART_BIT_NUM 5 to 8 data bits,
+  // UART_PARITY_EN and UART_PARITY, UART_STOP_BIT_NUM 1, 1.5 or 2), all twelve of 7 or 8 data bits
+  "uart": { "baud": [50, 4000000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the buses the runtime drives in software, bus 0 each: I2C's open-drain lines on GPIO0-15 (GPIO_PINn's PAD_DRIVER, not
   // GPIO16's RTC pad), at 1 kHz to 400 kHz; SPI on any pin, at 1 kHz to 2 MHz (esp8266_i2c.c, esp8266_spi.c: the
   // half-periods are CCOUNT's cycles, so the clock is the frequency asked or the nearest below that the CPU makes)

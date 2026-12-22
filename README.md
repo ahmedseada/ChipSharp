@@ -72,7 +72,7 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
     [Differences from .NET and gaps](docs/language/differences-and-gaps.md) · [Memory](docs/language/memory.md) ·
     [Interrupts](docs/language/interrupts.md) · [Date and time](docs/language/date-and-time.md)
   - **Hardware** ([`ChipSharp.Hardware`](docs/hardware/index.md)): [Pins](docs/hardware/pins.md) ·
-    [Serial ports](docs/hardware/uart.md) · [The console's port](docs/hardware/console-port.md) ·
+    [Serial ports](docs/hardware/uart.md) (frame formats, breaks, RS485 driver-enable) · [The console's port](docs/hardware/console-port.md) ·
     [Analog inputs](docs/hardware/adc.md) · [PWM](docs/hardware/pwm.md) · [Analog outputs](docs/hardware/dac.md) ·
     [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [I2C target](docs/hardware/i2c-target.md) · [SPI peripheral](docs/hardware/spi-peripheral.md) · [SD bus](docs/hardware/sd-bus.md) · [CAN bus](docs/hardware/can.md) · [Bit streams](docs/hardware/bitstream.md) · [I2S audio](docs/hardware/i2s.md) ·
     [Wi-Fi](docs/hardware/wifi.md) · [Bluetooth LE](docs/hardware/ble.md) · [USB devices](docs/hardware/usb-devices.md) · [Networking](docs/hardware/net.md) · [Wi-Fi access point](docs/hardware/wifi-access-point.md) · [ESP-NOW](docs/hardware/esp-now.md) · [In the simulators](docs/hardware/simulator.md)

@@ -122,6 +122,8 @@
     "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud), or the USB port
     "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
     "uartControl": true,  // Uart.Close and Uart.DetectBaud (the edges timed on SysTick: rp2350_uart.c)
+    "uartLine": true,     // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                          // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "adc": 4,             // analog inputs for Adc: GPIO 26-29 (the RP2350A's; datasheet 12.4.2.1, Table 1171)
     "adcTemperature": true, // and the temperature sensor, the ADC's input 4 (12.4.6)
     // PWM outputs: on GPIO 0-29, 8 slices of 2 (GPIO n and n + 16 are the same output); the chip's slices 8-11 reach
@@ -161,7 +163,10 @@
     "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
   },
   // the speeds the UARTs make from clk_peri (rp2350_uart.c: 150 MHz / (16 * the divisor), its integer part 1 to 65535)
-  "uart": { "baud": [144, 9375000] },
+  // Uart.Open's frame formats (RP2350 datasheet 12.1, UART registers, UARTLCR_H: WLEN 5 to 8 data bits, PEN and EPS parity, STP2
+  // two stop bits), all twelve of 7 or 8 data bits
+  "uart": { "baud": [144, 9375000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   "pwm": {
     // the PWM frequencies the slices make from clk_sys (rp2350_pwm.c), Hz
     "frequency": [9, 75000000]

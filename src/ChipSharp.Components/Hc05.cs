@@ -65,7 +65,7 @@ public struct Hc05 : ISerialPort
     private Hc05Core<UartPort, ModulePins> _core;
 
     /// <summary>
-    /// The module on UART <paramref name="port"/>, which <see cref="ChipSharp.Hardware.Uart.Open"/> has set up at the
+    /// The module on UART <paramref name="port"/>, which <see cref="ChipSharp.Hardware.Uart.Open(int, int, int, int)"/> has set up at the
     /// module's data speed (9600 from the factory), its KEY pin on <paramref name="key"/> (made an output, low: data mode)
     /// and its STATE pin on <paramref name="state"/> (made an input); -1 for a pin that is not wired.
     /// </summary>
