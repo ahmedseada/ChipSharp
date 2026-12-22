@@ -21,7 +21,8 @@
 //                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--usb-send <text>[@<ms>ms]]... [--usb-file <file>] [--usb-open <ms>]
-//                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-touch <ms>] [--no-usb-host]
+//                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-pause <ms>[-<ms>]]
+//                                              [--usb-touch <ms>] [--no-usb-host]
 //                                              [--flash-file <file to keep the flash in>]
 //                                              [--psram | --no-psram]
 //                                              [--adc <address>:A<n>=<volts>V[@<...>ms]]...

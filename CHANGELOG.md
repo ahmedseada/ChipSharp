@@ -1094,6 +1094,13 @@
   engine out and passed what the build then refused: `Ble` and `BleSerial` on the nRF52840 SuperMini, `ConsolePort`,
   the USB classes, stack buffers and a `catch`. The command an error ends with (`For every place, run: ...`) names the
   engine too, when it is not the target's own (docs/tools/chipsharp-command.md).
+- The USB console of the Pico, the RP2350-Zero and the nRF52840 SuperMini (`pico-usb`, `rp2350-zero-usb`,
+  `nrf52840-supermini-usb`): a PC that had the port open and took nothing (a terminal that hangs) stopped the program
+  for good once the 256-byte buffer was full, in `Console.Write` or in a failure's message: the chip slept, and nothing
+  was left to wake it when the 100 ms were over. It now looks at the time until then, and drops the bytes as the docs
+  say; it still sleeps in `Console.Read`. The STM32 boards always woke, by SysTick, and build as before, byte for byte,
+  as every board without the USB console does. The simulators' USB host has `--usb-pause` for such a PC
+  (docs/hardware/simulator.md).
 - ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
   that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
   again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the

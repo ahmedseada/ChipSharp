@@ -107,8 +107,9 @@ A program whose console is the chip's own USB port (the boards `pico-usb` and `r
 the USB controller, in both the Pico's and the RP2350's simulator (`tools/rp2040-sim/usb-host.mjs`), with the ATmega32U4
 simulator's options: it enumerates the device, opens its CDC serial port (115200 baud, DTR on) and prints each line the
 console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-open 300` opens the port then instead,
-`--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
-the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
+`--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-pause 300-2000` (these two only) has the PC take
+nothing from 300 to 2000 ms with the port open, as a terminal that hangs, `--usb-touch 600` does the 1200-baud touch (the
+run stops at the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
 The host has a driver for the [USB classes](usb-devices.md) too (`tools/rp2040-sim/usb-classes.mjs`). It reads the
 report descriptor and prints each report by it (`USB keyboard: e1 0b`, `USB mouse: buttons 1, X 5, Y -5, Wheel 0`), and

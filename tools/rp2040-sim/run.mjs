@@ -95,6 +95,7 @@
 //     [--usb-file <file>]                  the console's bytes, read from its bulk IN endpoint
 //     [--usb-open <ms>]                    the port opened at that time, not once the device is configured
 //     [--usb-port <baud>:<on|off>@<ms>ms]  SET_LINE_CODING and SET_CONTROL_LINE_STATE (DTR and RTS) at a time
+//     [--usb-pause <ms>[-<ms>]]            the PC reads nothing from that time (to the second), with the port open
 //     [--usb-touch <ms>]                   the 1200-baud touch at a time: the port at 1200 baud with DTR on, then off
 //     [--usb-lights, --usb-midi, --usb-scsi, --usb-disk-read, --usb-disk-raw, --usb-disk-reset, --usb-control]
 //                                          what the host does with the USB classes (usb-classes.mjs says each)
