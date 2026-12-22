@@ -124,7 +124,7 @@ public sealed class RP2040 : ICoreBus
             new UnimplementedPeripheral(this, "PIO0"), // placeholder until pio.ts is ported: new RPPIO(this, "PIO0", IRQ.PIO0_IRQ0, 0)
             new UnimplementedPeripheral(this, "PIO1"), // placeholder until pio.ts is ported: new RPPIO(this, "PIO1", IRQ.PIO1_IRQ0, 1)
         ];
-        UsbCtrl = new UnimplementedPeripheral(this, "USB"); // placeholder until usb.ts is ported: new RPUSBController(this, "USB")
+        UsbCtrl = new RPUSBController(this, "USB");
         Spi =
         [
             new RPSPI(this, "SPI0", IRQ.SPI0, new(DREQChannel.DREQ_SPI0_RX, DREQChannel.DREQ_SPI0_TX)),
@@ -229,7 +229,7 @@ public sealed class RP2040 : ICoreBus
 
     public UnimplementedPeripheral[] Pio { get; } // placeholder until pio.ts is ported: RPPIO[]
 
-    public UnimplementedPeripheral UsbCtrl { get; } // placeholder until usb.ts is ported: RPUSBController
+    public RPUSBController UsbCtrl { get; }
 
     public RPSPI[] Spi { get; }
 
@@ -445,7 +445,7 @@ public sealed class RP2040 : ICoreBus
         {
             var offset = address - DPRAM_START_ADDRESS;
             BinaryPrimitives.WriteUInt32LittleEndian(UsbDPRAM.AsSpan((int)offset), value);
-            // placeholder until usb.ts is ported: UsbCtrl.DPRAMUpdated(offset, value);
+            UsbCtrl.DPRAMUpdated(offset, value);
         }
         else if (address >= SIO_START_ADDRESS && address < SIO_START_ADDRESS + 0x10000000)
         {
