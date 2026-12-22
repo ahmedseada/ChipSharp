@@ -2,13 +2,13 @@ using System.Globalization;
 
 namespace ChipSharp.Simulators.Pdk14;
 
-/// <summary>The I/O space of a PDK14 chip, as its CPU reaches it: every register but FLAG (0x00) and SP (0x02).</summary>
+/// <summary>The I/O space of a Padauk chip, as its CPU reaches it: every register but FLAG (0x00) and SP (0x02).</summary>
 public interface IPdk14Io
 {
-    /// <summary>Reads I/O register <paramref name="address"/> (0x00-0x3F).</summary>
+    /// <summary>Reads I/O register <paramref name="address"/> (in the core's I/O space: 0x00-0x1F, 0x3F or 0x7F).</summary>
     byte Read(int address);
 
-    /// <summary>Writes I/O register <paramref name="address"/> (0x00-0x3F).</summary>
+    /// <summary>Writes I/O register <paramref name="address"/> (in the core's I/O space: 0x00-0x1F, 0x3F or 0x7F).</summary>
     void Write(int address, byte value);
 
     /// <summary>Timer16's counter, which ldt16 reads and stt16 writes.</summary>
@@ -18,7 +18,7 @@ public interface IPdk14Io
     void ResetWatchdog();
 }
 
-/// <summary>How a PDK14 CPU sleeps.</summary>
+/// <summary>How a Padauk CPU sleeps.</summary>
 public enum Pdk14Sleep
 {
     /// <summary>It runs.</summary>
@@ -32,14 +32,17 @@ public enum Pdk14Sleep
 }
 
 /// <summary>
-/// A Padauk PDK14 core (the PFS154's, and the PMS154's, PFS172's...): 14-bit instruction words, an 11-bit program counter
-/// (2K words), the accumulator A, FLAG (Z, C, AC, OV in bits 0-3) and SP in the I/O space, the stack in RAM (it grows
-/// up: call stores the return address at [SP], [SP+1] and adds 2), and every instruction of the Free-PDK PDK14 table
-/// (https://free-pdk.github.io/instruction-sets/PDK14) but mul, which the PFS154 does not have. Cycles as the Padauk
-/// datasheets give them: 1, 2 for goto, call, ret, reti, pcadd, idxm, ldsptl/ldspth, and a skip instruction that skips.
-/// The interrupt (<see cref="Interrupt"/>) pushes the PC as a call does, jumps to word 0x10 and turns the global
-/// interrupt enable off; reti turns it back on. An instruction the core does not have, or a RAM address past its end
-/// (idxm, the stack), throws <see cref="ProgramFault"/>.
+/// A Padauk core, PDK14 (the PFS154's, and the PMS154's, PFS172's...) unless another is given (<see cref="PdkCore"/>:
+/// PDK13, the PMS150C's; PDK15, the PFS173's): its instruction words (14 bits on PDK14), a program counter of as many bits
+/// as goto reaches (11: 2K words), the accumulator A, FLAG (Z, C, AC, OV in bits 0-3) and SP in the I/O space, the stack
+/// in RAM (it grows up: call stores the return address at [SP], [SP+1] and adds 2), and every instruction of the core's
+/// Free-PDK table (https://free-pdk.github.io/instruction-sets/PDK14, PDK13, PDK15) but mul, which no chip here has.
+/// Each word is decoded through the core's table (<see cref="PdkCore.Decode"/>); what an instruction does is the same on
+/// the three cores. Cycles as the Padauk datasheets give them: 1, 2 for goto, call, ret, reti, pcadd, idxm,
+/// ldsptl/ldspth, ldtabl/ldtabh, and a skip instruction that skips. The interrupt (<see cref="Interrupt"/>) pushes the PC
+/// as a call does, jumps to word 0x10 and turns the global interrupt enable off; reti turns it back on. An instruction the
+/// core does not have, one the chip may not have (<see cref="Pdk14ChipModel.Unsupported"/>), or a RAM address past its
+/// end (idxm, the stack), throws <see cref="ProgramFault"/>.
 /// </summary>
 public sealed class Pdk14Cpu
 {
@@ -54,25 +57,43 @@ public sealed class Pdk14Cpu
 
     private readonly IPdk14Io _io;
     private readonly int _pcMask;
+    private readonly IReadOnlyDictionary<PdkOp, string> _unsupported;
+    private readonly bool[] _isUnsupported;
 
-    /// <summary>A core with <paramref name="rom"/> (2^n words) and <paramref name="ram"/>, its I/O space <paramref name="io"/>.</summary>
-    public Pdk14Cpu(ushort[] rom, byte[] ram, IPdk14Io io)
+    /// <summary>
+    /// A core with <paramref name="rom"/> (2^n words, at most the core's <see cref="PdkCore.ProgramWords"/>) and
+    /// <paramref name="ram"/>, its I/O space <paramref name="io"/>: <paramref name="core"/>'s (PDK14 when null), less the
+    /// instructions in <paramref name="unsupported"/>, each with why the chip has it not.
+    /// </summary>
+    public Pdk14Cpu(ushort[] rom, byte[] ram, IPdk14Io io, PdkCore? core = null,
+        IReadOnlyDictionary<PdkOp, string>? unsupported = null)
     {
         ArgumentNullException.ThrowIfNull(rom);
         ArgumentNullException.ThrowIfNull(ram);
         ArgumentNullException.ThrowIfNull(io);
-        if (rom.Length == 0 || (rom.Length & (rom.Length - 1)) != 0 || rom.Length > 2048)
+        Core = core ?? PdkCore.Pdk14;
+        if (rom.Length == 0 || (rom.Length & (rom.Length - 1)) != 0 || rom.Length > Core.ProgramWords)
         {
-            throw new ArgumentException("A PDK14 core has 2^n words of program memory, at most 2048.", nameof(rom));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture,
+                $"A {Core.Name} core has 2^n words of program memory, at most {Core.ProgramWords}."), nameof(rom));
         }
 
         Rom = rom;
         Ram = ram;
         _io = io;
         _pcMask = rom.Length - 1;
+        _unsupported = unsupported ?? new Dictionary<PdkOp, string>();
+        _isUnsupported = new bool[Enum.GetValues<PdkOp>().Length];
+        foreach (var op in _unsupported.Keys)
+        {
+            _isUnsupported[(int)op] = true;
+        }
     }
 
-    /// <summary>Program memory, 14-bit words.</summary>
+    /// <summary>The core: its encodings and widths.</summary>
+    public PdkCore Core { get; }
+
+    /// <summary>Program memory, words of the core's width (14 bits on PDK14).</summary>
     public ushort[] Rom { get; }
 
     /// <summary>The RAM.</summary>
@@ -86,6 +107,12 @@ public sealed class Pdk14Cpu
 
     /// <summary>The stack pointer: the RAM address the next call stores its return address at.</summary>
     public byte Sp { get; set; }
+
+    /// <summary>
+    /// The value the program first wrote to SP (mov sp, a: SDCC's start-up writes the end of its variables there, where
+    /// the stack starts), or null before it has.
+    /// </summary>
+    public byte? StackStart { get; private set; }
 
     /// <summary>The program counter, a word address.</summary>
     public int Pc { get; set; }
@@ -107,68 +134,152 @@ public sealed class Pdk14Cpu
         var at = Pc;
         int op = Rom[at];
         Pc = (at + 1) & _pcMask;
-        switch (op >> 8)
+        var instruction = Core.Decode(op);
+        if (_isUnsupported[(int)instruction.Op])
         {
-            case 0x00:
-                return Miscellaneous(op, at);
-            case 0x01 when (op & 0xC0) == 0x80: // mov io, a
-                WriteIo(op & 0x3F, A);
+            throw new ProgramFault(string.Create(CultureInfo.InvariantCulture,
+                $"the program ran {PdkCore.Mnemonic(instruction.Op)} (0x{op:x4}) at pc 0x{at:x3}: {_unsupported[instruction.Op]}"));
+        }
+
+        var x = instruction.Operand;
+        switch (instruction.Op)
+        {
+            case PdkOp.Nop:
                 return 1;
-            case 0x01 when (op & 0xC0) == 0xC0: // mov a, io
-                A = ReadIo(op & 0x3F);
+            case PdkOp.Ldsptl or PdkOp.Ldspth: // a byte of the program word whose address the word at [SP] holds
+                return TableRead(Sp, instruction.Op == PdkOp.Ldsptl);
+            case PdkOp.Ldtabl or PdkOp.Ldtabh: // a byte of the program word whose address the word at [m] holds
+                return TableRead(x, instruction.Op == PdkOp.Ldtabl);
+            case PdkOp.AddcA:
+                A = Add(A, 0, Carry);
+                return 1;
+            case PdkOp.SubcA:
+                A = Subtract(A, 0, Carry);
+                return 1;
+            case PdkOp.IzsnA:
+                A = Add(A, 1, false);
+                return SkipIf(A == 0);
+            case PdkOp.DzsnA:
+                A = Subtract(A, 1, false);
+                return SkipIf(A == 0);
+            case PdkOp.PcaddA: // to the address of pcadd + A
+                Pc = (at + A) & _pcMask;
+                return 2;
+            case PdkOp.NotA:
+                A = (byte)~A;
                 SetZero(A);
                 return 1;
-            case 0x01:
-                throw Unknown(op, at);
-            case 0x02: // ret k
-                A = (byte)op;
+            case PdkOp.NegA:
+                A = (byte)-A;
+                SetZero(A);
+                return 1;
+            case PdkOp.SrA:
+                SetFlag(C, (A & 1) != 0);
+                A >>= 1;
+                return 1;
+            case PdkOp.SlA:
+                SetFlag(C, (A & 0x80) != 0);
+                A <<= 1;
+                return 1;
+            case PdkOp.SrcA:
+                var right = (byte)((A >> 1) | (Carry ? 0x80 : 0));
+                SetFlag(C, (A & 1) != 0);
+                A = right;
+                return 1;
+            case PdkOp.SlcA:
+                var left = (byte)((A << 1) | (Carry ? 1 : 0));
+                SetFlag(C, (A & 0x80) != 0);
+                A = left;
+                return 1;
+            case PdkOp.SwapA:
+                A = (byte)((A << 4) | (A >> 4));
+                return 1;
+            case PdkOp.Wdreset:
+                _io.ResetWatchdog();
+                return 1;
+            case PdkOp.Pushaf: // [SP] <- A, [SP+1] <- FLAG
+                Push(A, Flags);
+                return 1;
+            case PdkOp.Popaf:
+                Sp -= 2;
+                A = Load(Sp);
+                Flags = (byte)(Load(Sp + 1) & 0x0F);
+                return 1;
+            case PdkOp.Reset:
+                ResetRequested = true;
+                return 1;
+            case PdkOp.Stopsys:
+                Sleep = Pdk14Sleep.StopSys;
+                return 1;
+            case PdkOp.Stopexe:
+                Sleep = Pdk14Sleep.StopExe;
+                return 1;
+            case PdkOp.Engint:
+                InterruptsEnabled = true;
+                return 1;
+            case PdkOp.Disgint:
+                InterruptsEnabled = false;
+                return 1;
+            case PdkOp.Ret:
                 Return();
                 return 2;
-            case 0x03:
-                var word = op & 0x7E;
-                switch (op & 0x81)
-                {
-                    case 0x00: // stt16 m
-                        _io.Timer16 = (ushort)(Load(word) | (Load(word + 1) << 8));
-                        return 1;
-                    case 0x01: // ldt16 m
-                        var timer = _io.Timer16;
-                        Store(word, (byte)timer);
-                        Store(word + 1, (byte)(timer >> 8));
-                        return 1;
-                    case 0x80: // idxm m, a: [m] <- a
-                        Store(Load(word), A);
-                        return 2;
-                    default: // idxm a, m
-                        A = Load(Load(word));
-                        return 2;
-                }
-
-            case 0x04 or 0x05: // swapc io.n
-                var io = op & 0x3F;
-                var mask = 1 << ((op >> 6) & 7);
-                var value = ReadIo(io);
+            case PdkOp.Reti:
+                Return();
+                InterruptsEnabled = true;
+                return 2;
+            case PdkOp.XorIoA:
+                WriteIo(x, (byte)(ReadIo(x) ^ A));
+                return 1;
+            case PdkOp.MovIoA:
+                WriteIo(x, A);
+                return 1;
+            case PdkOp.MovAIo:
+                A = ReadIo(x);
+                SetZero(A);
+                return 1;
+            case PdkOp.RetK:
+                A = (byte)x;
+                Return();
+                return 2;
+            case PdkOp.Stt16:
+                _io.Timer16 = (ushort)(Load(x) | (Load(x + 1) << 8));
+                return 1;
+            case PdkOp.Ldt16:
+                var timer = _io.Timer16;
+                Store(x, (byte)timer);
+                Store(x + 1, (byte)(timer >> 8));
+                return 1;
+            case PdkOp.IdxmMA: // [m] <- a
+                Store(Load(x), A);
+                return 2;
+            case PdkOp.IdxmAM:
+                A = Load(Load(x));
+                return 2;
+            case PdkOp.SwapcIo: // the carry and bit n of io change places
+                var mask = 1 << instruction.Bit;
+                var value = ReadIo(x);
                 var bitWasSet = (value & mask) != 0;
-                WriteIo(io, (byte)(Carry ? value | mask : value & ~mask));
+                WriteIo(x, (byte)(Carry ? value | mask : value & ~mask));
                 SetFlag(C, bitWasSet);
                 return 1;
-            case >= 0x06 and <= 0x17:
-                return Memory(op, at);
-            case >= 0x18 and <= 0x1F: // t0sn, t1sn, set0, set1 io.n
-                return BitOperation(op, ReadIo(op & 0x3F), value => WriteIo(op & 0x3F, value));
-            case >= 0x20 and <= 0x27: // t0sn, t1sn, set0, set1 m.n (m 0-63)
-                return BitOperation(op, Load(op & 0x3F), value => Store(op & 0x3F, value));
-            case >= 0x28 and <= 0x2F:
-                return Immediate(op);
-            case >= 0x30 and <= 0x37: // goto k
-                Pc = op & 0x7FF & _pcMask;
+            case PdkOp.T0snIo or PdkOp.T1snIo or PdkOp.Set0Io or PdkOp.Set1Io:
+                return BitOperation(instruction.Op - PdkOp.T0snIo, instruction.Bit, ReadIo(x), v => WriteIo(x, v));
+            case PdkOp.T0snM or PdkOp.T1snM or PdkOp.Set0M or PdkOp.Set1M:
+                return BitOperation(instruction.Op - PdkOp.T0snM, instruction.Bit, Load(x), v => Store(x, v));
+            case >= PdkOp.CompAM and <= PdkOp.CneqsnAM:
+                return Memory(instruction.Op, x);
+            case >= PdkOp.AddAK and <= PdkOp.MovAK:
+                return Immediate(instruction.Op, (byte)x);
+            case PdkOp.Goto:
+                Pc = x & _pcMask;
                 return 2;
-            case >= 0x38 and <= 0x3F: // call k
+            case PdkOp.Call:
                 Push((byte)Pc, (byte)(Pc >> 8));
-                Pc = op & 0x7FF & _pcMask;
+                Pc = x & _pcMask;
                 return 2;
             default:
-                throw Unknown(op, at);
+                throw new ProgramFault(string.Create(CultureInfo.InvariantCulture,
+                    $"the program ran an instruction the {Core.Name} core does not have, 0x{op:x4}, at pc 0x{at:x3}"));
         }
     }
 
@@ -182,238 +293,159 @@ public sealed class Pdk14Cpu
         return 2;
     }
 
-    private int Miscellaneous(int op, int at)
+    /// <summary>ldsptl/ldspth, ldtabl/ldtabh: A, a byte of the program word whose address the RAM word at <paramref name="pointer"/> holds.</summary>
+    private int TableRead(int pointer, bool low)
+    {
+        var address = Load(pointer) | (Load(pointer + 1) << 8);
+        var code = Rom[address & _pcMask];
+        A = (byte)(low ? code : code >> 8);
+        return 2;
+    }
+
+    private int Memory(PdkOp op, int m)
     {
         switch (op)
         {
-            case 0x0000: // nop
-                return 1;
-            case 0x0006 or 0x0007: // ldsptl, ldspth: a byte of the program word whose address the word at [SP] holds
-                var address = Load(Sp) | (Load(Sp + 1) << 8);
-                var code = Rom[address & _pcMask];
-                A = (byte)(op == 0x0006 ? code : code >> 8);
-                return 2;
-            case 0x0060: // addc a
-                A = Add(A, 0, Carry);
-                return 1;
-            case 0x0061: // subc a
-                A = Subtract(A, 0, Carry);
-                return 1;
-            case 0x0062: // izsn a
-                A = Add(A, 1, false);
-                return SkipIf(A == 0);
-            case 0x0063: // dzsn a
-                A = Subtract(A, 1, false);
-                return SkipIf(A == 0);
-            case 0x0067: // pcadd a: to the address of pcadd + A
-                Pc = (at + A) & _pcMask;
-                return 2;
-            case 0x0068: // not a
-                A = (byte)~A;
-                SetZero(A);
-                return 1;
-            case 0x0069: // neg a
-                A = (byte)-A;
-                SetZero(A);
-                return 1;
-            case 0x006A: // sr a
-                SetFlag(C, (A & 1) != 0);
-                A >>= 1;
-                return 1;
-            case 0x006B: // sl a
-                SetFlag(C, (A & 0x80) != 0);
-                A <<= 1;
-                return 1;
-            case 0x006C: // src a
-                var right = (byte)((A >> 1) | (Carry ? 0x80 : 0));
-                SetFlag(C, (A & 1) != 0);
-                A = right;
-                return 1;
-            case 0x006D: // slc a
-                var left = (byte)((A << 1) | (Carry ? 1 : 0));
-                SetFlag(C, (A & 0x80) != 0);
-                A = left;
-                return 1;
-            case 0x006E: // swap a
-                A = (byte)((A << 4) | (A >> 4));
-                return 1;
-            case 0x0070: // wdreset
-                _io.ResetWatchdog();
-                return 1;
-            case 0x0072: // pushaf: [SP] <- A, [SP+1] <- FLAG
-                Push(A, Flags);
-                return 1;
-            case 0x0073: // popaf
-                Sp -= 2;
-                A = Load(Sp);
-                Flags = (byte)(Load(Sp + 1) & 0x0F);
-                return 1;
-            case 0x0075: // reset
-                ResetRequested = true;
-                return 1;
-            case 0x0076: // stopsys
-                Sleep = Pdk14Sleep.StopSys;
-                return 1;
-            case 0x0077: // stopexe
-                Sleep = Pdk14Sleep.StopExe;
-                return 1;
-            case 0x0078: // engint
-                InterruptsEnabled = true;
-                return 1;
-            case 0x0079: // disgint
-                InterruptsEnabled = false;
-                return 1;
-            case 0x007A: // ret
-                Return();
-                return 2;
-            case 0x007B: // reti
-                Return();
-                InterruptsEnabled = true;
-                return 2;
-            case >= 0x00C0 and <= 0x00FF: // xor io, a
-                WriteIo(op & 0x3F, (byte)(ReadIo(op & 0x3F) ^ A));
-                return 1;
-            default:
-                throw Unknown(op, at);
-        }
-    }
-
-    private int Memory(int op, int at)
-    {
-        var m = op & 0x7F;
-        switch (op >> 7)
-        {
-            case 0x0C: // comp a, m
+            case PdkOp.CompAM: // the flags of a - m
                 Subtract(A, Load(m), false);
                 return 1;
-            case 0x0D: // comp m, a
+            case PdkOp.CompMA:
                 Subtract(Load(m), A, false);
                 return 1;
-            case 0x0E: // nadd a, m: a <- m + -a
+            case PdkOp.NaddAM: // a <- m + -a
                 A = Add(Load(m), (byte)-A, false);
                 return 1;
-            case 0x0F: // nadd m, a: m <- -m + a
+            case PdkOp.NaddMA: // m <- -m + a
                 Store(m, Add((byte)-Load(m), A, false));
                 return 1;
-            case 0x10: // add m, a
+            case PdkOp.NmovAM: // a <- -m (PDK15)
+                A = Logic((byte)-Load(m));
+                return 1;
+            case PdkOp.NmovMA: // m <- -a (PDK15)
+                Store(m, Logic((byte)-A));
+                return 1;
+            case PdkOp.SwapM: // m's nibbles change places (PDK15)
+                var swap = Load(m);
+                Store(m, (byte)((swap << 4) | (swap >> 4)));
+                return 1;
+            case PdkOp.AddMA:
                 Store(m, Add(Load(m), A, false));
                 return 1;
-            case 0x11: // sub m, a: m <- m - a
+            case PdkOp.SubMA: // m <- m - a
                 Store(m, Subtract(Load(m), A, false));
                 return 1;
-            case 0x12: // addc m, a
+            case PdkOp.AddcMA:
                 Store(m, Add(Load(m), A, Carry));
                 return 1;
-            case 0x13: // subc m, a
+            case PdkOp.SubcMA:
                 Store(m, Subtract(Load(m), A, Carry));
                 return 1;
-            case 0x14: // and m, a
+            case PdkOp.AndMA:
                 Store(m, Logic((byte)(Load(m) & A)));
                 return 1;
-            case 0x15: // or m, a
+            case PdkOp.OrMA:
                 Store(m, Logic((byte)(Load(m) | A)));
                 return 1;
-            case 0x16: // xor m, a
+            case PdkOp.XorMA:
                 Store(m, Logic((byte)(Load(m) ^ A)));
                 return 1;
-            case 0x17: // mov m, a
+            case PdkOp.MovMA:
                 Store(m, A);
                 return 1;
-            case 0x18: // add a, m
+            case PdkOp.AddAM:
                 A = Add(A, Load(m), false);
                 return 1;
-            case 0x19: // sub a, m
+            case PdkOp.SubAM:
                 A = Subtract(A, Load(m), false);
                 return 1;
-            case 0x1A: // addc a, m
+            case PdkOp.AddcAM:
                 A = Add(A, Load(m), Carry);
                 return 1;
-            case 0x1B: // subc a, m
+            case PdkOp.SubcAM:
                 A = Subtract(A, Load(m), Carry);
                 return 1;
-            case 0x1C: // and a, m
+            case PdkOp.AndAM:
                 A = Logic((byte)(A & Load(m)));
                 return 1;
-            case 0x1D: // or a, m
+            case PdkOp.OrAM:
                 A = Logic((byte)(A | Load(m)));
                 return 1;
-            case 0x1E: // xor a, m
+            case PdkOp.XorAM:
                 A = Logic((byte)(A ^ Load(m)));
                 return 1;
-            case 0x1F: // mov a, m
+            case PdkOp.MovAM:
                 A = Logic(Load(m));
                 return 1;
-            case 0x20: // addc m
+            case PdkOp.AddcM:
                 Store(m, Add(Load(m), 0, Carry));
                 return 1;
-            case 0x21: // subc m
+            case PdkOp.SubcM:
                 Store(m, Subtract(Load(m), 0, Carry));
                 return 1;
-            case 0x22: // izsn m
+            case PdkOp.IzsnM:
                 var increased = Add(Load(m), 1, false);
                 Store(m, increased);
                 return SkipIf(increased == 0);
-            case 0x23: // dzsn m
+            case PdkOp.DzsnM:
                 var decreased = Subtract(Load(m), 1, false);
                 Store(m, decreased);
                 return SkipIf(decreased == 0);
-            case 0x24: // inc m
+            case PdkOp.IncM:
                 Store(m, Add(Load(m), 1, false));
                 return 1;
-            case 0x25: // dec m
+            case PdkOp.DecM:
                 Store(m, Subtract(Load(m), 1, false));
                 return 1;
-            case 0x26: // clear m
+            case PdkOp.ClearM:
                 Store(m, 0);
                 return 1;
-            case 0x27: // xch m
+            case PdkOp.XchM:
                 var old = Load(m);
                 Store(m, A);
                 A = old;
                 return 1;
-            case 0x28: // not m
+            case PdkOp.NotM:
                 Store(m, Logic((byte)~Load(m)));
                 return 1;
-            case 0x29: // neg m
+            case PdkOp.NegM:
                 Store(m, Logic((byte)-Load(m)));
                 return 1;
-            case 0x2A: // sr m
+            case PdkOp.SrM:
                 var sr = Load(m);
                 SetFlag(C, (sr & 1) != 0);
                 Store(m, (byte)(sr >> 1));
                 return 1;
-            case 0x2B: // sl m
+            case PdkOp.SlM:
                 var sl = Load(m);
                 SetFlag(C, (sl & 0x80) != 0);
                 Store(m, (byte)(sl << 1));
                 return 1;
-            case 0x2C: // src m
+            case PdkOp.SrcM:
                 var src = Load(m);
                 Store(m, (byte)((src >> 1) | (Carry ? 0x80 : 0)));
                 SetFlag(C, (src & 1) != 0);
                 return 1;
-            case 0x2D: // slc m
+            case PdkOp.SlcM:
                 var slc = Load(m);
                 Store(m, (byte)((slc << 1) | (Carry ? 1 : 0)));
                 SetFlag(C, (slc & 0x80) != 0);
                 return 1;
-            case 0x2E: // ceqsn a, m
+            case PdkOp.CeqsnAM:
                 var equal = Load(m);
                 Subtract(A, equal, false);
                 return SkipIf(A == equal);
-            case 0x2F: // cneqsn a, m
+            default: // cneqsn a, m
                 var other = Load(m);
                 Subtract(A, other, false);
                 return SkipIf(A != other);
-            default:
-                throw Unknown(op, at);
         }
     }
 
-    private int BitOperation(int op, byte value, Action<byte> store)
+    /// <summary>t0sn, t1sn, set0, set1 (<paramref name="kind"/> 0-3) of bit <paramref name="bit"/> of an I/O register or RAM byte.</summary>
+    private int BitOperation(int kind, int bit, byte value, Action<byte> store)
     {
-        var mask = 1 << ((op >> 6) & 7);
-        switch ((op >> 9) & 3)
+        var mask = 1 << bit;
+        switch (kind)
         {
             case 0: // t0sn
                 return SkipIf((value & mask) == 0);
@@ -428,30 +460,29 @@ public sealed class Pdk14Cpu
         }
     }
 
-    private int Immediate(int op)
+    private int Immediate(PdkOp op, byte k)
     {
-        var k = (byte)op;
-        switch (op >> 8)
+        switch (op)
         {
-            case 0x28: // add a, k
+            case PdkOp.AddAK:
                 A = Add(A, k, false);
                 return 1;
-            case 0x29: // sub a, k
+            case PdkOp.SubAK:
                 A = Subtract(A, k, false);
                 return 1;
-            case 0x2A: // ceqsn a, k
+            case PdkOp.CeqsnAK:
                 Subtract(A, k, false);
                 return SkipIf(A == k);
-            case 0x2B: // cneqsn a, k
+            case PdkOp.CneqsnAK:
                 Subtract(A, k, false);
                 return SkipIf(A != k);
-            case 0x2C: // and a, k
+            case PdkOp.AndAK:
                 A = Logic((byte)(A & k));
                 return 1;
-            case 0x2D: // or a, k
+            case PdkOp.OrAK:
                 A = Logic((byte)(A | k));
                 return 1;
-            case 0x2E: // xor a, k
+            case PdkOp.XorAK:
                 A = Logic((byte)(A ^ k));
                 return 1;
             default: // mov a, k
@@ -534,6 +565,7 @@ public sealed class Pdk14Cpu
                 break;
             case SpAddress:
                 Sp = value;
+                StackStart ??= value;
                 break;
             default:
                 _io.Write(address, value);
@@ -556,7 +588,4 @@ public sealed class Pdk14Cpu
     private ProgramFault OutsideRam(int address) => new(string.Create(CultureInfo.InvariantCulture,
         $"the program used RAM address 0x{address:x2}, past the end of the {Ram.Length} bytes of RAM, at pc 0x{Pc:x3} " +
         $"(SP 0x{Sp:x2}{(address >= Sp ? ": the stack has grown past the end of RAM" : "")})"));
-
-    private static ProgramFault Unknown(int op, int at) => new(string.Create(CultureInfo.InvariantCulture,
-        $"the program ran an instruction the PDK14 core does not have, 0x{op:x4}, at pc 0x{at:x3}"));
 }

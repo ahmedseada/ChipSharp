@@ -726,6 +726,17 @@
 - `chipsim pfs172` (new): the PFS172's model (`Pdk14Models.Pfs172`): its register map, PA5 push-pull, ROP at 0x3d, the
   ILRC at about 56 kHz. Its pull-lows and ADC are registers only.
 - `chipsim pfs122` (new): the PFS122's model (`Pdk14Models.Pfs122`), the PFS172's under its name.
+- chipsim's Padauk chips run on one CPU with a decode table per core (`PdkCore`): PDK13 (13-bit words, 1K words, the
+  PMS150C's), PDK14 (the PFS154's, as before) and PDK15 (15-bit words, 4K words, the PFS173's); each model says its
+  core, whether it has port B, the pins its timers drive and the instructions it lacks. The tables were checked against
+  SDCC's three Padauk assemblers, every form; every PDK14 run is as before, instruction by instruction.
+- `chipsim pms150c` and `chipsim pfs173` (new): the PMS150C's model (PDK13, 64 bytes of RAM, no port B, TM2's PWM on
+  PA3 or PA4) and the PFS173's (PDK15, 256 bytes, PB at 0x13, ROP at 0x67, the factory trims at 0xBED and 0xBEE; `xor
+  io, a` stops the run there, as the chip may not have it). Their target files come with the chips. Not yet tried on a
+  real board.
+- chipsim's `--stack` (new): at the end of a run on a Padauk chip, how deep the program's stack went, from where the
+  start-up put it to its deepest, and the worst the run shows with the interrupt on top, against the chip's RAM
+  (docs/targets/pfs154.md, "Examples for the PFS154").
 - chipsim's `--console <pin>[@<baud>]` (new): the text a program sends bit by bit on a pin, 8N1, read as a USB-UART
   adapter or easypdkprog's run mode reads it (the Padauk chips' console, `--console PA7`): its speed the one given or
   its first character's (a `U`, which, as easypdkprog does, it leaves out of the text), each line printed as

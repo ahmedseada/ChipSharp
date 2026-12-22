@@ -47,3 +47,12 @@ Every chip is built the same way, so that a new one is data and one runtime, not
   again from `chips/` and fails when they differ: after changing a description, run the tests once with
   `$env:CHIPSHARP_REGENERATE = "1"` to write them. The tests also check the descriptions against the target files'
   facts, and the addresses the RP2040's runtime defines by hand against its SVD.
+- **A Padauk chip in chipsim** (`src/ChipSharp.Simulators/Pdk14`): one CPU for every Padauk core, which decodes each
+  instruction word through its core's table (`PdkCore`: PDK13, the PMS150C's 13-bit words; PDK14, the PFS154's 14-bit
+  ones; PDK15, the PFS173's 15-bit ones), and one chip, as its model says. A new Padauk chip is a model in `Models`
+  (`Pdk14ChipModel`): its core, program memory and RAM, ILRC, factory trim words, ports (`PortBPins = 0` when it has no
+  port B), the I/O registers by its target file's names, its interrupt bits, the pins its timers' output codes drive
+  (`Tm2Outputs`, `Tm3Outputs`), and any instruction of its core it does not have (`Unsupported`, with why), with each
+  fact's source; and its line in `Simulation.Chips`, by the chip's name. The chip refuses a model whose registers lie
+  outside its core's I/O space (the assemblers would cut such an address to another register without a word), and
+  `SimulatorTargetTests` holds the model to the chip's target file.
