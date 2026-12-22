@@ -45,7 +45,8 @@ none`. So does one without `"bitstream"`, which the RP2040, the RP2350, the ESP3
 AVRs have: `ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'bluepill' has none`; one
 without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
-`"i2cTarget"` or `"spiPeripheral"`, which the RP2040, the RP2350, the ATmega328P, the STM32F103 and the STM32F411 have:
+`"i2cTarget"` or `"spiPeripheral"`, which the RP2040, the RP2350, the ATmega328P, the STM32F103, the STM32F411 and the
+ESP32-S3 have (the ESP32 the second alone):
 `ChipSharp.Hardware.I2cTarget makes the chip a device on another chip's I2C bus, which ChipSharp does not do on the target
 'esp32-devkitc'`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'

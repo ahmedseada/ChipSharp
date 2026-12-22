@@ -122,6 +122,13 @@ Pwm.Output(4, 50);                                                     // the LE
   late where ESP-IDF's timing says (`MISO_DELAY_MODE`, with `CK_I_EDGE` as the reset and ESP-IDF leave it). The CPU moves the bytes, 64 a transaction (SPI_W0-W15), no DMA. On the DevKitC
   SPI3's pins are free; SPI2's are JTAG's, and GPIO12 a strapping pin (a device that drives it high at reset makes the
   flash 1.8 V).
+- **As a device on another board's bus**: `SpiPeripheral` on SPI2 or SPI3, on any of the board's pins (RX any, SCK, TX
+  and the select ones that can drive), all four modes, to 3.3 MHz (APB / 12, through the GPIO matrix: TRM v5.9, 20.4.2),
+  64 bytes a transfer, in the controller's data registers: its DMA loses transfers whose length is not a multiple of 4. The
+  select pin's edges come by the GPIO block's second interrupt output (GPIO_NMI, an ordinary interrupt of level 1 on CPU
+  interrupt 8), so `Pin.Watch` on other pins goes on beside it. It drives its TX when it is not selected too
+  ([SPI peripheral](../hardware/spi-peripheral.md)). **No `I2cTarget`**: this chip's I2C controller cannot hold the clock as
+  a device, so a late answer would be lost, and `chipsharp check` says so ([I2C target](../hardware/i2c-target.md#what-each-chip-does)).
 - **Analog inputs**: ADC1's GPIO 32-39 and ADC2's 0, 2, 4, 12-15 and 25-27 (on the DevKitC's headers 36, 39, 32-35, 4, 13,
   14 and 25-27: no strapping pin), 12 bits (0 to 4095), every one at 12 dB, one conversion at a time on the RTC
   controllers as ESP-IDF's `adc_oneshot` does it. ADC2 belongs to Wi-Fi while Wi-Fi runs; the freestanding build runs no

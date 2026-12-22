@@ -180,6 +180,12 @@
   `tools/stm32-sim/device-mode.mjs` (new) an STM32 as the device in Renode. Every program that does not use them is built
   as before, byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/i2c-target.md and
   spi-peripheral.md, both with the wiring of two boards).
+- `I2cTarget` and `SpiPeripheral` on the ESP32-S3, and `SpiPeripheral` on the ESP32: both buses of each, on any of the
+  board's pins, all four SPI modes. The ESP32-S3 holds the I2C clock at every byte of a write until it is taken, and its DMA
+  moves transfers of up to 4095 bytes; the ESP32 takes 64 bytes a transfer, to 3.3 MHz. The ESP32 has no `I2cTarget`, as
+  its I2C controller cannot hold the clock as a device, and `chipsharp check` gives that reason; nor has either chip these
+  classes in a program that uses `Wifi`, which is built with ESP-IDF. Every other program is built as before, byte for byte.
+  Checked in ChipSharp's simulator with a device side written for it; not yet tried on a real board.
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
