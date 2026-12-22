@@ -4,12 +4,16 @@
 //     --serial 1=tmc2209[@1|@2|@3|@noisy|@deaf]    a TMC2209 stepper driver's one-wire port (tmc2209.mjs)
 //     --serial 1=modbus[@8n1|@echo|@junk|...]      a Modbus RTU unit, number 17 (modbus-unit.mjs has the options);
 //                                                  with --uart-timing, or Uart.WaitSent does not wait
+//     --serial 1=espat[@3.3|@1.7|@example.com=127.0.0.1:8080|...]
+//                                                  an ESP-AT Wi-Fi modem, its connections the PC's own sockets
+//                                                  (espat.mjs has the options; several with commas)
 //
 // rp2040js hands a byte on the moment the program writes it; a wire takes its frame's bits' time for it (ten at 8N1,
 // eleven at 8E1). So a SerialWire gives each byte its time on the wire at the port's speed, one after another, and hands
 // the device a byte when its stop bit has ended; what the device sends reaches the chip's RX the same way.
 
 import { DfPlayer, DFPLAYER_OPTIONS } from './dfplayer.mjs';
+import { ESPAT_USAGE, EspAtModem, parseEspAt } from './espat.mjs';
 import { MODBUS_OPTIONS, ModbusUnit } from './modbus-unit.mjs';
 import { Tmc2209, TMC2209_OPTIONS } from './tmc2209.mjs';
 
@@ -17,18 +21,25 @@ const DEVICES = {
   dfplayer: { options: DFPLAYER_OPTIONS, make: (wire, clock, report, option) => new DfPlayer(wire, clock, report, option) },
   tmc2209: { options: TMC2209_OPTIONS, make: (wire, clock, report, option) => new Tmc2209(wire, clock, report, option) },
   modbus: { options: MODBUS_OPTIONS, make: (wire, clock, report, option) => new ModbusUnit(wire, clock, report, option) },
+  espat: { options: ESPAT_USAGE, parse: parseEspAt, make: (wire, clock, report, option) => new EspAtModem(wire, clock, report, option) },
 };
 
 export const SERIAL_USAGE = `[--serial <uart>=<${Object.keys(DEVICES).join('|')}>[@<option>]]...`;
 
-// The device a --serial value names, e.g. "1=dfplayer@boot"; { error } when it is not valid.
-export function parseSerialOption(value) {
-  const match = /^([01])=([a-z0-9]+)(?:@([a-z0-9]+))?$/.exec(value ?? '');
-  const device = match === null ? undefined : DEVICES[match[2]];
+// The device a --serial value names, e.g. "1=dfplayer@boot"; { error } when it is not valid. A device with options of a
+// kind of its own reads them itself. uarts: the chip's (the Uno has 0 alone).
+export function parseSerialOption(value, uarts = [0, 1]) {
+  const match = /^([01])=([a-z0-9]+)(?:@(.+))?$/.exec(value ?? '');
+  const device = match === null || !uarts.includes(Number(match[1])) ? undefined : DEVICES[match[2]];
+  if (device?.parse !== undefined) {
+    const { error, option } = device.parse(match[3]);
+    return error !== undefined ? { error: `--serial ${value}: ${error}` } : { port: Number(match[1]), device: match[2], option };
+  }
+
   if (device === undefined || (match[3] !== undefined && !device.options.includes(match[3]))) {
-    return { error: `--serial takes a UART (0 or 1), a device and maybe an option of its own: ` +
+    return { error: `--serial takes a UART (${uarts.join(' or ')}), a device and maybe an option of its own: ` +
       `${Object.entries(DEVICES).map(([name, { options }]) => `${name}[@${options.join('|')}]`).join(', ')}, ` +
-      `e.g. 1=dfplayer, not '${value}'.` };
+      `e.g. ${uarts.at(-1)}=dfplayer, not '${value}'.` };
   }
 
   return { port: Number(match[1]), device: match[2], option: match[3] ?? null };
