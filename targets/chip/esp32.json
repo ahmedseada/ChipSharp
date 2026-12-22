@@ -200,8 +200,10 @@
   //     sdkconfig.esp32). TIMG0 stays ESP-IDF's: esp_timer's LAC timer (esp_timer/Kconfig CONFIG_ESP_TIMER_IMPL_TG0_LAC)
   //     and the task watchdog's MWDT0 (esp_system/task_wdt/task_wdt_impl_timergroup.c), where the freestanding runtime
   //     keeps its clock and its timer event;
-  //   "capabilities": Wi-Fi on; what ESP-IDF's runtime has nothing for yet off (wave 2's piece E), the ESP32's own DAC,
-  //     Uart.Close and DetectBaud among them;
+  //   "capabilities": Wi-Fi on; what ESP-IDF's runtime has nothing for yet off (wave 2's piece E), Uart.Close and
+  //     DetectBaud among them; PWM, the ADC and the DAC (piece E2a: src/ChipSharp.Runtime.EspIdf/espidf_pwm.c,
+  //     espidf_adc.c, espidf_dac.c) are the chip's own above, so the block says nothing of them (the ADC's ADC1 only while
+  //     Wi-Fi is on: "adc2" below; no temperature sensor, as without Wifi);
   //   "adc2": ADC2's channels 0-9, GPIO 4, 0, 2, 15, 13, 12, 14, 27, 25 and 26 ("pinFunctions.adc" below after ADC1's
   //     eight; ESP-IDF's soc/esp32 adc_channel.h), the radio's while Wi-Fi is on (ESP-IDF v6.1.1's docs/en/api-reference/
   //     peripherals/adc/adc_oneshot.rst, "Hardware Limitations", for the ESP32: "ADC2 is also used by Wi-Fi"; its
@@ -217,7 +219,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "uart": 0, "adc": 0, "adcTemperature": false, "pwm": 0, "dac": 0, "i2c": false,
+    "capabilities": { "wifi": true, "uart": 0, "i2c": false,
                       "spi": false, "pulseCounter": 0, "bitstream": false, "storage": false, "externalFlash": false,
                       "uartControl": false },
     "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]

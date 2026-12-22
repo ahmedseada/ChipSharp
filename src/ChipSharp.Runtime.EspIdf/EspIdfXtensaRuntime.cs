@@ -24,7 +24,9 @@ namespace ChipSharp.Runtime.EspIdf;
 /// Wi-Fi, <see cref="WifiFileName"/> (the contract's Wi-Fi section on esp_wifi, QEMU's OpenCores MAC or no network); and,
 /// on a target whose ESP-IDF build has them (the ESP32-S3's: Wi-Fi wave 2, piece E1), the serial ports with the uart event
 /// (<see cref="UartFileName"/>), I2C (<see cref="I2cFileName"/>) and SPI (<see cref="SpiFileName"/>) with the header they
-/// share (<see cref="PeripheralsHeaderFileName"/>), in every program of the target whether it calls them or not (ESP-IDF's
+/// share (<see cref="PeripheralsHeaderFileName"/>), and PWM (<see cref="PwmFileName"/>), the ADC with the S3's temperature
+/// sensor (<see cref="AdcFileName"/>) and the ESP32's DAC (<see cref="DacFileName"/>) with theirs
+/// (<see cref="AnalogHeaderFileName"/>: piece E2a), in every program of the target whether it calls them or not (ESP-IDF's
 /// link drops what nothing calls: -Wl,--gc-sections, ESP-IDF v6.1.1's CMakeLists.txt line 291, with -ffunction-sections
 /// and -fdata-sections, tools/cmake/build.cmake line 178), so that the generated component stays the same.</item>
 /// <item><see cref="Sdkconfig"/>: the runtime's lines (<see cref="RuntimeSdkconfigFileName"/>: FreeRTOS at 1 kHz, the
@@ -33,7 +35,8 @@ namespace ChipSharp.Runtime.EspIdf;
 /// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>).</item>
 /// <item><see cref="Components"/>: the HAL components of the peripherals' LL headers (esp_hal_i2c's hal/i2c_ll.h,
 /// esp_hal_gpspi's hal/spi_ll.h; hal/uart_ll.h and hal/gpio_ll.h come with esp_hw_support, which every component
-/// requires), on a target whose ESP-IDF build has I2C and SPI, for every program of it.</item>
+/// requires), on a target whose ESP-IDF build has I2C and SPI, for every program of it; and esp_hal_ledc (hal/ledc_ll.h)
+/// and esp_hal_ana_conv (hal/adc_ll.h, hal/dac_ll.h, hal/temperature_sensor_ll.h) where it has PWM, the ADC or the DAC.</item>
 /// </list>
 /// The program's own handlers of the target's events are its objects' (chipsharp_isr_irq&lt;n&gt;, with n the target's
 /// "interrupts" table's "irq"); the glue calls them from the interrupts it allocates on the program's core.
@@ -60,6 +63,21 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>The SPI buses: the "spi" capability's functions.</summary>
     public const string SpiFileName = "espidf_spi.c";
+
+    /// <summary>
+    /// The header the analog parts' files share (<see cref="PwmFileName"/>, <see cref="AdcFileName"/>,
+    /// <see cref="DacFileName"/>: ESP-IDF's locks they take, the failure stop's pointer, the pads).
+    /// </summary>
+    public const string AnalogHeaderFileName = "espidf_analog.h";
+
+    /// <summary>The PWM outputs on the LEDC: the "pwm" capability's functions (Wi-Fi wave 2, piece E2a).</summary>
+    public const string PwmFileName = "espidf_pwm.c";
+
+    /// <summary>The analog inputs on ADC1 and the S3's temperature sensor: the "adc" capability's functions.</summary>
+    public const string AdcFileName = "espidf_adc.c";
+
+    /// <summary>The ESP32's DAC outputs: the "dac" capability's functions.</summary>
+    public const string DacFileName = "espidf_dac.c";
 
     /// <summary>The sdkconfig lines every ESP-IDF build of this runtime has.</summary>
     public const string RuntimeSdkconfigFileName = "sdkconfig.runtime";
@@ -130,12 +148,21 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. HardwareContract.Has(target, "i2c") ? new[] { I2cFileName } : [],
             .. HardwareContract.Has(target, "spi") ? new[] { SpiFileName } : [],
         ];
+        // PWM, the ADC and the DAC (Wi-Fi wave 2, piece E2a), on a target whose ESP-IDF build has them, likewise
+        string[] analog =
+        [
+            .. HardwareContract.Has(target, "pwm") ? new[] { PwmFileName } : [],
+            .. HardwareContract.Has(target, "adc") ? new[] { AdcFileName } : [],
+            .. HardwareContract.Has(target, "dac") ? new[] { DacFileName } : [],
+        ];
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
             .. features.Contains(EspIdfBuild.Wifi) ? new[] { Source(WifiFileName) } : [],
             .. peripherals.Length > 0 ? new[] { Source(PeripheralsHeaderFileName) } : [],
             .. peripherals.Select(Source),
+            .. analog.Length > 0 ? new[] { Source(AnalogHeaderFileName) } : [],
+            .. analog.Select(Source),
         ]);
     }
 
@@ -156,6 +183,11 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         [
             .. HardwareContract.Has(target, "i2c") ? new[] { "esp_hal_i2c" } : [],
             .. HardwareContract.Has(target, "spi") ? new[] { "esp_hal_gpspi" } : [],
+            // E2a: hal/ledc_ll.h is esp_hal_ledc's (its CMakeLists.txt: INCLUDE_DIRS "<chip>/include", REQUIRES soc hal);
+            // hal/adc_ll.h, hal/dac_ll.h, hal/temperature_sensor_ll.h and temperature_sensor_periph.h are
+            // esp_hal_ana_conv's, which esp_hw_support already builds (its CMakeLists.txt line 24, PRIV_REQUIRES)
+            .. HardwareContract.Has(target, "pwm") ? new[] { "esp_hal_ledc" } : [],
+            .. HardwareContract.Has(target, "adc") || HardwareContract.Has(target, "dac") ? new[] { "esp_hal_ana_conv" } : [],
         ];
     }
 
