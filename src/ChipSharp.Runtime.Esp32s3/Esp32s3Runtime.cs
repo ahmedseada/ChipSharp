@@ -52,12 +52,15 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// and others do not (<see cref="OptionalPsram"/>: the DevKitC-1's "link.heap" lists it after its SRAM), the same file
 /// gives <c>chipsharp_heap_optional</c> instead: the PSRAM joins the heap when it answers, else the program runs on the
 /// SRAM (the header <see cref="XtensaRuntime.HeapOptionalHeader"/> says so).</item>
+/// <item><see cref="I2cTargetFileName"/>, and <see cref="DeviceHeaderFileName"/> with the shared layer's
+/// espressif_spi_peripheral.c, for a program that uses ChipSharp.Hardware's I2cTarget or SpiPeripheral: I2C0 and I2C1,
+/// GP-SPI2 and GP-SPI3 as another chip's device (<see cref="IDeviceModeRuntime"/>).</item>
 /// </list>
 /// The program runs from SRAM1, where the ROM loads it (the code at its instruction-bus addresses, the rest at its
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
 /// (targets/chip/esp32s3.json says how and why).
 /// </summary>
-public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
+public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, IDeviceModeRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32s3_boot.c";
@@ -131,6 +134,18 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
         ArgumentNullException.ThrowIfNull(target);
         return EspressifRuntime.Storage(Rom);
     }
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "esp32s3_i2c_target.c";
+
+    /// <summary>This chip's half of ChipSharp.Hardware.SpiPeripheral: its controllers, their GDMA, pins and interrupt.</summary>
+    public const string DeviceHeaderFileName = "esp32s3_device.h";
+
+    /// <summary>I2cTarget's file (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) => new([Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) => EspressifRuntime.SpiPeripheral(Source(DeviceHeaderFileName));
 
     /// <summary>The ESP32-S3's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
     private static EspStorageRom Rom { get; } = new("ESP32-S3", "esp32s3/ld/esp32s3.rom.ld", ImageOffset: 0x0u,

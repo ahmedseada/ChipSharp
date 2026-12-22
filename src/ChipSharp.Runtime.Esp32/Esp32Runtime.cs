@@ -42,12 +42,14 @@ namespace ChipSharp.Runtime.Esp32;
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
 /// header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out).</item>
+/// <item><see cref="DeviceHeaderFileName"/> with the Espressif layer's espressif_spi_peripheral.c, for a program that uses
+/// <c>SpiPeripheral</c>: SPI2 and SPI3 as another chip's device (<see cref="IDeviceModeRuntime"/>).</item>
 /// </list>
 /// The program runs from IRAM and DRAM, where the ROM loads it: the image at flash offset 0x1000, every segment loaded where
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, IDeviceModeRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -179,6 +181,19 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
         Cache = 2, CacheCtrl = 0x3FF00040u, CacheEnable = 0x8u, CacheState = 0x3FF003F0u, CacheStateMask = 0x0007FF80u,
         CacheStateIdle = 0x00000080u, PsramWindow = 0x3F800000u, PsramWindowEnd = 0x3FC00000u,
     };
+
+    /// <summary>This chip's half of ChipSharp.Hardware.SpiPeripheral: its controllers, pins and interrupt.</summary>
+    public const string DeviceHeaderFileName = "esp32_device.h";
+
+    /// <summary>
+    /// None: the ESP32's I2C controller cannot hold the clock as a target (ESP-IDF v6.1.1, api-reference/peripherals/i2c:
+    /// "does not support clock stretching when operating as a slave"), so a late answer would be lost, and ChipSharp has no
+    /// I2cTarget on it: its target has no <c>"i2cTarget"</c>, and nothing asks for these.
+    /// </summary>
+    public RuntimeSources I2cTarget(TargetDescription target) => new([]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) => EspressifRuntime.SpiPeripheral(Source(DeviceHeaderFileName));
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, its

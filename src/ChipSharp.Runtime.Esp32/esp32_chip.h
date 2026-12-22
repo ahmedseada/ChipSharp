@@ -24,10 +24,12 @@
 //   13  UART0-2 (34-36) once Uart.Open has opened them, and FROM_CPU_INTR0 (24) from the first   esp32_uart.c
 //       Uart.Watch: bytes into the ports' buffers, which the runtime's handler turns into the
 //       uart event
+//   17  GPIO_NMI (23): the select pins' levels, in a program with SpiPeripheral                 espressif_spi_peripheral.c
 //   18  the uart event, the program's: no source, never enabled; the handler of 13 calls its     esp32_uart.c
 //       entry
 //
-// 17 is free. The handlers run one at a time (the entry runs them with PS.INTLEVEL 1), all at level 1.
+// The SPI peripheral's event has the number 33, past the core's. The handlers run one at a time (the entry runs them with
+// PS.INTLEVEL 1), all at level 1.
 //
 // Waiting. WAITI 0 lowers PS.INTLEVEL to 0 and stops the core until an interrupt, in one instruction (Xtensa ISA,
 // WAITI): with the interrupts masked while the code checks whether what it waits for has come, an interrupt that comes

@@ -184,6 +184,25 @@ public static class EspressifRuntime
     }
 
     /// <summary>
+    /// The C file of ChipSharp.Hardware.SpiPeripheral on the ESP32 and the ESP32-S3; only a program that uses it has it.
+    /// </summary>
+    public const string SpiPeripheralFileName = "espressif_spi_peripheral.c";
+
+    /// <summary>What <see cref="SpiPeripheralFileName"/> shares with each chip's header, and what that header defines.</summary>
+    public const string SpiPeripheralHeaderFileName = "espressif_spi_peripheral.h";
+
+    /// <summary>
+    /// SpiPeripheral's files for a chip (a program that uses it has them, through the chip runtime's
+    /// <see cref="IDeviceModeRuntime"/>): the shared two and <paramref name="chipHeader"/>, the chip's half ("esp32_device.h",
+    /// "esp32s3_device.h"), by whose name <see cref="SpiPeripheralFileName"/> knows the chip.
+    /// </summary>
+    public static RuntimeSources SpiPeripheral(GeneratedFile chipHeader)
+    {
+        ArgumentNullException.ThrowIfNull(chipHeader);
+        return new RuntimeSources([Source(SpiPeripheralHeaderFileName), chipHeader, Source(SpiPeripheralFileName)]);
+    }
+
+    /// <summary>
     /// The header that finds a program's code and constants in the flash (a program too big for the SRAM, which runs its
     /// code from there: <see cref="CodeInFlashRuntime"/>), for the chip's start-up file that maps them and for Storage.
     /// </summary>
