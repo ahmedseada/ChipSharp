@@ -70,7 +70,7 @@ network sent a message. Check a message's length and contents before you use it.
 | `Address` | This board's own address, which others send to; `Ipv6Address.None` while it is not connected |
 | `Open(port)` | Opens the UDP port, 1 to 65535: messages to it are kept from then on, and `Send` sends from it. One at a time |
 | `Close()` | Closes it and drops the messages waiting |
-| `Send(to, port, data)` | Sends 0 to `MaxMessage` (1232) bytes to a board, or to all of them: `true` once it is on its way |
+| `Send(to, port, data)` | Sends 0 to `MaxMessage` (1224) bytes to a board, or to all of them: `true` once it is on its way |
 | `Receive(buffer, out from)` | The oldest message that came, cut to the buffer, and who sent it: its length, or -1 when none waits. With `out port` also the port it was sent from |
 | `Error` | Why the last call was `false` (`ThreadError`) |
 

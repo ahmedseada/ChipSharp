@@ -2,7 +2,7 @@ namespace ChipSharp.Library;
 
 /// <summary>
 /// ChipSharp's C# for <see cref="ChipSharp.Hardware.ThreadNetwork"/>: each member checks its arguments as every target does
-/// (the name 1 to 16 bytes of UTF-8, a timeout above 0, a port of 1 to 65535, a message of at most 1232 bytes) and hands them
+/// (the name 1 to 16 bytes of UTF-8, a timeout above 0, a port of 1 to 65535, a message of at most 1224 bytes) and hands them
 /// to the runtime (<see cref="ChipRuntime"/>): an address as four numbers, the credentials as their bytes (the text's hex
 /// digits are read and written here), a code as its upper-case letters. What a person typed is no mistake of the program's:
 /// text that is no credentials or no code goes over as 0 bytes, which the runtime answers with the error. The runtime's side
@@ -25,7 +25,7 @@ internal static class ThreadNetwork
 
     public const int MaxCredentials = CredentialBytes * 2;
 
-    public const int MaxMessage = 1232;
+    public const int MaxMessage = 1224;
 
     public static bool HasNetwork => ChipRuntime.ThreadHasNetwork();
 
@@ -151,7 +151,7 @@ internal static class ThreadNetwork
         CheckPort(port);
         if (data.Length > MaxMessage)
         {
-            Runtime.Throw("System.ArgumentException", "A Thread message has at most 1232 bytes (ThreadNetwork.MaxMessage).",
+            Runtime.Throw("System.ArgumentException", "A Thread message has at most 1224 bytes (ThreadNetwork.MaxMessage).",
                 "data");
         }
 

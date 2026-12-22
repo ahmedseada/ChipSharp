@@ -84,7 +84,7 @@ void chipsharp_thread_received(const u8 *from, s32 port, const u8 *data, s32 cou
 #define ROLE_ROUTER 2
 
 // The most bytes of a message and of the credentials, and a joining code's shortest and longest (chipsharp_thread.c).
-#define MESSAGE_BYTES 1232
+#define MESSAGE_BYTES 1224
 #define CREDENTIAL_BYTES 254
 #define CODE_MINIMUM 6u
 #define CODE_MAXIMUM 32u
@@ -496,7 +496,7 @@ static int parse_bytes(const char *text, unsigned int count, unsigned int at, st
 
         if (count - at - 2 > MESSAGE_BYTES)
         {
-            put(why, "a message has at most 1232 bytes");
+            put(why, "a message has at most 1224 bytes");
             return 0;
         }
 
@@ -523,7 +523,7 @@ static int parse_bytes(const char *text, unsigned int count, unsigned int at, st
 
         if (s->count == MESSAGE_BYTES)
         {
-            put(why, "a message has at most 1232 bytes");
+            put(why, "a message has at most 1224 bytes");
             return 0;
         }
 

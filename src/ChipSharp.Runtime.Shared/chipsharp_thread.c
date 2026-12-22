@@ -118,7 +118,10 @@ void chipsharp_thread_port_unlock(void);
 
 #define ADDRESS_BYTES 16
 #define CREDENTIAL_BYTES 254
-#define MESSAGE_BYTES 1232        // IPv6's 1280 (OpenThread's OPENTHREAD_CONFIG_IP6_MAX_DATAGRAM_LENGTH), less 40 for its header and 8 for UDP's
+// The longest message that can come: IPv6's 1280 (OpenThread's OPENTHREAD_CONFIG_IP6_MAX_DATAGRAM_LENGTH), less 40 for its
+// header and 8 for UDP's. ThreadNetwork.Send stops at 1224 (MaxMessage): one to all boards has 8 bytes more of headers (its
+// multicast option, RFC 7731), and OpenThread drops a longer one without a word.
+#define MESSAGE_BYTES 1232
 #define CODE_MINIMUM 6            // OpenThread's src/core/meshcop/meshcop.hpp, JoinerPskd
 #define CODE_MAXIMUM 32
 

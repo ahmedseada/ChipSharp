@@ -49,10 +49,10 @@ public static class ThreadNetwork
     public const int MaxCredentials = 508;
 
     /// <summary>
-    /// The most bytes a message has. A short one goes further: the radio's frames have 127 bytes, headers included, a longer
-    /// message goes out in pieces, and it is lost when one of them is.
+    /// The most bytes <see cref="Send"/> takes, to one board or to all of them. A short message goes further: the radio's
+    /// frames have 127 bytes, headers included, a longer message goes out in pieces, and it is lost when one of them is.
     /// </summary>
-    public const int MaxMessage = 1232;
+    public const int MaxMessage = 1224;
 
     /// <summary>
     /// True when the board keeps a network's credentials, from <see cref="Create"/>, <see cref="Import"/> or

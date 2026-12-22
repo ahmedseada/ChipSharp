@@ -332,7 +332,7 @@ public sealed class ThreadHostTests : IDisposable
     [InlineData("host-c")]
     public async Task Messages_that_wait_too_long_make_room_oldest_first_and_the_longest_fits(string target)
     {
-        // 2048 bytes wait, each message with 20 of its own: of 10 of 300 bytes the last 6; then one of 1232 alone after a small one
+        // 2048 bytes wait, each message with 20 of its own: of 10 of 300 bytes the last 6; then one of 1224 alone after a small one
         var run = await RunAsync("""
             Span<byte> message = stackalloc byte[ThreadNetwork.MaxMessage];
             Console.WriteLine($"{ThreadNetwork.Join()} {ThreadNetwork.Open(5683)}");
@@ -354,7 +354,7 @@ public sealed class ThreadHostTests : IDisposable
             """, "Queue", target, "0 keep\n0 up\n" + string.Concat(Enumerable.Range(1, 10).Select(i =>
                 $"5 message 2 1 5683 {i:X2}{string.Concat(Enumerable.Repeat(" 00", 298))} {i + 100:X2}\n")) + "6 down\n30 up\n");
 
-        Assert.Equal("True True\n300:5,105 300:6,106 300:7,107 300:8,108 300:9,109 300:10,110 True True\n1\n1232 True\n", run.Output);
+        Assert.Equal("True True\n300:5,105 300:6,106 300:7,107 300:8,108 300:9,109 300:10,110 True True\n1\n1224 True\n", run.Output);
     }
 
     public static TheoryData<string, string> Stops => new()
@@ -368,7 +368,7 @@ public sealed class ThreadHostTests : IDisposable
         { "ThreadNetwork.Open(zero);", "System.ArgumentOutOfRangeException" },
         { "ThreadNetwork.Open(zero + 65536);", "System.ArgumentOutOfRangeException" },
         { "ThreadNetwork.Open(1); ThreadNetwork.Send(Ipv6Address.None, 1, 1);", "System.ArgumentException: A Thread message needs an address to go to: Ipv6Address.None is none. (Parameter 'to')" },
-        { "ThreadNetwork.Open(1); ThreadNetwork.Send(Ipv6Address.AllNodes, 1, new byte[1233]);", "System.ArgumentException: A Thread message has at most 1232 bytes (ThreadNetwork.MaxMessage). (Parameter 'data')" },
+        { "ThreadNetwork.Open(1); ThreadNetwork.Send(Ipv6Address.AllNodes, 1, new byte[1225]);", "System.ArgumentException: A Thread message has at most 1224 bytes (ThreadNetwork.MaxMessage). (Parameter 'data')" },
         { "ThreadNetwork.Create(\"Workshop\"); ThreadNetwork.Send(Ipv6Address.AllNodes, 1, 1);", "System.InvalidOperationException: ThreadNetwork.Send sends from the open port, and none is open: call ThreadNetwork.Open first." },
     };
 
@@ -426,8 +426,8 @@ public sealed class ThreadHostTests : IDisposable
         ("5 message 2 1 1 0G", 1, "\"0G\" is not a byte"),
         ("5 message 2 1 1 \"text", 1, "a message's text ends with a double quote"),
         ("5 message 2 1 1 \"", 1, "a message's text ends with a double quote"),
-        ("5 message 2 1 1" + string.Concat(Enumerable.Repeat(" 00", 1233)), 1, "a message has at most 1232 bytes"),
-        ("5 message 2 1 1 \"" + new string('a', 1233) + "\"", 1, "a message has at most 1232 bytes"),
+        ("5 message 2 1 1" + string.Concat(Enumerable.Repeat(" 00", 1225)), 1, "a message has at most 1224 bytes"),
+        ("5 message 2 1 1 \"" + new string('a', 1225) + "\"", 1, "a message has at most 1224 bytes"),
     ];
 
     [PcFact]

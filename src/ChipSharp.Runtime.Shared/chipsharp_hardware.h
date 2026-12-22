@@ -1091,7 +1091,7 @@ chipsharp_i32 ChipSharp_Runtime_ThreadOpen(chipsharp_i32 port);
 // ThreadNetwork.Close: the port closed, the messages waiting dropped; nothing when none is open.
 void ChipSharp_Runtime_ThreadClose(void);
 
-// ThreadNetwork.Send: count bytes (0 to 1232) from data on to that address and port, from the open port; 1 once on their
+// ThreadNetwork.Send: count bytes (0 to 1224) from data on to that address and port, from the open port; 1 once on their
 // way, 0 when the board is not connected or has no memory for them now. Before Open it stops the program with a message.
 chipsharp_i32 ChipSharp_Runtime_ThreadSend(chipsharp_u32 to0, chipsharp_u32 to1, chipsharp_u32 to2, chipsharp_u32 to3, chipsharp_i32 port, const chipsharp_u8 *data, chipsharp_i32 count);
 
