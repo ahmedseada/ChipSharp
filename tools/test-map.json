@@ -56,6 +56,9 @@
     { "paths": ["src/ChipSharp.Toolchain.EspIdf/**"], "tests": ["espidf:", "setup:", "flash:", "contract:"] },
     { "paths": ["src/ChipSharp.Runtime.EspIdf/espidf_wifi*", "src/ChipSharp.Runtime.EspIdf/sdkconfig.wifi",
         "src/ChipSharp.Runtime.EspIdf/sdkconfig.openeth"], "tests": ["espidf:", "WifiCheckTests"] },
+    // Thread on the ESP32-C6, through ESP-IDF's OpenThread: what of it a program gets, its files and lines, its runs in QEMU
+    { "paths": ["src/ChipSharp.Abstractions/EspIdfThread.cs", "src/ChipSharp.Runtime.EspIdf/EspIdfThreadRuntime.cs",
+        "src/ChipSharp.Runtime.EspIdf/espidf_thread.c", "src/ChipSharp.Runtime.EspIdf/sdkconfig.thread*"], "tests": ["EspIdfThread"] },
     { "paths": ["src/ChipSharp.Runtime.EspIdf/**"], "tests": ["espidf:", "contract:"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/WifiRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Wifi.cs",
         "src/ChipSharp.Frontend/Analysis/EspIdfRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.EspIdf.cs"],
@@ -77,7 +80,9 @@
     // and their check
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread.c", "src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c"],
         "tests": ["ThreadHostTests", "ThreadCheckTests", "openthread:", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
-    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:"] },
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread"] },
+    // Thread's example on the ESP32-C6 (before the C6's other examples)
+    { "paths": ["examples/esp32c6-thread-button/**"], "tests": ["EspIdfThreadExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",
         "src/ChipSharp.Library/Ipv6Address.cs"],
         "tests": ["ThreadHostTests", "ThreadCheckTests", "Ipv6AddressTests", "LibrarySubstituteTests", "contract:"] },

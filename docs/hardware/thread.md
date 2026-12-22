@@ -17,12 +17,13 @@ Thread is a mesh of small devices over an IEEE 802.15.4 radio (the one Zigbee us
 messages on for each other, so the network reaches further than one radio does, and a board on a battery may sleep most of
 the time.
 
-**Where it runs**: the PC so far, `-t host` and `host-c`, on Windows and on Linux, as a stand-in: nothing is on the air, a
-script plays the network, and a trace says what the program did and what came of it ([On the PC](#on-the-pc)). The
-ESP32-C6's radio comes next. **Not yet tried on a real board.** On every other target `chipsharp check` refuses it:
+**Where it runs**: on the ESP32-C6 (`-t esp32c6-supermini`), on the chip's own radio through ESP-IDF's OpenThread ([On the
+ESP32-C6](#on-the-esp32-c6)): built, and run in an emulator without the radio. **Not yet tried on a real board.** And on the PC,
+`-t host` and `host-c`, on Windows and on Linux, as a stand-in: nothing is on the air, a script plays the network, and a trace
+says what the program did and what came of it ([On the PC](#on-the-pc)). On every other target `chipsharp check` refuses it:
 
 ```
-ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target 'pico' has none: 2 places in Program.Main() (IL_0006 and IL_0012). Thread runs on the PC (-t host) so far, as a stand-in whose network a script plays; the ESP32-C6's radio comes next (docs/hardware/thread.md).
+ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target 'pico' has none: 2 places in Program.Main() (IL_0006 and IL_0011). Thread runs on the ESP32-C6 (-t esp32c6-supermini), and on the PC (-t host) as a stand-in whose network a script plays (docs/hardware/thread.md).
 ```
 
 It is native code's only: a build for the interpreter (`host-vm`, or `--engine interpreter`) refuses it too.
@@ -128,11 +129,69 @@ heap; `Ipv6Address.TryParse` reads one that someone typed; `TryWriteBytes` and `
 member. An IPv6 address has four times as many. To make room for it there would make every program that uses `Net` bigger,
 and Thread has no TCP here to fill the rest. So Thread has its own small set of members: one port, `Send` and `Receive`.
 
+## On the ESP32-C6
+
+A program that uses `ThreadNetwork` is built as an [ESP-IDF app](../targets/esp-idf.md) by itself, as one that uses `Wifi` is;
+every other program is built as before, byte for byte. ESP-IDF comes with `chipsharp setup -t esp32c6-supermini --with-wifi`:
+OpenThread is in it, so there is nothing more to install. The example, with the checklist for two boards, is
+[esp32c6-thread-button](../../examples/esp32c6-thread-button/README.md): each board's button switches the LED of all of them.
+
+- **The build takes only what the program can ask for.** A program that only joins as an end device gets OpenThread's smaller
+  build. `Create`, or a role that is or may be `Router`, brings the one that can lead and pass messages on; `JoinWithCode`
+  brings the codes' part. So give `Join` its role as a constant: a role the program works out may be a router's.
+- **The same program gives the same image**, on another day and in another folder.
+- **One core.** Thread's own software runs above the program, so a loop that never waits does not hold the network up. A call
+  of `ThreadNetwork` between `Interrupts.Off` and `Interrupts.Restore` would wait for ever, so it stops the program with a
+  message. Keep the interrupts off for a moment only: the radio's messages wait too, and some are lost.
+- **The credentials are in the flash's settings area** (`nvs`), not encrypted. They stay when you flash another program built
+  with ESP-IDF, so the next program finds the network. A program built without ESP-IDF may write over them. `Forget` is the
+  way to be sure they are gone.
+- **The keys `Create` makes** come from the chip's random number generator, which the radio feeds: ESP-IDF turns the radio on
+  before any key is made. No program starts with the sample key ESP-IDF's examples have, which everybody knows.
+
+What it takes, measured on 2026-12-22 with ESP-IDF 6.1.1 (the internal RAM has the program's 16 KB stack in it, and the 64 KB
+heap where the program makes objects):
+
+| Program | App, of 1536 KB | Internal RAM, of 441.5 KB |
+|---|---|---|
+| An end device | 482.0 KB | 109.2 KB |
+| The example: a router, no codes | 575.1 KB | 115.1 KB |
+| Every member, a router with codes, making objects | 685.8 KB | 180.3 KB |
+| An end device and `BleSerial` | 816.0 KB | 141.5 KB |
+| A router and `BleSerial` | 900.7 KB | 147.4 KB |
+| An end device and `Wifi` | 1054.2 KB | 179.8 KB |
+| An end device, `Wifi` and `BleSerial` | 1381.3 KB | 213.8 KB |
+| The same with `Net`, making objects | 1416.6 KB | 279.4 KB |
+| The same with `JoinWithCode` | 1502.8 KB | 280.5 KB |
+
+The last one is nearly full: 33 KB are left for the program. A router with codes beside `Wifi`, `Net` and `BleSerial` is 48 KB
+too big, and its build stops with `app partition is too small`.
+
+### Beside Wi-Fi and Bluetooth
+
+The chip has one 2.4 GHz radio, which Thread, Wi-Fi and Bluetooth LE use in turn. ChipSharp turns ESP-IDF's sharing on in a
+program that uses more than one of them. What works beside what is ESP-IDF's own table:
+
+| Thread | Beside `Wifi` | Beside `Ble` and `BleSerial` |
+|---|---|---|
+| An end device | works well | works well |
+| A router, or the board that made the network | loses messages: `chipsharp check` warns | works well |
+
+A router must hear its neighbors at any time, and it is deaf while Wi-Fi has the radio. So let a board without Wi-Fi make and
+carry the network, and join the one with Wi-Fi as an end device:
+
+```
+warning: this board is a router of its Thread network in a program that uses Wi-Fi too, and loses the network's messages while Wi-Fi has the one radio they share: 3 places in Program.Main() (IL_0023, IL_0034 and IL_0040). A router must hear its neighbors at any time. Join as an end device beside Wi-Fi (ThreadRole.EndDevice, which ThreadNetwork.Join is without a role), and let a board without Wi-Fi make and carry the network.
+```
+
+ESP-IDF does not support a router beside a Bluetooth scan either. ChipSharp's `Ble` advertises and connects but never
+scans, so no program can do that.
+
 ## On the PC
 
 `-t host` and `host-c` have `ThreadNetwork` as a stand-in (`"thread": true` in `host.json`;
 `src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c`, the same file on Windows and on Linux). What the program sees of
-the network, the waits, the credentials' check and the queue are the code the chips will run
+the network, the waits, the credentials' check and the queue are the code the ESP32-C6 runs
 (`src/ChipSharp.Runtime.Shared/chipsharp_thread.c`). It shows that a program's own logic works. It shows nothing of a radio:
 no range, no lost messages, no other traffic, and none of the times above.
 
@@ -263,4 +322,8 @@ Thread's limits are OpenThread's, the open implementation of Thread that ESP-IDF
 one to every board, which OpenThread drops when it is longer), and its own ports (`src/core/thread/mle_types.hpp` and
 `tmf.hpp`). The times above were measured on OpenThread's simulated radio, with OpenThread's own settings
 ([Tests](../contributing/tests.md#openthreads-simulated-radio-thread)). The groups' addresses are RFC 4291's and RFC 7346's,
-the address's text is RFC 5952's. No code of OpenThread's is in ChipSharp yet.
+the address's text is RFC 5952's. What works beside Wi-Fi and Bluetooth LE is ESP-IDF 6.1.1's
+`docs/en/api-guides/coexist.rst`.
+
+ChipSharp has no code of OpenThread's in it. An ESP32-C6 program that uses Thread has: ESP-IDF's copy is built into its image,
+and its licence asks whoever gives the image to others to give its notice along (`components/openthread/openthread/LICENSE`).
