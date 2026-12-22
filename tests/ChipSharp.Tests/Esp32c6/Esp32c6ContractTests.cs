@@ -45,6 +45,8 @@ public sealed class Esp32c6ContractTests : IDisposable
             .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
             .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             .. ((IStorageRuntime)runtime).Storage(target).Files, // and one that uses Storage the storage area's files
+            // and one that uses the serial line control or CAN their files
+            .. Contract.ContractParts.Files(runtime, target),
             new GeneratedFile("contract.c", program),
         ]);
 

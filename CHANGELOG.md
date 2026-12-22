@@ -4,6 +4,10 @@
 
 **The chipsharp command**
 
+- `chipsharp build --engine interpreter` of a program that uses `SpiPeripheral` or `CameraBus` no longer stops with "A
+  signature holds at most 9 parameters": `chipsharp check` and `build` refuse `I2cTarget`, `SpiPeripheral` and
+  `CameraBus` in a build for the interpreter, which keeps the hardware functions it had, saying they are the native
+  code's only (as they say for `Ble` and the USB classes).
 - `chipsharp check -t` and `chipsharp build` warn of an array of a constant size, or a `stackalloc`, that goes on the stack
   and is bigger than the stack the target reserves (`"link.stack"`, in an ESP-IDF app `"espIdf.stack"`), alone or with the
   others of its method: `an array of 32 KB (byte[32768]) on the stack, more than the 16 KB of stack the target 'esp32-cam'
@@ -462,6 +466,14 @@
   speeds come with the owner's board. `chipsharp setup` needs nothing new; every program without `Wifi` is built as
   before, byte for byte (docs/targets/esp-idf.md).
 
+- `SpiFrames` (new): frames of 1 to 16 bits on an SPI bus, for parts whose frames are not bytes (9-bit displays, 10- and
+  12-bit converters, chains of shift registers), on every chip with `Spi`, heap-free. The frames go out in the bus's
+  bytes, one right after another; the 1 to 7 spare bits go after the last or, for a part that keeps the last bits it
+  gets, before the first (`SpareBits`). With them first the number of frames is given at the start, and another number
+  stops the program with a message. `SpiFrames.Pack` only packs, for frames sent more than once, and runs on .NET.
+  `chipsharp check` refuses a constant size outside 1 to 16. No runtime changed: every other program is built as before,
+  byte for byte. Checked against bits set one by one on .NET and on the simulated Pico and Uno; not yet tried on a real
+  board (docs/hardware/spi.md, Frames that are not bytes).
 - CAN (new): `Can` drives the chips' own CAN controllers in CAN 2.0 (classic) mode, heap-free: `Open(bus, tx, rx,
   bitrate[, CanMode])` at the standard bitrates the chip's clock makes exactly (10 kbit/s to 1 Mbit/s), `Send` and
   `SendExtended` (11- and 29-bit ids, 0-8 bytes, remote frames through `CanFrame`), `Receive` into a `CanFrame` from a
@@ -694,6 +706,12 @@
   `Tft` or `Gc9a01` is built as before, byte for byte. Checked in the simulated Uno and Pico against a model of the
   datasheets' commands (`--spi 0=st7796@17,20,21=screen.png`, new); not yet tried on a real board
   (docs/components/displays.md).
+- `Tft3Wire` (new): the ILI9341, ST7789 and ST7735 TFTs by their 3-wire interface, with no DC pin, `Tft`'s members and the
+  same picture. For boards whose interface pins can be set to it; the docs say how, and that most cheap modules may be fixed to
+  4 wires. Every program that uses `Tft` is built as before, byte for byte. Checked in the simulated Pico and Uno beside
+  `Tft`, every panel in every rotation, against a model of the three chips that writes the picture to a PNG file (`--spi
+  0=ili9341@17,20,21=screen.png` and `0=ili9341-3wire@17,21=screen.png`, new); not yet tried on a real panel
+  (docs/components/displays.md). Example `pico-tft-3wire`: a knob's position as a bar and a number.
 - `Sx1262` (new): LoRa packets with an SX1262, with `Sx1276`'s members, so a program changes radio with the line that makes
   it. The module's TCXO voltage and antenna switch are named (`Sx1262Tcxo`, DIO2 or pins of the board), with the common
   modules in the docs; `Error` says why it did not start. No frequency by default, -9 to 22 dBm within the data sheet's
@@ -1370,6 +1388,12 @@
 
 **The compiler**
 
+- A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
+  LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
+  method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
+  code calls memset for it, as it did, and has the same size, except where a local that a `try` block writes gets such a
+  zero from an interface method that no class implements: a call in place of a store for each byte, 4 to 10 KB less. A
+  program without such an array or struct gets the same `.ll` as before.
 - Stack buffers without `stackalloc` (new): a collection expression into a span keeps its elements on the stack
   (`Span<byte> data = [1, 2, count];`; one of constants, `ReadOnlySpan<byte> table = [1, 2, 3];`, is a table in flash,
   also in a local now), a C# 13 `params ReadOnlySpan<T>` or `params Span<T>` parameter takes its arguments the same way,

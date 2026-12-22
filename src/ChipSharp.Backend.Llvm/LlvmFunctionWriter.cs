@@ -20,6 +20,9 @@ namespace ChipSharp.Backend.Llvm;
 /// </summary>
 internal sealed class LlvmFunctionWriter
 {
+    /// <summary>The bytes from which the zero of a struct or an array is llvm.memset (see <see cref="StoreZero"/>).</summary>
+    private const long LargeZero = 1024;
+
     private readonly TirFunction _function;
     private readonly LlvmTypes _types;
     private readonly IReadOnlyDictionary<TirFunction, string> _symbols;
@@ -138,7 +141,7 @@ internal sealed class LlvmFunctionWriter
 
         foreach (var slot in _function.Slots)
         {
-            Line($"store {_types.Of(slot.Type)} {LlvmText.Zero(slot.Type)}, {Address(slot)}");
+            Line(StoreZero(slot.Type, _slots[slot], _types.Alignment(slot.Type), isVolatile: false));
         }
 
         // a slot a try block writes (see TirSlot.IsVolatile) stays in memory: its address goes where LLVM cannot follow
@@ -252,6 +255,10 @@ internal sealed class LlvmFunctionWriter
                 Define(load, $"load {Volatile(load.Slot.IsVolatile)}{_types.Of(load.Type)}, {Address(load.Slot)}");
                 break;
 
+            case TirStore { Value: TirZero, Slot: var slot }:
+                Line(StoreZero(slot.Type, _slots[slot], _types.Alignment(slot.Type), slot.IsVolatile));
+                break;
+
             case TirStore store:
                 Line($"store {Volatile(store.Slot.IsVolatile)}{Typed(store.Value)}, {Address(store.Slot)}");
                 break;
@@ -288,6 +295,13 @@ internal sealed class LlvmFunctionWriter
                 // unaligned: align 1, which LLVM reads so that no chip faults (byte by byte on a Cortex-M0+)
                 Define(load, Load(load.Type, load.Address, Value(load.Address), FlashValue(load.Address),
                     load.IsUnaligned ? 1 : _types.Alignment(load.Type), load.IsVolatile));
+                break;
+
+            case TirPointerStore { Value: TirZero zero, IsVolatile: false } store:
+                // C#'s default of a struct, a local's too, is written through its address; a volatile store stays a store, as
+                // memset does not say how wide its writes are
+                Line(StoreZero(zero.Type, Value(store.Address), store.IsUnaligned ? 1 : _types.Alignment(zero.Type),
+                    isVolatile: false));
                 break;
 
             case TirPointerStore store:
@@ -387,8 +401,7 @@ internal sealed class LlvmFunctionWriter
                 // call's result is the destination, as memset's is
                 var memsetValue = Temporary();
                 Line($"{memsetValue} = trunc {Typed(call.Arguments[1])} to i8");
-                var memset = $"llvm.memset.p0.{_types.Of(call.Arguments[2].Type)}";
-                _declarations.Add($"declare void @{memset}(ptr, i8, {_types.Of(call.Arguments[2].Type)}, i1 immarg)");
+                var memset = Memset(call.Arguments[2].Type);
                 Line($"call void @{memset}({Typed(call.Arguments[0])}, i8 {memsetValue}, {Typed(call.Arguments[2])}, " +
                     "i1 false)");
                 if (call.HasResult)
@@ -606,6 +619,35 @@ internal sealed class LlvmFunctionWriter
 
     /// <summary>A slot as the address of a load or store, e.g. "ptr %s.sum, align 4".</summary>
     private string Address(TirSlot slot) => $"ptr {_slots[slot]}, align {_types.Alignment(slot.Type)}";
+
+    /// <summary>
+    /// What writes the zero of <paramref name="type"/> at <paramref name="address"/>: a store, or for a struct or an array of
+    /// <see cref="LargeZero"/> bytes or more, llvm.memset of its size, a number as wide as an address (16 bits on an AVR),
+    /// e.g. <c>call void @llvm.memset.p0.i32(ptr align 1 %s.buffer, i8 0, i32 4096, i1 false)</c>. LLVM takes a store of a
+    /// whole array apart, element by element, before it makes a memset of it, in a time that grows faster than the array: a
+    /// program that zeroes a byte[16384] took clang 26 seconds on the ESP32, and 0.07 with llvm.memset. The machine code
+    /// calls the runtime's memset for a zero this large either way, but for a volatile one (into a slot a try block writes):
+    /// LLVM stored its elements one by one, 6 KB of code for 1 KB of zeros on the Pico.
+    /// </summary>
+    private string StoreZero(TirType type, string address, int align, bool isVolatile)
+    {
+        if (!type.IsAggregate || _types.Layout.SizeOf(type) < LargeZero)
+        {
+            return $"store {Volatile(isVolatile)}{_types.Of(type)} {LlvmText.Zero(type)}, ptr {address}, align {align}";
+        }
+
+        var size = LlvmText.Integer(_types.Layout.SizeOf(type));
+        return $"call void @{Memset(TirType.NativeInt)}(ptr align {align} {address}, i8 0, " +
+            $"{_types.Of(TirType.NativeInt)} {size}, i1 {(isVolatile ? "true" : "false")})";
+    }
+
+    /// <summary>The name of llvm.memset for a size of type <paramref name="size"/>, which the module then declares.</summary>
+    private string Memset(TirType size)
+    {
+        var name = $"llvm.memset.p0.{_types.Of(size)}";
+        _declarations.Add($"declare void @{name}(ptr, i8, {_types.Of(size)}, i1 immarg)");
+        return name;
+    }
 
     /// <summary>
     /// The alignment of a slot: its type's; for an array where <see cref="AlignsArrays"/>, also that of the most aligned

@@ -214,6 +214,14 @@ public abstract class SimulatedChip
     public void At(long tick, Action action, bool external = false)
     {
         ArgumentNullException.ThrowIfNull(action);
+        if (!RunsTickEvents)
+        {
+            // a chip with its own loop and time (the AVR chips) never runs this queue: an event put here would never
+            // happen, so the device that asked is told at once
+            throw new InvalidOperationException($"{Name} keeps its own time and never runs At's events: schedule through "
+                + "Schedule or RunSoon (a device of the shared layer must not use At or Ticks).");
+        }
+
         _events.Enqueue((action, external), (tick, _order++));
         _externalEvents += external ? 1 : 0;
         if (tick < _stepLimit)
@@ -221,6 +229,14 @@ public abstract class SimulatedChip
             _stepLimit = tick;
         }
     }
+
+    /// <summary>
+    /// Whether <see cref="Run"/> runs this chip, and so the events <see cref="At"/> queues: true for the chips of the
+    /// 16 MHz ticks; false for a chip with its own loop and time (the AVR chips), whose <see cref="At"/> then throws
+    /// rather than queue an event that would never happen. A chip that says false overrides <see cref="Schedule"/> and
+    /// <see cref="RunSoon"/>, which call <see cref="At"/> by default.
+    /// </summary>
+    protected virtual bool RunsTickEvents => true;
 
     /// <summary>Runs until the time is <paramref name="end"/> or the run stops (<see cref="StopReason"/>).</summary>
     public void Run(long end)

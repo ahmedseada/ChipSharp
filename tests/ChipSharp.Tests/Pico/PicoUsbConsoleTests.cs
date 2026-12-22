@@ -53,7 +53,8 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             Assert.Equal("uart0", board.Setting(UsbCdcConsole.ConsolePortSetting));
             Assert.False(Rp2040Runtime.ConsoleOnUsb(board));
             var files = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            Assert.Equal(Rp2040Runtime.PulseCounterFileName, files[^1]);
+            // the chip's own files end with the I2S bus's (wave 3), after the pulse counters'
+            Assert.Equal([Rp2040Runtime.PulseCounterFileName, Rp2040Runtime.I2sFileName], files[^2..]);
             Assert.All(UsbFiles("rp2040"), file => Assert.DoesNotContain(file, files));
         }
 
@@ -62,7 +63,7 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             Assert.True(Rp2040Runtime.ConsoleOnUsb(board));
             var files = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
             Assert.Equal(UsbFiles("rp2040"), files[^5..]);
-            Assert.Equal(files.Count - 5, files.IndexOf(Rp2040Runtime.PulseCounterFileName) + 1);
+            Assert.Equal(files.Count - 5, files.IndexOf(Rp2040Runtime.I2sFileName) + 1);
             Assert.Equal(("uf2-copy", "RPI-RP2"), (board.Flasher, board.Setting("uf2Drive")));
         }
 
@@ -192,8 +193,10 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
 
         Assert.All(names, name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
+        // (the program has every USB class beside the console, so the device it is the composite one,
+        // chipsharp_usb_class_descriptors.c's, and the console's own descriptors are left out)
         foreach (var symbol in new[] { "chipsharp_isr_irq5", "chipsharp_isr_hardfault", "chipsharp_usb_write", "chipsharp_usb_read",
-                     "chipsharp_rp2_usb_interrupt", "chipsharp_usb_setup", "chipsharp_usb_device", "rp2040_usb_start" })
+                     "chipsharp_rp2_usb_interrupt", "chipsharp_usb_setup", "chipsharp_usb_class_device", "rp2040_usb_start" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }
@@ -210,7 +213,35 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
     internal static (List<string> Names, IReadOnlyDictionary<string, uint> Symbols) LinkContract(TargetDescription target,
         IArchRuntime runtime, string folder)
     {
-        var names = HardwareContract.For(target).Select(f => f.Name)
+        // a chip whose endpoints hold the five USB classes at once links once; the STM32F411 a class group at a time, each
+        // link with the contract's functions but those of the other groups' classes
+        var names = new List<string>();
+        var symbols = new Dictionary<string, uint>(StringComparer.Ordinal);
+        foreach (var classes in ChipSharp.Tests.Contract.ContractParts.UsbClassGroups(target))
+        {
+            var (linked, defined) = LinkContract(target, runtime, Path.Combine(folder, classes.ToString().Replace(", ", "-",
+                StringComparison.Ordinal)), classes);
+            names.AddRange(linked.Where(name => !names.Contains(name)));
+            foreach (var (name, address) in defined)
+            {
+                symbols.TryAdd(name, address);
+            }
+        }
+
+        return (names, symbols);
+    }
+
+    /// <summary>
+    /// <see cref="LinkContract(TargetDescription, IArchRuntime, string)"/> with the USB classes <paramref name="classes"/>
+    /// (on a target that has them): the functions of the other classes are left out.
+    /// </summary>
+    internal static (List<string> Names, IReadOnlyDictionary<string, uint> Symbols) LinkContract(TargetDescription target,
+        IArchRuntime runtime, string folder, UsbClassSet classes)
+    {
+        // (and not a part the runtime refuses on this board, as chipsharp check does: CAN on bluepill-usb)
+        var refused = ChipSharp.Tests.Contract.ContractParts.Refused(runtime, target);
+        var names = HardwareContract.For(target).Where(f => !refused.Contains(f.Guard ?? "")).Select(f => f.Name)
+            .Where(name => !ChipSharp.Tests.Contract.ContractParts.OtherUsbClass(name, classes))
             .Concat(Interrupts.ForTarget(target).Values.Select(i => i.Clear).OfType<string>()).ToList();
         var program = new StringBuilder()
             .Append("#include \"").Append(HardwareContract.HeaderFileName).Append("\"\n\n")
@@ -228,6 +259,8 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             .. UartControlRuntime.Files, // one that calls Uart.Close or DetectBaud has their part
             // one that uses Storage has the storage area's files (the contract's Storage functions are in them)
             .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
+            // and one that uses the serial line control, the USB classes, device mode, the SD bus or CAN, their files
+            .. ChipSharp.Tests.Contract.ContractParts.Files(runtime, target, classes == UsbClassSet.None ? null : classes),
             new GeneratedFile("contract.c", program),
         ]);
         var elf = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = "Contract", UseCache = false })

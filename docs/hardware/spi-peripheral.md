@@ -151,6 +151,10 @@ ChipSharp.Hardware.SpiPeripheral makes the chip a device on another chip's SPI b
 On the ESP32 and the ESP32-S3 a program that uses `Wifi` has no `SpiPeripheral` yet: it is built with ESP-IDF, and the check
 says so.
 
+`SpiPeripheral` is the native code's alone: a build for the interpreter (`--engine interpreter`) is refused, by `chipsharp
+check` and `build` alike ("ChipSharp.Hardware.SpiPeripheral is the native code's only, and this build of the target 'pico'
+is for the interpreter ... Build the program to native code (--engine native, the default).").
+
 ## Wiring two boards
 
 Five wires. **RX and TX cross**: they are named from each chip's own side.

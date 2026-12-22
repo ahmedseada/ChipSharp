@@ -101,7 +101,8 @@ public sealed partial class Stm32h743LinkTests : IDisposable
         Assert.Equal(("[20000,400000]", "[390625,50000000]", "[1,100000000]", "[1526,6250000]"),
             (board.Settings["i2c"]!["frequency"]!.ToJsonString(), board.Settings["spi"]!["frequency"]!.ToJsonString(),
                 board.Settings["pwm"]!["frequency"]!.ToJsonString(), board.Settings["uart"]!["baud"]!.ToJsonString()));
-        // from the board: no image (the .elf is the program), probe-rs through SWD; the LED on PE3, K1 on PC13; not PC14
+        // from the board: no image (the .elf is the program), ChipSharp's own ST-LINK client (stlink) through SWD, probe-rs its
+        // fallback; the LED on PE3, K1 on PC13; not PC14
         // and PC15 (the 32.768 kHz crystal's)
         Assert.Null(board.Image);
         Assert.Equal(("stlink", "STM32H743VITx"), (board.Flasher, board.Setting("probeRs.chip")));   // probe-rs: --flasher probe-rs

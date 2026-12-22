@@ -76,7 +76,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped into the chip's memory and written through `ExternalFlash`
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
-- [SPI](hardware/spi.md)
+- [SPI](hardware/spi.md): the bus, and frames of 1 to 16 bits (`SpiFrames`)
 - [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
 - [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411, the ESP32 and the ESP32-S3, under `SdCardSdio`
@@ -99,7 +99,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
 - [Camera](components/camera.md): the OV2640, JPEG pictures of up to 400 x 296
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
-- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT, ILI9488 and ST7796 TFTs of 320x480 pixels, SSD1309, the SSD1327 greyscale OLED, TM1638 LED and key boards, HT16K33 matrix and 7-segment backpacks, APA102 and SK9822 LEDs
+- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341 (by 4 or 3 wires, `Tft3Wire`), WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop, the Nokia 5110's PCD8544, SSD1680 e-paper, the round GC9A01 TFT, ILI9488 and ST7796 TFTs of 320x480 pixels, SSD1309, the SSD1327 greyscale OLED, TM1638 LED and key boards, HT16K33 matrix and 7-segment backpacks, APA102 and SK9822 LEDs
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
 - [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort); Wi-Fi modem (ESP-AT) with TCP, UDP, HTTP, MQTT and SNTP over it (example pico-espat-web); 433 MHz serial radio (HC-12)
 - [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radios (SX1276, RFM95W, SX1262), RS485 with Modbus RTU, dust (PMS5003) and CO2 (MH-Z19) sensors

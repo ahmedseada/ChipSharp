@@ -80,7 +80,9 @@ public sealed partial class SdLogExampleTests : IDisposable
         var readme = Text("README.md");
         Assert.Contains("`wokwi-microsd-card`", readme, StringComparison.Ordinal);
         Assert.Contains("not been tried in Wokwi", readme, StringComparison.Ordinal);
-        Assert.Contains("No simulator here has an SD card", readme, StringComparison.Ordinal);
+        // rp2040-sim has a card now (R1's sd-card device, SPI mode over a disk image): the README says how to give it one
+        Assert.DoesNotContain("No simulator here has an SD card", readme, StringComparison.Ordinal);
+        Assert.Contains("`--spi 0=sdcard@17=card.img`", readme, StringComparison.Ordinal);
     }
 
     /// <summary>

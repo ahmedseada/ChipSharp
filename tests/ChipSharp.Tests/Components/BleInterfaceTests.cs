@@ -171,7 +171,7 @@ public sealed class BleInterfaceTests
 
     [Theory]
     [InlineData("uno", "has no Bluetooth radio")]
-    [InlineData("esp32s3-devkitc", "has a radio (the chip's own 2.4 GHz radio, Bluetooth 5 LE), but ChipSharp does not drive it yet")]
+    [InlineData("esp32c3-supermini", "has a radio (the chip's own 2.4 GHz radio, Bluetooth 5 LE), but ChipSharp does not drive it yet")]
     public void On_a_target_code_over_them_is_refused_as_Ble_and_BleSerial_are(string board, string why)
     {
         var analysis = WholeProgramPass.Check(Load(OverInterfaces), Shipped.Load(board));

@@ -24,8 +24,8 @@
 // bee6f0a94e0e27786f6bc21aee3c775849fb50fd (tag v0.21.1). Changed: written as C#; AVRSPI is AvrSpi and SPIConfig the
 // record AvrSpiConfig; spiConfig is a static member of AvrSpi; onTransfer is a Func<byte, int> and onByte an
 // Action<byte> (onTransfer keeps avr8js's deprecation in its comment only, not as an [Obsolete] attribute); the base
-// frequency is a long; the SPI interrupt, private in avr8js, is internal, because ChipSharp's device-mode.mjs reaches it
-// as JavaScript can.
+// frequency is a double (a JavaScript number); the SPI interrupt, private in avr8js, is internal, because ChipSharp's
+// device-mode.mjs reaches it as JavaScript can.
 
 namespace ChipSharp.Simulators.Avr;
 
@@ -69,11 +69,11 @@ public sealed class AvrSpi
 
     private readonly AvrCpu _cpu;
     private readonly AvrSpiConfig _config;
-    private readonly long _freqHz;
+    private readonly double _freqHz;
     private bool _transmissionActive;
 
     /// <summary>The SPI controller on <paramref name="cpu"/>, with <paramref name="config"/>'s registers, clocked at <paramref name="freqHz"/>.</summary>
-    public AvrSpi(AvrCpu cpu, AvrSpiConfig config, long freqHz)
+    public AvrSpi(AvrCpu cpu, AvrSpiConfig config, double freqHz)
     {
         ArgumentNullException.ThrowIfNull(cpu);
         ArgumentNullException.ThrowIfNull(config);

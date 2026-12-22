@@ -35,7 +35,7 @@ public sealed class HostTargetTests
     }
 
     [Fact]
-    public void Host_links_a_console_program_that_starts_in_the_runtime_and_imports_kernel32_and_for_wifi_iphlpapi()
+    public void Host_links_a_console_program_that_starts_in_the_runtime_and_imports_kernel32_for_wifi_iphlpapi_and_for_net_ws2_32()
     {
         var host = Targets.Load("host");
 
@@ -43,14 +43,19 @@ public sealed class HostTargetTests
         Assert.Equal("console", host.Setting("link.subsystem"));
         Assert.Equal("i386:x86-64", host.Setting("link.machine"));
         var dlls = host.Settings["link"]!["imports"]!.AsObject();
-        Assert.Equal(["kernel32.dll", "iphlpapi.dll"], dlls.Select(d => d.Key));
+        Assert.Equal(["kernel32.dll", "iphlpapi.dll", "ws2_32.dll"], dlls.Select(d => d.Key));
         Assert.Equal(["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
                 "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation",
                 "QueryPerformanceCounter", "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree", "GetFileType",
                 "PeekNamedPipe", "ReadFile", "GetEnvironmentVariableW", "CreateFileW", "CloseHandle"],
             dlls["kernel32.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
         Assert.Equal(["GetAdaptersAddresses"], dlls["iphlpapi.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
+        // Net's: Winsock 2's sockets and names (chipsharp_net_windows.c), imported only by a program that calls one
+        Assert.Equal(["WSAStartup", "WSAGetLastError", "socket", "closesocket", "connect", "bind", "listen", "accept", "send",
+                "recv", "sendto", "recvfrom", "select", "ioctlsocket", "getsockopt", "setsockopt", "getaddrinfo", "freeaddrinfo"],
+            dlls["ws2_32.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
         Assert.True(host.HasCapability("wifi"));
+        Assert.True(host.HasCapability("net"));
         Assert.Equal(["-O2", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections", "-Wno-override-module"],
             host.Settings["clang"]!["flags"]!.AsArray().Select(f => f!.GetValue<string>()));
     }
@@ -81,7 +86,8 @@ public sealed class HostTargetTests
                 "chipsharp_memory.c", "chipsharp_chkstk.S", "chipsharp_clock.c", "chipsharp_string.c",
                 "chipsharp_exceptions.c", "chipsharp_heap.c", "chipsharp_heap_windows.c", "chipsharp_heap_size.c",
                 "chipsharp_string_heap.c", "chipsharp_wifi.c", "chipsharp_ble.c", "chipsharp_ble_windows.c",
-                "chipsharp_thread.c", "chipsharp_thread_windows.c"],
+                "chipsharp_thread.c", "chipsharp_thread_windows.c", "chipsharp_access_point_windows.c", "chipsharp_espnow_windows.c",
+                "chipsharp_net.c", "chipsharp_net_windows.c"],
             files.Select(f => f.FileName));
         var file = files[0];
         Assert.Equal(WindowsX64Runtime.Source, file.Content);

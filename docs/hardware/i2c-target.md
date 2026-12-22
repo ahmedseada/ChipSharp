@@ -136,6 +136,10 @@ the program is late, which is what this page promises does not happen. An ESP32 
 
 On the ESP32-S3 a program that uses `Wifi` has neither class yet: it is built with ESP-IDF, and `chipsharp check` says so.
 
+Both classes are the native code's alone: a build for the interpreter (`--engine interpreter`) is refused, by `chipsharp
+check` and `build` alike ("ChipSharp.Hardware.I2cTarget is the native code's only, and this build of the target 'pico' is
+for the interpreter ... Build the program to native code (--engine native, the default).").
+
 ## Wiring two boards
 
 Three wires: SDA to SDA, SCL to SCL, and **GND to GND**. Without the common ground neither board can tell what the

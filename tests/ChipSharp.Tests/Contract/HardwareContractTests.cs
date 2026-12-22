@@ -61,8 +61,10 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        // 113 with Console.KeyAvailable (wave 2's gaps), 118 with I2S's five (wave 3, on main)
-        Assert.Equal(118, declared.Count);
+        // 113 with Console.KeyAvailable (wave 2's gaps), 118 with I2S's five (wave 3); 210 with networking's 30 (Net 16,
+        // the access point 5, ESP-NOW 9), the USB classes' 22, device mode's 9, the SD bus's 8, the serial line control's
+        // 6, CAN's 13 and the camera's 4
+        Assert.Equal(210, declared.Count);
     }
 
     [Fact]
@@ -111,8 +113,9 @@ public sealed partial class HardwareContractTests : IDisposable
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        // 73 with Console.KeyAvailable (wave 2's gaps), 78 with I2S's five (wave 3, on main)
-        Assert.Equal(78, chip.Count);
+        // 73 with Console.KeyAvailable (wave 2's gaps), 78 with I2S's five (wave 3), 170 with the networking, USB class,
+        // device mode, SD bus, serial line control, CAN and camera functions
+        Assert.Equal(170, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -149,19 +152,20 @@ public sealed partial class HardwareContractTests : IDisposable
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "The console's port", "Serial ports", "Serial port control", "The I2C buses", "The SPI buses", "Analog inputs",
-                "PWM outputs", "Bit streams", "Pulse counters", "Storage", "Failure output and the stops",
+                "The console's port", "Serial ports", "Serial port control", "Serial line control", "The I2C buses",
+                "The SPI buses", "The I2C target", "The SPI peripheral", "Analog inputs", "PWM outputs", "Bit streams",
+                "Pulse counters", "I2S audio", "Storage", "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
-        // the Uno: the Pico's but the pulse counters, which the RP2040's and the RP2350's PIO make, and the serial ports'
-        // control, which its runtime does not have yet (its bit streams are a loop counted in cycles)
+        // the Uno: the Pico's but the pulse counters and I2S, which the RP2040's and the RP2350's PIO make, and the serial
+        // ports' control, which its runtime does not have yet (its bit streams are a loop counted in cycles)
         Assert.Equal(Sections(Targets.Load("pico"))
-                .Where(section => section is not ("Pulse counters" or "Serial port control")),
+                .Where(section => section is not ("Pulse counters" or "Serial port control" or "I2S audio")),
             Sections(Targets.Load("uno")));
 
         // the SDCC chips, as their files say today: the PFS154 its events, its clock, its console that only sends (no
         // input: "consoleInput": false) and PWM (and no pulse timing: "pulseIn": false), the STM8S103 all the Uno's sections
-        // but the bit streams; neither has a 64-bit double
+        // but the bit streams and device mode; neither has a 64-bit double
         Assert.Equal(
             [
                 "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "The timer event",
@@ -172,7 +176,8 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pfs154-bare")), f => f.NeedsDouble64);
         Assert.All(every, section => Assert.Contains(section, Sections(Targets.Load("pfs154-bare"))));
         var stm8 = HardwareContract.For(Targets.Load("stm8s103-board"));
-        Assert.Equal(Sections(Targets.Load("uno")).Where(section => section != "Bit streams"), stm8.Select(f => f.Section).Distinct());
+        Assert.Equal(Sections(Targets.Load("uno")).Where(section => section is not ("Bit streams" or "The I2C target"
+            or "The SPI peripheral")), stm8.Select(f => f.Section).Distinct());
         Assert.DoesNotContain(stm8, f => f.NeedsDouble64);
         Assert.Contains(HardwareContract.For(Targets.Load("uno")), f => f.NeedsDouble64);
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pico")), f => f.Kind == HardwareFunctionKind.Program);
@@ -287,6 +292,128 @@ public sealed partial class HardwareContractTests : IDisposable
             name => Assert.DoesNotContain("External flash", Sections(Targets.Load(name))));
     }
 
+    [Fact]
+    public void The_sections_of_wave_3_and_the_protocols_are_the_native_codes_of_the_targets_with_their_guards()
+    {
+        static List<string> Sections(TargetDescription target) =>
+            [.. HardwareContract.For(target).Select(f => f.Section).Distinct()];
+        List<HardwareFunction> Of(string target, string section) =>
+            [.. HardwareContract.For(Targets.Load(target)).Where(f => f.Section == section)];
+        void Only(string section, string[] boards)
+        {
+            var all = new[]
+            {
+                "uno", "nano", "atmega328p-bare", "promicro", "digispark", "pico", "pico-w", "pico-usb", "pico-plus2",
+                "rp2350-zero", "rp2350-zero-usb", "bluepill", "bluepill-usb", "blackpill-f411", "blackpill-f411-usb",
+                "weact-h743", "weact-h743-usb", "nrf52840-supermini", "nrf52840-supermini-usb", "esp32-devkitc", "esp32-cam",
+                "esp32s3-devkitc", "esp32s3-n16r8", "esp32c3-supermini", "esp32c5-devkitc", "esp32c6-supermini", "d1-mini",
+                "ch32v003-evt", "stm8s103-board", "pfs154-bare", "pms150c-bare", "host", "host-c", "host-vm",
+            };
+            Assert.Equal(boards.Order(StringComparer.Ordinal),
+                all.Where(name => Sections(Targets.Load(name)).Contains(section)).Order(StringComparer.Ordinal));
+        }
+
+        // I2S audio: the RP2040's and RP2350's (PIO) and the ESP32's and ESP32-S3's ("i2s": true), after the pulse
+        // counters; Read and Write wait
+        var i2s = Of("pico", "I2S audio");
+        Assert.Equal(["ChipSharp_Runtime_I2sOpen", "ChipSharp_Runtime_I2sRead", "ChipSharp_Runtime_I2sWrite",
+            "ChipSharp_Runtime_I2sAvailable", "ChipSharp_Runtime_I2sClose"], i2s.Select(f => f.Name));
+        Assert.All(i2s, f => Assert.Equal(("i2s", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, false, false, true, true], i2s.Select(f => f.Reentrant));
+        Only("I2S audio", ["pico", "pico-w", "pico-usb", "pico-plus2", "rp2350-zero", "rp2350-zero-usb", "esp32-devkitc",
+            "esp32-cam", "esp32s3-devkitc", "esp32s3-n16r8"]);
+        Assert.Equal(Sections(Targets.Load("pico")).IndexOf("Pulse counters") + 1, Sections(Targets.Load("pico")).IndexOf("I2S audio"));
+
+        // the serial line control (frame formats, breaks, WaitSent, Sending, DriverEnable): every chip with a serial port
+        // ("uartLine": true), right after the serial ports (and their control where a chip has it); WaitSent and SendBreak
+        // wait
+        var line = Of("uno", "Serial line control");
+        Assert.Equal(["ChipSharp_Runtime_UartFormat", "ChipSharp_Runtime_UartWaitSent", "ChipSharp_Runtime_UartSending",
+            "ChipSharp_Runtime_UartSendBreak", "ChipSharp_Runtime_UartBreakReceived", "ChipSharp_Runtime_UartDriverEnable"],
+            line.Select(f => f.Name));
+        Assert.All(line, f => Assert.Equal(("uartLine", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, false, true, false, true, true], line.Select(f => f.Reentrant));
+        Only("Serial line control", ["uno", "nano", "atmega328p-bare", "promicro", "pico", "pico-w", "pico-usb", "pico-plus2",
+            "rp2350-zero", "rp2350-zero-usb", "bluepill", "bluepill-usb", "blackpill-f411", "blackpill-f411-usb", "weact-h743",
+            "weact-h743-usb", "nrf52840-supermini", "nrf52840-supermini-usb", "esp32-devkitc", "esp32-cam", "esp32s3-devkitc",
+            "esp32s3-n16r8", "esp32c3-supermini", "esp32c5-devkitc", "esp32c6-supermini", "d1-mini", "ch32v003-evt",
+            "stm8s103-board"]);
+        Assert.All((string[])["uno", "pico", "esp32-devkitc", "weact-h743", "stm8s103-board"], name =>
+        {
+            var sections = Sections(Targets.Load(name));
+            Assert.Equal(Math.Max(sections.IndexOf("Serial ports"), sections.IndexOf("Serial port control")) + 1,
+                sections.IndexOf("Serial line control"));
+        });
+
+        // device mode: the I2C target on the ATmega328P, the RP2040 and RP2350, the STM32F103 and F411 and the ESP32-S3
+        // (not the ESP32, whose controller cannot hold the clock), the SPI peripheral on those and the ESP32; after the
+        // buses; every function may run in a handler
+        var target = Of("pico", "The I2C target");
+        var peripheral = Of("pico", "The SPI peripheral");
+        Assert.Equal(["ChipSharp_Runtime_I2cTargetOpen", "ChipSharp_Runtime_I2cTargetRead", "ChipSharp_Runtime_I2cTargetRequested",
+            "ChipSharp_Runtime_I2cTargetReply", "ChipSharp_Runtime_I2cTargetClose"], target.Select(f => f.Name));
+        Assert.Equal(["ChipSharp_Runtime_SpiPeripheralOpen", "ChipSharp_Runtime_SpiPeripheralRead",
+            "ChipSharp_Runtime_SpiPeripheralReply", "ChipSharp_Runtime_SpiPeripheralClose"], peripheral.Select(f => f.Name));
+        Assert.All(target, f => Assert.Equal(("i2cTarget", false, true), (f.Guard, f.Interpreter, f.Reentrant)));
+        Assert.All(peripheral, f => Assert.Equal(("spiPeripheral", false, true), (f.Guard, f.Interpreter, f.Reentrant)));
+        string[] devices = ["uno", "nano", "atmega328p-bare", "pico", "pico-w", "pico-usb", "pico-plus2", "rp2350-zero",
+            "rp2350-zero-usb", "bluepill", "bluepill-usb", "blackpill-f411", "blackpill-f411-usb", "esp32s3-devkitc",
+            "esp32s3-n16r8"];
+        Only("The I2C target", devices);
+        Only("The SPI peripheral", [.. devices, "esp32-devkitc", "esp32-cam"]);
+        Assert.Equal(Sections(Targets.Load("uno")).IndexOf("The SPI buses") + 1, Sections(Targets.Load("uno")).IndexOf("The I2C target"));
+
+        // the SD bus: the STM32H743's, the F411's on blackpill-f411-usb (on blackpill-f411 its data line 2 is the console's
+        // TX), the ESP32-S3's and the ESP32's; every function waits
+        var sd = Of("weact-h743", "SD bus");
+        Assert.Equal(["ChipSharp_Runtime_SdBusOpen", "ChipSharp_Runtime_SdBusClose", "ChipSharp_Runtime_SdBusClock",
+            "ChipSharp_Runtime_SdBusWidth", "ChipSharp_Runtime_SdBusCommand", "ChipSharp_Runtime_SdBusResponse",
+            "ChipSharp_Runtime_SdBusRead", "ChipSharp_Runtime_SdBusWrite"], sd.Select(f => f.Name));
+        Assert.All(sd, f => Assert.Equal(("sdBus", false, false), (f.Guard, f.Interpreter, f.Reentrant)));
+        Only("SD bus", ["weact-h743", "weact-h743-usb", "blackpill-f411-usb", "esp32-devkitc", "esp32-cam", "esp32s3-devkitc",
+            "esp32s3-n16r8"]);
+
+        // CAN: the chips with a controller ("can": how many buses); every function may run in a handler
+        var can = Of("weact-h743", "CAN");
+        Assert.Equal(["ChipSharp_Runtime_CanOpen", "ChipSharp_Runtime_CanSend", "ChipSharp_Runtime_CanReceive",
+            "ChipSharp_Runtime_CanAvailable", "ChipSharp_Runtime_CanFilter", "ChipSharp_Runtime_CanAcceptAll",
+            "ChipSharp_Runtime_CanState", "ChipSharp_Runtime_CanTransmitErrors", "ChipSharp_Runtime_CanReceiveErrors",
+            "ChipSharp_Runtime_CanLost", "ChipSharp_Runtime_CanRecover", "ChipSharp_Runtime_CanClose"], can.Select(f => f.Name));
+        Assert.All(can, f => Assert.Equal(("can", false, true), (f.Guard, f.Interpreter, f.Reentrant)));
+        Only("CAN", ["bluepill", "bluepill-usb", "weact-h743", "weact-h743-usb", "esp32-devkitc", "esp32-cam",
+            "esp32s3-devkitc", "esp32s3-n16r8", "esp32c3-supermini", "esp32c5-devkitc", "esp32c6-supermini"]);
+        Assert.Equal(["1", "2", "1", "1", "1", "2", "2"], ((string[])["bluepill", "weact-h743", "esp32-devkitc",
+            "esp32s3-devkitc", "esp32c3-supermini", "esp32c5-devkitc", "esp32c6-supermini"])
+            .Select(name => Targets.Load(name).Capabilities["can"]));
+
+        // the camera's bus: the ESP32-CAM's alone
+        var camera = Of("esp32-cam", "Camera bus");
+        Assert.Equal(["ChipSharp_Runtime_CameraBusOpen", "ChipSharp_Runtime_CameraBusClose", "ChipSharp_Runtime_CameraBusCapture",
+            "ChipSharp_Runtime_CameraBusLength"], camera.Select(f => f.Name));
+        Assert.All(camera, f => Assert.Equal(("camera", false), (f.Guard, f.Interpreter)));
+        Only("Camera bus", ["esp32-cam"]);
+
+        // the USB classes: the six boards whose console is the chip's own USB port ("usbClasses": true), three sections
+        string[] usb = ["pico-usb", "rp2350-zero-usb", "bluepill-usb", "blackpill-f411-usb", "weact-h743-usb",
+            "nrf52840-supermini-usb"];
+        foreach (var (section, count) in new[] { ("USB HID", 12), ("USB MIDI", 3), ("USB disk", 8) })
+        {
+            var functions = Of("pico-usb", section);
+            Assert.Equal(count, functions.Count);
+            Assert.All(functions, f => Assert.Equal(("usbClasses", false), (f.Guard, f.Interpreter)));
+            Only(section, usb);
+        }
+
+        // networking: the PC's (Winsock, "net": true; the ESP32s' in their ESP-IDF build alone); Wi-Fi's access point and
+        // ESP-NOW the PC's stand-ins' too
+        var net = Of("host", "Networking");
+        Assert.Equal(16, net.Count);
+        Assert.All(net, f => Assert.Equal(("net", false, false), (f.Guard, f.Interpreter, f.Reentrant)));
+        Only("Networking", ["host", "host-c", "host-vm"]);
+        Only("Wi-Fi access point", ["host", "host-c", "host-vm"]);
+        Only("ESP-NOW", ["host", "host-c", "host-vm"]);
+    }
+
     [Theory]
     [InlineData("pico")]
     [InlineData("uno")]
@@ -309,11 +436,23 @@ public sealed partial class HardwareContractTests : IDisposable
         var defining = files.Where(f => f.FileName.EndsWith(".c", StringComparison.Ordinal)
             && HardwareContract.Functions.Any(function => Defines(f.Content, function.Name))).ToList();
         Assert.NotEmpty(defining);
-        Assert.All(defining, file => Assert.True(file.Content.Contains($"#include \"{HardwareContract.HeaderFileName}\"",
-            StringComparison.Ordinal), $"{file.FileName} defines a function of the contract but does not include it"));
-        // the shared files and compiler-rt's stay as they were: only the chip's and architecture's own include it
+        // directly, or through a header of the runtime's that includes it (a chip family's shared device mode files take
+        // their chip's own header, rp2040_device.h, esp32_device.h, which includes it)
+        var including = new HashSet<string>(StringComparer.Ordinal) { HardwareContract.HeaderFileName };
+        while (files.Where(f => f.FileName.EndsWith(".h", StringComparison.Ordinal) && !including.Contains(f.FileName)
+            && including.Any(header => f.Content.Contains($"#include \"{header}\"", StringComparison.Ordinal))).ToList()
+            is { Count: > 0 } more)
+        {
+            including.UnionWith(more.Select(f => f.FileName));
+        }
+
+        Assert.All(defining, file => Assert.True(including.Any(header => file.Content.Contains($"#include \"{header}\"",
+            StringComparison.Ordinal)), $"{file.FileName} defines a function of the contract but does not include it"));
+        // the shared files and compiler-rt's stay as they were: only the chip's and architecture's own include it, and the
+        // RP2040's and RP2350's shared device mode files (chipsharp_rp2_*, a chip family's own, as a chip's files are)
         Assert.All(files.Where(f => f.FileName.StartsWith("chipsharp_", StringComparison.Ordinal) && f.FileName.EndsWith(".c",
-            StringComparison.Ordinal)), file => Assert.DoesNotContain("#include", file.Content));
+                StringComparison.Ordinal) && !f.FileName.StartsWith("chipsharp_rp2_", StringComparison.Ordinal)),
+            file => Assert.DoesNotContain("#include", file.Content));
     }
 
     [PicoFact]
@@ -333,7 +472,11 @@ public sealed partial class HardwareContractTests : IDisposable
     [AvrFact]
     public void The_Unos_runtime_defines_every_function_its_target_has_with_the_contracts_types()
     {
-        var uno = Targets.Load("uno");
+        // all of them at once, device mode and the serial line control among them, do not fit in the ATmega328P's 32 KB (a
+        // program has only those it uses): a board of the chip with 64 KB, for the link alone
+        var uno = new TargetLoader(TargetsWith("uno-contract.json", """
+            { "name": "uno-contract", "inherits": "uno", "memory": { "flash": { "size": "64K" } } }
+            """)).Load("uno-contract");
 
         var elf = Link(uno, new ClangToolchain(new ClangToolchainOptions
         {
@@ -665,6 +808,9 @@ public sealed partial class HardwareContractTests : IDisposable
             .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
             .. runtime is IExternalFlashRuntime flash && HardwareContract.Has(target, "externalFlash")
                 ? flash.ExternalFlash(target).Files : [],
+            // and those of the parts only a program that uses them has: the serial line control, the USB classes, device
+            // mode, the SD bus, CAN, the camera's bus
+            .. ContractParts.Files(runtime, target),
         ];
     }
 

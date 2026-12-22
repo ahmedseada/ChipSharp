@@ -139,6 +139,7 @@
     <Project Path="examples/pico-ethernet-page/PicoEthernetPage.csproj" />
     <Project Path="examples/pico-hc12-radio/PicoHc12Radio.csproj" />
     <Project Path="examples/pico-large-tft/PicoLargeTft.csproj" />
+    <Project Path="examples/pico-tft-3wire/PicoTft3Wire.csproj" />
     <Project Path="examples/pico-led-keys/PicoLedKeys.csproj" />
     <Project Path="examples/pico-lora-button/PicoLoraButton.csproj" />
     <Project Path="examples/pico-lora-sx1262/PicoLoraSx1262.csproj" />

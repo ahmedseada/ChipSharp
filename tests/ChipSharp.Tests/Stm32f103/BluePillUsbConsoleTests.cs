@@ -244,9 +244,19 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         Assert.All(names, name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
         Assert.Contains("ChipSharp_Runtime_ConsolePortConnected", names);
+        // the USB classes, device mode and the line control beside the console; not CAN, whose bxCAN shares its SRAM with
+        // the USB port's (the runtime refuses its files there, as chipsharp check refuses Can first)
+        Assert.Contains("ChipSharp_Runtime_UsbKeyboardKey", names);
+        Assert.Contains("ChipSharp_Runtime_UsbDiskOpen", names);
+        Assert.Contains("ChipSharp_Runtime_I2cTargetOpen", names);
+        Assert.Contains("ChipSharp_Runtime_UartDriverEnable", names);
+        Assert.Equal(["can"], Contract.ContractParts.Refused(new Stm32f103Runtime(), target));
+        Assert.DoesNotContain(names, name => name.StartsWith("ChipSharp_Runtime_Can", StringComparison.Ordinal));
+        Assert.Contains("bxCAN and USB share their 512 bytes of SRAM",
+            Assert.Throws<ChipSharpException>(() => new Stm32f103Runtime().Can(target)).Message);
         foreach (var symbol in new[] { "chipsharp_isr_irq20", "chipsharp_isr_hardfault", "stm32f103_usb_start",
                      "stm32f103_usb_before_halt", "chipsharp_usb_write", "chipsharp_usb_read", "chipsharp_usb_setup",
-                     "chipsharp_usb_device", "chipsharp_usb_port_write", "chipsharp_isr_irq37" })
+                     "chipsharp_usb_class_device", "chipsharp_usb_port_write", "chipsharp_isr_irq37" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }
@@ -302,6 +312,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
 
         Assert.Equal(bluepill.Build, usb.Build);
         Assert.Equal(bluepill.Flash, usb.Flash);
+        Assert.Equal(bluepill.Fallback, usb.Fallback);
         Assert.Equal(bluepill.Emulate, usb.Emulate);
         Assert.Equal(bluepill.Drivers, usb.Drivers);
         Assert.Equal(["llvm"], usb.Build);

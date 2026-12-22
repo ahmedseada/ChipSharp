@@ -25,23 +25,53 @@
 //     SPI0 ST7796 set up: MADCTL 48, 16 bits a pixel, not inverted
 //     SPI0 ST7796 on
 //     SPI0 ST7796 153600 pixels in 1 windows                 (at the end)
+//
+// The smaller TFTs behind an ILI9341, an ST7789 or an ST7735 are the same model with other data ("ILI9341", ILI Technology
+// Corp., V1.11; "ST7789VW", Sitronix, V1.0, 2017/09; "ST7735S", Sitronix, V1.1, 2011/11): --spi 0=ili9341@17,20,21=screen.png,
+// and by its 3-wire interface, with no D/C pin, --spi 0=ili9341-3wire@17,21=screen.png (three-wire.mjs). They take two or three
+// bytes a pixel, and begin a full window again (ILI9341's, ST7789VW's and ST7735S's tables of the address counter). Their
+// glass is smaller than the chip's memory on some modules, and lies in it as PANELS says: by Adafruit's drivers
+// (Adafruit_ILI9341, Adafruit-ST7735-Library: the offsets, the colours' order and the inversion of each), not by a datasheet.
+// The picture is the glass's own pixels. Of the ILI9341's registers EF is in no section of the datasheet, so it is said.
 
 import { writePng } from './picture.mjs';
 
-const COLUMNS = 320;
-const ROWS = 480;
 const RAMWR = 0x2c;
 
 // how many values each command takes, the least and the most ([n]: just that)
 const COMMON = { 0x00: [0], 0x01: [0], 0x10: [0], 0x11: [0], 0x13: [0], 0x20: [0], 0x21: [0], 0x28: [0], 0x29: [0], 0x2a: [4], 0x2b: [4],
   0x36: [1], 0x38: [0], 0x39: [0], 0x3a: [1] };
 const CHIPS = {
-  ILI9488: { fastest: 50, bits: { 6: 3 }, wraps: false, locked: null,
+  ILI9488: { size: [320, 480], fastest: 50, bits: { 6: 3 }, wraps: false, locked: null,
     values: { ...COMMON, 0xb0: [1], 0xb1: [1, 2], 0xb4: [1], 0xb5: [4], 0xb6: [3], 0xb7: [1], 0xc0: [2], 0xc1: [1], 0xc2: [1], 0xc5: [3, 4],
       0xe0: [15], 0xe1: [15], 0xe9: [1], 0xf7: [4] } },
-  ST7796: { fastest: 66, bits: { 5: 2, 6: 3 }, wraps: true, locked: [0xb0, 0xb1, 0xb4, 0xb5, 0xb6, 0xb7, 0xc0, 0xc1, 0xc2, 0xc5, 0xe0, 0xe1, 0xe8],
+  ST7796: { size: [320, 480], fastest: 66, bits: { 5: 2, 6: 3 }, wraps: true, locked: [0xb0, 0xb1, 0xb4, 0xb5, 0xb6, 0xb7, 0xc0, 0xc1, 0xc2, 0xc5, 0xe0, 0xe1, 0xe8],
     values: { ...COMMON, 0xb0: [1], 0xb1: [2], 0xb4: [1], 0xb5: [4], 0xb6: [3], 0xb7: [1], 0xc0: [2], 0xc1: [1], 0xc2: [1], 0xc5: [1],
       0xe0: [14], 0xe1: [14], 0xe8: [8], 0xf0: [1] } },
+  ILI9341: { size: [240, 320], fastest: 100, bits: { 5: 2, 6: 3 }, wraps: true, locked: null, // 18.3.3, 18.3.4; 8.3 and 8.4
+    values: { ...COMMON, 0x26: [1], 0x37: [2], 0xb1: [2], 0xb6: [3, 4], 0xc0: [1], 0xc1: [1], 0xc5: [2], 0xc7: [1], 0xcb: [5],
+      0xcf: [3], 0xe0: [15], 0xe1: [15], 0xe8: [3], 0xea: [2], 0xed: [4], 0xf2: [1], 0xf7: [1] } },
+  ST7789: { size: [240, 320], fastest: 16, bits: { 5: 2, 6: 3 }, wraps: true, locked: null, values: { ...COMMON } }, // 7.4.2, 7.4.3
+  ST7735: { size: [132, 162], fastest: 66, bits: { 5: 2, 6: 3 }, wraps: true, locked: null, // 8.3, 8.4; 10.2
+    values: { ...COMMON, 0xb1: [3], 0xb2: [3], 0xb3: [6], 0xb4: [1], 0xc0: [3], 0xc1: [1], 0xc2: [2], 0xc3: [2], 0xc4: [2], 0xc5: [1],
+      0xe0: [16], 0xe1: [16] } },
+};
+
+// The panels of the smaller chips, by option name: the chip, and its glass: inverted, a panel that shows each colour the other
+// way round; redFirst, one whose red comes first (BGR 0 is right); turned, one whose first row is the memory's last; size, the
+// memory's where the glass's GM pins choose it (ST7735S 6.3, 9.9); at, where in the memory its columns and rows begin and how
+// many there are (all of it when not said).
+export const PANELS = {
+  ili9341: ['ILI9341', {}],
+  st7789: ['ST7789', { inverted: true, redFirst: true, turned: true }],
+  'st7789-square': ['ST7789', { inverted: true, redFirst: true, turned: true, at: [0, 0, 240, 240] }],
+  'st7789-small': ['ST7789', { inverted: true, redFirst: true, turned: true, at: [52, 40, 135, 240] }],
+  st7735: ['ST7735', { turned: true, size: [128, 160] }],
+  'st7735-black': ['ST7735', { redFirst: true, turned: true, size: [128, 160] }],
+  'st7735-green': ['ST7735', { turned: true, at: [2, 1, 128, 160] }],
+  'st7735-square': ['ST7735', { turned: true, size: [132, 132], at: [2, 1, 128, 128] }],
+  'st7735-mini': ['ST7735', { redFirst: true, turned: true, size: [128, 160], at: [24, 0, 80, 160] }],
+  'st7735-mini-plugin': ['ST7735', { inverted: true, turned: true, at: [26, 1, 80, 160] }],
 };
 const SETTLE_NS = 5e6;
 const AWAKE_RESET_NS = 120e6;
@@ -52,14 +82,15 @@ export class LargeTft {
   constructor(name, glass, { dc, reset }, file, clock, report, sim) {
     this.name = name;
     this.chip = CHIPS[name];
-    this.glass = glass; // { inverted, mirrored }
+    this.size = glass.size ?? this.chip.size; // the memory's columns and rows
+    this.glass = { inverted: false, mirrored: false, redFirst: false, turned: false, at: [0, 0, ...this.size], ...glass };
     this.dc = dc;
     this.file = file;
     this.clock = clock;
     this.line = report;
     this.report = (text) => report(`${name} ${text}`);
     this.pins = sim.pins;
-    this.memory = Uint32Array.from({ length: COLUMNS * ROWS }, (_, i) => (i * 2654435) & 0xfcfcfc);
+    this.memory = Uint32Array.from({ length: this.size[0] * this.size[1] }, (_, i) => (i * 2654435) & 0xfcfcfc);
     this.said = new Set();
     this.pixels = 0;
     this.windows = 0;
@@ -82,7 +113,7 @@ export class LargeTft {
 
   registers() {
     Object.assign(this, { command: null, values: [], access: 0, format: 0x66, inverted: false, awake: false, on: false, flips: 0x02,
-      unlocked: 0, window: [0, COLUMNS - 1, 0, ROWS - 1], x: 0, y: 0, full: false, bytes: [] });
+      unlocked: 0, window: [0, this.size[0] - 1, 0, this.size[1] - 1], x: 0, y: 0, full: false, bytes: [] });
   }
 
   // A reset of either kind: whether the panel was awake is not looked at, as a program without its history cannot know.
@@ -193,7 +224,7 @@ export class LargeTft {
       case 0x2a:
       case 0x2b: {
         const [from, to] = [(v[0] << 8) | v[1], (v[2] << 8) | v[3]];
-        const most = (this.command === 0x2a) === ((this.access & 0x20) === 0) ? COLUMNS - 1 : ROWS - 1;
+        const most = (this.command === 0x2a) === ((this.access & 0x20) === 0) ? this.size[0] - 1 : this.size[1] - 1;
         if (from > to || to > most) {
           this.once(`${this.command === 0x2a ? 'columns' : 'rows'} ${from} to ${to}, where the last one is ${most}`);
         }
@@ -241,10 +272,11 @@ export class LargeTft {
 
     const swapped = (this.access & 0x20) !== 0;
     let [column, row] = swapped ? [this.y, this.x] : [this.x, this.y];
-    if (column < COLUMNS && row < ROWS) {
-      column = this.access & 0x40 ? COLUMNS - 1 - column : column;
-      row = this.access & 0x80 ? ROWS - 1 - row : row;
-      this.memory[row * COLUMNS + column] = (color[0] << 18) | (color[1] << 10) | (color[2] << 2);
+    const [columns, rows] = this.size;
+    if (column < columns && row < rows) {
+      column = this.access & 0x40 ? columns - 1 - column : column;
+      row = this.access & 0x80 ? rows - 1 - row : row;
+      this.memory[row * columns + column] = (color[0] << 18) | (color[1] << 10) | (color[2] << 2);
       this.pixels++;
     }
 
@@ -271,24 +303,26 @@ export class LargeTft {
       return 0;
     }
 
-    const column = ((this.flips & 0x20) !== 0) === this.glass.mirrored ? COLUMNS - 1 - x : x;
-    const row = this.flips & 0x40 ? ROWS - 1 - y : y;
-    let color = this.memory[row * COLUMNS + column];
+    const [left, top, columns, rows] = this.glass.at;
+    const column = left + (((this.flips & 0x20) !== 0) === this.glass.mirrored ? columns - 1 - x : x);
+    const row = top + (((this.flips & 0x40) !== 0) !== this.glass.turned ? rows - 1 - y : y);
+    let color = this.memory[row * this.size[0] + column];
     color = this.inverted === this.glass.inverted ? color : color ^ 0xfcfcfc;
     const wide = (bits) => (bits & 0xfc) | ((bits & 0xfc) >> 6);
     const [red, green, blue] = [wide(color >> 16), wide(color >> 8), wide(color)];
-    return this.access & 0x08 ? (red << 16) | (green << 8) | blue : (blue << 16) | (green << 8) | red;
+    return ((this.access & 0x08) !== 0) !== this.glass.redFirst ? (red << 16) | (green << 8) | blue : (blue << 16) | (green << 8) | red;
   }
 
   finish() {
     this.report(`${this.pixels} pixels in ${this.windows} windows`);
     if (this.file !== null) {
       const swapped = (this.access & 0x20) !== 0;
-      const turned = ((this.access & 0x80) !== 0) !== ((this.flips & 0x40) !== 0);
-      const [width, height] = swapped ? [ROWS, COLUMNS] : [COLUMNS, ROWS];
+      const turned = ((this.access & 0x80) !== 0) !== (((this.flips & 0x40) !== 0) !== this.glass.turned);
+      const [, , columns, rows] = this.glass.at;
+      const [width, height] = swapped ? [rows, columns] : [columns, rows];
       writePng(this.file, width, height, (x, y) => {
         const [across, down] = turned ? [width - 1 - x, height - 1 - y] : [x, y];
-        return swapped ? this.shows(COLUMNS - 1 - down, across) : this.shows(across, down);
+        return swapped ? this.shows(columns - 1 - down, across) : this.shows(across, down);
       }, 1);
       this.line(`${this.name}'s picture in ${this.file}`);
     }

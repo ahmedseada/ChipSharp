@@ -198,7 +198,7 @@
 
     // the PC's runtime on Linux (host and host-c built there: raw system calls, no C library; L1): built on Linux only, so
     // here the PC targets' tests and the line ends' (LineEnds' "lf" is host.json's Linux part)
-    { "paths": ["src/ChipSharp.Runtime.Linux/**"], "tests": ["host:", "host-c", "targets:", "HostLineEndsTests"] },
+    { "paths": ["src/ChipSharp.Runtime.Linux/**"], "tests": ["host:", "host-c", "targets:", "HostLineEndsTests", "linux"] },
 
     // the live loader's host (chipsharp run --live), and the bytecode the interpreter runs
     { "paths": ["src/ChipSharp.Live/**"], "tests": ["live:"] },
@@ -215,11 +215,16 @@
       "tests": ["flash:", "uf2", "Flashing_copies_the_uf2_onto_NICENANO"] },
     { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.ProbeRs/**"], "tests": ["flash:", "ProbeRsFlasherTests", "stm32f103:", "stm32f411:"] },
-    // ChipSharp's own ST-LINK client (stlink: the STM32 boards' flasher) and the USB layer the USB flashers share (W6d):
-    // the flash group (the CLI, the boards' flashers, the registry), the STM32 boards' tests, setup's driver check
+    // ChipSharp's own ST-LINK client (stlink: the STM32 boards' flasher) and the USB layer the USB flashers share (W6d:
+    // stlink, wch-link, micronucleus-usb): the flash group (the CLI, the boards' flashers, the registry), the boards' tests,
+    // setup's driver check
     { "paths": ["src/ChipSharp.Flasher.StLink/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "bluepill",
-        "blackpill", "h743"] },
-    { "paths": ["src/ChipSharp.Flasher.Usb/**"], "tests": ["flash:", "setup:"] },
+        "blackpill", "h743", "setup:"] },
+    { "paths": ["src/ChipSharp.Flasher.Usb/**"], "tests": ["flash:", "setup:", "ch32v003:", "digispark", "stm32f103:"] },
+    // ChipSharp's own CMSIS-DAP client (cmsis-dap, the STM32 boards through such a probe) and USBASP client (--programmer
+    // usbasp: the ATtiny85, the ATmega328P on its own)
+    { "paths": ["src/ChipSharp.Flasher.CmsisDap/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "setup:"] },
+    { "paths": ["src/ChipSharp.Flasher.UsbAsp/**"], "tests": ["flash:", "setup:", "AvrdudeUsbaspTests", "attiny85", "atmega328p-bare"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
@@ -368,12 +373,25 @@
         "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
         "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
         "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
+    // the networking's and packs D and E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples
+    // (the RP2350-Zero's twins, the interpreter's), and the live firmware's
+    { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
+        "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
+        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lin/**", "examples/pico-lora-sx1262/**",
+        "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
+      "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
+    // the PC's network example (MQTT over Net)
+    { "paths": ["examples/pc-network/**"], "tests": ["host:"] },
     // the WS2812 strip on PIO: its run, and the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the
     // native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
         "LiveExampleTests"] },
     { "paths": ["examples/pico-usb-serial/**"], "tests": ["PicoUsbConsoleTests", "PicoUsbSimulatorTests", "Rp2350ExampleTests",
         "BytecodeEmitterTests", "LiveExampleTests"] },
+    // the USB classes' examples, on pico-usb: their runs, and the lists of the Pico's examples they are left out of (no
+    // RP2350-Zero twin; the native code's alone, so not the interpreter's)
+    { "paths": ["examples/pico-usb-drive/**", "examples/pico-usb-keyboard/**", "examples/pico-usb-midi/**"],
+      "tests": ["UsbClassCheckTests", "UsbClassSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests"] },
     // the WS2812 ring on the Uno's loop counted in cycles: its run and circuit, and the lists of the Uno's examples it is
     // left out of (the native code's alone, so not the interpreter's)
     { "paths": ["examples/uno-ws2812-ring/**"], "tests": ["UnoExampleTests", "NanoExampleTests", "AvrBitstreamTests",
