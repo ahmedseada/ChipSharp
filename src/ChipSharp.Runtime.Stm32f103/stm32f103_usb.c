@@ -58,6 +58,17 @@
 //   local 0x100  64 bytes  endpoint 2's reception (0x02, COUNT2_RX 0x8400)
 //   local 0x140  64 bytes  endpoint 3's transmission (0x83)
 //
+// A program with other USB classes beside the console (chipsharp_usb_class.h is in its build then) has their endpoints
+// too, chipsharp_usb_class.c's pipes, on endpoints 4 to 6, a register each for both directions; what the layout above
+// leaves holds all of them:
+//
+//   local 0x020  32 bytes  the buffer table, endpoints 4-7
+//   local 0x0d0  16 bytes  the HID function's transmission
+//   local 0x0e0  16 bytes  MIDI's transmission
+//   local 0x0f0  16 bytes  MIDI's reception (COUNTn_RX 0x2000: BL_SIZE 0, 8 blocks of 2 bytes)
+//   local 0x180  64 bytes  the drive's reception
+//   local 0x1c0  64 bytes  the drive's transmission
+//
 // The registers are 16 bits wide, each at a 32-bit word, and taken a word at a time here, as the generated header has
 // them (23.5: "The peripheral registers can be accessed by half-words (16-bit) or words (32-bit)").
 //
@@ -153,6 +164,17 @@ u32 chipsharp_usb_tx_take(volatile u8 *to, u32 max);
 int chipsharp_usb_rx_room(void);
 void chipsharp_usb_rx_put(const volatile u8 *from, u32 count);
 
+#if __has_include("chipsharp_usb_class.h")
+// chipsharp_usb_class.c, whose pipes have endpoints of their own (below)
+void chipsharp_usb_class_open(u32 on);
+int chipsharp_usb_class_halt(u32 endpoint, u32 set);
+int chipsharp_usb_class_halted(u32 endpoint);
+void chipsharp_usb_class_sent(u32 pipe);
+void chipsharp_usb_class_came(u32 pipe, const volatile u8 *from, u32 count);
+static u32 pipe_kind(u32 n);
+static void pipe_event(u32 n, u32 now);
+#endif
+
 // Endpoint 0's stages
 #define STAGE_IDLE 0
 #define STAGE_DATA_IN 1
@@ -227,6 +249,12 @@ static volatile u16 *table(u32 n, u32 which)
 // Endpoint n's type and address, the plain fields of its register: 0 control, 1 interrupt, 2 and 3 bulk.
 static u32 ep_kind(u32 n)
 {
+#if __has_include("chipsharp_usb_class.h")
+    if (n > 3u)
+    {
+        return pipe_kind(n) | n;
+    }
+#endif
     return (n == 0 ? EP_CONTROL : n == 1 ? EP_INTERRUPT : EP_BULK) | n;
 }
 
@@ -444,6 +472,9 @@ void chipsharp_usb_configure(u32 on)
     send_empty_owed = 0;
     acm_halted = 0;
     receive_arm();
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_open(on);
+#endif
 }
 
 // SET_FEATURE (set) and CLEAR_FEATURE of ENDPOINT_HALT on one of the function's endpoints: a STALL, or none, and its data
@@ -477,7 +508,11 @@ int chipsharp_usb_halt(u32 endpoint, u32 set)
         return 1;
 
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halt(endpoint, set);
+#else
         return 0;
+#endif
     }
 }
 
@@ -498,7 +533,11 @@ int chipsharp_usb_halted(u32 endpoint)
     case ENDPOINT_SEND:
         return send_halted;
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halted(endpoint);
+#else
         return -1;
+#endif
     }
 }
 
@@ -523,6 +562,111 @@ void chipsharp_usb_receive_ready(void)
 {
     receive_arm();
 }
+
+// ---- The other USB classes' endpoints --------------------------------------------------------------------------------
+//
+// chipsharp_usb_class.c's pipes, whose endpoints it says when to arm, send on and halt: what it asks of a controller. A
+// pipe's IN and OUT endpoints have one number here, and one register (UsbClassRuntime.Layout gives them so).
+
+#if __has_include("chipsharp_usb_class.h")
+extern const u8 chipsharp_usb_class_endpoints[];
+
+#define PIPES 3u
+#define PIPE(p) chipsharp_usb_class_endpoints[4u * (p)]
+#define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
+#define PIPE_TYPE(p) chipsharp_usb_class_endpoints[4u * (p) + 2u]
+#define PIPE_PACKET(p) chipsharp_usb_class_endpoints[4u * (p) + 3u]
+
+// Each pipe's transmission and reception buffers (the packet memory's layout, above), and COUNTn_RX for its packet:
+// 16 bytes for MIDI, 64 for the drive
+static const u16 pipe_buffers[PIPES][2] = {{0x0d0, 0}, {0x0e0, 0x0f0}, {0x1c0, 0x180}};
+#define RX_16_BYTES 0x2000u
+
+static u32 pipe_with(u32 n)
+{
+    u32 p = 0;
+    while (p < PIPES - 1u && PIPE(p) != n)
+    {
+        p++;
+    }
+
+    return p;
+}
+
+static u32 pipe_kind(u32 n)
+{
+    return PIPE_TYPE(pipe_with(n)) == 3u ? EP_INTERRUPT : EP_BULK; // USB 2.0 Table 9-13's types
+}
+
+void chipsharp_usb_pipe_open(u32 p, u32 on)
+{
+    u32 n = PIPE(p);
+    if (n == 0)
+    {
+        return;
+    }
+
+    *table(n, 0) = pipe_buffers[p][0];
+    *table(n, 1) = 0;
+    *table(n, 2) = pipe_buffers[p][1];
+    *table(n, 3) = PIPE_PACKET(p) > 16u ? RX_64_BYTES : RX_16_BYTES;
+    ep_write(n, EP_CTR_RX | EP_CTR_TX, EP_ALL_TOGGLES, on ? TX_NAK | (PIPE_OUT(p) != 0 ? RX_NAK : 0) : 0);
+}
+
+volatile u8 *chipsharp_usb_pipe_buffer(u32 p)
+{
+    (void)p;
+    return bounce; // copied to the packet memory before anything else is sent
+}
+
+void chipsharp_usb_pipe_send(u32 p, u32 count)
+{
+    pma_write(pipe_buffers[p][0], bounce, count);
+    *table(PIPE(p), 1) = (u16)count;
+    ep_write(PIPE(p), 0, EP_STAT_TX, TX_VALID);
+}
+
+void chipsharp_usb_pipe_receive(u32 p)
+{
+    ep_write(PIPE(p), 0, EP_STAT_RX, RX_VALID);
+}
+
+void chipsharp_usb_pipe_stall(u32 p, u32 in, u32 on)
+{
+    if (in)
+    {
+        ep_write(PIPE(p), 0, EP_STAT_TX | EP_DTOG_TX, on ? TX_STALL : TX_NAK);
+    }
+    else
+    {
+        ep_write(PIPE(p), 0, EP_STAT_RX | EP_DTOG_RX, on ? RX_STALL : RX_NAK);
+    }
+}
+
+// A correct transfer of endpoint n, none of the console's: now is its register, with what came or went.
+static void pipe_event(u32 n, u32 now)
+{
+    u32 p = pipe_with(n);
+    ep_write(n, now & (EP_CTR_RX | EP_CTR_TX), 0, 0);
+    if (PIPE(p) != n)
+    {
+        return;
+    }
+
+    if ((now & EP_CTR_RX) != 0)
+    {
+        u32 count = *table(n, 3) & COUNT_RX_MASK;
+        count = count > PIPE_PACKET(p) ? PIPE_PACKET(p) : count;
+        pma_read(pipe_buffers[p][1], bounce, count);
+        chipsharp_usb_class_came(p, bounce, count);
+    }
+
+    if ((now & EP_CTR_TX) != 0)
+    {
+        chipsharp_usb_class_sent(p);
+    }
+}
+#endif
 
 // ---- The bus -------------------------------------------------------------------------------------------------------
 
@@ -596,6 +740,12 @@ static void interrupt(void)
         {
             send_done();
         }
+#if __has_include("chipsharp_usb_class.h")
+        else if (n > 3u)
+        {
+            pipe_event(n, now);
+        }
+#endif
         else
         {
             ep_write(n, now & (EP_CTR_RX | EP_CTR_TX), 0, 0); // nothing the console asked for: cleared

@@ -36,7 +36,7 @@ namespace ChipSharp.Runtime.Stm32f411;
 /// targets/chip/stm32f411ce.json says what the chip is and why the start-up is as it is; docs/targets/blackpill.md has
 /// the board, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
+public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32f411ce.json).</summary>
     public const string RegistersFileName = "stm32f411ce_registers.h";
@@ -104,6 +104,12 @@ public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 
     /// <summary>
     /// The ARMv7-M start-up, time and helpers, the chip's registers, interrupts and pins, its own runtime functions (the

@@ -108,6 +108,7 @@ public static partial class WholeProgramPass
         forTarget |= StorageRules.Apply(target, methods, problems);
         forTarget |= ExternalFlashRules.Apply(target, methods, problems);
         forTarget |= BleRules.Apply(target, engine, methods, problems);
+        forTarget |= UsbClassRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);
         problems.AddRange(interruptProblems);

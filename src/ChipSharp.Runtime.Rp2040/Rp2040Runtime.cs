@@ -36,7 +36,7 @@ namespace ChipSharp.Runtime.Rp2040;
 /// and the files the RP2350 shares (<see cref="UsbCdcConsole"/>). Not yet tried on a real board.</item>
 /// </list>
 /// </summary>
-public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
+public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime, IUsbClassRuntime
 {
     /// <summary>The live loader's C file, the same on every chip (src/ChipSharp.Runtime.Shared), and its header.</summary>
     public const string LiveFileName = "chipsharp_live.c";
@@ -70,6 +70,12 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>
     public const string SourceFileName = "rp2040_runtime.c";

@@ -100,8 +100,13 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
-  // of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp RP2350" },
+  // of its own. "endpoints": the controller's endpoints beside endpoint 0, each in both directions (datasheet 12.7.1):
+  // the console takes 3, the classes of a board with "usbClasses" (UsbKeyboard and the others) those after them; "board"
+  // is such a board, which chipsharp check names to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp RP2350",
+    "endpoints": 15, "board": "rp2350-zero-usb"
+  },
   "svd": "svd/RP2350.svd",
   "capabilities": {
     // the heap's budget: of the 520K of SRAM, 8K is the stack (link.stack) and 32K is left for static fields

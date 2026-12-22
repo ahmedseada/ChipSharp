@@ -133,3 +133,16 @@ public interface IExternalFlashRuntime
     /// <summary>The external flash's files, for <paramref name="target"/>.</summary>
     RuntimeSources ExternalFlash(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime whose USB console can have other device classes beside it (its target's <c>"usbClasses"</c>): the files
+/// a program that calls UsbKeyboard, UsbMouse, UsbGamepad, UsbMidi or UsbDisk adds to the runtime's
+/// (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's ChipSharp_Runtime_Usb... functions and the
+/// device's descriptors. Only such a program has them (<see cref="UsbClassRuntime.UsedBy"/>), so a program with the
+/// console alone is built from the same files as before.
+/// </summary>
+public interface IUsbClassRuntime
+{
+    /// <summary>The files for the classes <paramref name="classes"/> on <paramref name="target"/>.</summary>
+    RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes);
+}

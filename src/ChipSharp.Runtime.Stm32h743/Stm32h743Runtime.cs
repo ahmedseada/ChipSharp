@@ -35,7 +35,7 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime, IUsbClassRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -104,6 +104,12 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMidi or
+    /// another of them on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 
     /// <summary>
     /// The C file of the board's external flash (ChipSharp.Hardware.ExternalFlash): QUADSPI bank 1 on PB2, PB6, PD11-PD13

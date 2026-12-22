@@ -655,6 +655,100 @@ void ChipSharp_Runtime_BleSerialFlush(void);
 // BleSerial.Connected: 1 while a phone is connected and subscribed to TX; else 0.
 chipsharp_i32 ChipSharp_Runtime_BleSerialConnected(void) CHIPSHARP_REENTRANT;
 
+// ---- USB HID: ChipSharp.Hardware.UsbKeyboard, UsbMouse and UsbGamepad (usbClasses) ----------------------------------
+//
+// A keyboard, a mouse and a gamepad beside the console on the chip's own USB port, reports of one HID interface
+// (chipsharp_usb_hid.c, the same on every chip that has them). ChipSharp.Library checks every argument first. Each
+// function that changes something waits until the change before it has gone to the PC, 0.1 s at most when the PC takes
+// nothing, so a handler never calls it; before a PC has configured the device it changes nothing. Only a program that uses
+// one has them: its build adds the files (IUsbClassRuntime), and a program without them is built as before.
+
+// UsbKeyboard.Press, Release: the key with the usage number usage (HID Usage Tables 1.5, section 10: 4 to 115, and the
+// modifiers, 224 to 231) held (any down but 0) or not. A seventh key at once, beside the modifiers, is left out.
+void ChipSharp_Runtime_UsbKeyboardKey(chipsharp_i32 usage, chipsharp_i32 down);
+
+// UsbKeyboard.Tap, Type: the key pressed, with the left Shift (any shift but 0), then let go; the keys held stay held.
+void ChipSharp_Runtime_UsbKeyboardTap(chipsharp_i32 usage, chipsharp_i32 shift);
+
+// UsbKeyboard.ReleaseAll: no key held.
+void ChipSharp_Runtime_UsbKeyboardRelease(void);
+
+// UsbKeyboard.NumLock, CapsLock, ScrollLock: the lights the PC has set, bits 0, 1 and 2.
+chipsharp_i32 ChipSharp_Runtime_UsbKeyboardLights(void) CHIPSHARP_REENTRANT;
+
+// UsbKeyboard.IsConnected: 1 while a PC has configured the USB device; else 0.
+chipsharp_i32 ChipSharp_Runtime_UsbKeyboardConnected(void) CHIPSHARP_REENTRANT;
+
+// UsbMouse.Move, Scroll: a movement of x to the right and y down (-32767 to 32767), and of the wheel, up (-127 to 127).
+void ChipSharp_Runtime_UsbMouseMove(chipsharp_i32 x, chipsharp_i32 y, chipsharp_i32 wheel);
+
+// UsbMouse.Press, Release, Click: button 0 to 4 held (any down but 0) or not.
+void ChipSharp_Runtime_UsbMouseButton(chipsharp_i32 button, chipsharp_i32 down);
+
+// UsbMouse.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbMouseConnected(void) CHIPSHARP_REENTRANT;
+
+// UsbGamepad.Press, Release: button 0 to 15 held (any down but 0) or not.
+void ChipSharp_Runtime_UsbGamepadButton(chipsharp_i32 button, chipsharp_i32 down);
+
+// UsbGamepad.LeftStick (stick 0), RightStick (1): where it is, -127 to 127 each way, down positive.
+void ChipSharp_Runtime_UsbGamepadStick(chipsharp_i32 stick, chipsharp_i32 x, chipsharp_i32 y);
+
+// UsbGamepad.DirectionPad: 0 not pressed, 1 up, then clockwise to 8, up and left.
+void ChipSharp_Runtime_UsbGamepadHat(chipsharp_i32 direction);
+
+// UsbGamepad.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbGamepadConnected(void) CHIPSHARP_REENTRANT;
+
+// ---- USB MIDI: ChipSharp.Hardware.UsbMidi (usbClasses) --------------------------------------------------------------
+//
+// A MIDI cable each way beside the console on the chip's own USB port (chipsharp_usb_midi.c, the same on every chip that
+// has it), in the build of a program that uses it only. A message is one int: its status byte (128 to 239, a channel
+// message) in bits 0-7, its data bytes (0 to 127) in bits 8-15 and 16-23. ChipSharp.Library checks what the program
+// sends, chipsharp_usb_midi.c what the PC does.
+
+// UsbMidi.NoteOn, NoteOff and the others: message sent after those before it; it waits for room, 0.1 s at most, and is
+// dropped when the PC takes nothing. Before a PC has configured the device it does nothing.
+void ChipSharp_Runtime_UsbMidiSend(chipsharp_i32 message);
+
+// UsbMidi.TryRead: the next message the PC sent; -1 when there is none. It does not wait.
+chipsharp_i32 ChipSharp_Runtime_UsbMidiRead(void) CHIPSHARP_REENTRANT;
+
+// UsbMidi.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbMidiConnected(void) CHIPSHARP_REENTRANT;
+
+// ---- USB disk: ChipSharp.Hardware.UsbDisk (usbClasses) --------------------------------------------------------------
+//
+// A USB drive beside the console on the chip's own USB port (chipsharp_usb_disk.c, the same on every chip that has it),
+// in the build of a program that uses it only. That file answers the PC's commands and checks every length and block
+// number in them; the program is asked for whole blocks of 512 bytes, always on the medium it opened, and no function
+// here waits. A request the PC gives up (a reset, the cable pulled) is over: Take, Give and Complete then do nothing.
+
+// UsbDisk.Open: the PC sees a medium of blocks blocks (1 or more), read-only unless writable; one there before is gone.
+void ChipSharp_Runtime_UsbDiskOpen(chipsharp_i32 blocks, chipsharp_i32 writable) CHIPSHARP_REENTRANT;
+
+// UsbDisk.Close: the PC sees no medium; a request under way fails.
+void ChipSharp_Runtime_UsbDiskClose(void) CHIPSHARP_REENTRANT;
+
+// UsbDisk.NextRequest: what the PC waits for: 0 nothing, 1 a block to read (Give), 2 one to write (Take, then
+// Complete), 3 what the program holds back to be stored (Complete), 4 the same, then the medium ejected (Complete).
+chipsharp_i32 ChipSharp_Runtime_UsbDiskRequest(void) CHIPSHARP_REENTRANT;
+
+// The block that request is about: 0 to blocks - 1.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskBlock(void) CHIPSHARP_REENTRANT;
+
+// UsbDisk.TakeBlock: the 512 bytes to write into data on: 1; 0 when there is no such request any more.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskTake(chipsharp_u8 *data) CHIPSHARP_REENTRANT;
+
+// UsbDisk.GiveBlock: the 512 bytes read, from data on, which ends the request: 1; 0 when there is none any more.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskGive(const chipsharp_u8 *data) CHIPSHARP_REENTRANT;
+
+// UsbDisk.Complete: the request is done (any done but 0), or failed: the PC is told a medium error.
+void ChipSharp_Runtime_UsbDiskComplete(chipsharp_i32 done) CHIPSHARP_REENTRANT;
+
+// UsbDisk.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskConnected(void) CHIPSHARP_REENTRANT;
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's

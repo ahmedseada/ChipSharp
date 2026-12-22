@@ -77,8 +77,14 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's and the Pico's too: a board given
-  // away needs ids of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F103" },
+  // away needs ids of its own. "endpoints": the USB peripheral's endpoints beside endpoint 0, one register each for both
+  // directions (RM0008 23.2: "Configurable number of endpoints from 1 to 8"). The console takes 3, the classes of a board
+  // with "usbClasses" (UsbKeyboard and the others) those after them; "board" is such a board, which chipsharp check names
+  // to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F103",
+    "endpoints": 7, "board": "bluepill-usb"
+  },
   // chipsharp setup --with-emulators: its programs run in Renode
   "tools": { "emulate": ["renode"] },
   "cpu": "cortex-m3",

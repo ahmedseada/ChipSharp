@@ -333,6 +333,81 @@ internal static class ChipRuntime
     /// <summary>BleSerial.Connected: a phone is connected and subscribed to TX.</summary>
     public static bool BleSerialConnected() => throw ChipOnly("BleSerial.Connected");
 
+    /// <summary>
+    /// UsbKeyboard.Press and Release: the key whose usage number is <paramref name="usage"/> (4 to 115, 224 to 231) held
+    /// or not, once the change before it has gone.
+    /// </summary>
+    public static void UsbKeyboardKey(int usage, bool down) => throw ChipOnly("UsbKeyboard.Press");
+
+    /// <summary>UsbKeyboard.Tap and Type: the key pressed, with the left Shift when asked, then both as they were.</summary>
+    public static void UsbKeyboardTap(int usage, bool shift) => throw ChipOnly("UsbKeyboard.Tap");
+
+    /// <summary>UsbKeyboard.ReleaseAll: no key held.</summary>
+    public static void UsbKeyboardRelease() => throw ChipOnly("UsbKeyboard.ReleaseAll");
+
+    /// <summary>UsbKeyboard.NumLock and the others: the lights the PC has set, 1 Num Lock, 2 Caps Lock, 4 Scroll Lock.</summary>
+    public static int UsbKeyboardLights() => throw ChipOnly("UsbKeyboard.CapsLock");
+
+    /// <summary>UsbKeyboard.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbKeyboardConnected() => throw ChipOnly("UsbKeyboard.IsConnected");
+
+    /// <summary>UsbMouse.Move and Scroll: a movement, once the change before it has gone.</summary>
+    public static void UsbMouseMove(int x, int y, int wheel) => throw ChipOnly("UsbMouse.Move");
+
+    /// <summary>UsbMouse.Press, Release and Click: button <paramref name="button"/>, 0 to 4, held or not.</summary>
+    public static void UsbMouseButton(int button, bool down) => throw ChipOnly("UsbMouse.Press");
+
+    /// <summary>UsbMouse.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbMouseConnected() => throw ChipOnly("UsbMouse.IsConnected");
+
+    /// <summary>UsbGamepad.Press and Release: button <paramref name="button"/>, 0 to 15, held or not.</summary>
+    public static void UsbGamepadButton(int button, bool down) => throw ChipOnly("UsbGamepad.Press");
+
+    /// <summary>UsbGamepad.LeftStick (0) and RightStick (1): where it is, -127 to 127 each way.</summary>
+    public static void UsbGamepadStick(int stick, int x, int y) => throw ChipOnly("UsbGamepad.LeftStick");
+
+    /// <summary>UsbGamepad.DirectionPad: 0 for none, 1 up, then clockwise to 8.</summary>
+    public static void UsbGamepadHat(int direction) => throw ChipOnly("UsbGamepad.DirectionPad");
+
+    /// <summary>UsbGamepad.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbGamepadConnected() => throw ChipOnly("UsbGamepad.IsConnected");
+
+    /// <summary>
+    /// UsbMidi.NoteOn and the others: a channel message, its status byte in the lowest 8 bits and its two data bytes above
+    /// it, sent once there is room for it.
+    /// </summary>
+    public static void UsbMidiSend(int message) => throw ChipOnly("UsbMidi.NoteOn");
+
+    /// <summary>UsbMidi.TryRead: the next channel message the PC sent, as UsbMidiSend takes it; -1 when there is none.</summary>
+    public static int UsbMidiRead() => throw ChipOnly("UsbMidi.TryRead");
+
+    /// <summary>UsbMidi.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbMidiConnected() => throw ChipOnly("UsbMidi.IsConnected");
+
+    /// <summary>UsbDisk.Open: the PC sees a medium of <paramref name="blocks"/> blocks of 512 bytes, 1 or more.</summary>
+    public static void UsbDiskOpen(int blocks, bool writable) => throw ChipOnly("UsbDisk.Open");
+
+    /// <summary>UsbDisk.Close: the PC sees no medium.</summary>
+    public static void UsbDiskClose() => throw ChipOnly("UsbDisk.Close");
+
+    /// <summary>UsbDisk.NextRequest: what the PC wants of the program (UsbDiskRequest's values), 0 for nothing.</summary>
+    public static int UsbDiskRequest() => throw ChipOnly("UsbDisk.NextRequest");
+
+    /// <summary>The block that request is about, on the medium.</summary>
+    public static int UsbDiskBlock() => throw ChipOnly("UsbDisk.NextRequest");
+
+    /// <summary>UsbDisk.TakeBlock: the 512 bytes to write, into <paramref name="data"/> on; false when the PC gave the request up.</summary>
+    public static bool UsbDiskTake(ref byte data) => throw ChipOnly("UsbDisk.TakeBlock");
+
+    /// <summary>UsbDisk.GiveBlock: the 512 bytes read, from <paramref name="data"/> on; false when the PC gave the request up.</summary>
+    public static bool UsbDiskGive(in byte data) => throw ChipOnly("UsbDisk.GiveBlock");
+
+    /// <summary>UsbDisk.Complete: the request is done, or has failed.</summary>
+    public static void UsbDiskComplete(bool done) => throw ChipOnly("UsbDisk.Complete");
+
+    /// <summary>UsbDisk.IsConnected: a PC has configured the USB device.</summary>
+    public static bool UsbDiskConnected() => throw ChipOnly("UsbDisk.IsConnected");
+
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +
         "such as 'pico' and run it there (or in the rp2040js simulator).");
