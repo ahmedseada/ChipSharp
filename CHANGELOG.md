@@ -4,6 +4,10 @@
 
 **The chipsharp command**
 
+- Licences: the TFT's and the SSD1306's set-up tables, which are Adafruit's values (Adafruit_ILI9341, Adafruit's ST7735
+  and ST7789 library, Adafruit_SSD1306), now live in `TftSettings.cs` and `Ssd1306Settings.cs` with Adafruit's author and
+  license lines, the upstream files and commits named, and THIRD-PARTY-NOTICES.txt has them as entries 16 to 18. No
+  value changed: the images are byte-identical.
 - `chipsharp build` says when a compiler it ran (SDCC, clang, Zig, esp-clang) is not the version `chipsharp setup`
   pins: one note with the program, its version, how it was found and what makes setup's copy be used. The search order
   is unchanged.
