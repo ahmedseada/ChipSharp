@@ -1,0 +1,21 @@
+# The sdkconfig lines of the espidf-riscv runtime (espidf_riscv.c: the ESP32-C3, C6 and C5, Wi-Fi wave 2's D2), which
+# every ESP-IDF build of it has, after the toolchain's own and before the features' (src/ChipSharp.Runtime.EspIdf/
+# EspIdfRiscvRuntime.cs). Names and defaults are ESP-IDF v6.1.1's Kconfig files'. The Xtensa runtime's sdkconfig.runtime
+# with these chips' one core in place of the S3's and the ESP32's second.
+#
+# FreeRTOS's tick at 1 kHz (default 100 Hz: freertos/Kconfig, FREERTOS_HZ): a delay sleeps whole ticks, then polls the
+# rest, so a 10 ms tick would make Timing.DelayMilliseconds(1) poll for most of it
+CONFIG_FREERTOS_HZ=1000
+# the program's task shares the one core with ESP-IDF's, at priority 5 (below Wi-Fi's, lwIP's and the event loop's), and a
+# C# loop that never waits starves the idle task: the task watchdog does not watch it (default y: esp_system/Kconfig,
+# ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0), as the Xtensa chips' core 1's is not watched; ESP-IDF's own tasks are above the
+# program's and keep running
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+# Interrupts.Off holds the core's interrupts off for as long as the program says, FreeRTOS's tick among them, which the
+# interrupt watchdog would take for a hung core and reset the chip for (default y: esp_system/Kconfig, ESP_INT_WDT, "a task
+# turned off interrupts and did not turn them on for a long time"); a freestanding build has no such watchdog either. The
+# Xtensa chips leave it on for core 0 alone (ESP_INT_WDT_CHECK_CPU1=n); these have no other core
+CONFIG_ESP_INT_WDT=n
+# the console writes the program's bytes as they are: chipsharp_console.c ends a line with "\r\n" itself, and ESP-IDF's
+# default CRLF would make each "\n" "\r\n" again, "\r\r\n" (esp_libc/Kconfig, LIBC_STDOUT_LINE_ENDING_LF; default CRLF)
+CONFIG_LIBC_STDOUT_LINE_ENDING_LF=y

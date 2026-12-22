@@ -145,8 +145,8 @@ public sealed class Ws2812PinProgramTests
 
         Assert.Equal(["atmega328p-bare", "atmega328p-bare-16mhz", "digispark", "esp32-cam", "esp32-devkitc", "esp32c3-supermini",
             "esp32c5-devkitc", "esp32c5-mini", "esp32c6-supermini", "esp32s3-devkitc", "esp32s3-n16r8", "nano",
-            "nano-old-bootloader", "pico", "pico-plus2", "pico-usb", "pico-w", "promicro", "rp2040-w25q128", "rp2040-w25q128-usb", "rp2350-zero",
-            "rp2350-zero-usb", "uno"],
+            "nano-old-bootloader", "olimex-esp32-poe", "pico", "pico-plus2", "pico-usb", "pico-w", "promicro", "rp2040-w25q128",
+            "rp2040-w25q128-usb", "rp2350-zero", "rp2350-zero-usb", "uno", "wt32-eth01"],
             with);
         Assert.All(with, board => Assert.Contains(Shipped.Load(board!).Runtime, (string[])["rp2040", "rp2350", "esp32",
             "esp32s3", "esp32c3", "esp32c5", "esp32c6", "atmega328p", "atmega32u4", "attiny85"]));

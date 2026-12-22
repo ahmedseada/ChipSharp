@@ -61,6 +61,20 @@
 // Uart.DetectBaud ("uartControl") as esp32_uart.c has them, at the end of this file: the ESP32's ESP-IDF build has them in
 // every program (its glue has chipsharp_uart_control.h: EspIdfXtensaRuntime.Glue), the link drops them where nothing
 // calls them.
+//
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv", espidf_riscv.c): the freestanding esp32c3_uart.c,
+// esp32c6_uart.c and esp32c5_uart.c on ESP-IDF, their parts under CONFIG_IDF_TARGET_ARCH_RISCV below, the S3's and the
+// ESP32's as they were. One port, as the freestanding builds have: UART0 on its IO MUX pins (function 0: U0TXD and U0RXD,
+// soc/<chip>/include/soc/uart_pins.h, the C3's GPIO 21 and 20, the C6's 16 and 17, the C5's 11 and 12), ESP-IDF's console's
+// port, shared with the console as on the S3. The speed from the crystal (40 MHz, the C5's 48: espidf_peripherals.h) over
+// SCLK_DIV_NUM + 1 and the 12-bit divider with its sixteenths, the freestanding builds' numbers: 100 to 2500000 baud on the
+// C3, 3000000 on the C6 and the C5; written through ESP-IDF's LL (uart_ll_set_sclk, uart_ll_set_baudrate, whose sums are the
+// freestanding ones: "sclk_div = DIV_UP(sclk_freq, max_div * baud)", "clk_div = (sclk_freq << 4) / (baud * sclk_div)"),
+// since the C6's and the C5's function clock is PCR's (PCR_UARTn_SCLK_CONF) and their configuration reaches the UART's
+// core only through uart_ll_update. The bytes that waited at Uart.Watch run the method through the software interrupt
+// FROM_CPU_INTR1 (ETS_FROM_CPU_INTR1_SOURCE: the C3's SYSTEM_CPU_INTR_FROM_CPU_1_REG, the C6's and C5's
+// INTPRI_CPU_INTR_FROM_CPU_1_REG), a second core's yield, which ESP-IDF on a chip of one core leaves unused (its
+// crosscore_int.c allocates FROM_CPU_INTR0 alone there), as the freestanding builds use FROM_CPU_INTR0.
 
 #include <stdint.h>
 #include "sdkconfig.h"
@@ -70,13 +84,27 @@
 #include "soc/gpio_sig_map.h"
 #include "hal/uart_ll.h"
 #include "espidf_peripherals.h"
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+#include "espidf_riscv_target.h"
+#include "soc/uart_pins.h"
+#if CONFIG_IDF_TARGET_ESP32C3
+#include "soc/system_reg.h"
+#else
+#include "soc/intpri_reg.h"
+#endif
+#else
 #include "espidf_xtensa_target.h"
+#endif
 #if CONFIG_IDF_TARGET_ESP32
 #include "soc/soc.h"
 #include "soc/uart_reg.h"
 #endif
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+#define PORT_COUNT 1
+#else
 #define PORT_COUNT 3
+#endif
 #if CONFIG_IDF_TARGET_ESP32
 // UART0's IO MUX pins and function (U0TXD, U0RXD: function 0 of GPIO1 and GPIO3)
 #define UART0_TX_PIN 1
@@ -92,6 +120,19 @@
 #define RECEIVE_TIMEOUT 2u
 #define RECEIVE_TIMEOUT_REF_TICK 127u
 #define TXFIFO_EMPTY_THRESHOLD 0x60u      // CONF1's TXFIFO_EMPTY_THRHD, as esp32_uart.c sets it
+#elif CONFIG_IDF_TARGET_ARCH_RISCV
+#define CHIPSHARP_UART_STRINGIFY(x) #x
+#define CHIPSHARP_UART_STRING(x) CHIPSHARP_UART_STRINGIFY(x)
+// UART0's IO MUX pins (soc/uart_pins.h), and the freestanding builds' speeds (esp32c3_uart.c's BAUD_MAX 2500000, the
+// C6's and the C5's 3000000: their chip files' "uart.baud")
+#define UART0_TX_PIN U0TXD_GPIO_NUM
+#define UART0_RX_PIN U0RXD_GPIO_NUM
+#define BAUD_MIN 100
+#if CONFIG_IDF_TARGET_ESP32C3
+#define BAUD_MAX 2500000
+#else
+#define BAUD_MAX 3000000
+#endif
 #else
 #define UART0_TX_PIN 43
 #define UART0_RX_PIN 44
@@ -112,9 +153,20 @@
 // Bytes received and not read yet, per port; a power of two.
 #define BUFFER_SIZE 256u
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// The software interrupt FROM_CPU_INTR1 (above): its source, and its register, which holds it raised while bit 0 is set
+#define SOFTWARE_INTERRUPT_SOURCE ETS_FROM_CPU_INTR1_SOURCE
+#if CONFIG_IDF_TARGET_ESP32C3
+#define SOFTWARE_INTERRUPT_REG SYSTEM_CPU_INTR_FROM_CPU_1_REG
+#else
+#define SOFTWARE_INTERRUPT_REG INTPRI_CPU_INTR_FROM_CPU_1_REG
+#endif
+#else
 // The core's software interrupt 0: internal interrupt 7 (intr_alloc.c ETS_INTERNAL_SW0_INTR_NO; core-isa.h's
 // XCHAL_INT7_TYPE XTHAL_INTTYPE_SOFTWARE, XCHAL_INT7_LEVEL 1)
+#define SOFTWARE_INTERRUPT_SOURCE ETS_INTERNAL_SW0_INTR_SOURCE
 #define SOFTWARE_INTERRUPT_BIT (1u << 7)
+#endif
 
 struct port
 {
@@ -145,6 +197,23 @@ static uart_dev_t *uart_of(int port)
     return UART_LL_GET_HW(port);
 }
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+static int source_of(int port)
+{
+    (void)port;
+    return ETS_UART0_INTR_SOURCE;
+}
+
+static inline void software_interrupt_set(void)
+{
+    *(volatile uint32_t *)SOFTWARE_INTERRUPT_REG = 1u;
+}
+
+static inline void software_interrupt_clear(void)
+{
+    *(volatile uint32_t *)SOFTWARE_INTERRUPT_REG = 0u;
+}
+#else
 static int source_of(int port)
 {
     return port == 0 ? ETS_UART0_INTR_SOURCE : port == 1 ? ETS_UART1_INTR_SOURCE : ETS_UART2_INTR_SOURCE;
@@ -159,6 +228,7 @@ static inline void software_interrupt_clear(void)
 {
     __asm__ volatile("wsr %0, INTCLEAR\n\trsync" : : "r"(SOFTWARE_INTERRUPT_BIT) : "memory");
 }
+#endif
 
 // ---- Receiving ---------------------------------------------------------------------------------------------------
 
@@ -333,6 +403,33 @@ static void check_pins(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_i32 rx)
     {
         chipsharp_hardware_failure("System.ArgumentException: GPIO {0} cannot be UART{1}'s RX: it is any pin of GPIO 0-19, "
             "21-23, 25-27 or 32-39 but its TX. (Parameter 'rx')", rx, port, 0, 0);
+    }
+}
+#elif CONFIG_IDF_TARGET_ARCH_RISCV
+// The freestanding RISC-V runtimes' checks and messages (esp32c3_uart.c, esp32c6_uart.c, esp32c5_uart.c): one port, UART0,
+// on its two pins
+static void check_port(chipsharp_i32 port)
+{
+    if (port < 0 || port >= PORT_COUNT)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The " ESPIDF_CHIP_NAME " has one UART for programs, "
+            "UART0; there is no UART{0}. (Parameter 'port')", port, 0, 0, 0);
+    }
+}
+
+static void check_pins(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_i32 rx)
+{
+    (void)port;
+    if (tx != UART0_TX_PIN)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} cannot be UART0's TX: on the " ESPIDF_CHIP_NAME " it "
+            "is GPIO " CHIPSHARP_UART_STRING(UART0_TX_PIN) ". (Parameter 'tx')", tx, 0, 0, 0);
+    }
+
+    if (rx != UART0_RX_PIN)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} cannot be UART0's RX: on the " ESPIDF_CHIP_NAME " it "
+            "is GPIO " CHIPSHARP_UART_STRING(UART0_RX_PIN) ". (Parameter 'rx')", rx, 0, 0, 0);
     }
 }
 #else
@@ -572,6 +669,63 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     espidf_interrupts_back(ps);
     listen(port);
 }
+#elif CONFIG_IDF_TARGET_ARCH_RISCV
+// The RISC-V chips' Open (UART0 alone): the S3's steps through ESP-IDF's LL, whose register layouts differ on the three
+// (the C6's and the C5's clock in PCR, their conf registers synced into the core by uart_ll_update)
+void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 baud)
+{
+    check_port(port);
+    check_pins(port, tx, rx);
+    if (baud < BAUD_MIN || baud > BAUD_MAX)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: UART{0} cannot run at {1} baud: the " ESPIDF_CHIP_NAME
+            "'s UART runs at 100 to " CHIPSHARP_UART_STRING(BAUD_MAX) " baud. (Parameter 'baud')", port, baud, 0, 0);
+    }
+
+    // what the port is still sending goes out first, at the old speed; then the port starts afresh (UART0, the console's,
+    // is never reset: reset_port)
+    uart_dev_t *uart = uart_of(port);
+    while (!uart_ll_is_tx_idle(uart))
+    {
+    }
+
+    unsigned int ps = espidf_interrupts_off();
+    uart_ll_disable_intr_mask(uart, UINT32_MAX);
+    espidf_interrupts_back(ps);
+    reset_port(port);
+
+    // the speed: the crystal over a whole number, so that the baud divider (in sixteenths) fits its 12 bits
+    uart_ll_set_sclk(uart, (soc_module_clk_t)UART_SCLK_XTAL);
+    uart_ll_set_baudrate(uart, (uint32_t)baud, ESPIDF_XTAL_HZ);
+    uart_ll_sclk_enable(uart);
+
+    // 8 data bits, no parity, one stop bit, no loopback, flow control or autobaud; the FIFOs emptied
+    uart_ll_set_mode_normal(uart);
+    uart_ll_set_data_bit_num(uart, UART_DATA_8_BITS);
+    uart_ll_set_parity(uart, UART_PARITY_DISABLE);
+    uart_ll_set_stop_bits(uart, UART_STOP_BITS_1);
+    uart_ll_set_loop_back(uart, false);
+    uart_ll_set_hw_flow_ctrl(uart, UART_HW_FLOWCTRL_DISABLE, 0);
+    uart_ll_set_autobaud_en(uart, false);
+    uart_ll_set_rxfifo_full_thr(uart, RECEIVE_THRESHOLD);
+    uart_ll_set_rx_tout(uart, RECEIVE_TIMEOUT_BITS);
+#if !CONFIG_IDF_TARGET_ESP32C3
+    uart_ll_update(uart);
+#endif
+    uart_ll_rxfifo_rst(uart);
+    uart_ll_txfifo_rst(uart);
+
+    select_uart0(tx, 0);
+    select_uart0(rx, 1);
+
+    ps = espidf_interrupts_off();
+    struct port *p = &ports[port];
+    p->head = 0;
+    p->tail = 0;
+    p->open = 1;
+    espidf_interrupts_back(ps);
+    listen(port);
+}
 #else
 void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 baud)
 {
@@ -689,6 +843,8 @@ void ChipSharp_Runtime_UartWriteByte(chipsharp_i32 port, chipsharp_i32 value)
     uart_dev_t *uart = uart_of(port);
 #if CONFIG_IDF_TARGET_ESP32
     while (tx_count(uart) >= TX_FIFO_BYTES - 1u)
+#elif CONFIG_IDF_TARGET_ARCH_RISCV
+    while (uart_ll_get_txfifo_len(uart) <= 1u) // the FIFO's room, as the S3's count of TX_FIFO_BYTES - 1 or more
 #else
     while (uart->status.txfifo_cnt >= TX_FIFO_BYTES - 1u)
 #endif
@@ -718,7 +874,7 @@ void ChipSharp_Runtime_UartWatch(chipsharp_i32 port)
 {
     struct port *p = open_port(port);
     if (waiting_interrupt == NULL
-        && esp_intr_alloc(ETS_INTERNAL_SW0_INTR_SOURCE, ESP_INTR_FLAG_LEVEL1, bytes_waiting, NULL, &waiting_interrupt) != ESP_OK)
+        && esp_intr_alloc(SOFTWARE_INTERRUPT_SOURCE, ESP_INTR_FLAG_LEVEL1, bytes_waiting, NULL, &waiting_interrupt) != ESP_OK)
     {
         waiting_interrupt = NULL;
     }

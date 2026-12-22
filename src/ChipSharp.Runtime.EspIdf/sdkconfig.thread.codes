@@ -1,0 +1,7 @@
+# A program that uses ThreadNetwork.JoinWithCode: OpenThread's joiner (components/openthread/Kconfig, OPENTHREAD_JOINER, "a
+# device to join the Thread network with a pre-shared key"), whose key exchange is EC-JPAKE over DTLS
+# (components/mbedtls/Kconfig)
+CONFIG_OPENTHREAD_JOINER=y
+CONFIG_MBEDTLS_SSL_PROTO_DTLS=y
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECJPAKE=y
+CONFIG_MBEDTLS_ECJPAKE_C=y

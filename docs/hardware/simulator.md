@@ -41,8 +41,8 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 0:0x3c=ssd1309=screen.png`, `--i2c 0:0x3d=ssd1327=grey.png` | A 128x64 OLED behind an SSD1309 and a 128x128 greyscale one behind an SSD1327 (`devices/oleds.mjs`), the file optional: the state a line (`SSD1309 0x3c on, contrast 127`), each row of text read back with ChipSharp's font once the panel settles (`SSD1309 0x3c row 2: \|up 5                 \|`; `SSD1327 0x3d row 13 (grey 15): ...`), a command outside the chip's table refused and said once (the SSD1306's charge pump on an SSD1309), and the picture in a PNG file at the end. The only `--i2c` devices that take a file, after a second `=` |
 | `--spi 0=apa102` | A chain of APA102 or SK9822 LEDs on SPI0's clock and TX (`devices/apa102.mjs`): each frame found in the bus's bytes, its LEDs' colours and brightness a line when they change (`SPI0 APA102 30 LEDs: ff0000/4 ...`), and once a start frame or an end too short. Also in `tools/avr-sim/run.mjs` |
 | `--spi 0=st7796@17,20,21=screen.png`, `--spi 0=ili9488@17,20,21=screen.png` | A 320x480 colour TFT behind an ST7796S or an ILI9488 with its chip select on GPIO 17, D/C on 20 and its reset on 21, which may be left out (`devices/large-tft.mjs`): its set-up a line, what comes too soon after a reset lost and said, pixels in a form the chip does not take over SPI too, and its picture at the end in a PNG file, turned as the program turned it. `st7796-ips`, `ili9488-ips`: a panel that wants inverting; `st7796-mirrored`: Waveshare's |
-| `--spi 0=ili9341@17,20,21=screen.png`, `--spi 0=st7789-small@17,20,21=screen.png` | A smaller colour TFT, the same way (`devices/large-tft.mjs`): `ili9341`, `st7789` (240x320), `st7789-square` (240x240), `st7789-small` (135x240), `st7735`, `-black`, `-green` (128x160), `-square` (128x128), `-mini` and `-mini-plugin` (80x160), the panels of `TftPanel`. The picture is the glass's own pixels, so an offset that is wrong shows. Not in chipsim |
-| `--spi 0=ili9341-3wire@17,21=screen.png` | Any of those by its 3-wire interface, with no D/C pin: `-3wire` after the name, then the chip select and maybe the reset (`devices/three-wire.mjs`). Every nine clocks are a frame, a frame that is not finished when the chip select goes high is dropped, and the end says how many there were: `SPI0 ILI9341 3-wire: 169330 frames, 1542 bits of unfinished frames dropped`. Not in chipsim |
+| `--spi 0=ili9341@17,20,21=screen.png`, `--spi 0=st7789-small@17,20,21=screen.png` | A smaller colour TFT, the same way (`devices/large-tft.mjs`): `ili9341`, `st7789` (240x320), `st7789-square` (240x240), `st7789-small` (135x240), `st7735`, `-black`, `-green` (128x160), `-square` (128x128), `-mini` and `-mini-plugin` (80x160), the panels of `TftPanel`. The picture is the glass's own pixels, so an offset that is wrong shows. In chipsim too (`src/ChipSharp.Simulators/Devices/LargeTft.cs`), `chipsim rp2040` among them |
+| `--spi 0=ili9341-3wire@17,21=screen.png` | Any of those by its 3-wire interface, with no D/C pin: `-3wire` after the name, then the chip select and maybe the reset (`devices/three-wire.mjs`). Every nine clocks are a frame, a frame that is not finished when the chip select goes high is dropped, and the end says how many there were: `SPI0 ILI9341 3-wire: 169330 frames, 1542 bits of unfinished frames dropped`. In chipsim too (`src/ChipSharp.Simulators/Devices/ThreeWire.cs`), `chipsim rp2040` among them |
 | `--spi 0=sx1262@17,21,20=868100000`, `--spi 1=sx1262@3,2,15,20=433500000,12,125,tcxo1700` | An SX1262 LoRa radio with its chip select on GPIO 17, BUSY on 21 and its reset on 20 (and DIO1 on a fourth pin), and a second radio in the air on that frequency, which sends each packet back, at spreading factor 7 and 125 kHz unless said (`devices/sx1262.mjs`): BUSY is high while it works, and a command that comes then is lost and said. `tcxo1700`: a module whose TCXO wants 1.7 V of DIO3, without which it has no clock |
 | `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written |
 
@@ -193,8 +193,10 @@ after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` te
 | `--serial 1=hc12@6`, `@6c21`, `@6none` | An HC-12 433 MHz radio module with its SET pin on GPIO 6 (`devices/hc12.mjs`): command mode 40 ms after SET falls, each command and its answer a line (`UART1 HC-12 AT+C001: OK+C001`), the settings when SET rises; in the air a second module on channel 1, FU3, 9600 baud (`c21`: on channel 21; `none`: no other module) that sends back each packet it hears (`UART1 HC-12 sent "..."`, `heard "..."`). A byte at another speed than the module's, a command too soon after SET falls or command mode too soon after it rose is said once. In `tools/avr-sim/run.mjs` (`--serial 0=hc12@6`) it has no SET pin: transparent mode only |
 
 `tools/avr-sim/run.mjs` has `--serial` too, for the Uno's one port: `--serial 0=espat`, with the same devices. The console's text
-goes to the device there, as on the board. chipsim has no `--serial`, on the AVR chips or any other (`chipsim atmega328p
---help`, `chipsim --help`).
+goes to the device there, as on the board. chipsim takes `--serial` with the same devices on `chipsim rp2040` and on
+the AVR chips (`chipsim atmega328p`, on the 32U4 its USART1; `chipsim atmega328p --help`), in
+src/ChipSharp.Simulators/Devices/SerialDevices.cs; the ATtiny85 has no USART, so neither attiny85.mjs nor chipsim
+gives it one.
 
 Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` and chipsim too: `--spi 0=mcp2515@17=8,500000` is
 an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
@@ -430,7 +432,7 @@ keeps its flash):
 
 ## Signals on pins
 
-For the [pulse counters](pulse-counter.md), chipsim (not its AVR chips, nor `chipsim rp2040` yet), `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive
+For the [pulse counters](pulse-counter.md), chipsim (not its AVR chips), `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive
 signals on a chip's pins from outside (the RP2 harnesses take GPIO numbers: `--wave 20=100000`, `--loop 20,21=2000000`):
 
 | Option | What it does |
@@ -463,8 +465,8 @@ AVR's loop counted in cycles:
 | `--pin 16=ws2812` | WS2812B LEDs, 24 bits each (green, red, blue), held to the WS2812B-V5's table and the SK6812's |
 | `--pin 4=ws2812-classic` | The earlier WS2812B's, held to its table (a 1's low 600 ns at most) |
 | `--pin 3=sk6812rgbw` | SK6812RGBW LEDs, 32 bits each (red, green, blue, white) |
-| `--lcd 12,11,5,4,3,2=lcd1602` | In the three `run.mjs` (not `--chip attiny85`) and in chipsim (not `chipsim attiny85`, nor `chipsim rp2040` yet; `chipsim atmega328p Name.hex --lcd D12,D11,D5,D4,D3,D2=lcd1602`): a 16x2 (`lcd2004`: 20x4) character LCD with no backpack, its RS, E and D4 to D7 on those pins and RW on GND ([LcdPins](../components/lcd.md#without-a-backpack-lcdpins)); a seventh pin lights the backlight when high. It prints its rows as the LCD on a backpack does, as `LCD pins`, and once for each kind a pulse shorter than the HD44780's bus timing at 2.7 to 4.5 V: `LCD pins E high 125 ns: PWEH is at least 450 ns` (`tools/rp2040-sim/devices/lcd-pins.mjs`) |
-| `--tm1638 10,11,12=0,1@500ms,0@600ms` | In `tools/rp2040-sim/run.mjs` and `tools/avr-sim/run.mjs` (`--tm1638 D2,D3,D4`), and in chipsim: `chipsim atmega328p` and `atmega32u4` (`--tm1638 D2,D3,D4`) and the chips of `chipsim --help`'s first line (`--tm1638 PD2,PD3,PD4` on the STM8S103), not `chipsim attiny85` nor `chipsim rp2040` (`src/ChipSharp.Simulators/Devices/Tm1638.cs`): a TM1638 LED and key board (the LED&KEY board) with STB on GPIO 10, CLK on 11 and DIO on 12 (`tools/rp2040-sim/devices/tm1638.mjs`), its buttons pressed as a number (bit 0 S1 to bit 7 S8) from each time on. It decodes the three pins (DIO open drain both ways, the chip answering key reads on it), prints its digits, LEDs and brightness when they change (`TM1638 \|   -1250\| LEDs *....... brightness 4`) and each key read that found a key, and once a CLK pulse shorter than 400 ns or a key read less than 1 us after its instruction |
+| `--lcd 12,11,5,4,3,2=lcd1602` | In the three `run.mjs` (not `--chip attiny85`) and in chipsim (not `chipsim attiny85`; `chipsim atmega328p Name.hex --lcd D12,D11,D5,D4,D3,D2=lcd1602`): a 16x2 (`lcd2004`: 20x4) character LCD with no backpack, its RS, E and D4 to D7 on those pins and RW on GND ([LcdPins](../components/lcd.md#without-a-backpack-lcdpins)); a seventh pin lights the backlight when high. It prints its rows as the LCD on a backpack does, as `LCD pins`, and once for each kind a pulse shorter than the HD44780's bus timing at 2.7 to 4.5 V: `LCD pins E high 125 ns: PWEH is at least 450 ns` (`tools/rp2040-sim/devices/lcd-pins.mjs`) |
+| `--tm1638 10,11,12=0,1@500ms,0@600ms` | In `tools/rp2040-sim/run.mjs` and `tools/avr-sim/run.mjs` (`--tm1638 D2,D3,D4`), and in chipsim: `chipsim atmega328p` and `atmega32u4` (`--tm1638 D2,D3,D4`) and the chips of `chipsim --help`'s first line (`--tm1638 PD2,PD3,PD4` on the STM8S103) and `chipsim rp2040` (`--tm1638 10,11,12`), not `chipsim attiny85` (`src/ChipSharp.Simulators/Devices/Tm1638.cs`): a TM1638 LED and key board (the LED&KEY board) with STB on GPIO 10, CLK on 11 and DIO on 12 (`tools/rp2040-sim/devices/tm1638.mjs`), its buttons pressed as a number (bit 0 S1 to bit 7 S8) from each time on. It decodes the three pins (DIO open drain both ways, the chip answering key reads on it), prints its digits, LEDs and brightness when they change (`TM1638 \|   -1250\| LEDs *....... brightness 4`) and each key read that found a key, and once a CLK pulse shorter than 400 ns or a key read less than 1 us after its instruction |
 
 A bit is read by its high, as the LED does (longer than the middle between the longest 0 and the shortest 1: a 1); a
 low longer than the table's reset ends the frame, and the colours of the LEDs, the first first, are a line. With each
@@ -513,9 +515,8 @@ chipsim. The tests still run `tools/avr-sim`, which stays.
 | `chipsim attiny85 Name.hex --ms 2000` | An ATtiny85 on its own at 8 MHz, or the Digispark at 16.5 MHz (`--board digispark`) |
 | `chipsim atmega328p Name.hex --chip attiny85 ...` | The same as `chipsim attiny85`: the run is handed over, as run.mjs hands it to `attiny85.mjs` |
 
-`chipsim atmega328p --help` and `chipsim attiny85 --help` list the options. run.mjs's `--serial` is not in chipsim yet;
-the ATtiny85 has no `--lcd` and no `--tm1638`, in run.mjs or in chipsim. `examples/uno-blink`, built for the Uno, in its
-output folder:
+`chipsim atmega328p --help` and `chipsim attiny85 --help` list the options. The ATtiny85 has no `--lcd`, no `--tm1638`
+and no `--serial`, in run.mjs or in chipsim. `examples/uno-blink`, built for the Uno, in its output folder:
 
 ```
 > chipsim atmega328p UnoBlink.hex --ms 1600
@@ -529,6 +530,34 @@ booting UnoBlink.hex (1194 bytes of flash), running 1600 ms of simulated time
 ```
 
 run.mjs prints the same lines for the same `.hex` and options.
+
+`--serial 0=<device>[@<option>]` puts a device on the serial port's two wires, TX (D1) and RX (D0), as run.mjs's does:
+the ATmega328P's USART0, the ATmega32U4's USART1. The devices and their options are the Pico's
+([above](#devices-on-a-serial-port-a-can-bus-and-in-the-air)): `dfplayer`, `tmc2209`, `modbus`, `pms5003`, `mhz19`,
+`espat` and `hc12`. The board has the one port, so the device gets the console's text too, as on the board. As in run.mjs,
+the HC-12 has no SET pin here (transparent mode only), and the Modbus unit says it cannot read the port's format: run.mjs
+gives the devices the parity bit and the stop bits, and the unit reads the word length too. With a device on the port the
+chip runs one more instruction once interrupts are allowed again (SEI, RETI) before it takes one, as the ATmega328P
+does (its datasheet's 6.7) and run.mjs does with `--serial`; a run without `--serial` is timed as before. A program that
+opens a DFPlayer Mini (`DfPlayer` on port 0 at 9600 baud), sets its volume and plays the first track, then prints what it
+found:
+
+```
+> chipsim atmega328p UnoDf.hex --ms 4000 --serial 0=dfplayer@boot
+booting UnoDf.hex (7068 bytes of flash), running 4000 ms of simulated time
+[     0.109 ms] USART0 baud 9615
+[   900.000 ms] UART0 DFPlayer ready, sources 2
+[   920.859 ms] UART0 DFPlayer command 6, 20 (answer wanted)
+[   956.713 ms] UART0 DFPlayer command 18, 1 (answer wanted)
+[   956.713 ms] UART0 DFPlayer plays track 1 (folder MP3) at volume 20
+[  1256.713 ms] UART0 DFPlayer track 1 ended
+[  1283.134 ms] UART0 DFPlayer command 72, 0
+[  1309.697 ms] UART0 DFPlayer a stray byte 64
+...
+[  1375.301 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it
+```
+
+The stray bytes are the program's own console line, which reaches the player too. run.mjs prints the same lines.
 
 chipsim adds what run.mjs does not have: a board's real bootloader, so that ChipSharp's flasher can be tried against it
 ([avr-serial](../tools/avr-serial.md#what-has-been-tried)). `--boot <bootloader.hex>` puts the bootloader in the boot

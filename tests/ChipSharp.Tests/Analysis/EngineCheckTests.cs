@@ -8,6 +8,9 @@ namespace ChipSharp.Tests.Analysis;
 /// there (Ble on both nRF52840 SuperMini boards, ConsolePort, the USB classes, stack buffers, a catch), the native code and
 /// the target's own engine passing what they did; the command at the end of an error names the engine when it is not the
 /// target's own (not for host-vm, whose own engine is the interpreter); and an engine that is not one is an error.
+/// Since small fixes 2 (f21532a3): check --emit bytecode and tir --engine find the engine as build does (--emit bytecode, or
+/// a target whose backend is the bytecode, host-bytecode, is the interpreter's); without -t either option is an error that
+/// asks for the target; and the command a refused catch ends with names -t and --engine, and refuses it again when run.
 /// </summary>
 public sealed class EngineCheckTests : IDisposable
 {
@@ -83,6 +86,74 @@ public sealed class EngineCheckTests : IDisposable
         Assert.Contains(words, interpreted.Error, StringComparison.Ordinal);
         Assert.Contains($"-t {board} --engine interpreter --details", interpreted.Error, StringComparison.Ordinal);
         Assert.Equal((0, ""), (native.ExitCode, native.Error));
+    }
+
+    /// <summary>A program with a catch: the native code compiles it, the interpreter does not.</summary>
+    private const string CatchSource = "try\n{\n    System.Console.WriteLine(1);\n    throw new System.InvalidOperationException();\n}\n" +
+        "catch (System.InvalidOperationException)\n{\n    System.Console.WriteLine(0);\n}\n";
+
+    [Theory]
+    [InlineData("check", "--emit", "bytecode")]
+    [InlineData("check", "--engine", "interpreter")]
+    [InlineData("check", "--engine", "native")]
+    [InlineData("tir", "--emit", "bytecode")]
+    [InlineData("tir", "--engine", "interpreter")]
+    [InlineData("tir", "--engine", "native")]
+    public async Task Without_a_target_the_engine_options_of_check_and_tir_are_an_error_that_asks_for_one(string command,
+        string option, string value)
+    {
+        var dll = Dll("Catch", CatchSource);
+
+        var run = await ChipSharpCli.RunAsync(command, dll, option, value);
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal("", run.Output);
+        Assert.Equal($"error: chipsharp {command} {option} {value} looks at the program for a target's build: give the target " +
+            "too, with -t (e.g. -t pico).", run.Error.TrimEnd());
+    }
+
+    [Theory]
+    [InlineData("check", "pico", "--emit", "bytecode", "-t pico --engine interpreter")]
+    [InlineData("check", "host-bytecode", null, null, "-t host-bytecode")]
+    [InlineData("check", "host-vm", null, null, "-t host-vm")]
+    [InlineData("tir", "pico", "--engine", "interpreter", "-t pico --engine interpreter")]
+    [InlineData("tir", "pico", "--emit", "bytecode", "-t pico --engine interpreter")]
+    [InlineData("tir", "host-bytecode", null, null, "-t host-bytecode")]
+    public async Task Check_and_tir_refuse_a_catch_for_the_interpreter_as_build_does_and_the_command_they_name_refuses_it_too(
+        string command, string target, string? option, string? value, string named)
+    {
+        var dll = Dll("Catch", CatchSource);
+
+        var run = await ChipSharpCli.RunAsync([command, dll, "-t", target, .. option is null ? [] : new[] { option, value! }]);
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Contains("catching exceptions (try/catch) arrives later: 1 place in the top-level statements (IL_0000).", run.Error,
+            StringComparison.Ordinal);
+        var details = $"For every place, run: chipsharp check {ChipSharpCli.Quoted(dll)} {named} --details";
+        Assert.EndsWith(details, run.Error.TrimEnd(), StringComparison.Ordinal);
+
+        // the command the summary ends with finds the same refusal (before small fixes 2 it left -t and --engine out, and
+        // found that the program compiles)
+        var again = await ChipSharpCli.RunAsync(["check", dll, .. named.Split(' '), "--details"]);
+        Assert.Equal(1, again.ExitCode);
+        Assert.Contains("catching exceptions (try/catch) arrives later", again.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("check", "pico")]
+    [InlineData("check", "host")]
+    [InlineData("tir", "pico")]
+    [InlineData("tir", "host")]
+    public async Task Check_and_tir_for_the_native_code_compile_the_catch(string command, string target)
+    {
+        var dll = Dll("Catch", CatchSource);
+
+        var native = await ChipSharpCli.RunAsync(command, dll, "-t", target, "--engine", "native");
+        var own = await ChipSharpCli.RunAsync(command, dll, "-t", target);
+
+        Assert.Equal((0, ""), (native.ExitCode, native.Error));
+        Assert.Equal((0, ""), (own.ExitCode, own.Error));
+        Assert.Equal(native.Output, own.Output);
     }
 
     [Fact]

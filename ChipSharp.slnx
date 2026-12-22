@@ -258,6 +258,7 @@
     <Project Path="src/ChipSharp.Toolchain.Sdcc/ChipSharp.Toolchain.Sdcc.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ChipSharp.Clocked/ChipSharp.Clocked.csproj" />
     <Project Path="tests/ChipSharp.Tests/ChipSharp.Tests.csproj" />
   </Folder>
 </Solution>

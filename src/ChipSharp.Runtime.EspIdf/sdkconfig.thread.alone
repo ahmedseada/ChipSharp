@@ -1,0 +1,4 @@
+# A program that uses Thread without Wi-Fi or Bluetooth LE: no sharing of the radio (default y, whether the program calls the
+# others or not: components/esp_coex/Kconfig, ESP_COEX_SW_COEXIST_ENABLE). The radio may then stay on for an end device that is
+# always listening (OPENTHREAD_RX_ON_WHEN_IDLE: "Do not support this feature when SW coexistence is enabled")
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=n

@@ -206,6 +206,27 @@ on a real board.**
   GPIO 24, which the Mini does not bring out: on a real Mini, change it to 15. (`check` does not refuse it, because
   that pin comes from a list, not a constant.)
 
+## A program that uses Wi-Fi: the ESP-IDF build
+
+On `esp32c5-devkitc` and `esp32c5-mini`, a program that calls `ChipSharp.Hardware.Wifi` or `Net` is built as an ESP-IDF app (Wi-Fi wave 2, piece
+D2): [the ESP-IDF build](esp-idf.md#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5) says how and what the program has
+there. Every other program is the freestanding build on this page, byte for byte as before. The chip file's `"espIdf"`
+block (`targets/chip/esp32c5.json`) has the ESP32-C5's values, and the runtime is `espidf-riscv`; ESP-IDF's
+GCC for RISC-V comes with `chipsharp setup -t esp32c5-devkitc --with-wifi`.
+
+```
+> chipsharp build Esp32c5Wifi.dll -t esp32c5-devkitc
+esp32c5-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
+```
+
+The CPU runs at 160 MHz there (not ESP-IDF's default 240 MHz: [why](esp-idf.md#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5)),
+the program's task on the HP core beside Wi-Fi; ESP-IDF's bootloader is at `0x2000`, where the C5's ROM looks; the
+console is ESP-IDF's (UART0 and the USB Serial/JTAG port); the serial port, I2C, SPI, PWM, the ADC with the temperature
+sensor, the bit streams, Storage and ConsolePort are the freestanding build's, with its pins, limits and messages. Not
+there: `Uart`'s line control and `Can`, which `chipsharp check` refuses in a Wifi program. The radio joins 2.4 and 5 GHz
+networks (Wi-Fi 6). The example: [esp32c5-wifi](../../examples/esp32c5-wifi/README.md), the first real join's checklist;
+proven in QEMU, not yet on a board.
+
 ## Examples for the ESP32-C5
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c5-devkitc` in their folders, or flashed with
@@ -235,8 +256,8 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 
 | What | Where it stands |
 |---|---|
-| Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them |
-| The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000 |
+| Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Wi-Fi and `Net` through ESP-IDF, whose drivers run the radio ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE through ESP-IDF's NimBLE (step 8: [Bluetooth LE](../hardware/ble.md#the-esp32-c3-c6-and-c5-step-8)), built, not yet tried on a real board; Thread and Zigbee not yet |
+| The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000. A program that uses Wi-Fi runs at 160 MHz, ESP-IDF's start-up having done that ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)) |
 | The RGB LED (a WS2812 on GPIO 27) | Through `Ws2812Pin` on the RMT (a bit stream), not yet tried on a real board: it is not a pin to switch, and the examples use an external LED on GPIO 4. GPIO 27 is a strapping pin too: `chipsharp check` warns of any use of it but a bit stream (the board file's `"pinWarnings"`) |
 | The 8 MB of PSRAM | Unused: the heap lives in the SRAM |
 | Flash execute-in-place | A program too big for the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) runs its own code from the flash and keeps its constants there (one 32 MB window from `0x42000020`, read through the cache, within the board's 4 or 8 MB of flash); the runtime stays in the SRAM ([Memory](../language/memory.md)). Espressif's QEMU has no C5: its images are checked by their layout and ESP-IDF's bootloader's rules only |

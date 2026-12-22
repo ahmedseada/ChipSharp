@@ -88,6 +88,19 @@ and `DetectBaud`, as its freestanding build), `I2c`, `Spi`, `PulseCounter`, `Bit
 otherwise; ADC1's GPIO 32-39 stay. What differs from the S3 is in
 [ESP32](../targets/esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build).
 
+**The ESP32-C3, C6 and C5 boards** (`esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc`, `esp32c5-mini`; Wi-Fi
+wave 2, piece D2): the same, through each chip's own `"espIdf"` block, with the RISC-V chips' runtime (`espidf-riscv`)
+and the same Wi-Fi glue: the program's task on the one core beside Wi-Fi, the CPU at 160 MHz, the C5's bootloader at
+`0x2000`. The C3 and the C6 join 2.4 GHz networks; the C5 joins 2.4 and 5 GHz networks, both bands on. Such a program
+has the serial port (UART0) with the uart event, `I2c`, `Spi`, `Pwm`, `Adc` with `Adc.Temperature`, `Bitstream` and
+`Ws2812Pin`, the C6's `PulseCounter`, `Storage` and `ConsolePort`, as the freestanding builds have them; not `Uart`'s line
+control or `Can`, which `chipsharp check` refuses there. None of the three has ADC2 in its freestanding build, so no pin
+is the radio's. What differs from the S3 (the timer event on SYSTIMER's alarm 1, `Interrupts.Off` holding off Wi-Fi too
+on one core, the C5 at 160 MHz) is in [ESP-IDF builds](../targets/esp-idf.md#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5);
+the examples are [esp32c3-wifi](../../examples/esp32c3-wifi/README.md), [esp32c6-wifi](../../examples/esp32c6-wifi/README.md)
+and [esp32c5-wifi](../../examples/esp32c5-wifi/README.md). Proven in QEMU's esp32c3, esp32c6 and esp32c5 machines over
+their Ethernet card; the radio's own join is the owner's boards'.
+
 How it is proven so far: without a board, in Espressif's QEMU, whose ESP32-S3 has no radio (its calibration never
 ends) but an Ethernet MAC: the same file with QEMU's OpenCores MAC under it (a test board's `"network": "openeth"`)
 joins QEMU's network and gets 10.0.2.15 from its DHCP server; `Disconnect` leaves it; a `Connect` while connected
@@ -96,12 +109,11 @@ network card it is `false` at once. The radio's own join (WPA2, WPA3, a wrong pa
 the owner's board. The ESP32's runs the same in QEMU's esp32 machine (the same programs, the same 10.0.2.15), on both
 boards.
 
-**Not yet:** the ESP32-C3, C6 and C5 (next, through ESP-IDF as the S3 and the ESP32), and the Pico W's CYW43439 (on
-SPI beside the RP2040, through the CYW43 driver of the Pico SDK). Their files say `"wifi": false` with the radio they
-have (`"wifi": { "radio": ... }`), and `chipsharp check` refuses `Wifi` there, saying so:
-`ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio,
-802.11 b/g/n), which ChipSharp does not drive yet`, then what is planned, that the ESP32-S3 and the ESP32 have it
-now, and the modem below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`.
+**Not yet:** the Pico W's CYW43439 (on SPI beside the RP2040, through the CYW43 driver of the Pico SDK). Its file says
+`"wifi": false` with the radio it has (`"wifi": { "radio": ... }`), and `chipsharp check` refuses `Wifi` there, saying
+so: `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'pico-w' has a radio (the board's CYW43439, 802.11n at 2.4
+GHz), which ChipSharp does not drive yet`, then what is planned, the ESP32 boards that have it now, and the modem
+below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`.
 
 **The ESP8266** (`d1-mini`) has a radio too, which ChipSharp does not drive, and whether it will is not decided. Its file
 says so (`"wifi": { "radio": ..., "planned": false }`), and check says `the target 'd1-mini' has a radio (the chip's own

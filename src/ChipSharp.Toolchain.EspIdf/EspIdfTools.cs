@@ -14,7 +14,8 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// (CHIPSHARP_ESP_IDF), else its <c>"espIdf.idf.folder"</c>, else <c>chipsharp setup</c>'s tools folder (the tool
 /// <see cref="IdfTool"/>). Its version must be the chip file's <c>"espIdf.version"</c>, the one ChipSharp is built and
 /// tested with.</item>
-/// <item>Its tools, the Xtensa GCC (<see cref="CompilerTool"/>), CMake, Ninja: in an ESP-IDF tools folder (IDF_TOOLS_PATH's
+/// <item>Its tools, the chip's GCC (<see cref="CompilerToolOf"/>: the Xtensa one, <see cref="CompilerTool"/>, or the RISC-V
+/// one, <see cref="RiscvCompilerTool"/>, the chip file's <c>"espIdf.compiler"</c>), CMake, Ninja: in an ESP-IDF tools folder (IDF_TOOLS_PATH's
 /// layout, <c>tools\&lt;name&gt;\&lt;version&gt;\&lt;export path&gt;</c>, the versions and paths ESP-IDF's own tools/tools.json
 /// recommends): <see cref="ToolsVariable"/>'s, else the one beside ESP-IDF's folder (D:\Tools\esp-idf\tools beside
 /// D:\Tools\esp-idf\esp-idf-v6.1.1); else <c>chipsharp setup</c>'s tools folder.</item>
@@ -26,7 +27,9 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// <param name="Idf">ESP-IDF's folder (IDF_PATH): it has tools/idf.py and tools/cmake/project.cmake.</param>
 /// <param name="Version">Its version, from its tools/cmake/version.cmake: "6.1.1".</param>
 /// <param name="Python">The Python the build runs.</param>
-/// <param name="Compiler">The chip's GCC, e.g. ...\xtensa-esp-elf\bin\xtensa-esp32s3-elf-gcc.exe.</param>
+/// <param name="Compiler">
+/// The chip's GCC, e.g. ...\xtensa-esp-elf\bin\xtensa-esp32s3-elf-gcc.exe, or ...\riscv32-esp-elf\bin\riscv32-esp-elf-gcc.exe.
+/// </param>
 /// <param name="Cmake">cmake.exe.</param>
 /// <param name="Ninja">ninja.exe.</param>
 /// <param name="ToolsFolder">The ESP-IDF tools folder the tools came from (IDF_TOOLS_PATH), or setup's tools folder.</param>
@@ -38,6 +41,13 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
 
     /// <summary>The Xtensa GCC's id in setup/tools.json (ESP-IDF's own name of it, xtensa-esp-elf).</summary>
     public const string CompilerTool = "xtensa-esp-elf";
+
+    /// <summary>
+    /// The RISC-V GCC's id in setup/tools.json (ESP-IDF's own name of it, riscv32-esp-elf: one riscv32-esp-elf-gcc for every
+    /// RISC-V chip, the ESP32-C3's, C5's and C6's: ESP-IDF v6.1.1's tools/tools.json, its "supported_targets", and
+    /// tools/cmake/toolchain-esp32c3.cmake's CMAKE_C_COMPILER), which a chip file names as its <c>"espIdf.compiler"</c>.
+    /// </summary>
+    public const string RiscvCompilerTool = "riscv32-esp-elf";
 
     /// <summary>CMake's id in setup/tools.json.</summary>
     public const string CmakeTool = "cmake";
@@ -54,8 +64,28 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     /// <summary>The variable that names ESP-IDF's folder when the chip file does not say: its "espIdf.idf.variable".</summary>
     public const string IdfVariable = "CHIPSHARP_ESP_IDF";
 
-    /// <summary>The tools <c>chipsharp setup -t &lt;board&gt; --with-wifi</c> installs, in order.</summary>
-    public static IReadOnlyList<string> SetupTools { get; } = [IdfTool, CompilerTool, CmakeTool, NinjaTool, PythonTool];
+    /// <summary>
+    /// The tools an ESP-IDF build runs that this class finds (<see cref="Where"/>), in order: <c>chipsharp setup -t
+    /// &lt;board&gt; --with-wifi</c> installs those of them its chip file's <c>"tools.wifi"</c> names (the Xtensa GCC or the
+    /// RISC-V one), with esptool.
+    /// </summary>
+    public static IReadOnlyList<string> SetupTools { get; } = [IdfTool, CompilerTool, RiscvCompilerTool, CmakeTool, NinjaTool, PythonTool];
+
+    /// <summary>
+    /// The GCC <paramref name="target"/>'s ESP-IDF build compiles and links with: its chip file's <c>"espIdf.compiler"</c>
+    /// (<see cref="RiscvCompilerTool"/> for the RISC-V chips), else <see cref="CompilerTool"/> (the Xtensa chips' blocks name
+    /// none).
+    /// </summary>
+    /// <exception cref="ChipSharpException">The block names another.</exception>
+    public static string CompilerToolOf(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var named = target.Setting("espIdf.compiler") ?? CompilerTool;
+        return named is CompilerTool or RiscvCompilerTool
+            ? named
+            : throw new ChipSharpException($"Target '{target.Name}': 'espIdf.compiler' is \"{named}\"; it is {CompilerTool} " +
+                $"(the Xtensa chips', the default) or {RiscvCompilerTool} (the RISC-V chips'), ESP-IDF's GCC for the chip.");
+    }
 
     /// <summary>Every tool of <paramref name="target"/>'s ESP-IDF build (a board whose chip file has the block).</summary>
     /// <exception cref="ChipSharpException">One is missing: the message says where it looked and how to get it.</exception>
@@ -76,7 +106,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         var folders = ToolsFolders(idf, environment);
         return new EspIdfTools(idf, version,
             FindPython(target, version, folders, environment),
-            FindTool(CompilerTool, target, idf, folders, environment),
+            FindTool(CompilerToolOf(target), target, idf, folders, environment),
             FindTool(CmakeTool, target, idf, folders, environment),
             FindTool(NinjaTool, target, idf, folders, environment),
             folders.FirstOrDefault(Directory.Exists) ?? InstalledTools.Root(environment) ?? Path.GetDirectoryName(idf)!);
@@ -243,6 +273,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         var exe = id switch
         {
             CompilerTool => $"xtensa-{Required(target, "espIdf.target")}-elf-gcc",
+            RiscvCompilerTool => "riscv32-esp-elf-gcc",
             CmakeTool => "cmake",
             NinjaTool => "ninja",
             _ => throw new ArgumentException($"'{id}' is not a tool of an ESP-IDF build.", nameof(id)),
@@ -345,6 +376,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     private static string Name(string id) => id switch
     {
         CompilerTool => "Espressif's GCC for Xtensa (xtensa-esp-elf)",
+        RiscvCompilerTool => "Espressif's GCC for RISC-V (riscv32-esp-elf)",
         CmakeTool => "CMake",
         NinjaTool => "Ninja",
         _ => id,

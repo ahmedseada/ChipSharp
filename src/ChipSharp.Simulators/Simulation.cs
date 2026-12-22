@@ -493,13 +493,14 @@ public static partial class Simulation
         chipsim atmega328p <image.hex> and chipsim atmega32u4 <image.hex> run an ATmega328P (the Uno's, the Nano's) or an
         ATmega32U4 (the Pro Micro's) image as tools/avr-sim/run.mjs runs it on avr8js, with run.mjs's options (--ms,
         --usart0, --input D2=high, --send, --send-file, --eeprom-file, --adc A0=2.5V, --i2c, --spi, --pin, --lcd,
-        --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says more.
+        --serial 0=dfplayer, --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says
+        more.
 
         chipsim rp2040 <image.uf2> runs a Raspberry Pi Pico's image as tools/rp2040-sim/run.mjs runs it on rp2040js, with
-        run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break, --i2c, --spi, --adc,
-        --pin, --lcd, --wave, --loop, --padauk, the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host;
-        --serial, --tm1638, --i2s, --profile, --uart-timing and the parts chipsim's shared devices do not have yet are
-        not in it yet (a run that names one says so).
+        every one of run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break,
+        --uart-timing, --i2c, --spi, --adc, --pin, --lcd, --tm1638, --i2s, --wave, --loop, --padauk, --serial, --profile,
+        the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host; a part chipsim's shared devices do not
+        have yet stops the run with a message.
 
         chipsim attiny85 <image.hex> runs an ATtiny85 image (the chip on its own at 8 MHz, or --board digispark at
         16.5 MHz) as run.mjs --chip attiny85 runs it (tools/avr-sim/attiny85.mjs), with its options (--board, --clock,
@@ -529,14 +530,20 @@ public static partial class Simulation
         adxl345, ina226[@overflow], max17048, mcp9808, lm75[@half], sht4x, bmp180, tcs34725, apds9960[@up|@down|@left|@right],
         max30102[@<beats a minute>], vl53l0x[@<mm>|@none], pcf8563[@<date>|@halted], mcp4725, mpr121[@<touched
         electrodes>|@overcurrent], pcf8575[@<pins held low>], ht16k33[@<rows|matrix|digits>[-k<line>:<key>]] (an LED
-        driver with key scan), ssd1309 and ssd1327[=<file.png>] (OLEDs, their rows of text, and their picture at the end);
+        driver with key scan), ssd1309 and ssd1327[=<file.png>] (OLEDs, their rows of text, and their picture at the end),
+        scd4x, sgp30, ens160, mlx90614, veml7700, ltr390, mpu9250, bno055 (air, light, heat and motion sensors) and pn532
+        (an NFC reader);
         --spi w25q16 to w25q128@<chip select>[=<file>] (a NOR flash, its bytes from the file and back to it), ws2812,
         sk6812rgbw and apa102 (LEDs on TX), mcp4822@<chip select>,
         the memories 23k640 to 23lc1024, aps6404, fm25l04, mb85rs16 to mb85rs4m and 25lc010 to 25lc1024 @<chip
         select>[=<file>], sdcard@<chip select>=<disk image>, mcp2515@<chip select>=<8|16>,<bitrate>[,alone|,short],
         sx1276@<chip select>=<hertz>[,<spreading factor>,<kHz>], max6675 and max31855@<chip select>[=<celsius>[@<ms>ms],...],
         xpt2046@<chip select>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...], pcd8544 and gc9a01@<cs>,<dc>[,<reset>][=<file.png>],
-        ssd1680-213 and ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>].
+        ssd1680-213 and ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>], the TFTs ili9488, ili9488-ips, st7796,
+        st7796-ips, st7796-mirrored, ili9341, st7789 (-square, -small) and st7735 (-black, -green, -square, -mini,
+        -mini-plugin)@<cs>,<dc>[,<reset>][=<file.png>], the last ten also by their 3-wire interface (9-bit frames, no D/C
+        pin) as <name>-3wire@<cs>[,<reset>][=<file.png>], pn532@<ss>[=<card>], w5500@<cs>[,<reset>][=...] (Ethernet, its
+        sockets the PC's) and sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>] (a LoRa radio).
 
         --lcd puts a character LCD (an HD44780) on pins of its own, with no backpack: --lcd PD2,PD3,PC4,PC5,PC6,PC7=lcd1602
         has RS, E and D4 to D7 on those pins, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints what

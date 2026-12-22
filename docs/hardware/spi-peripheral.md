@@ -188,7 +188,7 @@ ESP32-S3's 3.6 V, and the Blue Pill's PA4 to PA7 are not 5 V tolerant either; th
 `tools/rp2040-sim/two-chips.mjs` runs two programs on two simulated boards with their buses joined
 ([Two boards in the simulator](simulator.md#two-boards-in-the-simulator)): a Pico with a Pico, an RP2350 with an RP2350,
 an Uno with an Uno and a Pico as the controller of an Uno. The pauses in the table are what worked there, with some to
-spare. The STM32s ran in Renode with a script as the controller, and the ESP32 and the ESP32-S3 in ChipSharp's own simulator,
+spare. The STM32F103 and F411 run in Renode with a script as the controller (`Stm32DeviceModeRenodeTests`), and the ESP32 and the ESP32-S3 in ChipSharp's own simulator,
 the same way. The simulators have no device side of their own, so it was written for this from the same datasheets as the
 runtime: it shows that the two agree, not that a chip does the same. **Not yet tried on a real board.**
 

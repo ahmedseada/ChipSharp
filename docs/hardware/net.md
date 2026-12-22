@@ -28,8 +28,9 @@ Console.WriteLine(from);                                 // 10.0.2.2:9000
 ```
 
 **Where it runs today: the PC** (`-t host`, `host-c` and `host-vm`, built on Windows), over Windows' own sockets ([On
-the PC](#on-the-pc)), and **the ESP32-S3 and ESP32 boards** (`esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`,
-`esp32-cam`), over ESP-IDF's lwIP in the same ESP-IDF build as `Wifi` ([On the ESP32-S3 and ESP32](#on-the-esp32-s3-and-esp32)).
+the PC](#on-the-pc)), and **the ESP32 boards** (`esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`, and
+since Wi-Fi wave 2's D2 `esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc`, `esp32c5-mini`), over ESP-IDF's lwIP
+in the same ESP-IDF build as `Wifi` ([On the ESP32-S3 and ESP32](#on-the-esp32-s3-and-esp32)).
 `chipsharp check` refuses `Net` on every other target and says why.
 
 ## The members
@@ -187,6 +188,9 @@ The example [esp32s3-web-get](../../examples/esp32s3-web-get/README.md) fetches 
 [esp32s3-clock-sync](../../examples/esp32s3-clock-sync/README.md) and [esp32s3-mqtt](../../examples/esp32s3-mqtt/README.md)
 use the clients of `ChipSharp.Components`.
 
+On the ESP32 boards with an Ethernet port (`wt32-eth01`, `olimex-esp32-poe`), `Net` runs over the cable too, after
+`Ethernet.Connect` ([Ethernet](ethernet.md): native Ethernet A); with Wi-Fi connected as well, over Wi-Fi.
+
 - **Join first**, or make a network: `Wifi.Connect`, or `WifiAccessPoint.Start` for the board's own ([Wi-Fi access
   point](wifi-access-point.md)), then `Net`. Before the first of either there is no network at all, and every member that
   needs one says `NoNetwork` (nothing stops). A server in the program listens on every network the chip is on.
@@ -197,6 +201,10 @@ use the clients of `ChipSharp.Components`.
   about 11.5 KB of ESP-IDF's heap for lwIP's buffers (a 5,760-byte window and as much to send), an idle one about 0.5 KB.
 - `Interrupts.Off` holds the program's core's interrupts off, and lwIP's calls need them: a `Net` call between
   `Interrupts.Off` and `Interrupts.Restore` stops the program (above).
+- **The ESP32-C3, C6 and C5** (D2) have the same `Net`, the same files under it: the examples
+  [esp32c3-web-get](../../examples/esp32c3-web-get/README.md), [esp32c6-web-get](../../examples/esp32c6-web-get/README.md)
+  and [esp32c5-web-get](../../examples/esp32c5-web-get/README.md) are 831.2, 913.4 and 916.3 KB. On one core,
+  `Interrupts.Off` holds off lwIP's and Wi-Fi's interrupts too, so a `Net` call there stops the program as above.
 - **Size**: the web-get example is 784.8 KB on the S3 (the Wi-Fi example 764.4 KB), 782.0 KB on the ESP32; a program
   that uses `Net` has lwIP's options of its own (`CONFIG_LWIP_SO_RCVBUF`, which `Available` reads), so its first build
   configures ESP-IDF once more, and programs without `Net` stay exactly as they were.
@@ -206,15 +214,17 @@ use the clients of `ChipSharp.Components`.
 in the program is reached through QEMU's `hostfwd` (`-nic user,model=open_eth,hostfwd=tcp:127.0.0.1:H-:8080`: the PC's
 127.0.0.1:H). Names go to the gateway, the PC's 127.0.0.1:53, where a test's stand-in answers: slirp's own DNS server
 resolved nothing. A closed port on the PC is a timeout there, not `Refused` (slirp answers nothing), and these runs use
-QEMU's real time (no `-icount`), so a server on the PC answers within the program's timeouts.
+QEMU's real time (no `-icount`), so a server on the PC answers within the program's timeouts. The RISC-V chips' runs
+(`EspIdfRiscvQemuTests`: TCP, UDP and a port that a listener on the PC had just closed, under `-icount`) got `Refused`
+for that port.
 
 ## Where it does not run yet
 
 `chipsharp check` refuses `Net` on every target without `"net"` whose ESP-IDF build has none either, with what it lacks:
 
 ```
-ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).
-ChipSharp.Hardware.Net needs a network, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ...
+ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc, -t esp32c3-supermini, -t esp32c6-supermini, -t esp32c5-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).
+ChipSharp.Hardware.Net needs a network, and the target 'pico-w' has a radio (the board's CYW43439, 802.11n at 2.4 GHz), which ChipSharp does not drive yet: ...
 ChipSharp.Hardware.Net needs a network, and the target 'd1-mini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive: ...
 ```
 
@@ -224,7 +234,7 @@ A W5500 Ethernet module on any board's SPI bus is a network too: `W5500` ([Ether
 
 ## What is coming
 
-1. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
+1. `Net` on the PC under Linux, over the kernel's own sockets.
 
 Not in this round: TLS (HTTPS, MQTTS), which needs a certificate check, the time for it, and 25 to 32 KB of heap a
 connection on an ESP32; IPv6; multicast.

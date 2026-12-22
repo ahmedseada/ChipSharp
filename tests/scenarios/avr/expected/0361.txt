@@ -1,0 +1,15 @@
+booting {program} (5359 bytes of flash), running 1500 ms of simulated time
+[     0.000 ms] UART0 HC-12 no SET pin in this simulator: transparent mode only
+[     0.108 ms] USART0 baud 9600
+[    16.805 ms] USART0: ChipSharp packet
+[    17.846 ms] UART0 HC-12 sent "ChipSharp packet\n"
+[    37.846 ms] UART0 HC-12 heard "ChipSharp packet\n"
+[   154.673 ms] USART0: ChipSharp packet
+[   155.715 ms] UART0 HC-12 sent "ChipSharp packet\n"
+[   175.715 ms] UART0 HC-12 heard "ChipSharp packet\n"
+[   292.539 ms] USART0: ChipSharp packet
+[   293.581 ms] UART0 HC-12 sent "ChipSharp packet\n"
+[   313.581 ms] UART0 HC-12 heard "ChipSharp packet\n"
+[   428.435 ms] USART0: radio back 51
+[   429.477 ms] UART0 HC-12 sent "radio back 51\r\n"
+[   429.477 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

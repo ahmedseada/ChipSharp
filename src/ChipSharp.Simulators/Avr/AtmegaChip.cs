@@ -90,11 +90,11 @@ public sealed record AtmegaBoard(string Name, string Command, bool U4, int SramB
 /// CPU (<see cref="AvrCpu"/>, <see cref="AvrInstruction"/>), its GPIO ports with the boards' pin names, the timers, the
 /// EEPROM (kept in --eeprom-file), the USART, TWI, SPI and ADC, and on the 32U4 the clock prescaler, the watchdog and
 /// the USB port (<see cref="Usb32u4"/>), wired as run.mjs wires avr8js's; the devices of chipsim's catalog on its buses
-/// and pins (--i2c, --spi, --pin, --lcd, --tm1638) through the shared layer. It prints run.mjs's lines, each with its time worked
-/// out from the CPU's cycles as run.mjs works it out, and runs run.mjs's main loop (<see cref="Run"/>): an instruction,
-/// then the clock's next event and an interrupt (avr8js's tick), its stops on BREAK, on SLEEP with interrupts off and on
-/// flash the image does not fill. Everything is set up in run.mjs's order, as avr8js's clock events at the same cycle run
-/// newest first.
+/// and pins (--i2c, --spi, --pin, --lcd, --tm1638) and on its serial port (--serial) through the shared layer. It prints
+/// run.mjs's lines, each with its time worked out from the CPU's cycles as run.mjs works it out, and runs run.mjs's main
+/// loop (<see cref="Run"/>): an instruction, then the clock's next event and an interrupt (avr8js's tick), its stops on
+/// BREAK, on SLEEP with interrupts off and on flash the image does not fill. Everything is set up in run.mjs's order, as
+/// avr8js's clock events at the same cycle run newest first.
 /// </summary>
 public abstract class AtmegaChip : SimulatedChip
 {
@@ -148,6 +148,8 @@ public abstract class AtmegaChip : SimulatedChip
     private readonly Profile? _profile;
     private readonly Action _finishPins;
     private readonly Action _finishLcd;
+    private readonly Action _finishSerial;
+    private readonly bool _chipDelay;
     private readonly AvrBootSection? _bootSection; // ChipSharp's own (--boot): AvrBoot.cs, AvrSpm.cs, AvrUsartFifo.cs, AvrSerialTcp.cs
     private readonly AvrUsartFifo? _fifo;
     private readonly AvrSpm? _spm;
@@ -377,6 +379,12 @@ public abstract class AtmegaChip : SimulatedChip
                 return read(address);
             };
         }
+
+        // --serial: the devices on the port's wires (Devices/SerialDevices.cs), which take the USART as a UART
+        // (AvrSerialPort.cs): its speed, its frame and its bytes both ways; the console's lines still printed. No pins:
+        // run.mjs gives the devices none (the HC-12 has no SET pin, so transparent mode only)
+        _finishSerial = SerialDevices.Start(options.Serial, [new AvrSerialPort(_usart, _fifo)], this, Print);
+        _chipDelay = options.Serial.Count > 0;
 
         if (options.Sends.Count > 0)
         {
@@ -612,6 +620,15 @@ public abstract class AtmegaChip : SimulatedChip
 
                 var before = _cpu.Cycles;
                 var entered = _profile is null ? 0 : _cpu.SP;
+
+                // With a serial device (run.mjs's chipDelay): once interrupts are allowed again (SEI, RETI, an OUT to
+                // SREG), the chip runs one more instruction before it takes one (ATmega328P datasheet, Atmel-7810D
+                // 01/2015, 6.7: "the instruction following SEI will be executed before any pending interrupts", and one
+                // more after an interrupt's return), where avr8js takes it at once. So the instruction that sets I runs
+                // without the tick after it (no clock event, no interrupt). Compiled code counts on this: a function
+                // writes SPH, SREG, then SPL, and an interrupt between them, with the stack across a 256-byte boundary,
+                // pushes over what is there. Without a serial device a run is timed as it always was.
+                var off = _chipDelay && (_cpu.SREG & SregI) == 0;
                 if (_spm is null || !_spm.Step(opcode))
                 {
                     AvrInstruction.Execute(_cpu);
@@ -619,7 +636,11 @@ public abstract class AtmegaChip : SimulatedChip
 
                 var pcBefore = _cpu.Pc;
                 var wdrfBefore = (_cpu.Data[Mcusr] & Wdrf) != 0;
-                _cpu.Tick();
+                if (!off || (_cpu.SREG & SregI) == 0)
+                {
+                    _cpu.Tick();
+                }
+
                 _profile?.Executed(pc * 2, _cpu.Cycles - before, _cpu.SP, before * 1e9 / _clockHz, entered);
                 if (_boot is not null)
                 {
@@ -644,6 +665,7 @@ public abstract class AtmegaChip : SimulatedChip
         finally
         {
             _serial?.Dispose();
+            _finishSerial(); // (not run.mjs's: the ESP-AT modem's sockets of the PC closed, as Node.js's end closes them)
         }
 
         _usb?.Finish();

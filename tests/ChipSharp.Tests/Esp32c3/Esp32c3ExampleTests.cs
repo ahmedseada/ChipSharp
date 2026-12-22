@@ -133,6 +133,12 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        // the board's chip file has an "espIdf" block since Wi-Fi wave 2's D2, so the build says which build it picked
+        // (a program that uses Wifi or Net is built with ESP-IDF; these use neither)
+        Assert.Single(lines, line => line.Contains(": the freestanding build, as the program uses no ESP-IDF feature (the CPU at ",
+            StringComparison.Ordinal));
+        lines = [.. lines.Where(line => !line.Contains(": the freestanding build, as the program uses no ESP-IDF feature",
+            StringComparison.Ordinal))];
         Assert.Equal(4, lines.Length);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".bin", Path.GetFileName(lines[0]));
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".rom.bin", Path.GetFileName(lines[1]));
@@ -150,7 +156,8 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
 
     private static string[] Examples() =>
     [
-        .. Directory.GetDirectories(Repository.Examples, "esp32c3-*").Select(folder => Path.GetFileName(folder)).Order(),
+        .. Directory.GetDirectories(Repository.Examples, "esp32c3-*").Select(folder => Path.GetFileName(folder))
+            .Where(name => !ChipSharp.Tests.EspIdf.EspIdfRiscvExampleTests.Examples.Contains(name)).Order(),
     ];
 
     private static string[] ProjectReferences(string project) =>

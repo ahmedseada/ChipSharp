@@ -1,0 +1,3 @@
+# A program that is only ever an end device: the smaller OpenThread (components/openthread/Kconfig, OPENTHREAD_MTD: "This will
+# reduce the code size of the OpenThread stack")
+CONFIG_OPENTHREAD_MTD=y

@@ -40,6 +40,19 @@
 //
 // The classic ESP32's I2C (Wi-Fi wave 2, piece E2b) is the freestanding esp32 runtime's esp32_i2c.c on ESP-IDF, under
 // CONFIG_IDF_TARGET_ESP32 below (its own section says how); the S3's lines are as they were.
+//
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv") run the S3's lines with their own data under
+// CONFIG_IDF_TARGET_ARCH_RISCV, the freestanding layer's espressif_i2c.c with esp32c3_chip.h's, esp32c6_chip.h's and
+// esp32c5_chip.h's: one controller for programs, bus 0 (I2C0: soc_caps.h SOC_HP_I2C_NUM 1; the C6's and the C5's LP_I2C is
+// the low-power core's), its pins through the GPIO matrix (I2CEXT0_SCL and I2CEXT0_SDA: gpio_sig_map.h, the C3's 53 and 54,
+// the C6's 45 and 46, the C5's 46 and 47), the same commands (hal/i2c_ll.h i2c_ll_hw_cmd_t's op codes: the S3's numbers),
+// the crystal (the C5's 48 MHz) over the same divider and half periods. What their register layouts make otherwise goes
+// through ESP-IDF's LL: the function clock (the C6's and the C5's in PCR: i2c_ll_set_source_clk, and the divider with the
+// timing in i2c_ll_master_set_bus_timing, which writes the freestanding numbers: scl_low - 1, scl_high and wait_high as they
+// are, hold, sample, setup and stop - 1, the time-out's exponent), the open-drain pins (CTR's SDA_FORCE_OUT and
+// SCL_FORCE_OUT: 1 for open drain on the C3, 0 on the C6 and the C5, the freestanding ESP_I2C_OPEN_DRAIN), the command
+// registers' and the FIFO's names (command[] on the three; the C3's FIFO register fifo_data). As the freestanding builds
+// (ESP_I2C_CLEAR_BUS 0), a time-out does not clear the bus with nine SCL pulses there.
 
 #include <stdint.h>
 #include "sdkconfig.h"
@@ -495,15 +508,39 @@ chipsharp_i32 ChipSharp_Runtime_I2cRead(chipsharp_i32 bus, chipsharp_i32 address
 
 #else
 
-#define BUS_COUNT 2
 #define FREQUENCY_MIN 200
 #define FREQUENCY_MAX 1000000
 #define HIGHEST_ADDRESS 127
+
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// The RISC-V chips' one controller, and the texts of the freestanding builds' messages (esp32c3_chip.h, esp32c6_chip.h,
+// esp32c5_chip.h: ESP_I2C_BUSES_TEXT, ESP_I2C_NAME, ESP_I2C_NUMBER)
+#define BUS_COUNT 1
+#define I2C_BUSES_TEXT "bus 0 (I2C0)"
+#define I2C_NAME(n) "I2C0"
+#define I2C_NUMBER(n) "0"
+#define SDA_SIGNAL(bus) I2CEXT0_SDA_OUT_IDX
+#define SCL_SIGNAL(bus) I2CEXT0_SCL_OUT_IDX
+// the command registers (i2c_struct.h: command[]), and the FIFO's register (the C3's fifo_data, the C6's and C5's data)
+#define I2C_COMMAND(i2c, n) ((i2c)->command[n])
+#if CONFIG_IDF_TARGET_ESP32C3
+#define I2C_FIFO(i2c) ((i2c)->fifo_data)
+#else
+#define I2C_FIFO(i2c) ((i2c)->data)
+#endif
+#else
+#define BUS_COUNT 2
 
 // The texts of the freestanding S3's messages (esp32s3_chip.h: ESP_I2C_BUSES_TEXT, ESP_I2C_NAME, ESP_I2C_NUMBER)
 #define I2C_BUSES_TEXT "buses 0 and 1 (I2C0 and I2C1)"
 #define I2C_NAME(n) "I2C{" #n "}"
 #define I2C_NUMBER(n) "{" #n "}"
+// each bus's GPIO matrix signals (and I2CEXT0_SDA_IN_IDX ...: the same numbers), its command registers and its FIFO
+#define SDA_SIGNAL(bus) ((bus) == 0 ? I2CEXT0_SDA_OUT_IDX : I2CEXT1_SDA_OUT_IDX)
+#define SCL_SIGNAL(bus) ((bus) == 0 ? I2CEXT0_SCL_OUT_IDX : I2CEXT1_SCL_OUT_IDX)
+#define I2C_COMMAND(i2c, n) ((i2c)->comd[n])
+#define I2C_FIFO(i2c) ((i2c)->data)
+#endif
 
 // The send and receive FIFOs hold 32 bytes each (SOC_I2C_FIFO_LEN)
 #define FIFO_SIZE 32u
@@ -605,6 +642,25 @@ __attribute__((noinline)) static void start_controller(chipsharp_i32 bus)
     unsigned int hold = half / 4u;
     unsigned int sample = half / 2u;
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+    // the crystal over the divider and the timing, through the LL (the C6's and the C5's function clock is PCR's): the
+    // freestanding numbers (above); a device may hold the clock for about 10 bus cycles, 2^TIME_OUT_VALUE source cycles
+    i2c_ll_set_source_clk(i2c, I2C_CLK_SRC_XTAL);
+    i2c_ll_enable_controller_clock(i2c, true);
+    i2c_hal_clk_config_t timing = {
+        .clkm_div = (uint16_t)divider, .scl_low = (uint16_t)half, .scl_high = (uint16_t)high,
+        .scl_wait_high = (uint16_t)wait_high, .sda_hold = (uint16_t)hold, .sda_sample = (uint16_t)sample,
+        .setup = (uint16_t)half, .hold = (uint16_t)half, .tout = (uint16_t)(bits_of(5u * half) + 2u),
+    };
+    i2c_ll_master_set_bus_timing(i2c, &timing);
+    // a controller (MS_MODE), open-drain pins (the C3's SDA_FORCE_OUT and SCL_FORCE_OUT 1, the C6's and C5's 0: "0: open
+    // drain output"), no arbitration, MSB first, the receiver acknowledging when its FIFO is full
+#if CONFIG_IDF_TARGET_ESP32C3
+    i2c->ctr.val = I2C_MS_MODE | I2C_SDA_FORCE_OUT | I2C_SCL_FORCE_OUT;
+#else
+    i2c->ctr.val = I2C_MS_MODE;
+#endif
+#else
     // the crystal (SCLK_SEL 0) over the divider, the function clock on (SCLK_ACTIVE)
     i2c->clk_conf.val = ((divider - 1u) << I2C_SCLK_DIV_NUM_S) | I2C_SCLK_ACTIVE;
     i2c->scl_low_period.val = half - 1u;
@@ -620,6 +676,7 @@ __attribute__((noinline)) static void start_controller(chipsharp_i32 bus)
     // a controller (MS_MODE), open-drain pins (SDA_FORCE_OUT and SCL_FORCE_OUT 1 on the S3: i2c_reg.h, "1: open drain
     // output"; i2c_ll_enable_pins_open_drain), no arbitration, MSB first, the receiver acknowledging when its FIFO is full
     i2c->ctr.val = I2C_MS_MODE | I2C_SDA_FORCE_OUT | I2C_SCL_FORCE_OUT;
+#endif
     i2c->fifo_conf.val = I2C_TX_FIFO_RST | I2C_RX_FIFO_RST;
     i2c->fifo_conf.val = (FIFO_SIZE - 1u) | (0u << 5); // the FIFO's thresholds: not reached before it is full
     i2c->int_ena.val = 0;
@@ -659,8 +716,8 @@ void ChipSharp_Runtime_I2cOpen(chipsharp_i32 bus, chipsharp_i32 sda, chipsharp_i
     frequency_of[bus] = (unsigned int)frequency;
     period_ticks[bus] = ESPIDF_TICKS_PER_MICROSECOND * 1000000u / (unsigned int)frequency;
     start_controller(bus);
-    connect(sda, bus == 0 ? I2CEXT0_SDA_OUT_IDX : I2CEXT1_SDA_OUT_IDX); // and I2CEXT0_SDA_IN_IDX ...: the same numbers
-    connect(scl, bus == 0 ? I2CEXT0_SCL_OUT_IDX : I2CEXT1_SCL_OUT_IDX);
+    connect(sda, SDA_SIGNAL(bus)); // and I2CEXT0_SDA_IN_IDX ...: the same numbers
+    connect(scl, SCL_SIGNAL(bus));
 }
 
 // ---- Running a list of commands ------------------------------------------------------------------------------------
@@ -702,6 +759,7 @@ static unsigned int run(chipsharp_i32 bus, unsigned int bytes)
 static int timed_out(chipsharp_i32 bus)
 {
     start_controller(bus);
+#if !CONFIG_IDF_TARGET_ARCH_RISCV
     i2c_dev_t *i2c = i2c_of(bus);
     i2c->scl_sp_conf.val = I2C_SCL_RST_SLV_EN | (9u << I2C_SCL_RST_SLV_NUM_S);
     i2c->ctr.val |= I2C_CONF_UPGATE;
@@ -712,6 +770,7 @@ static int timed_out(chipsharp_i32 bus)
 
     i2c->scl_sp_conf.val = 0;
     i2c->ctr.val |= I2C_CONF_UPGATE;
+#endif
     return 0;
 }
 
@@ -739,7 +798,7 @@ static int refused(chipsharp_i32 bus)
     i2c_dev_t *i2c = i2c_of(bus);
     if (!bus_free(bus))
     {
-        i2c->comd[0].val = COMMAND(OP_STOP, 0, 0, 0);
+        I2C_COMMAND(i2c, 0).val = COMMAND(OP_STOP, 0, 0, 0);
         unsigned int events = run(bus, 0);
         if ((events & I2C_TRANS_COMPLETE_INT_RAW) == 0 || !bus_free(bus))
         {
@@ -788,15 +847,15 @@ chipsharp_i32 ChipSharp_Runtime_I2cWrite(chipsharp_i32 bus, chipsharp_i32 addres
         unsigned int command = 0;
         if (first)
         {
-            i2c->comd[command++].val = COMMAND(OP_RESTART, 0, 0, 0);
-            i2c->data.val = ((unsigned int)address << 1) | 0u;
+            I2C_COMMAND(i2c, command++).val = COMMAND(OP_RESTART, 0, 0, 0);
+            I2C_FIFO(i2c).val = ((unsigned int)address << 1) | 0u;
         }
 
-        i2c->comd[command++].val = COMMAND(OP_WRITE, chunk + (first ? 1u : 0u), 1, 0);
-        i2c->comd[command].val = last && stop ? COMMAND(OP_STOP, 0, 0, 0) : COMMAND(OP_END, 0, 0, 0);
+        I2C_COMMAND(i2c, command++).val = COMMAND(OP_WRITE, chunk + (first ? 1u : 0u), 1, 0);
+        I2C_COMMAND(i2c, command).val = last && stop ? COMMAND(OP_STOP, 0, 0, 0) : COMMAND(OP_END, 0, 0, 0);
         for (unsigned int i = 0; i < chunk; i++)
         {
-            i2c->data.val = data[sent + (chipsharp_i32)i];
+            I2C_FIFO(i2c).val = data[sent + (chipsharp_i32)i];
         }
 
         if (!after(bus, run(bus, chunk + 1u)))
@@ -829,9 +888,9 @@ chipsharp_i32 ChipSharp_Runtime_I2cRead(chipsharp_i32 bus, chipsharp_i32 address
         unsigned int command = 0;
         if (first)
         {
-            i2c->comd[command++].val = COMMAND(OP_RESTART, 0, 0, 0);
-            i2c->comd[command++].val = COMMAND(OP_WRITE, 1, 1, 0);
-            i2c->data.val = ((unsigned int)address << 1) | 1u;
+            I2C_COMMAND(i2c, command++).val = COMMAND(OP_RESTART, 0, 0, 0);
+            I2C_COMMAND(i2c, command++).val = COMMAND(OP_WRITE, 1, 1, 0);
+            I2C_FIFO(i2c).val = ((unsigned int)address << 1) | 1u;
         }
 
         // every byte is acknowledged but the last of the whole read, which the controller leaves unacknowledged
@@ -839,16 +898,16 @@ chipsharp_i32 ChipSharp_Runtime_I2cRead(chipsharp_i32 bus, chipsharp_i32 address
         {
             if (chunk > 1)
             {
-                i2c->comd[command++].val = COMMAND(OP_READ, chunk - 1u, 0, 0);
+                I2C_COMMAND(i2c, command++).val = COMMAND(OP_READ, chunk - 1u, 0, 0);
             }
 
-            i2c->comd[command++].val = COMMAND(OP_READ, 1, 0, 1);
-            i2c->comd[command].val = COMMAND(OP_STOP, 0, 0, 0);
+            I2C_COMMAND(i2c, command++).val = COMMAND(OP_READ, 1, 0, 1);
+            I2C_COMMAND(i2c, command).val = COMMAND(OP_STOP, 0, 0, 0);
         }
         else
         {
-            i2c->comd[command++].val = COMMAND(OP_READ, chunk, 0, 0);
-            i2c->comd[command].val = COMMAND(OP_END, 0, 0, 0);
+            I2C_COMMAND(i2c, command++).val = COMMAND(OP_READ, chunk, 0, 0);
+            I2C_COMMAND(i2c, command).val = COMMAND(OP_END, 0, 0, 0);
         }
 
         if (!after(bus, run(bus, chunk + 1u)))
@@ -858,7 +917,7 @@ chipsharp_i32 ChipSharp_Runtime_I2cRead(chipsharp_i32 bus, chipsharp_i32 address
 
         for (unsigned int i = 0; i < chunk; i++)
         {
-            data[got + (chipsharp_i32)i] = (chipsharp_u8)(i2c->data.val & I2C_FIFO_RDATA);
+            data[got + (chipsharp_i32)i] = (chipsharp_u8)(I2C_FIFO(i2c).val & I2C_FIFO_RDATA);
         }
 
         got += (chipsharp_i32)chunk;

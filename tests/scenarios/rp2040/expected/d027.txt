@@ -1,458 +1,97 @@
-booting {program} (44 UF2 blocks), running 2700 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.025 ms] GPIO19 input pull-down
-[     0.026 ms] GPIO17 input pull-down
-[     0.026 ms] GPIO17 low
-[     0.026 ms] GPIO17 high
-[     0.026 ms] GPIO20 input pull-down
-[     0.026 ms] GPIO20 low
-[     0.026 ms] GPIO20 high
-[     0.027 ms] GPIO21 input pull-down
-[     0.027 ms] GPIO21 low
-[     0.027 ms] GPIO21 high
-[     0.027 ms] GPIO21 low
-[     1.028 ms] GPIO21 high
-[   121.029 ms] GPIO17 low
-[   121.029 ms] GPIO20 low
-[   121.030 ms] SPI0 mode 0, 8928571 Hz
-[   121.030 ms] GPIO20 high
-[   121.030 ms] GPIO17 high
-[   271.032 ms] GPIO17 low
-[   271.032 ms] GPIO20 low
-[   271.033 ms] GPIO20 high
-[   271.034 ms] GPIO17 high
-[   271.035 ms] GPIO17 low
-[   271.035 ms] GPIO20 low
-[   271.036 ms] GPIO20 high
-[   271.038 ms] GPIO17 high
-[   271.038 ms] GPIO17 low
-[   271.038 ms] GPIO20 low
-[   271.039 ms] GPIO20 high
-[   271.041 ms] GPIO17 high
-[   271.042 ms] GPIO17 low
-[   271.042 ms] GPIO20 low
-[   271.043 ms] GPIO20 high
-[   271.044 ms] GPIO17 high
-[   271.045 ms] GPIO17 low
-[   271.045 ms] GPIO20 low
-[   271.046 ms] GPIO20 high
-[   271.048 ms] GPIO17 high
-[   271.049 ms] GPIO17 low
-[   271.049 ms] GPIO20 low
-[   271.050 ms] GPIO20 high
-[   271.051 ms] GPIO17 high
-[   271.051 ms] GPIO17 low
-[   271.052 ms] GPIO20 low
-[   271.053 ms] GPIO20 high
-[   271.054 ms] GPIO17 high
-[   271.054 ms] GPIO17 low
-[   271.054 ms] GPIO20 low
-[   271.055 ms] GPIO20 high
-[   271.056 ms] GPIO17 high
-[   271.057 ms] GPIO17 low
-[   271.057 ms] GPIO20 low
-[   271.058 ms] GPIO20 high
-[   271.059 ms] GPIO17 high
-[   271.060 ms] GPIO17 low
-[   271.060 ms] GPIO20 low
-[   271.061 ms] GPIO20 high
-[   271.062 ms] GPIO17 high
-[   271.063 ms] GPIO17 low
-[   271.063 ms] GPIO20 low
-[   271.064 ms] GPIO20 high
-[   271.065 ms] GPIO17 high
-[   271.065 ms] GPIO17 low
-[   271.065 ms] GPIO20 low
-[   271.066 ms] GPIO20 high
-[   271.067 ms] GPIO17 high
-[   271.068 ms] GPIO17 low
-[   271.068 ms] GPIO20 low
-[   271.069 ms] GPIO20 high
-[   271.070 ms] GPIO17 high
-[   271.070 ms] GPIO17 low
-[   271.071 ms] GPIO20 low
-[   271.072 ms] GPIO20 high
-[   271.073 ms] GPIO17 high
-[   271.073 ms] GPIO17 low
-[   271.073 ms] GPIO20 low
-[   271.074 ms] GPIO20 high
-[   271.076 ms] GPIO17 high
-[   271.076 ms] GPIO17 low
-[   271.076 ms] GPIO20 low
-[   271.077 ms] GPIO20 high
-[   271.079 ms] GPIO17 high
-[   271.079 ms] GPIO17 low
-[   271.079 ms] GPIO20 low
-[   271.080 ms] GPIO20 high
-[   271.081 ms] GPIO17 high
-[   271.082 ms] GPIO17 low
-[   271.082 ms] GPIO20 low
-[   271.083 ms] GPIO20 high
-[   271.084 ms] GPIO17 high
-[   271.085 ms] GPIO17 low
-[   271.085 ms] GPIO20 low
-[   271.086 ms] GPIO20 high
-[   271.091 ms] GPIO17 high
-[   271.091 ms] GPIO17 low
-[   271.092 ms] GPIO20 low
-[   271.093 ms] GPIO20 high
-[   271.098 ms] GPIO17 high
-[   271.098 ms] GPIO17 low
-[   271.099 ms] GPIO20 low
-[   271.100 ms] GPIO20 high
-[   271.100 ms] GPIO17 high
-[   421.101 ms] GPIO17 low
-[   421.101 ms] GPIO20 low
-[   421.102 ms] GPIO20 high
-[   421.102 ms] GPIO17 high
-[   571.103 ms] GPIO17 low
-[   571.103 ms] GPIO20 low
-[   571.104 ms] GPIO20 high
-[   571.105 ms] GPIO17 high
-[   571.110 ms] GPIO10 input pull-down
-[   571.110 ms] GPIO11 input pull-down
-[   571.110 ms] GPIO12 input pull-down
-[   571.111 ms] GPIO13 input pull-down
-[   571.111 ms] GPIO13 high
-[   571.111 ms] GPIO14 input pull-down
-[   571.112 ms] GPIO14 input
-[   571.112 ms] GPIO14 input pull-up
-[   571.112 ms] GPIO13 low
-[   571.112 ms] SPI1 mode 0, 1953125 Hz
-[   571.114 ms] GPIO13 high
-[   571.114 ms] SPI1 XPT2046 Z1 0
-[   571.117 ms] GPIO17 low
-[   571.117 ms] GPIO20 low
-[   571.118 ms] GPIO20 high
-[   571.120 ms] GPIO20 low
-[   571.121 ms] GPIO20 high
-[   571.123 ms] GPIO20 low
-[   571.124 ms] GPIO20 high
-[   619.201 ms] GPIO17 high
-[   619.205 ms] GPIO17 low
-[   619.205 ms] GPIO20 low
-[   619.206 ms] GPIO20 high
-[   619.208 ms] GPIO20 low
-[   619.209 ms] GPIO20 high
-[   619.211 ms] GPIO20 low
-[   619.212 ms] GPIO20 high
-[   619.365 ms] GPIO17 high
-[   619.368 ms] GPIO17 low
-[   619.369 ms] GPIO20 low
-[   619.370 ms] GPIO20 high
-[   619.371 ms] GPIO20 low
-[   619.372 ms] GPIO20 high
-[   619.374 ms] GPIO20 low
-[   619.375 ms] GPIO20 high
-[   619.528 ms] GPIO17 high
-[   619.532 ms] GPIO17 low
-[   619.532 ms] GPIO20 low
-[   619.533 ms] GPIO20 high
-[   619.535 ms] GPIO20 low
-[   619.536 ms] GPIO20 high
-[   619.537 ms] GPIO20 low
-[   619.538 ms] GPIO20 high
-[   619.691 ms] GPIO17 high
-[   619.695 ms] GPIO17 low
-[   619.695 ms] GPIO20 low
-[   619.696 ms] GPIO20 high
-[   619.698 ms] GPIO20 low
-[   619.699 ms] GPIO20 high
-[   619.701 ms] GPIO20 low
-[   619.702 ms] GPIO20 high
-[   619.854 ms] GPIO17 high
-[   619.858 ms] GPIO17 low
-[   619.858 ms] GPIO20 low
-[   619.859 ms] GPIO20 high
-[   619.861 ms] GPIO20 low
-[   619.862 ms] GPIO20 high
-[   619.864 ms] GPIO20 low
-[   619.865 ms] GPIO20 high
-[   620.018 ms] GPIO17 high
-[   620.021 ms] GPIO17 low
-[   620.021 ms] GPIO20 low
-[   620.022 ms] GPIO20 high
-[   620.024 ms] GPIO20 low
-[   620.025 ms] GPIO20 high
-[   620.027 ms] GPIO20 low
-[   620.028 ms] GPIO20 high
-[   620.181 ms] GPIO17 high
-[   620.184 ms] GPIO17 low
-[   620.184 ms] GPIO20 low
-[   620.185 ms] GPIO20 high
-[   620.187 ms] GPIO20 low
-[   620.188 ms] GPIO20 high
-[   620.190 ms] GPIO20 low
-[   620.191 ms] GPIO20 high
-[   620.344 ms] GPIO17 high
-[   620.347 ms] GPIO17 low
-[   620.348 ms] GPIO20 low
-[   620.349 ms] GPIO20 high
-[   620.350 ms] GPIO20 low
-[   620.351 ms] GPIO20 high
-[   620.353 ms] GPIO20 low
-[   620.354 ms] GPIO20 high
-[   620.507 ms] GPIO17 high
-[   620.511 ms] GPIO17 low
-[   620.511 ms] GPIO20 low
-[   620.512 ms] GPIO20 high
-[   620.514 ms] GPIO20 low
-[   620.515 ms] GPIO20 high
-[   620.516 ms] GPIO20 low
-[   620.517 ms] GPIO20 high
-[   620.670 ms] GPIO17 high
-[   620.674 ms] GPIO17 low
-[   620.674 ms] GPIO20 low
-[   620.675 ms] GPIO20 high
-[   620.677 ms] GPIO20 low
-[   620.678 ms] GPIO20 high
-[   620.680 ms] GPIO20 low
-[   620.681 ms] GPIO20 high
-[   620.833 ms] GPIO17 high
-[   620.837 ms] GPIO17 low
-[   620.837 ms] GPIO20 low
-[   620.838 ms] GPIO20 high
-[   620.840 ms] GPIO20 low
-[   620.841 ms] GPIO20 high
-[   620.843 ms] GPIO20 low
-[   620.844 ms] GPIO20 high
-[   620.996 ms] GPIO17 high
-[   621.000 ms] GPIO17 low
-[   621.000 ms] GPIO20 low
-[   621.001 ms] GPIO20 high
-[   621.003 ms] GPIO20 low
-[   621.004 ms] GPIO20 high
-[   621.006 ms] GPIO20 low
-[   621.007 ms] GPIO20 high
-[   621.160 ms] GPIO17 high
-[   621.163 ms] GPIO17 low
-[   621.163 ms] GPIO20 low
-[   621.164 ms] GPIO20 high
-[   621.166 ms] GPIO20 low
-[   621.167 ms] GPIO20 high
-[   621.169 ms] GPIO20 low
-[   621.170 ms] GPIO20 high
-[   621.323 ms] GPIO17 high
-[   621.326 ms] GPIO17 low
-[   621.327 ms] GPIO20 low
-[   621.328 ms] GPIO20 high
-[   621.330 ms] GPIO20 low
-[   621.330 ms] GPIO20 high
-[   621.332 ms] GPIO20 low
-[   621.333 ms] GPIO20 high
-[   621.486 ms] GPIO17 high
-[   621.490 ms] GPIO17 low
-[   621.490 ms] GPIO20 low
-[   621.491 ms] GPIO20 high
-[   621.493 ms] GPIO20 low
-[   621.494 ms] GPIO20 high
-[   621.495 ms] GPIO20 low
-[   621.496 ms] GPIO20 high
-[   621.649 ms] GPIO17 high
-[   621.653 ms] GPIO17 low
-[   621.653 ms] GPIO20 low
-[   621.654 ms] GPIO20 high
-[   621.656 ms] GPIO20 low
-[   621.657 ms] GPIO20 high
-[   621.659 ms] GPIO20 low
-[   621.660 ms] GPIO20 high
-[   621.671 ms] GPIO17 high
-[   621.673 ms] GPIO17 low
-[   621.673 ms] GPIO20 low
-[   621.674 ms] GPIO20 high
-[   621.676 ms] GPIO20 low
-[   621.677 ms] GPIO20 high
-[   621.679 ms] GPIO20 low
-[   621.680 ms] GPIO20 high
-[   621.691 ms] GPIO17 high
-[   650.000 ms] GPIO13 low
-[   650.054 ms] GPIO13 high
-[   650.054 ms] SPI1 XPT2046 Z1 282+ 301+, Z2 3597, X 468+ 500+ 500+ 500+, Y 3375+ 3600+ 3600+ 3600+, Z1 282+ 301+, Z2 3597
-[   700.056 ms] GPIO13 low
-[   700.110 ms] GPIO13 high
-[   700.110 ms] SPI1 XPT2046 Z1 282+ 301+, Z2 3597, X 468+ 500+ 500+ 500+, Y 3375+ 3600+ 3600+ 3600+, Z1 282+ 301+, Z2 3597
-[   700.113 ms] GPIO17 low
-[   700.113 ms] GPIO20 low
-[   700.114 ms] GPIO20 high
-[   700.116 ms] GPIO20 low
-[   700.117 ms] GPIO20 high
-[   700.119 ms] GPIO20 low
-[   700.119 ms] GPIO20 high
-[   700.131 ms] GPIO17 high
-[   700.133 ms] GPIO17 low
-[   700.133 ms] GPIO20 low
-[   700.134 ms] GPIO20 high
-[   700.136 ms] GPIO20 low
-[   700.137 ms] GPIO20 high
-[   700.139 ms] GPIO20 low
-[   700.140 ms] GPIO20 high
-[   700.151 ms] GPIO17 high
-[   940.172 ms] GPIO17 low
-[   940.172 ms] GPIO20 low
-[   940.173 ms] GPIO20 high
-[   940.175 ms] GPIO20 low
-[   940.176 ms] GPIO20 high
-[   940.178 ms] GPIO20 low
-[   940.179 ms] GPIO20 high
-[   940.190 ms] GPIO17 high
-[   940.193 ms] GPIO17 low
-[   940.193 ms] GPIO20 low
-[   940.194 ms] GPIO20 high
-[   940.196 ms] GPIO20 low
-[   940.197 ms] GPIO20 high
-[   940.198 ms] GPIO20 low
-[   940.199 ms] GPIO20 high
-[   940.211 ms] GPIO17 high
-[  1250.000 ms] GPIO13 low
-[  1250.054 ms] GPIO13 high
-[  1250.054 ms] SPI1 XPT2046 Z1 1375+ 1467+, Z2 3756, X 3281+ 3500+ 3500+ 3500+, Y 3384+ 3610+ 3610+ 3610+, Z1 1375+ 1467+, Z2 3756
-[  1300.056 ms] GPIO13 low
-[  1300.110 ms] GPIO13 high
-[  1300.110 ms] SPI1 XPT2046 Z1 1375+ 1467+, Z2 3756, X 3281+ 3500+ 3500+ 3500+, Y 3384+ 3610+ 3610+ 3610+, Z1 1375+ 1467+, Z2 3756
-[  1300.113 ms] GPIO17 low
-[  1300.113 ms] GPIO20 low
-[  1300.114 ms] GPIO20 high
-[  1300.116 ms] GPIO20 low
-[  1300.117 ms] GPIO20 high
-[  1300.118 ms] GPIO20 low
-[  1300.119 ms] GPIO20 high
-[  1300.131 ms] GPIO17 high
-[  1300.133 ms] GPIO17 low
-[  1300.133 ms] GPIO20 low
-[  1300.134 ms] GPIO20 high
-[  1300.136 ms] GPIO20 low
-[  1300.137 ms] GPIO20 high
-[  1300.139 ms] GPIO20 low
-[  1300.140 ms] GPIO20 high
-[  1300.151 ms] GPIO17 high
-[  1540.172 ms] GPIO17 low
-[  1540.173 ms] GPIO20 low
-[  1540.174 ms] GPIO20 high
-[  1540.175 ms] GPIO20 low
-[  1540.176 ms] GPIO20 high
-[  1540.178 ms] GPIO20 low
-[  1540.179 ms] GPIO20 high
-[  1540.190 ms] GPIO17 high
-[  1540.193 ms] GPIO17 low
-[  1540.193 ms] GPIO20 low
-[  1540.194 ms] GPIO20 high
-[  1540.196 ms] GPIO20 low
-[  1540.197 ms] GPIO20 high
-[  1540.198 ms] GPIO20 low
-[  1540.199 ms] GPIO20 high
-[  1540.211 ms] GPIO17 high
-[  1850.000 ms] GPIO13 low
-[  1850.055 ms] GPIO13 high
-[  1850.055 ms] SPI1 XPT2046 Z1 886+ 945+, Z2 2426, X 3271+ 3490+ 3490+ 3490+, Y 375+ 400+ 400+ 400+, Z1 886+ 945+, Z2 2426
-[  1900.055 ms] GPIO13 low
-[  1900.109 ms] GPIO13 high
-[  1900.109 ms] SPI1 XPT2046 Z1 886+ 945+, Z2 2426, X 3271+ 3490+ 3490+ 3490+, Y 375+ 400+ 400+ 400+, Z1 886+ 945+, Z2 2426
-[  1900.112 ms] GPIO17 low
-[  1900.112 ms] GPIO20 low
-[  1900.113 ms] GPIO20 high
-[  1900.115 ms] GPIO20 low
-[  1900.116 ms] GPIO20 high
-[  1900.118 ms] GPIO20 low
-[  1900.119 ms] GPIO20 high
-[  1900.130 ms] GPIO17 high
-[  1900.132 ms] GPIO17 low
-[  1900.132 ms] GPIO20 low
-[  1900.133 ms] GPIO20 high
-[  1900.135 ms] GPIO20 low
-[  1900.136 ms] GPIO20 high
-[  1900.138 ms] GPIO20 low
-[  1900.139 ms] GPIO20 high
-[  1900.150 ms] GPIO17 high
-[  2140.170 ms] UART0 baud 116604
-[  2140.170 ms] UART0 baud 115207
-[  2140.170 ms] GPIO0 input pull-down
-[  2140.218 ms] UART0: map: left 285, right 3715, top 3932, bottom 78, swapped False
-[  2140.221 ms] GPIO17 low
-[  2140.221 ms] GPIO20 low
-[  2140.222 ms] GPIO20 high
-[  2140.224 ms] GPIO20 low
-[  2140.225 ms] GPIO20 high
-[  2140.227 ms] GPIO20 low
-[  2140.228 ms] GPIO20 high
-[  2188.305 ms] GPIO17 high
-[  2188.307 ms] GPIO17 low
-[  2188.307 ms] GPIO20 low
-[  2188.308 ms] GPIO20 high
-[  2188.310 ms] GPIO20 low
-[  2188.311 ms] GPIO20 high
-[  2188.313 ms] GPIO20 low
-[  2188.314 ms] GPIO20 high
-[  2189.081 ms] GPIO17 high
-[  2189.083 ms] GPIO17 low
-[  2189.083 ms] GPIO20 low
-[  2189.084 ms] GPIO20 high
-[  2189.086 ms] GPIO20 low
-[  2189.087 ms] GPIO20 high
-[  2189.089 ms] GPIO20 low
-[  2189.089 ms] GPIO20 high
-[  2189.856 ms] GPIO17 high
-[  2189.859 ms] GPIO17 low
-[  2189.859 ms] GPIO20 low
-[  2189.860 ms] GPIO20 high
-[  2189.862 ms] GPIO20 low
-[  2189.863 ms] GPIO20 high
-[  2189.864 ms] GPIO20 low
-[  2189.865 ms] GPIO20 high
-[  2190.632 ms] GPIO17 high
-[  2190.634 ms] GPIO17 low
-[  2190.635 ms] GPIO20 low
-[  2190.636 ms] GPIO20 high
-[  2190.637 ms] GPIO20 low
-[  2190.638 ms] GPIO20 high
-[  2190.640 ms] GPIO20 low
-[  2190.641 ms] GPIO20 high
-[  2191.408 ms] GPIO17 high
-[  2191.410 ms] GPIO17 low
-[  2191.411 ms] GPIO20 low
-[  2191.412 ms] GPIO20 high
-[  2191.413 ms] GPIO20 low
-[  2191.414 ms] GPIO20 high
-[  2191.416 ms] GPIO20 low
-[  2191.417 ms] GPIO20 high
-[  2192.184 ms] GPIO17 high
-[  2192.189 ms] GPIO17 low
-[  2192.189 ms] GPIO20 low
-[  2192.190 ms] GPIO20 high
-[  2192.192 ms] GPIO20 low
-[  2192.193 ms] GPIO20 high
-[  2192.195 ms] GPIO20 low
-[  2192.196 ms] GPIO20 high
-[  2192.250 ms] GPIO17 high
-[  2192.253 ms] GPIO17 low
-[  2192.254 ms] GPIO20 low
-[  2192.255 ms] GPIO20 high
-[  2192.256 ms] GPIO20 low
-[  2192.257 ms] GPIO20 high
-[  2192.259 ms] GPIO20 low
-[  2192.260 ms] GPIO20 high
-[  2192.315 ms] GPIO17 high
-[  2192.318 ms] GPIO17 low
-[  2192.318 ms] GPIO20 low
-[  2192.319 ms] GPIO20 high
-[  2192.321 ms] GPIO20 low
-[  2192.322 ms] GPIO20 high
-[  2192.324 ms] GPIO20 low
-[  2192.325 ms] GPIO20 high
-[  2192.379 ms] GPIO17 high
-[  2192.383 ms] GPIO17 low
-[  2192.383 ms] GPIO20 low
-[  2192.384 ms] GPIO20 high
-[  2192.386 ms] GPIO20 low
-[  2192.387 ms] GPIO20 high
-[  2192.389 ms] GPIO20 low
-[  2192.390 ms] GPIO20 high
-[  2192.444 ms] GPIO17 high
-[  2192.448 ms] GPIO17 low
-[  2192.448 ms] GPIO20 low
-[  2192.449 ms] GPIO20 high
-[  2192.451 ms] GPIO20 low
-[  2192.452 ms] GPIO20 high
-[  2192.454 ms] GPIO20 low
-[  2192.455 ms] GPIO20 high
-[  2192.509 ms] GPIO17 high
-[  2700.000 ms] stopped: 2700 ms of simulated time have passed
+booting {program} (30 UF2 blocks), running 1500 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x5a write 80 63
+[     1.037 ms] I2C0 0x5a write 5d, read 24
+[     1.043 ms] I2C0 0x5a write 2b 01 01 00 00 01 01 ff 02
+[     1.056 ms] I2C0 0x5a write 41 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a
+[     1.059 ms] I2C0 0x5a write 5d 04
+[     1.063 ms] I2C0 0x5a write 7b 0b 00 9c 65 8c
+[     1.066 ms] MPR121 0x5a running 12 electrodes
+[     1.066 ms] I2C0 0x5a write 5e 8c
+[     1.068 ms] I2C0 0x20 write ff ff
+[     1.072 ms] I2C0 0x60 read 80 80 00 08 00
+[     1.076 ms] I2C0 0x5a write 00, read 00 00
+[    21.079 ms] I2C0 0x5a write 00, read 00 00
+[    41.084 ms] I2C0 0x5a write 00, read 00 00
+[    61.089 ms] I2C0 0x5a write 00, read 00 00
+[    81.093 ms] I2C0 0x5a write 00, read 09 00
+[    81.096 ms] I2C0 0x20 write f6 ff
+[    81.098 ms] UART0 baud 116604
+[    81.098 ms] UART0 baud 115207
+[    81.099 ms] GPIO0 input pull-down
+[    81.109 ms] MCP4725 0x60 output 1241 of 4096
+[    81.109 ms] I2C0 0x60 write 04 d9
+[    81.122 ms] UART0: pads: 0 3, 1000 mV
+[   101.126 ms] I2C0 0x5a write 00, read 09 00
+[   121.129 ms] I2C0 0x5a write 00, read 09 00
+[   141.134 ms] I2C0 0x5a write 00, read 09 00
+[   161.139 ms] I2C0 0x5a write 00, read 09 00
+[   181.144 ms] I2C0 0x5a write 00, read 09 00
+[   201.147 ms] I2C0 0x5a write 00, read 09 00
+[   221.152 ms] I2C0 0x5a write 00, read 09 00
+[   241.157 ms] I2C0 0x5a write 00, read 09 00
+[   261.162 ms] I2C0 0x5a write 00, read 09 00
+[   281.165 ms] I2C0 0x5a write 00, read 09 00
+[   301.170 ms] I2C0 0x5a write 00, read 09 00
+[   321.175 ms] I2C0 0x5a write 00, read 09 00
+[   341.178 ms] I2C0 0x5a write 00, read 09 00
+[   361.183 ms] I2C0 0x5a write 00, read 09 00
+[   381.188 ms] I2C0 0x5a write 00, read 09 00
+[   401.193 ms] I2C0 0x5a write 00, read 09 00
+[   421.196 ms] I2C0 0x5a write 00, read 09 00
+[   441.201 ms] I2C0 0x5a write 00, read 09 00
+[   461.206 ms] I2C0 0x5a write 00, read 09 00
+[   481.211 ms] I2C0 0x5a write 00, read 09 00
+[   501.214 ms] I2C0 0x5a write 00, read 09 00
+[   521.219 ms] I2C0 0x5a write 00, read 09 00
+[   541.224 ms] I2C0 0x5a write 00, read 09 00
+[   561.227 ms] I2C0 0x5a write 00, read 09 00
+[   581.232 ms] I2C0 0x5a write 00, read 09 00
+[   601.237 ms] I2C0 0x5a write 00, read 09 00
+[   621.242 ms] I2C0 0x5a write 00, read 09 00
+[   641.245 ms] I2C0 0x5a write 00, read 09 00
+[   661.250 ms] I2C0 0x5a write 00, read 09 00
+[   681.255 ms] I2C0 0x5a write 00, read 09 00
+[   701.260 ms] I2C0 0x5a write 00, read 09 00
+[   721.263 ms] I2C0 0x5a write 00, read 09 00
+[   741.268 ms] I2C0 0x5a write 00, read 09 00
+[   761.273 ms] I2C0 0x5a write 00, read 09 00
+[   781.276 ms] I2C0 0x5a write 00, read 09 00
+[   801.281 ms] I2C0 0x5a write 00, read 09 00
+[   821.286 ms] I2C0 0x5a write 00, read 09 00
+[   841.291 ms] I2C0 0x5a write 00, read 09 00
+[   861.294 ms] I2C0 0x5a write 00, read 09 00
+[   881.299 ms] I2C0 0x5a write 00, read 09 00
+[   901.304 ms] I2C0 0x5a write 00, read 09 00
+[   921.309 ms] I2C0 0x5a write 00, read 09 00
+[   941.312 ms] I2C0 0x5a write 00, read 09 00
+[   961.317 ms] I2C0 0x5a write 00, read 09 00
+[   981.322 ms] I2C0 0x5a write 00, read 09 00
+[  1001.326 ms] I2C0 0x5a write 00, read 09 00
+[  1021.331 ms] I2C0 0x5a write 00, read 09 00
+[  1041.336 ms] I2C0 0x5a write 00, read 09 00
+[  1061.341 ms] I2C0 0x5a write 00, read 09 00
+[  1081.344 ms] I2C0 0x5a write 00, read 09 00
+[  1101.349 ms] I2C0 0x5a write 00, read 09 00
+[  1121.354 ms] I2C0 0x5a write 00, read 09 00
+[  1141.359 ms] I2C0 0x5a write 00, read 09 00
+[  1161.362 ms] I2C0 0x5a write 00, read 09 00
+[  1181.367 ms] I2C0 0x5a write 00, read 09 00
+[  1201.372 ms] I2C0 0x5a write 00, read 09 00
+[  1221.376 ms] I2C0 0x5a write 00, read 09 00
+[  1241.381 ms] I2C0 0x5a write 00, read 09 00
+[  1261.386 ms] I2C0 0x5a write 00, read 09 00
+[  1281.391 ms] I2C0 0x5a write 00, read 09 00
+[  1301.394 ms] I2C0 0x5a write 00, read 09 00
+[  1321.399 ms] I2C0 0x5a write 00, read 09 00
+[  1341.404 ms] I2C0 0x5a write 00, read 09 00
+[  1361.409 ms] I2C0 0x5a write 00, read 09 00
+[  1381.412 ms] I2C0 0x5a write 00, read 09 00
+[  1401.417 ms] I2C0 0x5a write 00, read 09 00
+[  1421.422 ms] I2C0 0x5a write 00, read 09 00
+[  1441.426 ms] I2C0 0x5a write 00, read 09 00
+[  1461.431 ms] I2C0 0x5a write 00, read 09 00
+[  1481.436 ms] I2C0 0x5a write 00, read 09 00
+[  1500.000 ms] stopped: 1500 ms of simulated time have passed

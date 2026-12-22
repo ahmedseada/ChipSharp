@@ -35,7 +35,7 @@ public sealed class SetupCommandTests : IDisposable
             $"Tools for uno (build, fallback), the tools folder {_scratch.Root}:",
             @"  zig          build    found    D:\Tools\zig\zig.exe",
             "  avrdude      fallback missing  avrdude was not found (looked on the PATH and in the Arduino IDE's folders ('C:\\x'), and in 'y').",
-            "  (--with-emulators adds node: what the repository's simulators and emulators run on)",
+            "  (--with-emulators adds arduino-avr-core: what the repository's simulators and emulators run on)",
             "Drivers, which chipsharp setup does not install:",
             "  CH340 USB-serial of a clone, USB 1a86:7523: WCH's driver, which Windows Update installs",
             $"    a driver is installed ({Path.Combine(_scratch.Folder, "inf", "oem7.inf")})",
@@ -219,7 +219,8 @@ public sealed class SetupCommandTests : IDisposable
         var manifest = _scratch.Manifest(
             ("zig", SetupScratch.Tool("Zig", "0.17.1", "zig.exe", null, "CHIPSHARP_ZIG")),
             ("avrdude", SetupScratch.Tool("avrdude", "8.3", "avrdude.exe", _scratch.Download(avrdude, "zip"), "CHIPSHARP_AVRDUDE")),
-            ("node", SetupScratch.Tool("Node.js", "24.23.0", "node.exe", null)));
+            ("arduino-avr-core",
+                SetupScratch.Tool("Arduino's AVR core", "1.8.8", "bootloaders/optiboot/optiboot_atmega328.hex", null)));
         var infs = Directory.CreateDirectory(Path.Combine(_scratch.Folder, "inf")).FullName;
         File.WriteAllText(Path.Combine(infs, "oem7.inf"), "USB\\VID_1A86&PID_7523");
         var request = new SetupRequest
