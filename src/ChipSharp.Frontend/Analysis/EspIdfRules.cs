@@ -66,10 +66,13 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Uart", null, ["uart"], true, "serial ports of its own (the console stays on UART0)"),
         new("ChipSharp.Hardware.Uart", ["Close", "DetectBaud"], ["uart", "uartControl"], true, "Uart.Close and Uart.DetectBaud"),
         // Uart's line control, which no ESP-IDF build has yet ("uartLine": false in each block): Open with a frame format
-        // (Open with 7 parameters only) and the five methods
+        // (Open with 7 parameters only) and the five methods, each its own problem
         new("ChipSharp.Hardware.Uart", ["Open"], ["uart", "uartLine"], true, "frame formats for Uart.Open") { Parameters = 7 },
-        new("ChipSharp.Hardware.Uart", ["WaitSent", "Sending", "SendBreak", "BreakReceived", "DriverEnable"],
-            ["uart", "uartLine"], true, "Uart.WaitSent, Sending, SendBreak, BreakReceived and DriverEnable"),
+        new("ChipSharp.Hardware.Uart", ["WaitSent"], ["uart", "uartLine"], true, "Uart.WaitSent"),
+        new("ChipSharp.Hardware.Uart", ["Sending"], ["uart", "uartLine"], true, "Uart.Sending"),
+        new("ChipSharp.Hardware.Uart", ["SendBreak"], ["uart", "uartLine"], true, "Uart.SendBreak"),
+        new("ChipSharp.Hardware.Uart", ["BreakReceived"], ["uart", "uartLine"], true, "Uart.BreakReceived"),
+        new("ChipSharp.Hardware.Uart", ["DriverEnable"], ["uart", "uartLine"], true, "Uart.DriverEnable"),
         new("ChipSharp.Hardware.I2c", null, ["i2c"], true, "I2C buses"),
         new("ChipSharp.Hardware.Spi", null, ["spi"], true, "SPI buses"),
         // PWM, the ADC with the temperature sensor, and the DAC: on in the ESP32-S3's and the ESP32's blocks since Wi-Fi
