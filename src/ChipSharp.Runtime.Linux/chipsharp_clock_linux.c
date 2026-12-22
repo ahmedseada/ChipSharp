@@ -18,9 +18,13 @@
 //   ChipSharp_Runtime_ClockFrequency     1,000,000,000, as .NET's on Linux
 //   ChipSharp_Runtime_ClockElapsedTicks  Stopwatch.GetElapsedTime's ticks, as .NET computes them
 //   ChipSharp_Runtime_ClockTickCount64   Environment.TickCount64: milliseconds of CLOCK_MONOTONIC (since Linux started)
+//   ChipSharp_Runtime_DelayMilliseconds, ChipSharp.Hardware's Timing.DelayMilliseconds and DelayMicroseconds: at least
+//   ChipSharp_Runtime_DelayMicroseconds  the time given, by CLOCK_MONOTONIC (nanosleep for most of a long one), as the
+//                                        windows-x64 runtime's by its performance counter
 
 #define SYS_READ 0
 #define SYS_CLOSE 3
+#define SYS_NANOSLEEP 35
 #define SYS_CLOCK_GETTIME 228
 #define SYS_OPENAT 257
 #define AT_FDCWD (-100)
@@ -600,4 +604,48 @@ void ChipSharp_Runtime_ClockStart(long long ticks)
     clock_ticks = ticks;
     clock_count = ChipSharp_Runtime_ClockTimestamp();
     clock_started = 1;
+}
+
+// ---- The delays: ChipSharp.Hardware.Timing.DelayMilliseconds and DelayMicroseconds ------------------------------------
+//
+// As on a chip and on Windows, each waits at least the time given, and not much more; 0 or less returns at once. The
+// time is CLOCK_MONOTONIC's: nanosleep waits all but the last SLEEP_MARGIN_NS of it (it may wake a little late, by the
+// thread's timer slack, 50 microseconds by default), then the clock is read until the time is up.
+
+#define SLEEP_MARGIN_NS 1000000LL
+
+static void delay(int count, long long nanoseconds_each)
+{
+    if (count <= 0)
+    {
+        return;
+    }
+
+    long long end = ChipSharp_Runtime_ClockTimestamp() + (long long)count * nanoseconds_each;
+    for (;;)
+    {
+        long long now = ChipSharp_Runtime_ClockTimestamp();
+        if (now >= end)
+        {
+            return;
+        }
+
+        long long left = end - now;
+        if (left > SLEEP_MARGIN_NS)
+        {
+            long long sleep = left - SLEEP_MARGIN_NS;
+            time_value wait = {sleep / NANOSECONDS_PER_SECOND, sleep % NANOSECONDS_PER_SECOND};
+            chipsharp_linux_syscall(SYS_NANOSLEEP, (long)&wait, 0, 0, 0, 0, 0);
+        }
+    }
+}
+
+void ChipSharp_Runtime_DelayMilliseconds(int milliseconds)
+{
+    delay(milliseconds, 1000000LL);
+}
+
+void ChipSharp_Runtime_DelayMicroseconds(int microseconds)
+{
+    delay(microseconds, 1000LL);
 }
