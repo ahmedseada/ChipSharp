@@ -26,7 +26,9 @@
 // ProgByte, not a second view of its buffer; the GPIO ports are kept as IAvrGpioPort, so that the CPU does not depend on
 // the GPIO peripheral; the cycle counter is a long; an interrupt's pushes outside the data space are dropped, as avr8js's
 // typed array drops them; a clock event is found by its callback's reference, as avr8js compares functions. The clock events, the interrupts and the order of everything in
-// Tick are avr8js's, so that a program runs cycle for cycle as it does in tools/avr-sim.
+// Tick are avr8js's, so that a program runs cycle for cycle as it does in tools/avr-sim. One block is ChipSharp's own,
+// not avr8js's, and marked so: IVSEL's vector base (VectorBase, added to the vector in Interrupt), which AvrBoot.cs sets
+// while MCUCR's IVSEL moves the vectors to the boot section; it stays 0 unless chipsim's --boot is given.
 
 namespace ChipSharp.Simulators.Avr;
 
@@ -371,8 +373,19 @@ public sealed class AvrCpu
         SP = sp - (Pc22Bits ? 3 : 2);
         Data[SregAddress] &= 0x7F;
         Cycles += 2;
-        Pc = address;
+
+        // ChipSharp's own, not avr8js's: the vector in the table IVSEL chose (avr8js has the table at 0 only)
+        Pc = VectorBase + address;
+        // end of ChipSharp's own
     }
+
+    // ChipSharp's own, not avr8js's: IVSEL's vector base
+    /// <summary>
+    /// Where the interrupt vector table starts, in words: 0, or the boot section's first word while MCUCR's IVSEL is set
+    /// (the datasheets' "Moving Interrupts Between Application and Boot Space"). Set by AvrBoot.cs (chipsim's --boot).
+    /// </summary>
+    public int VectorBase { get; set; }
+    // end of ChipSharp's own
 
     // a write outside the data space is dropped, as a JavaScript typed array drops it (a stack run off its end)
     private void Push(int address, byte value)
