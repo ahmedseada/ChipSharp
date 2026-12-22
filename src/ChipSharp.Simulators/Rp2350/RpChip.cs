@@ -2,9 +2,10 @@
 // tools/rp2350-sim/setup.mjs pins), changed: C# names and types (addresses and values uints, as the chip's bus has them
 // after its >>> 0; clk_sys, clk_peri, the oscillators' frequencies and the cycle count doubles, JavaScript's numbers);
 // ClockListener is a delegate, as rp2040js's; the cores are rp2350js's Cortex-M33 (ICpuCore and the Hazard3 cores are
-// not ported); the DMA's dma_setDREQ and dma_clearDREQ are DmaSetDREQ and DmaClearDREQ; the PIOs (pio) wait for P5's
-// port; reset() and stepCores() are the RP2350's Reset(false) and StepCores(), whose cycles the interface drops; no
-// save-state members (getSerializationQuirks, serializeSize, serialize, unserialize). ConsoleWarn added, where the
+// not ported); the DMA's dma_setDREQ and dma_clearDREQ are DmaSetDREQ and DmaClearDREQ; the PIOs (pio) a read-only
+// list; writeUint32's value, JavaScript's number, is a uint and, for a block that hands on an int32 it worked out (the
+// DMA), a long; reset() and stepCores() are the RP2350's Reset(false) and StepCores(), whose cycles the interface drops;
+// no save-state members (getSerializationQuirks, serializeSize, serialize, unserialize). ConsoleWarn added, where the
 // library's console.warn writes (as Rp2040.RP2040.ConsoleWarn), so that a runner can send it to its own standard error.
 //
 // The MIT License (MIT)
@@ -87,7 +88,8 @@ public interface IRPChip
     /// <summary>Called when a PIO state machine is enabled or disabled.</summary>
     void UpdatePioActiveLists();
 
-    // later: P5: readonly pio: Array<RPPIO>
+    /// <summary>The three PIO blocks (a state machine's IRQ index may name a neighbour's flags).</summary>
+    IReadOnlyList<RPPIO> Pio { get; }
 
     byte[] Flash { get; }
 
@@ -133,6 +135,12 @@ public interface IRPChip
     uint ReadUint8(uint address);
 
     void WriteUint32(uint address, uint value);
+
+    /// <summary>
+    /// A word write with JavaScript's number: the uint32 or the int32 a block works out (the DMA's byte-swapped word),
+    /// which a peripheral is given as it is.
+    /// </summary>
+    void WriteUint32(uint address, long value);
 
     void WriteUint8(uint address, uint value);
 
