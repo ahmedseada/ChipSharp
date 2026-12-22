@@ -22,9 +22,9 @@
 //
 // Ported to C# from avr8js (github.com/wokwi/avr8js) src/peripherals/clock.ts at commit
 // bee6f0a94e0e27786f6bc21aee3c775849fb50fd (tag v0.21.1). Changed: written as C#; AVRClock is AvrClock and
-// AVRClockConfig the record AvrClockConfig; clockConfig is a static member of AvrClock; the base frequency is a long and
-// the cycle counts are longs, while the frequency, the cycles' offset (cyclesDelta) and the times are doubles, as
-// JavaScript's numbers are.
+// AVRClockConfig the record AvrClockConfig; clockConfig is a static member of AvrClock; the cycle counts are longs,
+// while the base frequency (a fraction kept, as run.mjs's --clock keeps it), the frequency, the cycles' offset
+// (cyclesDelta) and the times are doubles, as JavaScript's numbers are.
 
 namespace ChipSharp.Simulators.Avr;
 
@@ -50,13 +50,13 @@ public sealed class AvrClock
     ];
 
     private readonly AvrCpu _cpu;
-    private readonly long _baseFreqHz;
+    private readonly double _baseFreqHz;
     private readonly AvrClockConfig _config;
     private long _clockEnabledCycles;
     private int _prescalerValue = 1;
 
     /// <summary>The clock of <paramref name="cpu"/>, at <paramref name="baseFreqHz"/> before the prescaler.</summary>
-    public AvrClock(AvrCpu cpu, long baseFreqHz, AvrClockConfig? config = null)
+    public AvrClock(AvrCpu cpu, double baseFreqHz, AvrClockConfig? config = null)
     {
         ArgumentNullException.ThrowIfNull(cpu);
         _cpu = cpu;
@@ -89,7 +89,7 @@ public sealed class AvrClock
     public double CyclesDelta { get; set; }
 
     /// <summary>The clock's frequency after the prescaler, in hertz.</summary>
-    public double Frequency => (double)_baseFreqHz / _prescalerValue;
+    public double Frequency => _baseFreqHz / _prescalerValue;
 
     /// <summary>The prescaler's divider.</summary>
     public int Prescaler => _prescalerValue;
