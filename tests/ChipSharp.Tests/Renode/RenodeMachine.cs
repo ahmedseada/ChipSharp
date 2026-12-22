@@ -475,13 +475,16 @@ internal sealed record RenodeMachine(
     /// at 0x26000 (or into the erased flash at 0x1000, with no SoftDevice), and answers the SoftDevice's calls as S140
     /// 6.1.1's headers say, writing a line for each into the run's events (<see cref="SoftDeviceStandIn"/>);
     /// <paramref name="info"/> at 0x3000, the SoftDevice's information structure (null: none, the flash erased);
-    /// <paramref name="ramBase"/> the least APP_RAM_BASE its sd_ble_enable accepts. A run loads it before the program.
+    /// <paramref name="ramBase"/> the least APP_RAM_BASE its sd_ble_enable accepts; <paramref name="phone"/> a phone's
+    /// script for the GATT peripheral (Bluetooth LE step 4: the PC stand-in's format, CHIPSHARP_BLE_SCRIPT's, and a few
+    /// steps of the SoftDevice's own; <see cref="SoftDeviceStandIn.Phone"/>), null for no phone. A run loads it before the
+    /// program.
     /// </summary>
-    public RenodeMachine WithSoftDeviceStandIn(byte[]? info, uint ramBase) => this with
+    public RenodeMachine WithSoftDeviceStandIn(byte[]? info, uint ramBase, string? phone = null) => this with
     {
         Overlay = Overlay + "\n\n" + SoftDeviceStandIn.Overlay,
         VectorTable = 0,
-        SoftDevice = new SoftDeviceStandIn(info, ramBase),
+        SoftDevice = new SoftDeviceStandIn(info, ramBase) { Phone = phone },
     };
 
     /// <summary>The boards with a Renode machine.</summary>
