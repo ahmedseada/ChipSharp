@@ -213,6 +213,17 @@ public sealed class OtpProgram
     private int Expected(int word) => (_words[word] ?? Blank) & Blank;
 
     /// <summary>
+    /// The words a write of this program sends, as easypdkprog writes a .hex (easypdkprog.c, its write command): from word
+    /// 0 to the program's last word, each the program's (a byte the file does not give 0xFF), else 0xFFFF (blank, so the
+    /// programmer skips a block of them). The calibration markers are still the program's words here.
+    /// </summary>
+    public ushort[] WordsToWrite()
+    {
+        var last = Array.FindLastIndex(_words, word => word is not null);
+        return [.. _words.Take(last + 1).Select(word => word ?? (ushort)0xFFFF)];
+    }
+
+    /// <summary>
     /// The trim easypdkprog wrote at the calibration that starts at <paramref name="at"/> (FPDKCALIB_RemoveCalibration's
     /// words, above), or null when the chip's words there are not those.
     /// </summary>
