@@ -152,6 +152,7 @@ either, with what it lacks:
 ```
 ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target 'uno' has none: 2 places in the top-level statements (IL_000c and IL_0035). The access point runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32s3-n16r8, -t esp32-devkitc, -t esp32-cam), where a program that uses WifiAccessPoint is built with ESP-IDF, beside Wifi's station. The PC (-t host) has a stand-in of it, which checks the arguments, with the program's servers on the PC itself (docs/hardware/wifi-access-point.md).
 ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ... Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios; the Pico W's CYW43439 later. ...
+ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target 'd1-mini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive: ... The access point runs on the ESP32-S3 and ESP32 boards ...
 ```
 
 ## What is coming
