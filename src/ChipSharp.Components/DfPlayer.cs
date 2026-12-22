@@ -49,7 +49,7 @@ namespace ChipSharp.Components;
 /// to GND. On the Uno the one serial port is the console's too, so a program with a player there prints nothing.
 /// </para>
 /// <para>
-/// A struct of 14 bytes, no heap: nothing allocates and nothing stops the program; a track, folder or volume out of range says
+/// A struct of 16 bytes, no heap: nothing allocates and nothing stops the program; a track, folder or volume out of range says
 /// false and sends nothing (<see cref="DfPlayerError.Argument"/>). Every wait ends: a command's after 500 ms,
 /// <see cref="Open"/>'s after its listening time and 500 ms more. They wait with the program, so an interrupt handler
 /// cannot call them.

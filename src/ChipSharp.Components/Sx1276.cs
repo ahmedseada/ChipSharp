@@ -50,7 +50,7 @@ namespace ChipSharp.Components;
 /// program's buffer.
 /// </para>
 /// <para>
-/// 1.8 to 3.7 V: a 3.3 V part whose pins must not see 5 V, so a Uno needs level shifters. A struct of 20 bytes, no heap;
+/// 1.8 to 3.7 V: a 3.3 V part whose pins must not see 5 V, so a Uno needs level shifters. A struct of 16 bytes, no heap;
 /// nothing stops the program: a value out of range says false. <see cref="Open"/> and <see cref="Send"/> wait, so an
 /// interrupt handler cannot call them.
 /// </para>

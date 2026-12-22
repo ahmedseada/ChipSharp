@@ -19,6 +19,9 @@ public interface ISerialLine : ISerialPort
 
     /// <summary>Waits at least <paramref name="microseconds"/>.</summary>
     void Wait(int microseconds);
+
+    /// <summary>Waits until the last stop bit of what was sent has left the pin.</summary>
+    void WaitSent();
 }
 
 /// <summary>
@@ -48,4 +51,7 @@ public readonly struct SerialLine : ISerialLine
 
     /// <summary>Waits at least <paramref name="microseconds"/> (<see cref="Timing.DelayMicroseconds"/>).</summary>
     public void Wait(int microseconds) => Timing.DelayMicroseconds(microseconds);
+
+    /// <summary>Waits until the last stop bit has left the pin (<see cref="Uart.WaitSent"/>).</summary>
+    public void WaitSent() => Uart.WaitSent(_port);
 }
