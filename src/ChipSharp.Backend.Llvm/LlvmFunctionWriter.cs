@@ -158,10 +158,12 @@ internal sealed class LlvmFunctionWriter
 
         // internal: only chipsharp_entry and the exported functions are called from outside, so LLVM may inline and
         // drop the rest. nounwind: nothing unwinds yet, and without it ARM targets would want the C++ unwinder linked in.
+        // a value in memory is read here and never written, and its address goes nowhere but to functions that take it so too
+        // (one that C# changes is copied to a slot first): said, LLVM drops the copies it is passed as, where it may
         var takesBlock = IsAvr && LlvmAvrCalls.TakesBlock(_function, _types);
         var taken = takesBlock ? "%" + Unique("arguments") : "";
         var parameters = takesBlock ? $"ptr {taken}" : string.Join(", ", _function.Parameters.Select(parameter =>
-            _types.IsInMemory(parameter.Type) ? $"ptr noalias {Value(parameter)}" : Typed(parameter)));
+            _types.IsInMemory(parameter.Type) ? $"ptr noalias readonly captures(none) {Value(parameter)}" : Typed(parameter)));
         if (_types.IsInMemory(_function.ReturnType))
         {
             _result = "%" + Unique("result");
