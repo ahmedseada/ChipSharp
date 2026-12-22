@@ -155,6 +155,19 @@ public readonly struct Rgb
     public ushort ToRgb565() => (ushort)(((_red >> 3) << 11) | ((_green >> 2) << 5) | (_blue >> 3));
 
     /// <summary>
+    /// The colour the 16 bits of RGB565 stand for (<see cref="Tft.White"/>, <see cref="Tft.Rgb565"/>): each channel's 5 or 6
+    /// bits spread over 0 to 255, so that full stays full. For a display that takes more bits than RGB565 has
+    /// (<see cref="Ili9488"/>).
+    /// </summary>
+    public static Rgb FromRgb565(ushort value)
+    {
+        var red = value >> 11;
+        var green = (value >> 5) & 63;
+        var blue = value & 31;
+        return new Rgb((red << 3) | (red >> 2), (green << 2) | (green >> 4), (blue << 3) | (blue >> 2));
+    }
+
+    /// <summary>
     /// The colour as hue, saturation and value (<see cref="Hsv"/>), worked out in whole numbers: <see cref="Color.Red"/> is
     /// hue 0, saturation 255, value 255. A grey has hue 0 and saturation 0.
     /// </summary>
