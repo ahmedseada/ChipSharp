@@ -32,6 +32,7 @@ public sealed class GpioPort
 {
     private readonly SimulatedChip _chip;
     private readonly IExternalPins? _external;
+    private readonly IReadOnlyList<string?>? _names;
     private readonly PinState[] _states = new PinState[8];
     private readonly PwmMeter?[] _meters = new PwmMeter?[8];
 
@@ -52,12 +53,16 @@ public sealed class GpioPort
     /// input from outside goes to it (<see cref="DriveFromOutside"/>), and the chip says when a pin changes
     /// (<see cref="ExternalChanged"/>; <see cref="Update"/> works every level out again, once the model is there).
     /// Nothing is printed (<see cref="Quiet"/>: every pin): the chip prints its pins' changes itself.
+    /// <paramref name="names"/> names the pins as the board does (the Uno's D13, A0), by bit, instead of PA3 or GPIOn; a
+    /// pin with none there keeps the port's name.
     /// </summary>
-    public GpioPort(SimulatedChip chip, char letter, byte pins, int? firstGpio, IExternalPins external)
+    public GpioPort(SimulatedChip chip, char letter, byte pins, int? firstGpio, IExternalPins external,
+        IReadOnlyList<string?>? names = null)
         : this(chip, letter, pins, firstGpio)
     {
         ArgumentNullException.ThrowIfNull(external);
         _external = external;
+        _names = names;
         Quiet = 0xFF;
     }
 
@@ -112,8 +117,8 @@ public sealed class GpioPort
     /// <summary>The GPIO number of bit 0, on a chip that numbers its pins; null on one that names them by port (PA3).</summary>
     public int? FirstGpio { get; }
 
-    /// <summary>A pin's name: "PA3", or "GPIO11" on a chip that numbers its pins.</summary>
-    public string PinName(int bit) => FirstGpio is { } first
+    /// <summary>A pin's name: "PA3", or "GPIO11" on a chip that numbers its pins (or the board's name, when given).</summary>
+    public string PinName(int bit) => _names is { } names && bit < names.Count && names[bit] is { } name ? name : FirstGpio is { } first
         ? $"GPIO{(first + bit).ToString(CultureInfo.InvariantCulture)}"
         : $"P{Letter}{bit.ToString(CultureInfo.InvariantCulture)}";
 
