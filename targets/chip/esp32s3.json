@@ -125,7 +125,7 @@
     // buffers' interrupt of the ports not watched)
     "uart": { "irq": 5, "clear": "chipsharp_clear_uart_event" },
     // another chip's controller wrote to this one, or reads from it (I2C), or a transfer with it is over (SPI): the core's
-    // interrupts 13 (I2C_EXT0 and I2C_EXT1, 42 and 43, with the software interrupt FROM_CPU_INTR1, 80) and 17 (the select
+    // interrupts 13 (I2C_EXT0 and I2C_EXT1, 42 and 43, with the software interrupt FROM_CPU_INTR1, 80) and 18 (the select
     // pins: GPIO_NMI, 17) are the runtime's, which moves the bytes and then calls the method's entry, an ordinary function
     // numbered past the core's 32 (esp32s3_i2c_target.c, espressif_spi_peripheral.c)
     "i2cTarget": { "irq": 32 },

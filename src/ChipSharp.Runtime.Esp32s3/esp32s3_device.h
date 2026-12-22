@@ -31,8 +31,9 @@
 #define SPI_RX_PINS_TEXT ESP_PINS_TEXT
 #define SPI_MOST 4095u
 
-// The core's interrupt of the source GPIO_NMI (17): level 1, level-triggered (table 9.3-2)
-#define LINE_SPI_PERIPHERAL 17
+// The core's interrupt of the source GPIO_NMI (17): level 1, level-triggered (table 9.3-2). 17 is the TWAI's
+// (esp32s3_twai.h)
+#define LINE_SPI_PERIPHERAL 18
 #define SPI_PERIPHERAL_HANDLER ESP_HANDLER(LINE_SPI_PERIPHERAL)
 
 // GPIO_PINn's INT_ENA, bit 14 of the register: "CPU non-maskable interrupt enabled", and INT_TYPE 1, a rising edge (6.18)

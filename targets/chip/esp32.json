@@ -123,7 +123,7 @@
     // entry is the event's); nothing to clear
     "uart": { "irq": 18 },
     // a transfer that another chip's SPI controller made with this one is over: the runtime's handler of the select pins
-    // (the source GPIO_NMI, 23, routed to CPU interrupt 17: src/ChipSharp.Runtime.Espressif/espressif_spi_peripheral.c)
+    // (the source GPIO_NMI, 23, routed to CPU interrupt 8: src/ChipSharp.Runtime.Espressif/espressif_spi_peripheral.c)
     // calls the entry, an ordinary function numbered past the core's 32 interrupts; nothing to clear
     "spiPeripheral": { "irq": 33 }
   },

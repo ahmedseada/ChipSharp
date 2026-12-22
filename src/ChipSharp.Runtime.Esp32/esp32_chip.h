@@ -9,26 +9,27 @@
 // are level 1 and level-triggered and not the core's own (core-isa.h XCHAL_INT<n>_LEVEL 1 and _TYPE LEVEL; not the
 // timers' 6, 15 and 16, the software ones 7 and 29, the profiling 11), and of those the ones ESP-IDF keeps for nothing
 // (esp_hw_support/port/esp32/esp_cpu_intr.c, intr_desc_table: 0, 1, 4, 5 and 8 are Wi-Fi's and Bluetooth's): 2, 3, 9,
-// 12, 13, 17, 18. A source nothing uses is routed to 6, an interrupt of the core's own that the matrix cannot raise
-// (ESP-IDF's intr_alloc.c, INT_MUX_DISABLED_INTNO 6). The level-1 interrupt entry and its dispatch (xtensa_vectors.S,
-// xtensa_dispatch.c) run chipsharp_isr_irq<n> for each pending CPU interrupt n that INTENABLE has. The runtime's
-// interrupts (the target's "interrupts" table, targets/chip/esp32.json, has the two of the events a program's
-// [Interrupt] methods handle):
+// 12, 13, 17, 18; and 8, which that table keeps for Bluetooth's baseband in a build with Bluetooth only, as no program
+// built with this runtime has a radio. A source nothing uses is routed to 6, an interrupt of the core's own that the
+// matrix cannot raise (ESP-IDF's intr_alloc.c, INT_MUX_DISABLED_INTNO 6). The level-1 interrupt entry and its dispatch
+// (xtensa_vectors.S, xtensa_dispatch.c) run chipsharp_isr_irq<n> for each pending CPU interrupt n that INTENABLE has. The
+// runtime's interrupts (the target's "interrupts" table, targets/chip/esp32.json, has the events a program's [Interrupt]
+// methods handle):
 //
 //    2  TIMG0's timer 0 alarm (source TG0_T0_LEVEL, 14): the end of a delay                    esp32_runtime.c
 //    3  TIMG0's timer 1 alarm (TG0_T1_LEVEL, 15): the timer event, the program's               esp32_interrupts.c
 //    7  the pin event, the program's: no source; the core's software interrupt, which nothing    esp32_interrupts.c
 //       raises, and whose entry the handler of 9 calls
+//    8  GPIO_NMI (23): the select pins' levels, in a program with SpiPeripheral                 espressif_spi_peripheral.c
 //    9  GPIO (22): the pins' changes, which the runtime's handler turns into the pin event    esp32_interrupts.c
 //   12  UART0 (34): bytes came, which wakes Console.Read                                       esp32_console.c
 //   13  UART0-2 (34-36) once Uart.Open has opened them, and FROM_CPU_INTR0 (24) from the first   esp32_uart.c
 //       Uart.Watch: bytes into the ports' buffers, which the runtime's handler turns into the
 //       uart event
-//   17  GPIO_NMI (23): the select pins' levels, in a program with SpiPeripheral                 espressif_spi_peripheral.c
+//   17  TWAI (45): a CAN frame came, in a program with Can                                     espressif_twai.c
 //   18  the uart event, the program's: no source, never enabled; the handler of 13 calls its     esp32_uart.c
 //       entry
 //
-// 17 is the TWAI's (Can), in a program that uses Can alone (espressif_twai.c with esp32_twai.h).
 // The SPI peripheral's event has the number 33, past the core's. The handlers run one at a time (the entry runs them with
 // PS.INTLEVEL 1), all at level 1.
 //

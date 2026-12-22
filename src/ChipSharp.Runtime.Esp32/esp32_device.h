@@ -37,9 +37,9 @@
 #define SPI_RX_PINS_TEXT "GPIO 0-19, 21-23, 25-27 or 32-39"
 #define SPI_MOST 64u
 
-// The core's interrupt of the source GPIO_NMI (23): level 1, level-triggered (table 8.3-2)
-#define LINE_SPI_PERIPHERAL 17u
-#define SPI_PERIPHERAL_HANDLER chipsharp_isr_irq17
+// The core's interrupt of the source GPIO_NMI (23): level 1, level-triggered (table 8.3-2). 17 is the TWAI's (esp32_twai.h)
+#define LINE_SPI_PERIPHERAL 8u
+#define SPI_PERIPHERAL_HANDLER chipsharp_isr_irq8
 
 // GPIO_PINn's INT_ENA, bit 3 of it: "PRO CPU non-maskable interrupt enable" (register 6.30), and INT_TYPE's levels
 #define NMI_ENABLE 8u

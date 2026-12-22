@@ -43,10 +43,10 @@
 //      buffers                                                                         esp32s3_serial.c
 //  13  I2C_EXT0 and I2C_EXT1 (42, 43), and FROM_CPU_INTR1 (80) for what Read and Reply let go on, in a program with
 //      I2cTarget                                                                       esp32s3_i2c_target.c
-//  17  GPIO_NMI (17): the select pins' rising edges, in a program with SpiPeripheral   espressif_spi_peripheral.c
+//  17  TWAI (37): a CAN frame came, in a program with Can                              espressif_twai.c
+//  18  GPIO_NMI (17): the select pins' rising edges, in a program with SpiPeripheral   espressif_spi_peripheral.c
 //
-// (17 is the TWAI's, Can's, too: esp32s3_twai.h.)
-// (18 is left free; the I2C target's and the SPI peripheral's events have the numbers 32 and 33, past the core's.) The I2C
+// (None of those is left free; the I2C target's and the SPI peripheral's events have the numbers 32 and 33, past the core's.) The I2C
 // controllers, SPI and the LEDC use no interrupt while the chip is the bus's controller: they poll. SYSTIMER's interrupts
 // are level interrupts on the S3 (soc_caps.h SOC_SYSTIMER_INT_LEVEL 1; soc/interrupts.h still names them ..._EDGE_...).
 // The handlers run one at a time (the level-1 entry runs them at PS.INTLEVEL 1), all at the same level.
