@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+    <ProjectReference Include="..\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- the serial port itself, for the 1200-baud touch of an ATmega32U4 board: .NET's own (MIT, the .NET Foundation;
