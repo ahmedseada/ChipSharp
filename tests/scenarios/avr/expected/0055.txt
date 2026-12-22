@@ -1,0 +1,5 @@
+booting {program} (7693 bytes of flash), running 10000 ms of simulated time
+[     0.067 ms] USART0 baud 117647
+[     0.243 ms] USART0: 1
+[    11.654 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 15, inclusive. (Parameter 'digits')
+[    11.739 ms] stopped: the program hit a breakpoint (break) at pc 0x0244, e.g. a division by zero

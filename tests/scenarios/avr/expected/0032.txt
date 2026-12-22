@@ -1,0 +1,4 @@
+booting {program} (3500 bytes of flash), running 100 ms of simulated time
+[     0.128 ms] USART0 baud 117647
+[    14.478 ms] USART0: Unhandled exception. System.ArgumentException: Bitstream.Write sends bytes from RAM, not flash: copy constant ones into a stackalloc'd span first. (Parameter 'data')
+[    14.564 ms] stopped: the program hit a breakpoint (break) at pc 0x03fc, e.g. a division by zero

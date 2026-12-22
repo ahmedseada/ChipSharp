@@ -1,0 +1,4 @@
+booting {program} (3050 bytes of flash), running 1000 ms of simulated time
+[     0.036 ms] USART0 baud 117647
+[    10.323 ms] USART0: Unhandled exception. System.ArgumentException: SPI mode 4 does not exist: the mode is 0, 1, 2 or 3. (Parameter 'mode')
+[    10.409 ms] stopped: the program hit a breakpoint (break) at pc 0x054a, e.g. a division by zero

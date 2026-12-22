@@ -1,0 +1,4 @@
+booting {program} (2179 bytes of flash), running 1000 ms of simulated time
+[     0.028 ms] USART0 baud 117647
+[    10.056 ms] USART0: Unhandled exception. System.InvalidOperationException: Pin 14 is not an analog input yet: call Adc.Input(14) first.
+[    10.141 ms] stopped: the program hit a breakpoint (break) at pc 0x01f0, e.g. a division by zero

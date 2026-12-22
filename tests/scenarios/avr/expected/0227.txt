@@ -1,0 +1,5 @@
+booting {program} (1157 bytes of flash), running 100 ms of simulated time
+[     0.018 ms] USART0 baud 117647
+[     0.540 ms] USART0: before
+[     9.005 ms] USART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[     9.091 ms] stopped: the program hit a breakpoint (break) at pc 0x0118, e.g. a division by zero

@@ -1,0 +1,5 @@
+booting {program} (1732 bytes of flash), running 10000 ms of simulated time
+[     0.066 ms] USART0 baud 117647
+[     0.241 ms] USART0: 1
+[    10.175 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
+[    10.260 ms] stopped: the program hit a breakpoint (break) at pc 0x015a, e.g. a division by zero

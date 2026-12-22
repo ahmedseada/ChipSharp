@@ -1,0 +1,9 @@
+booting {program} (6327 bytes of flash), running 30 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     1.110 ms] WS2812 PB1 bits: 0 is 250/1000 ns, 1 is 625/625 ns
+[     1.110 ms] WS2812 PB1 ff0000 00ff00 0000ff
+[     1.822 ms] WS2812 PB2 bits: 0 is 375/875 ns, 1 is 750/500 ns
+[     1.822 ms] WS2812 PB2 010203 aa550f
+[     2.941 ms] WS2812 PB4 bits: 0 is 250/1000 ns, 1 is 625/625 ns
+[     2.941 ms] WS2812 PB4 000000 000000 8001fe
+[     3.541 ms] WS2812 PB1 000000 000000 8001fe
+[     3.588 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

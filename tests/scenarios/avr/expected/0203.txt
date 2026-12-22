@@ -1,0 +1,23 @@
+booting {program} (9227 bytes of flash), running 1000 ms of simulated time
+[     1.134 ms] USB attached, full speed
+[     1.189 ms] D3 low
+[     1.247 ms] D5 low
+[    58.274 ms] D3 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[    58.332 ms] D5 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[    90.914 ms] D3 PWM 30.64 Hz, duty 50.20% (16383.94 us high)
+[    90.972 ms] D5 PWM 30.64 Hz, duty 50.20% (16384.06 us high)
+[   101.134 ms] USB bus reset
+[   121.256 ms] USB SET_ADDRESS 5
+[   123.338 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   123.554 ms] D3 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[   123.612 ms] D5 PWM 30.64 Hz, duty 50.20% (16383.94 us high)
+[   123.618 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   123.939 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[   123.999 ms] USB SET_CONFIGURATION 1
+[   123.999 ms] USB port opened: 115200 baud, DTR on
+[   156.194 ms] D3 PWM 30.64 Hz, duty 50.20% (16383.94 us high)
+[   156.252 ms] D5 PWM 30.64 Hz, duty 50.20% (16384.00 us high)
+[   188.834 ms] D3 PWM 30.64 Hz, duty 50.20% (16384.06 us high)
+[   270.434 ms] D3 PWM steady high
+[   270.492 ms] D5 PWM steady high
+[  1000.000 ms] stopped: 1000 ms of simulated time have passed

@@ -1,0 +1,16 @@
+booting {program} (6982 bytes of flash), running 200 ms of simulated time
+[     1.130 ms] D9 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
+[     3.130 ms] D9 PWM 1000.00 Hz, duty 25.01% (250.06 us high)
+[     4.130 ms] D9 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
+[    10.130 ms] D9 PWM 1000.00 Hz, duty 25.01% (250.06 us high)
+[    11.130 ms] D9 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
+[    22.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    24.130 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[    25.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    27.130 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[    28.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    31.130 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[    32.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    40.261 ms] D9 low
+[    40.261 ms] D9 input
+[    50.275 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

@@ -1,0 +1,23 @@
+booting {program} (7621 bytes of flash), running 700 ms of simulated time
+[     1.154 ms] USB attached, full speed
+[     1.163 ms] D17 low
+[     1.167 ms] D17 high
+[   101.154 ms] USB bus reset
+[   121.290 ms] USB SET_ADDRESS 5
+[   123.374 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   123.654 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   123.975 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[   124.035 ms] USB SET_CONFIGURATION 1
+[   124.035 ms] USB port opened: 115200 baud, DTR on
+[   300.000 ms] input: USB "\r"
+[   300.056 ms] USB: 
+[   301.177 ms] USB: ChipSharp on a Pro Micro. Commands: on, off, status
+[   400.000 ms] input: USB "on\r"
+[   400.178 ms] USB: > on
+[   400.178 ms] D17 low
+[   401.158 ms] USB: LED on
+[   500.000 ms] input: USB "status\r"
+[   501.160 ms] USB: > status
+[   501.160 ms] USB: LED on, 2 commands
+[   700.000 ms] USB: >  (no line ending)
+[   700.000 ms] stopped: 700 ms of simulated time have passed

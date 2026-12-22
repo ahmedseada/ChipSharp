@@ -1,0 +1,8 @@
+booting {program} (7967 bytes of flash), running 100 ms of simulated time
+[     1.192 ms] USART0 baud 117647
+[     2.512 ms] USART0: kept in EEPROM
+[    25.932 ms] USART0: kept in EEPROM
+[    49.352 ms] USART0: kept in EEPROM
+[    72.772 ms] USART0: kept in EEPROM
+[    96.192 ms] USART0: kept in EEPROM
+[   100.000 ms] stopped: 100 ms of simulated time have passed

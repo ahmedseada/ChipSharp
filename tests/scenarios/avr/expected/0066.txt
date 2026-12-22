@@ -1,0 +1,19 @@
+booting {program} (671 bytes of flash), running 1000 ms of simulated time
+[     0.010 ms] USART0 baud 9615
+[     9.375 ms] USART0: Hello AVR
+[    20.820 ms] USART0: from flash
+[    20.821 ms] D13 low
+[    20.822 ms] D13 high
+[    23.198 ms] D13 low
+[    25.574 ms] D13 high
+[    27.951 ms] D13 low
+[    30.327 ms] D13 high
+[    32.704 ms] D13 low
+[    36.121 ms] USART0: 6
+[    36.123 ms] D3 input pull-up
+[    39.242 ms] USART0: LH
+[    60.000 ms] input: USART0 "hello\n"
+[    70.404 ms] USART0: HELLO
+[   200.000 ms] input: D2 high
+[   201.042 ms] USART0: !
+[   201.045 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

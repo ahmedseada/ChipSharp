@@ -1,0 +1,11 @@
+booting {program} (7060 bytes of flash), running 200 ms of simulated time
+[     1.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[     7.130 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[     8.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    14.130 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[    15.130 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    23.630 ms] D9 PWM steady high
+[    30.282 ms] USART0 baud 117647
+[    38.663 ms] USART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[    38.677 ms] D9 low
+[    38.749 ms] stopped: the program hit a breakpoint (break) at pc 0x0740, e.g. a division by zero

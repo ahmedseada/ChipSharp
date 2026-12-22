@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: Pin 11 (D11) is a PWM output, and while SPI0 is open it is the bus's TX (MOSI). Stop it first (Pwm.Stop(11)), or use another PWM pin: 3, 5, 6 or 9.

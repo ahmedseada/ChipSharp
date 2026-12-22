@@ -1,0 +1,18 @@
+booting {program} (14023 bytes of flash), running 120000 ms of simulated time
+[     0.128 ms] USART0 baud 117647
+[     0.908 ms] USART0: road : 1
+[     1.777 ms] USART0: road : 2
+[     4.387 ms] USART0: road  | cars|busy  | share
+[     9.309 ms] USART0: north |   15|True  | 25.862068 %
+[    14.176 ms] USART0: east  |    7|False | 12.068966 %
+[    18.954 ms] USART0: south |   22|True  | 37.931034 %
+[    23.721 ms] USART0: west  |   14|False | 24.137932 %
+[    27.319 ms] USART0: against the average: 001 -007 008 000 
+[    30.558 ms] USART0: sensors: 0x303A, 0xfffffffd, 0xFD
+[    34.781 ms] USART0: [check 1] [check 2] checked 58 cars on 4 roads
+[    38.726 ms] USART0: total 58, busiest south, a quiet day: False
+[    41.105 ms] USART0: road 5 is [], [    ] wide
+[    51.428 ms] USART0: at this rate: 30484800 cars a year, 0.9666666666666667 a second
+[    51.787 ms] USART0: 58
+[    52.564 ms] USART0: 103True
+[    52.650 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

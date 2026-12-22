@@ -1,0 +1,21 @@
+booting {program} (10042 bytes of flash), running 1200 ms of simulated time
+[     0.684 ms] USART0 baud 117647
+[     3.100 ms] USART0: knob 0, servo at 0 degrees
+[    20.571 ms] D9 PWM 50.00 Hz, duty 5.00% (1000.00 us high)
+[   100.571 ms] D9 PWM 50.00 Hz, duty 5.00% (999.94 us high)
+[   120.571 ms] D9 PWM 50.00 Hz, duty 5.00% (1000.00 us high)
+[   180.571 ms] D9 PWM 50.00 Hz, duty 5.00% (999.94 us high)
+[   240.571 ms] D9 PWM 50.00 Hz, duty 5.00% (1000.00 us high)
+[   340.571 ms] D9 PWM 50.00 Hz, duty 5.00% (999.94 us high)
+[   400.000 ms] input: A0 2.500 V (512)
+[   400.571 ms] D9 PWM 50.00 Hz, duty 5.00% (1000.00 us high)
+[   411.304 ms] USART0: knob 512, servo at 90 degrees
+[   440.571 ms] D9 PWM 50.00 Hz, duty 7.50% (1500.00 us high)
+[   640.571 ms] D9 PWM 50.00 Hz, duty 7.50% (1499.94 us high)
+[   660.571 ms] D9 PWM 50.00 Hz, duty 7.50% (1500.00 us high)
+[   800.000 ms] input: A0 5.000 V (1023)
+[   819.807 ms] USART0: knob 1023, servo at 180 degrees
+[   840.571 ms] D9 PWM 50.00 Hz, duty 10.00% (2000.00 us high)
+[   900.571 ms] D9 PWM 50.00 Hz, duty 10.00% (1999.94 us high)
+[   920.571 ms] D9 PWM 50.00 Hz, duty 10.00% (2000.00 us high)
+[  1200.000 ms] stopped: 1200 ms of simulated time have passed

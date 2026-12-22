@@ -1,0 +1,2 @@
+booting {program} (555 bytes of flash), running 1000 ms of simulated time
+[     0.158 ms] stopped: the program hit a breakpoint (break) at pc 0x011c, e.g. a division by zero

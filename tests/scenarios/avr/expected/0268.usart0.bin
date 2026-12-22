@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentOutOfRangeException: The ATmega328P cannot make a PWM frequency of 20000 Hz on pin 9: Timer1's compare A makes 1 to 10000 Hz there. (Parameter 'frequency')

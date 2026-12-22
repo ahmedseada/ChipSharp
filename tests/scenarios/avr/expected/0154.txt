@@ -1,0 +1,553 @@
+booting {program} (4640 bytes of flash), running 80 ms of simulated time
+[     0.043 ms] D10 input pull-up
+[     5.025 ms] D10 input
+[     5.025 ms] D10 low
+[     5.028 ms] D10 input
+[     5.028 ms] D10 input pull-up
+[     5.321 ms] D10 input
+[     5.322 ms] D10 low
+[     5.324 ms] D10 input
+[     5.325 ms] D10 input pull-up
+[     5.623 ms] D10 input
+[     5.623 ms] D10 low
+[     5.626 ms] D10 input
+[     5.627 ms] D10 input pull-up
+[     5.919 ms] D10 input
+[     5.920 ms] D10 low
+[     5.923 ms] D10 input
+[     5.923 ms] D10 input pull-up
+[     6.221 ms] D10 input
+[     6.222 ms] D10 low
+[     6.225 ms] D10 input
+[     6.225 ms] D10 input pull-up
+[     6.523 ms] D10 input
+[     6.524 ms] D10 low
+[     6.527 ms] D10 input
+[     6.527 ms] D10 input pull-up
+[     6.820 ms] D10 input
+[     6.820 ms] D10 low
+[     6.823 ms] D10 input
+[     6.823 ms] D10 input pull-up
+[     7.122 ms] D10 input
+[     7.122 ms] D10 low
+[     7.125 ms] D10 input
+[     7.125 ms] D10 input pull-up
+[     7.424 ms] D10 input
+[     7.424 ms] D10 low
+[     7.427 ms] D10 input
+[     7.427 ms] D10 input pull-up
+[     7.720 ms] D10 input
+[     7.720 ms] D10 low
+[     7.723 ms] D10 input
+[     7.723 ms] D10 input pull-up
+[     8.022 ms] D10 input
+[     8.022 ms] D10 low
+[     8.025 ms] D10 input
+[     8.025 ms] D10 input pull-up
+[     8.324 ms] D10 input
+[     8.324 ms] D10 low
+[     8.327 ms] D10 input
+[     8.327 ms] D10 input pull-up
+[     8.620 ms] D10 input
+[     8.620 ms] D10 low
+[     8.623 ms] D10 input
+[     8.624 ms] D10 input pull-up
+[     8.922 ms] D10 input
+[     8.922 ms] D10 low
+[     8.925 ms] D10 input
+[     8.926 ms] D10 input pull-up
+[     9.224 ms] D10 input
+[     9.225 ms] D10 low
+[     9.227 ms] D10 input
+[     9.228 ms] D10 input pull-up
+[     9.520 ms] D10 input
+[     9.521 ms] D10 low
+[     9.524 ms] D10 input
+[     9.524 ms] D10 input pull-up
+[     9.822 ms] D10 input
+[     9.823 ms] D10 low
+[     9.826 ms] D10 input
+[     9.826 ms] D10 input pull-up
+[    10.124 ms] D10 input
+[    10.125 ms] D10 low
+[    10.128 ms] D10 input
+[    10.128 ms] D10 input pull-up
+[    10.421 ms] D10 input
+[    10.421 ms] D10 low
+[    10.424 ms] D10 input
+[    10.424 ms] D10 input pull-up
+[    10.723 ms] D10 input
+[    10.723 ms] D10 low
+[    10.726 ms] D10 input
+[    10.726 ms] D10 input pull-up
+[    11.025 ms] D10 input
+[    11.025 ms] D10 low
+[    11.028 ms] D10 input
+[    11.028 ms] D10 input pull-up
+[    11.321 ms] D10 input
+[    11.321 ms] D10 low
+[    11.324 ms] D10 input
+[    11.324 ms] D10 input pull-up
+[    11.623 ms] D10 input
+[    11.623 ms] D10 low
+[    11.626 ms] D10 input
+[    11.626 ms] D10 input pull-up
+[    11.925 ms] D10 input
+[    11.925 ms] D10 low
+[    11.928 ms] D10 input
+[    11.928 ms] D10 input pull-up
+[    12.221 ms] D10 input
+[    12.222 ms] D10 low
+[    12.224 ms] D10 input
+[    12.225 ms] D10 input pull-up
+[    12.523 ms] D10 input
+[    12.524 ms] D10 low
+[    12.526 ms] D10 input
+[    12.527 ms] D10 input pull-up
+[    12.819 ms] D10 input
+[    12.820 ms] D10 low
+[    12.823 ms] D10 input
+[    12.823 ms] D10 input pull-up
+[    13.121 ms] D10 input
+[    13.122 ms] D10 low
+[    13.125 ms] D10 input
+[    13.125 ms] D10 input pull-up
+[    13.423 ms] D10 input
+[    13.424 ms] D10 low
+[    13.427 ms] D10 input
+[    13.427 ms] D10 input pull-up
+[    13.720 ms] D10 input
+[    13.720 ms] D10 low
+[    13.723 ms] D10 input
+[    13.723 ms] D10 input pull-up
+[    14.022 ms] D10 input
+[    14.022 ms] D10 low
+[    14.025 ms] D10 input
+[    14.025 ms] D10 input pull-up
+[    14.324 ms] D10 input
+[    14.324 ms] D10 low
+[    14.327 ms] D10 input
+[    14.327 ms] D10 input pull-up
+[    14.620 ms] D10 input
+[    14.620 ms] D10 low
+[    14.623 ms] D10 input
+[    14.623 ms] D10 input pull-up
+[    14.922 ms] D10 input
+[    14.922 ms] D10 low
+[    14.925 ms] D10 input
+[    14.925 ms] D10 input pull-up
+[    15.224 ms] D10 input
+[    15.224 ms] D10 low
+[    15.227 ms] D10 input
+[    15.227 ms] D10 input pull-up
+[    15.520 ms] D10 input
+[    15.521 ms] D10 low
+[    15.523 ms] D10 input
+[    15.524 ms] D10 input pull-up
+[    15.822 ms] D10 input
+[    15.822 ms] D10 low
+[    15.825 ms] D10 input
+[    15.826 ms] D10 input pull-up
+[    16.124 ms] D10 input
+[    16.125 ms] D10 low
+[    16.127 ms] D10 input
+[    16.128 ms] D10 input pull-up
+[    16.420 ms] D10 input
+[    16.421 ms] D10 low
+[    16.424 ms] D10 input
+[    16.424 ms] D10 input pull-up
+[    16.722 ms] D10 input
+[    16.723 ms] D10 low
+[    16.726 ms] D10 input
+[    16.726 ms] D10 input pull-up
+[    17.024 ms] D10 input
+[    17.025 ms] D10 low
+[    17.028 ms] D10 input
+[    17.028 ms] D10 input pull-up
+[    17.321 ms] D10 input
+[    17.321 ms] D10 low
+[    17.324 ms] D10 input
+[    17.324 ms] D10 input pull-up
+[    17.623 ms] D10 input
+[    17.623 ms] D10 low
+[    17.626 ms] D10 input
+[    17.626 ms] D10 input pull-up
+[    17.925 ms] D10 input
+[    17.925 ms] D10 low
+[    17.928 ms] D10 input
+[    17.928 ms] D10 input pull-up
+[    18.221 ms] D10 input
+[    18.221 ms] D10 low
+[    18.224 ms] D10 input
+[    18.224 ms] D10 input pull-up
+[    18.523 ms] D10 input
+[    18.523 ms] D10 low
+[    18.526 ms] D10 input
+[    18.526 ms] D10 input pull-up
+[    18.825 ms] D10 input
+[    18.825 ms] D10 low
+[    18.828 ms] D10 input
+[    18.828 ms] D10 input pull-up
+[    19.121 ms] D10 input
+[    19.122 ms] D10 low
+[    19.124 ms] D10 input
+[    19.125 ms] D10 input pull-up
+[    19.423 ms] D10 input
+[    19.424 ms] D10 low
+[    19.426 ms] D10 input
+[    19.427 ms] D10 input pull-up
+[    19.719 ms] D10 input
+[    19.720 ms] D10 low
+[    19.723 ms] D10 input
+[    19.723 ms] D10 input pull-up
+[    20.021 ms] D10 input
+[    20.022 ms] D10 low
+[    20.025 ms] D10 input
+[    20.025 ms] D10 input pull-up
+[    20.323 ms] D10 input
+[    20.324 ms] D10 low
+[    20.327 ms] D10 input
+[    20.327 ms] D10 input pull-up
+[    20.620 ms] D10 input
+[    20.620 ms] D10 low
+[    20.623 ms] D10 input
+[    20.623 ms] D10 input pull-up
+[    20.922 ms] D10 input
+[    20.922 ms] D10 low
+[    20.925 ms] D10 input
+[    20.925 ms] D10 input pull-up
+[    21.224 ms] D10 input
+[    21.224 ms] D10 low
+[    21.227 ms] D10 input
+[    21.227 ms] D10 input pull-up
+[    21.520 ms] D10 input
+[    21.520 ms] D10 low
+[    21.523 ms] D10 input
+[    21.523 ms] D10 input pull-up
+[    21.822 ms] D10 input
+[    21.822 ms] D10 low
+[    21.825 ms] D10 input
+[    21.825 ms] D10 input pull-up
+[    22.124 ms] D10 input
+[    22.124 ms] D10 low
+[    22.127 ms] D10 input
+[    22.127 ms] D10 input pull-up
+[    22.420 ms] D10 input
+[    22.421 ms] D10 low
+[    22.423 ms] D10 input
+[    22.424 ms] D10 input pull-up
+[    22.722 ms] D10 input
+[    22.723 ms] D10 low
+[    22.725 ms] D10 input
+[    22.726 ms] D10 input pull-up
+[    23.024 ms] D10 input
+[    23.024 ms] D10 low
+[    23.027 ms] D10 input
+[    23.028 ms] D10 input pull-up
+[    23.320 ms] D10 input
+[    23.321 ms] D10 low
+[    23.324 ms] D10 input
+[    23.324 ms] D10 input pull-up
+[    23.622 ms] D10 input
+[    23.623 ms] D10 low
+[    23.626 ms] D10 input
+[    23.626 ms] D10 input pull-up
+[    23.924 ms] D10 input
+[    23.925 ms] D10 low
+[    23.928 ms] D10 input
+[    23.928 ms] D10 input pull-up
+[    25.030 ms] D10 input
+[    25.031 ms] D10 low
+[    25.613 ms] D10 input
+[    25.613 ms] D10 input pull-up
+[    26.129 ms] D10 input
+[    26.129 ms] D10 low
+[    26.198 ms] D10 input
+[    26.199 ms] D10 input pull-up
+[    26.214 ms] D10 input
+[    26.215 ms] D10 low
+[    26.284 ms] D10 input
+[    26.284 ms] D10 input pull-up
+[    26.300 ms] D10 input
+[    26.300 ms] D10 low
+[    26.305 ms] D10 input
+[    26.305 ms] D10 input pull-up
+[    26.376 ms] D10 input
+[    26.376 ms] D10 low
+[    26.381 ms] D10 input
+[    26.381 ms] D10 input pull-up
+[    26.452 ms] D10 input
+[    26.453 ms] D10 low
+[    26.523 ms] D10 input
+[    26.523 ms] D10 input pull-up
+[    26.539 ms] D10 input
+[    26.539 ms] D10 low
+[    26.609 ms] D10 input
+[    26.609 ms] D10 input pull-up
+[    26.625 ms] D10 input
+[    26.625 ms] D10 low
+[    26.631 ms] D10 input
+[    26.631 ms] D10 input pull-up
+[    26.702 ms] D10 input
+[    26.703 ms] D10 low
+[    26.708 ms] D10 input
+[    26.709 ms] D10 input pull-up
+[    28.021 ms] D10 input
+[    28.021 ms] D10 low
+[    28.025 ms] D10 input
+[    28.026 ms] D10 input pull-up
+[    28.322 ms] D10 input
+[    28.323 ms] D10 low
+[    28.327 ms] D10 input
+[    28.327 ms] D10 input pull-up
+[    28.623 ms] D10 input
+[    28.624 ms] D10 low
+[    28.628 ms] D10 input
+[    28.628 ms] D10 input pull-up
+[    28.925 ms] D10 input
+[    28.925 ms] D10 low
+[    28.929 ms] D10 input
+[    28.929 ms] D10 input pull-up
+[    29.220 ms] D10 input
+[    29.221 ms] D10 low
+[    29.225 ms] D10 input
+[    29.225 ms] D10 input pull-up
+[    29.521 ms] D10 input
+[    29.522 ms] D10 low
+[    29.526 ms] D10 input
+[    29.526 ms] D10 input pull-up
+[    29.823 ms] D10 input
+[    29.823 ms] D10 low
+[    29.827 ms] D10 input
+[    29.827 ms] D10 input pull-up
+[    30.124 ms] D10 input
+[    30.124 ms] D10 low
+[    30.128 ms] D10 input
+[    30.129 ms] D10 input pull-up
+[    30.425 ms] D10 input
+[    30.426 ms] D10 low
+[    30.430 ms] D10 input
+[    30.430 ms] D10 input pull-up
+[    30.721 ms] D10 input
+[    30.721 ms] D10 low
+[    30.725 ms] D10 input
+[    30.725 ms] D10 input pull-up
+[    31.022 ms] D10 input
+[    31.022 ms] D10 low
+[    31.026 ms] D10 input
+[    31.027 ms] D10 input pull-up
+[    31.323 ms] D10 input
+[    31.324 ms] D10 low
+[    31.328 ms] D10 input
+[    31.328 ms] D10 input pull-up
+[    31.625 ms] D10 input
+[    31.625 ms] D10 low
+[    31.629 ms] D10 input
+[    31.629 ms] D10 input pull-up
+[    31.920 ms] D10 input
+[    31.920 ms] D10 low
+[    31.924 ms] D10 input
+[    31.925 ms] D10 input pull-up
+[    32.221 ms] D10 input
+[    32.222 ms] D10 low
+[    32.226 ms] D10 input
+[    32.226 ms] D10 input pull-up
+[    32.523 ms] D10 input
+[    32.523 ms] D10 low
+[    32.527 ms] D10 input
+[    32.527 ms] D10 input pull-up
+[    32.821 ms] D10 input
+[    32.822 ms] D10 low
+[    32.826 ms] D10 input
+[    32.826 ms] D10 input pull-up
+[    33.123 ms] D10 input
+[    33.123 ms] D10 low
+[    33.127 ms] D10 input
+[    33.127 ms] D10 input pull-up
+[    33.424 ms] D10 input
+[    33.424 ms] D10 low
+[    33.428 ms] D10 input
+[    33.429 ms] D10 input pull-up
+[    33.725 ms] D10 input
+[    33.725 ms] D10 low
+[    33.730 ms] D10 input
+[    33.730 ms] D10 input pull-up
+[    34.021 ms] D10 input
+[    34.021 ms] D10 low
+[    34.025 ms] D10 input
+[    34.025 ms] D10 input pull-up
+[    34.322 ms] D10 input
+[    34.322 ms] D10 low
+[    34.326 ms] D10 input
+[    34.327 ms] D10 input pull-up
+[    34.623 ms] D10 input
+[    34.623 ms] D10 low
+[    34.628 ms] D10 input
+[    34.628 ms] D10 input pull-up
+[    34.924 ms] D10 input
+[    34.925 ms] D10 low
+[    34.929 ms] D10 input
+[    34.929 ms] D10 input pull-up
+[    35.220 ms] D10 input
+[    35.220 ms] D10 low
+[    35.224 ms] D10 input
+[    35.225 ms] D10 input pull-up
+[    35.521 ms] D10 input
+[    35.522 ms] D10 low
+[    35.526 ms] D10 input
+[    35.526 ms] D10 input pull-up
+[    35.822 ms] D10 input
+[    35.823 ms] D10 low
+[    35.827 ms] D10 input
+[    35.827 ms] D10 input pull-up
+[    36.124 ms] D10 input
+[    36.124 ms] D10 low
+[    36.128 ms] D10 input
+[    36.128 ms] D10 input pull-up
+[    36.425 ms] D10 input
+[    36.425 ms] D10 low
+[    36.429 ms] D10 input
+[    36.430 ms] D10 input pull-up
+[    36.720 ms] D10 input
+[    36.721 ms] D10 low
+[    36.725 ms] D10 input
+[    36.725 ms] D10 input pull-up
+[    37.022 ms] D10 input
+[    37.022 ms] D10 low
+[    37.026 ms] D10 input
+[    37.026 ms] D10 input pull-up
+[    37.323 ms] D10 input
+[    37.323 ms] D10 low
+[    37.327 ms] D10 input
+[    37.328 ms] D10 input pull-up
+[    37.624 ms] D10 input
+[    37.624 ms] D10 low
+[    37.629 ms] D10 input
+[    37.629 ms] D10 input pull-up
+[    37.925 ms] D10 input
+[    37.926 ms] D10 low
+[    37.930 ms] D10 input
+[    37.930 ms] D10 input pull-up
+[    38.221 ms] D10 input
+[    38.221 ms] D10 low
+[    38.225 ms] D10 input
+[    38.226 ms] D10 input pull-up
+[    38.522 ms] D10 input
+[    38.523 ms] D10 low
+[    38.527 ms] D10 input
+[    38.527 ms] D10 input pull-up
+[    38.823 ms] D10 input
+[    38.824 ms] D10 low
+[    38.828 ms] D10 input
+[    38.828 ms] D10 input pull-up
+[    39.125 ms] D10 input
+[    39.125 ms] D10 low
+[    39.129 ms] D10 input
+[    39.129 ms] D10 input pull-up
+[    39.420 ms] D10 input
+[    39.420 ms] D10 low
+[    39.425 ms] D10 input
+[    39.425 ms] D10 input pull-up
+[    39.721 ms] D10 input
+[    39.722 ms] D10 low
+[    39.726 ms] D10 input
+[    39.726 ms] D10 input pull-up
+[    40.023 ms] D10 input
+[    40.023 ms] D10 low
+[    40.027 ms] D10 input
+[    40.027 ms] D10 input pull-up
+[    40.324 ms] D10 input
+[    40.324 ms] D10 low
+[    40.328 ms] D10 input
+[    40.329 ms] D10 input pull-up
+[    40.625 ms] D10 input
+[    40.626 ms] D10 low
+[    40.630 ms] D10 input
+[    40.630 ms] D10 input pull-up
+[    40.921 ms] D10 input
+[    40.921 ms] D10 low
+[    40.925 ms] D10 input
+[    40.925 ms] D10 input pull-up
+[    41.222 ms] D10 input
+[    41.222 ms] D10 low
+[    41.226 ms] D10 input
+[    41.227 ms] D10 input pull-up
+[    41.523 ms] D10 input
+[    41.523 ms] D10 low
+[    41.528 ms] D10 input
+[    41.528 ms] D10 input pull-up
+[    41.824 ms] D10 input
+[    41.825 ms] D10 low
+[    41.829 ms] D10 input
+[    41.829 ms] D10 input pull-up
+[    42.120 ms] D10 input
+[    42.120 ms] D10 low
+[    42.124 ms] D10 input
+[    42.125 ms] D10 input pull-up
+[    42.421 ms] D10 input
+[    42.422 ms] D10 low
+[    42.426 ms] D10 input
+[    42.426 ms] D10 input pull-up
+[    42.722 ms] D10 input
+[    42.723 ms] D10 low
+[    42.727 ms] D10 input
+[    42.727 ms] D10 input pull-up
+[    43.024 ms] D10 input
+[    43.024 ms] D10 low
+[    43.028 ms] D10 input
+[    43.028 ms] D10 input pull-up
+[    43.325 ms] D10 input
+[    43.325 ms] D10 low
+[    43.329 ms] D10 input
+[    43.330 ms] D10 input pull-up
+[    43.620 ms] D10 input
+[    43.621 ms] D10 low
+[    43.625 ms] D10 input
+[    43.625 ms] D10 input pull-up
+[    43.922 ms] D10 input
+[    43.922 ms] D10 low
+[    43.926 ms] D10 input
+[    43.926 ms] D10 input pull-up
+[    44.223 ms] D10 input
+[    44.223 ms] D10 low
+[    44.227 ms] D10 input
+[    44.228 ms] D10 input pull-up
+[    44.524 ms] D10 input
+[    44.525 ms] D10 low
+[    44.529 ms] D10 input
+[    44.529 ms] D10 input pull-up
+[    44.825 ms] D10 input
+[    44.826 ms] D10 low
+[    44.830 ms] D10 input
+[    44.830 ms] D10 input pull-up
+[    45.121 ms] D10 input
+[    45.121 ms] D10 low
+[    45.125 ms] D10 input
+[    45.126 ms] D10 input pull-up
+[    45.422 ms] D10 input
+[    45.422 ms] D10 low
+[    45.427 ms] D10 input
+[    45.427 ms] D10 input pull-up
+[    45.723 ms] D10 input
+[    45.724 ms] D10 low
+[    45.728 ms] D10 input
+[    45.728 ms] D10 input pull-up
+[    46.025 ms] D10 input
+[    46.025 ms] D10 low
+[    46.029 ms] D10 input
+[    46.029 ms] D10 input pull-up
+[    46.320 ms] D10 input
+[    46.321 ms] D10 low
+[    46.325 ms] D10 input
+[    46.325 ms] D10 input pull-up
+[    46.621 ms] D10 input
+[    46.622 ms] D10 low
+[    46.626 ms] D10 input
+[    46.626 ms] D10 input pull-up
+[    46.923 ms] D10 input
+[    46.923 ms] D10 low
+[    46.927 ms] D10 input
+[    46.927 ms] D10 input pull-up
+[    47.016 ms] USART0 baud 117647
+[    58.412 ms] USART0: F 1111111111111111111111111111111111111111111111111111111111111111 1111111111111111111111111111111111111111111111111111111111111111
+[    58.498 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

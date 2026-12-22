@@ -1,0 +1,7 @@
+booting {program} (1389 bytes of flash), running 1600 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.028 ms] PB4 low
+[     0.032 ms] PB4 high
+[   500.062 ms] PB4 low
+[  1000.092 ms] PB4 high
+[  1500.121 ms] PB4 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed

@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: Bitstream.Write sends bytes from RAM, not flash: copy constant ones into a stackalloc'd span first. (Parameter 'data')

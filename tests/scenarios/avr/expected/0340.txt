@@ -1,0 +1,106 @@
+booting {program} (8658 bytes of flash), running 700 ms of simulated time
+[     0.033 ms] D7 low
+[     0.040 ms] D7 high
+[    10.057 ms] D7 low
+[    10.062 ms] D9 low
+[    12.482 ms] D9 PWM 440.04 Hz, duty 49.99% (1136.00 us high)
+[    26.117 ms] D9 PWM 440.03 Hz, duty 49.99% (1136.00 us high)
+[    28.390 ms] D9 PWM 440.06 Hz, duty 49.99% (1135.94 us high)
+[    30.662 ms] D9 PWM 440.04 Hz, duty 49.99% (1136.00 us high)
+[    60.205 ms] D9 PWM 440.03 Hz, duty 49.99% (1136.00 us high)
+[    62.477 ms] D9 PWM 440.06 Hz, duty 49.99% (1135.94 us high)
+[    64.389 ms] D9 PWM 523.01 Hz, duty 50.00% (956.06 us high)
+[    66.301 ms] D9 PWM 523.01 Hz, duty 50.00% (956.00 us high)
+[    81.597 ms] D9 PWM 523.01 Hz, duty 50.00% (956.06 us high)
+[    83.509 ms] D9 PWM 523.01 Hz, duty 50.00% (956.00 us high)
+[    94.981 ms] D9 PWM 523.00 Hz, duty 50.00% (956.00 us high)
+[    96.893 ms] D9 PWM 523.03 Hz, duty 50.00% (955.94 us high)
+[    98.805 ms] D9 PWM 523.01 Hz, duty 50.00% (956.00 us high)
+[   110.475 ms] D9 low
+[   110.475 ms] D9 input
+[   110.480 ms] D9 low
+[   110.487 ms] D7 high
+[   130.602 ms] D9 PWM 50.00 Hz, duty 7.50% (1500.00 us high)
+[   250.602 ms] D9 PWM 50.00 Hz, duty 5.00% (1000.00 us high)
+[   310.602 ms] D9 PWM 50.00 Hz, duty 5.00% (1000.06 us high)
+[   310.743 ms] D9 low
+[   310.743 ms] D9 input
+[   310.789 ms] D11 low
+[   310.795 ms] D12 low
+[   310.863 ms] D11 high
+[   311.969 ms] D9 PWM 1000.06 Hz, duty 60.00% (600.00 us high)
+[   312.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   314.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   315.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   317.969 ms] D9 PWM 999.94 Hz, duty 60.00% (600.00 us high)
+[   318.969 ms] D9 PWM 1000.06 Hz, duty 60.00% (599.94 us high)
+[   319.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   321.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   322.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   324.969 ms] D9 PWM 999.94 Hz, duty 60.00% (600.00 us high)
+[   325.969 ms] D9 PWM 1000.06 Hz, duty 60.00% (599.94 us high)
+[   326.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   342.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   343.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   349.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   350.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   356.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   357.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   359.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   360.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   361.034 ms] D11 low
+[   361.041 ms] D12 high
+[   364.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   365.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   367.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   368.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   371.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   372.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   374.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   375.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   378.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   379.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   381.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   382.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   384.969 ms] D9 PWM 999.94 Hz, duty 60.00% (600.00 us high)
+[   385.969 ms] D9 PWM 1000.06 Hz, duty 60.00% (599.94 us high)
+[   386.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   388.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   389.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   391.969 ms] D9 PWM 999.94 Hz, duty 60.00% (600.00 us high)
+[   392.969 ms] D9 PWM 1000.06 Hz, duty 60.00% (599.94 us high)
+[   393.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   409.969 ms] D9 PWM 1000.00 Hz, duty 60.01% (600.06 us high)
+[   410.969 ms] D9 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[   411.164 ms] D11 high
+[   414.469 ms] D9 PWM steady high
+[   461.252 ms] D11 low
+[   461.259 ms] D12 low
+[   461.334 ms] A0 low
+[   461.338 ms] A1 low
+[   461.383 ms] D5 low
+[   461.394 ms] A0 high
+[   463.427 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   463.783 ms] D9 PWM steady low
+[   464.451 ms] D5 PWM 976.56 Hz, duty 59.77% (612.06 us high)
+[   466.499 ms] D5 PWM 976.50 Hz, duty 59.76% (612.00 us high)
+[   467.523 ms] D5 PWM 976.62 Hz, duty 59.76% (611.94 us high)
+[   468.547 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   471.619 ms] D5 PWM 976.56 Hz, duty 59.77% (612.06 us high)
+[   473.667 ms] D5 PWM 976.50 Hz, duty 59.76% (612.00 us high)
+[   474.691 ms] D5 PWM 976.62 Hz, duty 59.76% (611.94 us high)
+[   475.715 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   478.787 ms] D5 PWM 976.56 Hz, duty 59.77% (612.06 us high)
+[   480.835 ms] D5 PWM 976.50 Hz, duty 59.76% (612.00 us high)
+[   481.859 ms] D5 PWM 976.62 Hz, duty 59.76% (611.94 us high)
+[   482.883 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   486.979 ms] D5 PWM 976.56 Hz, duty 59.77% (612.06 us high)
+[   488.003 ms] D5 PWM 976.50 Hz, duty 59.76% (612.00 us high)
+[   489.027 ms] D5 PWM 976.62 Hz, duty 59.76% (611.94 us high)
+[   490.051 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   502.339 ms] D5 PWM 976.50 Hz, duty 59.76% (612.00 us high)
+[   503.363 ms] D5 PWM 976.62 Hz, duty 59.76% (611.94 us high)
+[   504.387 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   509.507 ms] D5 PWM 976.50 Hz, duty 59.76% (612.00 us high)
+[   510.531 ms] D5 PWM 976.56 Hz, duty 59.77% (612.00 us high)
+[   511.495 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

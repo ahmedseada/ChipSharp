@@ -1,0 +1,5 @@
+booting {program} (2633 bytes of flash), running 10000 ms of simulated time
+[     0.066 ms] USART0 baud 117647
+[     0.242 ms] USART0: 1
+[     9.916 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: TimeSpan overflowed because the duration is too long.
+[    10.001 ms] stopped: the program hit a breakpoint (break) at pc 0x0188, e.g. a division by zero

@@ -1,0 +1,12 @@
+booting {program} (4410 bytes of flash), running 20 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.038 ms] PB4 low
+[     0.043 ms] PB4 high
+[     0.178 ms] PB1 low
+[     0.178 ms] PB2 low
+[     0.189 ms] PB4 low
+[     0.235 ms] SPI0 mode 0, 222222 Hz
+[     0.287 ms] PB4 high
+[     0.742 ms] CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)
+[     1.099 ms] CONSOLE: 165
+[     1.660 ms] CONSOLE: 60
+[     1.680 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

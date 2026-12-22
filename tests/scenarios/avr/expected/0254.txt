@@ -1,0 +1,6 @@
+booting {program} (5727 bytes of flash), running 50 ms of simulated time on an ATtiny85 at 16.5 MHz (digispark)
+[     0.567 ms] CONSOLE 115385 baud, 8N1 on PB0 (bit 8.667 us = 143.00 cycles, 0.2% fast)
+[     0.920 ms] CONSOLE: 512
+[     1.617 ms] CONSOLE: 204
+[     3.545 ms] CONSOLE: 30
+[     3.557 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

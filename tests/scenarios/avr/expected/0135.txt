@@ -1,0 +1,15 @@
+booting {program} (8284 bytes of flash), running 400 ms of simulated time
+[     1.175 ms] USB attached, full speed
+[     1.224 ms] USART1 baud 117647
+[     2.795 ms] USART1: hello from USART1
+[   100.000 ms] input: USART1 "abc\n"
+[   101.175 ms] USB bus reset
+[   121.297 ms] USB SET_ADDRESS 5
+[   123.378 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   123.659 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   123.979 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[   124.039 ms] USB SET_CONFIGURATION 1
+[   124.039 ms] USB port opened: 115200 baud, DTR on
+[   203.184 ms] USB: 4 bytes on USART1
+[   203.392 ms] USART1: abc
+[   400.000 ms] stopped: 400 ms of simulated time have passed

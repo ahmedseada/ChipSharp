@@ -1,0 +1,5 @@
+booting {program} (5895 bytes of flash), running 10000 ms of simulated time
+[     0.091 ms] USART0 baud 117647
+[     0.267 ms] USART0: 1
+[    10.985 ms] USART0: Unhandled exception. System.OverflowException: Value was either too large or too small for an Int32.
+[    11.071 ms] stopped: the program hit a breakpoint (break) at pc 0x042c, e.g. a division by zero

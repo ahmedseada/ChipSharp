@@ -1,0 +1,10 @@
+booting {program} (1640 bytes of flash), running 1000 ms of simulated time
+[     0.019 ms] D13 low
+[     0.030 ms] D2 input pull-up
+[   200.000 ms] input: D2 low
+[   200.010 ms] D13 high
+[   300.000 ms] input: D2 high
+[   500.000 ms] input: D2 low
+[   500.010 ms] D13 low
+[   600.000 ms] input: D2 high
+[  1000.000 ms] stopped: 1000 ms of simulated time have passed
