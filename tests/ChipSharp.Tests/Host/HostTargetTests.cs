@@ -80,7 +80,8 @@ public sealed class HostTargetTests
                 "chipsharp_math.c", "chipsharp_math_musl.c", "chipsharp_math_amd.c", "chipsharp_failures.c",
                 "chipsharp_memory.c", "chipsharp_chkstk.S", "chipsharp_clock.c", "chipsharp_string.c",
                 "chipsharp_exceptions.c", "chipsharp_heap.c", "chipsharp_heap_windows.c", "chipsharp_heap_size.c",
-                "chipsharp_string_heap.c", "chipsharp_wifi.c", "chipsharp_ble.c", "chipsharp_ble_windows.c"],
+                "chipsharp_string_heap.c", "chipsharp_wifi.c", "chipsharp_ble.c", "chipsharp_ble_windows.c",
+                "chipsharp_thread.c", "chipsharp_thread_windows.c"],
             files.Select(f => f.FileName));
         var file = files[0];
         Assert.Equal(WindowsX64Runtime.Source, file.Content);

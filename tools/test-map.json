@@ -70,6 +70,16 @@
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
         "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
+    // Thread: the core a chip's radio will share and the PC's stand-in (built in for a target with "thread", linked only into
+    // a program that calls ThreadNetwork), the classes and their twins: their runs, the PC runtime's file lists, the
+    // contract's; and their check
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread.c", "src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c"],
+        "tests": ["ThreadHostTests", "ThreadCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",
+        "src/ChipSharp.Library/Ipv6Address.cs"],
+        "tests": ["ThreadHostTests", "ThreadCheckTests", "Ipv6AddressTests", "LibrarySubstituteTests", "contract:"] },
+    { "paths": ["src/ChipSharp.Frontend/Analysis/ThreadRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Thread.cs"],
+        "tests": ["ThreadCheckTests", "ThreadHostTests", "analysis:"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
     // targets' and the contract's
