@@ -463,6 +463,36 @@ chipsharp_i32 ChipSharp_Runtime_PulseCounterGate(chipsharp_i32 pin, chipsharp_i3
 // PulseCounter.Close: the pin's counter free again, the pin an input; nothing for a pin that does not count.
 void ChipSharp_Runtime_PulseCounterClose(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- I2S audio: ChipSharp.Hardware.I2s (i2s) ------------------------------------------------------------------------
+//
+// Digital audio on an I2S bus whose controller the chip is: it drives SCK and WS, one frame of two slots (left with WS
+// low, then right) a sample period, in the Philips format (WS changes one SCK before a slot's first bit, the most
+// significant), and moves the slots between the pins and a ring of buffers in the runtime's memory with DMA, so that it
+// keeps receiving and sending while the program runs. A sample is signed and left-aligned: data of width 2 is a slot's
+// top 16 bits (a short), of width 4 its 32 (an int; a 16-bit slot's sample in the top 16 bits). channels is I2sChannels:
+// 0 both slots (left, right, ...), 1 the left only, 2 the right only (the other slot dropped when received, silent when
+// sent), 3 one sample sent in both slots, received from the left. Only a chip with I2S has these (the ESP32s' I2S
+// peripherals, the RP2040's and RP2350's PIO with DMA); a program that never uses I2s links none of it. Read and Write
+// wait, so a handler never calls them. A bus, pin, rate or width the chip cannot take, a bus not open, a read of a bus
+// that does not receive and a write of one that does not send stop the program with a message.
+
+// I2s.Open: the bus the controller on sck and ws, receiving on data_in and sending on data_out (-1 for none, one at
+// least), at sample_rate frames a second, each slot bits wide (16 or 32); the rings empty, what is sent silent. Open
+// again changes it.
+void ChipSharp_Runtime_I2sOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i32 ws, chipsharp_i32 data_in, chipsharp_i32 data_out, chipsharp_i32 sample_rate, chipsharp_i32 bits, chipsharp_i32 channels) CHIPSHARP_REENTRANT;
+
+// I2s.Read: count samples of width bytes (2 or 4) into data on, the oldest first, waiting until that many have arrived.
+void ChipSharp_Runtime_I2sRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 width);
+
+// I2s.Write: count samples of width bytes (2 or 4) from data on into the ring to be sent, waiting while it is full.
+void ChipSharp_Runtime_I2sWrite(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 width);
+
+// I2s.Available: the samples that have arrived and wait to be read (two a frame with both slots); it does not wait.
+chipsharp_i32 ChipSharp_Runtime_I2sAvailable(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// I2s.Close: the bus stopped (SCK and WS too), the rings dropped, the pins inputs; nothing for a bus not open.
+void ChipSharp_Runtime_I2sClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
 // ---- Wi-Fi: ChipSharp.Hardware.Wifi (wifi) --------------------------------------------------------------------------
 //
 // The target's radio as a station: it joins a network (open, or with a password) and gets an IPv4 address from its
