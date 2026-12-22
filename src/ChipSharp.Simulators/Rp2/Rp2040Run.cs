@@ -9,20 +9,22 @@
 // option and --no-usb-host. And (W6e P3) the devices on the UARTs, --serial (devices/serial-devices.mjs and its devices: the
 // shared SerialDevices, which avr-sim's --serial will use too), the rest of uart-line.mjs (--uart-timing: the bytes sent
 // timed, FR's BUSY, TXFE and TXFF), profile.mjs's --profile, --profile-from and --profile-waits (the shared Profile) and
-// devices/i2s.mjs's --i2s (Devices/I2s.cs): every option of run.mjs. Every option is parsed as run.mjs parses it (the same
+// devices/i2s.mjs's --i2s (Devices/I2s.cs): every option of run.mjs. (W6e P4: the parsers of the modules
+// rp2350-sim's run.mjs imports too, and the text helpers both run.mjs files have, moved to Rp2Options and Rp2Text.) Every option is parsed as run.mjs parses it (the same
 // messages and exit codes); a run whose --i2c or --spi part chipsim's shared devices do not have stops with a message
 // (exit code 2, MissingDevice) rather than run without it. The same lines, to the same streams, as run.mjs prints them.
 //
 // Numbers are written as JavaScript writes them (Devices/JsText.cs), a line ends with "\n" as Node's console.log ends it.
 
 using System.Globalization;
-using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ChipSharp.Simulators.Devices;
 using ChipSharp.Simulators.Rp2040;
+using static ChipSharp.Simulators.Rp2.Rp2Options;
+using static ChipSharp.Simulators.Rp2.Rp2Text;
 
 namespace ChipSharp.Simulators.Rp2;
 
@@ -76,47 +78,22 @@ public static partial class Rp2040Run
     private const int FIFO_DEPTH = 32;
 
     // ---- The usage: run.mjs's, with the parts its modules give ---------------------------------------------------------
-    private const string PIN_USAGE = "[--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]..."; // devices/ws2812-pin.mjs's
-    private const string LCD_USAGE = "[--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]"; // devices/lcd-pins.mjs's
     private const string TM1638_USAGE = "[--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]"; // devices/tm1638.mjs's
     private const string I2S_USAGE = "[--i2s <mic|mic-right|speaker>@<sck>,<ws>,<data>[=<hertz>|=<file>]]..."; // devices/i2s.mjs's
-    private const string WAVE_USAGE = "[--wave <pin>=<hertz>[@<milliseconds>ms]]... [--loop <pin>,<pin>=<hertz>[@<milliseconds>ms]]..."; // devices/pin-waves.mjs's
 
-    // devices/padauk-socket.mjs's
-    private const string PADAUK_USAGE = "[--padauk <chip|empty>,pa3=<pin>,pa6=<pin>[,pa4=<pin>],vdd=<pin>x<gain>|<volts>V," +
-        "vpp=<pin>x<gain>|<volts>V[,boost=<pin>][,rc=<ms>][,vdd-sense=<input>/<divider>[-<volts>]]" +
-        "[,vpp-sense=<input>/<divider>[-<volts>]][,file=<file>]]";
 
-    private const string UART_LINE_USAGE = "[--uart-timing] [--break <uart>[@<milliseconds>ms]]..."; // uart-line.mjs's
-
-    // (devices/buses.mjs's USAGE is the shared DeviceCatalog.BusUsage, devices/serial-devices.mjs's SERIAL_USAGE SerialDevices.Usage)
+    // (devices/buses.mjs's USAGE is the shared DeviceCatalog.BusUsage, devices/serial-devices.mjs's SERIAL_USAGE SerialDevices.Usage;
+    // the other modules' parts are Rp2Options')
     private static readonly string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
         "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + DeviceCatalog.BusUsage([0, 1]) + " " + PIN_USAGE + " " + LCD_USAGE + " " + TM1638_USAGE + " " + I2S_USAGE + " " +
         WAVE_USAGE + " " + PADAUK_USAGE + " " + SerialDevices.Usage + " " +
         "[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] " +
         "[--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " + UsbHost.USB_USAGE + " " + UART_LINE_USAGE;
 
-    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS, uart-line.mjs's UART_LINE_OPTIONS;
-    // usb-host.mjs's USB_OPTIONS are UsbHost's)
+    // the options' sets (profile.mjs's PROFILE_OPTIONS, run.mjs's SERIAL_ANALOG_OPTIONS; uart-line.mjs's UART_LINE_OPTIONS
+    // are Rp2Options', usb-host.mjs's USB_OPTIONS UsbHost's)
     private static readonly string[] PROFILE_OPTIONS = ["--profile", "--profile-from", "--profile-waits"];
     private static readonly string[] SERIAL_ANALOG_OPTIONS = ["--send", "--send-file", "--adc"];
-    private static readonly string[] UART_LINE_OPTIONS = ["--uart-timing", "--break"];
-
-    // ---- the devices the options name (their modules' tables, for the parsing) ----------------------------------------
-    // devices/padauk-socket.mjs's KINDS: which kinds are flash chips
-    private static readonly Dictionary<string, bool> PADAUK_FLASH_KINDS = new(StringComparer.Ordinal)
-    {
-        ["FLASH_1"] = true, ["FLASH_2"] = true, ["OTP1_2"] = false, ["OTP2_1"] = false, ["OTP2_2"] = false,
-    };
-
-    // devices/ws2812-pin.mjs's PIN_DEVICES, devices/lcd-pins.mjs's SIZES
-    private static readonly string[] PIN_DEVICES = ["ws2812", "ws2812-classic", "sk6812rgbw"];
-    private static readonly string[] LCD_SIZES = ["lcd1602", "lcd2004"];
-
-    private const double MAX_HERTZ = 8_000_000; // devices/pin-waves.mjs's
-
-    // JavaScript's '.' without the s flag: any character but a line terminator
-    private const string Dot = @"[^\n\r\u2028\u2029]";
 
     /// <summary>
     /// Runs run.mjs's command line (without the script's name): the image and the options, printing to stdout and stderr
@@ -151,28 +128,9 @@ public static partial class Rp2040Run
 
     private sealed record AdcOption(int Input, string What, double Reading, double? At);
 
-    private sealed record DeviceAnalogOption(double Address, int Channel, double Volts, double? At);
-
-    private sealed record PinOption(int Pin, string Device);
-
-    private sealed record LcdOption(IReadOnlyList<int> Pins, string Device);
-
     private sealed record Tm1638Option(IReadOnlyList<int> Pins, IReadOnlyList<(double At, object Value)> Changes);
 
     private sealed record I2sOption(string Kind, IReadOnlyList<int> Pins, double? Hertz, string? File);
-
-    private sealed record WaveOption(int Pin, double Hertz, double At);
-
-    private sealed record LoopOption(int Clock, int Sample, double Hertz, double At);
-
-    private sealed record PadaukSenseOption(double? Address, int? Channel, int? Adc, double Divider, double Offset, string Text);
-
-    private sealed record PadaukSupplyOption(double? Volts, int? Pin, double Gain);
-
-    private sealed record PadaukOption(PadaukChip? Chip, Dictionary<string, int> Pins, double Rc, Dictionary<string, PadaukSenseOption> Senses,
-        int? Boost, string? File, PadaukSupplyOption? Vdd, PadaukSupplyOption? Vpp);
-
-    private sealed record BreakOption(int Port, double At);
 
     private sealed class Options
     {
@@ -212,9 +170,7 @@ public static partial class Rp2040Run
 
         public UsbOptions Usb { get; } = new(); // usb-host.mjs's usbOptions()
 
-        public bool UartTiming { get; set; }
-
-        public List<BreakOption> Breaks { get; } = [];
+        public UartLineOptions UartLine { get; } = new(); // uart-line.mjs's uartLineOptions()
 
         public LcdOption? Lcd { get; set; }
 
@@ -270,7 +226,20 @@ public static partial class Rp2040Run
 
         // ---- the options --------------------------------------------------------------------------------------------
 
+        // (a module's parser shared with rp2350-sim's run.mjs, Rp2Options, says what is wrong with a UsageException)
         private Options ParseArguments(IReadOnlyList<string> args)
+        {
+            try
+            {
+                return ParseOptions(args);
+            }
+            catch (UsageException e)
+            {
+                throw Usage(e.Message);
+            }
+        }
+
+        private Options ParseOptions(IReadOnlyList<string> args)
         {
             var options = new Options();
             for (var i = 0; i < args.Count; i++)
@@ -297,7 +266,7 @@ public static partial class Rp2040Run
                 else if (UART_LINE_OPTIONS.Contains(arg))
                 {
                     // the UARTs' frame formats, breaks and sending times (uart-line.mjs)
-                    var error = ParseUartLineOption(arg, arg == "--uart-timing" ? null : Next(), options);
+                    var error = ParseUartLineOption(arg, arg == "--uart-timing" ? null : Next(), options.UartLine);
                     if (error is not null)
                     {
                         throw Usage(error);
@@ -346,7 +315,7 @@ public static partial class Rp2040Run
                 else if (arg is "--i2c" or "--spi")
                 {
                     // a simulated device on a bus (devices/buses.mjs)
-                    options.Buses.Add(ParseBusOption(arg, Next() ?? ""));
+                    options.Buses.Add(ParseBusOption(arg, Next() ?? "", "17"));
                 }
                 else if (arg == "--serial")
                 {
@@ -498,124 +467,7 @@ public static partial class Rp2040Run
                 TimeOf(adc.Groups[4])));
         }
 
-        private static double? TimeOf(Group milliseconds) => milliseconds.Success ? JsNumber(milliseconds.Value) : null;
-
-        // The bytes of --send's text: its UTF-8, with \r, \n, \t, \\ and \xHH as those bytes.
-        private List<byte> Unescape(string text)
-        {
-            var bytes = new List<byte>();
-            for (var i = 0; i < text.Length; i++)
-            {
-                if (text[i] != '\\' || i + 1 == text.Length)
-                {
-                    // Buffer.from(text[i], 'utf8'): one UTF-16 unit, so half a surrogate pair is U+FFFD's bytes
-                    bytes.AddRange(char.IsSurrogate(text[i]) ? [0xef, 0xbf, 0xbd] : Encoding.UTF8.GetBytes(text[i].ToString()));
-                    continue;
-                }
-
-                var next = text[++i];
-                int? simple = next switch { 'r' => 0x0d, 'n' => 0x0a, 't' => 0x09, '\\' => 0x5c, _ => null };
-                if (simple is not null)
-                {
-                    bytes.Add((byte)simple.Value);
-                }
-                else if (next == 'x' && i + 3 <= text.Length && HexPairPattern().IsMatch(text.Substring(i + 1, 2)))
-                {
-                    bytes.Add(byte.Parse(text.AsSpan(i + 1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
-                    i += 2;
-                }
-                else
-                {
-                    throw Usage($"--send: '\\{next}' is not one of \\r, \\n, \\t, \\\\ and \\xHH.");
-                }
-            }
-
-            return bytes;
-        }
-
-        // The bytes as --send takes them: printable ASCII as it is, the rest escaped.
-        private static string Escaped(IEnumerable<byte> bytes) => string.Concat(bytes.Select(value => value switch
-        {
-            0x0d => "\\r",
-            0x0a => "\\n",
-            0x09 => "\\t",
-            0x5c => "\\\\",
-            >= 0x20 and < 0x7f => ((char)value).ToString(),
-            _ => $"\\x{value.ToString("x2", CultureInfo.InvariantCulture)}",
-        }));
-
         // ---- the options of the devices, parsed as their modules parse them -------------------------------------------
-
-        // devices/buses.mjs's parseBusOption: the device an --i2c or --spi value names, as the shared catalog parses it
-        // (catalog.mjs's parseI2cOption and parseSpiOption, with spi-parts.mjs's parts), for the RP2040's two buses and its
-        // GPIO0 to GPIO29 (catalog.mjs's pinOf: digits, at most 29)
-        private object ParseBusOption(string option, string value)
-        {
-            int[] buses = [0, 1];
-            try
-            {
-                return option == "--i2c" ? DeviceCatalog.ParseI2c(value, buses)
-                    : DeviceCatalog.ParseSpi(value, buses, "17", text => DigitsPattern().IsMatch(text) && JsNumber(text) <= 29);
-            }
-            catch (UsageException e)
-            {
-                throw Usage(e.Message);
-            }
-        }
-
-        // devices/catalog.mjs's quietPins: the chip selects whose highs and lows a simulator does not print (devices/spi-parts.mjs
-        // says of which parts: isQuietSpiPart)
-        private static IEnumerable<int> QuietPins(List<object> options) =>
-            options.OfType<BusDevice>().Where(option => option.Kind == "spi" && SpiParts.IsQuiet(option.Device))
-                .Select(option => (int)JsNumber(option.Pin!));
-
-        // devices/ads1115.mjs's parseDeviceAnalog: null when the value names no device's input
-        private DeviceAnalogOption? ParseDeviceAnalog(string value)
-        {
-            if (!DeviceAnalogStartPattern().IsMatch(value))
-            {
-                return null;
-            }
-
-            var match = DeviceAnalogPattern().Match(value);
-            var address = match.Success ? JsNumber(match.Groups[1].Value) : double.NaN;
-            var volts = match.Success ? JsNumber(match.Groups[3].Value) : double.NaN;
-            if (!match.Success || !(address >= 0x48 && address <= 0x4b) || !(volts >= -0.3 && volts <= 5.5))
-            {
-                throw Usage("--adc takes an ADS1115's address (0x48 to 0x4b), an input (A0 to A3) and volts (-0.3 to 5.5) for " +
-                    $"it, and maybe a time, e.g. 0x48:A0=1.25V or 0x48:A1=0.6V@100ms, not '{value}'.");
-            }
-
-            return new DeviceAnalogOption(address, (int)JsNumber(match.Groups[2].Value), volts, TimeOf(match.Groups[4]));
-        }
-
-        // devices/ws2812-pin.mjs's parsePinOption
-        private PinOption ParsePinOption(string? value, int pinCount)
-        {
-            var match = PinPattern().Match(value ?? "");
-            if (!match.Success || JsNumber(match.Groups[1].Value) >= pinCount || !PIN_DEVICES.Contains(match.Groups[2].Value))
-            {
-                throw Usage($"--pin takes a pin (0 to {pinCount - 1}) and a device on it ({string.Join(", ", PIN_DEVICES)}), " +
-                    $"e.g. 16=ws2812, not '{Str(value)}'.");
-            }
-
-            return new PinOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Value);
-        }
-
-        // devices/lcd-pins.mjs's parseLcdOption
-        private LcdOption ParseLcdOption(string? value, Func<string, int?> pinOf)
-        {
-            var match = LcdPattern().Match(value ?? "");
-            var pins = match.Success ? match.Groups[1].Value.Split(',').Select(pinOf).ToList() : [];
-            if (!match.Success || !LCD_SIZES.Contains(match.Groups[2].Value) || pins.Count < 6 || pins.Count > 7 || pins.Contains(null) ||
-                pins.Distinct().Count() != pins.Count)
-            {
-                throw Usage("--lcd takes the pins of RS, E, D4, D5, D6, D7 and maybe the backlight, all different, and a display " +
-                    $"({string.Join(", ", LCD_SIZES)}), e.g. 12,11,5,4,3,2=lcd1602, not '{Str(value)}'.");
-            }
-
-            return new LcdOption([.. pins.Select(pin => pin!.Value)], match.Groups[2].Value);
-        }
 
         // devices/tm1638.mjs's parseTm1638Option: the pins of STB, CLK and DIO, and the buttons pressed (0 to 255) from times on
         private Tm1638Option ParseTm1638Option(string? value, Func<string, int?> pinOf)
@@ -653,149 +505,6 @@ public static partial class Rp2040Run
             }
 
             return new I2sOption(kind, pinNumbers, kind == "speaker" || extra is not null ? null : 1000, extra);
-        }
-
-        private static double? HertzOf(string text)
-        {
-            var hertz = JsNumber(text);
-            return double.IsFinite(hertz) && hertz >= 0 && hertz <= MAX_HERTZ ? hertz : null;
-        }
-
-        // devices/pin-waves.mjs's parseWaveOption
-        private WaveOption ParseWaveOption(string? value, int pinCount)
-        {
-            var match = WavePattern().Match(value ?? "");
-            var hertz = match.Success ? HertzOf(match.Groups[2].Value) : null;
-            if (!match.Success || JsNumber(match.Groups[1].Value) >= pinCount || hertz is null)
-            {
-                throw Usage($"--wave takes a pin (0 to {pinCount - 1}), a frequency in hertz up to {JsText.Number(MAX_HERTZ)} and maybe a time, " +
-                    $"e.g. 16=286000 or 16=1000@10ms (0 stops it), not '{Str(value)}'.");
-            }
-
-            return new WaveOption((int)JsNumber(match.Groups[1].Value), hertz.Value, match.Groups[3].Success ? JsNumber(match.Groups[3].Value) : 0);
-        }
-
-        // devices/pin-waves.mjs's parseLoopOption
-        private LoopOption ParseLoopOption(string? value, int pinCount)
-        {
-            var match = LoopPattern().Match(value ?? "");
-            var hertz = match.Success ? HertzOf(match.Groups[3].Value) : null;
-            if (!match.Success || JsNumber(match.Groups[1].Value) >= pinCount || JsNumber(match.Groups[2].Value) >= pinCount || hertz is null)
-            {
-                throw Usage($"--loop takes the clock pin and the sample pin (0 to {pinCount - 1}), the part's clock in hertz up to " +
-                    $"{JsText.Number(MAX_HERTZ)} and maybe a time, e.g. 16,17=2000000 (0 stops it), not '{Str(value)}'.");
-            }
-
-            return new LoopOption((int)JsNumber(match.Groups[1].Value), (int)JsNumber(match.Groups[2].Value), hertz.Value,
-                match.Groups[4].Success ? JsNumber(match.Groups[4].Value) : 0);
-        }
-
-        // devices/padauk-socket.mjs's parsePadaukOption
-        private PadaukOption ParsePadaukOption(string? value, Func<string, int?> pinOf, Func<string, int?> adcOf)
-        {
-            var parts = (value ?? "").Split(',');
-            var name = parts[0].ToLowerInvariant();
-            ExitException Wrong(string why) => Usage($"--padauk {why}, e.g. pfs154,pa3=10,pa6=11,pa4=12,vdd=3x2,vpp=2x3.94,boost=7," +
-                $"vdd-sense=26/6,vpp-sense=27/6 (the chips: {string.Join(", ", PadaukSocket.Chips.Keys.Append("empty"))}), not '{Str(value)}'.");
-            if (name != "empty" && !PadaukSocket.Chips.ContainsKey(name))
-            {
-                throw Wrong("takes a chip first");
-            }
-
-            var config = new PadaukOption(name == "empty" ? null : PadaukSocket.Chips[name], new Dictionary<string, int>(StringComparer.Ordinal),
-                0.47, new Dictionary<string, PadaukSenseOption>(StringComparer.Ordinal), null, null, null, null);
-            foreach (var part in parts.Skip(1))
-            {
-                var match = PadaukKeyPattern().Match(part);
-                if (!match.Success)
-                {
-                    throw Wrong($"takes key=value after the chip ('{part}')");
-                }
-
-                var key = match.Groups[1].Value;
-                var text = match.Groups[2].Value;
-                if (key is "pa3" or "pa6" or "pa4" or "boost")
-                {
-                    var pin = pinOf(text) ?? throw Wrong($"has no pin '{text}' for {key}");
-                    if (key == "boost")
-                    {
-                        config = config with { Boost = pin };
-                    }
-                    else
-                    {
-                        config.Pins[key] = pin;
-                    }
-                }
-                else if (key is "vdd" or "vpp")
-                {
-                    var fixedVolts = PadaukFixedPattern().Match(text);
-                    var driven = PadaukDrivenPattern().Match(text);
-                    var pin = driven.Success ? pinOf(driven.Groups[1].Value) : null;
-                    PadaukSupplyOption supply;
-                    if (fixedVolts.Success)
-                    {
-                        supply = new PadaukSupplyOption(JsNumber(fixedVolts.Groups[1].Value), null, 1);
-                    }
-                    else if (pin is not null)
-                    {
-                        supply = new PadaukSupplyOption(null, pin, JsNumber(driven.Groups[2].Value));
-                    }
-                    else
-                    {
-                        throw Wrong($"takes {key}=<pin>x<gain> or {key}=<volts>V ('{text}')");
-                    }
-
-                    config = key == "vdd" ? config with { Vdd = supply } : config with { Vpp = supply };
-                }
-                else if (key == "rc")
-                {
-                    var ms = JsNumber(text);
-                    if (!(ms >= 0 && ms <= 100))
-                    {
-                        throw Wrong($"takes rc=<milliseconds> from 0 to 100 ('{text}')");
-                    }
-
-                    config = config with { Rc = ms };
-                }
-                else if (key is "vdd-sense" or "vpp-sense")
-                {
-                    var sense = PadaukSensePattern().Match(text);
-                    var device = sense.Success ? PadaukSenseDevicePattern().Match(sense.Groups[1].Value) : Match.Empty;
-                    var adc = !sense.Success || device.Success ? null : adcOf(sense.Groups[1].Value);
-                    if (!sense.Success || (!device.Success && adc is null) || !(JsNumber(sense.Groups[2].Value) > 0))
-                    {
-                        throw Wrong($"takes {key}=<analog input or ADS1115 channel, e.g. 26 or 0x48:A0>/<divider>[-<volts>] ('{text}')");
-                    }
-
-                    config.Senses[key[..3]] = new PadaukSenseOption(
-                        device.Success ? JsNumber(device.Groups[1].Value) : null,
-                        device.Success ? (int)JsNumber(device.Groups[2].Value) : null,
-                        device.Success ? null : adc,
-                        JsNumber(sense.Groups[2].Value),
-                        sense.Groups[3].Success ? JsNumber(sense.Groups[3].Value) : 0,
-                        sense.Groups[1].Value);
-                }
-                else if (key == "file")
-                {
-                    config = config with { File = text };
-                }
-                else
-                {
-                    throw Wrong($"has no key '{key}'");
-                }
-            }
-
-            if (!config.Pins.ContainsKey("pa3") || !config.Pins.ContainsKey("pa6") || config.Vdd is null || config.Vpp is null)
-            {
-                throw Wrong("needs pa3, pa6, vdd and vpp");
-            }
-
-            if (config.Chip is not null && !PADAUK_FLASH_KINDS[config.Chip.Kind] && !config.Pins.ContainsKey("pa4"))
-            {
-                throw Wrong($"needs pa4 for an OTP chip ({config.Chip.Name})");
-            }
-
-            return config;
         }
 
         // profile.mjs's parseProfileOption: an error's text, or null
@@ -868,25 +577,6 @@ public static partial class Rp2040Run
             }
 
             return list;
-        }
-
-        // uart-line.mjs's parseUartLineOption: an error's text, or null
-        private static string? ParseUartLineOption(string arg, string? value, Options options)
-        {
-            if (arg == "--uart-timing")
-            {
-                options.UartTiming = true;
-                return null;
-            }
-
-            var match = BreakPattern().Match(value ?? "");
-            if (!match.Success)
-            {
-                return $"--break takes a UART (0 or 1) and maybe a time, e.g. 1 or 1@10ms, not '{Str(value)}'.";
-            }
-
-            options.Breaks.Add(new BreakOption((int)JsNumber(match.Groups[1].Value), match.Groups[2].Success ? JsNumber(match.Groups[2].Value) : 0));
-            return null;
         }
 
         // ---- the image -------------------------------------------------------------------------------------------------
@@ -1716,7 +1406,7 @@ public static partial class Rp2040Run
                             breakSince = null;
                         }
                     }
-                    else if (offset == UARTDR && options.UartTiming)
+                    else if (offset == UARTDR && options.UartLine.Timing)
                     {
                         // the byte starts once the one before has ended, and takes its frame's bits (LCR_H's, as it was before
                         // this write) at 16 * the divisor clk_peri cycles a bit
@@ -1735,7 +1425,7 @@ public static partial class Rp2040Run
                     uart.WriteUint32(offset, value);
                 };
 
-                if (options.UartTiming)
+                if (options.UartLine.Timing)
                 {
                     // FR as the PL011 has it while it sends, in place of the class's (uart-line.mjs defines its own flags on the
                     // object, which readUint32 reads): BUSY until the last stop bit has gone, TXFE only when no byte waits to
@@ -1754,7 +1444,7 @@ public static partial class Rp2040Run
                 }
             }
 
-            foreach (var (port, at) in options.Breaks)
+            foreach (var (port, at) in options.UartLine.Breaks)
             {
                 clock.CreateAlarm(() =>
                 {
@@ -1829,13 +1519,6 @@ public static partial class Rp2040Run
         return crc;
     }
 
-    private static string Milliseconds(double nanos) => $"[{JsText.Fixed(nanos / 1e6, 3).PadLeft(10)} ms]";
-
-    private static string Hex(uint value) => $"0x{value.ToString("x8", CultureInfo.InvariantCulture)}";
-
-    // value.toString(16) of an unsigned value
-    private static string JsHex(uint value) => value.ToString("x", CultureInfo.InvariantCulture);
-
     private static string ExceptionName(uint number) => number switch
     {
         2 => "NMI",
@@ -1872,100 +1555,11 @@ public static partial class Rp2040Run
         return true;
     }
 
-    // Buffer.from(bytes).toString('latin1')
-    private static string Latin1(List<byte> bytes) => string.Create(bytes.Count, bytes, (span, list) =>
-    {
-        for (var i = 0; i < list.Count; i++)
-        {
-            span[i] = (char)list[i];
-        }
-    });
-
-    // .replace(/\r$/, '')
-    private static string StripCr(string text) => text.EndsWith('\r') ? text[..^1] : text;
-
-    // String(value) of a value that may be undefined
-    private static string Str(string? value) => value ?? "undefined";
-
-    // Number.isInteger
-    private static bool IsInteger(double value) => double.IsFinite(value) && Math.Floor(value) == value;
-
-    // fs's error message for a file that cannot be read, as Node words it ("ENOENT: no such file or directory, open 'x'")
-    private static string FsError(Exception e, string path) =>
-        Directory.Exists(path) ? "EISDIR: illegal operation on a directory, read"
-        : e is FileNotFoundException or DirectoryNotFoundException ? $"ENOENT: no such file or directory, open '{path}'"
-        : e is UnauthorizedAccessException ? $"EACCES: permission denied, open '{path}'"
-        : e.Message;
-
-    /// <summary>
-    /// JavaScript's Number(text) (ECMA-262 StringToNumber): the text without the white space around it, a decimal number
-    /// (with a sign, a fraction, an exponent), Infinity, or 0x, 0o, 0b digits; 0 for nothing; NaN for anything else.
-    /// </summary>
-    internal static double JsNumber(string text)
-    {
-        var s = text.AsSpan();
-        var start = 0;
-        var end = s.Length;
-        while (start < end && IsJsSpace(s[start]))
-        {
-            start++;
-        }
-
-        while (end > start && IsJsSpace(s[end - 1]))
-        {
-            end--;
-        }
-
-        var trimmed = s[start..end].ToString();
-        if (trimmed.Length == 0)
-        {
-            return 0;
-        }
-
-        if (trimmed.Length > 2 && trimmed[0] == '0' && trimmed[1] is 'x' or 'X' or 'o' or 'O' or 'b' or 'B')
-        {
-            var radix = trimmed[1] is 'x' or 'X' ? 16 : trimmed[1] is 'o' or 'O' ? 8 : 2;
-            var value = BigInteger.Zero;
-            foreach (var c in trimmed.AsSpan(2))
-            {
-                var digit = c is >= '0' and <= '9' ? c - '0' : c is >= 'a' and <= 'f' ? c - 'a' + 10 : c is >= 'A' and <= 'F' ? c - 'A' + 10 : 99;
-                if (digit >= radix)
-                {
-                    return double.NaN;
-                }
-
-                value = value * radix + digit;
-            }
-
-            // the nearest double, ties to even (as the decimal text's parse rounds it)
-            return double.Parse(value.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-        }
-
-        switch (trimmed)
-        {
-            case "Infinity":
-            case "+Infinity":
-                return double.PositiveInfinity;
-            case "-Infinity":
-                return double.NegativeInfinity;
-        }
-
-        return DecimalLiteralPattern().IsMatch(trimmed)
-            ? double.Parse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent,
-                CultureInfo.InvariantCulture)
-            : double.NaN;
-    }
-
-    // ECMA-262's WhiteSpace and LineTerminator
-    private static bool IsJsSpace(char c) =>
-        c is '\t' or '\n' or '\v' or '\f' or '\r' or ' ' or '\u00a0' or '\u1680' or '\u2028' or '\u2029' or '\u202f' or '\u205f'
-            or '\u3000' or '\ufeff' || (c >= '\u2000' && c <= '\u200a');
+    /// <summary>JavaScript's Number(text) (Rp2Text.JsNumber, which usb-host.mjs's and usb-classes.mjs's parsers take from here).</summary>
+    internal static double JsNumber(string text) => Rp2Text.JsNumber(text);
 
     // ---- the patterns: run.mjs's and its modules' regular expressions, as JavaScript reads them ([0-9] for \d, \z for $,
-    // Dot for '.' without the s flag) --------------------------------------------------------------------------------------
-
-    [GeneratedRegex(@"^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex DecimalLiteralPattern();
+    // Dot for '.' without the s flag; the shared modules' are Rp2Options') -------------------------------------------------
 
     [GeneratedRegex(@"^([0-9]+)=(high|low)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex InputPattern();
@@ -1979,57 +1573,12 @@ public static partial class Rp2040Run
     [GeneratedRegex(@"^(26|27|28|29|temp)=(-?[0-9]+(?:\.[0-9]+)?)(V|C)?(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex AdcPattern();
 
-    [GeneratedRegex(@"^[0-9a-fA-F]{2}\z", RegexOptions.CultureInvariant)]
-    private static partial Regex HexPairPattern();
-
-    [GeneratedRegex(@"^[0-9]+\z", RegexOptions.CultureInvariant)]
-    private static partial Regex DigitsPattern();
-
     [GeneratedRegex(@"^[0-9]+(\.[0-9]+)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DecimalPattern();
-
-    [GeneratedRegex(@"^(26|27|28|29)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex AnalogPinPattern();
 
     [GeneratedRegex(@"^([A-Za-z0-9]+),([A-Za-z0-9]+),([A-Za-z0-9]+)(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex Tm1638Pattern();
 
-    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A", RegexOptions.CultureInvariant)]
-    private static partial Regex DeviceAnalogStartPattern();
-
-    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])=(-?[0-9]+(?:\.[0-9]+)?)V(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex DeviceAnalogPattern();
-
-    [GeneratedRegex(@"^([0-9]+)=([a-z0-9-]+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PinPattern();
-
-    [GeneratedRegex(@"^([A-Za-z0-9,]+)=([a-z0-9]+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex LcdPattern();
-
     [GeneratedRegex(@"^(mic|mic-right|speaker)@([0-9]+),([0-9]+),([0-9]+)(?:=(" + Dot + @"+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex I2sPattern();
-
-    [GeneratedRegex(@"^([0-9]+)=([0-9]+(?:\.[0-9]+)?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex WavePattern();
-
-    [GeneratedRegex(@"^([0-9]+),([0-9]+)=([0-9]+(?:\.[0-9]+)?)(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex LoopPattern();
-
-    [GeneratedRegex(@"^([a-z0-9-]+)=(" + Dot + @"+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PadaukKeyPattern();
-
-    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)V\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PadaukFixedPattern();
-
-    [GeneratedRegex(@"^(" + Dot + @"+)x([0-9]+(?:\.[0-9]+)?)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PadaukDrivenPattern();
-
-    [GeneratedRegex(@"^(" + Dot + @"+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PadaukSensePattern();
-
-    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PadaukSenseDevicePattern();
-
-    [GeneratedRegex(@"^([01])(?:@([0-9]+(?:\.[0-9]+)?)ms)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex BreakPattern();
 }
