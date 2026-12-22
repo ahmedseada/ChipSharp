@@ -12,6 +12,9 @@
 //                                    still off: OpenThread's instance. Once, before every other function here
 //   chipsharp_openthread_lock()      OpenThread for this task alone. The same task may take it again inside (OpenThread calls
 //   chipsharp_openthread_unlock()    the functions below with it held). It guards the core's state and messages as well
+//                                    Unlock from any task but OpenThread's own also wakes OpenThread's loop, which looks again
+//                                    at how long it may sleep: a timer started from here does not wake it (ESP-IDF's loop
+//                                    sleeps up to 10 seconds; otTaskletsSignalPending wakes it)
 //   chipsharp_openthread_wait()      a few milliseconds pass, in which OpenThread's loop runs; never with the lock held
 //
 // ---- What OpenThread does that a reader may not expect -----------------------------------------------------------------
