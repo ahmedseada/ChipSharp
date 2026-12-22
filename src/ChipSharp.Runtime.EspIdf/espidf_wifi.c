@@ -39,7 +39,7 @@
 //     so that when Disconnect returns, esp_netif has taken the interface down and logged what it logs.
 //   - On the ESP32-C5 (5 GHz: SOC_WIFI_SUPPORT_5G), the band mode is set to 2.4 and 5 GHz (WIFI_BAND_MODE_AUTO), whose
 //     default ESP-IDF does not document (the study, 2.6); built in wave 2.
-//
+// With WifiAccessPoint or EspNow in the program, start_once starts the driver through espidf_radio.c (espidf_radio.h).
 // Threads: the program's task (core 1) calls the four functions; ESP-IDF's event task (sys_evt, core 0) runs the
 // handlers, which write only this file's statics and an event group: no managed reference ever reaches ESP-IDF (the
 // study, 2.4). A mutex orders the handler's retry against Connect's end, so that no retry starts after Connect left.

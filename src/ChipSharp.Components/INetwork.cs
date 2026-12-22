@@ -4,8 +4,8 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A network part as code over it reaches it: <see cref="Net"/>'s members, signature for signature, so that the same
-/// code runs over the target's own IP stack (<see cref="NetStack"/>), over an ESP-AT modem on any serial port, or,
-/// later, over a W5500 Ethernet chip. Code that takes it as a type argument (<c>where TNet : struct, INetwork</c>) is
+/// code runs over the target's own IP stack (<see cref="NetStack"/>), over an ESP-AT modem on a serial port, or
+/// over a W5500 Ethernet chip. Code that takes it as a type argument (<c>where TNet : struct, INetwork</c>) is
 /// compiled for the struct it gets, which ChipSharp calls directly, with no heap and no boxing; a test on .NET gives the
 /// same code a fake instead.
 /// <code>
@@ -42,13 +42,13 @@ namespace ChipSharp.Components;
 /// <para>
 /// HTTP, MQTT and SNTP clients (HttpClient, MqttClient, Sntp) keep the network they are given by value, so they take a
 /// part with no state of its own in the struct: <see cref="NetStack"/>, whose state is the runtime's; a modem's
-/// (<c>EspAtNet</c>, whose state is the static <c>EspAt</c>'s); later a W5500's, whose state is in the chip. A part that
+/// (<c>EspAtNet</c>, whose state is the static <c>EspAt</c>'s); a W5500's, whose state is in the chip. A part that
 /// keeps state in its struct (<c>EspAtCore</c>) is passed by <c>ref</c> to code of the program's own, as for
 /// <see cref="IWifi"/>.
 /// </para>
 /// <para>
-/// Now: the PC's own sockets and ESP-IDF's lwIP through <see cref="NetStack"/>. To come, behind this interface: ESP-AT
-/// modems (<c>EspAtNet</c>, and <c>EspAtCore</c> as an INetwork), and the W5500 (docs/hardware/net.md).
+/// The parts that have it: the PC's own sockets and ESP-IDF's lwIP (<see cref="NetStack"/>), ESP-AT modems with AT firmware
+/// 1.7 or later (<c>EspAtNet</c>, and <c>EspAtCore</c>), and the W5500 (docs/hardware/net.md).
 /// </para>
 /// </remarks>
 public interface INetwork

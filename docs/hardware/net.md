@@ -130,8 +130,8 @@ Fetch(new NetStack(), page);                             // the target's own IP 
 ```
 
 `NetStack` is the target's own stack: a readonly struct with no fields, each member `Net`'s, refused by `chipsharp
-check` where `Net` is. Coming behind the same interface: an ESP-AT modem on any serial port (`EspAtNet`, and
-`EspAtCore` as an `INetwork`). The HTTP, MQTT and SNTP clients that come in
+check` where `Net` is. Behind the same interface: an ESP-AT modem on a serial port, with AT firmware 1.7 or later (`EspAtNet`,
+and `EspAtCore` as an `INetwork`), and the W5500 Ethernet module (`W5500`). The HTTP, MQTT and SNTP clients of
 `ChipSharp.Components` keep the network they are given by value, so they take a part whose state is not in its struct:
 `NetStack`, `EspAtNet`, the W5500's.
 
@@ -182,11 +182,14 @@ ChipSharp.Hardware.Net runs on the PC under Windows so far, and this build of th
 On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
 that uses `Net` is built as an ESP-IDF app, as one that uses `Wifi` is ([ESP-IDF builds](../targets/esp-idf.md#the-networks-sockets-net)):
 `Net` is ESP-IDF's lwIP, under the same core as the PC's (`chipsharp_net.c`, over `src/ChipSharp.Runtime.EspIdf/espidf_net.c`).
-The example [esp32s3-web-get](../../examples/esp32s3-web-get/README.md) fetches a web page.
+The example [esp32s3-web-get](../../examples/esp32s3-web-get/README.md) fetches a web page,
+[esp32s3-access-point](../../examples/esp32s3-access-point/README.md) serves one on a network of the board's own, and
+[esp32s3-clock-sync](../../examples/esp32s3-clock-sync/README.md) and [esp32s3-mqtt](../../examples/esp32s3-mqtt/README.md)
+use the clients of `ChipSharp.Components`.
 
-- **Join first.** The network is the station's: `Wifi.Connect`, then `Net`. Before the first `Connect` there is no
-  network at all, and every member that needs one says `NoNetwork` (nothing stops). A server in the program listens on
-  every network the chip is on.
+- **Join first**, or make a network: `Wifi.Connect`, or `WifiAccessPoint.Start` for the board's own ([Wi-Fi access
+  point](wifi-access-point.md)), then `Net`. Before the first of either there is no network at all, and every member that
+  needs one says `NoNetwork` (nothing stops). A server in the program listens on every network the chip is on.
 - **Names are lwIP's**, asked of the DNS server the router's DHCP gave, waiting at most the call's timeout: no such
   name is `NotFound`, no answer in time `Timeout`.
 - **A refused connection** is `Refused` at once, on a real network (the server's RST).
@@ -210,8 +213,9 @@ QEMU's real time (no `-icount`), so a server on the PC answers within the progra
 `chipsharp check` refuses `Net` on every target without `"net"` whose ESP-IDF build has none either, with what it lacks:
 
 ```
-ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port gets Net's members next, on any board: ChipSharp.Components.EspAt (and EspAtNet, an INetwork) (docs/hardware/net.md).
+ChipSharp.Hardware.Net needs a network, and the target 'uno' has none: 1 place in the top-level statements (IL_0001). Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).
 ChipSharp.Hardware.Net needs a network, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ...
+ChipSharp.Hardware.Net needs a network, and the target 'd1-mini' has a radio (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive: ...
 ```
 
 HTTP/1.1, MQTT 3.1.1 and SNTP clients over `INetwork` are in `ChipSharp.Components`: [HTTP, MQTT and SNTP](../components/network-protocols.md).
@@ -220,8 +224,7 @@ A W5500 Ethernet module on any board's SPI bus is a network too: `W5500` ([Ether
 
 ## What is coming
 
-1. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md): on the PC as stand-ins so far; the ESP32-S3 and ESP32 boards next.
-2. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
+1. `Net` on the PC under Linux, over the kernel's own sockets, and on the ESP32-C3, C5 and C6 with their Wi-Fi.
 
 Not in this round: TLS (HTTPS, MQTTS), which needs a certificate check, the time for it, and 25 to 32 KB of heap a
 connection on an ESP32; IPv6; multicast.

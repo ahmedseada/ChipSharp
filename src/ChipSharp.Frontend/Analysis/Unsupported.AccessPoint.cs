@@ -2,17 +2,22 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// What a target does not have of the Wi-Fi access point (see <see cref="AccessPointRules"/>), in C# words: the heading
-/// says what the program needs and why the target does not give it, the hint where it runs and what comes.
+/// says what the program needs and why the target does not give it, the hint where it runs.
 /// </summary>
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// Where the access point runs and where docs/hardware/wifi-access-point.md says it comes (the networking handoff of
-    /// 2026-12-22, sections 7.1 and 9: a stand-in on the PC, then ESP-IDF on the ESP32-S3 and the ESP32).
+    /// Where the access point runs, as docs/hardware/wifi-access-point.md says it: the ESP32-S3 and ESP32 boards, through
+    /// ESP-IDF, and the PC's stand-in.
     /// </summary>
-    private const string AccessPointPlan = "The PC has a stand-in of it now (-t host), which checks the arguments, with " +
-        "the program's servers on the PC itself; the ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, " +
-        "-t esp32-devkitc), through ESP-IDF, beside Wifi's station (docs/hardware/wifi-access-point.md).";
+    private const string AccessPointPlan = "The access point runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, " +
+        "-t esp32s3-n16r8, -t esp32-devkitc, -t esp32-cam), where a program that uses WifiAccessPoint is built with " +
+        "ESP-IDF, beside Wifi's station. The PC (-t host) has a stand-in of it, which checks the arguments, with the " +
+        "program's servers on the PC itself (docs/hardware/wifi-access-point.md).";
+
+    /// <summary>What is planned for the radios ChipSharp does not drive yet, as <see cref="NetRadioNotSupported"/> says it.</summary>
+    private const string AccessPointRadios = "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, " +
+        "C6's and C5's radios; the Pico W's CYW43439 later. ";
 
     /// <summary>A call of ChipSharp.Hardware.WifiAccessPoint on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoAccessPoint(string target) => Rule(
@@ -26,11 +31,22 @@ internal sealed partial record Unsupported
     public static Unsupported AccessPointRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
         "ChipSharp does not drive yet",
+        AccessPointRadios + AccessPointPlan);
+
+    /// <summary>
+    /// A call of ChipSharp.Hardware.WifiAccessPoint on a target whose radio ChipSharp does not drive, with no plan to (the
+    /// target file's <c>"wifi": { "radio": ..., "planned": false }</c>): the ESP8266's. No "yet", as nothing is decided,
+    /// and no modem in the hint: ChipSharp.Components.EspAt joins a network, it does not make one.
+    /// </summary>
+    public static Unsupported AccessPointRadioNotPlanned(string target, string radio) => Rule(
+        $"ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
+        "ChipSharp does not drive",
         AccessPointPlan);
 
     /// <summary>
-    /// A call of ChipSharp.Hardware.WifiAccessPoint on a target where Wifi runs (the ESP32-S3 and ESP32 boards) as a
-    /// station, but not yet as an access point: no capability "wifiAccessPoint".
+    /// A call of ChipSharp.Hardware.WifiAccessPoint on a target where Wifi runs as a station, but not as an access point:
+    /// no capability "wifiAccessPoint", and no ESP-IDF build that has it. None so far: the PC and the ESP32-S3 and ESP32
+    /// boards have both.
     /// </summary>
     public static Unsupported AccessPointNotYet(string target) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs the radio as an access point, and ChipSharp has Wifi on the target " +

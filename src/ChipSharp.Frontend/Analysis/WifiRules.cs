@@ -10,7 +10,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP32-S3 board and every ESP32 board: such a program is built with ESP-IDF, <see cref="EspIdfRules.Lets"/>; what that
 /// build lacks is <see cref="EspIdfRules"/>' to say). On any other a call is a problem, which says why: the target has no
 /// radio, or it has one (its file's <c>"wifi": { "radio": "..." }</c>: the ESP32-C3's, C5's and C6's, the Pico W's)
-/// that ChipSharp does not drive yet; either way it names where Wifi runs now and the ESP-AT modem
+/// that ChipSharp does not drive yet, or one it does not drive and has no plan for (with <c>"planned": false</c> beside
+/// the radio: the ESP8266's); each names where Wifi runs now and the ESP-AT modem
 /// (ChipSharp.Components.EspAt), which any board with a serial port has meanwhile. ChipSharp.Hardware's IpAddress alone
 /// is no problem anywhere (a modem's address, say). The whole-program pass applies it when it checks a program for a
 /// target; checked without one, a program may use Wifi.
@@ -43,7 +44,9 @@ internal static class WifiRules
                 {
                     unsupported ??= Radio(target) is { } radio
                         ? Unsupported.WifiRadioNotSupported(target.Name, radio)
-                        : Unsupported.NoWifi(target.Name);
+                        : UnplannedRadio(target) is { } unplanned
+                            ? Unsupported.WifiRadioNotPlanned(target.Name, unplanned)
+                            : Unsupported.NoWifi(target.Name);
                     problems.Add(Problem.At(method, instruction, unsupported));
                 }
             }
@@ -62,15 +65,34 @@ internal static class WifiRules
 
     /// <summary>
     /// The radio the target's <c>"wifi"</c> setting names (<c>"radio": "the chip's own 2.4 GHz radio, 802.11
-    /// b/g/n"</c>); null when it names none.
+    /// b/g/n"</c>), which ChipSharp drives or is to drive; null when it names none, or one that is
+    /// <see cref="UnplannedRadio"/>'s.
     /// </summary>
     /// <exception cref="ChipSharpException">The setting is not an object with the radio as text.</exception>
-    internal static string? Radio(TargetDescription target) => target.Settings["wifi"] switch
+    internal static string? Radio(TargetDescription target) => Setting(target) is (var radio, true) ? radio : null;
+
+    /// <summary>
+    /// The radio of a target whose <c>"wifi"</c> setting says <c>"planned": false</c> beside it: one ChipSharp does not
+    /// drive, with nothing decided about whether it will (the ESP8266's), so that no message says "yet" of it. Null for
+    /// every other target.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The setting is not an object with the radio as text.</exception>
+    internal static string? UnplannedRadio(TargetDescription target) => Setting(target) is (var radio, false) ? radio : null;
+
+    private static (string Radio, bool Planned)? Setting(TargetDescription target)
     {
-        null => null,
-        JsonObject { Count: 1 } wifi when wifi["radio"] is JsonValue radio && radio.TryGetValue(out string? text)
-            && text.Length > 0 => text,
-        _ => throw new ChipSharpException($"Target '{target.Name}': 'wifi' must name the radio the target has, e.g. " +
-            "{ \"radio\": \"the chip's own 2.4 GHz radio, 802.11 b/g/n\" }."),
-    };
+        if (target.Settings["wifi"] is not { } setting)
+        {
+            return null;
+        }
+
+        var planned = true;
+        return setting is JsonObject wifi && wifi["radio"] is JsonValue radio && radio.TryGetValue(out string? text)
+            && text.Length > 0
+            && (wifi.Count == 1 || (wifi.Count == 2 && wifi["planned"] is JsonValue plan && plan.TryGetValue(out planned)))
+            ? (text, planned)
+            : throw new ChipSharpException($"Target '{target.Name}': 'wifi' must name the radio the target has, e.g. " +
+                "{ \"radio\": \"the chip's own 2.4 GHz radio, 802.11 b/g/n\" }, with \"planned\": false beside it when " +
+                "ChipSharp has no plan to drive it.");
+    }
 }

@@ -29,8 +29,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// Hz, not 1221 and 77: src/ChipSharp.Runtime.EspIdf/espidf_i2c.c, espidf_spi.c), and a constant frequency of I2c.Open or
 /// Spi.Open inside the target's range and outside the block's is a problem (<see cref="Unsupported.BusClockInEspIdfBuild"/>;
 /// one outside the target's is <see cref="HardwareBuses"/>' to say);</item>
-/// <item>while Wifi is on, ADC2's pins (the block's <c>"adc2"</c>) are the radio's: a constant pin of Adc.Input or
-/// Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (on the ESP32-S3
+/// <item>while Wifi is on (WifiAccessPoint and EspNow too: <see cref="EspIdfFeature.UsesWifiRadio"/>), ADC2's pins (the
+/// block's <c>"adc2"</c>) are the radio's: a constant pin of Adc.Input or Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (on the ESP32-S3
 /// and the ESP32 since Wi-Fi wave 2's piece E2a; a pin that is not a constant the runtime stops at, with a message that
 /// says the same: src/ChipSharp.Runtime.EspIdf/espidf_adc.c). The ESP32-S3 datasheet v2.2, 4.2.2.1 "SAR ADC": "the
 /// ADC2_CHx analog functions ... cannot be used with Wi-Fi simultaneously", ADC2_CH0-9 on GPIO 11-20 (its table 2-8);
@@ -149,7 +149,8 @@ internal static class EspIdfRules
             return false;
         }
 
-        var adc2 = features.Contains(EspIdfBuild.Wifi) && HardwareContract.Has(variant, "adc") ? Adc2Pins(target) : [];
+        var radio = features.Where(feature => feature.UsesWifiRadio).ToList();
+        var adc2 = radio.Count > 0 && HardwareContract.Has(variant, "adc") ? Adc2Pins(target) : [];
         var kinds = new Dictionary<Kind, Unsupported>();
         var found = false;
         foreach (var method in own)
@@ -200,7 +201,7 @@ internal static class EspIdfRules
                     branches ??= SerialAnalogRules.BranchTargets(instructions);
                     if (SerialAnalogRules.ConstantArgument(method, instructions, i, 0, branches) is { } pin && adc2.Contains(pin))
                     {
-                        problems.Add(Problem.At(method, instructions[i], Unsupported.Adc2WithWifi(target.Name, pin,
+                        problems.Add(Problem.At(method, instructions[i], Unsupported.Adc2WithWifi(target.Name, Names(radio), pin,
                             [.. AdcPins(target).Where(adc => !adc2.Contains(adc))])));
                         found = true;
                     }
@@ -210,6 +211,10 @@ internal static class EspIdfRules
 
         return found;
     }
+
+    /// <summary>The features' classes as a problem names them: "Wifi and Net".</summary>
+    private static string Names(IEnumerable<EspIdfFeature> features) => string.Join(" and ",
+        features.Select(feature => feature.HardwareClass[(feature.HardwareClass.LastIndexOf('.') + 1)..]));
 
     /// <summary>
     /// The ESP-IDF build <paramref name="target"/> makes of a program of <paramref name="methods"/>: the target's copy for

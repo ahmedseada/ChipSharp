@@ -287,6 +287,11 @@
     // the RP2350 and the RP2350-Zero: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/rp2350.json", "targets/board/rp2350-zero.json", "targets/board/rp2350-zero-usb.json"],
       "tests": ["rp2350", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "PicoUsbConsoleTests", "Uf2CopyFlasherTests"] },
+    // the bare RP2040 board with a W25Q128 (the RP2040's chip, 16 MB of flash, no LED): its own tests, the Pico's, and the
+    // lists of the boards with a flasher, the live loader, a pulse counter, a bit stream and a UF2 drive, and setup's tools
+    { "paths": ["targets/board/rp2040-w25q128.json", "targets/board/rp2040-w25q128-usb.json"], "tests": ["rp2040-w25q128",
+        "Rp2040W25q128", "pico", "rp2040", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board",
+        "PulseCounterCheckTests", "Ws2812PinProgramTests", "Uf2CopyFlasherTests", "SetupTargetToolsTests"] },
     // the Pimoroni Pico Plus 2's board (the RP2350's chip, the heap in its PSRAM on the QMI's CS1): the RP2350's tests
     // (Rp2350PsramTests among them), and the lists of the boards with a flasher, a pulse counter, a bit stream, and a heap
     // in a RAM of its own
@@ -386,6 +391,7 @@
         "BlackPillUsbRenodeTests"] },
     { "paths": ["examples/h743-usb-serial/**"], "tests": ["H743ExampleTests", "H743UsbConsoleTests", "H743UsbRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
+    { "paths": ["examples/rp2040-w25q128-*/**"], "tests": ["rp2040-w25q128", "Rp2040W25q128"] },
     { "paths": ["examples/rp2350zero-usb-serial/**"], "tests": ["Rp2350ExampleTests", "Rp2350UsbConsoleTests", "Rp2350UsbSimulatorTests"] },
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
     { "paths": ["examples/h743-external-flash/**"], "tests": ["H743ExampleTests", "H743ExternalFlashRenodeTests"] },
