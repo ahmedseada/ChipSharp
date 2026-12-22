@@ -35,7 +35,6 @@ internal sealed class StringBuilder
     private const string SmallCapacity = "capacity was less than the current size.";
     private const string CapacityPastMaximum = "Capacity exceeds maximum capacity.";
     private const string LengthPastCapacity = "The length cannot be greater than the capacity.";
-    private const string NewLine = "\r\n";
 
     private char[] _chars;
     private int _length;
@@ -533,12 +532,12 @@ internal sealed class StringBuilder
 
     public StringBuilder Append(object? value) => value == null ? this : Append(value.ToString());
 
-    public StringBuilder AppendLine() => Append(NewLine);
+    public StringBuilder AppendLine() => Append(LineEndText.NewLine);
 
     public StringBuilder AppendLine(string? value)
     {
         Append(value);
-        return Append(NewLine);
+        return Append(LineEndText.NewLine);
     }
 
     public StringBuilder AppendJoin(string? separator, params string?[] values)

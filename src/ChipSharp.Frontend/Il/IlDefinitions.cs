@@ -193,7 +193,7 @@ public sealed class IlMethod
     /// (<see cref="ExceptionFrames.Fold"/>). Decoded on first use; malformed IL throws a
     /// <see cref="ChipSharp.Abstractions.ChipSharpException"/> that names the file, the method and the offset.
     /// </summary>
-    public IlMethodBody? Body => ExceptionFrames.Catches ? _framed.Value : _body.Value;
+    public IlMethodBody? Body => LineEnds.Fold(ExceptionFrames.Catches ? _framed.Value : _body.Value);
 
     /// <summary>The decoded IL as the assembly has it, exception regions and all (what <c>chipsharp il</c> prints).</summary>
     public IlMethodBody? BodyAsRead => _read.Value;

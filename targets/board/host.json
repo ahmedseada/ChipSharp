@@ -51,6 +51,9 @@
   // there.
   "linux": {
     "runtime": "linux-x64",
+    // lines end with "\n" in the text ChipSharp.Library makes too (StringBuilder.AppendLine, Environment.NewLine, an
+    // exception's text), as .NET's on Linux (the frontend's LineEnds; chipsharp_console.c has CHIPSHARP_LF_LINES below)
+    "lineEnd": "lf",
     "triple": "x86_64-unknown-linux-gnu",
     "clang": {
       // the host's, and: -fno-pie and -fno-stack-protector, as a static program with no C library has no loader to move
