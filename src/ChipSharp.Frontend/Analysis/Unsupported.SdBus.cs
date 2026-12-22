@@ -1,3 +1,5 @@
+using ChipSharp.Abstractions;
+
 namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>What a target does not have of an SD bus (see <see cref="SdBusRules"/>), in C# words.</summary>
@@ -13,4 +15,10 @@ internal sealed partial record Unsupported
         $"pins free, and the target '{target}' has none (no \"sdBus\": true in its file)",
         why ?? "Build the program for a board that has one (docs/hardware/sd-bus.md lists them), or use the same card on an " +
         "SPI bus, on any board: ChipSharp.Components' SdCard, with Fat and ExFat over it as they are.");
+
+    /// <summary>A pin of I2s.Open that the SD bus has, in a program that uses both, on a chip whose SD bus has no other pins.</summary>
+    public static Unsupported I2sBesideSdBus(TargetDescription target, int pin, string role) => Rule(
+        $"{PinNames.Of(target, pin)} (one of I2s.Open's pins) is {role} on the target '{target.Name}', and this program uses " +
+        "the SD bus",
+        "The SD bus has no other pins on this chip: give I2s.Open another one, or put the card on an SPI bus with SdCard.");
 }

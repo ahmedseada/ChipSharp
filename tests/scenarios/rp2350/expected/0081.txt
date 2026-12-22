@@ -1,0 +1,13 @@
+booting {program} (76 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x1000132c
+[    42.815 ms] UART0 baud 115741
+[    42.815 ms] UART0 baud 115207
+[    42.817 ms] UART0: 1052660
+[    42.819 ms] UART0: number 0
+[    42.827 ms] UART0: 776 Index was outside the bounds of the array.
+[    42.835 ms] UART0: 1067 Index was outside the bounds of the array.
+[    42.842 ms] UART0: 1358 Index was outside the bounds of the array.
+[    42.845 ms] UART0: number 1500
+[    42.853 ms] UART0: 1552 Index was outside the bounds of the array.
+[    42.861 ms] UART0: 2813 Index was outside the bounds of the array.
+[    42.861 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

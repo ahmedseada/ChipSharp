@@ -1,0 +1,7 @@
+booting {program} (16 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.061 ms] UART0: Unhandled exception. System.ArgumentException: '-5' cannot be greater than -1000000.
+[     0.061 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b38, e.g. a division by zero

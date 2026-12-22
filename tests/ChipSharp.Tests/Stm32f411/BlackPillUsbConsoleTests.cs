@@ -67,7 +67,7 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
 
         var usb = Targets.Load("blackpill-f411-usb");
         Assert.Equal(["blackpill-f411-usb", "blackpill-f411", "stm32f411ce", "armv7m"], usb.InheritanceChain);
-        Assert.Equal(("probe-rs", "STM32F411CE", "Black Pill"), (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
+        Assert.Equal(("stlink", "STM32F411CE", "Black Pill"), (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
         Assert.Equal(("0x1209", "0x0001", "ChipSharp", "ChipSharp Black Pill"),
             (usb.Setting("usb.vid"), usb.Setting("usb.pid"), usb.Setting("usb.manufacturer"), usb.Setting("usb.product")));
         Assert.Equal("ChipSharp STM32F411", Targets.Load("stm32f411ce").Setting("usb.product"));
@@ -315,7 +315,8 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
         Assert.Equal(parent.Emulate, tools.Emulate);
         Assert.Equal(parent.Drivers, tools.Drivers);
         Assert.Equal(["llvm"], tools.Build);
-        Assert.Equal(["probe-rs"], tools.Flash);
+        Assert.Empty(tools.Flash);                    // stlink, ChipSharp's own
+        Assert.Equal(["probe-rs"], tools.Fallback);
         Assert.Equal(["renode"], tools.Emulate);
         Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], tools.Drivers);
 
@@ -331,9 +332,9 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
 
         var lines = text.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal([
-            $"Tools for {board} (build, flash), the tools folder {root}:",
+            $"Tools for {board} (build), the tools folder {root}:",
             @"  llvm         build    found    D:\Tools\llvm\llvm.exe",
-            @"  probe-rs     flash    found    D:\Tools\probe-rs\probe-rs.exe",
+            "  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the board's own flasher)",
             "  (--with-emulators adds renode: what the repository's simulators and emulators run on)",
             "Drivers, which chipsharp setup does not install:",
             "  ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig",

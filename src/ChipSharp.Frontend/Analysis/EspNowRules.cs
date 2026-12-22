@@ -5,14 +5,15 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's EspNow on a target: a program that calls it needs a target whose file says <c>"espNow": true</c>
-/// among its capabilities. No target says so yet (networking's step 0 is the API and its checks): a stand-in on the PC
-/// comes next, then the ESP32-S3 and ESP32 boards, whose ESP-IDF build gets an ESP-NOW feature beside Wifi's (then this
-/// rule asks <see cref="EspIdfRules.Lets"/> as <see cref="WifiRules"/> does). On any other target a call is a problem,
-/// which says why: the target has no ESP32 radio (none at all, or another maker's, the Pico W's, which does not speak
-/// ESP-NOW), or an ESP32 radio ChipSharp does not drive yet (the ESP32-C3's, C5's and C6's: an Espressif chip whose file
-/// says <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs Wifi there but not ESP-NOW yet (the PC, the ESP32-S3 and
-/// ESP32 boards). ChipSharp.Hardware's MacAddress alone is no problem anywhere. The whole-program pass applies it when it
-/// checks a program for a target; checked without one, a program may use EspNow.
+/// among its capabilities: the PC (host.json: a stand-in with scripted peers; not its Linux build, whose "linux" part
+/// turns it off). The ESP32-S3 and ESP32 boards come next, whose ESP-IDF build gets an ESP-NOW feature beside Wifi's
+/// (then this rule asks <see cref="EspIdfRules.Lets"/> as <see cref="WifiRules"/> does). On any other target a call is a
+/// problem, which says why: the target has no ESP32 radio (none at all, or another one: the Pico W's, which does not
+/// speak ESP-NOW, the ESP8266's), or an ESP32 radio ChipSharp does not drive yet (the ESP32-C3's, C5's and C6's: an
+/// ESP32 chip whose file says <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs Wifi there but not ESP-NOW yet (the
+/// ESP32-S3 and ESP32 boards), or it is the PC's Linux build. ChipSharp.Hardware's MacAddress alone is no problem
+/// anywhere. The whole-program pass applies it when it checks a program for a target; checked without one, a program may
+/// use EspNow.
 /// </summary>
 internal static class EspNowRules
 {
@@ -29,17 +30,19 @@ internal static class EspNowRules
             return false;
         }
 
-        return NetRules.Refuse(methods, EspNow, problems, () => WifiRules.Runs(target)
-            ? Unsupported.EspNowNotYet(target.Name)
-            : WifiRules.Radio(target) is { } radio && IsEspressif(target)
-                ? Unsupported.EspNowRadioNotSupported(target.Name, radio)
-                : Unsupported.NoEspNow(target.Name));
+        return NetRules.Refuse(methods, EspNow, problems, () => AccessPointRules.OnLinux(target)
+            ? Unsupported.EspNowOnLinux(target.Name)
+            : WifiRules.Runs(target)
+                ? Unsupported.EspNowNotYet(target.Name)
+                : WifiRules.Radio(target) is { } radio && IsEsp32(target)
+                    ? Unsupported.EspNowRadioNotSupported(target.Name, radio)
+                    : Unsupported.NoEspNow(target.Name));
     }
 
     /// <summary>
     /// True for a target of the ESP32 family, whose radio speaks ESP-NOW: its chain of files names an ESP32 chip
     /// (targets/chip/esp32*.json).
     /// </summary>
-    private static bool IsEspressif(TargetDescription target) =>
+    private static bool IsEsp32(TargetDescription target) =>
         target.InheritanceChain.Any(name => name.StartsWith("esp32", StringComparison.OrdinalIgnoreCase));
 }

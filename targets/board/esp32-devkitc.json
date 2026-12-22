@@ -44,14 +44,23 @@
     "psram": { "origin": "0x3F800000", "size": "0x400000" }
   },
   "link": { "heap": ["dram", "psram"] },
-  "capabilities": { "heap": "4352K" },
-  // no SD bus (ChipSharp.Hardware.SdBus) here yet: the chip has an SD/MMC host, but ChipSharp has no driver for it. For
-  // whoever writes it: ESP-IDF runs the host from the 160 MHz PLL alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which
-  // this runtime starts for I2S audio (esp32_i2s.h) and could start for the host too; the manual's own Table 7.2-3 (v5.9)
-  // says the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can
-  // show. What chipsharp check says then
+  "capabilities": {
+    "heap": "4352K",
+    // ChipSharp.Hardware.SdBus: the chip's SD/MMC host, four data lines, with its clock from the chip's PLL
+    // (src/ChipSharp.Runtime.Esp32's esp32_sdmmc.h), for a card on a breakout with all four; its pins are the chip file's
+    // "sdBus.clock" and the others. Not yet tried on a real board
+    "sdBus": true
+  },
+  // What to mind of the SD bus's pins on this board, where a program gives one to SdBus.Open or new SdCardSdio(...) as a
+  // constant: chipsharp check warns of it in place of "pinWarnings" below, which are for a pin's other uses. A card's lines
+  // need pull-ups, and three of them are strapping pins (ESP32 datasheet v5.3, chapter 3; ESP-IDF v6.1.1's
+  // sd_pullup_requirements.rst, "Conflicts Between Bootstrap and SDIO on DAT2" and "Download Mode Not Working")
   "sdBus": {
-    "why": "The chip has one, but ChipSharp does not drive it on the ESP32 yet. Use the card on an SPI bus: ChipSharp.Components' SdCard, with Fat and ExFat over it as they are."
+    "pinWarnings": {
+      "2": "the SD bus's data line 0 and a strapping pin: a pull-up on it, which a card's breakout may have, holds it high at reset and keeps the ROM from its download mode, so esptool cannot flash the board. Take this wire off to flash",
+      "12": "the SD bus's data line 2 and a strapping pin (MTDI): a pull-up on it, which a card's breakout may have, holds it high at reset and sets the flash's voltage to 1.8 V, and the WROOM-32's 3.3 V flash does not start. Take a breakout with none on DAT2: the bus turns the chip's own on once the program runs",
+      "15": "the SD bus's command line and a strapping pin (MTDO): held low at reset, it silences the ROM's messages on UART0, and nothing else"
+    }
   },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
   // (behind ESP-IDF's bootloader too, which leaves it on the PLL at 80 MHz: targets/chip/esp32.json). The build takes no

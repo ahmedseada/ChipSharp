@@ -181,14 +181,14 @@
     // SOC_TWAI_CONTROLLER_NUM 1): espressif_twai.c with esp32_twai.h, which a build adds for a program that uses Can ("can"
     // below). Not yet tried on a real board
     "can": 1,
-    // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
-    // ChipSharp.Hardware.Ble and BleSerial saying so
+    // the freestanding build has no Bluetooth LE: a program that uses Ble or BleSerial is built with ESP-IDF, whose
+    // NimBLE host runs the chip's radio ("ble" and "espIdf.ble" below: Bluetooth LE step 7)
     "ble": false
   },
   // The chip's own Bluetooth radio (DS: "Bluetooth v4.2 BR/EDR and Bluetooth LE"; ESP-IDF v6.1.1's soc_caps.h
-  // SOC_BLE_SUPPORTED and SOC_BT_CLASSIC_SUPPORTED, no SOC_BLE_50_SUPPORTED), which ChipSharp does not drive yet:
-  // chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial saying so ("ble": false above). Planned: through
-  // ESP-IDF's NimBLE host, in the ESP-IDF build of Wi-Fi (docs/hardware/ble.md)
+  // SOC_BLE_SUPPORTED and SOC_BT_CLASSIC_SUPPORTED, no SOC_BLE_50_SUPPORTED). The freestanding build above does not drive
+  // it ("ble": false); a program that uses ChipSharp.Hardware.Ble or BleSerial is built with ESP-IDF, whose NimBLE host
+  // drives its Bluetooth LE ("espIdf.ble" below, docs/hardware/ble.md); classic Bluetooth is not ChipSharp's
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // 0x1000, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's SPIEraseSector, SPIWrite
@@ -261,7 +261,24 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false, "camera": false, "spiPeripheral": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "i2s": false, "can": 0, "uartLine": false, "camera": false, "spiPeripheral": false, "sdBus": false,
+      // ChipSharp.Hardware.Net: lwIP's sockets, for a program that uses Net (networking's N2, EspIdfBuild.Net:
+      // src/ChipSharp.Runtime.EspIdf/espidf_net.c under src/ChipSharp.Runtime.Shared/chipsharp_net.c)
+      "net": true },
+    // Bluetooth LE (step 7): a program that uses Ble or BleSerial is built with ESP-IDF as one that uses Wifi is, its radio
+    // through ESP-IDF's NimBLE host (src/ChipSharp.Runtime.EspIdf/espidf_ble.c; sdkconfig.ble), beside Wi-Fi in one
+    // program through ESP-IDF's coexistence. "roles": what that build drives, every role of the API (the nRF52840's
+    // "ble.roles" names the same); "stackServices": the GATT services NimBLE makes itself (ble_svc_gap_init and
+    // ble_svc_gatt_init, ESP-IDF v6.1.1's components/bt/host/nimble/nimble/nimble/host/services/gap and gatt), which
+    // chipsharp check keeps a program's characteristics out of (a GATT server has one of each: Bluetooth Core v5.4, Vol 3,
+    // Part C, 12 and Part G, 7); "heapWithWifi": the managed heap of a program that uses Wifi and Ble together, 32 KB, not
+    // 64 (the ESP32-CAM's heap is in its PSRAM: it keeps its "heap"): with Bluetooth on, the controller keeps 54.8 KB at
+    // the start of the static DRAM (the generated sdkconfig's
+    // CONFIG_BTDM_RESERVE_DRAM 0xdb5c; esp_system/ld/esp32/memory.ld.in: dram0_0_seg from 0x3FFB0000 plus it), and a 64 KB
+    // heap beside Wi-Fi's and NimBLE's data overflowed dram0_0_seg by 8,040 bytes (2026-12-22); 32 KB leaves ESP-IDF's
+    // own heap, which both radios allocate from, the rest (a guess with room, for the first board to measure:
+    // Memory.SystemFree). A program that uses Ble alone keeps the 64 KB (its DRAM 192.7 KB of 249.7 KB)
+    "ble": { "roles": ["beacon", "peripheral", "serial"], "stackServices": { "1800": "Generic Access", "1801": "Generic Attribute" }, "heapWithWifi": "32K" },
     "i2c": { "frequency": [2442, 1000000] },
     "spi": { "frequency": [153, 40000000] },
     "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]
@@ -288,6 +305,11 @@
     // an RMT channel's output signal reaches any pin that can drive through the GPIO matrix (gpio_sig_map.h
     // RMT_SIG_OUT0_IDX-RMT_SIG_OUT7_IDX, 87-94): the outputs above
     "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+    // the SD bus's lines (SdBus, SdCardSdio): the second slot of the SD/MMC host, HS2, whose signals have these pads alone, by
+    // the IO MUX (TRM v5.9, Table 6.10-1, function 3; no signal of them in the GPIO matrix, Table 6.9-1). The first slot,
+    // HS1, is on GPIO 6-11, the SPI flash's. A board that has the bus says so in its "capabilities" ("sdBus")
+    "sdBus.clock": [14], "sdBus.command": [15],
+    "sdBus.data0": [2], "sdBus.data1": [4], "sdBus.data2": [12], "sdBus.data3": [13],
     // a PCNT unit's signal input reads any pin through the GPIO matrix (gpio_sig_map.h PCNT_SIG_CH0_IN0-7)
     "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]
   },

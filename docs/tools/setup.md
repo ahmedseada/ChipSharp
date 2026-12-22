@@ -36,7 +36,7 @@ chipsharp setup -t <board>                     installs what the board needs to 
 chipsharp setup -t <board> --check             only says where each tool is, or that it is missing
 chipsharp setup --all                          every board's tools
 chipsharp setup -t <board> --with-emulators    the emulators' tools too
-chipsharp setup -t <board> --with-wifi         what a program that uses Wifi builds with too (the ESP32-S3 boards)
+chipsharp setup -t <board> --with-wifi         what a program that uses Wifi or Ble builds with too (the ESP32 boards)
 chipsharp setup -t <board> --with-fallback     the outside tool the board's own flasher replaced too (--flasher)
 chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 ```
@@ -47,7 +47,7 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `--all` | Every target's tools together |
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
 | `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
-| `--with-wifi` | Also what a program that uses Wifi builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
+| `--with-wifi` | Also what a program that uses Wifi (or Ble, Bluetooth LE) builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc`, `esp32-cam`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
 | `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
 | `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
@@ -268,7 +268,8 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 ### What a program that uses Wifi builds with
 
 On the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF app ([A program that uses Wi-Fi: the ESP-IDF
-build](../targets/esp-idf.md)). Its tools are the chip file's `"tools"."wifi"`, installed only with `--with-wifi`
+build](../targets/esp-idf.md)), and so is a program that calls Ble or BleSerial (Bluetooth LE step 7: the same tools,
+nothing more to install). Its tools are the chip file's `"tools"."wifi"`, installed only with `--with-wifi`
 (the coordinator's decision of 2026-12-20: about 0.8 GB to download that a board without a Wi-Fi program does not need):
 809,182,380 bytes, 771.7 MB, for `esp32s3-devkitc` and `esp32s3-n16r8`, about 2.4 GB once unpacked, besides the board's
 own tools above; and each configuration a program is built with keeps a project of about 120 MB. The

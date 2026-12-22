@@ -30,6 +30,10 @@
          (Winsock 2) under it -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_net.c" LogicalName="chipsharp_net.c" />
     <EmbeddedResource Include="chipsharp_net_windows.c" LogicalName="chipsharp_net_windows.c" />
+    <!-- the Wi-Fi access point's stand-in (a target with "wifiAccessPoint"), and ESP-NOW's, with its scripted peers and
+         trace (a target with "espNow") -->
+    <EmbeddedResource Include="chipsharp_access_point_windows.c" LogicalName="chipsharp_access_point_windows.c" />
+    <EmbeddedResource Include="chipsharp_espnow_windows.c" LogicalName="chipsharp_espnow_windows.c" />
     <EmbeddedResource Include="chipsharp_chkstk.S" LogicalName="chipsharp_chkstk.S" />
     <!-- objects, the allocator and the garbage collector, shared with the other runtimes; and what they need from Windows -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />

@@ -40,16 +40,15 @@ namespace ChipSharp.Components;
 /// (<see cref="NetError.NotSupported"/>): an ESP-AT modem has one listener.
 /// </para>
 /// <para>
-/// HTTP, MQTT and SNTP clients (coming in ChipSharp.Components) keep the network they are given by value, so they take a
+/// HTTP, MQTT and SNTP clients (HttpClient, MqttClient, Sntp) keep the network they are given by value, so they take a
 /// part with no state of its own in the struct: <see cref="NetStack"/>, whose state is the runtime's; a modem's
 /// (<c>EspAtNet</c>, whose state is the static <c>EspAt</c>'s); later a W5500's, whose state is in the chip. A part that
 /// keeps state in its struct (<c>EspAtCore</c>) is passed by <c>ref</c> to code of the program's own, as for
 /// <see cref="IWifi"/>.
 /// </para>
 /// <para>
-/// Now: the PC's own sockets through <see cref="NetStack"/>. To come, behind this interface: ESP-IDF's lwIP through
-/// <see cref="NetStack"/>, ESP-AT modems (<c>EspAtNet</c>, and <c>EspAtCore</c> as an INetwork), and the W5500
-/// (docs/hardware/net.md).
+/// Now: the PC's own sockets and ESP-IDF's lwIP through <see cref="NetStack"/>. To come, behind this interface: ESP-AT
+/// modems (<c>EspAtNet</c>, and <c>EspAtCore</c> as an INetwork), and the W5500 (docs/hardware/net.md).
 /// </para>
 /// </remarks>
 public interface INetwork
@@ -110,7 +109,8 @@ public interface INetwork
 /// <remarks>
 /// A readonly struct with no fields: the target has one stack, <see cref="Net"/>'s, and the struct only reaches it, so it
 /// may be copied and kept by value (an HTTP or MQTT client keeps it so). Where <see cref="Net"/> runs, it runs, and
-/// <c>chipsharp check</c> refuses it where it refuses <see cref="Net"/> (the PC runs it so far: docs/hardware/net.md).
+/// <c>chipsharp check</c> refuses it where it refuses <see cref="Net"/> (the PC and the ESP32-S3 and ESP32 boards run it:
+/// docs/hardware/net.md).
 /// On .NET itself its members reach ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </remarks>
 public readonly struct NetStack : INetwork

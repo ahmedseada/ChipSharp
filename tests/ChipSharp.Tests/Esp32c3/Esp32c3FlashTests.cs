@@ -27,11 +27,11 @@ public sealed class Esp32c3FlashTests : IDisposable
     }
 
     [Fact]
-    public void The_C6_is_flashed_by_esptool_at_0x0()
+    public void The_C3_is_flashed_by_esptool_at_0x0()
     {
         var board = Shipped.Load("esp32c3-supermini");
 
-        Assert.Equal("esptool", board.Flasher);
+        Assert.Equal("esp-rom", board.Flasher);   // ChipSharp's own (wave 6); esptool, with these settings: --flasher esptool
         Assert.Equal(C3, EsptoolSettings.Read(board));
         Assert.Equal(["--chip", "esp32c3", "-p", "COM5", "-b", "460800", "write-flash", "0x0", @"C:\Blink\Blink.rom.bin"],
             EsptoolFlasher.Arguments(C3, 5, "COM5", @"C:\Blink\Blink.rom.bin"));

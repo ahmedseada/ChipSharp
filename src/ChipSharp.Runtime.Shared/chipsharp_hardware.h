@@ -659,7 +659,8 @@ chipsharp_i32 ChipSharp_Runtime_ExternalFlashErase(chipsharp_i32 offset, chipsha
 // ---- SD bus: ChipSharp.Hardware.SdBus (sdBus) -----------------------------------------------------------------------
 //
 // The 4-bit SD bus of a chip with an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the
-// ESP32-S3's SD/MMC host): commands with their answers, and blocks of 512 bytes. The bus alone, no card's protocol.
+// SD/MMC host of the ESP32 and the ESP32-S3): commands with their answers, and blocks of 512 bytes. The bus
+// alone, no card's protocol.
 // ChipSharp.Library checks a command's number (0 to 63), the answer's kind, the lines (1 or 4), the word (0 to 3) and
 // the block's length (512); these check the pins and the clock, and stop a program that has not opened the bus. What
 // Command, Read and Write give is SdBusResult's number: 0 done, 1 no answer, 2 the answer's CRC (or it was another
@@ -902,8 +903,8 @@ chipsharp_i32 ChipSharp_Runtime_UsbDiskConnected(void) CHIPSHARP_REENTRANT;
 // program with a message for one that is not open or not of the kind the function takes. Every function waits for the
 // stack or reads its state under the stack's lock, so a handler never calls one; one called while the program holds
 // the interrupts off (Interrupts.Off) stops the program with a message. chipsharp_net.c, the core every IP stack
-// shares, defines them over a port of each runtime's: the PC has them ("net": true in host.json: Windows' own sockets,
-// chipsharp_net_windows.c); no chip yet. A program that never uses Net links none of them.
+// shares, defines them over each runtime's port: the PC's (host.json's "net": Winsock, chipsharp_net_windows.c) and the
+// ESP32-S3's and ESP32's ESP-IDF builds' (lwIP, espidf_net.c). A program that never uses Net links none of them.
 
 // Net.Resolve: the first IPv4 address of the host, host_count bytes of UTF-8: a dotted address ("10.0.2.2") read with no
 // network call, else a name asked of the name server, waiting at most timeout milliseconds; 0 when there is none
@@ -976,8 +977,8 @@ chipsharp_i32 ChipSharp_Runtime_NetSockets(void);
 // (ESP-IDF's at 192.168.4.1). Its functions are AccessPoint..., not Wifi..., so that the ESP-IDF build's Wifi feature,
 // whose functions are those named ChipSharp_Runtime_Wifi..., does not need them. ChipSharp.Library checks the name
 // (1 to 32 bytes of UTF-8), the password (none, or 8 to 63 bytes), the channel (1 to 13) and the stations (1 to 15).
-// Start and Stop wait for the radio, so a handler never calls them; the reads give static state. No target has these
-// yet (no file says "wifiAccessPoint": true); a program that never uses WifiAccessPoint links none of them.
+// Start and Stop wait for the radio, so a handler never calls them; the reads give static state. The PC has these as
+// a stand-in (host.json says "wifiAccessPoint": true), no chip yet; a program that never uses WifiAccessPoint links none of them.
 
 // WifiAccessPoint.Start: the access point named by name_count bytes of UTF-8, with password_count bytes of password (none
 // for an open network), on channel, for at most max_stations stations at a time: 1 once it is up; 0 when the radio did
@@ -1005,7 +1006,7 @@ chipsharp_i32 ChipSharp_Runtime_AccessPointStations(void) CHIPSHARP_REENTRANT;
 // bits). Messages that come wait in a queue (8) until read; one that comes while it is full is dropped.
 // ChipSharp.Library checks the channel (0 to 13), a message's length and the timeout (above 0). Start and Stop wait for
 // the radio and Send for the acknowledgement, so a handler never calls them; Receive, Available and the reads take the
-// queue under a spinlock, which a handler may. No target has these yet (no file says "espNow": true); a program that
+// queue under a spinlock, which a handler may. The PC has these as a stand-in (host.json says "espNow": true), no chip yet; a program that
 // never uses EspNow links none of them.
 
 // EspNow.Start: the radio up for ESP-NOW on channel (1 to 13; 0: the station's while it is joined, else 1): 1 once it is;

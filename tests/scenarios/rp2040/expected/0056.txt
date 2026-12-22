@@ -1,0 +1,7 @@
+booting {program} (21 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.059 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 cannot make a PWM frequency of 5 Hz: it makes 8 Hz to 62500000 Hz. (Parameter 'frequency')
+[     0.060 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a8a, e.g. a division by zero

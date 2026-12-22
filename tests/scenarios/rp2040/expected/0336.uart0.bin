@@ -1,0 +1,2 @@
+False
+Unhandled exception. System.InvalidCastException: Unable to cast object of type 'Circle' to type 'IShape'.

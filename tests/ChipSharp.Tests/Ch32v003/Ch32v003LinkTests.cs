@@ -102,8 +102,8 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Equal("""{"sck":[21],"tx":[22],"rx":[23]}""", board.Settings["spi"]!["buses"]!.AsArray().Single()!.ToJsonString());
         Assert.Equal(("[5861,400000]", "[187500,24000000]", "[1,24000000]"), (board.Settings["i2c"]!["frequency"]!.ToJsonString(),
             board.Settings["spi"]!["frequency"]!.ToJsonString(), board.Settings["pwm"]!["frequency"]!.ToJsonString()));
-        // from the board: the raw flash, which wlink writes through a WCH-LinkE
-        Assert.Equal(("bin", "wlink", "CH32V003"), (board.Image, board.Flasher, board.Setting("wlink.chip")));
+        // from the board: the raw flash, which ChipSharp's own client writes through a WCH-LinkE (wch-link; wlink: --flasher wlink)
+        Assert.Equal(("bin", "wch-link", "CH32V003"), (board.Image, board.Flasher, board.Setting("wlink.chip")));
         // from the board
         Assert.Equal("48000000", board.Setting("clockHz"));
         Assert.Empty(board.Pins); // the board's LEDs are on a header, wired to no pin

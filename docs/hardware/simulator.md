@@ -19,6 +19,11 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 0:0x57=max30102@72` | A pulse sensor with a finger on it, its heart at 72 a minute (30 to 240) |
 | `--i2c 0:0x51=pcf8563@2026-12-22T18:00:00`, `pcf8563@halted` | A real-time clock, as the DS1307 below, with its alarm; `halted` is a new one, whose time is not to be trusted (`devices/io-parts.mjs`) |
 | `--i2c 0:0x5A=mpr121@9`, `0:0x20=pcf8575@32768`, `0:0x60=mcp4725` | A touch controller with pads 0 and 3 touched (the number's bits; `@overcurrent`: stopped by its fault), an I/O expander with P17 held low, and a DAC: `MCP4725 0x60 output 1241 of 4096` |
+| `--i2c 0:0x62=scd4x`, `0:0x58=sgp30`, `0:0x53=ens160` | Air sensors, each with its datasheet's waits (`devices/air.mjs`): 500 ppm, 25 °C and 37 % every 5 s (`scd4x@fast`: every 0.1 s; `@badcrc`: every second one with a wrong CRC); 125 ppb after 15 s (`sgp30@badcrc`); an ENS160 that warms up, or `@warm`, `@new`, `@invalid`, `@nomisr`, `@noise`. These and the rows below, down to the MH-Z19's, are not in chipsim |
+| `--i2c 0:0x5A=mlx90614`, `0:0x10=veml7700@1658`, `0:0x53=ltr390@200:550` | An infrared thermometer at 28.75 °C (`@badpec`, `@flag`: its error flag), and light sensors in a light of so many lux and a UV index of 5.5 (`devices/light-heat.mjs`) |
+| `--i2c 0:0x68=mpu9250`, `0:0x28=bno055` | A motion sensor with its magnetometer on its auxiliary bus (`@6500`: without one; `@overflow`: a magnet close by), and an orientation sensor at a heading of 123.4 degrees (`@running` since before the program, `@failed` its own test, `@reset`: its power dips after 1.5 s) (`devices/motion-fusion.mjs`) |
+| `--i2c 0:0x24=pn532`, `--spi 0=pn532@17` | An NFC reader with an NTAG213 that has a link and a text (`devices/pn532.mjs`); `pn532@none` (on SPI `pn532@17=none`), `classic`, `bank`, `long`, `blank`, `evil`, `records`, `badsum`, `mute`: other cards, wrong lengths and checksums, a chip that never answers |
+| `--serial 1=pms5003`, `--serial 1=mhz19` | A dust sensor and a CO2 sensor on UART1 (`devices/air-serial.mjs`): `@settled` on for long, `@noise` wrong checksums and stray bytes, `@silent`, and `pms5003@asleep` |
 | `--i2c 1:0x50=stuck` | A device that holds the clock low once addressed: the transfer gives up |
 | `--spi 0=74hc595@17` | A 74HC595 on SPI0, its latch on GPIO 17: its outputs reported like pins (`SPI0 74HC595 Q3 high`) |
 | `--spi 0=loopback`, `--spi 1=loopback@13` | RX wired to TX: every byte comes back (with a pin: only while it is low) |
@@ -73,12 +78,18 @@ controller of the first joined to the second's, which its program has made a dev
 ```powershell
 node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.uf2 --i2c 0=0 --ms 200         # the two boards' I2C0
 node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200   # a Pico's SPI0, an Uno's
+node tools/rp2040-sim/two-chips.mjs Sender.uf2 Receiver.hex --uart 1=0 --ms 100          # a Pico's UART1, an Uno's port
 ```
 
 | Option | What it joins |
 |---|---|
 | `--i2c 0=0` | The first board's bus 0 to the second's bus 0 |
 | `--spi 0=0@17=17` | The two SPI buses, TX to RX both ways, and the first board's pin 17 (its chip select) to the second's select pin 17 |
+| `--uart 1=0` | The first board's UART1 and the second's UART0, each TX to the other's RX |
+| `--lin 1=1` | The two UARTs on one wire, as on a LIN bus |
+| `--low 60us@12.3ms` | Something else holds that line low from 12.3 ms on, for 60 µs |
+| `--input B14=low` | The second board's pin 14 driven from outside, as a button would; with `@100ms` from then on |
+| `--show B13` | Prints each change of the second board's pin 13 |
 | `--wire 15=14` | The first board's pin 15, an output, to the second's pin 14 |
 | `--late 300` | The second board starts 300 µs after the first |
 | `--ms 200` | How long it runs, in simulated time |
@@ -86,6 +97,22 @@ node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --
 The first board's lines begin with `A:`, the second's with `B:`. The device's side of the buses is in
 `device-mode.mjs` (here and in `tools/avr-sim`), as rp2040js, rp2350js and avr8js have only the controller's; it was
 written from the datasheets, and prints a line where a program does what they forbid. `run.mjs` is as it was.
+
+### Two serial ports on one line
+
+With `--uart` or `--lin` the line has levels and times (`tools/rp2040-sim/uart-wire.mjs`): each UART puts its bits on it
+and reads it in the middle of each bit. So a break is a line held low, two ends that talk at once disturb each other, and
+`--low` changes the bit it hits. Each frame is a line of its own, once the next break begins or nothing has come for 3 ms:
+
+```
+[    15.243 ms] line: break 678.8 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    12.985 ms] line: something holds it low for 45 us
+```
+
+The bytes are decimal, the first 12 of them; `apart` is the longest time from one start bit to the next. The port `--uart`
+or `--lin` uses is not printed as text, so a program on an Uno says what it found with its pins (`--show`). The RP2040's
+and RP2350's receive interrupt comes as their datasheets have it, at 16 bytes or after 32 bits of quiet, where `run.mjs`
+raises it for each byte; the ATmega328P holds two bytes, and one more is lost and printed. Not with `--late`.
 
 `tools/stm32-sim/device-mode.mjs` runs a Blue Pill's or a Black Pill's program as the device in Renode, with a script as
 the controller (`w 66 1 200` a write, `r 66 2` a read, `t 1000000 1 2 3` an SPI transfer at 1 MHz; its first lines list
@@ -148,12 +175,42 @@ after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` te
 |---|---|
 | `--serial 1=dfplayer`, `@boot`, `@nocard`, `@silent` | A DFPlayer Mini (`devices/dfplayer.mjs`): on for long, starting with the board, without a card, or never answering |
 | `--serial 1=tmc2209`, `@1` to `@3`, `@noisy`, `@deaf` | A TMC2209's one-wire port and registers (`devices/tmc2209.mjs`), at address 0 or another, with each third answer spoilt or each third write lost |
+| `--serial 1=espat`, `@3.3`, `@1.7`, `@example.com=127.0.0.1:8080`, `@silent`, `@restart=1500`, `@any`; several with commas | An ESP-AT Wi-Fi modem (`devices/espat.mjs`), its connections the PC's own sockets: [below](#a-wi-fi-modem-with-real-connections) |
 | `--serial 1=modbus`, `@8n1`, `@echo`, `@echoless`, `@junk`, `@wrong`, `@cut`, `@other`, `@fast`, `@slow`, `@noise` | A Modbus RTU unit, number 17 (`devices/modbus-unit.mjs` says what each does); with `--uart-timing`, so that `Uart.WaitSent` waits |
+
+`tools/avr-sim/run.mjs` has `--serial` too, for the Uno's one port: `--serial 0=espat`, with the same devices. The console's text
+goes to the device there, as on the board.
 
 Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` too: `--spi 0=mcp2515@17=8,500000` is
 an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
 shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
 in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
+
+### A Wi-Fi modem with real connections
+
+`--serial 1=espat` is a module with Espressif's AT firmware, for `EspAt` and `EspAtNet`
+([Wi-Fi modem](../components/radio-parts.md#wi-fi-modem-esp-at)). A connection the simulated program makes is a connection of
+the PC, so it can be tried against a real server that runs there:
+
+```
+node tools/rp2040-sim/run.mjs PicoEspAtWeb.uf2 --ms 60000 --serial 1=espat@example.com=127.0.0.1:8080
+node tools/avr-sim/run.mjs UnoWeb.hex --ms 20000 --serial 0=espat@1.7,web.test=127.0.0.1:8080
+```
+
+- **It connects to `127.0.0.1` alone, the PC itself**, and sends datagrams there alone. With `any` it reaches other addresses
+  too, and knows the names the PC knows: only for a program you trust with your network. A server in the program
+  (`AT+CIPSERVER`) listens on `127.0.0.1` always, on the program's port. A UDP socket is on `127.0.0.1` too, except with `any` and a peer
+  elsewhere: it is then open on every network the PC is on, so that answers arrive.
+- `example.com=127.0.0.1:8080` lets a name stand for a server on the PC; without a port, on the port the program asks for. The
+  name gets an address of its own, `203.0.113.1` and up. A name that is not given is not found.
+- `3.3`, `2.2` (the one without an option), `1.7` and `1.6` choose the firmware whose commands and answers it has;
+  `silent` never answers; `restart=1500` starts again at 1.5 s.
+- Any network can be joined with any password, but the network `none` (reason 3) and the password `wrong` (reason 2).
+- While something is open, the simulated time does not run ahead of the PC's, so a timeout is as long as on a board.
+
+It prints what its network does: `UART1 ESP-AT joins lab`, `link 4: connected to 127.0.0.1:8080`, `link 0: a client from
+127.0.0.1:50123`, `link 4: ended by the other side, 1353 bytes received`. It is written from Espressif's documents, not from a
+module, so it proves the program and the driver against those documents, no more.
 
 ## Serial line control in the simulators
 

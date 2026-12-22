@@ -1,0 +1,539 @@
+booting {program} (13 UF2 blocks), running 80 ms of simulated time
+[     0.022 ms] GPIO15 input pull-up
+[     5.001 ms] GPIO15 low
+[     5.001 ms] GPIO15 input pull-up
+[     5.002 ms] input: GPIO15 low
+[     5.061 ms] input: GPIO15 high
+[     5.301 ms] GPIO15 low
+[     5.301 ms] GPIO15 input pull-up
+[     5.316 ms] input: GPIO15 low
+[     5.361 ms] input: GPIO15 high
+[     5.601 ms] GPIO15 low
+[     5.601 ms] GPIO15 input pull-up
+[     5.630 ms] input: GPIO15 low
+[     5.661 ms] input: GPIO15 high
+[     5.901 ms] GPIO15 low
+[     5.901 ms] GPIO15 input pull-up
+[     5.913 ms] input: GPIO15 low
+[     5.961 ms] input: GPIO15 high
+[     6.201 ms] GPIO15 low
+[     6.201 ms] GPIO15 input pull-up
+[     6.228 ms] input: GPIO15 low
+[     6.261 ms] input: GPIO15 high
+[     6.501 ms] GPIO15 low
+[     6.501 ms] GPIO15 input pull-up
+[     6.510 ms] input: GPIO15 low
+[     6.561 ms] input: GPIO15 high
+[     6.801 ms] GPIO15 low
+[     6.801 ms] GPIO15 input pull-up
+[     6.824 ms] input: GPIO15 low
+[     6.861 ms] input: GPIO15 high
+[     7.101 ms] GPIO15 low
+[     7.101 ms] GPIO15 input pull-up
+[     7.107 ms] input: GPIO15 low
+[     7.161 ms] input: GPIO15 high
+[     7.401 ms] GPIO15 low
+[     7.401 ms] GPIO15 input pull-up
+[     7.421 ms] input: GPIO15 low
+[     7.461 ms] input: GPIO15 high
+[     7.701 ms] GPIO15 low
+[     7.701 ms] GPIO15 input pull-up
+[     7.704 ms] input: GPIO15 low
+[     7.761 ms] input: GPIO15 high
+[     8.001 ms] GPIO15 low
+[     8.001 ms] GPIO15 input pull-up
+[     8.018 ms] input: GPIO15 low
+[     8.061 ms] input: GPIO15 high
+[     8.301 ms] GPIO15 low
+[     8.301 ms] GPIO15 input pull-up
+[     8.333 ms] input: GPIO15 low
+[     8.361 ms] input: GPIO15 high
+[     8.601 ms] GPIO15 low
+[     8.601 ms] GPIO15 input pull-up
+[     8.616 ms] input: GPIO15 low
+[     8.661 ms] input: GPIO15 high
+[     8.901 ms] GPIO15 low
+[     8.901 ms] GPIO15 input pull-up
+[     8.930 ms] input: GPIO15 low
+[     8.961 ms] input: GPIO15 high
+[     9.201 ms] GPIO15 low
+[     9.201 ms] GPIO15 input pull-up
+[     9.213 ms] input: GPIO15 low
+[     9.261 ms] input: GPIO15 high
+[     9.501 ms] GPIO15 low
+[     9.501 ms] GPIO15 input pull-up
+[     9.527 ms] input: GPIO15 low
+[     9.561 ms] input: GPIO15 high
+[     9.801 ms] GPIO15 low
+[     9.801 ms] GPIO15 input pull-up
+[     9.809 ms] input: GPIO15 low
+[     9.861 ms] input: GPIO15 high
+[    10.101 ms] GPIO15 low
+[    10.101 ms] GPIO15 input pull-up
+[    10.124 ms] input: GPIO15 low
+[    10.161 ms] input: GPIO15 high
+[    10.401 ms] GPIO15 low
+[    10.401 ms] GPIO15 input pull-up
+[    10.406 ms] input: GPIO15 low
+[    10.461 ms] input: GPIO15 high
+[    10.701 ms] GPIO15 low
+[    10.701 ms] GPIO15 input pull-up
+[    10.721 ms] input: GPIO15 low
+[    10.761 ms] input: GPIO15 high
+[    11.001 ms] GPIO15 low
+[    11.001 ms] GPIO15 input pull-up
+[    11.004 ms] input: GPIO15 low
+[    11.061 ms] input: GPIO15 high
+[    11.301 ms] GPIO15 low
+[    11.301 ms] GPIO15 input pull-up
+[    11.318 ms] input: GPIO15 low
+[    11.361 ms] input: GPIO15 high
+[    11.601 ms] GPIO15 low
+[    11.601 ms] GPIO15 input pull-up
+[    11.633 ms] input: GPIO15 low
+[    11.661 ms] input: GPIO15 high
+[    11.901 ms] GPIO15 low
+[    11.901 ms] GPIO15 input pull-up
+[    11.915 ms] input: GPIO15 low
+[    11.961 ms] input: GPIO15 high
+[    12.201 ms] GPIO15 low
+[    12.201 ms] GPIO15 input pull-up
+[    12.229 ms] input: GPIO15 low
+[    12.261 ms] input: GPIO15 high
+[    12.501 ms] GPIO15 low
+[    12.501 ms] GPIO15 input pull-up
+[    12.512 ms] input: GPIO15 low
+[    12.561 ms] input: GPIO15 high
+[    12.801 ms] GPIO15 low
+[    12.801 ms] GPIO15 input pull-up
+[    12.826 ms] input: GPIO15 low
+[    12.861 ms] input: GPIO15 high
+[    13.101 ms] GPIO15 low
+[    13.101 ms] GPIO15 input pull-up
+[    13.109 ms] input: GPIO15 low
+[    13.161 ms] input: GPIO15 high
+[    13.401 ms] GPIO15 low
+[    13.401 ms] GPIO15 input pull-up
+[    13.424 ms] input: GPIO15 low
+[    13.461 ms] input: GPIO15 high
+[    13.701 ms] GPIO15 low
+[    13.701 ms] GPIO15 input pull-up
+[    13.706 ms] input: GPIO15 low
+[    13.761 ms] input: GPIO15 high
+[    14.001 ms] GPIO15 low
+[    14.001 ms] GPIO15 input pull-up
+[    14.021 ms] input: GPIO15 low
+[    14.061 ms] input: GPIO15 high
+[    14.301 ms] GPIO15 low
+[    14.301 ms] GPIO15 input pull-up
+[    14.303 ms] input: GPIO15 low
+[    14.361 ms] input: GPIO15 high
+[    14.601 ms] GPIO15 low
+[    14.601 ms] GPIO15 input pull-up
+[    14.617 ms] input: GPIO15 low
+[    14.661 ms] input: GPIO15 high
+[    14.901 ms] GPIO15 low
+[    14.901 ms] GPIO15 input pull-up
+[    14.932 ms] input: GPIO15 low
+[    14.961 ms] input: GPIO15 high
+[    15.201 ms] GPIO15 low
+[    15.201 ms] GPIO15 input pull-up
+[    15.214 ms] input: GPIO15 low
+[    15.261 ms] input: GPIO15 high
+[    15.501 ms] GPIO15 low
+[    15.501 ms] GPIO15 input pull-up
+[    15.529 ms] input: GPIO15 low
+[    15.561 ms] input: GPIO15 high
+[    15.801 ms] GPIO15 low
+[    15.801 ms] GPIO15 input pull-up
+[    15.812 ms] input: GPIO15 low
+[    15.861 ms] input: GPIO15 high
+[    16.101 ms] GPIO15 low
+[    16.101 ms] GPIO15 input pull-up
+[    16.126 ms] input: GPIO15 low
+[    16.161 ms] input: GPIO15 high
+[    16.401 ms] GPIO15 low
+[    16.401 ms] GPIO15 input pull-up
+[    16.409 ms] input: GPIO15 low
+[    16.461 ms] input: GPIO15 high
+[    16.701 ms] GPIO15 low
+[    16.701 ms] GPIO15 input pull-up
+[    16.723 ms] input: GPIO15 low
+[    16.761 ms] input: GPIO15 high
+[    17.001 ms] GPIO15 low
+[    17.001 ms] GPIO15 input pull-up
+[    17.006 ms] input: GPIO15 low
+[    17.061 ms] input: GPIO15 high
+[    17.301 ms] GPIO15 low
+[    17.301 ms] GPIO15 input pull-up
+[    17.320 ms] input: GPIO15 low
+[    17.361 ms] input: GPIO15 high
+[    17.601 ms] GPIO15 low
+[    17.601 ms] GPIO15 input pull-up
+[    17.602 ms] input: GPIO15 low
+[    17.661 ms] input: GPIO15 high
+[    17.901 ms] GPIO15 low
+[    17.901 ms] GPIO15 input pull-up
+[    17.917 ms] input: GPIO15 low
+[    17.961 ms] input: GPIO15 high
+[    18.201 ms] GPIO15 low
+[    18.201 ms] GPIO15 input pull-up
+[    18.232 ms] input: GPIO15 low
+[    18.261 ms] input: GPIO15 high
+[    18.501 ms] GPIO15 low
+[    18.501 ms] GPIO15 input pull-up
+[    18.514 ms] input: GPIO15 low
+[    18.561 ms] input: GPIO15 high
+[    18.801 ms] GPIO15 low
+[    18.801 ms] GPIO15 input pull-up
+[    18.828 ms] input: GPIO15 low
+[    18.861 ms] input: GPIO15 high
+[    19.101 ms] GPIO15 low
+[    19.101 ms] GPIO15 input pull-up
+[    19.111 ms] input: GPIO15 low
+[    19.161 ms] input: GPIO15 high
+[    19.401 ms] GPIO15 low
+[    19.401 ms] GPIO15 input pull-up
+[    19.425 ms] input: GPIO15 low
+[    19.461 ms] input: GPIO15 high
+[    19.701 ms] GPIO15 low
+[    19.701 ms] GPIO15 input pull-up
+[    19.708 ms] input: GPIO15 low
+[    19.761 ms] input: GPIO15 high
+[    20.001 ms] GPIO15 low
+[    20.001 ms] GPIO15 input pull-up
+[    20.023 ms] input: GPIO15 low
+[    20.061 ms] input: GPIO15 high
+[    20.301 ms] GPIO15 low
+[    20.301 ms] GPIO15 input pull-up
+[    20.305 ms] input: GPIO15 low
+[    20.361 ms] input: GPIO15 high
+[    20.601 ms] GPIO15 low
+[    20.601 ms] GPIO15 input pull-up
+[    20.619 ms] input: GPIO15 low
+[    20.661 ms] input: GPIO15 high
+[    20.901 ms] GPIO15 low
+[    20.901 ms] GPIO15 input pull-up
+[    20.902 ms] input: GPIO15 low
+[    20.961 ms] input: GPIO15 high
+[    21.201 ms] GPIO15 low
+[    21.201 ms] GPIO15 input pull-up
+[    21.216 ms] input: GPIO15 low
+[    21.261 ms] input: GPIO15 high
+[    21.501 ms] GPIO15 low
+[    21.501 ms] GPIO15 input pull-up
+[    21.531 ms] input: GPIO15 low
+[    21.561 ms] input: GPIO15 high
+[    21.801 ms] GPIO15 low
+[    21.801 ms] GPIO15 input pull-up
+[    21.814 ms] input: GPIO15 low
+[    21.861 ms] input: GPIO15 high
+[    22.101 ms] GPIO15 low
+[    22.101 ms] GPIO15 input pull-up
+[    22.128 ms] input: GPIO15 low
+[    22.161 ms] input: GPIO15 high
+[    22.401 ms] GPIO15 low
+[    22.401 ms] GPIO15 input pull-up
+[    22.410 ms] input: GPIO15 low
+[    22.461 ms] input: GPIO15 high
+[    22.701 ms] GPIO15 low
+[    22.701 ms] GPIO15 input pull-up
+[    22.725 ms] input: GPIO15 low
+[    22.761 ms] input: GPIO15 high
+[    23.001 ms] GPIO15 low
+[    23.001 ms] GPIO15 input pull-up
+[    23.008 ms] input: GPIO15 low
+[    23.061 ms] input: GPIO15 high
+[    23.301 ms] GPIO15 low
+[    23.301 ms] GPIO15 input pull-up
+[    23.322 ms] input: GPIO15 low
+[    23.361 ms] input: GPIO15 high
+[    23.601 ms] GPIO15 low
+[    23.601 ms] GPIO15 input pull-up
+[    23.605 ms] input: GPIO15 low
+[    23.661 ms] input: GPIO15 high
+[    23.901 ms] GPIO15 low
+[    23.901 ms] GPIO15 input pull-up
+[    23.919 ms] input: GPIO15 low
+[    23.961 ms] input: GPIO15 high
+[    25.001 ms] GPIO15 low
+[    25.482 ms] GPIO15 input pull-up
+[    25.512 ms] input: GPIO15 low
+[    25.632 ms] input: GPIO15 high
+[    25.974 ms] GPIO15 low
+[    26.034 ms] GPIO15 input pull-up
+[    26.041 ms] GPIO15 low
+[    26.101 ms] GPIO15 input pull-up
+[    26.107 ms] GPIO15 low
+[    26.110 ms] GPIO15 input pull-up
+[    26.171 ms] GPIO15 low
+[    26.174 ms] GPIO15 input pull-up
+[    26.235 ms] GPIO15 low
+[    26.296 ms] GPIO15 input pull-up
+[    26.303 ms] GPIO15 low
+[    26.363 ms] GPIO15 input pull-up
+[    26.370 ms] GPIO15 low
+[    26.372 ms] GPIO15 input pull-up
+[    26.433 ms] GPIO15 low
+[    26.436 ms] GPIO15 input pull-up
+[    28.001 ms] GPIO15 low
+[    28.002 ms] input: GPIO15 low
+[    28.003 ms] GPIO15 input pull-up
+[    28.061 ms] input: GPIO15 high
+[    28.301 ms] GPIO15 low
+[    28.303 ms] GPIO15 input pull-up
+[    28.316 ms] input: GPIO15 low
+[    28.361 ms] input: GPIO15 high
+[    28.601 ms] GPIO15 low
+[    28.603 ms] GPIO15 input pull-up
+[    28.631 ms] input: GPIO15 low
+[    28.661 ms] input: GPIO15 high
+[    28.901 ms] GPIO15 low
+[    28.903 ms] GPIO15 input pull-up
+[    28.913 ms] input: GPIO15 low
+[    28.961 ms] input: GPIO15 high
+[    29.201 ms] GPIO15 low
+[    29.203 ms] GPIO15 input pull-up
+[    29.227 ms] input: GPIO15 low
+[    29.261 ms] input: GPIO15 high
+[    29.501 ms] GPIO15 low
+[    29.503 ms] GPIO15 input pull-up
+[    29.510 ms] input: GPIO15 low
+[    29.561 ms] input: GPIO15 high
+[    29.801 ms] GPIO15 low
+[    29.803 ms] GPIO15 input pull-up
+[    29.825 ms] input: GPIO15 low
+[    29.861 ms] input: GPIO15 high
+[    30.101 ms] GPIO15 low
+[    30.103 ms] GPIO15 input pull-up
+[    30.107 ms] input: GPIO15 low
+[    30.161 ms] input: GPIO15 high
+[    30.401 ms] GPIO15 low
+[    30.403 ms] GPIO15 input pull-up
+[    30.422 ms] input: GPIO15 low
+[    30.461 ms] input: GPIO15 high
+[    30.701 ms] GPIO15 low
+[    30.703 ms] GPIO15 input pull-up
+[    30.704 ms] input: GPIO15 low
+[    30.761 ms] input: GPIO15 high
+[    31.001 ms] GPIO15 low
+[    31.003 ms] GPIO15 input pull-up
+[    31.018 ms] input: GPIO15 low
+[    31.061 ms] input: GPIO15 high
+[    31.301 ms] GPIO15 low
+[    31.303 ms] GPIO15 input pull-up
+[    31.333 ms] input: GPIO15 low
+[    31.361 ms] input: GPIO15 high
+[    31.601 ms] GPIO15 low
+[    31.603 ms] GPIO15 input pull-up
+[    31.616 ms] input: GPIO15 low
+[    31.661 ms] input: GPIO15 high
+[    31.901 ms] GPIO15 low
+[    31.903 ms] GPIO15 input pull-up
+[    31.930 ms] input: GPIO15 low
+[    31.961 ms] input: GPIO15 high
+[    32.201 ms] GPIO15 low
+[    32.203 ms] GPIO15 input pull-up
+[    32.212 ms] input: GPIO15 low
+[    32.261 ms] input: GPIO15 high
+[    32.501 ms] GPIO15 low
+[    32.503 ms] GPIO15 input pull-up
+[    32.527 ms] input: GPIO15 low
+[    32.561 ms] input: GPIO15 high
+[    32.801 ms] GPIO15 low
+[    32.803 ms] GPIO15 input pull-up
+[    32.809 ms] input: GPIO15 low
+[    32.861 ms] input: GPIO15 high
+[    33.101 ms] GPIO15 low
+[    33.103 ms] GPIO15 input pull-up
+[    33.124 ms] input: GPIO15 low
+[    33.161 ms] input: GPIO15 high
+[    33.401 ms] GPIO15 low
+[    33.403 ms] GPIO15 input pull-up
+[    33.407 ms] input: GPIO15 low
+[    33.461 ms] input: GPIO15 high
+[    33.701 ms] GPIO15 low
+[    33.703 ms] GPIO15 input pull-up
+[    33.721 ms] input: GPIO15 low
+[    33.761 ms] input: GPIO15 high
+[    34.001 ms] GPIO15 low
+[    34.003 ms] GPIO15 input pull-up
+[    34.004 ms] input: GPIO15 low
+[    34.061 ms] input: GPIO15 high
+[    34.301 ms] GPIO15 low
+[    34.303 ms] GPIO15 input pull-up
+[    34.318 ms] input: GPIO15 low
+[    34.361 ms] input: GPIO15 high
+[    34.601 ms] GPIO15 low
+[    34.603 ms] GPIO15 input pull-up
+[    34.633 ms] input: GPIO15 low
+[    34.661 ms] input: GPIO15 high
+[    34.901 ms] GPIO15 low
+[    34.903 ms] GPIO15 input pull-up
+[    34.915 ms] input: GPIO15 low
+[    34.961 ms] input: GPIO15 high
+[    35.201 ms] GPIO15 low
+[    35.203 ms] GPIO15 input pull-up
+[    35.230 ms] input: GPIO15 low
+[    35.261 ms] input: GPIO15 high
+[    35.501 ms] GPIO15 low
+[    35.503 ms] GPIO15 input pull-up
+[    35.512 ms] input: GPIO15 low
+[    35.561 ms] input: GPIO15 high
+[    35.801 ms] GPIO15 low
+[    35.803 ms] GPIO15 input pull-up
+[    35.827 ms] input: GPIO15 low
+[    35.861 ms] input: GPIO15 high
+[    36.101 ms] GPIO15 low
+[    36.103 ms] GPIO15 input pull-up
+[    36.109 ms] input: GPIO15 low
+[    36.161 ms] input: GPIO15 high
+[    36.401 ms] GPIO15 low
+[    36.403 ms] GPIO15 input pull-up
+[    36.423 ms] input: GPIO15 low
+[    36.461 ms] input: GPIO15 high
+[    36.701 ms] GPIO15 low
+[    36.703 ms] GPIO15 input pull-up
+[    36.706 ms] input: GPIO15 low
+[    36.761 ms] input: GPIO15 high
+[    37.001 ms] GPIO15 low
+[    37.003 ms] GPIO15 input pull-up
+[    37.020 ms] input: GPIO15 low
+[    37.061 ms] input: GPIO15 high
+[    37.301 ms] GPIO15 low
+[    37.303 ms] input: GPIO15 low
+[    37.303 ms] GPIO15 input pull-up
+[    37.361 ms] input: GPIO15 high
+[    37.601 ms] GPIO15 low
+[    37.603 ms] GPIO15 input pull-up
+[    37.617 ms] input: GPIO15 low
+[    37.661 ms] input: GPIO15 high
+[    37.901 ms] GPIO15 low
+[    37.903 ms] GPIO15 input pull-up
+[    37.932 ms] input: GPIO15 low
+[    37.961 ms] input: GPIO15 high
+[    38.201 ms] GPIO15 low
+[    38.203 ms] GPIO15 input pull-up
+[    38.215 ms] input: GPIO15 low
+[    38.261 ms] input: GPIO15 high
+[    38.501 ms] GPIO15 low
+[    38.503 ms] GPIO15 input pull-up
+[    38.529 ms] input: GPIO15 low
+[    38.561 ms] input: GPIO15 high
+[    38.801 ms] GPIO15 low
+[    38.803 ms] GPIO15 input pull-up
+[    38.812 ms] input: GPIO15 low
+[    38.861 ms] input: GPIO15 high
+[    39.101 ms] GPIO15 low
+[    39.103 ms] GPIO15 input pull-up
+[    39.126 ms] input: GPIO15 low
+[    39.161 ms] input: GPIO15 high
+[    39.401 ms] GPIO15 low
+[    39.403 ms] GPIO15 input pull-up
+[    39.408 ms] input: GPIO15 low
+[    39.461 ms] input: GPIO15 high
+[    39.701 ms] GPIO15 low
+[    39.703 ms] GPIO15 input pull-up
+[    39.723 ms] input: GPIO15 low
+[    39.761 ms] input: GPIO15 high
+[    40.001 ms] GPIO15 low
+[    40.003 ms] GPIO15 input pull-up
+[    40.005 ms] input: GPIO15 low
+[    40.061 ms] input: GPIO15 high
+[    40.301 ms] GPIO15 low
+[    40.303 ms] GPIO15 input pull-up
+[    40.320 ms] input: GPIO15 low
+[    40.361 ms] input: GPIO15 high
+[    40.601 ms] GPIO15 low
+[    40.602 ms] input: GPIO15 low
+[    40.603 ms] GPIO15 input pull-up
+[    40.661 ms] input: GPIO15 high
+[    40.901 ms] GPIO15 low
+[    40.903 ms] GPIO15 input pull-up
+[    40.917 ms] input: GPIO15 low
+[    40.961 ms] input: GPIO15 high
+[    41.201 ms] GPIO15 low
+[    41.203 ms] GPIO15 input pull-up
+[    41.231 ms] input: GPIO15 low
+[    41.261 ms] input: GPIO15 high
+[    41.501 ms] GPIO15 low
+[    41.503 ms] GPIO15 input pull-up
+[    41.514 ms] input: GPIO15 low
+[    41.561 ms] input: GPIO15 high
+[    41.801 ms] GPIO15 low
+[    41.803 ms] GPIO15 input pull-up
+[    41.828 ms] input: GPIO15 low
+[    41.861 ms] input: GPIO15 high
+[    42.101 ms] GPIO15 low
+[    42.103 ms] GPIO15 input pull-up
+[    42.111 ms] input: GPIO15 low
+[    42.161 ms] input: GPIO15 high
+[    42.401 ms] GPIO15 low
+[    42.403 ms] GPIO15 input pull-up
+[    42.425 ms] input: GPIO15 low
+[    42.461 ms] input: GPIO15 high
+[    42.701 ms] GPIO15 low
+[    42.703 ms] GPIO15 input pull-up
+[    42.708 ms] input: GPIO15 low
+[    42.761 ms] input: GPIO15 high
+[    43.001 ms] GPIO15 low
+[    43.003 ms] GPIO15 input pull-up
+[    43.023 ms] input: GPIO15 low
+[    43.061 ms] input: GPIO15 high
+[    43.301 ms] GPIO15 low
+[    43.303 ms] GPIO15 input pull-up
+[    43.305 ms] input: GPIO15 low
+[    43.361 ms] input: GPIO15 high
+[    43.601 ms] GPIO15 low
+[    43.603 ms] GPIO15 input pull-up
+[    43.620 ms] input: GPIO15 low
+[    43.661 ms] input: GPIO15 high
+[    43.901 ms] GPIO15 low
+[    43.902 ms] input: GPIO15 low
+[    43.903 ms] GPIO15 input pull-up
+[    43.961 ms] input: GPIO15 high
+[    44.201 ms] GPIO15 low
+[    44.203 ms] GPIO15 input pull-up
+[    44.217 ms] input: GPIO15 low
+[    44.261 ms] input: GPIO15 high
+[    44.501 ms] GPIO15 low
+[    44.503 ms] GPIO15 input pull-up
+[    44.531 ms] input: GPIO15 low
+[    44.561 ms] input: GPIO15 high
+[    44.801 ms] GPIO15 low
+[    44.803 ms] GPIO15 input pull-up
+[    44.813 ms] input: GPIO15 low
+[    44.861 ms] input: GPIO15 high
+[    45.101 ms] GPIO15 low
+[    45.103 ms] GPIO15 input pull-up
+[    45.128 ms] input: GPIO15 low
+[    45.161 ms] input: GPIO15 high
+[    45.401 ms] GPIO15 low
+[    45.403 ms] GPIO15 input pull-up
+[    45.410 ms] input: GPIO15 low
+[    45.461 ms] input: GPIO15 high
+[    45.701 ms] GPIO15 low
+[    45.703 ms] GPIO15 input pull-up
+[    45.725 ms] input: GPIO15 low
+[    45.761 ms] input: GPIO15 high
+[    46.001 ms] GPIO15 low
+[    46.003 ms] GPIO15 input pull-up
+[    46.008 ms] input: GPIO15 low
+[    46.061 ms] input: GPIO15 high
+[    46.301 ms] GPIO15 low
+[    46.303 ms] GPIO15 input pull-up
+[    46.322 ms] input: GPIO15 low
+[    46.361 ms] input: GPIO15 high
+[    46.601 ms] GPIO15 low
+[    46.603 ms] GPIO15 input pull-up
+[    46.605 ms] input: GPIO15 low
+[    46.661 ms] input: GPIO15 high
+[    46.901 ms] GPIO15 low
+[    46.903 ms] GPIO15 input pull-up
+[    46.919 ms] input: GPIO15 low
+[    46.961 ms] input: GPIO15 high
+[    46.965 ms] UART0 baud 116604
+[    46.965 ms] UART0 baud 115207
+[    46.965 ms] GPIO0 input pull-down
+[    47.169 ms] UART0: T 1111111111111111111111111111111111111111111111111111111111111111 0111111010111111110101111111101011111101010111111010101111110101
+[    47.169 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

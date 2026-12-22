@@ -1,0 +1,7 @@
+# The sdkconfig lines of a program that uses Net in an ESP-IDF build (the feature Net: ChipSharp.Hardware.Net over
+# lwIP, src/ChipSharp.Runtime.EspIdf/espidf_net.c), after Wi-Fi's; no other program has them, so every program without
+# Net keeps its own configured build. Names checked in ESP-IDF v6.1.1's components/lwip/Kconfig.
+# lwIP's receive accounting, which its FIONREAD needs (lwip/src/api/sockets.c lines 3838-3889; lwipopts.h line 1032;
+# Kconfig line 194, LWIP_SO_RCVBUF, default n):
+# Net.Available (the networking handoff of 2026-12-22, decision 6)
+CONFIG_LWIP_SO_RCVBUF=y

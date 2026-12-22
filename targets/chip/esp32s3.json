@@ -170,14 +170,14 @@
     // SOC_TWAI_CONTROLLER_NUM 1): espressif_twai.c with esp32s3_twai.h, which a build adds for a program that uses Can
     // ("can" below). Not yet tried on a real board
     "can": 1,
-    // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
-    // ChipSharp.Hardware.Ble and BleSerial saying so
+    // the freestanding build has no Bluetooth LE: a program that uses Ble or BleSerial is built with ESP-IDF, whose
+    // NimBLE host runs the chip's radio ("ble" and "espIdf.ble" below: Bluetooth LE step 7)
     "ble": false
   },
   // The chip's own Bluetooth radio (DS: "Bluetooth 5 (LE)"; ESP-IDF v6.1.1's soc_caps.h SOC_BLE_SUPPORTED and
-  // SOC_BLE_50_SUPPORTED), which ChipSharp does not drive yet: chipsharp check refuses ChipSharp.Hardware.Ble and
-  // BleSerial saying so ("ble": false above). Planned: through ESP-IDF's NimBLE host, in the ESP-IDF build of Wi-Fi
-  // (docs/hardware/ble.md)
+  // SOC_BLE_50_SUPPORTED). The freestanding build above does not drive it ("ble": false); a program that uses
+  // ChipSharp.Hardware.Ble or BleSerial is built with ESP-IDF, whose NimBLE host does ("espIdf.ble" below,
+  // docs/hardware/ble.md)
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
@@ -228,7 +228,18 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false, "i2cTarget": false, "spiPeripheral": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false, "i2cTarget": false, "spiPeripheral": false,
+      // ChipSharp.Hardware.Net: lwIP's sockets, for a program that uses Net (networking's N2, EspIdfBuild.Net:
+      // src/ChipSharp.Runtime.EspIdf/espidf_net.c under src/ChipSharp.Runtime.Shared/chipsharp_net.c)
+      "net": true },
+    // Bluetooth LE (step 7): a program that uses Ble or BleSerial is built with ESP-IDF as one that uses Wifi is, its radio
+    // through ESP-IDF's NimBLE host (src/ChipSharp.Runtime.EspIdf/espidf_ble.c; sdkconfig.ble), beside Wi-Fi in one
+    // program through ESP-IDF's coexistence. "roles": what that build drives, every role of the API (the nRF52840's
+    // "ble.roles" names the same); "stackServices": the GATT services NimBLE makes itself (ble_svc_gap_init and
+    // ble_svc_gatt_init, ESP-IDF v6.1.1's components/bt/host/nimble/nimble/nimble/host/services/gap and gatt), which
+    // chipsharp check keeps a program's characteristics out of (a GATT server has one of each: Bluetooth Core v5.4, Vol 3,
+    // Part C, 12 and Part G, 7)
+    "ble": { "roles": ["beacon", "peripheral", "serial"], "stackServices": { "1800": "Generic Access", "1801": "Generic Attribute" } },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for

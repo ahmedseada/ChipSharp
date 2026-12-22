@@ -4,8 +4,9 @@ namespace ChipSharp.Library;
 /// ChipSharp's C# for <see cref="ChipSharp.Hardware.EspNow"/>: each member checks its arguments as every target does (a
 /// channel of 0 to 13, a message of 1 to 250 bytes, a timeout above 0) and hands them to the runtime
 /// (<see cref="ChipRuntime"/>), a MAC address as two numbers, its first two bytes and its last four, so that the contract
-/// has no pointer to one; the sender of a message received is read after it the same way. No target has the runtime's
-/// side yet: no target's file says <c>"espNow": true</c>.
+/// has no pointer to one; the sender of a message received is read after it the same way. The PC has the runtime's side
+/// ("espNow": true in host.json: src/ChipSharp.Runtime.Windows/chipsharp_espnow_windows.c, a stand-in with scripted
+/// peers); no chip yet.
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.EspNow))]
 internal static class EspNow

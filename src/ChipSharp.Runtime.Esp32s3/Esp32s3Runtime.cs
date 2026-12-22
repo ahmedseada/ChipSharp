@@ -164,15 +164,16 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
 
     /// <summary>
     /// The C file of the SD bus (ChipSharp.Hardware.SdBus): the SD/MMC host's first slot, on any pins through the GPIO
-    /// matrix, its blocks by the host's own DMA; only a program that uses SdBus has it.
+    /// matrix, its blocks by the host's own DMA; only a program that uses SdBus has it. What it shares with the ESP32's is the
+    /// Espressif layer's (<see cref="EspressifRuntime.SdmmcFileName"/>).
     /// </summary>
     public const string SdBusFileName = "esp32s3_sdmmc.c";
 
-    /// <summary>The SD bus's file (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    /// <summary>The SD bus's files (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
     public RuntimeSources SdBus(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return new RuntimeSources([Source(SdBusFileName)]);
+        return EspressifRuntime.SdBus(Source(SdBusFileName));
     }
 
     /// <summary>The ESP32-S3's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>

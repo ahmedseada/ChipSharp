@@ -1,0 +1,13 @@
+booting {program} (20 UF2 blocks), running 1000 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.033 ms] I2C1 100000 Hz
+[     0.034 ms] LCD 0x27 busy: lost a write 0.034 ms into power-up (40.000 ms)
+[     0.034 ms] I2C1 0x27 write 38 3c 38
+[     5.034 ms] LCD 0x27 backlight on
+[     5.034 ms] LCD 0x27 display off
+[    45.038 ms] I2C1 0x27 write 38 3c 38
+[    45.041 ms] LCD 0x27 busy: lost a write 0.003 ms into function set (4.100 ms)
+[    45.041 ms] I2C1 0x27 write 38 3c 38
+[    50.043 ms] I2C1 0x27 write 38 3c 38
+[    55.043 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

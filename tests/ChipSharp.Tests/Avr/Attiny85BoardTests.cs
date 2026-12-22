@@ -43,7 +43,7 @@ public sealed class Attiny85BoardTests : IDisposable
 
         Assert.Equal(["attiny85", "avr"], chip.InheritanceChain);
         Assert.True(chip.IsComplete);
-        Assert.Equal(("llvm", "zig", "attiny85", "hex", "avrdude"), (chip.Backend, chip.Toolchain, chip.Runtime, chip.Image, chip.Flasher));
+        Assert.Equal(("llvm", "zig", "attiny85", "hex", "avr-serial"), (chip.Backend, chip.Toolchain, chip.Runtime, chip.Image, chip.Flasher));
         Assert.Equal(("8000000", "attiny85", "15", "ATtiny85"),
             (chip.Setting("clockHz"), chip.Setting("mmcu"), chip.Setting("vectors"), chip.Setting("boardName")));
         // 8 KB of flash; 512 bytes of RAM from 0x60 (iotn85.h: RAMSTART 0x60, RAMEND 0x25f)
@@ -77,7 +77,7 @@ public sealed class Attiny85BoardTests : IDisposable
 
         Assert.Equal(["digispark", "attiny85", "avr"], board.InheritanceChain);
         Assert.True(board.IsComplete);
-        Assert.Equal(("attiny85", "micronucleus", "60"), (board.Runtime, board.Flasher, board.Setting("micronucleus.timeout")));
+        Assert.Equal(("attiny85", "micronucleus-usb", "60"), (board.Runtime, board.Flasher, board.Setting("micronucleus.timeout")));
         Assert.Equal(("16500000", "Digispark", "1"), (board.Setting("clockHz"), board.Setting("boardName"), board.Pins["LED"]));
         // Digistump's boards.txt: digispark-tiny.upload.maximum_size=6012
         Assert.Equal(new MemoryRegion(0, 6012), board.Memory["flash"]);

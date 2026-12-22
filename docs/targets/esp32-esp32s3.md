@@ -384,6 +384,12 @@ streams, the RGB LED among them (E2b: `espidf_pulse_counter.c`, `espidf_bitstrea
 is on) on both chips, the S3's temperature sensor and the ESP32's DAC (wave 2's E2a: `espidf_pwm.c`, `espidf_adc.c`,
 `espidf_dac.c`, [ESP-IDF builds](esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)). A failure inside an event's handler stops core 1 for good (it cannot be suspended there).
 
+A program that uses `Ble` or `BleSerial` is built with this runtime too (Bluetooth LE step 7), alone or beside `Wifi`:
+the core every radio shares (`chipsharp_ble.c`) among the files esp-clang compiles, its radio layer on ESP-IDF's NimBLE
+host (`espidf_ble.c`) in the glue, NimBLE's own task on core 0 beside Wi-Fi's, the program's still on core 1, the two
+radios sharing the antenna through ESP-IDF's coexistence. Everything in the table above is the same in such a program
+([Bluetooth LE](../hardware/ble.md#the-esp32-s3-and-the-esp32-esp-idfs-nimble)).
+
 Proven in Espressif's QEMU (the esp32s3 machine, the app booted from its flash image behind ESP-IDF's bootloader, the
 tests' `EspIdfRuntimeQemuTests`): the console both ways, the delays, the clock, the timer event (and `Interrupts.Off`),
 the pin event's routing, a six-second busy loop, the failures (index, null, divide, throw, stack overflow), every catch
@@ -454,7 +460,7 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 | The RGB LED (the S3's WS2812: GPIO 38 on a v1.1 board, 48 on a v1.0 board and the N16R8 clones) | `Ws2812Pin` (ChipSharp.Components) lights it through the RMT, not yet tried on a real board: chipsim's RMT model runs it (`esp32s3n16r8-rgb-led`). The ESP32-DevKitC has no LED a program can switch |
 | Pins | The ESP32: GPIO 6-11 (the module's flash) and 37-38 (not brought out) are not a program's; 34-39 are inputs without pulls (`Pin.Output` and a pull do nothing there); UART0 only on GPIO 1 and 3. The S3: GPIO 19-20 (USB), 26-37 (the flash and the octal PSRAM) and 43-44 (UART0) are not a program's as plain pins; UART0 only on 43 and 44. Strapping pins are read at reset (the runtime sections above) |
 | Storage | The SPI flash after the program's image (the ESP32's at 0x1000, the S3's at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash (`esp.flashSize`): 4 MB or 8 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions. With the heap in PSRAM (the ESP32-CAM, an S3 board with PSRAM) the interrupts are masked and the cache stopped for each of the ROM's calls (a sector's erase: 45 ms typical); otherwise the code and the interrupts run on ([Storage](../hardware/storage.md)) |
-| The SD bus | The S3: `SdCardSdio` on the SD/MMC host's first slot, at up to 20 MHz from the crystal, on any pins but the strapping ones ([SD card on the SD bus](../components/sd-card-fat.md#sd-card-on-the-sd-bus)); not in a program that uses `Wifi`. The ESP32: `check` refuses it, as ChipSharp does not drive its host yet; a card goes on an SPI bus, with `SdCard` |
+| The SD bus | The S3: `SdCardSdio` on the SD/MMC host's first slot, at up to 20 MHz from the crystal, on any pins but the strapping ones ([SD card on the SD bus](../components/sd-card-fat.md#sd-card-on-the-sd-bus)). The ESP32: the host's second slot, at up to 20 MHz from the chip's PLL, on GPIO 14, 15, 2, 4, 12 and 13 alone, three of them strapping pins ([The ESP32's pins](../hardware/sd-bus.md#the-esp32s-pins)). On neither in a program that uses `Wifi` |
 | UART0 and `Uart` port 0 | The same UART0 as the console on both chips: `Uart.Open(0, ...)` sets the console's speed too, and from then on `Console.Read` reads the port's buffer, so a program that reads both gets each byte once |
 | `Console.ReadLine` | Does not echo what is typed: turn on the terminal's local echo. On the ESP32, until `Uart.Open(0, 1, 3, 115_200)` gives UART0 its 256-byte buffer, UART0's 128-byte receive FIFO is all the input a busy program keeps (no flow control) |
 | UART0's input with the S3's UART port unplugged | The CP2102N bridge is then unpowered, and what its TX pin does to GPIO 44 is for a board to show (noise would reach `Console.Read`) |

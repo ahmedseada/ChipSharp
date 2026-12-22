@@ -123,7 +123,7 @@ public sealed partial class Esp32c3LinkTests : IDisposable
         Assert.Equal("266K", board.Capabilities["heap"]);
         Assert.Equal("usb", board.Setting(Esp32c3Runtime.ConsolePortSetting));
         Assert.True(board.HasConsole);
-        Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
+        Assert.Equal(("esp", "esp-rom"), (board.Image, board.Flasher));   // ChipSharp's own (wave 6); esptool: --flasher esptool
         Assert.Equal(("5", "0x0", "esp32c3"), (board.Setting("esp.chipId"), board.Setting("esptool.offset"), board.Setting("esptool.chip")));
         Assert.Null(board.Setting("vm.stack")); // no interpreter engine on this chip
         // from the board

@@ -7,7 +7,8 @@ namespace ChipSharp.Library;
 /// (<see cref="ChipRuntime"/>) on the stack: a host as UTF-8, an address as its uint, so nothing allocates. What only
 /// the runtime knows (a socket's number and kind, the stack's errors, the dotted form of an address) it checks itself.
 /// The PC has the runtime's side ("net": true in host.json: src/ChipSharp.Runtime.Shared/chipsharp_net.c over
-/// src/ChipSharp.Runtime.Windows/chipsharp_net_windows.c); no chip yet.
+/// src/ChipSharp.Runtime.Windows/chipsharp_net_windows.c), and the ESP32-S3's and ESP32's ESP-IDF builds (the same core
+/// over src/ChipSharp.Runtime.EspIdf/espidf_net.c).
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.Net))]
 internal static class Net

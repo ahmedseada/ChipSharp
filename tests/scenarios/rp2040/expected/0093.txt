@@ -1,0 +1,22 @@
+booting {program} (15 UF2 blocks), running 10000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 3
+[     0.024 ms] UART0: 3
+[     0.026 ms] UART0: 4
+[     0.027 ms] UART0: 5
+[     0.029 ms] UART0: 4
+[     0.033 ms] UART0: 40
+[     0.036 ms] UART0: 50
+[     0.038 ms] UART0: 2
+[     0.039 ms] UART0: True
+[     0.041 ms] UART0: 1
+[     0.042 ms] UART0: False
+[     0.066 ms] UART0: 2.5
+[     0.073 ms] UART0: 201
+[     0.075 ms] UART0: True
+[     0.076 ms] UART0: 1
+[     0.080 ms] UART0: 34
+[     0.084 ms] UART0: 21
+[     0.084 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

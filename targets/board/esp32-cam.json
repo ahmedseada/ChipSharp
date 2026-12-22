@@ -73,17 +73,25 @@
     // ChipSharp.Hardware.CameraBus: the board's OV2640 on the chip's I2S0 in its camera mode (src/ChipSharp.Runtime.Esp32's
     // esp32_camera.h), its pins in "pinFunctions" below. ChipSharp.Components' Ov2640 is the camera's driver. Not yet tried
     // on a real board
-    "camera": true
+    "camera": true,
+    // ChipSharp.Hardware.SdBus: the board's microSD slot on the chip's SD/MMC host, four data lines, with its clock from the
+    // chip's PLL (src/ChipSharp.Runtime.Esp32's esp32_sdmmc.h); its pins are the chip file's "sdBus.clock" and the others.
+    // ChipSharp.Components' SdCardSdio is the card's driver. Not yet tried on a real board
+    "sdBus": true
   },
   // the I2S bus the camera's takes: a program with a camera has bus 1 alone for I2s
   "camera": { "i2s": 0 },
-  // no SD bus (ChipSharp.Hardware.SdBus) here yet: the chip has an SD/MMC host, but ChipSharp has no driver for it. For
-  // whoever writes it: ESP-IDF runs the host from the 160 MHz PLL alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which
-  // this runtime starts for I2S audio (esp32_i2s.h) and could start for the host too; the manual's own Table 7.2-3 (v5.9)
-  // says the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can
-  // show. What chipsharp check says then (the slot's lines are SPI's too: DI is CMD, DO is D0, the chip select D3)
+  // What to mind of the SD bus's pins on this board, where a program gives one to SdBus.Open or new SdCardSdio(...) as a
+  // constant: chipsharp check warns of it in place of "pinWarnings" below, which are for a pin's other uses. From the
+  // schematic (above) and the ESP32 datasheet v5.3, chapter 3. GPIO 13 and 14 have none: they are neither strapping pins nor
+  // on anything else here
   "sdBus": {
-    "why": "The chip has one, but ChipSharp does not drive it on the ESP32 yet. Use the card in the board's slot on an SPI bus: ChipSharp.Components' SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13), with Fat and ExFat over it as they are."
+    "pinWarnings": {
+      "2": "the microSD slot's D0 and a strapping pin: held high at reset, by a card that a reset stopped in the middle of a block, it keeps the ROM from its download mode. When the board cannot be flashed, take the card out",
+      "4": "the microSD slot's D1 and the bright flash LED's switch: the LED glows while the bus is open and flickers with the data",
+      "12": "the microSD slot's D2 and a strapping pin (MTDI): high at reset, it sets the flash's voltage to 1.8 V, and the board does not start. The board has no pull-up on it for that reason, so add none on the header. When the board does not start with a card in, take the power off and on, or take the card out",
+      "15": "the microSD slot's CMD and a strapping pin (MTDO): held low at reset, it silences the ROM's messages, and nothing else"
+    }
   },
   // In a program that uses Wifi (an ESP-IDF app: the chip's "espIdf" block), the heap in the same PSRAM, which ESP-IDF
   // brings up at start-up as a quad PSRAM on its default pins, CS GPIO16 and CLK GPIO17, the board's

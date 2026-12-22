@@ -1,7 +1,7 @@
 # A program that uses Wi-Fi: the ESP-IDF build
 
 On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
-that calls `ChipSharp.Hardware.Wifi` is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
+that calls `ChipSharp.Hardware.Wifi` (or `Net`, the network's sockets: [below](#the-networks-sockets-net)) is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
 one of its tasks. Every other program is built as before, the freestanding build that owns the whole chip. Nothing in the
 program or the command changes: `chipsharp build` looks at what the program calls and picks the build itself (the owner's
 decision of 2026-11-29: no board of its own for Wi-Fi), and says which:
@@ -30,7 +30,8 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > on both chips ([below](#pulse-counters-and-bit-streams-in-a-wi-fi-program)). Wave 2's E3: Storage (with `Settings`
 > and `StorageBlocks`) on a partition of its own, `ConsolePort`, and the heap in the PSRAM of the N16R8 and the
 > ESP32-CAM ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). The RISC-V chips (C3, C5, C6)
-> come in wave 2's D2.
+> come in wave 2's D2. Bluetooth LE step 7, done: a program that uses `Ble` or `BleSerial` is built the same way, through
+> ESP-IDF's NimBLE host, alone or beside Wi-Fi ([below](#bluetooth-le-in-the-esp-idf-build)).
 
 ## What it needs
 
@@ -459,6 +460,34 @@ into another; and that the N16R8 keeps its cache on: QEMU's log of the code run 
 (start-up and Storage) and never in the N16R8's. **On a board only**: the data surviving a power-off, the PSRAM's heap with
 Wi-Fi joined on the radio, the handlers' timing while the flash works, and the USB Serial/JTAG port as ConsolePort's.
 
+## The network's sockets: Net
+
+Networking's N2 (2026-12-22): a program that calls `ChipSharp.Hardware.Net` is built as an ESP-IDF app too, with the
+feature Net beside Wifi (`src/ChipSharp.Abstractions/EspIdfBuild.cs`: the build says `as the program uses wifi and net`).
+Its glue has the Wi-Fi file, which starts the network, and two more: the core every IP stack shares
+(`src/ChipSharp.Runtime.Shared/chipsharp_net.c`, the PC's too) and lwIP's port under it
+(`src/ChipSharp.Runtime.EspIdf/espidf_net.c`); its component requires `lwip` besides Wifi's four; and its sdkconfig has
+one line more, `CONFIG_LWIP_SO_RCVBUF=y` (`sdkconfig.net`: lwIP's receive accounting, which `Net.Available` reads). Only
+a program that uses `Net` has these, so a program with `Wifi` alone is built as before, byte for byte, in its own
+configured build; the first build of a program with `Net` configures ESP-IDF once more (a minute), and the next ones
+only link (5 s here). `"net": true` in the chips' `"espIdf"` blocks lets `chipsharp check` pass it.
+
+What the port does ([Networking](../hardware/net.md#on-the-esp32-s3-and-esp32) says it for programs): non-blocking lwIP
+sockets with `lwip_select` for the waits; names through lwIP's own DNS client, waited for on an event group for at most
+the call's timeout, since lwIP's `getaddrinfo` keeps no timeout and gives the same answer for "no such name" and "no
+answer"; `NoNetwork` until the Wi-Fi glue has made ESP-IDF's network interface (the first `Wifi.Connect`); on the network
+`openeth` the gateway as the DNS server, so that tests answer names from the PC; and a stop for a call while
+`Interrupts.Off` holds the interrupts off, which lwIP's locks cannot take.
+
+| Program (2026-12-22) | App | Code + constants in flash | Internal RAM |
+|---|---|---|---|
+| `esp32s3-web-get` on `esp32s3-devkitc` (`Wifi` and `Net`: one GET) | 784.8 KB of 1536 KB | 580.0 + 105.9 KB | 133.2 KB of 349.8 KB |
+| the same on `esp32s3-n16r8` | 793.6 KB | 582.7 + 107.1 KB | 138.1 KB |
+| the same on `esp32-devkitc` | 782.0 KB | 577.2 + 101.6 KB | 140.0 KB of 304.5 KB |
+| the same on `esp32-cam` (ESP-IDF's PSRAM code) | 835.4 KB | 602.2 + 117.5 KB | 152.6 KB |
+| every member of `Net` on the S3's QEMU board (`openeth`) | 343.9 KB | 212.8 + 68.8 KB | 85.0 KB |
+| the same on the ESP32's QEMU board | 323.3 KB | 195.2 + 66.5 KB | 78.9 KB |
+
 ## Sizes
 
 Measured on the S3 with ESP-IDF v6.1.1 (the Wi-Fi prototype's program; the 64 KB managed heap and the 16 KB stack are in
@@ -523,6 +552,45 @@ The ESP32 has less internal RAM than the S3, and the 64 KB heap and 16 KB stack 
 they leave 58.4 KB of ESP-IDF's static DRAM unused, which ESP-IDF's own heap takes, so the heap stays 64 KB as on the
 S3 (on the ESP32-CAM, since E3, the heap is in its PSRAM instead). RAM free after a real join is the owner's board's to
 measure (wave 3).
+
+## Bluetooth LE in the ESP-IDF build
+
+Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards is built as an
+ESP-IDF app too, its radio through ESP-IDF's NimBLE host, and a program that calls `Wifi` as well has both radios side by
+side through ESP-IDF's software coexistence. The build is the one above with the feature `ble`
+(`src/ChipSharp.Abstractions/EspIdfBuild.cs`): the chip file's block names what it drives (`"ble": { "roles": [...],
+"stackServices": {...} }`), the copy of the target has the capability `"ble"` for such a program alone, the generated
+component requires `bt` and `nvs_flash` besides, the glue has `espidf_ble.c`, the objects have the core every radio
+shares, and sdkconfig.defaults has `sdkconfig.ble`'s lines after the rest (NimBLE on, no central role, one connection, no
+pairing, the ATT MTU 23, legacy advertising, NimBLE's log at warnings; on the ESP32 the controller in Bluetooth LE mode
+alone with one connection; the coexistence on with Wi-Fi and off without). `chipsharp build` says `... an ESP-IDF 6.1.1
+app, as the program uses ble` (or `wifi and ble`). What the program does there, and what `chipsharp check` says, is in
+[Bluetooth LE](../hardware/ble.md#the-esp32-s3-and-the-esp32-esp-idfs-nimble). Every other program, a Wi-Fi program too,
+is the same app as before.
+
+Measured with ESP-IDF v6.1.1 on 2026-12-22 (`esp_idf_size`; the internal RAM has the program's 16 KB stack, and the
+managed heap where the program makes objects):
+
+| Program | `esp32s3-devkitc` | `esp32-devkitc` |
+|---|---|---|
+| The example, `esp32s3-ble-serial` (a characteristic and `BleSerial`) | 416.4 KB; 119.1 KB of 349.8 KB | 391.7 KB; 128.6 KB of 249.7 KB |
+| A beacon (`Advertise` in each form, `Stop`) | 411.6 KB; 118.3 KB | 386.3 KB; 127.8 KB |
+| Every member of `Ble` (a peripheral: four characteristics, in the three forms of `Characteristic`) | 414.5 KB; 119.1 KB | 389.3 KB; 128.6 KB |
+| Every member of `BleSerial` | 412.1 KB; 119.1 KB | 386.8 KB; 128.6 KB |
+| `BleSerial` in a program that makes objects | 417.8 KB; 183.3 KB (the heap 64 KB) | 392.5 KB; 192.7 KB (the heap 64 KB) |
+| `BleSerial` and `Wifi` | 943.2 KB; 159.6 KB | 939.2 KB; 181.4 KB |
+| The same, making objects | 948.7 KB; 223.7 KB (the heap 64 KB) | 944.6 KB; 213.5 KB (the heap 32 KB: below) |
+| On the PSRAM boards (`esp32s3-n16r8`, `esp32-cam`): the example; `BleSerial` and `Wifi` making objects | 422.9 KB, 122.4 KB; 957.7 KB, 164.7 KB, the heap in the PSRAM | 437.5 KB, 139.9 KB; 999.2 KB, 168.5 KB, the heap in the PSRAM |
+
+For comparison, the Wi-Fi example (`esp32s3-wifi`) is 764.4 KB and 131.8 KB on the S3: Bluetooth LE alone is about 410
+KB, beside Wi-Fi about 175 KB more, all well inside the 1.5 MB partition.
+
+On the ESP32 the Bluetooth controller keeps 54.8 KB at the start of the static DRAM (`CONFIG_BTDM_RESERVE_DRAM`
+0xdb5c), so a program that uses Wi-Fi and Bluetooth LE and makes objects has a 32 KB heap there, not 64 (the block's
+`"ble.heapWithWifi"`): with 64 KB the link overflowed `dram0_0_seg` by 8,040 bytes. A program that uses Bluetooth LE
+alone keeps 64 KB, and so does the ESP32-CAM, whose heap is in its PSRAM. The first configuration of each kind
+(Bluetooth LE alone, with Wi-Fi) builds ESP-IDF's Bluetooth component, about two minutes here; the next programs of it
+only link.
 
 ## In QEMU, without a board
 

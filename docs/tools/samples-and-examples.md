@@ -43,7 +43,13 @@ in its folder. The Pico's:
 | `pico-battery-clock` | The date and time a PCF8563 kept (`Pcf8563`), how full a LiPo cell is (`Max17048`) and what a load takes (`Ina226`), once a second. No heap | 9.7 KB, 48 bytes of RAM |
 | `pico-pulse` | A finger's pulse on the LED and a minute's count on the console, from a MAX30102 (`Max30102`, `HeartBeat`). Not a medical device. No heap | 7.6 KB, 40 bytes of RAM |
 | `pico-touch-pads` | Twelve touch pads (`Mpr121`) that light LEDs (`Pcf8575`) and set a voltage (`Mcp4725`). No heap | 7.4 KB, 40 bytes of RAM |
+| `pico-air-quality` | The air of a room every 5 seconds from whichever of four sensors are there: CO2 (`Scd4x`), volatile organic compounds (`Ens160`, `Sgp30`) and dust (`Pms5003`, on UART1); the LED from 1000 ppm of CO2 on. Hobby sensors, not a safety alarm. No heap | 13.4 KB, 960 bytes of RAM |
+| `pico-light-heat` | Lux (`Veml7700`), the UV index (`Ltr390`) and the temperature of a thing without touching it (`Mlx90614`, not a medical thermometer), every two seconds. No heap | 9.5 KB, 40 bytes of RAM |
+| `pico-orientation` | How a board lies in the room, five times a second: heading, roll and pitch from a BNO055 (`Bno055`), or what an MPU-9250 measures (`Mpu9250`). No heap | 10.1 KB, 40 bytes of RAM |
+| `pico-nfc-reader` | The id of each NFC card held to a PN532 (`Pn532`) and the link or text a tag carries (`Ndef`). An id is no key. No heap | 11.3 KB, 40 bytes of RAM |
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
+| `pico-dmx-sender` | DMX512 through an RS485 transceiver: 24 slots, all 0 until a button raises slot 1, 40 frames a second. No heap | 7.6 KB, 960 bytes of RAM |
+| `pico-lin` | A LIN bus of two Picos with a transceiver each: the button on one switches the LED of the other. The same program on both, a pin says which is the commander. No heap | 9.3 KB, 960 bytes of RAM |
 | `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.5 KB, 128 bytes of RAM |
 | `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
 | `pico-sd-log` | A data logger: once a second a potentiometer's reading on GPIO 26 appended to `LOG.TXT` on an SD card on SPI0 (GPIO 16 to 19) with `ChipSharp.Components`' `SdCard` and `Fat`, the file closed after each line; its README has the wiring, and its `diagram.json` a `wokwi-microsd-card`, not tried in Wokwi. No heap | 20.6 KB, 40 bytes of RAM |
@@ -56,6 +62,7 @@ in its folder. The Pico's:
 | `pico-music-box` | A music box: a button plays a tune on a DFPlayer Mini (`DfPlayer`, UART1) and turns a stepper motor behind a TMC2209 (`Tmc2209`, UART0, with `StepDir`) until it ends. Board `pico-usb`. No heap | 15.8 KB, 1.8 KB of RAM |
 | `pico-modbus-can` | A gateway: once a button has started it, three registers of a Modbus RTU meter on RS485 (`ModbusMaster`, UART1) sent once a second on a CAN bus (`Mcp2515`, SPI0), and a CAN frame switches the meter's relay. No heap | 17.2 KB, 960 bytes of RAM |
 | `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
+| `pico-espat-web` | The web on a chip with no Wi-Fi: an ESP-01S with Espressif's AT firmware on UART1 (`EspAt`, `EspAtNet`) joins your network, the program reads a page with `HttpClient` and serves one of its own, whose link switches the LED. It says what to fill in until you have. No heap | 23.3 KB, 960 bytes of RAM (2.1 KB with nothing filled in) |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and
