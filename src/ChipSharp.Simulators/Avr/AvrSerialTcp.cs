@@ -222,8 +222,8 @@ public sealed class AvrSerialTcp : IDisposable
                     _print("serial: a client connected on tcp");
                     if (_touch)
                     {
-                        _usb.SetLine(1200, true);
-                        _cpu.AddClockEvent(() => _usb.SetLine(1200, false), _pollCycles);
+                        _usb.ChangeLine(1200, true);
+                        _cpu.AddClockEvent(() => _usb.ChangeLine(1200, false), _pollCycles);
                     }
                 }
 

@@ -23,7 +23,7 @@
 //     cdc-acm ignores the error); the error line is still printed.
 // And two blocks marked "ChipSharp's own", for chipsim's --boot (its chip resets and enumerates again, and its serial port
 // on TCP touches the port): OptionsOnce, the options' timed events scheduled at the first enumeration only, and
-// SetLine, a port change at any time. Neither changes a run without --boot.
+// ChangeLine, a port change at any time. Neither changes a run without --boot.
 //
 // The registers and what each bit does are the datasheet's (ATmega16U4/32U4, Atmel-7766J 04/2016: 6.11.5-6.11.6 the PLL,
 // 21.13 and 22.18 the USB registers, 22.2-22.17 the device's operation), cross-checked against the code that runs on
@@ -349,7 +349,7 @@ public sealed class Usb32u4
     private bool _optionsScheduled;
 
     /// <summary>SET_LINE_CODING and SET_CONTROL_LINE_STATE now, as --usb-port does at its time (the touch of chipsim's --serial-touch).</summary>
-    public void SetLine(long baud, bool dtr)
+    public void ChangeLine(long baud, bool dtr)
     {
         Print($"USB port: {baud} baud, DTR {(dtr ? "on" : "off")}");
         LineCoding(baud, dtr);
