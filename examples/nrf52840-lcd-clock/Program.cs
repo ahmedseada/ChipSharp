@@ -31,9 +31,9 @@ using ChipSharp.Hardware;
 const int Bus = 0;                  // I2C0: TWIM0, on SDA P0.17 and SCL P0.20
 
 I2c.Open(Bus, sda: 17, scl: 20, frequency: 100_000);
-if (!Lcd.Open(Bus, 0x27, columns: 16, rows: 2))
+if (!Lcd.Open(Bus))                 // a 16x2 behind the usual backpack: LcdAddress.Pcf8574
 {
-    Console.WriteLine("No LCD answers at 0x27: check its wiring.");
+    Console.WriteLine("No LCD answers at address 39: check its wiring.");
     return;
 }
 

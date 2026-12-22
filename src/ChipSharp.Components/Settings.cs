@@ -9,7 +9,7 @@ namespace ChipSharp.Components;
 /// const int Boots = 1, Name = 2;
 /// var boots = Settings.GetInt(Boots) + 1;         // 0 the first time
 /// Settings.SetInt(Boots, boots);
-/// Span&lt;byte&gt; name = stackalloc byte[16];
+/// Bytes16 name = default;
 /// var length = Settings.Get(Name, name);          // -1: never set
 /// if (length &lt; 0)
 /// {
@@ -62,7 +62,7 @@ public static class Settings
     /// the storage area (or was already); false for a longer value, when the area is too small, when the values do not
     /// fit, or when the memory failed.
     /// </summary>
-    public static bool Set(int key, ReadOnlySpan<byte> value) => new SettingsCore<StorageArea>(default).Set(key, value);
+    public static bool Set(int key, params ReadOnlySpan<byte> value) => new SettingsCore<StorageArea>(default).Set(key, value);
 
     /// <summary>
     /// Forgets <paramref name="key"/>'s value. True when it had one and has none now; false when it had none, or the
@@ -152,7 +152,7 @@ public readonly struct SettingsCore<TArea> where TArea : struct, IStorageArea
     }
 
     /// <inheritdoc cref="Settings.Set"/>
-    public bool Set(int key, ReadOnlySpan<byte> value) => value.Length <= MaxLength && Put(key, value, value.Length);
+    public bool Set(int key, params ReadOnlySpan<byte> value) => value.Length <= MaxLength && Put(key, value, value.Length);
 
     /// <inheritdoc cref="Settings.Remove"/>
     public bool Remove(int key)

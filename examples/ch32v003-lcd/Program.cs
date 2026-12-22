@@ -7,7 +7,7 @@
 //
 // The board reads the knob on an analog input (Adc.Read: A7, on PD4, in 10 bits against the chip's VDD) ten times a
 // second, and writes the row again when the reading has moved by 2 or more. The LCD is an HD44780 behind a PCF8574 I2C
-// backpack at address 0x27, on the chip's I2C bus: SDA on PC1, SCL on PC2. It is examples/stm8-lcd on the CH32V003:
+// backpack at address 39, on the chip's I2C bus: SDA on PC1, SCL on PC2. It is examples/stm8-lcd on the CH32V003:
 // the same legs of the chip (the CH32V003F4P6 has the STM8S103F3P6's pinout: its PC1 and PC2 are the STM8's PB5 and
 // PB4), the knob on PD4.
 //
@@ -25,8 +25,8 @@
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\Ch32v003Lcd.dll -t ch32v003-evt
 //   chipsharp flash bin\Release\net10.0\Ch32v003Lcd.dll -t ch32v003-evt
-// Simulate (an LCD at 0x27, the knob at 0 V, then at half way after 400 ms):
-//   chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Lcd.bin --ms 1000 --i2c 0:0x27=lcd1602 --adc PD4=0V
+// Simulate (an LCD at address 39, the knob at 0 V, then at half way after 400 ms):
+//   chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Lcd.bin --ms 1000 --i2c 0:39=lcd1602 --adc PD4=0V
 //     --adc PD4=1.65V@400ms
 
 using ChipSharp.Components;
@@ -38,7 +38,7 @@ const int Vdd = 3300;           // the board's VCC in millivolts: 3.3 V from the
 
 Adc.Input(Knob);
 I2c.Open(Bus, sda: 17, scl: 18, frequency: 100_000);
-Lcd.Open(Bus, 0x27, columns: 16, rows: 2);  // false when no LCD answers: the Lcd calls then do nothing
+Lcd.Open(Bus);  // a 16x2 behind the usual backpack; false when no LCD answers: the Lcd calls then do nothing
 Lcd.Line(0, "Knob on PD4");
 Lcd.Line(1, "0000 = 0.000 V");
 var shown = -100;

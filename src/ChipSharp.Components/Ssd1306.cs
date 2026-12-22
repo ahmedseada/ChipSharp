@@ -4,12 +4,12 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A monochrome OLED of 128 by 64 (or 128 by 32) pixels on an I2C bus: an SSD1306, or the SH1106 of most 1.3-inch
-/// modules, at address 0x3C (0x3D with its SA0 pin high). <see cref="I2c.Open"/> the bus, make one, then
+/// modules, at address 60 (61 with its SA0 pin high). <see cref="I2c.Open"/> the bus, make one, then
 /// <see cref="Open"/> it. It writes text with no buffer at all (21 chars on each of 8 rows), and shows a whole picture
 /// drawn with <see cref="Frame"/> on a buffer of the program's:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-/// var oled = new Ssd1306(bus: 0);                    // 128x64 at 0x3C
+/// var oled = new Ssd1306(bus: 0);                    // 128x64, SA0 low (Ssd1306Address.Sa0Low)
 /// if (oled.Open())                                   // false when nothing answers
 /// {
 ///     oled.Line(0, "Hello, OLED");

@@ -31,8 +31,8 @@ public interface ISpiDevice
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
 /// var chip = new SpiDevice(bus: 0, cs: 17, enable: 20);   // CS high, pin 20 low
-/// Span&lt;byte&gt; bytes = stackalloc byte[2];
-/// chip.Transfer(bytes);
+/// Span&lt;byte&gt; bytes = [1, 0];                            // on the stack
+/// chip.Transfer(bytes);                                     // 1 and 0 sent, what came back in their place
 /// </code>
 /// </summary>
 /// <remarks>

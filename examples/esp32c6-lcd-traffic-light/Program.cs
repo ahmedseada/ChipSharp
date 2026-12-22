@@ -19,7 +19,7 @@
 //   lights      red 21, yellow 22, green 23 (each LED's anode through 220 ohm, the cathode to GND): plain pins
 //   button      between 18 and 3V3 (Pull.Down: the pin reads low until it is pressed): a plain pin, as a button held
 //               down at reset on a strapping pin could pick another boot mode
-//   LCD         I2C backpack at 0x27 on I2C bus 0: SDA to 20, SCL to 19 (the board's SDA and SCL labels), VCC to 5V
+//   LCD         I2C backpack at 39 on I2C bus 0: SDA to 20, SCL to 19 (the board's SDA and SCL labels), VCC to 5V
 //               (3V3 if the module works on it), GND to GND
 //   heartbeat   the board's own LED on 15 (a strapping pin that only the JTAG signal source reads at reset)
 //   7-segment   segments A to G on 0, 1, 2, 3, 6, 7 and 16 (common cathode, each segment through 220 ohm to the pin):
@@ -41,7 +41,7 @@ using ChipSharp.Hardware;
 List<Lane> lanes = [new(1), new(2)];
 
 var signal = new Signal(red: 21, yellow: 22, green: 23);
-var screen = new Screen(bus: 0, sda: 20, scl: 19, address: 0x27);
+var screen = new Screen(bus: 0, sda: 20, scl: 19, address: LcdAddress.Pcf8574);
 var crossing = new Crossing(lanes, signal, turnDisplay: new(a: 0, b: 1, c: 2, d: 3, e: 6, f: 7, g: 16), screen);
 crossing.Interrupted += (lane, next) =>
     Console.WriteLine($"lane : {lane.Number} interrupted, move to lane {next.Number}");
@@ -91,10 +91,10 @@ sealed class Screen
 {
     const int SecondsColumn = 14;        // "...8s": the digit in column 14, the "s" in column 15
 
-    public Screen(int bus, int sda, int scl, int address)
+    public Screen(int bus, int sda, int scl, LcdAddress address)
     {
         I2c.Open(bus, sda, scl, frequency: 100_000);
-        Lcd.Open(bus, address, columns: 16, rows: 2);   // false when no LCD answers: the Lcd calls then do nothing
+        Lcd.Open(bus, address);   // a 16x2; false when no LCD answers: the Lcd calls then do nothing
     }
 
     public void Road(int lane, int turnLeft) => Lcd.Line(0, $"Road {lane}   turn {turnLeft}s");

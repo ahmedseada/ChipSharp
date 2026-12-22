@@ -6,7 +6,7 @@ namespace ChipSharp.Hardware;
 /// sends are the program's to read, the bytes the program writes go to it.
 /// <code>
 /// BleSerial.Open("ChipSharp");
-/// Span&lt;byte&gt; bytes = stackalloc byte[64];
+/// Bytes64 bytes = default;
 /// while (true)
 /// {
 ///     var count = BleSerial.Read(bytes);   // what the phone sent, at once
@@ -60,7 +60,7 @@ public static class BleSerial
     /// is full. With no phone connected, or one that has not subscribed to TX (its app has not opened the port), they are
     /// dropped, as the USB console's are without a PC. It may wait, so an interrupt handler never calls it.
     /// </summary>
-    public static void Write(ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("BleSerial.Write");
+    public static void Write(params ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("BleSerial.Write");
 
     /// <summary>Sends one byte, as <see cref="Write"/> does.</summary>
     public static void WriteByte(byte value) => throw ChipOnly.Method("BleSerial.WriteByte");

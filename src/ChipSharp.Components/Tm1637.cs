@@ -11,9 +11,7 @@ namespace ChipSharp.Components;
 /// display.Number(42);                 // "  42"
 /// display.Time(12, 34);               // "12:34"
 /// display.Brightness(2);              // dimmer (0 to 7)
-/// Span&lt;byte&gt; segments = stackalloc byte[4];
-/// segments[0] = SevenSegment.Pattern('E');
-/// display.Show(segments);             // "E   "
+/// display.Show(SevenSegment.Pattern('E'));   // "E   ": the digits' segments, from the left
 /// </code>
 /// </summary>
 /// <remarks>
@@ -94,7 +92,7 @@ public struct Tm1637
     /// Shows <paramref name="segments"/>, a byte for each digit from the left (at most 6), bit 0 for A to bit 6 for G
     /// and bit 7 for the colon or point; true when the chip took them.
     /// </summary>
-    public readonly bool Show(ReadOnlySpan<byte> segments)
+    public readonly bool Show(params ReadOnlySpan<byte> segments)
     {
         if (_clk == 0 || _dio == 0)
         {

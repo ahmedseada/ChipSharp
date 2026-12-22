@@ -15,7 +15,7 @@ The program reads the DS1307 once, at start-up, and starts the chip's own clock 
 
 | Board | To |
 |---|---|
-| `21` | SDA of the LCD backpack (address 0x27) and of the DS1307 (0x68) |
+| `21` | SDA of the LCD backpack (address 39) and of the DS1307 (104) |
 | `22` | SCL of both |
 | `5V` | VCC of both (the DS1307 needs 4.5 to 5.5 V), with the modules' I2C pull-ups not to 5 V: a level shifter, or pull-ups to `3V3` (see below) |
 | `GND` | GND of both |
@@ -40,10 +40,10 @@ It takes **32.4 KB** of IRAM, where the code runs, and **4.6 KB** of DRAM beside
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a simulated LCD and DS1307:
 
 ```
-chipsim esp32 chipsharp-output\esp32-devkitc\Esp32LcdClock.rom.bin --ms 3500 --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:00:00
+chipsim esp32 chipsharp-output\esp32-devkitc\Esp32LcdClock.rom.bin --ms 3500 --i2c 0:39=lcd1602 --i2c 0:104=ds1307@2026-11-27T18:00:00
 ```
 
-It prints `UART0: The time from the DS1307: 2026-11-27 18:00:00` and the LCD's two lines each second (`LCD 0x27: |Fri 27 Nov 2026 |`, `LCD 0x27: |18:00:01        |`, ...). Without `@...` the simulated DS1307 starts from the PC's time; `ds1307@halted` is a new one, which the program sets to its date; without the LCD (`--i2c 0:0x27=...` left out) it says `No LCD answers at 0x27: check its wiring.`
+It prints `UART0: The time from the DS1307: 2026-11-27 18:00:00` and the LCD's two lines each second (`LCD 0x27: |Fri 27 Nov 2026 |`, `LCD 0x27: |18:00:01        |`, ...). Without `@...` the simulated DS1307 starts from the PC's time; `ds1307@halted` is a new one, which the program sets to its date; without the LCD (`--i2c 0:39=...` left out) it says `No LCD answers at address 39: check its wiring.`
 
 ## Wokwi
 

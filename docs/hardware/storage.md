@@ -10,8 +10,8 @@ using ChipSharp.Hardware;
 
 Span<byte> boots = stackalloc byte[32];        // 32: a multiple of every chip's WriteSize
 var last = Storage.Size - Storage.EraseSize;   // the area's last erase unit
-Storage.Read(last, boots);                     // 0xFF: never written
-var count = boots[0] == 0xFF ? 1 : boots[0] + 1;
+Storage.Read(last, boots);                     // 255 (every bit 1): never written
+var count = boots[0] == Storage.Erased ? 1 : boots[0] + 1;
 Storage.Erase(last, Storage.EraseSize);        // flash: erase before writing again
 boots[0] = (byte)count;
 Storage.Write(last, boots);
@@ -30,7 +30,7 @@ the area (see [Settings and StorageBlocks](#settings-and-storageblocks)).
 | `int WriteSize` | The bytes `Write` works in: 1 on most chips, 2, 4 or 32 on some (table below). |
 | `bool Read(int offset, Span<byte> buffer)` | Copies bytes from the area. True; false only when the memory did not answer. |
 | `bool Write(int offset, ReadOnlySpan<byte> data)` | Writes bytes, then reads them back. False when they did not read back as written. |
-| `bool Erase(int offset, int length)` | Sets whole erase units to 0xFF, then reads them back. False when a byte is not 0xFF. |
+| `bool Erase(int offset, int length)` | Sets whole erase units to `Storage.Erased` (255, every bit 1), then reads them back. False when a byte is not. |
 
 Offsets count from the start of the area: 0 to `Size`.
 
@@ -75,10 +75,10 @@ over that part of the area, and the data there is gone. Flashing never touches t
 
 ## Rules
 
-- **Erase before writing flash.** Flash can only turn bits from 1 to 0. `Erase` sets bytes to 0xFF. `Write` checks
-  first that every byte it would write reads 0xFF. When one does not, it writes nothing and returns false.
+- **Erase before writing flash.** Flash can only turn bits from 1 to 0. `Erase` sets bytes to 255. `Write` checks
+  first that every byte it would write reads 255. When one does not, it writes nothing and returns false.
 - **An EEPROM needs no erase.** `EraseSize` and `WriteSize` are 1. `Write` writes any byte at any time, and skips the
-  bytes that already hold their value. `Erase` writes 0xFF.
+  bytes that already hold their value. `Erase` writes 255.
 - **Whole units.** A `Write`'s offset and length are multiples of `WriteSize`. An `Erase`'s offset and length are
   multiples of `EraseSize`. `Erase` never rounds: it erases exactly the range it is given.
 - **Mistakes stop the program.** A negative offset or length, a range past the end of the area, or a `Write` or

@@ -17,7 +17,7 @@ The owner's two-lane traffic light with an LCD (`PicoTrafficLightLcd`, in the fi
 |---|---|---|
 | `21`, `22`, `23` | red, yellow and green LED anodes, each through 220 ohm | plain pins |
 | `18` | one leg of a push button, the other to `3V3` (`Pull.Down`: no resistor) | a plain pin: a button held at reset on a strapping pin could pick another boot mode |
-| `20` (SDA), `19` (SCL) | the LCD backpack's SDA and SCL (0x27, I2C bus 0), VCC to `5V`, GND to `GND` | the board's SDA and SCL labels |
+| `20` (SDA), `19` (SCL) | the LCD backpack's SDA and SCL (address 39, I2C bus 0), VCC to `5V`, GND to `GND` | the board's SDA and SCL labels |
 | GPIO 15 | the board's own LED: the heartbeat | nothing to wire |
 | `0`, `1`, `2`, `3`, `6`, `7`, `16` | 7-segment segments A to G (common cathode to `GND`), each through 220 ohm | 0 and 1: the 32 kHz crystal's pins, free; 6 and 7: JTAG's MTCK and MTDO, free while JTAG is on USB; 16: UART0's TX, unused here |
 | `GND` | every LED's cathode, the display's common cathode | |
@@ -43,7 +43,7 @@ It takes **20.6 KB** of the 4 MB of flash (`build` says `SRAM 22.0 KB + heap 331
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its ESP32-C6, like the board, has not been checked against a real chip):
 
 ```
-chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6LcdTrafficLight.rom.bin --ms 16000 --i2c 0:0x27=lcd1602 --input GPIO18=high@2500ms --input GPIO18=low@2700ms
+chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6LcdTrafficLight.rom.bin --ms 16000 --i2c 0:39=lcd1602 --input GPIO18=high@2500ms --input GPIO18=low@2700ms
 ```
 
 It prints the console lines (`USB: road : 1`, ...) and the LCD (`LCD 0x27: |Road 1   turn 8s|`, ...) with the button pressed at 2.5 s, during lane 1's green: the same lines and the same LCD text as the Pico version prints in its simulator.

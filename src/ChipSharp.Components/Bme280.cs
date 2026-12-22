@@ -3,12 +3,12 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A Bosch BMP280 (temperature and air pressure) or BME280 (and humidity) on an I2C bus, at address 0x76 (SDO to GND,
-/// the purple GY-BMP280 modules) or 0x77 (SDO to VDDIO, Adafruit's boards). Make one, <see cref="Open"/> it, then each
+/// A Bosch BMP280 (temperature and air pressure) or BME280 (and humidity) on an I2C bus, at address 118 (SDO to GND,
+/// the purple GY-BMP280 modules) or 119 (SDO to VDDIO, Adafruit's boards). Make one, <see cref="Open"/> it, then each
 /// <see cref="Read"/> measures once:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
-/// var sensor = new Bme280(bus: 1);                // or new Bme280(1, address: 0x77)
+/// var sensor = new Bme280(bus: 1);                // or new Bme280(1, Bme280Address.SdoHigh)
 /// if (sensor.Open() &amp;&amp; sensor.Read())
 /// {
 ///     Console.WriteLine($"{sensor.CelsiusHundredths} {sensor.Pascals} {sensor.HumidityHundredths}");   // 2508 100656 5499
@@ -40,7 +40,7 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// A struct of about 50 bytes (the trimming, the results, the bus and the address) and no heap: several sensors at once
-/// (one at 0x76, one at 0x77), on a chip without a heap too. Keep it in a local or a static field that is not
+/// (one at 118, one at 119), on a chip without a heap too. Keep it in a local or a static field that is not
 /// <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a <c>readonly</c> field would
 /// forget what they read. Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after one that
 /// said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails (no answer, a measurement the chip
@@ -62,7 +62,7 @@ namespace ChipSharp.Components;
 /// </remarks>
 public struct Bme280
 {
-    /// <summary>The address of a BMP280 or BME280 whose SDO is low (to GND); 0x77 with SDO high.</summary>
+    /// <summary>The address of a BMP280 or BME280 whose SDO is low (to GND); 119 with SDO high.</summary>
     public const int Address = 0x76;
 
     // the registers
@@ -97,7 +97,7 @@ public struct Bme280
     private int _humidity;                     // 1/1024 %
 
     /// <summary>
-    /// The sensor at <paramref name="address"/> (0x76, or 0x77) on <paramref name="bus"/>, which <see cref="I2c.Open"/>
+    /// The sensor at <paramref name="address"/> (118, or 119) on <paramref name="bus"/>, which <see cref="I2c.Open"/>
     /// sets up: nothing is sent until <see cref="Open"/>.
     /// </summary>
     public Bme280(int bus, int address = Address)

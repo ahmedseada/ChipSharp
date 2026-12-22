@@ -10,11 +10,11 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 33_000_000, mode: 0);
 /// var ram = new Aps6404(bus: 0, cs: 17, frequency: 33_000_000);   // the clock given to Spi.Open
-/// Span&lt;byte&gt; line = stackalloc byte[64];
+/// Bytes64 line = default;
 /// if (ram.Open())                                                  // ram.Size: 8_388_608
 /// {
-///     ram.Write(0x700000, line);
-///     ram.Read(0x700000, line);
+///     ram.Write(7_340_032, line);                                // 7 MB in
+///     ram.Read(7_340_032, line);
 /// }
 /// </code>
 /// </summary>
@@ -113,7 +113,7 @@ public struct Aps6404
     /// Writes <paramref name="data"/> from <paramref name="address"/> on, a transfer per burst, none across a page, with
     /// no wait. True when it sent it all; false for an empty span or one past the chip's end, and before <see cref="Open"/>.
     /// </summary>
-    public bool Write(int address, ReadOnlySpan<byte> data) => _core.Write(address, data);
+    public bool Write(int address, params ReadOnlySpan<byte> data) => _core.Write(address, data);
 
     /// <summary>
     /// The bytes of a chip whose Read ID said <paramref name="id"/> (maker, KGD, the EID's first byte): 0 unless the KGD
@@ -238,7 +238,7 @@ public struct Aps6404Core<TDevice> where TDevice : struct, ISpiDevice
     }
 
     /// <inheritdoc cref="Aps6404.Write"/>
-    public bool Write(int address, ReadOnlySpan<byte> data)
+    public bool Write(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

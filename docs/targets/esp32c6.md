@@ -150,7 +150,7 @@ own RGB LED.
 | `esp32c6-serial` | A command prompt on the USB console | 21.6 KB, 22.9 KB + heap |
 | `esp32c6-classes` | A two-lane traffic light with classes and a list (GPIO 0-3, 18, 19; BOOT) | 14.0 KB, 15.3 KB + heap |
 | `esp32c6-servo` | A servo on GPIO 18, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB, 7.5 KB |
-| `esp32c6-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 20, SCL 19) | 25.2 KB, 25.6 KB + heap |
+| `esp32c6-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 20, SCL 19) | 25.2 KB, 25.7 KB + heap |
 | `esp32c6-lcd-traffic-light` | The Pico's LCD traffic light (lights 21-23, button 18, 7-segment turn display) | 20.6 KB, 22.0 KB + heap |
 | `esp32c6-rgb-led` | The board's own WS2812 RGB LED (GPIO 8) cycles six colours, through the RMT (`Ws2812Pin`); a 16-LED ring with two numbers changed | 5.0 KB, 5.3 KB |
 

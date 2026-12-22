@@ -4,7 +4,7 @@ A clock: the date and the time on a 16x2 I2C LCD, its time from a DS1307 real-ti
 
 ## Wiring
 
-Both parts on I2C1: SDA to GPIO 26, SCL to GPIO 27, VCC to 3V3, GND to GND (the LCD's backpack at 0x27, the DS1307 at 0x68). A 5 V module's pull-ups must not take the RP2350's pins to 5 V: take them off, or use a level shifter.
+Both parts on I2C1: SDA to GPIO 26, SCL to GPIO 27, VCC to 3V3, GND to GND (the LCD's backpack at address 39, the DS1307 at 104). A 5 V module's pull-ups must not take the RP2350's pins to 5 V: take them off, or use a level shifter.
 
 ## Build and flash
 
@@ -23,7 +23,7 @@ chipsharp flash bin\Release\net10.0\Rp2350ZeroClock.dll -t rp2350-zero
 rp2350js runs it through the RP2350's own bootrom (tools/rp2350-sim: `npm ci` there once):
 
 ```
-node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroClock.uf2 --ms 2500 --i2c 1:0x27=lcd1602 --i2c 1:0x68=ds1307@2026-11-27T18:00:00
+node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroClock.uf2 --ms 2500 --i2c 1:39=lcd1602 --i2c 1:104=ds1307@2026-11-27T18:00:00
 ```
 
 `LCD 0x27: |Fri 27 Nov 2026 |` and `|18:00:00        |`, then a second more each second (`Rp2350SimulatorTests`).

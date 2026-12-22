@@ -212,7 +212,7 @@ always take the chip back (to write it again as an `attiny85`, or to update micr
 - **In the simulator.** `node tools\avr-sim\run.mjs <Name>.hex --chip attiny85 [--board digispark] --ms 2000` runs it with
   the chip's model ([below](#the-attiny85-in-the-simulator)): its pins, Timer0 and Timer1, INT0 and PCINT0, the ADC, the
   USI with the simulator's I2C and SPI devices, the watchdog, and the console read from its pin as text, its bits
-  timed. Options: `--input PB2=low@200ms`, `--adc PB4=2.5V`, `--adc temp=30C`, `--i2c 0:0x68=ds1307`,
+  timed. Options: `--input PB2=low@200ms`, `--adc PB4=2.5V`, `--adc temp=30C`, `--i2c 0:104=ds1307`,
   `--spi 0=loopback@PB4`, `--console <pin>[@<baud>]`, `--clock <hertz>`.
 - **In Wokwi.** Wokwi simulates the ATtiny85 (`wokwi-attiny85`, Timer0 but not Timer1, so the clock runs and PWM
   does not), but its part's drawing is not among the wokwi-elements whose pin positions the repository's circuits are
@@ -331,7 +331,7 @@ Pro Micro's runs print what they did), from the datasheet (Atmel-2586Q):
 | Timer0 | avr8js's 8-bit timer on this chip's registers, bits (TOV0 1, OCF0B 3, OCF0A 4 of TIFR) and vectors (5, 10, 11); TIFR written as the chip does, a one clearing that flag alone |
 | Timer1 | the model's own (avr8js's counts up and down in PWM mode, the chip up to OCR1C): CK / 2^(CS1 − 1), normal, CTC and PWM modes, OC1A on PB1 and OC1B on PB4 set at 0 and cleared at their compare, OCR1A and OCR1B taken at OCR1C, TOV1, the compare interrupts (vectors 3, 4, 9); its outputs measured as `PB1 PWM 1000.00 Hz, duty 25.20% (252.00 us high)`. Not the PLL's clock, the dead times or the complementary outputs |
 | The ADC | avr8js's, with this chip's ADMUX: ADC0–ADC3 (PB5, PB2, PB4, PB3), the temperature sensor, the band gap, GND; Vcc, 1.1 V and 2.56 V; `--adc PB4=2.5V`, `--adc temp=30C` (300 at 25 C, 1.12 a degree, the runtime's line) |
-| The USI | the model's own: two-wire (SDA PB0, SCL PB2, open drain, the bus's pull-ups, a device pulling SDA or holding SCL low, the start and stop detectors) with tools/rp2040-sim's I2C devices (`--i2c 0:0x68=ds1307`); three-wire (USCK PB2, DO PB1, DI PB0, modes 0 and 1) with its SPI devices (`--spi 0=loopback@PB4`); the 4-bit counter by strobes or USCK's edges, USIOIF, USIBR |
+| The USI | the model's own: two-wire (SDA PB0, SCL PB2, open drain, the bus's pull-ups, a device pulling SDA or holding SCL low, the start and stop detectors) with tools/rp2040-sim's I2C devices (`--i2c 0:104=ds1307`); three-wire (USCK PB2, DO PB1, DI PB0, modes 0 and 1) with its SPI devices (`--spi 0=loopback@PB4`); the 4-bit counter by strobes or USCK's edges, USIOIF, USIBR |
 | The watchdog, the clock prescaler | avr8js's, on WDTCR and CLKPR; a watchdog reset stops the run |
 | The console | the board's pin (PB3, or P0 with `--board digispark`; `--console <pin>[@<baud>]`, `--console none`) read as a USB-UART adapter's RX would, each byte decoded at its bits' middles: `CONSOLE: count 1` lines, the first byte's bit width as measured (`CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)`), and an error (exit code 3) for a byte more than 2% off the speed, an edge more than 5% of a bit off its place, a framing error or a short stop bit; `--usart0 <file>` keeps its bytes |
 

@@ -112,14 +112,14 @@ static class Heartbeat
             Console.Write(" s] IsConnected ");
             Console.Write(Wifi.IsConnected);
             Console.Write(", Address ");
-            var address = Wifi.Address.Value;   // 192.168.1.42 is 0xC0A8012A
-            Console.Write((int)(address >> 24));
+            var address = Wifi.Address.Value;   // 192.168.1.42: byte 3 is 192, byte 0 is 42
+            Console.Write(Bits.ByteAt(address, 3));
             Console.Write('.');
-            Console.Write((int)((address >> 16) & 0xFF));
+            Console.Write(Bits.ByteAt(address, 2));
             Console.Write('.');
-            Console.Write((int)((address >> 8) & 0xFF));
+            Console.Write(Bits.ByteAt(address, 1));
             Console.Write('.');
-            Console.WriteLine((int)(address & 0xFF));
+            Console.WriteLine(Bits.ByteAt(address, 0));
         }
     }
 }

@@ -9,9 +9,7 @@ namespace ChipSharp.Hardware;
 /// if (Bits.IsSet(status, 7)) Console.WriteLine("busy");             // bit 7, the top one
 /// var mode = Bits.Field(status, shift: 4, width: 3);                 // bits 4 to 6, as a number 0 to 7
 /// var control = Bits.With(0, 2, true);                               // 4: bit 2 set
-/// Span&lt;byte&gt; packet = stackalloc byte[2];
-/// packet[0] = Bits.HighByte(1500);                                   // 5: bits 8 to 15
-/// packet[1] = Bits.LowByte(1500);                                    // 220
+/// Span&lt;byte&gt; packet = [Bits.HighByte(1500), Bits.LowByte(1500)];   // 5 (bits 8 to 15) and 220
 /// var again = Bits.Word(packet[0], packet[1]);                       // 1500
 /// </code>
 /// </summary>

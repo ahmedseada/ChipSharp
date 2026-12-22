@@ -34,7 +34,7 @@ public static class Uart
     public static void Open(int port, int tx, int rx, int baud) => throw ChipOnly.Method("Uart.Open");
 
     /// <summary>Sends <paramref name="bytes"/>, waiting while the port's 32-byte send FIFO is full.</summary>
-    public static void Write(int port, ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("Uart.Write");
+    public static void Write(int port, params ReadOnlySpan<byte> bytes) => throw ChipOnly.Method("Uart.Write");
 
     /// <summary>Sends one byte, waiting while the port's send FIFO is full.</summary>
     public static void WriteByte(int port, byte value) => throw ChipOnly.Method("Uart.WriteByte");
@@ -73,7 +73,7 @@ public static class Uart
 
     /// <summary>
     /// Finds the speed of the open <paramref name="port"/>'s other end from the next character it sends, and runs the
-    /// port at that speed: for a device that picks its own speed and sends a 'U' (0x55) first, as a Padauk chip's
+    /// port at that speed: for a device that picks its own speed and sends a 'U' (85, bits 01010101) first, as a Padauk chip's
     /// program does for its programmer. It waits for the RX line to go low (a start bit), times the character's edges,
     /// and returns the speed in baud: the standard speed (9600, 19200, 38400, 57600, 115200, ...) when the one measured
     /// is within 3 percent of it, else the speed measured. The port runs at the speed measured from the moment the
@@ -84,7 +84,7 @@ public static class Uart
     /// <remarks>
     /// <para>
     /// A 'U' is the best character: its ten bits alternate. Any character that has a lone bit (one between two of the
-    /// other level, the start bit too when the character's lowest bit is 1) works, as most do; one without (0x00, 0xF0)
+    /// other level, the start bit too when the character's lowest bit is 1) works, as most do; one without (0, 240)
     /// measures too slow a speed. On the Pico the runtime times the edges itself on SysTick's 125 MHz, the interrupts off
     /// from the start bit to the character's end (a millisecond at 9600 baud); on the ESP32 the UART's autobaud hardware
     /// times them. The speeds it finds and how closely: docs/hardware/uart.md.

@@ -8,8 +8,8 @@ of 5 by 7 dots drawn from the HD44780's character ROM A00 (Hitachi ADE-207-272, 
 the top dot: the layout of an SSD1306's memory.
 
 ```csharp
-ReadOnlySpan<byte> h = Font5x7.Glyph('H');   // 0x7F, 0x08, 0x08, 0x08, 0x7F
-byte bar = Font5x7.Column('H', 2);           // 0x08; 0 for columns 5 and up (the gap)
+ReadOnlySpan<byte> h = Font5x7.Glyph('H');   // 127, 8, 8, 8, 127: the columns' dots, bit 0 the top
+byte bar = Font5x7.Column('H', 2);           // 8 (bit 3); 0 for columns 5 and up (the gap)
 ```
 
 The table is 475 bytes of constant data (in flash, on an AVR too; in DRAM on the ESP32), and a program that writes no
@@ -19,14 +19,14 @@ the table has them; its 475 bytes are in the OLED's and the TFT's sizes below.
 
 ## OLED (SSD1306, SH1106)
 
-A monochrome OLED of 128x64 or 128x32 pixels on I2C at 0x3C (0x3D): an SSD1306, or the SH1106 of most 1.3-inch modules
+A monochrome OLED of 128x64 or 128x32 pixels on I2C at 60 (61 with SA0 high: `Ssd1306Address`): an SSD1306, or the SH1106 of most 1.3-inch modules
 (`sh1106: true`): `Ssd1306` in `ChipSharp.Components`, a struct of 4 bytes, one for each panel. Text needs no buffer
 (21 chars on each of 8 rows, glyphs straight from flash to the panel); a picture is drawn with `Frame` on a buffer of
 the program's and sent with `Show`:
 
 ```csharp
 I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
-var oled = new Ssd1306(bus: 0);                      // 128x64 at 0x3C; new Ssd1306(0, height: 32, sh1106: true)
+var oled = new Ssd1306(bus: 0);                      // 128x64, SA0 low; new Ssd1306(0, height: 32, sh1106: true)
 if (oled.Open())                                     // set up, cleared, on; false when nothing answers
 {
     oled.Line(0, "Hello, OLED");                     // the whole row
@@ -36,30 +36,40 @@ if (oled.Open())                                     // set up, cleared, on; fal
 Span<byte> frame = stackalloc byte[1024];            // 128 bytes a page: 1024 for 128x64, 512 for 128x32
 Frame.Line(frame, 128, 0, 0, 127, 63, on: true);
 Frame.Text(frame, 128, 10, 28, "Hello");             // at any pixel
+Frame.Picture(frame, 128, 100, 28,                   // a picture drawn as text, 8 pixels a row
+    Picture.Row("..####.."),
+    Picture.Row(".#....#."),
+    Picture.Row("#.#..#.#"),
+    Picture.Row("#......#"),
+    Picture.Row("#.#..#.#"),
+    Picture.Row("#..##..#"),
+    Picture.Row(".#....#."),
+    Picture.Row("..####.."));
 oled.Show(frame);
 ```
 
 | Member | What it does |
 |---|---|
-| `new Ssd1306(bus, address = 0x3C, height = 64, sh1106 = false)` | The panel; sends nothing yet. Any height but 64 or 32 is no panel |
+| `new Ssd1306(bus, address = 60, height = 64, sh1106 = false)` | The panel; sends nothing yet. Any height but 64 or 32 is no panel |
 | `new Ssd1306(bus, Ssd1306Address.Sa0High, height = 64, sh1106 = false)` | The same, the address by its SA0 pin's level (`Sa0Low`, `Sa0High`; [Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
 | `Open()` | Sends Adafruit's set-up (`Ssd1306.Init`), clears the panel, then turns it on: `true` when it answered |
 | `Write(column, row, text)`, `Line(row, text)`, `Clear()` | Text as `Lcd` writes it: columns 0 to 20, rows 0 to 7 (0 to 3), cut off at the edge |
 | `Show(frame)`, `Contrast(value)`, `Invert(on)`, `On(on)` | A whole picture; the brightness (0 to 255); inverse; the panel on or off |
 | `Frame.Pixel`, `Get`, `Line`, `Rect`, `Text`, `Clear` | Drawing on a buffer, the page layout: bit y % 8 of byte (y / 8) × width + x; off-edge pixels are left alone |
+| `Frame.Picture(frame, width, x, y, rows)` | A picture with its top left at x, y: rows of 8 pixels, bit 7 the leftmost, each drawn as text with `Picture.Row` ([Pictures drawn as text](../hardware/names.md#pictures-drawn-as-text)); its pixels set on or off as drawn |
 | `Ssd1306.Init(height, commands)`, `Ssd1306.Window(x0, x1, page0, page1, sh1106, commands)` | The bytes it sends, for the tests and for drivers of their own |
 
-Each I2C write is the address, 0x00 (commands) or 0x40 (data), then at most 32 bytes. The SH1106 has 132 columns
+Each I2C write is the address, a control byte (0 before commands, 64 before data), then at most 32 bytes. The SH1106 has 132 columns
 (shown from column 2) and no horizontal addressing, so it is written a page at a time after B0 + page, 02, 10; the
 same set-up works on it, as U8g2's SH1106 driver relies on. On an Uno a 128x64 picture is half the RAM: use a 128x32
 panel there (512 bytes), or text. The modules have a 3.3 V regulator, so they run on 3.3 V and 5 V boards. Chips: any
 with I2C (not a goal on the STM8S103). Proven by the PC tests of its byte streams (both set-ups byte for byte, the
 windows of both chips, the glyphs) and of `Frame`'s pixels; built for each chip below
 (`tests/ChipSharp.Tests/Pico/DisplaySizeTests.cs`, held to these sizes); and end to end on the simulated Pico and Uno
-(`DisplaySimulatorTests`, `UnoDisplayTests`) with the simulators' BMP280 model at 0x3C standing in for the panel (it takes
+(`DisplaySimulatorTests`, `UnoDisplayTests`) with the simulators' BMP280 model at 60 standing in for the panel (it takes
 every byte written to it), so the bus log shows the drivers' writes byte for byte: the set-up in one write, the clear
 (one window, 32 writes of 32 zeros), the panel turned on, each text's window from its column, a write of 6 bytes for
-each glyph, a row cut off at its end; and on the Pico the SH1106 at 0x3D, 128x32, a page at a time, with the picture
+each glyph, a row cut off at its end; and on the Pico the SH1106 at 61 (SA0 high), 128x32, a page at a time, with the picture
 `Frame` drew. No simulator shows the pixels: a board will be its first real run. What it adds to a program's flash, in
 bytes, over the same program's own `I2c` calls, the font's 475 bytes in it:
 
@@ -85,16 +95,27 @@ matrix.Text("Hi!");                                  // a char on each 8x8, from
 var digits = new Max7219(bus: 0, cs: 16);
 digits.Open();
 digits.Number(-1234);                                // right-aligned on the 8 digits
+var heart = new Max7219(bus: 0, cs: 15);
+heart.Open();
+heart.Show(                                          // a picture drawn as text, the rows from the top
+    Picture.Row("........"),
+    Picture.Row(".##..##."),
+    Picture.Row("########"),
+    Picture.Row("########"),
+    Picture.Row(".######."),
+    Picture.Row("..####.."),
+    Picture.Row("...##..."),
+    Picture.Row("........"));
 ```
 
 | Member | What it does |
 |---|---|
 | `Open()`, `Clear()`, `Brightness(level)`, `On(on)` | Set up and on; every LED off; 0 to 15; shut down or on |
-| `Row(device, row, bits)`, `Char(device, c)`, `Text(text)`, `Show(rows)` | Matrices: a row (bit 7 on the left), a char, a char a device, a picture of 8 bytes a device from the left |
+| `Row(device, row, bits)`, `Char(device, c)`, `Text(text)`, `Show(rows)` | Matrices: a row (bit 7 on the left), a char, a char a device, a picture of 8 bytes a device from the left: a span, or the rows one by one, each drawn as text with `Picture.Row` |
 | `Digit(position, value, point)`, `Write(position, segments)`, `Number(value)` | 7-segment (device 0, position 0 the rightmost): 0 to 15, raw `SevenSegment` bits, a number |
 | `Max7219.Frame`, `Bits`, `Dots`, `Segments` | The bytes it sends: a chain's transfer, a row for the layout, a char's row, the 7-segment bits |
 
-Each transfer is a 16-bit word for each chip, the first for the far end of the chain, no-ops (0x0000) for the chips
+Each transfer is a 16-bit word for each chip, the first for the far end of the chain, no-ops (a word of 0) for the chips
 not written, LOAD high after it (datasheet 19-4452). Device 0 is the first of the chain: the rightmost on a 4-in-1
 board, whose input is on its right. Digits use no decoding, so they show what `SevenSegment.Pattern` draws, hex letters
 too. The MAX7219 is a 5 V part: at 5 V its inputs want 3.5 V, so a 3.3 V board is out of its specification (it mostly
@@ -134,12 +155,13 @@ display.Brightness(2);                               // 0 to 7, or on: false
 | `Brightness(level, on = true)` | Sent now and with each update after |
 | `Tm1637.Commands`, `Control`, `Digits` | The bytes it sends and the digits it works out |
 
-An update is three frames, 0x40, then 0xC0 and the digits, then 0x88 + brightness (TM1637Display's), each byte least
-significant bit first with an ACK clock. The lines are open drain: pulled low with `Pin.Low`, let go with
-`Pin.Release`, never driven high. With 50 us waits an update takes about 10 ms, so an interrupt handler cannot
-call it. With no chip answering, each method says `false` and the frames go out all the same. A 6-digit module wires
-its digits 2, 1, 0, 5, 4, 3: give `Show` six bytes in that order. 3.3 V and 5 V both work. Chips: any with two free
-pins, the STM8S103 too. Flash (see [above](i2c-spi-parts.md#what-the-parts-take-of-the-flash)):
+An update is three frames, 64 (data, the address going up), then 192 (digit 0's address) and the digits, then 136 +
+brightness (the display on; TM1637Display's), each byte least significant bit first with an ACK clock. The lines are
+open drain: pulled low with `Pin.Low`, let go with `Pin.Release`, never driven high. With 50 us waits an update takes
+about 10 ms, so an interrupt handler cannot call it. With no chip answering, each method says `false` and the frames go
+out all the same. A 6-digit module wires its digits 2, 1, 0, 5, 4, 3: give `Show` six bytes in that order. 3.3 V and 5 V
+both work. Chips: any with two free pins, the STM8S103 too. Flash (see
+[above](i2c-spi-parts.md#what-the-parts-take-of-the-flash)):
 
 | Program | Uno | Pico | STM8S103 |
 |---|---|---|---|
@@ -168,7 +190,15 @@ using ChipSharp.Components;
 using ChipSharp.Hardware;
 
 var matrix = new LedMatrix(firstRow: 2, firstColumn: 10);   // rows 1 to 8 on D2 to D9, columns 1 to 8 on D10 to A3
-matrix.Show(stackalloc byte[] { 0x00, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0x00 });   // a heart
+matrix.Show(                                               // a heart, drawn as text ('#' on, '.' off)
+    Picture.Row("........"),
+    Picture.Row(".##..##."),
+    Picture.Row("########"),
+    Picture.Row("########"),
+    Picture.Row(".######."),
+    Picture.Row("..####.."),
+    Picture.Row("...##..."),
+    Picture.Row("........"));
 while (true)
 {
     matrix.Refresh();                                       // the next row on
@@ -183,12 +213,13 @@ while (true)
 | `LedMatrix.Shifted(commonAnode = false, transistors = false)` | A matrix through two 74HC595s, three pins in all (below) |
 | `Refresh()`, `Refresh(ref chain)` | The next row on: the lit row off, the next row's bits on the columns, that row on; the first call drives every pin to its off level and only then makes it an output |
 | `Row(row, bits)`, `Row(row)` | Row `row` (0 the top): its 8 bits, bit 7 the leftmost pixel, as `Max7219.Row` takes them |
-| `Show(rows)` | A picture, 8 rows top to bottom (blank below when shorter), as `Max7219.Show` takes one 8x8 |
+| `Show(rows)` | A picture, 8 rows top to bottom (blank below when shorter), as `Max7219.Show` takes one 8x8: a span, or the rows one by one, each drawn as text with `Picture.Row` |
 | `Char(character)` | A char of `Font5x7` in columns 1 to 5, as `Max7219.Char` draws it |
 | `Pixel(x, y, on)`, `Pixel(x, y)` | One pixel: column `x` (0 the leftmost), row `y` (0 the top) |
 | `Clear()` | Every pixel off |
 
-As on a `Max7219`, without its device number: `matrix.Row(3, 0x81)` here is `max.Row(0, 3, 0x81)` there. Call
+As on a `Max7219`, without its device number: `matrix.Row(3, Picture.Row("#......#"))` here is
+`max.Row(0, 3, Picture.Row("#......#"))` there. Call
 `Refresh` every 1 to 2 ms, or more often: each row has to come round some 60 to 100 times a second not to flicker, and a
 long wait in the loop leaves one row lit (count the refreshes instead, or refresh from the timer as the 7-segment page
 shows). A row is lit an eighth of the time.

@@ -4,11 +4,12 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A character LCD on an I2C bus: an HD44780 (or a chip that works like one: a 16×2 "1602", a 20×4 "2004") behind a
-/// PCF8574 "backpack", the 8-bit port expander that turns the bus into the display's pins, usually at address 0x27
-/// (0x3F for a PCF8574A). <see cref="I2c.Open"/> the bus, then <see cref="Open(int, int, int, int)"/> the display before writing on it:
+/// PCF8574 "backpack", the 8-bit port expander that turns the bus into the display's pins, usually at address 39
+/// (<see cref="LcdAddress.Pcf8574"/>; 63, <see cref="LcdAddress.Pcf8574A"/>, for a PCF8574A). <see cref="I2c.Open"/> the
+/// bus, then <see cref="Open(int, LcdAddress, int, int)"/> the display before writing on it:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
-/// Lcd.Open(bus: 1, address: 0x27, columns: 16, rows: 2);
+/// Lcd.Open(bus: 1);                     // a 16x2 behind the usual backpack
 /// Lcd.Write(0, 0, "Hello");
 /// Lcd.Write(6, 0, 42);
 /// Lcd.Line(1, "ready");
@@ -64,6 +65,9 @@ public static class Lcd
     private const int TwoLines = 0x08;         // in a function set: two lines (also for a display of four rows)
     private const int EightBits = 0x3;         // the upper four bits of a function set of 8-bit data
     private const int SetAddress = 0x80;       // + the DDRAM address
+    private const int SetCharacterAddress = 0x40;   // + the CGRAM address: a character's code × 8 + its row (table 6)
+    private const int Characters = 8;          // the characters of the program's own, codes 0 to 7 (table 5)
+    private const int CharacterRows = 8;       // 5x8 dots: 8 rows, the last the cursor's line
 
     // the waits: after each byte, and after clearing the display
     private const int ByteMicroseconds = 50;
@@ -246,6 +250,59 @@ public static class Lcd
             {
                 Send(i < text.Length ? Code(text[i]) : ' ', RegisterSelect);
             }
+        }
+    }
+
+    /// <summary>
+    /// Makes character <paramref name="code"/> (0 to 7) a picture of your own: <paramref name="rows"/>, 8 rows of 5
+    /// pixels from the top, bit 4 of each the leftmost pixel, which <see cref="Picture.Row"/> draws as text; a row not
+    /// given is blank. <see cref="WriteCharacter"/> shows it, and every place showing that code shows the new picture at
+    /// once. Nothing for a code outside 0 to 7, or before <see cref="Open(int, int, int, int)"/>.
+    /// <code>
+    /// Lcd.Character(0,
+    ///     Picture.Row(".#.#."),
+    ///     Picture.Row("#####"),
+    ///     Picture.Row("#####"),
+    ///     Picture.Row(".###."),
+    ///     Picture.Row("..#.."),
+    ///     Picture.Row("....."),
+    ///     Picture.Row("....."),
+    ///     Picture.Row("....."));
+    /// Lcd.WriteCharacter(15, 0, 0);   // a heart at the end of row 0
+    /// </code>
+    /// </summary>
+    /// <remarks>
+    /// The HD44780 has 8 characters of its own in its CGRAM (Hitachi ADE-207-272, table 5, 5x8 dots: character codes 0
+    /// to 7, each 8 rows, bit 4 of a row its leftmost dot, bits 5 to 7 not shown; the eighth row is where the cursor
+    /// would be). The instruction "Set CGRAM address" (table 6: 0 1 and 6 address bits) points at the character's first
+    /// row, then each row is written as a character is, and the address goes up after each. The display keeps them until
+    /// its power goes off, so a program makes them once, after <see cref="Open(int, int, int, int)"/>. 9 bytes for the
+    /// display, each in one transfer as text is: about 5 ms at 100 kHz.
+    /// </remarks>
+    public static void Character(int code, params ReadOnlySpan<byte> rows)
+    {
+        if (_columns > 0 && code >= 0 && code < Characters)
+        {
+            Send(SetCharacterAddress | (code * CharacterRows), 0);
+            for (var row = 0; row < CharacterRows; row++)
+            {
+                Send(row < rows.Length ? rows[row] : 0, RegisterSelect);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shows character <paramref name="code"/> (0 to 7), the picture <see cref="Character"/> made, at
+    /// <paramref name="column"/> in <paramref name="row"/>; nothing for a code outside 0 to 7 or a place outside the
+    /// display. Text written with <see cref="Write(int, int, string)"/> shows these codes as '?', so this is the way to
+    /// put one on the display.
+    /// </summary>
+    public static void WriteCharacter(int column, int row, int code)
+    {
+        if (column >= 0 && code >= 0 && code < Characters && End(column, row, 1) > 0)
+        {
+            MoveTo(column, row);
+            Send(code, RegisterSelect);
         }
     }
 

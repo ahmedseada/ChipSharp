@@ -10,12 +10,12 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
 /// var memory = new Mb85rs(bus: 0, cs: 17, size: 8192);          // an MB85RS64V
-/// Span&lt;byte&gt; counter = stackalloc byte[4];
+/// Span&lt;byte&gt; counter = [0, 0, 0, 0];                       // on the stack
 /// if (memory.Open())
 /// {
-///     memory.Read(0x0100, counter);
+///     memory.Read(256, counter);
 ///     counter[0]++;
-///     memory.Write(0x0100, counter);                             // stored at once: no wait, no wear to speak of
+///     memory.Write(256, counter);                                // stored at once: no wait, no wear to speak of
 /// }
 /// </code>
 /// </summary>
@@ -93,7 +93,7 @@ public struct Mb85rs
     /// wait. True when the chip took every transfer (WEL set before each); false for an empty span, one past the memory's
     /// end, before <see cref="Open"/>, or when the chip stopped answering.
     /// </summary>
-    public bool Write(int address, ReadOnlySpan<byte> data) => _core.Write(address, data);
+    public bool Write(int address, params ReadOnlySpan<byte> data) => _core.Write(address, data);
 
     /// <summary>
     /// The size of an SPI FRAM, as given: <paramref name="size"/> when it is a power of two from 512 (FM25L04B) to
@@ -180,7 +180,7 @@ public struct Mb85rsCore<TDevice> : IByteMemory where TDevice : struct, ISpiDevi
     }
 
     /// <inheritdoc cref="Mb85rs.Write"/>
-    public bool Write(int address, ReadOnlySpan<byte> data)
+    public bool Write(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

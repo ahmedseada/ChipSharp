@@ -28,7 +28,7 @@
 //   ..\..\src\ChipSharp.Cli\bin\Release\net10.0\chipsharp.exe build bin\Release\net10.0\Esp32LcdClock.dll -t esp32-devkitc
 // Flash:     chipsharp flash bin\Release\net10.0\Esp32LcdClock.dll -t esp32-devkitc (see README.md)
 // Simulate (a simulated LCD and DS1307; without @... the DS1307 starts from the PC's time):
-//   chipsim esp32 chipsharp-output\esp32-devkitc\Esp32LcdClock.rom.bin --ms 3500 --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:00:00
+//   chipsim esp32 chipsharp-output\esp32-devkitc\Esp32LcdClock.rom.bin --ms 3500 --i2c 0:39=lcd1602 --i2c 0:104=ds1307@2026-11-27T18:00:00
 
 using System;
 using ChipSharp.Components;
@@ -37,9 +37,9 @@ using ChipSharp.Hardware;
 const int Bus = 0;                  // I2C0, here on SDA GPIO 21 and SCL GPIO 22
 
 I2c.Open(Bus, sda: 21, scl: 22, frequency: 100_000);
-if (!Lcd.Open(Bus, 0x27, columns: 16, rows: 2))
+if (!Lcd.Open(Bus))                 // a 16x2 behind the usual backpack: LcdAddress.Pcf8574
 {
-    Console.WriteLine("No LCD answers at 0x27: check its wiring.");
+    Console.WriteLine("No LCD answers at address 39: check its wiring.");
     return;
 }
 

@@ -3,14 +3,14 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A Texas Instruments INA219 current and power monitor on an I2C bus, at address 0x40 (A0 and A1 to GND, the modules'
-/// usual one) to 0x4F: it measures the voltage across a shunt resistor in the load's supply (0.1 Ω, "R100", on the
+/// A Texas Instruments INA219 current and power monitor on an I2C bus, at address 64 (A0 and A1 to GND, the modules'
+/// usual one) to 79: it measures the voltage across a shunt resistor in the load's supply (0.1 Ω, "R100", on the
 /// common modules) and the bus voltage, up to 26 V. 0x40 is the PCA9685's address too: give one of them another. Make
 /// one with the shunt and the largest current expected, <see cref="Open"/> it, then each <see cref="Read"/> takes the
 /// latest measurement:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);
-/// var power = new Ina219(bus: 1);                 // 0x40, 100 mΩ, up to 3.2 A
+/// var power = new Ina219(bus: 1);                 // A0 and A1 to GND, 100 mΩ, up to 3.2 A
 /// if (power.Open() &amp;&amp; power.Read())
 /// {
 ///     Console.WriteLine($"{power.BusMillivolts} mV {power.Milliamps} mA {power.Milliwatts} mW");   // 5000 mV 250 mA 1250 mW

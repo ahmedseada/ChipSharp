@@ -17,7 +17,7 @@ One set of three lights shows the active lane's light, one 7-segment display cou
 |---|---|
 | `25`, `26`, `27` | red, yellow and green LED anodes, each through 220 ohm |
 | `19` | one leg of a push button, the other to `3V3` (`Pull.Down`: no resistor) |
-| `21` (SDA), `22` (SCL) | the LCD backpack's SDA and SCL (address 0x27, I2C bus 0), its VCC to `5V` (or `3V3` if the module works on it), its GND to `GND` |
+| `21` (SDA), `22` (SCL) | the LCD backpack's SDA and SCL (address 39, I2C bus 0), its VCC to `5V` (or `3V3` if the module works on it), its GND to `GND` |
 | `23` | an LED's anode through 220 ohm: the heartbeat |
 | `32`, `33`, `4`, `18`, `2`, `12`, `13` | 7-segment segments A, B, C, D, E, F, G (common cathode to `GND`), each through 220 ohm |
 | `GND` | every LED's cathode, the display's common cathode |
@@ -42,7 +42,7 @@ It takes **27.2 KB** of IRAM, where the code runs, and **6.7 KB** of DRAM beside
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 2.5 s, during lane 1's green, for 15.5 s (the Pico's own simulation's run):
 
 ```
-chipsim esp32 chipsharp-output\esp32-devkitc\Esp32LcdTrafficLight.rom.bin --ms 15500 --i2c 0:0x27=lcd1602 --input GPIO19=high@2500ms --input GPIO19=low@2700ms
+chipsim esp32 chipsharp-output\esp32-devkitc\Esp32LcdTrafficLight.rom.bin --ms 15500 --i2c 0:39=lcd1602 --input GPIO19=high@2500ms --input GPIO19=low@2700ms
 ```
 
 It prints the console lines (`UART0: road : 1`, ...) and the LCD (`LCD 0x27: |Road 1   turn 8s|`, ...): the same lines and the same LCD text as the Pico version prints in its simulator. GPIO 27 (green) goes low within 10 ms of the press and GPIO 26 (yellow) high; GPIO 23 changes every 500 ms.

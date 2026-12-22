@@ -37,7 +37,7 @@ shows the span. `Ds1307` and `Lcd`, with the I2C bus and DateTime's parts, are m
 - **5 V.** A DS1307 runs on 4.5 to 5.5 V (below, it keeps the time on its battery and does not answer): power the
   board from 5 V, the WCH-LinkE's 5V or the board's USB-C port (the chip runs on 2.7 to 5.5 V). A 1602 shows its
   text best on 5 V too.
-- With no LCD at 0x27 it says so on the console and stops.
+- With no LCD at its address (39) it says so on the console and stops.
 
 The example uses the portable API alone (`I2c`, `Clock`, `Timing`, `Console`, `Lcd`, `Ds1307`): the same C# builds
 for the Uno or the Pico with their pins.
@@ -62,7 +62,7 @@ Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chip
 simulated DS1307, from the PC's time (`ds1307`), from a date, or halted (`ds1307@halted`):
 
 ```
-chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003LcdClock.bin --ms 3500 --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:59:58
+chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003LcdClock.bin --ms 3500 --i2c 0:39=lcd1602 --i2c 0:104=ds1307@2026-11-27T18:59:58
 ```
 
 It prints the console's line at 68 ms, then the LCD's rows each second: `LCD 0x27: |Fri 27 Nov 2026 |` and

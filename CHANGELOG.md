@@ -870,6 +870,47 @@
   where a span is wanted. `I2c.Write` and `Spi.Write` take a `params` span: `I2c.Write(bus, address, register, value)`
   sends the bytes themselves (docs/language/what-compiles.md, "Stack buffers").
 
+**The compiler**
+
+- Pictures drawn as text cost nothing: a call of `Picture.Row` (ChipSharp.Components) on a string literal becomes the
+  byte it returns while the program builds, so the string is not in the image and a picture is the same program, byte
+  for byte, as one written with the numbers by hand (checked on the Uno, the Pico, the STM8S103 and the PC; the
+  interpreter gets the constant too). A row that is not a literal runs `Picture.Row`'s C# (docs/hardware/names.md,
+  "Pictures drawn as text").
+
+**ChipSharp.Hardware**
+
+- The bytes themselves (new): `Uart.Write`, `ConsolePort.Write`, `BleSerial.Write`, `Bitstream.Write`,
+  `Storage.Write`, `ExternalFlash.Write`, both `Ble.Advertise` with data and `Ble.Write` take a `params` span, as
+  `I2c.Write` and `Spi.Write` do: `Uart.Write(0, 13, 10)`, `Bitstream.Write(16, 0, 255, 0)`, kept on the stack. A call
+  that passes a span builds as before. `Storage.Erased` and `ExternalFlash.Erased` (new) name what erased flash reads,
+  255 (docs/hardware/names.md, "The bytes themselves: params").
+
+**ChipSharp.Components**
+
+- `Picture.Row(".##..##.")` (new): a row of a picture drawn as text, '#' a pixel on and '.' off, its first char the
+  most significant bit, for `LedMatrix.Show`, `Max7219.Show`, `Lcd.Character` and `Frame.Picture`, which take the
+  rows one by one (docs/hardware/names.md, "Pictures drawn as text").
+- `Lcd.Character(code, rows)` and `Lcd.WriteCharacter(column, row, code)` (new): the HD44780's 8 characters of the
+  program's own, 5 by 8 pixels each, made and shown; the simulators' LCD shows them as `▯` (docs/components/lcd.md,
+  "Characters of your own"). `Frame.Picture(frame, width, x, y, rows)` (new) draws a picture of 8-pixel rows on an
+  SSD1306's buffer.
+- The parts that send or keep a few bytes take them one by one too (`params`): `LedMatrix.Show`, `Max7219.Show`,
+  `Tm1637.Show`, `Hc595.Write`, `I2cDevice.Write`, `Settings.Set`, `Nrf24.Address`, `Listen` and `Send`,
+  `ModuleLink.Write`, the memories' `Write` (`At24c`, `Eeprom25`, `Sram23`, `Mb85rs`, `Aps6404`, `IByteMemory`,
+  `StorageArea`, `ExternalFlashArea`), `W25q.Program`, `Ds1302.WriteRam`, `IBlePeripheral`'s and `BleRadio`'s `Advertise`
+  and `Write`, and the checks `Crc8.Sensirion` and `Maxim`, `Rc522.CrcA` and `Bcc`, `SdCard.Crc7` and `Crc16`.
+
+**Examples and docs**
+
+- No hex where a program is written or read: the examples give parts their addresses by name (`Lcd.Open(bus)`,
+  `Mpu6050.Address`, `LcdAddress.Pcf8574` in the traffic lights' `Screen`), the MPU-6050 examples read and write their
+  registers with `I2c.ReadByte`, `WriteByte` and `ReadRegisters`, the 7-segment tables name their segments (`A | B | C`),
+  the simulator commands give I2C addresses in decimal (`--i2c 0:39=lcd1602`, which every simulator takes), and the
+  programs print addresses in decimal ("No LCD answers at address 39: check its wiring."). The docs' and the XML docs'
+  snippets use the names, the helpers, `params` calls and the ready-made buffers. Memory maps, fuse bytes, USB ids and
+  what the tools print keep the form those have.
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

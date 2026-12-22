@@ -3,7 +3,7 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A DS3231 real-time clock on an I2C bus, at address 0x68: the DS1307's more exact sibling (its crystal inside, which
+/// A DS3231 real-time clock on an I2C bus, at address 104: the DS1307's more exact sibling (its crystal inside, which
 /// its own thermometer keeps within 2 ppm, about a minute a year, from 0 to 40 C), which runs on 3.3 V as on 5 V and
 /// has a battery of its own, so the date and time it keeps go on while the board has no power; with two alarms and that
 /// thermometer.
@@ -14,7 +14,7 @@ namespace ChipSharp.Components;
 /// {
 ///     Clock.Start(Ds3231.Read());             // DateTime.Now counts from the DS3231's time
 /// }
-/// int quarters = Ds3231.CelsiusQuarters;      // 0x19, 0x40: 101 quarters, 25.25 C
+/// int quarters = Ds3231.CelsiusQuarters;      // 101 quarters, 25.25 C (its registers read 25 and 64)
 /// </code>
 /// </summary>
 /// <remarks>
@@ -44,7 +44,7 @@ namespace ChipSharp.Components;
 /// <see cref="LostPower"/> true and <see cref="CelsiusQuarters"/> <see cref="int.MinValue"/>. One clock at a time: the
 /// last <see cref="Open"/> chooses it. A transfer takes about 1 ms at 100 kHz, 0.3 ms at 400 kHz (the DS3231 takes
 /// both). It shares 0x68 with the DS1307 and the MPU-6050 (AD0 low): two of them need two buses. The common "ZS-042"
-/// module adds an AT24C32 EEPROM at 0x57 (<see cref="At24c"/>) and a resistor and diode that charge the battery,
+/// module adds an AT24C32 EEPROM at 87 (<see cref="At24c"/>) and a resistor and diode that charge the battery,
 /// wrong for a CR2032: take the resistor off, or use an LIR2032.
 /// </para>
 /// <para>

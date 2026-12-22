@@ -58,7 +58,7 @@ node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoWs2812Ring.hex --ms 110
 [  1010.359 ms] WS2812 D6 002000 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005
 ```
 
-Each LED's colour as red, green and blue in hex: the dot's 255 at an eighth is 0x20, the background's blue 40 is 5;
+Each LED's colour as red, green and blue, two hex digits each as the simulator prints them: the dot's 255 at an eighth is 32 (`20`), the background's blue 40 is 5;
 green from the second lap, a step every 63 ms (the 62 ms delay, the 480 us of bits, the 300 us reset). Every bit is a 0
 high 313 ns or a 1 high 625 ns of 1250, inside the tables (the chain says so when one is not); `UnoExampleTests` checks
 it.

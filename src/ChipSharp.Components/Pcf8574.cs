@@ -3,12 +3,12 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A PCF8574 (or PCF8574A) I/O expander on an I2C bus: eight more pins (P0 to P7), outputs or inputs, at 0x20 to 0x27
-/// (the PCF8574A at 0x38 to 0x3F) as its A2, A1 and A0 pins choose; the chip on most LCD backpacks too. Make one,
+/// A PCF8574 (or PCF8574A) I/O expander on an I2C bus: eight more pins (P0 to P7), outputs or inputs, at 32 to 39
+/// (the PCF8574A at 56 to 63) as its A2, A1 and A0 pins choose; the chip on most LCD backpacks too. Make one,
 /// <see cref="I2c.Open"/> the bus, then <see cref="Open"/> it:
 /// <code>
 /// I2c.Open(0, sda: 18, scl: 19, frequency: 100_000);
-/// var port = new Pcf8574(bus: 0, address: 0x20);
+/// var port = new Pcf8574(bus: 0);               // A0 to A2 to GND
 /// port.Open();                                // every pin high: all inputs
 /// port.Write(0, false);                       // P0 low: an LED from 3.3 V lights
 /// bool button = !port.Read(7);                // P7 an input, pulled low by a button to GND

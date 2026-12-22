@@ -131,7 +131,7 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
   register: a pin driven reads 0 and its level is seen nowhere), the IO MUX, the ADCs and touch, RMT, PCNT, I2S, the RTC
   watchdog; on the S3 also I2C, SPI2/3, LEDC, MCPWM, USB (reads 0, writes dropped). It models the CPUs, the ROMs, the
   flash and its cache, eFuses, the interrupt matrix, the timer groups and their watchdogs, RTC_CNTL, the UARTs, the
-  crypto blocks, TWAI and SD/MMC; on the ESP32 the FRC timers, I2C (a TMP105 at 0x48), SPI and LEDC's registers, on the
+  crypto blocks, TWAI and SD/MMC; on the ESP32 the FRC timers, I2C (a TMP105 at address 72), SPI and LEDC's registers, on the
   S3 SYSTIMER and GDMA. Neither chip's SRAM buses alias in QEMU as they do on the chips. `QemuModelTests` checks the list.
 - **In the suites**: the conformance adapters `esp32-devkitc` and `esp32s3-devkitc` run the console's cases in QEMU
   (the pin cases are chipsim's), and the backend conformance suite runs the corpus on both boards in QEMU, the console

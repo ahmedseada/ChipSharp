@@ -56,10 +56,13 @@ const int SwitchDelaySeconds = 1;        // the pause before the other lane goes
 int[] lights = { Lane1Red, Lane1Yellow, Lane1Green, Lane2Red, Lane2Yellow, Lane2Green };
 int[] stepDisplay = { 2, 3, 4, 5, 6, 7, 8 };          // segments A..G
 int[] turnDisplay = { 9, 10, 11, 12, 13, 14, 15 };    // segments A..G
+// the segments' bits: A the top, B and C down the right, D the bottom, E and F up the left, G the middle
+const int A = 1 << 0, B = 1 << 1, C = 1 << 2, D = 1 << 3, E = 1 << 4, F = 1 << 5, G = 1 << 6;
 byte[] digits =
 {
-    // which segments each digit lights: bit 0 = A, bit 1 = B, ... bit 6 = G
-    0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F,
+    // which segments each digit lights, 0 to 9
+    A | B | C | D | E | F, B | C, A | B | D | E | G, A | B | C | D | G, B | C | F | G, A | C | D | F | G,
+    A | C | D | E | F | G, A | B | C, A | B | C | D | E | F | G, A | B | C | D | F | G,
 };
 
 for (int i = 0; i < lights.Length; i++)

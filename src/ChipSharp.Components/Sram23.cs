@@ -10,11 +10,11 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 16_000_000, mode: 0);
 /// var ram = new Sram23(bus: 0, cs: 17, size: 131_072);     // a 23LC1024
-/// Span&lt;byte&gt; line = stackalloc byte[64];
+/// Bytes64 line = default;
 /// if (ram.Open())
 /// {
-///     ram.Write(0x1F000, line);                            // any address, any length that fits
-///     ram.Read(0x1F000, line);
+///     ram.Write(126_976, line);                            // any address, any length that fits
+///     ram.Read(126_976, line);
 /// }
 /// </code>
 /// </summary>
@@ -89,7 +89,7 @@ public struct Sram23
     /// Writes <paramref name="data"/> from <paramref name="address"/> on, 128 bytes a transfer, with no wait. True when it
     /// sent it all; false for an empty span or one past the memory's end, and before <see cref="Open"/>.
     /// </summary>
-    public bool Write(int address, ReadOnlySpan<byte> data) => _core.Write(address, data);
+    public bool Write(int address, params ReadOnlySpan<byte> data) => _core.Write(address, data);
 
     /// <summary>
     /// The size of a 23-series SRAM, as given: <paramref name="size"/> when it is 8192 (23K640), 32768 (23K256, 23A256),
@@ -180,7 +180,7 @@ public struct Sram23Core<TDevice> where TDevice : struct, ISpiDevice
     }
 
     /// <inheritdoc cref="Sram23.Write"/>
-    public bool Write(int address, ReadOnlySpan<byte> data)
+    public bool Write(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

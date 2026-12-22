@@ -9,12 +9,12 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
 /// var flash = new W25q(bus: 0, cs: 17);
-/// Span&lt;byte&gt; bytes = stackalloc byte[16];
+/// Bytes16 bytes = default;
 /// if (flash.Open())                               // flash.Size: 4_194_304 for a W25Q32
 /// {
-///     flash.EraseSector(0x1000);                  // 0x1000 to 0x1FFF all 0xFF (45 ms, at most 400)
-///     flash.Program(0x1000, "hello"u8);           // bits from 1 to 0 only: program erased bytes
-///     flash.Read(0x1000, bytes);                  // "hello", then 0xFF
+///     flash.EraseSector(4096);                    // 4096 to 8191 all 255, erased (45 ms, at most 400)
+///     flash.Program(4096, "hello"u8);             // bits from 1 to 0 only: program erased bytes
+///     flash.Read(4096, bytes);                    // "hello", then 255s
 /// }
 /// </code>
 /// </summary>
@@ -137,7 +137,7 @@ public struct W25q
     /// (3 ms at most): bits go from 1 to 0 only, so the bytes must have been erased. True when the chip ran every page;
     /// false for an empty span, one past the chip's end, a protected area, or a chip that stays busy.
     /// </summary>
-    public bool Program(int address, ReadOnlySpan<byte> data) => _core.Program(address, data);
+    public bool Program(int address, params ReadOnlySpan<byte> data) => _core.Program(address, data);
 
     /// <summary>Erases the 4 KB sector that holds <paramref name="address"/> to 0xFF and waits for it (400 ms at most).</summary>
     public bool EraseSector(int address) => _core.EraseSector(address);
@@ -289,7 +289,7 @@ public struct W25qCore<TDevice> where TDevice : struct, ISpiDevice
     public bool FastRead(int address, Span<byte> data) => Fetch(FastReadData, 5, address, data);
 
     /// <inheritdoc cref="W25q.Program"/>
-    public bool Program(int address, ReadOnlySpan<byte> data)
+    public bool Program(int address, params ReadOnlySpan<byte> data)
     {
         if (!Fits(address, data.Length))
         {

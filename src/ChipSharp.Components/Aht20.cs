@@ -3,8 +3,8 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// An Aosong (ASAIR) AHT20 temperature and humidity sensor on an I2C bus, at address 0x38, which it cannot change (also
-/// on the "AHT20 + BMP280" boards, whose BMP280 is at 0x77). Make one, <see cref="Open"/> it, then each
+/// An Aosong (ASAIR) AHT20 temperature and humidity sensor on an I2C bus, at address 56, which it cannot change (also
+/// on the "AHT20 + BMP280" boards, whose BMP280 is at 119). Make one, <see cref="Open"/> it, then each
 /// <see cref="Read"/> measures once:
 /// <code>
 /// I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);

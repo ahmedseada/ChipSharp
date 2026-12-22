@@ -27,8 +27,8 @@
 //   chipsharp build bin\Release\net10.0\Esp32c5LcdClock.dll -t esp32c5-devkitc
 //   chipsharp flash bin\Release\net10.0\Esp32c5LcdClock.dll -t esp32c5-devkitc
 // and run it in the simulator with a simulated LCD and a simulated DS1307 (from the PC's time, or from a date):
-//   chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdClock.bin --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307 --ms 3500
-//   ... --i2c 0:0x68=ds1307@2026-11-27T18:00:00
+//   chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdClock.bin --i2c 0:39=lcd1602 --i2c 0:104=ds1307 --ms 3500
+//   ... --i2c 0:104=ds1307@2026-11-27T18:00:00
 
 using System;
 using ChipSharp.Components;
@@ -37,9 +37,9 @@ using ChipSharp.Hardware;
 const int Bus = 0;                  // the C5's one I2C bus, here on SDA GPIO 4 and SCL GPIO 5
 
 I2c.Open(Bus, sda: 4, scl: 5, frequency: 100_000);
-if (!Lcd.Open(Bus, 0x27, columns: 16, rows: 2))
+if (!Lcd.Open(Bus))                 // a 16x2 behind the usual backpack: LcdAddress.Pcf8574
 {
-    Console.WriteLine("No LCD answers at 0x27: check its wiring.");
+    Console.WriteLine("No LCD answers at address 39: check its wiring.");
     return;
 }
 

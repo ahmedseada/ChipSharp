@@ -34,7 +34,7 @@ public struct ExternalFlashArea : IStorageArea
     public readonly bool Read(int offset, Span<byte> buffer) => ExternalFlash.Read(offset, buffer);
 
     /// <inheritdoc cref="ExternalFlash.Write"/>
-    public readonly bool Write(int offset, ReadOnlySpan<byte> data) => ExternalFlash.Write(offset, data);
+    public readonly bool Write(int offset, params ReadOnlySpan<byte> data) => ExternalFlash.Write(offset, data);
 
     /// <inheritdoc cref="ExternalFlash.Erase"/>
     public readonly bool Erase(int offset, int length) => ExternalFlash.Erase(offset, length);

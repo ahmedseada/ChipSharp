@@ -6,8 +6,8 @@ namespace ChipSharp.Components;
 /// bottom one (bit 7 is always 0): the layout an SSD1306 OLED's memory has, so <see cref="Ssd1306"/> sends the bytes as
 /// they are, and <see cref="Max7219"/>, <see cref="Tft"/> and <see cref="Frame"/> read their bits.
 /// <code>
-/// ReadOnlySpan&lt;byte&gt; h = Font5x7.Glyph('H');   // 0x7F, 0x08, 0x08, 0x08, 0x7F
-/// byte middle = Font5x7.Column('H', 2);          // 0x08: the bar, the fourth dot from the top
+/// ReadOnlySpan&lt;byte&gt; h = Font5x7.Glyph('H');   // 127, 8, 8, 8, 127: the columns' dots
+/// byte middle = Font5x7.Column('H', 2);          // 8 (bit 3): the bar, the fourth dot from the top
 /// var lit = (Font5x7.Column('H', 0) &gt;&gt; 3 &amp; 1) != 0;  // the dot at column 0, row 3: on
 /// </code>
 /// </summary>

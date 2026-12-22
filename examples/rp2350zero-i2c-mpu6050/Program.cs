@@ -1,18 +1,19 @@
 // Reads an MPU-6050 accelerometer and gyroscope over I2C, and prints what it measures over the serial port (GPIO 0,
 // 115200 baud) twice a second, with no heap:
 //
-//   MPU-6050 at 0x68, WHO_AM_I 0x68
+//   MPU-6050 at address 104, WHO_AM_I 104
 //   acceleration (mg): x 500, y -250, z 1000; rotation (degrees/s): x 10.0, y -5.0, z 0.0; temperature 24.00 C
 //   ...
 //
 // Wiring: the MPU-6050's SDA to GPIO 4 and SCL to GPIO 5, I2C0; VCC to 3V3, GND to GND, AD0 to GND or open, so that it
-// answers at address 0x68, as examples\pico-i2c-mpu6050. I2c.Open turns the RP2350's pull-ups on, which is enough for
+// answers at address 104, as examples\pico-i2c-mpu6050. I2c.Open turns the RP2350's pull-ups on, which is enough for
 // short wires; longer ones want 4.7 kOhm resistors from SDA and SCL to 3V3.
 //
-// The MPU-6050 keeps its settings and measurements in 8-bit registers. To read one, the program writes the register's
-// number and then reads from it on, both in one transfer with a repeated start between: I2c.WriteRead. The
-// measurements are 16-bit values, most significant byte first, which BinaryPrimitives takes apart. Every buffer is a
-// span of stackalloc: nothing allocates, so the program needs no heap. Build it with ChipSharp for the target
+// The MPU-6050 keeps its settings and measurements in 8-bit registers, numbered as its register map has them. To read
+// one, the program writes the register's number and then reads from it on, both in one transfer with a repeated start
+// between: I2c.ReadByte for one register, I2c.ReadRegisters for several; I2c.WriteByte writes one. The measurements
+// are 16-bit values, most significant byte first, which BinaryPrimitives takes apart. Their buffer is a span of
+// stackalloc: nothing allocates, so the program needs no heap. Build it with ChipSharp for the target
 // "rp2350-zero":
 //
 //     dotnet build -c Release
@@ -21,38 +22,35 @@
 
 using System;
 using System.Buffers.Binary;
+using ChipSharp.Components;
 using ChipSharp.Hardware;
 
 const int Bus = 0;
-const int Address = 0x68;
-const byte WhoAmI = 0x75;            // reads 0x68
-const byte PowerManagement = 0x6B;   // 0x40 after power-up: asleep
-const byte Measurements = 0x3B;      // acceleration X, Y, Z, temperature, rotation X, Y, Z: 14 bytes
+const int Address = Mpu6050.Address;   // 104, with AD0 low (Mpu6050Address.Ad0High with it high)
+
+// the registers, as InvenSense's register map (RM-MPU-6000A-00) numbers them
+const int WhoAmI = 117;                // reads 104
+const int PowerManagement = 107;       // 64 after power-up: asleep
+const int Measurements = 59;           // acceleration X, Y, Z, temperature, rotation X, Y, Z: 14 bytes
 
 I2c.Open(Bus, sda: 4, scl: 5, frequency: 400_000);
 
-Span<byte> register = stackalloc byte[1];
-Span<byte> identity = stackalloc byte[1];
-register[0] = WhoAmI;
-if (!I2c.WriteRead(Bus, Address, register, identity))
+var identity = I2c.ReadByte(Bus, Address, WhoAmI);   // -1 when nothing answers
+if (identity < 0)
 {
-    Console.WriteLine("No MPU-6050 answers at 0x68: check its wiring.");
+    Console.WriteLine("No MPU-6050 answers at address 104: check its wiring.");
     return;
 }
 
-Console.WriteLine($"MPU-6050 at 0x{Address:X2}, WHO_AM_I 0x{identity[0]:X2}");
+Console.WriteLine($"MPU-6050 at address {Address}, WHO_AM_I {identity}");
 
 // wake it up: clear the SLEEP bit (the ranges stay the smallest: 2 g, 250 degrees per second)
-Span<byte> wake = stackalloc byte[2];
-wake[0] = PowerManagement;
-wake[1] = 0x00;
-I2c.Write(Bus, Address, wake);
+I2c.WriteByte(Bus, Address, PowerManagement, 0);
 
 Span<byte> data = stackalloc byte[14];
-register[0] = Measurements;
 while (true)
 {
-    if (I2c.WriteRead(Bus, Address, register, data))
+    if (I2c.ReadRegisters(Bus, Address, Measurements, data))
     {
         Report(data);
     }

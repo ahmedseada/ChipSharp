@@ -2,9 +2,7 @@
 
 ```csharp
 Bitstream.Open(16, zeroHigh: 300, oneHigh: 625, period: 1250, reset: 300_000);   // nanoseconds: a WS2812B-V5's bits
-Span<byte> grb = stackalloc byte[3];                                              // one LED: green, red, blue
-grb[1] = 255;                                                                      // red
-Bitstream.Write(16, grb);                                                          // the bits, then the line low 300 us
+Bitstream.Write(16, 0, 255, 0);                                                    // one LED's green, red, blue: red
 ```
 
 A bit stream is a pin the chip times itself, bit by bit, for parts that take their data as pulses on one wire: each
@@ -16,7 +14,7 @@ own clock can, and so can a loop in the runtime whose every instruction's cycles
 | Member | What it does |
 |---|---|
 | `Bitstream.Open(pin, zeroHigh, oneHigh, period, reset)` | Makes the pin a bit stream output, low. Every bit lasts `period` nanoseconds, high for `zeroHigh` of them for a 0 and `oneHigh` for a 1 (0 < zeroHigh < oneHigh < period, up to 1 ms); after the last bit of each `Write` the line stays low for `reset` nanoseconds. The same pin and times again change nothing (but the reset), so a part may call it before each write |
-| `Bitstream.Write(pin, data)` | Sends the bytes, each from its most significant bit, and returns once the last bit has left and the line has been low for the reset time (at once for no bytes) |
+| `Bitstream.Write(pin, data)` | Sends the bytes (a span, or the bytes themselves: `Bitstream.Write(pin, green, red, blue)`, kept on the stack), each from its most significant bit, and returns once the last bit has left and the line has been low for the reset time (at once for no bytes) |
 
 **Which chips have it.** A target whose file says `"bitstream": true`:
 

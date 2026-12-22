@@ -3,7 +3,7 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A DS1307 real-time clock on an I2C bus, at address 0x68: a clock chip with a battery of its own (a CR2032 on the
+/// A DS1307 real-time clock on an I2C bus, at address 104: a clock chip with a battery of its own (a CR2032 on the
 /// common modules), so the date and time it keeps go on while the board has no power. <see cref="I2c.Open"/> the bus,
 /// then <see cref="Open"/> the clock; read it once at start-up and give the time to the chip's clock, which keeps it
 /// from then on:

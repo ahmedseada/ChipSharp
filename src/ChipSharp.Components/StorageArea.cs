@@ -27,7 +27,7 @@ public interface IStorageArea
     /// Writes whole write units at <paramref name="offset"/> (on flash only to bytes that read 0xFF) and reads them back;
     /// false when it could not.
     /// </summary>
-    bool Write(int offset, ReadOnlySpan<byte> data);
+    bool Write(int offset, params ReadOnlySpan<byte> data);
 
     /// <summary>Sets whole erase units to 0xFF; false when a byte did not read 0xFF after.</summary>
     bool Erase(int offset, int length);
@@ -49,7 +49,7 @@ public struct StorageArea : IStorageArea
     public readonly bool Read(int offset, Span<byte> buffer) => Storage.Read(offset, buffer);
 
     /// <inheritdoc cref="Storage.Write"/>
-    public readonly bool Write(int offset, ReadOnlySpan<byte> data) => Storage.Write(offset, data);
+    public readonly bool Write(int offset, params ReadOnlySpan<byte> data) => Storage.Write(offset, data);
 
     /// <inheritdoc cref="Storage.Erase"/>
     public readonly bool Erase(int offset, int length) => Storage.Erase(offset, length);

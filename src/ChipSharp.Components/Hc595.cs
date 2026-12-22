@@ -10,8 +10,8 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 8_000_000, mode: 0);
 /// var leds = new Hc595(bus: 0, latch: 17);          // Q0 to Q7 low until written
-/// leds.Write(0x81);                                  // Q0 and Q7 high, the others low
-/// leds.Write(3, true);                               // Q3 high too: 0x89
+/// leds.Write(129);                                   // Q7 and Q0 high (128 + 1: bit n is Qn), the others low
+/// leds.Write(3, true);                               // Q3 high too: 137
 /// var slow = Hc595.Pins(data: 2, clock: 3, latch: 4, count: 2);   // two in a chain, no SPI
 /// </code>
 /// </summary>
@@ -126,7 +126,7 @@ public struct Hc595
     /// <c>values[1]</c> to the next, and so on (sent the other way round, the farthest chip's first). Nothing for an
     /// empty span.
     /// </summary>
-    public void Write(ReadOnlySpan<byte> values)
+    public void Write(params ReadOnlySpan<byte> values)
     {
         if (values.IsEmpty)
         {

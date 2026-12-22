@@ -9,34 +9,34 @@ namespace ChipSharp.Components;
 public enum I2cMuxChip : byte
 {
     /// <summary>
-    /// TI's TCA9548A and NXP's PCA9548A: a switch of 8 buses, any set at once, with RESET; at 0x70 to 0x77 (SCPS207H
+    /// TI's TCA9548A and NXP's PCA9548A: a switch of 8 buses, any set at once, with RESET; at 112 to 119 (SCPS207H
     /// 7.5.4; PCA9548A rev. 5.1, 6.2). The default.
     /// </summary>
     Tca9548a,
 
-    /// <summary>NXP's PCA9546A: a switch of 4 buses, any set at once, with RESET; at 0x70 to 0x77 (rev. 6, 6.2).</summary>
+    /// <summary>NXP's PCA9546A: a switch of 4 buses, any set at once, with RESET; at 112 to 119 (rev. 6, 6.2).</summary>
     Pca9546a,
 
     /// <summary>
-    /// NXP's PCA9545A: a switch of 4 buses, any set at once, with RESET and an interrupt input for each bus; at 0x70 to
-    /// 0x73, as it has only A1 and A0 (rev. 10, 6.1 and 6.2).
+    /// NXP's PCA9545A: a switch of 4 buses, any set at once, with RESET and an interrupt input for each bus; at 112 to
+    /// 115, as it has only A1 and A0 (rev. 10, 6.1 and 6.2).
     /// </summary>
     Pca9545a,
 
     /// <summary>
-    /// NXP's PCA9544A: a multiplexer of 4 buses, one at a time, with an interrupt input for each bus and no RESET; at 0x70
-    /// to 0x77 (rev. 5, 6.2 and 6.3).
+    /// NXP's PCA9544A: a multiplexer of 4 buses, one at a time, with an interrupt input for each bus and no RESET; at 112
+    /// to 119 (rev. 5, 6.2 and 6.3).
     /// </summary>
     Pca9544a,
 
     /// <summary>
-    /// NXP's PCA9542A: a multiplexer of 2 buses, one at a time, with an interrupt input for each and no RESET; at 0x70 to
-    /// 0x77 (rev. 5.1, 6.2 and 6.3).
+    /// NXP's PCA9542A: a multiplexer of 2 buses, one at a time, with an interrupt input for each and no RESET; at 112 to
+    /// 119 (rev. 5.1, 6.2 and 6.3).
     /// </summary>
     Pca9542a,
 
     /// <summary>
-    /// NXP's PCA9547: a multiplexer of 8 buses, one at a time, with RESET; at 0x70 to 0x77. It starts with bus 0
+    /// NXP's PCA9547: a multiplexer of 8 buses, one at a time, with RESET; at 112 to 119. It starts with bus 0
     /// connected, after power-up and after a reset (rev. 4, 6.2 to 6.4).
     /// </summary>
     Pca9547,
@@ -44,13 +44,13 @@ public enum I2cMuxChip : byte
 
 /// <summary>
 /// An I2C multiplexer: one I2C bus of the board fanned out to 2, 4 or 8 downstream buses, connected and disconnected by
-/// the program, so that chips with the same address (two BME280s at 0x76, eight identical sensors) each sit on a bus of
+/// the program, so that chips with the same address (two BME280s at 118, eight identical sensors) each sit on a bus of
 /// their own. One driver for the family: TI's TCA9548A and NXP's PCA9548A (8 buses), PCA9546A and PCA9545A (4), and the
 /// one-at-a-time PCA9544A (4), PCA9542A (2) and PCA9547 (8), chosen with <see cref="I2cMuxChip"/>:
 /// <code>
 /// I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
-/// var mux = new I2cMux(bus: 0, address: 0x70);     // a TCA9548A, A0 to A2 to GND
-/// var inside = new Bme280(bus: 0);                 // both at 0x76, on the same ChipSharp bus 0
+/// var mux = new I2cMux(bus: 0);                    // a TCA9548A, A0 to A2 to GND
+/// var inside = new Bme280(bus: 0);                 // both at Bme280Address.SdoLow, on the same ChipSharp bus 0
 /// var outside = new Bme280(bus: 0);
 /// mux.Select(0); inside.Open();                    // the one on the mux's SD0/SC0
 /// mux.Select(1); outside.Open();                   // the one on SD1/SC1

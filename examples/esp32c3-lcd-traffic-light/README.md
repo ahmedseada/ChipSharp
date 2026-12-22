@@ -17,7 +17,7 @@ The owner's two-lane traffic light with an LCD (`PicoTrafficLightLcd`, in the fi
 |---|---|---|
 | `0`, `1`, `3` | red, yellow and green LED anodes, each through 220 ohm | 0 and 1: the 32 kHz crystal's pins, free; none a strapping pin |
 | `2` | one leg of a push button, the other to `3V3` (`Pull.Down`: no resistor) | a strapping pin, which a button to 3V3 leaves as the board holds it at reset unless it is pressed then (an LED to GND there could hold it low) |
-| `8` (SDA), `9` (SCL) | the LCD backpack's SDA and SCL (0x27, I2C bus 0), VCC to `5V`, GND to `GND` | the board's SDA and SCL in Arduino's pin map; strapping pins the bus's pull-ups hold high at reset; 8 is the board's LED, 9 its BOOT button |
+| `8` (SDA), `9` (SCL) | the LCD backpack's SDA and SCL (address 39, I2C bus 0), VCC to `5V`, GND to `GND` | the board's SDA and SCL in Arduino's pin map; strapping pins the bus's pull-ups hold high at reset; 8 is the board's LED, 9 its BOOT button |
 | `4`, `5`, `6`, `7`, `10`, `20`, `21` | 7-segment segments A to G (common cathode to `GND`), each through 220 ohm | 4 to 7: JTAG's pins, free while JTAG is on USB; 20 and 21: UART0's RX and TX, unused here |
 | `GND` | every LED's cathode, the display's common cathode | |
 
@@ -42,7 +42,7 @@ It takes **20.3 KB** of the 4 MB of flash (`build` says `iram 15.4 KB of 369.8 K
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its ESP32-C3, like the board, has not been checked against a real chip):
 
 ```
-chipsim esp32c3 chipsharp-output\esp32c3-supermini\Esp32c3LcdTrafficLight.rom.bin --ms 16000 --i2c 0:0x27=lcd1602 --input GPIO2=high@2500ms --input GPIO2=low@2700ms
+chipsim esp32c3 chipsharp-output\esp32c3-supermini\Esp32c3LcdTrafficLight.rom.bin --ms 16000 --i2c 0:39=lcd1602 --input GPIO2=high@2500ms --input GPIO2=low@2700ms
 ```
 
 It prints the console lines (`USB: road : 1`, ...) and the LCD (`LCD 0x27: |Road 1   turn 8s|`, ...) with the button pressed at 2.5 s, during lane 1's green: the same lines and the same LCD text as the Pico version prints in its simulator.

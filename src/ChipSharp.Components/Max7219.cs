@@ -194,9 +194,11 @@ public readonly struct Max7219
 
     /// <summary>
     /// A picture of the whole chain: 8 bytes for each 8x8 from the left (the rows, top to bottom, bit 7 on the left),
-    /// so the first 8 go to the last device; blank where <paramref name="rows"/> is shorter.
+    /// so the first 8 go to the last device; blank where <paramref name="rows"/> is shorter. The rows may be given one
+    /// by one, each drawn as text with <see cref="Picture.Row"/>: <c>matrix.Show(Picture.Row(".##..##."), ...)</c>, the
+    /// bytes worked out as the program builds and kept on the stack.
     /// </summary>
-    public void Show(ReadOnlySpan<byte> rows)
+    public void Show(params ReadOnlySpan<byte> rows)
     {
         if (_count == 0)
         {

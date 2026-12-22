@@ -68,28 +68,32 @@ static class Signal
 // A common-cathode 7-segment display: a segment lights while its pin is high.
 static class TurnDisplay
 {
-    const int A = 9;                     // segments A to G on PB1 to PB7, pins 9 to 15
+    const int FirstPin = 9;              // segments A to G on PB1 to PB7, pins 9 to 15
+
+    // the segments' bits: A the top, B and C down the right, D the bottom, E and F up the left, G the middle
+    const int A = 1 << 0, B = 1 << 1, C = 1 << 2, D = 1 << 3, E = 1 << 4, F = 1 << 5, G = 1 << 6;
 
     public static void Start()
     {
         for (int segment = 0; segment < 7; segment++)
         {
-            Pin.Output(A + segment);
+            Pin.Output(FirstPin + segment);
         }
     }
 
     public static void Show(int digit)
     {
-        // which segments each digit lights: bit 0 = A, bit 1 = B, ... bit 6 = G ('-' for any other number)
+        // which segments each digit lights ('-' for any other number)
         int segments = digit switch
         {
-            0 => 0x3F, 1 => 0x06, 2 => 0x5B, 3 => 0x4F, 4 => 0x66,
-            5 => 0x6D, 6 => 0x7D, 7 => 0x07, 8 => 0x7F, 9 => 0x6F,
-            _ => 0x40,
+            0 => A | B | C | D | E | F, 1 => B | C, 2 => A | B | D | E | G, 3 => A | B | C | D | G,
+            4 => B | C | F | G, 5 => A | C | D | F | G, 6 => A | C | D | E | F | G, 7 => A | B | C,
+            8 => A | B | C | D | E | F | G, 9 => A | B | C | D | F | G,
+            _ => G,
         };
         for (int segment = 0; segment < 7; segment++)
         {
-            Pin.Write(A + segment, (segments & 1) != 0);
+            Pin.Write(FirstPin + segment, (segments & 1) != 0);
             segments >>= 1;
         }
     }
