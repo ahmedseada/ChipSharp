@@ -14,11 +14,12 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it runs: the PC so far</b> (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows), as a
-/// stand-in: it checks the arguments and makes no network, so nobody joins it, and the program's servers are on the PC
-/// itself, at 127.0.0.1. <c>chipsharp check</c> refuses WifiAccessPoint on every other target and says why. Coming: the
-/// ESP32-S3 and ESP32 boards through ESP-IDF, the access point beside the station of <see cref="Wifi"/>
-/// (docs/hardware/wifi-access-point.md). For code written once for any Wi-Fi part,
+/// <b>Where it runs</b>: the ESP32-S3 and ESP32 boards (<c>-t esp32s3-devkitc</c>, <c>esp32s3-n16r8</c>,
+/// <c>esp32-devkitc</c>, <c>esp32-cam</c>), where a program that uses WifiAccessPoint is built with ESP-IDF, beside the
+/// station of <see cref="Wifi"/>; not yet tried on a real board. The PC (<c>-t host</c>, <c>host-c</c> and
+/// <c>host-vm</c>, built on Windows) has a stand-in: it checks the arguments and makes no network, so nobody joins it,
+/// and the program's servers are on the PC itself, at 127.0.0.1. <c>chipsharp check</c> refuses WifiAccessPoint on every
+/// other target and says why (docs/hardware/wifi-access-point.md). For code written once for any Wi-Fi part,
 /// <c>ChipSharp.Components.IWifiAccessPoint</c> has these members as instance members.
 /// </para>
 /// <para>
@@ -40,14 +41,15 @@ public static class WifiAccessPoint
     /// <summary>
     /// Starts the access point <paramref name="network"/> on <paramref name="channel"/> (1 unless the call says), with
     /// <paramref name="password"/> (<c>""</c> for an open network), for at most <paramref name="maxStations"/> stations at
-    /// a time (4 unless the call says): true once it is up, at <see cref="Address"/>. Again starts it with the new
-    /// settings.
+    /// a time (4 unless the call says): true once it is up, at <see cref="Address"/>. Again stops it and starts it with
+    /// the new settings, the stations dropped; false leaves it stopped.
     /// </summary>
     /// <remarks>
     /// A network's name has 1 to 32 bytes of UTF-8; a password is <c>""</c> or 8 to 63 characters (WPA2's passphrase,
-    /// ASCII; WPA3 too where the chip's build has it); a channel is 1 to 13; stations are 1 to 15. Anything else, or null,
-    /// stops the program with an <see cref="ArgumentException"/>'s message. It waits for the radio, so an interrupt
-    /// handler never calls it.
+    /// ASCII; WPA3 too where the chip's build has it, as on the ESP32s); a channel is 1 to 13; stations are 1 to 15.
+    /// Anything else, or null, stops the program with an <see cref="ArgumentException"/>'s message. On the ESP32s use a
+    /// channel of 1 to 11: 12 and 13 are outside ESP-IDF's default country, and Start is false. It waits for the radio,
+    /// so an interrupt handler never calls it.
     /// </remarks>
     public static bool Start(string network, string password, int channel = 1, int maxStations = 4) =>
         throw ChipOnly.Method("WifiAccessPoint.Start");

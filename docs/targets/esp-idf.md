@@ -1,7 +1,8 @@
 # A program that uses Wi-Fi: the ESP-IDF build
 
 On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
-that calls `ChipSharp.Hardware.Wifi` (or `Net`, the network's sockets: [below](#the-networks-sockets-net)) is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
+that calls `ChipSharp.Hardware.Wifi` (or `Net`, the network's sockets: [below](#the-networks-sockets-net); or
+`WifiAccessPoint` or `EspNow`: [below](#the-access-point-and-esp-now)) is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
 one of its tasks. Every other program is built as before, the freestanding build that owns the whole chip. Nothing in the
 program or the command changes: `chipsharp build` looks at what the program calls and picks the build itself (the owner's
 decision of 2026-11-29: no board of its own for Wi-Fi), and says which:
@@ -475,7 +476,8 @@ only link (5 s here). `"net": true` in the chips' `"espIdf"` blocks lets `chipsh
 What the port does ([Networking](../hardware/net.md#on-the-esp32-s3-and-esp32) says it for programs): non-blocking lwIP
 sockets with `lwip_select` for the waits; names through lwIP's own DNS client, waited for on an event group for at most
 the call's timeout, since lwIP's `getaddrinfo` keeps no timeout and gives the same answer for "no such name" and "no
-answer"; `NoNetwork` until the Wi-Fi glue has made ESP-IDF's network interface (the first `Wifi.Connect`); on the network
+answer"; `NoNetwork` until the Wi-Fi glue has made ESP-IDF's network interface (the first `Wifi.Connect`, or
+`WifiAccessPoint.Start`); on the network
 `openeth` the gateway as the DNS server, so that tests answer names from the PC; and a stop for a call while
 `Interrupts.Off` holds the interrupts off, which lwIP's locks cannot take.
 
@@ -487,6 +489,53 @@ answer"; `NoNetwork` until the Wi-Fi glue has made ESP-IDF's network interface (
 | the same on `esp32-cam` (ESP-IDF's PSRAM code) | 835.4 KB | 602.2 + 117.5 KB | 152.6 KB |
 | every member of `Net` on the S3's QEMU board (`openeth`) | 343.9 KB | 212.8 + 68.8 KB | 85.0 KB |
 | the same on the ESP32's QEMU board | 323.3 KB | 195.2 + 66.5 KB | 78.9 KB |
+
+## The access point and ESP-NOW
+
+Networking's N5b (2026-12-22): a program that calls `ChipSharp.Hardware.WifiAccessPoint` or `EspNow` is built as an ESP-IDF
+app too, with the features `accessPoint` and `espnow` (`src/ChipSharp.Abstractions/EspIdfBuild.cs`), alone, together, and
+beside `Wifi`, `Net` and `Ble`. `"wifiAccessPoint": true` and `"espNow": true` in the chips' `"espIdf"` blocks let
+`chipsharp check` pass them on `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`. What they do is on
+their own pages: [Wi-Fi access point](../hardware/wifi-access-point.md#on-the-esp32-s3-and-esp32),
+[ESP-NOW](../hardware/esp-now.md#on-the-esp32-s3-and-esp32).
+
+The glue (`src/ChipSharp.Runtime.EspIdf`), only in a program that uses one of them:
+
+- **`espidf_radio.c`** has the radio, which the station, the access point and ESP-NOW share: it alone starts ESP-IDF's
+  Wi-Fi driver, sets its mode (station, access point or both) and stops it, and gives its memory back when nobody uses it.
+  The driver's start runs in a task of its own, waited for 10 seconds at most: in QEMU, which has no radio, it never ends,
+  and the driver's lock is held as long, so after that the radio is left alone until the chip restarts.
+- **`espidf_access_point.c`** is ESP-IDF's SoftAP with its network interface and DHCP server. Two lines of sdkconfig
+  (`sdkconfig.accesspoint`) raise ESP-IDF's limits to the 15 stations `Start` takes: `CONFIG_LWIP_DHCPS_MAX_STATION_NUM=15`
+  (8 addresses by default) and `CONFIG_ESP_WIFI_ESPNOW_MAX_ENCRYPT_NUM=2` (ESP-IDF keeps 7 of the radio's 17 keys for
+  ESP-NOW's encrypted peers, which ChipSharp has none of, and that would leave 10 stations).
+- **`espidf_espnow.c`** copies each message that comes from the Wi-Fi task into a queue under a spinlock, and gives each
+  `Send` its own answer. It needs no network interface, so a program with `EspNow` alone has no lwIP.
+- **`espidf_wifi.c`**, the station, is the same file in every program. With one of these two, three calls of its start go
+  through `espidf_radio.c` (`espidf_radio.h`, which the build puts before the file's text).
+
+A program with `Wifi` alone, `Wifi` and `Net`, or `Ble` is built as before, byte for byte. Each combination of features
+configures ESP-IDF once (a few minutes); after that a build only links.
+
+Measured on 2026-12-22, small programs that use what the row says (internal RAM with the program's 16 KB stack; none
+makes objects, which adds a managed heap of 64 KB on the two boards without PSRAM; `EspNow` alone is some 100 KB
+smaller, as it needs no IP stack):
+
+| The program uses | `esp32s3-devkitc`: app, RAM of 349.8 KB | `esp32s3-n16r8`: app, RAM of 349.8 KB | `esp32-devkitc`: app, RAM of 304.5 KB | `esp32-cam`: app, RAM of 304.5 KB |
+|---|---|---|---|---|
+| `WifiAccessPoint` | 760.0 KB, 131.8 KB | 768.8 KB, 136.8 KB | 757.2 KB, 138.6 KB | 809.4 KB, 150.5 KB |
+| `WifiAccessPoint` and `Net` (a page) | 772.8 KB, 132.0 KB | 781.5 KB, 136.9 KB | 769.7 KB, 138.8 KB | 822.7 KB, 151.0 KB |
+| `WifiAccessPoint`, `Wifi` and `Net` | 779.5 KB, 132.1 KB | 788.3 KB, 137.1 KB | 776.6 KB, 139.0 KB | 829.8 KB, 151.1 KB |
+| `EspNow` | 658.0 KB, 131.2 KB | 666.8 KB, 136.1 KB | 655.2 KB, 138.0 KB | 703.7 KB, 149.9 KB |
+| `EspNow` and `Wifi` | 774.9 KB, 134.1 KB | 783.6 KB, 139.0 KB | 772.6 KB, 140.9 KB | 824.8 KB, 152.8 KB |
+| `EspNow`, `WifiAccessPoint`, `Wifi` and `Net` | 791.7 KB, 134.3 KB | 800.5 KB, 139.2 KB | 789.2 KB, 141.1 KB | 842.6 KB, 153.3 KB |
+
+**In QEMU** these programs run up to the radio. On the S3's machine `Start` is `false` after 10 seconds with a warning that
+says why, everything after it answers at once (`false`, `NoNetwork`), and the program goes on. On the ESP32's machine
+ESP-IDF stops the chip itself, as it does there for `Wifi`: `assert failed: esp_phy_enable phy_init.c:294
+(phy_module_has_clock_bits(PHY_INIT_MODEM_CLOCK_REQUIRED_BITS))`, clock bits QEMU does not have. The glue's own
+logic (the radio's users in any order, failures at every step, ESP-NOW's queue, late and lost answers) was run on the PC
+over a stand-in of ESP-IDF's calls, in thousands of random orders. **Not yet tried on a real board.**
 
 ## Sizes
 
@@ -594,7 +643,8 @@ only link.
 
 ## In QEMU, without a board
 
-QEMU cannot run the radio, so the tests build with QEMU's Ethernet MAC instead (`"espIdf": { "network": "openeth" }` in
+QEMU cannot run the radio (what one that uses `WifiAccessPoint` or `EspNow` does there is
+[above](#the-access-point-and-esp-now)), so the tests build with QEMU's Ethernet MAC instead (`"espIdf": { "network": "openeth" }` in
 a test board that inherits the DevKitC-1) and run `Name.merged.bin` in Espressif's QEMU with `-nic user,model=open_eth`:
 QEMU's DHCP server gives the address 10.0.2.15, and `Wifi.Connect`, `IsConnected`, `Address` and `Disconnect` work over it
 (`tests/ChipSharp.Tests/EspIdf`). The ESP32's apps run in QEMU's esp32 machine the same way, their merged image's

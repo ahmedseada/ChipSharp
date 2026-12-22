@@ -1,0 +1,13 @@
+# The sdkconfig lines of a program that uses WifiAccessPoint in an ESP-IDF build (src/ChipSharp.Runtime.EspIdf/
+# EspIdfXtensaRuntime.cs returns them for the feature AccessPoint), after Wi-Fi's: ESP-IDF v6.1.1's limits on how many
+# stations may join, raised to the 15 WifiAccessPoint.Start takes (ESP_WIFI_MAX_CONN_NUM: components/esp_wifi/include/
+# esp_wifi_ap_get_sta_list.h, line 21). Everything else is ESP-IDF's default: the access point itself
+# (ESP_WIFI_SOFTAP_SUPPORT) and its WPA3 (ESP_WIFI_SOFTAP_SAE_SUPPORT) on, both "default y" in components/esp_wifi/Kconfig.
+#
+# The keys the radio encrypts with are 17, shared between the stations and ESP-NOW's encrypted peers, for whom ESP-IDF
+# keeps 7: that leaves 10 stations, and 15 once at most 2 are kept (docs/en/api-guides/wifi-driver/overview.rst, line
+# 555). ChipSharp's ESP-NOW has no encrypted peers
+CONFIG_ESP_WIFI_ESPNOW_MAX_ENCRYPT_NUM=2
+# The addresses the DHCP server hands out: 8 by default, after which it takes the oldest station's away "without
+# notification" (components/lwip/Kconfig, LWIP_DHCPS_MAX_STATION_NUM)
+CONFIG_LWIP_DHCPS_MAX_STATION_NUM=15

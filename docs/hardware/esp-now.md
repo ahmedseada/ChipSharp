@@ -14,10 +14,11 @@ var count = EspNow.Receive(message, out var from);       // the oldest message t
 ESP-NOW is Espressif's own protocol: short messages, up to 250 bytes, straight from one ESP32 to another by MAC
 address, with no network to join and no router.
 
-**Where it runs today: the PC, as a stand-in** (`-t host`, `host-c` and `host-vm`, built on Windows): nothing is on the
-air, a script plays the other boards, and a trace says what the program sent ([On the PC](#on-the-pc)). No chip has it
-yet, and no ESP-NOW message has gone between two boards with ChipSharp: that comes next
-([What is coming](#what-is-coming)).
+**Where it runs**: the ESP32-S3 and ESP32 boards, `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`,
+through ESP-IDF ([On the ESP32-S3 and ESP32](#on-the-esp32-s3-and-esp32)): **built, not yet tried on a real board**, so no
+message has gone between two boards with ChipSharp yet. On the PC (`-t host`, `host-c` and `host-vm`, built on Windows) it
+is a stand-in: nothing is on the air, a script plays the other boards, and a trace says what the program sent ([On the
+PC](#on-the-pc)). The example is [`examples/esp32s3-espnow-pair`](../../examples/esp32s3-espnow-pair/README.md).
 
 ## Not encrypted, not authenticated
 
@@ -47,15 +48,17 @@ ESP-NOW itself can encrypt what goes to a peer (ESP-IDF's guide, "Security"); th
   the other side send again what matters.
 - **A buffer smaller than the message** gets its first bytes, and the rest is gone. An empty buffer drops the message
   and gives 0. A buffer of 250 bytes takes any message.
-- **One reader.** Call `Receive` in `Main` or in an interrupt handler, not in both: the sender is fetched just after the
-  message, so a handler's `Receive` in between would give `Main` the wrong `from`.
+- **Main and a handler may both read.** Each message goes to one of them, with its own `from`: the ESP32s keep the sender of
+  `Main`'s last message and of the handlers' apart. (The PC has no interrupt handlers.)
 - **Acknowledged is not read.** The peer's radio took the message; its program may still drop it (a full queue). If that
   matters, have the peer send an answer, as ESP-IDF's guide says too ("Send ESP-NOW Data").
 - **20 addresses.** From `Start` to `Stop` a program sends to at most 20 different addresses, the broadcast address
   among them (ESP-IDF's `ESP_NOW_MAX_TOTAL_PEER_NUM`). A `Send` to one more is `false` and sends nothing; `Stop` and
   `Start` begin again with none. Receiving has no such limit.
-- **The channel.** The radio has one at a time. While the station is joined (`Wifi.Connect`), ESP-NOW uses its channel,
-  and both boards must be on the same one.
+- **The channel.** The radio has one at a time, and both boards must be on the same one. While the station is joined
+  (`Wifi.Connect`), ESP-NOW uses its channel; else, while the [access point](wifi-access-point.md) is started, the access
+  point's; else the one `Start` asked for. After a `Wifi.Connect`, joined or not, and after the
+  access point has stopped, call `Start` again to choose.
 
 **Mistakes that stop the program**, with the message .NET's exception would have: a channel outside 0 to 13 and a
 timeout of 0 or less (`ArgumentOutOfRangeException`), a message of no bytes or more than 250 (`ArgumentException`), and
@@ -79,6 +82,39 @@ Not in it: encryption, ESP-NOW version 2's longer messages, and the radio's even
 `$"{mac}"` print it in lower case, as ESP-IDF prints one, with no heap; `MacAddress.TryParse` reads six pairs of hex
 digits, either case, between colons or between hyphens; `MacAddress.Broadcast` is ff:ff:ff:ff:ff:ff; `==` and `!=`
 compare two. It works on .NET too, and on any chip: `chipsharp check` refuses it nowhere.
+
+## On the ESP32-S3 and ESP32
+
+On `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam` a program that uses `EspNow` is built as an ESP-IDF
+app, as one that uses `Wifi` is ([ESP-IDF builds](../targets/esp-idf.md#the-access-point-and-esp-now));
+`chipsharp setup -t esp32s3-devkitc --with-wifi` installs what it needs once. It is ESP-IDF's ESP-NOW on the station's
+interface, beside `Wifi` and `WifiAccessPoint` in any order, and it needs no network and no IP stack: a program with `EspNow`
+alone has neither.
+
+- **`Send` waits for its own answer.** The radio says what became of each message, and a message goes out only after the
+  one before it was answered for. So when a `Send` gave up early (a timeout of a few milliseconds), the next one first
+  waits for that answer, inside its own timeout, and is `false` without sending when it does not come. An answer that never
+  comes is taken for lost after 2 seconds: ESP-NOW is started again by itself, and the next message goes.
+- **`false` may come before the timeout**: the radio itself says that nobody took the message, after its own tries (ESP-IDF's
+  guide, "Send ESP-NOW Data").
+- **Longer messages are dropped.** An ESP-NOW version 2 device may send up to 1,470 bytes: one above 250 does not come.
+- **Channels 12 and 13 do not start** (`false`): ESP-IDF's default country has 1 to 11.
+- **`Start` takes a while** the first time, as the radio calibrates itself, and waits at most about 10 seconds for it. A
+  `Start` that fails says the step in ESP-IDF's log and takes back what it did. `Stop` gives the radio's memory back when
+  nothing else uses it.
+- **`Address`** is the chip's own, from its eFuse. It works before `Start`.
+- **`Interrupts.Off`** holds off what `Start`, `Stop` and `Send` wait for, so a call between `Interrupts.Off` and
+  `Interrupts.Restore` stops the program: `EspNow.Send waits for the radio, which it cannot do while Interrupts.Off holds
+  the interrupts off: call it after Interrupts.Restore.`
+- **ADC2's pins** are the radio's in such a program, as with `Wifi`: `chipsharp check` names them.
+- **With Bluetooth LE** in the same program, the two share the radio in time (ESP-IDF's coexistence). Its guide supports
+  receiving ESP-NOW then only in station mode, so not while the access point is started.
+
+**In QEMU** there is no radio: on its ESP32-S3 `Start` is `false` after 10 seconds, with a warning that says so, and the
+program goes on; on its ESP32 ESP-IDF itself stops the chip at once, as for `Wifi` (`assert failed: esp_phy_enable`).
+
+**Not yet tried on a real board**: two boards hearing each other, their reach, the station or the access point beside it.
+The example's README is the checklist.
 
 ## On the PC
 
@@ -187,21 +223,17 @@ ChipSharp.Hardware.EspNow runs on the PC under Windows so far, and this build of
 
 ## Where it does not run yet
 
-`chipsharp check` refuses `EspNow` on every target without `"espNow"`, with what it lacks (`MacAddress` alone is no
-problem anywhere):
+`chipsharp check` refuses `EspNow` on every target without `"espNow"` whose ESP-IDF build has none either, with what it
+lacks (`MacAddress` alone is no problem anywhere):
 
 ```
-ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target 'uno' has none: 3 places in the top-level statements (IL_0001, IL_0030 and IL_0062). ESP-NOW is Espressif's own protocol, for its own chips' radios, and an ESP-AT modem does not offer it. The PC has a stand-in of it now (-t host), whose peers a script plays; the ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), through ESP-IDF (docs/hardware/esp-now.md).
-ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target 'esp32c3-supermini' has one (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ...
-ChipSharp.Hardware.EspNow needs the radio for ESP-NOW, and ChipSharp has Wifi on the target 'esp32s3-devkitc' but not ESP-NOW yet: ...
+ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target 'uno' has none: 3 places in the top-level statements (IL_0001, IL_0030 and IL_0062). ESP-NOW is Espressif's own protocol, for its own chips' radios, and an ESP-AT modem does not offer it. ESP-NOW runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32s3-n16r8, -t esp32-devkitc, -t esp32-cam), where a program that uses EspNow is built with ESP-IDF. The PC (-t host) has a stand-in of it, whose peers a script plays (docs/hardware/esp-now.md).
+ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target 'esp32c3-supermini' has one (the chip's own 2.4 GHz radio, 802.11 b/g/n), which ChipSharp does not drive yet: ... Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios. ...
 ```
 
 ## What is coming
 
-1. **The ESP32-S3 and ESP32 boards**, through ESP-IDF's ESP-NOW, in the same ESP-IDF build as `Wifi` ([ESP-IDF
-   builds](../targets/esp-idf.md)). QEMU cannot run the radio, so these will be checked by building, and then on two
-   boards. There a message that nobody takes may be `false` before its timeout: the radio itself says that sending
-   failed (ESP-IDF's guide, "Send ESP-NOW Data").
+1. The first messages between two real boards.
 2. Later: encryption, and the ESP32-C3, C5 and C6 with their Wi-Fi.
 3. The stand-in in a Linux build.
 
