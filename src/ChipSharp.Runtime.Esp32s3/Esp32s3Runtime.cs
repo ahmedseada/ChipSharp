@@ -43,6 +43,8 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// <see cref="EspressifRuntime.PwmFileName"/> compiles in its object.</item>
 /// <item><see cref="AdcFileName"/>: ChipSharp.Hardware's Adc: ADC1 and ADC2 one at a time through their RTC controllers,
 /// and the temperature sensor.</item>
+/// <item><see cref="I2sFileName"/>: ChipSharp.Hardware's I2s: I2S0 and I2S1, GDMA filling and emptying rings of
+/// buffers.</item>
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its octal PSRAM (<see cref="HeapInPsram"/>: the N16R8's
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the data cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which
@@ -83,6 +85,9 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
 
     /// <summary>The C file with the SAR ADCs and the temperature sensor (Adc).</summary>
     public const string AdcFileName = "esp32s3_adc.c";
+
+    /// <summary>The C file with the I2S buses (I2s): I2S0 and I2S1 in the standard mode, their rings filled and emptied by GDMA.</summary>
+    public const string I2sFileName = "esp32s3_i2s.c";
 
     /// <summary>The C file with the heap in the board's octal PSRAM: its bring-up, the data cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32s3_psram.c";
@@ -170,7 +175,7 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             .. EspressifRuntime.Sources(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
-            Source(SerialFileName), Source(AdcFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
+            Source(SerialFileName), Source(AdcFileName), Source(I2sFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
             EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
             EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },

@@ -39,7 +39,7 @@ internal static class PinNames
     /// and the pin of each other class.
     /// </summary>
     public static IReadOnlyList<string> WarningUses { get; } =
-        ["output", "input", "pwm", "adc", "dac", "pulseCounter", "bitstream", "uart", "i2c", "spi"];
+        ["output", "input", "pwm", "adc", "dac", "pulseCounter", "bitstream", "uart", "i2c", "spi", "i2s"];
 
     /// <summary>
     /// What to mind when a program uses <paramref name="pin"/>, a pin it may use (the text that completes "GPIO 2 is

@@ -147,6 +147,9 @@
     "spi": true,              // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
     "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
     "pulseCounter": 4,        // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 38)
+    // I2s: I2S0 and I2S1, GDMA filling and emptying a ring of buffers, any pin through the GPIO matrix (esp32s3_i2s.c;
+    // TRM chapter 28)
+    "i2s": 2,
     // Bitstream: a pin timed by one of the RMT's 4 TX channels, 4 pins at once (espressif_bitstream.h; TRM pre-release
     // v0.5, chapter 33; ESP-IDF v6.1.1's rmt_ll.h RMT_LL_TX_CANDIDATES_PER_INST 4), 25 ns a tick of the crystal. Not yet
     // tried on a real board: chipsim's RMT model runs it
@@ -194,7 +197,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "storage": false, "externalFlash": false, "uartControl": false },
+    "capabilities": { "wifi": true, "storage": false, "externalFlash": false, "uartControl": false, "i2s": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for
@@ -242,5 +245,22 @@
   // (ESP-IDF's defaults for the ESP32-S3); the board gives the flash size
   "esp": { "chipId": 9, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "80m", "flashSize": "8MB" },
   // the flasher: esptool --chip esp32s3 -b 460800 write-flash 0x0 <image>; 0x0 is BOOTLOADER_FLASH_OFFSET
-  "esptool": { "chip": "esp32s3", "offset": "0x0", "baud": 460800 }
+  "esptool": { "chip": "esp32s3", "offset": "0x0", "baud": 460800 },
+  // ChipSharp.Hardware.I2s's buses, I2S0 and I2S1 (esp32s3_i2s.c; TRM 28.4-28.6): every pin any GPIO through the GPIO
+  // matrix but GPIO 26-32, the modules' SPI flash and PSRAM (the ESP32-S3 datasheet, 2.3.3: "usually used for SPI
+  // flash and PSRAM and not recommended for other uses"); slots of 16 or 32 bits; sample rates 8 to 96 kHz from PLL_F160M_CLK (the module clock 256 times the rate,
+  // ESP-IDF's default). chipsharp check holds I2s.Open's constants to these
+  "i2s": {
+    "sampleRate": [8000, 96000], "bits": [16, 32],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "ws": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataIn": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataOut": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] },
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "ws": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataIn": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataOut": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] }
+    ]
+  }
 }
