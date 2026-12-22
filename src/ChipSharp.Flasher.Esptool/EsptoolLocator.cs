@@ -25,7 +25,8 @@ internal sealed class EsptoolLocator(Func<string, string?> environment, Func<str
 {
     /// <summary>What to do when esptool is missing.</summary>
     internal static string Advice =>
-        $"esptool is Espressif's flashing tool: install it with Python ({(OperatingSystem.IsWindows() ? "py" : "python3")} -m pip install esptool; https://docs.espressif.com/" +
+        $"esptool is Espressif's flashing tool, which chipsharp flash --flasher esptool runs: chipsharp setup -t <board> " +
+        $"--with-fallback installs it; or install it with Python ({(OperatingSystem.IsWindows() ? "py" : "python3")} -m pip install esptool; https://docs.espressif.com/" +
         $"projects/esptool), or unpack a release, and set {EsptoolFlasher.EsptoolVariable} to its " +
         $"{ProgrammerTool.FileName("esptool")}, or put its folder on the PATH.";
 

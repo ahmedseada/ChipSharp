@@ -25,6 +25,12 @@ public sealed class SetupRequest
     /// </summary>
     public bool WithWifi { get; init; }
 
+    /// <summary>
+    /// The outside tools the boards' own flashers replaced too ("fallback": probe-rs where the flasher is "stlink"), which
+    /// <c>chipsharp flash --flasher &lt;tool&gt;</c> runs instead: <c>--with-fallback</c>.
+    /// </summary>
+    public bool WithFallback { get; init; }
+
     /// <summary>The tools to download.</summary>
     public required ToolManifest Manifest { get; init; }
 
@@ -45,7 +51,7 @@ public sealed class SetupRequest
 
     /// <summary>The first target that needs the tool <paramref name="id"/>.</summary>
     public TargetDescription? TargetFor(string id) => Targets.FirstOrDefault(target =>
-        TargetTools.Read(target) is var tools && tools.Build.Concat(tools.Wifi).Concat(tools.Flash).Concat(tools.Emulate)
+        TargetTools.Read(target) is var tools && tools.Build.Concat(tools.Wifi).Concat(tools.Flash).Concat(tools.Fallback).Concat(tools.Emulate)
             .Contains(id, StringComparer.OrdinalIgnoreCase));
 }
 
@@ -103,6 +109,7 @@ public static class ChipSharpSetup
             output.WriteLine("  none: ChipSharp builds and flashes it with nothing else");
         }
 
+        Fallback(request, tools, output);
         Emulators(request, tools, output);
         WifiTools(request, tools, installer, output);
         Drivers(tools, drivers, output);
@@ -203,6 +210,7 @@ public static class ChipSharpSetup
             }
         }
 
+        Fallback(request, tools, output);
         Emulators(request, tools, output);
         WifiTools(request, tools, installer, output);
         Drivers(tools, drivers, output);
@@ -217,7 +225,7 @@ public static class ChipSharpSetup
     private static List<ToolEntry> Needed(SetupRequest request, TargetTools tools)
     {
         var entries = new List<ToolEntry>();
-        foreach (var id in tools.Needed(request.WithEmulators, request.WithWifi))
+        foreach (var id in tools.Needed(request.WithEmulators, request.WithWifi, request.WithFallback))
         {
             if (!request.Manifest.Tools.TryGetValue(id, out var entry))
             {
@@ -259,6 +267,22 @@ public static class ChipSharpSetup
         return entry.Variable is { } variable && request.Environment(variable) is { } value && !string.IsNullOrWhiteSpace(value)
             ? $"{path} ({variable})"
             : path;
+    }
+
+    /// <summary>
+    /// The fallback flashers' tools a request leaves out, in a line: "(--with-fallback adds probe-rs: what chipsharp flash
+    /// --flasher probe-rs runs in place of the board's own flasher)".
+    /// </summary>
+    private static void Fallback(SetupRequest request, TargetTools tools, TextWriter output)
+    {
+        // a board that inherits the list but flashes with the tool itself (esptool) has nothing to add
+        var extra = tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase).ToList();
+        if (!request.WithFallback && extra.Count > 0)
+        {
+            var which = extra.Count == 1 ? extra[0] : "<tool>";
+            output.WriteLine($"  (--with-fallback adds {string.Join(", ", extra)}: what chipsharp flash --flasher " +
+                $"{which} runs in place of the board's own flasher)");
+        }
     }
 
     /// <summary>The emulators' tools a request leaves out, in a line.</summary>
@@ -322,7 +346,7 @@ public static class ChipSharpSetup
     /// <summary>"build, flash", "build, wifi, flash", or "build, flash, emulate".</summary>
     private static string Uses(TargetTools tools, SetupRequest request) =>
         string.Join(", ", new[] { ("build", true), ("wifi", request.WithWifi && tools.Wifi.Count > 0), ("flash", tools.Flash.Count > 0),
-                ("emulate", request.WithEmulators) }
+                ("fallback", request.WithFallback && tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase).Any()), ("emulate", request.WithEmulators) }
             .Where(use => use.Item2).Select(use => use.Item1));
 
     private static bool Under(string folder, string path)

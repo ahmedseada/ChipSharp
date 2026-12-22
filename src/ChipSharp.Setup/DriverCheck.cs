@@ -71,8 +71,10 @@ public sealed partial class DriverCheck
 
     /// <summary>
     /// "a driver is installed (C:\Windows\INF\oem65.inf)", "no driver for USB 1a86:7523 is installed yet", or null when
-    /// it cannot tell (no USB id in the hint, or not Windows). On Linux: what lets the user open the device, and whether
-    /// it is there.
+    /// it cannot tell (no USB id in the hint, or not Windows). A hint that names WinUSB (a device one of ChipSharp's own
+    /// USB flashers talks to, through WinUSB) is told which driver the package installs: "WinUSB is installed for it
+    /// (...)", or "a driver is installed (...), but it is libusb-win32, not WinUSB". On Linux: what lets the user open the
+    /// device, and whether it is there.
     /// </summary>
     public string? Check(string hint)
     {
@@ -87,13 +89,25 @@ public sealed partial class DriverCheck
             return null;
         }
 
+        var winUsb = WinUsb().IsMatch(hint);
         foreach (var (vendor, product) in ids)
         {
             var key = $"VID_{vendor}&PID_{product}";
-            if (Infs().FirstOrDefault(inf => inf.Text.Contains(key, StringComparison.OrdinalIgnoreCase)) is { Path: { } path })
+            var named = Infs().Where(inf => inf.Text.Contains(key, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (named.Count == 0)
             {
-                return $"a driver is installed ({path})";
+                continue;
             }
+
+            if (!winUsb)
+            {
+                return $"a driver is installed ({named[0].Path})";
+            }
+
+            // a WinUSB package (Zadig's, ST's STSW-LINK009) names WinUSB's service; another (libusb-win32, WCH's) does not
+            return named.FirstOrDefault(inf => WinUsb().IsMatch(inf.Text)) is { Path: { } path }
+                ? $"WinUSB is installed for it ({path})"
+                : $"a driver is installed ({named[0].Path}), but it is {DriverName(named[0].Text)}, not WinUSB";
         }
 
         return $"no driver for USB {string.Join(" or ", ids.Select(id => $"{id.Vendor}:{id.Product}".ToLowerInvariant()))} " +
@@ -130,6 +144,13 @@ public sealed partial class DriverCheck
             $"SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{v}\", ATTR{{idProduct}}==\"{p}\", MODE=\"0660\", TAG+=\"uaccess\" " +
             "in a file such as /etc/udev/rules.d/70-chipsharp.rules, then sudo udevadm control --reload-rules and plug it in again";
     }
+
+    /// <summary>What a driver package that is not WinUSB installs, from its text: "libusb-win32", "libusbK", "WCH's own driver".</summary>
+    private static string DriverName(string inf) =>
+        inf.Contains("libusb0", StringComparison.OrdinalIgnoreCase) ? "libusb-win32"
+        : inf.Contains("libusbk", StringComparison.OrdinalIgnoreCase) ? "libusbK"
+        : inf.Contains("WCH", StringComparison.OrdinalIgnoreCase) ? "WCH's own driver"
+        : "another driver";
 
     private List<(string Path, string Text)> Infs() => _infs ??= ReadAll([_infFolder!], "oem*.inf");
 
@@ -169,6 +190,9 @@ public sealed partial class DriverCheck
 
     [GeneratedRegex(@"\bUSB-(serial|UART)\b", RegexOptions.IgnoreCase)]
     private static partial Regex SerialBridge();
+
+    [GeneratedRegex(@"\bWinUSB\b", RegexOptions.IgnoreCase)]
+    private static partial Regex WinUsb();
 }
 
 /// <summary>
