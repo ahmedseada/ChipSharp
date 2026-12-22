@@ -11,6 +11,7 @@
     "flash": { "size": "30720" }
   },
   // chipsharp flash -t nano-old-bootloader: avrdude to ATmegaBOOT at 57600 baud (boards.txt: upload.speed=57600)
-  "flasher": "avrdude",
+  // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
+  "flasher": "avr-serial",
   "avrdude": { "programmer": "arduino", "baud": 57600 }
 }

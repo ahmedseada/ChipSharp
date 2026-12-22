@@ -127,7 +127,8 @@
   // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
   // programmer. Or through a USBASP (chipsharp flash --programmer usbasp: avrdude -c usbasp, no port). The fuses are
   // never written: docs/targets/attiny85.md has the avrdude lines
-  "flasher": "avrdude",
+  // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
+  "flasher": "avr-serial",
   // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus), and the USBASP's driver on Windows,
   // for --programmer usbasp (a USBasp is USB 16c0:05dc: avrdude.conf's "usbasp" entry, usbvid and usbpid)
   "tools": {

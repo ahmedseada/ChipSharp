@@ -38,7 +38,8 @@
   // during ISP is the fuses' (1 MHz new): both programmers clock it slowly enough (ArduinoISP 1 MHz / 6, the USBASP at
   // 93.75 kHz). The flash is erased first (no -D); the fuses are never written. No bootloader: the program has the whole
   // 32 KB (the factory high fuse 0xD9 has BOOTRST unprogrammed, the reset at 0: DS Table 31-6)
-  "flasher": "avrdude",
+  // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
+  "flasher": "avr-serial",
   // chipsharp setup: avrdude, and the drivers: the USBASP's on Windows, and the USB-UART adapter's for the console
   "tools": {
     "flash": ["avrdude"],
