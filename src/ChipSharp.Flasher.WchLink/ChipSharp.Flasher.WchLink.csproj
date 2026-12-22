@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The flashers "wlink" and "minichlink": a .bin into a WCH RISC-V chip (the CH32V003) through a WCH-LinkE's
-       single-wire debug (SWIO) -->
+       single-wire debug (SWIO); and "wch-link", ChipSharp's own client of the WCH-LinkE, which writes the CH32V003
+       through its debug module over ChipSharp's own USB -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Usb\ChipSharp.Flasher.Usb.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />
