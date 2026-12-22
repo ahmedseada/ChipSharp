@@ -65,10 +65,10 @@
     // a program that calls Ble or BleSerial): their runs, the PC runtime's file lists, the contract's, the nRF52840's
     // beacon (the core over its SoftDevice port, in Renode with the stand-in); and their check
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_ble.c", "src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c"],
-        "tests": ["BleHostTests", "BleHostCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:",
+        "tests": ["BleHostTests", "BleNamesHostTests", "BleHostCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
-        "tests": ["BleCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "analysis:",
+        "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests"] },
     // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
     // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
@@ -169,7 +169,7 @@
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
         "PinPartsSimulatorTests", "UnoPinPartsTests", "Esp32c5PinPartsTests", "TimingSimulatorTests", "UnoTimingTests", "Esp32c5TimingTests",
         "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "Hm10SimulatorTests", "DriverSizeTests",
-        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests",
+        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests", "UnoNamesSimulatorTests", "NamesProgramTests",
         "ExternalMemorySimulatorTests", "UnoExternalMemoryTests", "Fat12Tests", "Fat12ToolTests", "MemoryBlocksSimulatorTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
