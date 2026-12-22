@@ -1,15 +1,18 @@
 // The simulated devices on a UART's two wires (--serial <uart>=<device>[@<option>]), for run.mjs:
 //
 //     --serial 1=dfplayer[@boot|@nocard|@silent]   a DFPlayer Mini (dfplayer.mjs)
+//     --serial 1=tmc2209[@1|@2|@3|@noisy|@deaf]    a TMC2209 stepper driver's one-wire port (tmc2209.mjs)
 //
-// rp2040js hands a byte on the moment the program writes it; a wire takes ten bits' time for it. So a SerialWire gives
-// each byte its time on the wire at the port's speed, one after another, and hands the device a byte when its stop bit
-// has ended; what the device sends reaches the chip's RX the same way.
+// rp2040js hands a byte on the moment the program writes it; a wire takes its frame's bits' time for it (ten at 8N1,
+// eleven at 8E1). So a SerialWire gives each byte its time on the wire at the port's speed, one after another, and hands
+// the device a byte when its stop bit has ended; what the device sends reaches the chip's RX the same way.
 
 import { DfPlayer, DFPLAYER_OPTIONS } from './dfplayer.mjs';
+import { Tmc2209, TMC2209_OPTIONS } from './tmc2209.mjs';
 
 const DEVICES = {
   dfplayer: { options: DFPLAYER_OPTIONS, make: (wire, clock, report, option) => new DfPlayer(wire, clock, report, option) },
+  tmc2209: { options: TMC2209_OPTIONS, make: (wire, clock, report, option) => new Tmc2209(wire, clock, report, option) },
 };
 
 export const SERIAL_USAGE = `[--serial <uart>=<${Object.keys(DEVICES).join('|')}>[@<option>]]...`;
@@ -44,9 +47,15 @@ class SerialWire {
     return 1e9 / (this.uart.baudRate || 115200);
   }
 
+  // The bits of a byte on the wire in the port's format (the PL011's LCR_H: PEN, STP2): start, data, parity, stop.
+  get frame() {
+    const control = this.uart.lineCtrlRegister;
+    return 10 + ((control >> 1) & 1) + ((control >> 3) & 1);
+  }
+
   put(way, value, after) {
     const starts = Math.max(this.clock.nanos + after, way.until);
-    way.until = starts + 10 * this.bit;
+    way.until = starts + this.frame * this.bit;
     way.queue.push({ value, at: way.until });
     if (way.queue.length === 1) {
       way.alarm.schedule(way.until - this.clock.nanos);

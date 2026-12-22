@@ -22,7 +22,7 @@ public interface ISerialLine : ISerialPort
 }
 
 /// <summary>
-/// A serial port of the board with the chip's clock: <see cref="Uart.Open"/> the port first; a part made with its number
+/// A serial port of the board with the chip's clock: <see cref="Uart.Open(int, int, int, int)"/> the port first; a part made with its number
 /// makes one of these.
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ public readonly struct SerialLine : ISerialLine
 {
     private readonly byte _port;
 
-    /// <summary>UART <paramref name="port"/>, which <see cref="Uart.Open"/> has set up.</summary>
+    /// <summary>UART <paramref name="port"/>, which <see cref="Uart.Open(int, int, int, int)"/> has set up.</summary>
     public SerialLine(int port) => _port = (byte)port;
 
     /// <summary>The next byte the port received, or -1 when none has come (<see cref="Uart.ReadByte"/>).</summary>

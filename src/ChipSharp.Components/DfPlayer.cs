@@ -4,7 +4,7 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A DFPlayer Mini on a serial port: an MP3 and WAV player with its own SD card slot and a 3 W amplifier for one speaker
-/// (DFRobot's module, Flyron's FN-M16P and the many boards made like it). <see cref="Uart.Open"/> the port at the
+/// (DFRobot's module, Flyron's FN-M16P and the many boards made like it). <see cref="Uart.Open(int, int, int, int)"/> the port at the
 /// module's 9600 baud, make one with the port's number, <see cref="Open"/> it, then play:
 /// <code>
 /// Uart.Open(1, tx: 4, rx: 5, baud: 9600);        // GPIO 4 through 1 kohm to the module's RX, GPIO 5 to its TX
@@ -64,7 +64,7 @@ public struct DfPlayer
 {
     private DfPlayerCore<SerialLine> _core;
 
-    /// <summary>The player on UART <paramref name="port"/>, which <see cref="Uart.Open"/> has opened at 9600 baud. Nothing is sent yet.</summary>
+    /// <summary>The player on UART <paramref name="port"/>, which <see cref="Uart.Open(int, int, int, int)"/> has opened at 9600 baud. Nothing is sent yet.</summary>
     public DfPlayer(int port) => _core = new DfPlayerCore<SerialLine>(new SerialLine(port));
 
     /// <summary>
