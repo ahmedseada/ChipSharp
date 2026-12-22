@@ -23,6 +23,19 @@ internal sealed class LlvmFunctionWriter
     /// <summary>The bytes from which the zero of a struct or an array is llvm.memset (see <see cref="StoreZero"/>).</summary>
     private const long LargeZero = 1024;
 
+    /// <summary>
+    /// What LLVM moves no read or write of memory others know across, in either direction: inline assembly without an
+    /// instruction, which it must take to read and write any memory but the function's own variables. LLVM's volatile keeps
+    /// volatile accesses in their order among themselves only: of <c>data[0] = 1; ready = 1; data[0] = 2;</c> it dropped the
+    /// first write, and a handler that saw <c>ready</c> read what was there before. C# promises more: what comes before a
+    /// volatile write is written by then, and what comes after a volatile read is read after it. So the fence is before each
+    /// volatile write and after each volatile read of a program (<see cref="TirPointerStore.IsVolatile"/>), and on both sides of
+    /// a struct's copy that others can write (<see cref="CopyInto"/>). A slot a try block writes needs none: it is volatile for
+    /// the way back from an exception, and the function's own. It orders what LLVM does, not what another core sees: no target
+    /// runs a program on two.
+    /// </summary>
+    private const string Fence = "call void asm sideeffect \"\", \"~{memory}\"()";
+
     private readonly TirFunction _function;
     private readonly LlvmTypes _types;
     private readonly IReadOnlyDictionary<TirFunction, string> _symbols;
@@ -443,6 +456,11 @@ internal sealed class LlvmFunctionWriter
                 // unaligned: align 1, which LLVM reads so that no chip faults (byte by byte on a Cortex-M0+)
                 Define(load, Load(load.Type, load.Address, Value(load.Address), FlashValue(load.Address),
                     load.IsUnaligned ? 1 : _types.Alignment(load.Type), load.IsVolatile));
+                if (load.IsVolatile)
+                {
+                    Line(Fence);
+                }
+
                 break;
 
             case TirPointerStore { Value: TirZero zero, IsVolatile: false } store:
@@ -466,11 +484,17 @@ internal sealed class LlvmFunctionWriter
                     Line($"{whole} = load {wholeType}, ptr {Value(store.Value)}, align {_types.Alignment(store.Value.Type)}");
                 }
 
+                Line(Fence);
                 Line($"store volatile {wholeType} {whole}, {Typed(store.Address)}, " +
                     $"align {(store.IsUnaligned ? 1 : _types.Alignment(store.Value.Type))}");
                 break;
 
             case TirPointerStore store:
+                if (store.IsVolatile)
+                {
+                    Line(Fence);
+                }
+
                 Line($"store {Volatile(store.IsVolatile)}{Typed(store.Value)}, {Typed(store.Address)}, " +
                     $"align {(store.IsUnaligned ? 1 : _types.Alignment(store.Value.Type))}");
                 break;
@@ -723,8 +747,6 @@ internal sealed class LlvmFunctionWriter
     /// <param name="isShared">True for a target that others can reach (<see cref="LlvmMemoryValues.IsShared(TirValue)"/>).</param>
     private void CopyInto(string target, int align, TirValue value, bool isVolatile, bool isOwn, bool isShared)
     {
-        // see the remarks above
-        const string Fence = "call void asm sideeffect \"\", \"~{memory}\"()";
         var sharesSource = false;
         var (type, size) = (_types.Of(value.Type), LlvmText.Integer(_types.Layout.SizeOf(value.Type)));
         var length = _types.Of(TirType.NativeInt);
@@ -744,6 +766,7 @@ internal sealed class LlvmFunctionWriter
                 case TirPointerLoad load when load.IsVolatile:
                     var whole = Temporary();
                     Line($"{whole} = load volatile {type}, {Typed(load.Address)}, align {(load.IsUnaligned ? 1 : sourceAlign)}");
+                    Line(Fence);
                     Line($"store {type} {whole}, ptr {target}, align {align}");
                     return;
 
