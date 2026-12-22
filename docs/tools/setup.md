@@ -70,7 +70,8 @@ Two runs can go at once (two boards' setup in two terminals): each tool is insta
 `another chipsharp setup is installing it; waiting for it to finish`, then takes the tool as installed; if the first run
 failed or was stopped, it installs the tool itself.
 
-Only Windows x64 so far: the list has Windows downloads only.
+Windows x64 and Linux x86-64: the list has the tools' downloads for both, but for `7zr`, which Linux does without
+([On Linux](#on-linux) says what differs there). It has none for macOS or an Arm Linux yet.
 
 ## Checking first
 
