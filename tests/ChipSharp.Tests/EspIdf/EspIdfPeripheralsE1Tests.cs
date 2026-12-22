@@ -232,13 +232,17 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         var glue = runtime.Glue(variant, [EspIdfBuild.Wifi]).Files.Select(file => file.FileName).ToList();
 
         // E1's three, then E2b's pulse counters and bit streams, then E2a's analog header with PWM and the ADC (the S3 has
-        // no DAC), and their HAL components (E2a's esp_hal_ledc and esp_hal_ana_conv, E2b's esp_hal_pcnt and esp_hal_rmt)
+        // no DAC), then E3's Storage and ConsolePort (and the N16R8's heap in its PSRAM), and their components (E2a's
+        // esp_hal_ledc and esp_hal_ana_conv, E2b's esp_hal_pcnt and esp_hal_rmt, E3's esp_partition and esp_hal_usb)
+        string[] psram = board == "esp32s3-n16r8" ? ["espidf_psram.c"] : [];
         Assert.Equal(["espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c", "espidf_pulse_counter.c",
-            "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c"], glue.Skip(3));
-        Assert.Equal(["esp_hal_i2c", "esp_hal_gpspi", "esp_hal_ledc", "esp_hal_ana_conv", "esp_hal_pcnt", "esp_hal_rmt"],
+            "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c", "espidf_storage.c", "espidf_console_port.c",
+            .. psram], glue.Skip(3));
+        Assert.Equal(["esp_hal_i2c", "esp_hal_gpspi", "esp_hal_ledc", "esp_hal_ana_conv", "esp_hal_pcnt", "esp_hal_rmt",
+                "esp_partition", "esp_hal_usb"],
             runtime.Components(variant, [EspIdfBuild.Wifi]));
         Assert.Equal(["esp_wifi", "esp_netif", "esp_event", "nvs_flash", "esp_hal_i2c", "esp_hal_gpspi", "esp_hal_ledc",
-                "esp_hal_ana_conv", "esp_hal_pcnt", "esp_hal_rmt", "esp_eth"],
+                "esp_hal_ana_conv", "esp_hal_pcnt", "esp_hal_rmt", "esp_partition", "esp_hal_usb", "esp_eth"],
             ChipSharp.Toolchain.EspIdf.EspIdfProject.Requires([EspIdfBuild.Wifi], "openeth", runtime.Components(variant, [EspIdfBuild.Wifi])));
         // the uart event's entry (esp32s3.json: "interrupts.uart" irq 5, cleared by espidf_uart.c's chipsharp_clear_uart_event)
         Assert.Contains("#define CHIPSHARP_UART_EVENT chipsharp_isr_irq5\n", EspIdfXtensaRuntime.TargetHeader(variant).Content,

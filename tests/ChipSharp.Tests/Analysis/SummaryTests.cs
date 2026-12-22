@@ -284,6 +284,33 @@ public sealed class SummaryTests
             + "float, double\n", Calls.Summary);
     }
 
+    /// <summary>
+    /// A property takes nothing: beside methods that share their parameters it goes apart with the names that take
+    /// nothing (Console.KeyAvailable, wave 2's gaps, beside Console.Read), and the shared line stays; beside methods that
+    /// all take nothing the type's names are listed, its properties last, as before.
+    /// </summary>
+    [Fact]
+    public void A_property_goes_apart_with_the_names_that_take_nothing_and_the_shared_parameters_stay()
+    {
+        string[] console =
+        [
+            "System.Console.Write(string)", "System.Console.WriteLine()", "System.Console.WriteLine(string)",
+            "System.Console.Read()", "System.Console.KeyAvailable",
+        ];
+        string[] nothing = ["System.Environment.TickCount", "System.Environment.FailFast()"];
+
+        Assert.Equal("""
+            ChipSharp can call these library methods (--details lists each one with its parameters):
+              Console.Write and Console.WriteLine of (nothing), text
+              Console.Read and Console.KeyAvailable
+            """.ReplaceLineEndings("\n"), Calls.Summarize(console));
+        Assert.Equal("""
+            ChipSharp can call these library methods (--details lists each one with its parameters):
+              Environment: FailFast, its properties
+            """.ReplaceLineEndings("\n"), Calls.Summarize(nothing));
+        Assert.Contains("\n  Console.Read, Console.ReadLine and Console.KeyAvailable\n", Calls.Summary);
+    }
+
     [Fact]
     public void The_library_calls_come_from_the_known_methods_so_a_new_one_shows_up_on_its_own()
     {

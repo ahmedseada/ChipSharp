@@ -129,20 +129,25 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal((board, "esp-idf", "espidf-xtensa", "esp-idf", "esptool"), (idf.Name, idf.Toolchain, idf.Runtime, idf.Image, idf.Flasher));
         Assert.Equal(("xtensa-esp-unknown-elf", "esp32"), (idf.Triple, idf.Cpu));
         Assert.Equal("160000000", idf.Setting("clockHz"));
-        Assert.Equal(64UL * 1024, idf.HeapSize);
-        Assert.Empty(idf.HeapRegions);                        // the board's PSRAM region dropped: ESP-IDF owns the PSRAM
+        // the DevKitC's heap a 64 KB static block, its PSRAM region (an optional module's) dropped; the ESP32-CAM's in its
+        // 4 MB PSRAM, a block ESP-IDF's heap gives (Wi-Fi wave 2's E3: its block's "psram"), its first region kept
+        var cam = board == "esp32-cam";
+        Assert.Equal(cam ? 4UL * 1024 * 1024 : 64UL * 1024, idf.HeapSize);
+        Assert.Equal(cam ? new[] { "psram" } : Array.Empty<string>(), idf.HeapRegions);
         Assert.Null(idf.Settings["link"]?["flash"]);
         Assert.True(idf.HasCapability("wifi"));
         Assert.Equal([EspIdfBuild.Wifi], EspIdfBuild.FeaturesOf(idf));
         Assert.Equal("wifi", EspIdfBuild.Network(idf));
 
-        // the generated project: ESP-IDF's target esp32, the board's 4 MB flash, the table at 0x8000, the app in the rest
+        // the generated project: ESP-IDF's target esp32, the board's 4 MB flash, the table at 0x8000, the app in 1.5 MB and
+        // Storage in the rest (E3)
         var sdkconfig = EspIdfProject.Sdkconfig(idf, []);
         Assert.Contains("CONFIG_IDF_TARGET=\"esp32\"\n", sdkconfig, StringComparison.Ordinal);
         Assert.Contains("CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\n", sdkconfig, StringComparison.Ordinal);
         Assert.Contains("CONFIG_PARTITION_TABLE_OFFSET=0x8000\n", sdkconfig, StringComparison.Ordinal);
         Assert.Contains("CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y\n", sdkconfig, StringComparison.Ordinal);
-        Assert.Contains("factory,  app,  factory, 0x10000, 0x3f0000,\n", EspIdfProject.Partitions(idf), StringComparison.Ordinal);
+        Assert.Contains("factory,  app,  factory, 0x10000, 0x180000,\nstorage,  data, undefined, 0x190000, 0x270000,\n",
+            EspIdfProject.Partitions(idf), StringComparison.Ordinal);
 
         // the runtime's lines the handoff (4 B) says it must not miss hold on the ESP32 too: FreeRTOS at 1 kHz, and the
         // task watchdog not watching IDLE1, which a C# busy loop on core 1 starves
@@ -156,8 +161,16 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         // interrupt 6, is free for the glue's timer event (ESP-IDF reserves it for a tick on timer 0: esp_cpu_intr.c)
         Assert.Contains("CONFIG_FREERTOS_CORETIMER_1=y", lines);
 
-        // the ESP32-CAM inherits the chip, so its block is the DevKitC's; the board itself is as it was
-        Assert.True(JsonNode.DeepEquals(Shipped.Load(EspIdfEsp32.DevKitC).Settings["espIdf"], target.Settings["espIdf"]));
+        // the ESP32-CAM inherits the chip, so its block is the DevKitC's, with its heap in its PSRAM since Wi-Fi wave 2's E3
+        // ("heap": "4M", "psram": "quad"); the board itself is as it was
+        var block = Shipped.Load(EspIdfEsp32.DevKitC).Settings["espIdf"]!.DeepClone().AsObject();
+        if (board == EspIdfEsp32.Cam)
+        {
+            block["heap"] = "4M";
+            block["psram"] = "quad";
+        }
+
+        Assert.True(JsonNode.DeepEquals(block, target.Settings["espIdf"]), target.Settings["espIdf"]!.ToJsonString());
         Assert.Equal(("clang", "esp32", "esp", "40000000"), (target.Toolchain, target.Runtime, target.Image, target.Setting("clockHz")));
         Assert.Null(target.Settings["espIdf"]!["features"]);
     }
@@ -335,6 +348,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
             Console.WriteLine("Disconnect: IsConnected " + Wifi.IsConnected + ", Address " + Wifi.Address);
             """, Path.Combine(_scratch, "Joins"), board, "openeth", "Joins");
 
+        var cam = board == EspIdfEsp32.Cam;
         var run = await EspQemu.RunAsync(EspIdfEsp32.Options(build, nic: true, milliseconds: 30_000));
 
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
@@ -343,11 +357,13 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("Guru Meditation", All(run), StringComparison.Ordinal);
 
         // an ESP-IDF app for the board as loaded (its name stays), its line saying so, in the openeth budget of the S3's
-        // (the handoff, 9: at most 360 KB)
+        // (the handoff, 9: at most 360 KB); the ESP32-CAM's with its PSRAM's code and the cache workaround (E3: some 53 KB
+        // more) within 420 KB
         Assert.Equal($"{board}-openeth: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)", build.BuildLine);
         Assert.IsType<EspIdfSizes>(build.Memory.EspIdf);
         var size = new FileInfo(build.OutputPath).Length;
-        Assert.True(size <= 360 * 1024, $"the app image is {size:N0} bytes, over 360 KB");
+        var budget = cam ? 420 : 360;
+        Assert.True(size <= budget * 1024, $"the app image is {size:N0} bytes, over {budget} KB");
     }
 
     [EspIdfFact]
@@ -998,10 +1014,15 @@ internal static class EspIdfEsp32
         return EspIdfBuildTurns.Take(board, EspIdfBuildTurns.ShapeOf(dll, new TargetLoader(TargetsFolder).Load(board)), Run);
     }
 
-    /// <summary>How to boot <paramref name="result"/> in QEMU's esp32 machine, as <see cref="EspIdfTestBuild.Options"/> does the S3's.</summary>
+    /// <summary>
+    /// How to boot <paramref name="result"/> in QEMU's esp32 machine, as <see cref="EspIdfTestBuild.Options"/> does the S3's;
+    /// an app of the ESP32-CAM with the board's 4 MB of PSRAM (QEMU's -m 4M): ESP-IDF brings it up at start-up since Wi-Fi
+    /// wave 2's E3 (the heap is there) and stops at "Failed to init external RAM!" without it, as the board would.
+    /// </summary>
     public static QemuOptions Options(BuildResult result, bool nic = true, double milliseconds = 20_000) => new()
     {
         Machine = QemuMachine.Esp32,
+        PsramMegabytes = result.Memory.HeapInPsram ? 4 : null,
         Flash = EspIdfTestBuild.MergedImage(result),
         Symbols = EspIdfTestBuild.Elf(result),
         EspIdf = true,

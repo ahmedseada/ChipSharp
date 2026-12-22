@@ -416,7 +416,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
     /// A SoftDevice information structure (the top of this file): S140 6.1.1's, with the values given instead; the unique
     /// string zeros.
     /// </summary>
-    private static byte[] Info(uint magic = Magic, uint id = 140, uint version = 6001001, uint end = 0x26000)
+    internal static byte[] Info(uint magic = Magic, uint id = 140, uint version = 6001001, uint end = 0x26000)
     {
         var info = new byte[0x2C];
         info[0] = 0x2C;
@@ -488,7 +488,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
     }
 
     /// <summary>Where the program's RAM starts: its .data's first address (the BLE build's "ble.ramStart").</summary>
-    private static uint RamStart(string elf) => ElfFile.Read(elf).Symbols[LinkerScript.DataStart];
+    internal static uint RamStart(string elf) => ElfFile.Read(elf).Symbols[LinkerScript.DataStart];
 
     /// <summary>The stand-in's lines, with their times, as the events file has them.</summary>
     private static List<(double Milliseconds, string Call)> Timed(RenodeResult run) =>

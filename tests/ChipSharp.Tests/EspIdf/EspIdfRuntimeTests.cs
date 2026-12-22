@@ -41,9 +41,11 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
             "espressif_failures.c",
         ];
 
-        Assert.Equal([.. portable, "chipsharp_heap.c", "chipsharp_string_heap.c"],
+        // and last espidf_program.c (Wi-Fi wave 2's E3): what the program's signs change, compiled with it
+        Assert.Equal([.. portable, "chipsharp_heap.c", "chipsharp_string_heap.c", EspIdfXtensaRuntime.ProgramFileName],
             runtime.Startup(DevKitC()).Files.Select(file => file.FileName));
-        Assert.Equal(portable, runtime.Startup(DevKitC(heap: false)).Files.Select(file => file.FileName));
+        Assert.Equal([.. portable, EspIdfXtensaRuntime.ProgramFileName],
+            runtime.Startup(DevKitC(heap: false)).Files.Select(file => file.FileName));
         Assert.Empty(runtime.InterruptEntry(DevKitC()).Files);
         Assert.Empty(runtime.Atomics(DevKitC()).Files);
         Assert.Equal("espidf-xtensa", runtime.Name);
@@ -56,11 +58,11 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
         var runtime = new EspIdfXtensaRuntime();
         // the S3's serial ports, I2C and SPI (Wi-Fi wave 2 E1: EspIdfPeripheralsE1Tests), its pulse counters and bit streams
         // (E2b: EspIdfTimingE2bTests), and its PWM and ADC with their shared header (E2a: EspIdfAnalogE2aTests; the S3 has
-        // no DAC), in every program of the board
+        // no DAC), then Storage and ConsolePort (E3: espidf_storage.c, espidf_console_port.c), in every program of the board
         string[] peripherals =
         [
             "espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c", "espidf_pulse_counter.c",
-            "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c",
+            "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c", "espidf_storage.c", "espidf_console_port.c",
         ];
 
         Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", "espidf_wifi.c", .. peripherals],
@@ -127,7 +129,7 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
     }
 
     [Fact]
-    public void The_glue_and_the_portable_files_define_every_function_of_the_ESP_IDF_targets_contract_but_the_consoles_port()
+    public void The_glue_and_the_portable_files_define_every_function_of_the_ESP_IDF_targets_contract_once()
     {
         var target = DevKitC();
         var runtime = new EspIdfXtensaRuntime();
@@ -139,7 +141,7 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
         string[] more = ["chipsharp_heap_lock", "chipsharp_heap_unlock", EspIdfBuild.StartTaskSymbol];
         List<string> names =
         [
-            .. contract.Select(function => function.Name).Except(port), .. EspIdfBuild.GlueSymbols, .. clear, .. more,
+            .. contract.Select(function => function.Name), .. EspIdfBuild.GlueSymbols, .. clear, .. more,
         ];
 
         Assert.Equal(6, port.Count);
@@ -147,10 +149,10 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
         Assert.Contains("ChipSharp_Runtime_TimerEveryMicroseconds", names);
         Assert.Contains("chipsharp_halt", names);
-        Assert.All(names.Distinct(), name => Assert.True(files.Count(file => Defines(file.Content, name)) == 1,
-            $"{name} is defined in {files.Count(file => Defines(file.Content, name))} of the files, not one"));
-        // the console's port is wave 2's (piece E), and chipsharp check refuses ConsolePort in such a program (piece C)
-        Assert.All(port, name => Assert.DoesNotContain(files, file => Defines(file.Content, name)));
+        AssertDefinedOnce(files, names);
+        // the console's port since Wi-Fi wave 2's E3, in espidf_console_port.c
+        Assert.All(port, name => Assert.Equal(EspIdfXtensaRuntime.ConsolePortFileName,
+            Assert.Single(files, file => Defines(file.Content, name)).FileName));
         // the event entries of the target's table are the program's, which the glue only calls
         Assert.All(EspIdfXtensaRuntime.ClearFunctions,
             pair => Assert.Equal(pair.Value, target.Setting($"interrupts.{pair.Key}.clear")));
@@ -164,16 +166,15 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
     public void On_each_board_the_glue_and_the_portable_files_define_each_function_of_its_ESP_IDF_contract_once(string board)
     {
         // Wi-Fi wave 2's E2a (PWM, the ADC, the S3's temperature sensor, the ESP32's DAC) and E2b (the pulse counters,
-        // the bit streams, the ESP32's serial ports with Uart.Close and DetectBaud, I2C and SPI): every function the
-        // board's ESP-IDF target has, in exactly one file, the console's port (wave 2's later piece) in none
+        // the bit streams, the ESP32's serial ports with Uart.Close and DetectBaud, I2C and SPI) and E3 (Storage, the
+        // console's port): every function the board's ESP-IDF target has, in exactly one file
         var target = EspIdfBuild.On(Shipped.Load(board), [EspIdfBuild.Wifi]);
         var runtime = new EspIdfXtensaRuntime();
         var files = runtime.Glue(target, [EspIdfBuild.Wifi]).Files.Concat(runtime.Startup(target).Files)
             .Where(file => file.FileName.EndsWith(".c", StringComparison.Ordinal) || file.FileName == "chipsharp_uart_control.h")
             .ToList();
         var contract = HardwareContract.For(target).ToList();
-        var port = contract.Where(function => function.Section == "The console's port").Select(function => function.Name).ToList();
-        var names = contract.Select(function => function.Name).Except(port).ToList();
+        var names = contract.Select(function => function.Name).ToList();
 
         Assert.Contains("ChipSharp_Runtime_PwmOutput", names);
         Assert.Contains("ChipSharp_Runtime_AdcRead", names);
@@ -182,9 +183,28 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
         Assert.Equal(board.StartsWith("esp32-", StringComparison.Ordinal), names.Contains("ChipSharp_Runtime_DacWrite"));
         // the ADC's (its guard is "adc"): the ESP32's stops the program, which chipsharp check refuses ("adcTemperature")
         Assert.Contains("ChipSharp_Runtime_AdcTemperature", names);
-        Assert.All(names.Distinct(), name => Assert.True(files.Count(file => Defines(file.Content, name)) == 1,
+        Assert.Contains("ChipSharp_Runtime_StorageWrite", names);
+        Assert.Contains("ChipSharp_Runtime_ConsolePortRead", names);
+        AssertDefinedOnce(files, names);
+    }
+
+    /// <summary>
+    /// Each of <paramref name="names"/> defined in exactly one of <paramref name="files"/>, but chipsharp_failure_write:
+    /// the glue's (espidf_xtensa.c) is weak, and espidf_program.c's, which writes nothing, takes its place in a program
+    /// that owns the console's port (its chipsharp_console_port.h; Wi-Fi wave 2's E3).
+    /// </summary>
+    private static void AssertDefinedOnce(List<GeneratedFile> files, IEnumerable<string> names)
+    {
+        Assert.All(names.Distinct().Where(name => name != "chipsharp_failure_write"), name => Assert.True(
+            files.Count(file => Defines(file.Content, name)) == 1,
             $"{name} is defined in {files.Count(file => Defines(file.Content, name))} of the files, not one"));
-        Assert.All(port, name => Assert.DoesNotContain(files, file => Defines(file.Content, name)));
+        Assert.Equal([EspIdfXtensaRuntime.ProgramFileName, EspIdfXtensaRuntime.GlueFileName],
+            files.Where(file => Defines(file.Content, "chipsharp_failure_write")).Select(file => file.FileName).Order(StringComparer.Ordinal));
+        var glue = files.Single(file => file.FileName == EspIdfXtensaRuntime.GlueFileName).Content;
+        Assert.Contains("__attribute__((weak)) void chipsharp_failure_write(", glue, StringComparison.Ordinal);
+        var program = files.Single(file => file.FileName == EspIdfXtensaRuntime.ProgramFileName).Content;
+        Assert.True(program.IndexOf("#if __has_include(\"chipsharp_console_port.h\")", StringComparison.Ordinal)
+            < program.IndexOf("void chipsharp_failure_write(", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -192,7 +212,9 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
     {
         // ESP-IDF v6.1.1's tools/cmake/build.cmake (requires_common) and what those components publicly require: the glue
         // builds in a component that requires only the features' components (EspIdfFeature.Components). hal/rtc_io_ll.h
-        // is esp_hal_gpio's, as hal/gpio_ll.h is (the ESP32's RTC pads take their pulls in RTCIO: Wi-Fi wave 2, D1)
+        // is esp_hal_gpio's, as hal/gpio_ll.h is (the ESP32's RTC pads take their pulls in RTCIO: Wi-Fi wave 2, D1);
+        // esp_heap_caps.h, after esp_timer.h's, the heap component's, which every component reaches (Memory.SystemFree:
+        // wave 2's gaps)
         string[] reachable =
         [
             "stdint.h", "stdio.h", "sdkconfig.h", "freertos/FreeRTOS.h", "freertos/task.h", "esp_intr_alloc.h", "xtensa/hal.h",
@@ -203,7 +225,7 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
 
         var included = IncludeLine().Matches(glue).Select(match => match.Groups[1].Value).ToList();
 
-        Assert.Equal([.. reachable, "esp_timer.h"], included);
+        Assert.Equal([.. reachable, "esp_timer.h", "esp_heap_caps.h"], included);
         Assert.Contains("#if __has_include(\"esp_timer.h\")\n#include \"esp_timer.h\"\n#else\n", glue);
     }
 

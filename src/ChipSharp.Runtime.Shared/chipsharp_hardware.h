@@ -248,8 +248,8 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count) CHIPSHARP
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void);
 
 // Console.KeyAvailable: 1 when ConsoleRead has input waiting (a byte received, or the rest of a char it has begun), else
-// 0, without waiting. It sets the input up as ConsoleRead does on its first call, so bytes are received from then on.
-chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void);
+// 0, never waiting (a handler may call it). It sets the input up as ConsoleRead does on its first call: bytes come then.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void) CHIPSHARP_REENTRANT;
 
 // ---- The console's port: ChipSharp.Hardware.ConsolePort (console) --------------------------------------------------
 //
