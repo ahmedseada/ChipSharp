@@ -1,10 +1,10 @@
 namespace ChipSharp.Hardware;
 
 /// <summary>
-/// The 4-bit SD bus of a chip that has an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the ESP32's
-/// and the ESP32-S3's SDMMC host): a clock, a command line and four data lines, on which the chip sends a command and its
-/// 32-bit argument, takes the answer, and reads or writes a block of 512 bytes, with the bus's CRCs made and checked by
-/// the hardware. It is the bus alone: what a command means is the driver's to know. An SD card on it is
+/// The 4-bit SD bus of a chip that has an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the
+/// ESP32-S3's SD/MMC host): a clock, a command line and four data lines, on which the chip sends a command and its 32-bit
+/// argument, takes the answer, and reads or writes a block of 512 bytes, with the bus's CRCs made and checked by the
+/// hardware. It is the bus alone: what a command means is the driver's to know. An SD card on it is
 /// ChipSharp.Components' <c>SdCardSdio</c>, which a program uses rather than this:
 /// <code>
 /// SdBus.Open(clock: 44, command: 50, data0: 40, data1: 41, data2: 42, data3: 43);   // the WeAct STM32H743's slot
@@ -57,8 +57,8 @@ public static class SdBus
 
     /// <summary>
     /// Runs the bus's clock at the fastest rate the chip makes that is not above <paramref name="hertz"/>, and gives that
-    /// rate: 25_000_000 is 24 MHz on the STM32F411. A frequency below the slowest the chip makes stops the program with an
-    /// ArgumentOutOfRangeException.
+    /// rate: 25_000_000 is 24 MHz on the STM32F411 and 20 MHz on the ESP32-S3. A frequency below the slowest the chip
+    /// makes stops the program with an ArgumentOutOfRangeException.
     /// </summary>
     public static int Clock(int hertz) => throw ChipOnly.Method("SdBus.Clock");
 

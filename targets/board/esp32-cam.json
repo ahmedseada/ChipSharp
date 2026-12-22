@@ -67,6 +67,14 @@
   },
   "link": { "heap": ["psram", "sram1"] },
   "capabilities": { "heap": "4224K" },
+  // no SD bus (ChipSharp.Hardware.SdBus) here, though the chip has an SD/MMC host: ESP-IDF runs it from the 160 MHz PLL
+  // alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which this runtime, on the crystal, does not start, and which takes
+  // registers of the chip's analog part that its reference manual does not have; the manual's own Table 7.2-3 (v5.9) says
+  // the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can show.
+  // What chipsharp check says then (the slot's lines are SPI's too: DI is CMD, DO is D0, the chip select D3)
+  "sdBus": {
+    "why": "The chip has one, but it runs from the chip's 160 MHz PLL, which ChipSharp's programs do not start yet (they run from the 40 MHz crystal). Use the card in the board's slot on an SPI bus: ChipSharp.Components' SdCard(bus: 1, sck: 14, tx: 15, rx: 2, chipSelect: 13), with Fat and ExFat over it as they are."
+  },
   // In a program that uses Wifi (an ESP-IDF app: the chip's "espIdf" block), the heap in the same PSRAM, which ESP-IDF
   // brings up at start-up as a quad PSRAM on its default pins, CS GPIO16 and CLK GPIO17, the board's
   // (src/ChipSharp.Runtime.EspIdf/sdkconfig.psram); the heap is the largest block ESP-IDF's heap has free of it, up to

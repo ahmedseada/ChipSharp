@@ -548,8 +548,8 @@ chipsharp_i32 ChipSharp_Runtime_ExternalFlashErase(chipsharp_i32 offset, chipsha
 
 // ---- SD bus: ChipSharp.Hardware.SdBus (sdBus) -----------------------------------------------------------------------
 //
-// The 4-bit SD bus of a chip with an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the ESP32's and
-// the ESP32-S3's SDMMC host): commands with their answers, and blocks of 512 bytes. The bus alone, no card's protocol.
+// The 4-bit SD bus of a chip with an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the
+// ESP32-S3's SD/MMC host): commands with their answers, and blocks of 512 bytes. The bus alone, no card's protocol.
 // ChipSharp.Library checks a command's number (0 to 63), the answer's kind, the lines (1 or 4), the word (0 to 3) and
 // the block's length (512); these check the pins and the clock, and stop a program that has not opened the bus. What
 // Command, Read and Write give is SdBusResult's number: 0 done, 1 no answer, 2 the answer's CRC (or it was another
