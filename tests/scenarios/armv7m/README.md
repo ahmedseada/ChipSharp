@@ -138,7 +138,7 @@ program, the time, the inputs and sends above). No test ran. RenodeRun does what
 machine's platform and script into the run's folder, starts Renode (`--disable-gui --plain`, a configuration of its
 own, its monitor on a socket), gives the monitor the commands of `monitor`, reads each serial port's socket terminal
 until Renode quits, and reads the events file. Renode is the one `chipsharp setup` installs
-(/root/.local/share/ChipSharp/tools/renode-1.17.1, renode-1.17.1.linux-portable.tar.gz pinned by its SHA-256 in
+(setup's tools folder, its renode-1.17.1, renode-1.17.1.linux-portable.tar.gz pinned by its SHA-256 in
 setup/tools.json), found through CHIPSHARP_RENODE as RenodeTools finds it; its platforms are its own
 (platforms/cpus/stm32f103.repl, stm32f412.repl over stm32f4.repl).
 
