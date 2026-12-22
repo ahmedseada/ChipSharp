@@ -1,15 +1,15 @@
 // Ported to C# from c1570/rp2350js src/peripherals/dma_rp2350.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954
 // (the commit tools/rp2350-sim/setup.mjs pins), changed: C# names and types (see peripheral.ts's port for the values);
 // the module's register and bit constants are the classes'; its DREQChannel2350 enum is the static class
-// DREQChannel2350 (DreqChannel2350.cs, int constants: the blocks pass DREQ numbers as ints), its TREQ enum internal;
-// a channel's ctrl and the DMA's interrupt registers and pacing timers are kept as their 32 bits (uints: every use of
+// DREQChannel2350 (DreqChannel2350.cs, int constants: the blocks pass DREQ numbers as ints), its TREQ enum internal; a
+// channel's ctrl and the DMA's interrupt registers and pacing timers are kept as their 32 bits (uints: every use of
 // them is a bitwise operator or a read); readAddr, writeAddr and transCount are longs, which hold JavaScript's numbers
-// exactly as they are written and worked out (a written value as the library passes it, an address that a transfer
-// adds to without wrapping, a count that runs below 0), and an address goes to the bus as its 32 bits (the C# bus takes
-// uint addresses; rp2350js's bus methods reach the same word for an address past 4294967295 or below 0); a transfer's
-// value goes to the bus as the bus gives it (a peripheral's read, which the C# bus gives as its uint32 where JavaScript
-// may give a negative number, is copied as that uint32), but for a byte-swapped word's, which JavaScript works out as
-// an int32 and hands to writeUint32 as that number: the channel does the same through IRPChip's WriteUint32 with a long;
+// exactly as they are written and worked out (a written value as the library passes it, an address that a transfer adds
+// to without wrapping, a count that runs below 0), and an address goes to the bus as its 32 bits (the C# bus takes uint
+// addresses; rp2350js's bus methods reach the same word for an address past 4294967295 or below 0); a transfer's value
+// goes to the bus as the bus gives it (a peripheral's read, which the C# bus gives as its uint32 where JavaScript may
+// give a negative number, is copied as that uint32), but for a byte-swapped word's, which JavaScript works out as an
+// int32 and hands to writeUint32 as that number: the channel does the same through IRPChip's WriteUint32 with a long;
 // the channel's AlarmCallback (its fire) is the Action its alarm is given; the dreq array is a bool array (JavaScript's
 // array of DREQ_MAX holes, each undefined until set, which every use reads as false); intNumFromOffset's division is
 // worked out in doubles, as JavaScript's; no save-state code (transferState). Nothing else.
@@ -105,6 +105,9 @@ public sealed class RP2350DMAChannel
     private const uint RING_SEL = 1 << 12;
     private const uint RING_SIZE_MASK = 0xf;
     private const int RING_SIZE_SHIFT = 8;
+    // kept from rp2350js: INCR_READ_REV and INCR_WRITE_REV are not modelled (the address always counts up), nor are
+    // TRANS_COUNT's modes but 1 (TRIGGER_SELF) and 15 (ENDLESS); RP2350 datasheet 12.6, CH0_CTRL_TRIG and
+    // CH0_TRANS_COUNT
     private const uint INCR_WRITE_REV = 1 << 7; //TODO
     private const uint INCR_WRITE = 1 << 6;
     private const uint INCR_READ_REV = 1 << 5; //TODO
@@ -115,7 +118,7 @@ public sealed class RP2350DMAChannel
     private const uint EN = 1 << 0;
 
     // kept from rp2350js: the RP2040's write mask (bits 23:0), so CTRL's BSWAP (24) and SNIFF_EN (25) cannot be set
-    // and a transfer never swaps its bytes (the silicon's RP2350 CTRL has them writable: datasheet 12.6.10)
+    // and a transfer never swaps its bytes (the silicon has them writable: RP2350 datasheet 12.6, CH0_CTRL_TRIG)
     private const uint CHn_CTRL_TRIG_WRITE_MASK = 0xffffff;
     private const uint CHn_CTRL_TRIG_WC_MASK = READ_ERROR | WRITE_ERROR;
 
@@ -297,7 +300,7 @@ public sealed class RP2350DMAChannel
 
     // kept from rp2350js: a transfer takes no simulated time (its alarm is due at once while the DREQ is raised), and
     // the DREQ's counter is not modelled (CHn_DBG_CTDREQ reads 0): the silicon's DMA counts each DREQ pulse and moves
-    // one transfer for each, over the bus (RP2350 datasheet 12.6.4)
+    // one transfer for each, over the bus (RP2350 datasheet 12.6)
     public void ScheduleTransfer()
     {
         // treqValue can also name a timer or the permanent request: no DREQ channel, and
@@ -672,6 +675,8 @@ public sealed class RP2350DMA : BasePeripheral<IRPChip>
     /// <summary>
     /// Returns the number of microseconds for a cycle of the given DMA timer, or 0 if the timer is disabled.
     /// </summary>
+    // kept from rp2350js: the period is X/Y cycles of clk_sys, where the silicon's timer requests at X/Y times clk_sys,
+    // every Y/X cycles (RP2350 datasheet 12.6, TIMER0)
     public double GetTimer(int treq)
     {
         uint dividend = 0,

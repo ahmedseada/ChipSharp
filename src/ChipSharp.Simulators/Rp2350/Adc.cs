@@ -216,7 +216,8 @@ public sealed class RPADC : BasePeripheral<IRPChip>
         get => (int)((Cs >> CS_AINSEL_SHIFT) & CS_AINSEL_MASK);
 
         // kept from rp2350js: the channel is masked with CS_AINSEL_SHIFT (12) where CS_AINSEL_MASK (7) is meant, so the
-        // round robin's next channel is written to AINSEL as 0 (channels 0 to 3) or 4 (the silicon writes the channel)
+        // round robin's next channel is written to AINSEL as 0 (channels 0 to 3) or 4 (the silicon writes the channel:
+        // RP2350 datasheet 12.4, CS)
         set
         {
             Cs &= ~(CS_AINSEL_MASK << CS_AINSEL_SHIFT);
@@ -344,7 +345,8 @@ public sealed class RPADC : BasePeripheral<IRPChip>
                 else
                 {
                     // kept from rp2350js: the interrupt is not checked again when the FIFO drains below its threshold,
-                    // so the IRQ line stays as it was (the silicon's FIFO interrupt follows the FIFO's level)
+                    // so the IRQ line stays as it was (the silicon's FIFO interrupt follows the FIFO's level: RP2350
+                    // datasheet 12.4)
                     var value = Fifo.Pull();
                     UpdateDMA();
                     return value;
@@ -372,7 +374,7 @@ public sealed class RPADC : BasePeripheral<IRPChip>
         {
             case CS:
                 // kept from rp2350js: writing CS's ERR_STICKY (bit 10, write 1 to clear) clears FCS's bit 10 (UNDER)
-                // instead, and CS's ERR_STICKY stays (the silicon clears CS's)
+                // instead, and CS's ERR_STICKY stays (the silicon clears CS's: RP2350 datasheet 12.4)
                 Fcs &= ~(bits & CS_ERR_STICKY); // Write-clear bits
                 Cs = (Cs & ~CS_WRITE_MASK) | (bits & CS_WRITE_MASK);
                 if ((bits & CS_EN) != 0 && !Busy && ((bits & CS_START_ONE) != 0 || (bits & CS_START_MANY) != 0))
