@@ -175,9 +175,7 @@ After phase 3: the ATmega chips' fractional --clock; SimulatedChip.RunsTickEvent
 device's use of SimulatedChip.At throws at once there instead of queueing an event their loop never runs.
 
 Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
-SPI frame
-width (above), once its Node change lands; the tests moved from tools/avr-sim to
-chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the
-setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's
-list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the folder of the GPL
-bootloaders from their runner.
+SPI frame width (above), once its Node change lands; the tests moved from tools/avr-sim to chipsim (the test agent's),
+and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the setup tests that name node
+(SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's list, so until then nothing
+installs arduino-avr-core and the bootloader scenarios take the folder of the GPL bootloaders from their runner.
