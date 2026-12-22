@@ -22,6 +22,7 @@
 //                                              [--padauk <chip>,pa3=<pin>,pa6=<pin>,...]
 //                                              [--pin <pin>=<device>]...
 //                                              [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+//                                              [--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]
 //                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--i2s <mic|mic-right|speaker>@<sck>,<ws>,<data>[=<hertz>|=<file>]]...
 //                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
@@ -68,6 +69,10 @@
 // --lcd puts a character LCD (an HD44780) on pins of its own, with no I2C backpack: --lcd 12,11,5,4,3,2=lcd1602 has RS
 // on GPIO 12, E on GPIO 11 and D4 to D7 on GPIO 5 to 2, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4).
 // It prints what it shows, and any pulse of E shorter than the datasheet's times (devices/lcd-pins.mjs).
+// --tm1638 puts a TM1638 LED and key board (the LED&KEY board) on three pins: --tm1638 10,11,12 has STB on GPIO 10, CLK on
+// GPIO 11 and DIO on GPIO 12, and =0,1@500ms,0@600ms presses S1 (bit 0; S8 is bit 7) from 500 ms to 600 ms. It prints its
+// digits, LEDs and brightness when they change, and each key read that finds a key (devices/tm1638.mjs); the three pins'
+// edges are the board's, not printed.
 // --i2s puts an I2S part on three pins, which a program drives with ChipSharp.Hardware's I2s on PIO: mic@14,15,16=440 an
 // INMP441 sending a 440 Hz sine in the left slot (mic-right: the right; =<file>: a raw 16-bit mono file's samples),
 // speaker@26,27,15 a MAX98357A that prints what it heard every 10 ms (=<file>: and keeps it, raw 16-bit stereo); their
@@ -178,6 +183,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
 import { LCD_USAGE, LcdOnPins, parseLcdOption } from './devices/lcd-pins.mjs';
+import { parseTm1638Option, Tm1638OnPins, TM1638_USAGE } from './devices/tm1638.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
 import { createI2sDevice, I2S_USAGE, parseI2sOption } from './devices/i2s.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
@@ -210,7 +216,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${LCD_USAGE} ${I2S_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${LCD_USAGE} ${TM1638_USAGE} ${I2S_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
     `${SERIAL_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     `${USB_USAGE} ${UART_LINE_USAGE}`);
@@ -305,6 +311,14 @@ function parseArguments(args) {
       }
 
       options.lcd = lcd;
+    } else if (arg === '--tm1638') {
+      // a TM1638 LED and key board on three pins (devices/tm1638.mjs)
+      const board = parseTm1638Option(args[++i], (text) => (/^\d+$/.test(text) && Number(text) < 30 ? Number(text) : null));
+      if (board.error !== undefined) {
+        usage(board.error);
+      }
+
+      options.tm1638 = board;
     } else if (arg === '--i2s') {
       // an I2S part on three pins (devices/i2s.mjs)
       const device = parseI2sOption(args[++i], 30);
@@ -779,8 +793,23 @@ const i2sDevices = options.i2s.map((option) => createI2sDevice(option, clock,
   }));
 const i2sPins = new Map();
 options.i2s.forEach((option, n) => option.pins.forEach((pin) => i2sPins.set(pin, [...(i2sPins.get(pin) ?? []), i2sDevices[n]])));
+// a TM1638 board (--tm1638): its three pins' states are the board's, not printed; it drives DIO's level from outside
+const tm1638 = options.tm1638 === undefined ? null : new Tm1638OnPins(options.tm1638, clock,
+  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`), (high) => {
+    driven.add(options.tm1638.pins[2]);
+    mcu.gpio[options.tm1638.pins[2]].setInputValue(high);
+  });
+const TM1638_STATES = {
+  [GPIOPinState.Low]: 'low', [GPIOPinState.High]: 'high', [GPIOPinState.InputPullUp]: 'pull-up',
+  [GPIOPinState.Input]: 'input', [GPIOPinState.InputPullDown]: 'pull-down', [GPIOPinState.InputBusKeeper]: 'input',
+};
 mcu.gpio.forEach((pin, index) => {
   pin.addListener((state) => {
+    if (tm1638 !== null && options.tm1638.pins.includes(index)) {
+      tm1638.pin(index, TM1638_STATES[state] ?? 'input');
+      return; // a TM1638 board's pin: its states are the board's
+    }
+
     if (!driven.has(index) && (state === GPIOPinState.Input || state === GPIOPinState.InputPullUp
       || state === GPIOPinState.InputPullDown)) {
       pin.setInputValue(state === GPIOPinState.InputPullUp);
@@ -991,6 +1020,7 @@ if (usbHost.errors > 0 && exitCode === 0) {
 // what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
 finishBuses();
 pinDevices.forEach((device) => device.finish());
+tm1638?.finish();
 i2sDevices.forEach((device) => device.finish());
 padauk?.socket.finish();
 

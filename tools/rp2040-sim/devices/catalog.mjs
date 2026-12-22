@@ -30,6 +30,12 @@
 //                                          pcf8563[@<date>|@halted]  a real-time clock; mcp4725  a 12-bit DAC;
 //                                                    mpr121[@<touched electrodes>|@overcurrent]  a touch controller;
 //                                                    pcf8575[@<pins held low>]  a 16-bit I/O expander (io-parts.mjs)
+//                                          ht16k33[@<rows|matrix|digits>[-k<line>:<key>]...]  an LED driver with key
+//                                                    scan (ht16k33.mjs): its memory as COM lines, an 8x8 matrix
+//                                                    backpack or a 4-digit backpack, and keys held from the start
+//                                          ssd1309[=<file.png>], ssd1327[=<file.png>]  a 128x64 OLED and a 128x128
+//                                                    greyscale one (oleds.mjs): their state and rows of text, and a file
+//                                                    for the picture at the end of the run
 //     --spi <bus>=<device>[@<pin>]       a device on an SPI bus:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
@@ -38,6 +44,8 @@
 //                                          flash (w25q.mjs), its bytes from the file and back to it at the end
 //                                          ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (ws2812.mjs): the
 //                                          colours of each frame, from the bus's bits
+//                                          apa102   a chain of APA102 or SK9822 LEDs on the clock and TX (apa102.mjs):
+//                                          the colours and brightness of each frame
 //                                          <memory>@<chip select pin>[=<file>]   a memory chip (spi-memory.mjs lists
 //                                          them), its bytes from the file and back to it at the end
 //                                          mcp4822@<chip select pin>   a two-channel 12-bit DAC (mcp4822.mjs): each
@@ -76,6 +84,9 @@ import { Adxl345, Ina226, Max17048 } from './motion-power.mjs';
 import { Bmp180, Lm75, Mcp9808, Sht4x } from './temperature.mjs';
 import { Apds9960, Max30102, Tcs34725, Vl53l0x, parseRange, parseRate, parseSwipe } from './optical.mjs';
 import { Mcp4725, Mpr121, Pcf8563, Pcf8575, parsePins, parseTouched } from './io-parts.mjs';
+import { Ht16k33, parseHt16k33 } from './ht16k33.mjs';
+import { Ssd1309, Ssd1327 } from './oleds.mjs';
+import { Apa102 } from './apa102.mjs';
 
 // A device that answers its address, then never lets the clock go: every transfer on its bus waits for it from then on.
 class Stuck {
@@ -114,7 +125,13 @@ const I2C_DEVICES = {
   mcp4725: (address, clock, log) => new Mcp4725(address, clock, log),
   mpr121: (address, clock, log, at) => new Mpr121(address, clock, log, at),
   pcf8575: (address, clock, log, at) => new Pcf8575(address, log, at),
+  ht16k33: (address, clock, log, at) => new Ht16k33(address, clock, log, at),
+  ssd1309: (address, clock, log, at, options, file) => new Ssd1309(address, clock, log, file),
+  ssd1327: (address, clock, log, at, options, file) => new Ssd1327(address, clock, log, file),
 };
+
+// The devices that take a file after a second '=' (the picture at the end of the run).
+const I2C_FILES = new Set(['ssd1309', 'ssd1327']);
 
 // An --adc value for a device's input (an ADS1115's: 0x48:A0=1.25V), which each simulator's --adc hands on to the
 // device with the bus options: { kind: 'analog', ... }; null for a pin's --adc, { error } when it is not valid.
@@ -134,6 +151,7 @@ const I2C_AT = {
   pcf8563: (text) => parseStart(text) !== null,
   mpr121: (text) => parseTouched(text) !== null,
   pcf8575: (text) => parsePins(text) !== null,
+  ht16k33: (text) => parseHt16k33(text) !== null,
 };
 
 // What the devices above take after '@', besides the DS1307 and the AS5600, for the message of one that is not valid.
@@ -148,19 +166,20 @@ const I2C_AT_TAKES = {
   pcf8563: 'a date from 2000 to 2099 (2026-12-22T18:00:00) or halted',
   mpr121: 'the touched electrodes as a number (0 to 4095: 5 for electrodes 0 and 2) or overcurrent',
   pcf8575: 'the pins held low as a number (0 to 65535: 32768 for P17)',
+  ht16k33: 'rows, matrix or digits and keys held as k<line>:<key> (k0:1), joined by - (digits-k0:1)',
 };
 
 // The usage of the two options, for a chip with the buses given (e.g. [0, 1]).
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
   return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115|${I2C_MORE}>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]...` +
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|apa102|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]...` +
     `[--spi ${bus}=<${SPI_PARTS_USAGE}>]...`;
 }
 
 // The devices from compasses.mjs, motion-power.mjs, temperature.mjs, optical.mjs and io-parts.mjs, for the usage.
 const I2C_MORE = 'qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|vl53l0x|' +
-  'pcf8563|mcp4725|mpr121|pcf8575';
+  'pcf8563|mcp4725|mpr121|pcf8575|ht16k33[@<rows|matrix|digits>[-k<line>:<key>]]|ssd1309[=<file.png>]|ssd1327[=<file.png>]';
 
 // "0 or 1", or "0".
 function busList(buses) {
@@ -170,12 +189,16 @@ function busList(buses) {
 // The device an --i2c value names, e.g. "0:0x68=mpu6050", for a chip with the I2C buses given; { error } when it is not
 // valid.
 export function parseI2cOption(value, buses) {
-  const match = /^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?$/.exec(value);
+  const match = /^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?(?:=(.+))?$/.exec(value);
   const address = match === null ? NaN : Number(match[2]);
   if (match === null || !buses.includes(Number(match[1])) || !(address >= 0 && address <= 0x7f) ||
       !(match[3] in I2C_DEVICES)) {
     return { error: `--i2c takes a bus (${busList(buses)}), an address from 0 to 0x7f and a device ` +
       `(${Object.keys(I2C_DEVICES).join(', ')}), e.g. ${buses[0]}:0x68=mpu6050, not '${value}'.` };
+  }
+
+  if (match[5] !== undefined && !I2C_FILES.has(match[3])) {
+    return { error: `--i2c takes a file after a second '=' only for ${[...I2C_FILES].join(' and ')}, not '${value}'.` };
   }
 
   if (match[4] !== undefined && match[3] in I2C_AT_TAKES && !I2C_AT[match[3]](match[4])) {
@@ -187,7 +210,7 @@ export function parseI2cOption(value, buses) {
       `or a magnet for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '${value}'.` };
   }
 
-  return { kind: 'i2c', bus: Number(match[1]), address, device: match[3], at: match[4] ?? null };
+  return { kind: 'i2c', bus: Number(match[1]), address, device: match[3], at: match[4] ?? null, file: match[5] ?? null };
 }
 
 // The device an --spi value names, e.g. "0=74hc595@17" or "0=w25q32@17=flash.bin", for a chip with the SPI buses
@@ -199,13 +222,13 @@ export function parseSpiOption(value, buses, pinOf, example) {
     return part;
   }
 
-  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'mcp4822', 'sdcard', 'mcp2515', 'sx1276',
+  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'apa102', 'mcp4822', 'sdcard', 'mcp2515', 'sx1276',
     ...Object.keys(SPI_MEMORIES)];
   const match = new RegExp(`^(\\d+)=(${names.join('|')})(?:@([A-Za-z]*\\d+))?(?:=(.+))?$`).exec(value);
   const pin = match === null || match[3] === undefined ? null : pinOf(match[3]);
   const flash = match !== null && match[2] in W25Q_DEVICES;
   const memory = match !== null && match[2] in SPI_MEMORIES;
-  const leds = match !== null && (match[2] === 'ws2812' || match[2] === 'sk6812rgbw');
+  const leds = match !== null && (match[2] === 'ws2812' || match[2] === 'sk6812rgbw' || match[2] === 'apa102');
   const card = match !== null && match[2] === 'sdcard';
   const controller = match !== null && (match[2] === 'mcp2515' || match[2] === 'sx1276');
   if (match === null || !buses.includes(Number(match[1])) || (match[3] !== undefined && pin === null) ||
@@ -218,7 +241,7 @@ export function parseSpiOption(value, buses, pinOf, example) {
       `bytes>, a memory@<its chip select pin> (${Object.keys(SPI_MEMORIES).join(', ')}), maybe =<a file of its bytes>, ` +
       `mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=<its crystal, 8 or 16>,` +
       `<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other radio's hertz>, maybe ` +
-      `,<spreading factor>,<kHz>, or ws2812 or sk6812rgbw ` +
+      `,<spreading factor>,<kHz>, or ws2812, sk6812rgbw or apa102 ` +
       `(no pin: the LEDs take every byte), e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
   }
 
@@ -235,7 +258,7 @@ export function makeI2cDevices(options, bus, clock, log) {
   const devices = new Map();
   for (const option of options.filter((o) => o.kind === 'i2c' && o.bus === bus)) {
     // a device that answers several addresses (an I2C FRAM's upper address bits) gives a view for each
-    const device = I2C_DEVICES[option.device](option.address, clock, log, option.at, options);
+    const device = I2C_DEVICES[option.device](option.address, clock, log, option.at, options, option.file ?? null);
     for (const [address, view] of device.views ?? [[option.address, device]]) {
       devices.set(address, view);
     }
@@ -257,6 +280,9 @@ export function makeSpiDevices(options, bus, report, watchLatch, clock, pins = n
       devices.push(makeSpiPart(option, { clock, report, watchLatch, pins }));
     } else if (option.device === 'loopback') {
       devices.push({ device: new Loopback(), select: option.pin });
+    } else if (option.device === 'apa102') {
+      // the LEDs take every byte on TX, a frame at a time
+      devices.push({ device: new Apa102(clock, report), select: null });
     } else if (option.device === 'ws2812' || option.device === 'sk6812rgbw') {
       // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time
       devices.push({ device: new Ws2812(option.device === 'sk6812rgbw', clock, report), select: null });

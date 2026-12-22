@@ -4,12 +4,17 @@
 //     --serial 1=tmc2209[@1|@2|@3|@noisy|@deaf]    a TMC2209 stepper driver's one-wire port (tmc2209.mjs)
 //     --serial 1=modbus[@8n1|@echo|@junk|...]      a Modbus RTU unit, number 17 (modbus-unit.mjs has the options);
 //                                                  with --uart-timing, or Uart.WaitSent does not wait
+//     --serial 1=hc12@<set pin>[c<channel>][none]  an HC-12 433 MHz radio module, its SET on a pin, and another one in the
+//                                                  air on channel 1 (or the one given) that sends back what it hears
+//                                                  (hc12.mjs); none: no other module
 //
 // rp2040js hands a byte on the moment the program writes it; a wire takes its frame's bits' time for it (ten at 8N1,
 // eleven at 8E1). So a SerialWire gives each byte its time on the wire at the port's speed, one after another, and hands
 // the device a byte when its stop bit has ended; what the device sends reaches the chip's RX the same way.
 
+import { GPIOPinState } from 'rp2040js';
 import { DfPlayer, DFPLAYER_OPTIONS } from './dfplayer.mjs';
+import { Hc12, HC12_OPTION } from './hc12.mjs';
 import { MODBUS_OPTIONS, ModbusUnit } from './modbus-unit.mjs';
 import { Tmc2209, TMC2209_OPTIONS } from './tmc2209.mjs';
 
@@ -17,6 +22,12 @@ const DEVICES = {
   dfplayer: { options: DFPLAYER_OPTIONS, make: (wire, clock, report, option) => new DfPlayer(wire, clock, report, option) },
   tmc2209: { options: TMC2209_OPTIONS, make: (wire, clock, report, option) => new Tmc2209(wire, clock, report, option) },
   modbus: { options: MODBUS_OPTIONS, make: (wire, clock, report, option) => new ModbusUnit(wire, clock, report, option) },
+  hc12: {
+    options: ['<set pin>[c<channel>][none]'], accepts: (option) => option !== null && HC12_OPTION.test(option) &&
+      Number(HC12_OPTION.exec(option)[1]) < 30 && Number(HC12_OPTION.exec(option)[2] ?? 1) >= 1 &&
+      Number(HC12_OPTION.exec(option)[2] ?? 1) <= 127,
+    make: (wire, clock, report, option, pins) => new Hc12(wire, clock, report, option, pins),
+  },
 };
 
 export const SERIAL_USAGE = `[--serial <uart>=<${Object.keys(DEVICES).join('|')}>[@<option>]]...`;
@@ -25,7 +36,9 @@ export const SERIAL_USAGE = `[--serial <uart>=<${Object.keys(DEVICES).join('|')}
 export function parseSerialOption(value) {
   const match = /^([01])=([a-z0-9]+)(?:@([a-z0-9]+))?$/.exec(value ?? '');
   const device = match === null ? undefined : DEVICES[match[2]];
-  if (device === undefined || (match[3] !== undefined && !device.options.includes(match[3]))) {
+  const accepted = device?.accepts !== undefined ? device.accepts(match[3] ?? null)
+    : match === null || match[3] === undefined || device?.options.includes(match[3]);
+  if (device === undefined || !accepted) {
     return { error: `--serial takes a UART (0 or 1), a device and maybe an option of its own: ` +
       `${Object.entries(DEVICES).map(([name, { options }]) => `${name}[@${options.join('|')}]`).join(', ')}, ` +
       `e.g. 1=dfplayer, not '${value}'.` };
@@ -89,7 +102,17 @@ export function startSerialDevices(options, mcu, clock, log) {
   for (const { port, device, option } of options) {
     const uart = mcu.uart[port];
     const wire = new SerialWire(uart, clock);
-    wire.device = DEVICES[device].make(wire, clock, (text) => log(`UART${port} ${text}`), option);
+    // the chip's pins as a device with a pin of its own reaches them (the HC-12's SET): low(pin), the level a pin is at
+    // (driven low, or let go to the module's pull-up), and watch(pin, changed), changed(low) at each change
+    const pins = {
+      low: (pin) => mcu.gpio[pin].value === GPIOPinState.Low,
+      watch: (pin, changed) => mcu.gpio[pin].addListener((state, previous) => {
+        if ((state === GPIOPinState.Low) !== (previous === GPIOPinState.Low)) {
+          changed(state === GPIOPinState.Low);
+        }
+      }),
+    };
+    wire.device = DEVICES[device].make(wire, clock, (text) => log(`UART${port} ${text}`), option, pins);
     const console = port === 0 ? uart.onByte : null;
     uart.onByte = (value) => {
       console?.(value);
