@@ -113,7 +113,8 @@ internal sealed partial class MethodLowering
     {
         var (structType, index, field) = InstanceField();
         if (InlineArrays.IsInlineArray(field.DeclaringType)
-            && ValueTypes.TryMapType(field.Type, _method.Assembly, out var elementType))
+            && (ValueTypes.TryMapType(field.Type, _method.Assembly, out var elementType)
+                || ObjectTypes.TryMapType(field.Type, _method.Assembly, out elementType)))
         {
             // element 0 of an inline array (a bool as its byte)
             var element = FromStack(PopValue(), elementType, field.Type, $"field {structType}.{field.Name}");
