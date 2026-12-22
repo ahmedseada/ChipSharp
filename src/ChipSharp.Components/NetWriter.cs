@@ -3,8 +3,8 @@ using ChipSharp.Hardware;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// What <see cref="HttpClient{TNet}"/> and <see cref="Sntp"/> check of the text a program gives them before any of it is
-/// sent, and the time a call has left.
+/// What <see cref="HttpClient{TNet}"/>, <see cref="MqttClient{TNet}"/> and <see cref="Sntp"/> check of the text a program
+/// gives them before any of it is sent: a host, and a string's length in UTF-8.
 /// </summary>
 internal static class NetText
 {
@@ -44,10 +44,44 @@ internal static class NetText
         var waited = (uint)(Environment.TickCount - start);
         return timeout <= 0 || waited >= (uint)timeout ? 0 : timeout - (int)waited;
     }
+
+    /// <summary>
+    /// The bytes <paramref name="text"/> takes in UTF-8, or -1 when it holds a control character (U+0000 to U+001F, U+007F
+    /// to U+009F: line ends and NUL among them) or half of a surrogate pair, which has no UTF-8 (RFC 3629, section 3).
+    /// </summary>
+    public static int Utf8Length(string text)
+    {
+        var length = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            int c = text[i];
+            if (c < 0x20 || c is >= 0x7F and <= 0x9F)
+            {
+                return -1;
+            }
+
+            if (c is >= 0xD800 and <= 0xDFFF)
+            {
+                if (c > 0xDBFF || i + 1 == text.Length || text[i + 1] is < (char)0xDC00 or > (char)0xDFFF)
+                {
+                    return -1;
+                }
+
+                length += 4;
+                i++;
+            }
+            else
+            {
+                length += c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
+            }
+        }
+
+        return length;
+    }
 }
 
 /// <summary>
-/// Sends a request made of many small pieces in few: it gathers them in 128 bytes on the stack, and hands
+/// Sends a request or a packet made of many small pieces in few: it gathers them in 128 bytes on the stack, and hands
 /// those to the network when they are full and at the end. Each piece on its own would be a segment of TCP's of its own,
 /// which waits for the other end's acknowledgement of the one before (RFC 9293, 3.7.4, Nagle's algorithm), and on a
 /// modem a command of its own.
@@ -88,6 +122,13 @@ internal struct NetWriter
         _bytes[_count++] = value;
     }
 
+    /// <summary>Two bytes, the most significant first.</summary>
+    public void Put16<TNet>(ref TNet network, int value) where TNet : struct, INetwork
+    {
+        Put(ref network, (byte)(value >> 8));
+        Put(ref network, (byte)value);
+    }
+
     /// <summary>Bytes: gathered when they fit, else sent as they are after those gathered before them.</summary>
     public void Put<TNet>(ref TNet network, ReadOnlySpan<byte> bytes) where TNet : struct, INetwork
     {
@@ -112,6 +153,42 @@ internal struct NetWriter
         for (var i = 0; i < text.Length; i++)
         {
             Put(ref network, (byte)text[i]);
+        }
+    }
+
+    /// <summary><paramref name="text"/> in UTF-8 (no half of a surrogate pair in it: <see cref="NetText.Utf8Length"/>).</summary>
+    public void PutUtf8<TNet>(ref TNet network, string text) where TNet : struct, INetwork
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            int c = text[i];
+            if (c < 0x80)
+            {
+                Put(ref network, (byte)c);
+                continue;
+            }
+
+            if (c < 0x800)
+            {
+                Put(ref network, (byte)(0xC0 | c >> 6));
+            }
+            else
+            {
+                if (c is >= 0xD800 and <= 0xDFFF)
+                {
+                    c = 0x10000 + ((c - 0xD800) << 10) + (text[++i] - 0xDC00);
+                    Put(ref network, (byte)(0xF0 | c >> 18));
+                    Put(ref network, (byte)(0x80 | (c >> 12 & 0x3F)));
+                }
+                else
+                {
+                    Put(ref network, (byte)(0xE0 | c >> 12));
+                }
+
+                Put(ref network, (byte)(0x80 | (c >> 6 & 0x3F)));
+            }
+
+            Put(ref network, (byte)(0x80 | (c & 0x3F)));
         }
     }
 
