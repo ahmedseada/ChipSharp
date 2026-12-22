@@ -298,6 +298,8 @@ public sealed class RP2350 : IM33Chip
         // full chip — cores, peripherals, and the watchdog's own CTRL/LOAD —
         // matching real silicon. Watchdog scratch is outside the PSM reset
         // scope, so vectored-boot info survives.
+        // kept from rp2350js: what it resets is the cores, the PWM and the watchdog; every other block keeps its
+        // registers, where the silicon's PSM resets them too (the comment above)
         Watchdog.OnWatchdogTrigger = () =>
         {
             Logger.Warn("WATCHDOG", "Watchdog fired — resetting chip");
@@ -305,9 +307,9 @@ public sealed class RP2350 : IM33Chip
             Watchdog.Reset();
         };
 
-        if (options?.LoadFirmware is { } path)
+        if (!string.IsNullOrEmpty(options?.LoadFirmware))
         {
-            LoadFirmware(path);
+            LoadFirmware(options.LoadFirmware);
         }
 
         // (rp2350js seals the clock here, for its save state.)
@@ -564,6 +566,7 @@ public sealed class RP2350 : IM33Chip
             // LDM/LDRD or an exclusive/acquire-release access, which the M33
             // requires to be word-aligned and faults on otherwise (RP2350
             // datasheet / ARMv8-M ARM §B8.3).
+            // kept from rp2350js: an Error, which stops the run; the silicon takes a fault (UsageFault, UNALIGNED)
             throw new InvalidOperationException(
                 $"{LOG_NAME} unaligned word read from address {Hex(address)} at PC={Hex(Core[CurrentCore].PC)} " +
                 $"(core{CurrentCore.ToString(CultureInfo.InvariantCulture)})");
@@ -617,6 +620,7 @@ public sealed class RP2350 : IM33Chip
             return BinaryPrimitives.ReadUInt32LittleEndian(UsbDPRAM.AsSpan((int)(address - DPRAM_START_ADDRESS)));
         }
 
+        // kept from rp2350js: an Error, which stops the run; the silicon takes a BusFault
         throw new InvalidOperationException(
             $"{LOG_NAME} Read from invalid memory address: {Hex(address)} at PC={Hex(Core[CurrentCore].PC)} " +
             $"(core{CurrentCore.ToString(CultureInfo.InvariantCulture)})");
@@ -760,6 +764,7 @@ public sealed class RP2350 : IM33Chip
         // address = address >>> 0: a uint already
         if ((address & 0x3) != 0)
         {
+            // kept from rp2350js: an Error, which stops the run; the silicon takes a fault (UsageFault, UNALIGNED)
             throw new InvalidOperationException(
                 $"{LOG_NAME} unaligned word write to address {Hex(address)} at PC={Hex(Core[CurrentCore].PC)} " +
                 $"(core{CurrentCore.ToString(CultureInfo.InvariantCulture)})");
@@ -816,6 +821,7 @@ public sealed class RP2350 : IM33Chip
             }
             else
             {
+                // kept from rp2350js: an Error, which stops the run; the silicon takes a BusFault
                 throw new InvalidOperationException(
                     $"{LOG_NAME} Write to invalid memory address: {Hex(address)} at PC={Hex(Core[CurrentCore].PC)} " +
                     $"(core{CurrentCore.ToString(CultureInfo.InvariantCulture)})");

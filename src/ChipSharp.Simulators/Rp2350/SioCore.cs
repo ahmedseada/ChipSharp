@@ -411,6 +411,9 @@ public sealed class RPSIOCore
 
                 break;
             case FIFO_WR:
+                // kept from rp2350js: the FIFO interrupt is raised by a push (the other core's), WOF and ROE, and lowered
+                // only by a FIFO_ST write that finds the FIFO empty, not as reads empty it; on the silicon it is the
+                // RX FIFO's VLD, WOF or ROE (RP2350 datasheet, SIO: the inter-processor FIFOs)
                 if (_txFIFO.Full)
                 {
                     WOF = true;

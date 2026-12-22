@@ -425,6 +425,8 @@ public sealed class RP2350SIO : IM33Sio
         }
 
         //TODO qspi pins
+        // kept from rp2350js: GPIO_HI_OUT's and GPIO_HI_OE's QSPI bits (31:26) drive no pin; on the silicon they drive
+        // the QSPI pins whose function is SIO
     }
 
     public bool GetPinValue(int index)

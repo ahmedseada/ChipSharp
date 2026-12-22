@@ -161,6 +161,8 @@ public sealed class GPIOPin
             }
 
             // TODO: check what happens when we enable both pullup/pulldown
+            // kept from rp2350js: with both pulls on, the pin reads InputPullDown; the silicon's pad is then a bus
+            // keeper (rp2040js has InputBusKeeper for it: RP2040 datasheet 2.19.4.1, the same pad)
             if (PulldownEnabled)
             {
                 return GPIOPinState.InputPullDown;
