@@ -38,7 +38,7 @@ chipsharp build bin\Release\net10.0\H743UsbSerial.dll -t weact-h743-usb
 chipsharp flash bin\Release\net10.0\H743UsbSerial.dll -t weact-h743-usb
 ```
 
-`build` writes `chipsharp-output\weact-h743-usb\H743UsbSerial.elf` and says what it takes: **10.8 KB** of the 2 MB of flash and **808 bytes** of the DTCM's 128 KB (`flash 10.8 KB of 2048 KB (0.5%), dtcm 808 bytes of 128 KB (stack 16 KB reserved)`); the USB console is 5.5 KB and 734 bytes of it. `flash` writes the .elf with probe-rs through the ST-LINK on the board's SWD header, as for `weact-h743`, and resets the chip; the PC then finds a "USB Serial Device (COMn)", USB 1209:0001. [The WeAct H743's page](../../docs/targets/h743.md#the-console-on-the-usb-port-weact-h743-usb) has the rest.
+`build` writes `chipsharp-output\weact-h743-usb\H743UsbSerial.elf` and says what it takes: **10.8 KB** of the 2 MB of flash and **808 bytes** of the DTCM's 128 KB (`flash 10.8 KB of 2048 KB (0.5%), dtcm 808 bytes of 128 KB (stack 16 KB reserved)`); the USB console is 5.5 KB and 734 bytes of it. `flash` writes the .elf with ChipSharp's own ST-LINK client through the ST-LINK on the board's SWD header, as for `weact-h743`, and resets the chip; the PC then finds a "USB Serial Device (COMn)", USB 1209:0001. [The WeAct H743's page](../../docs/targets/h743.md#the-console-on-the-usb-port-weact-h743-usb) has the rest.
 
 ## In Renode
 

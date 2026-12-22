@@ -22,7 +22,7 @@ chipsharp build bin\Release\net10.0\H743ExternalFlash.dll -t weact-h743
 chipsharp flash bin\Release\net10.0\H743ExternalFlash.dll -t weact-h743
 ```
 
-`build` writes `chipsharp-output\weact-h743\H743ExternalFlash.elf` and says what it takes of the chip. `flash` writes the .elf with probe-rs through an ST-LINK on the board's SWD header; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up.
+`build` writes `chipsharp-output\weact-h743\H743ExternalFlash.elf` and says what it takes of the chip. `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK on the board's SWD header; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up.
 
 ## In Renode
 

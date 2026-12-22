@@ -51,13 +51,15 @@
       31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
       62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]
   },
-  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
-  // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32H743VI. The ROM's USB DFU
-  // (hold BOOT0, plug the USB-C port in, then STM32CubeProgrammer or dfu-util) is the other way, by hand
-  "flasher": "probe-rs",
-  // chipsharp setup -t weact-h743: probe-rs, and the ST-LINK's driver
+  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with ChipSharp's own ST-LINK client
+  // (stlink: src/ChipSharp.Flasher.StLink, the flash as RM0433 writes it, both banks) through an ST-LINK on the SWD
+  // header, checking that the chip on the wire is an STM32H743; --flasher probe-rs runs probe-rs instead, through any probe
+  // it knows. The ROM's USB DFU (hold BOOT0, plug the USB-C port in, then STM32CubeProgrammer or dfu-util) is the other
+  // way, by hand
+  "flasher": "stlink",
+  // chipsharp setup -t weact-h743: no tool to flash, and the ST-LINK's driver; --with-fallback adds probe-rs
   "tools": {
-    "flash": ["probe-rs"],
+    "fallback": ["probe-rs"],
     "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
   },
   "probeRs": {

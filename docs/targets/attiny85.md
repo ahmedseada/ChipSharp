@@ -55,8 +55,9 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 
 ## Setting up for the ATtiny85
 
-From ChipSharp 0.2.0, `chipsharp setup -t attiny85` installs Zig and avrdude, `-t digispark` Zig and micronucleus, and
-with `--with-emulators` Node.js for both: [Setting up the tools](../tools/setup.md).
+From ChipSharp 0.2.0, `chipsharp setup -t attiny85` installs Zig and avrdude, `-t digispark` Zig (and micronucleus with
+`--with-fallback`, for `--flasher micronucleus`), and with `--with-emulators` Node.js for both:
+[Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
@@ -64,8 +65,9 @@ with `--with-emulators` Node.js for both: [Setting up the tools](../tools/setup.
 | avrdude | only to flash the chip on its own: the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE` |
 | An Arduino Uno as ISP | only to flash the chip on its own: the Uno runs Arduino's ArduinoISP sketch ([below](#the-uno-as-isp)) |
 | Or a USBASP | only to flash the chip on its own, in place of the Uno: a USBASP on USB, with a libusb driver installed once with [Zadig](https://zadig.akeo.ie) ([below](#the-usbasp)) |
-| micronucleus | only to flash a Digispark: micronucleus's command-line tool ([releases](https://github.com/micronucleus/micronucleus/releases): v2.6's `micronucleus-cli-...-x86_64-MINGW64_NT-...zip` for Windows; it publishes no checksum), or Digistump's Arduino core's copy; ChipSharp finds it on the PATH, in `D:\Tools\micronucleus` or where `CHIPSHARP_MICRONUCLEUS` says |
-| The libusb driver | Windows only, once, for the Digispark's bootloader: Digistump's driver package ([DigistumpArduino releases](https://github.com/digistump/DigistumpArduino/releases), `Digistump.Drivers.zip`), or [Zadig](https://zadig.akeo.ie) (libusb-win32 for "Digispark Bootloader", USB 16d0:0753, within the 6 s it runs after a plug-in) |
+| micronucleus | only for `--flasher micronucleus` (a Digispark with micronucleus 1.x, or one with the libusb-win32 driver): micronucleus's command-line tool ([releases](https://github.com/micronucleus/micronucleus/releases): v2.6's `micronucleus-cli-...-x86_64-MINGW64_NT-...zip` for Windows; it publishes no checksum), or Digistump's Arduino core's copy; ChipSharp finds it on the PATH, in `D:\Tools\micronucleus` or where `CHIPSHARP_MICRONUCLEUS` says |
+| WinUSB | Windows only, once, for the Digispark's bootloader, which ChipSharp's own flasher talks to through WinUSB: [Zadig](https://zadig.akeo.ie) (Options > List All Devices, then within the 6 s the bootloader runs after a plug-in "Digispark Bootloader" or "Unknown Device", USB 16d0:0753, WinUSB). `--flasher micronucleus` needs libusb-win32 there instead (Zadig's, or Digistump's driver package) |
+| A udev rule | Linux only, once: a line that lets your user open USB 16d0:0753, which the flash's message gives (`chipsharp setup -t digispark --check` looks for one) |
 | A USB-UART adapter | only to read the console: a CP2102, CH340G or PL2303 at 5 V logic, its RX on the console's pin, GND to GND |
 
 ## The Uno as ISP
@@ -222,10 +224,15 @@ always take the chip back (to write it again as an `attiny85`, or to update micr
   reach the chip, the message says to check the wiring (the programmer's pins to the chip's), and for the Uno the
   capacitor.
 - **On a Digispark.** Unplug the board, run `chipsharp flash <Name>.dll -t digispark`, and plug the board in when it
-  says (60 s at most: the board's `"micronucleus": { "timeout": 60 }`). It runs `micronucleus --run --timeout 60
-  <Name>.hex`, which waits for the bootloader (USB 16d0:0753), writes the program and starts it. A board plugged in
-  before runs its old program; a board micronucleus never sees is, on Windows, one without the libusb driver; a USB 3
-  port can miss the bootloader's low-speed USB, where a USB 2 port or a hub does not.
+  says (60 s at most: the board's `"micronucleus": { "timeout": 60 }`). ChipSharp's own client of the bootloader
+  (`micronucleus-usb`) waits for it (USB 16d0:0753), checks that it is micronucleus 2.x on an ATtiny85 and that the
+  program fits below it, erases the flash, writes the program (with the jump to the bootloader at address 0 and the
+  program's own start in the bootloader's table, as micronucleus's own tool does) and starts it. A board plugged in
+  before runs its old program; a board ChipSharp never sees is, on Windows, one without WinUSB, on Linux one without the
+  udev rule; a USB 3 port can miss the bootloader's low-speed USB, where a USB 2 port or a hub does not. A board with
+  micronucleus 1.x is refused, saying to flash it with `--flasher micronucleus`, which runs micronucleus's own tool
+  (`micronucleus --run --timeout 60 <Name>.hex`); so does one whose bootloader has the libusb-win32 driver. With
+  `CHIPSHARP_USB_TRACE=<file>` every USB transfer is written to the file.
 
 ## The ATtiny85's pins
 

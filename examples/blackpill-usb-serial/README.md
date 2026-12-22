@@ -38,7 +38,7 @@ chipsharp build bin\Release\net10.0\BlackPillUsbSerial.dll -t blackpill-f411-usb
 chipsharp flash bin\Release\net10.0\BlackPillUsbSerial.dll -t blackpill-f411-usb
 ```
 
-`build` writes `chipsharp-output\blackpill-f411-usb\BlackPillUsbSerial.elf` and says what it takes: **9.9 KB** of the chip's 512 KB of flash and **808 bytes** of its 128 KB of SRAM (`flash 9.9 KB of 512 KB (1.9%), SRAM 808 bytes of 128 KB (stack 8 KB reserved)`); the USB console is 5.2 KB and 734 bytes of it. `flash` writes the .elf with probe-rs through the ST-LINK on the board's SWD header, as for `blackpill-f411`, and resets the chip; the PC then finds a "USB Serial Device (COMn)", USB 1209:0001. [The Black Pill's page](../../docs/targets/blackpill.md#the-console-on-the-usb-port-blackpill-f411-usb) has the rest.
+`build` writes `chipsharp-output\blackpill-f411-usb\BlackPillUsbSerial.elf` and says what it takes: **9.9 KB** of the chip's 512 KB of flash and **808 bytes** of its 128 KB of SRAM (`flash 9.9 KB of 512 KB (1.9%), SRAM 808 bytes of 128 KB (stack 8 KB reserved)`); the USB console is 5.2 KB and 734 bytes of it. `flash` writes the .elf with ChipSharp's own ST-LINK client through the ST-LINK on the board's SWD header, as for `blackpill-f411`, and resets the chip; the PC then finds a "USB Serial Device (COMn)", USB 1209:0001. [The Black Pill's page](../../docs/targets/blackpill.md#the-console-on-the-usb-port-blackpill-f411-usb) has the rest.
 
 ## In Renode
 

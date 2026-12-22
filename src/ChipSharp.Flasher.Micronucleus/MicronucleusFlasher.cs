@@ -68,7 +68,8 @@ public sealed class MicronucleusFlasher : IFlasher
 
     private static string UnixAdvice =>
         "micronucleus writes a program into a Digispark (an ATtiny85 with the micronucleus bootloader) through its USB " +
-        "plug. chipsharp setup -t digispark installs it; or get it from " +
+        "plug, when chipsharp flash --flasher micronucleus runs it. chipsharp setup -t digispark --with-fallback installs it; " +
+        "or get it from " +
         "https://github.com/micronucleus/micronucleus/releases (micronucleus, in v2.6's " +
         "micronucleus-cli-...-x86_64-Linux.zip for Linux) or with Digistump's Arduino core " +
         $"(~/.arduino15/packages/digistump/tools/micronucleus); set {MicronucleusVariable} to it, or put its folder on the " +

@@ -35,7 +35,7 @@ chipsharp flash bin\Release\net10.0\DigisparkSerial.dll -t digispark
 
 It takes **4.9 KB** of the Digispark's 5.9 KB of flash and **70 bytes** of its 512 bytes of RAM (`build` says `flash 4.9 KB of 5.9 KB (83.9%), RAM 70 bytes of 512 bytes (stack 256 bytes reserved)`). Most of it is the text: the string interpolation and the numbers written as .NET writes them.
 
-`flash` runs micronucleus and asks for the board to be plugged in, as `examples/digispark-blink` says: unplug the Digispark, run `flash`, then plug it in within 60 s.
+`flash` writes it through the micronucleus bootloader and asks for the board to be plugged in, as `examples/digispark-blink` says: unplug the Digispark, run `flash`, then plug it in within 60 s.
 
 ## Simulate
 

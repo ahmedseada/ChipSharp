@@ -28,6 +28,12 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
     /// <summary>What a message adds when none is plugged in: how it is wired to the board; null for nothing.</summary>
     public string? Wiring { get; init; }
 
+    /// <summary>
+    /// A sentence a message ends with when none is plugged in, after the wiring: what to do with another kind of programmer
+    /// ("A probe of another kind ... is flashed with --flasher probe-rs."); null for none.
+    /// </summary>
+    public string? OtherKinds { get; init; }
+
     /// <summary>What else may have it open, for messages ("STM32CubeProgrammer, OpenOCD, probe-rs").</summary>
     public string Others { get; init; } = "another flasher or debugger";
 
@@ -90,7 +96,7 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
         if (found.Count == 0)
         {
             throw new ChipSharpException($"No {Name} is plugged in (no USB device has its ids, {IdList}): plug it in by USB" +
-                (Wiring is null ? "." : $", and wire it to the board: {Wiring}."));
+                (Wiring is null ? "." : $", and wire it to the board: {Wiring}.") + (OtherKinds is null ? "" : $" {OtherKinds}"));
         }
 
         if (port is not null)
@@ -122,7 +128,7 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
     /// <summary>What a failed find or open says: why, and what to do (<paramref name="device"/> null for a find).</summary>
     internal string Failure(UsbException e, UsbFound? device)
     {
-        var it = device is null ? $"the {Name}" : $"the {device}";
+        var it = device is null ? $"the {Name}" : $"the {Describe(device)}";
         var fallback = Fallback is null ? "" : $" Or flash with --flasher {Fallback}, which runs the outside tool instead.";
         return e.Failure switch
         {
@@ -146,7 +152,14 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
         $"SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{id.VendorId:x4}\", ATTR{{idProduct}}==\"{id.ProductId:x4}\", " +
         $"MODE=\"0660\", TAG+=\"uaccess\"");
 
-    private static string List(IEnumerable<UsbFound> devices) => string.Join(", ", devices);
+    private string List(IEnumerable<UsbFound> devices) => string.Join(", ", devices.Select(Describe));
+
+    /// <summary>
+    /// A device as messages name it: what it calls itself (<see cref="UsbFound.ToString"/>), or, when it says nothing (a
+    /// Digispark's bootloader on Linux), this programmer's name: "Digispark bootloader (USB 16d0:0753)".
+    /// </summary>
+    private string Describe(UsbFound device) =>
+        device.Product is null ? device.ToString().Replace("a USB device (", $"{Name} (", StringComparison.Ordinal) : device.ToString();
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 }

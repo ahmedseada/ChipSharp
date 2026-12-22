@@ -28,12 +28,14 @@
     "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
       31, 45]
   },
-  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
-  // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32F103C8
-  "flasher": "probe-rs",
-  // chipsharp setup -t bluepill: probe-rs, and the ST-LINK's driver
+  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with ChipSharp's own ST-LINK client
+  // (stlink: src/ChipSharp.Flasher.StLink, the flash as PM0075 writes it) through an ST-LINK on the SWD header, checking
+  // that the chip on the wire is an STM32F1 (a GD32 or CKS32 clone taken as one); --flasher probe-rs runs probe-rs
+  // instead, through any probe it knows (its "probeRs" settings below; "probeRs.connectUnderReset" is stlink's too)
+  "flasher": "stlink",
+  // chipsharp setup -t bluepill: no tool to flash, and the ST-LINK's driver; --with-fallback adds probe-rs
   "tools": {
-    "flash": ["probe-rs"],
+    "fallback": ["probe-rs"],
     "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
   },
   "probeRs": {
