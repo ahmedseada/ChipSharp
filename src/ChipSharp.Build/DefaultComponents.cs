@@ -171,6 +171,7 @@ public static class DefaultComponents
         .Register(new AvrSerialFlasher())           // flasher "avr-serial": the same, with ChipSharp's own STK500 and AVR109 clients
         .Register(new AvrdudeFlasher())             // flasher "avrdude": the .hex through an Arduino's USB port
         .Register(new MicronucleusFlasher())        // flasher "micronucleus": the .hex into a Digispark through its bootloader
+        .Register(new MicronucleusUsbFlasher())     // flasher "micronucleus-usb": the same, with ChipSharp's own micronucleus client
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer
         .Register(new EasyPdkClientFlasher())       // flasher "easypdk-client": ChipSharp's own Easy PDK client (the PMS150G)
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM

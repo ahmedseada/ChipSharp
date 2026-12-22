@@ -122,7 +122,7 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
     /// <summary>What a failed find or open says: why, and what to do (<paramref name="device"/> null for a find).</summary>
     internal string Failure(UsbException e, UsbFound? device)
     {
-        var it = device is null ? $"the {Name}" : $"the {device}";
+        var it = device is null ? $"the {Name}" : $"the {Describe(device)}";
         var fallback = Fallback is null ? "" : $" Or flash with --flasher {Fallback}, which runs the outside tool instead.";
         return e.Failure switch
         {
@@ -146,7 +146,14 @@ public sealed record UsbProgrammer(string Name, IReadOnlyList<UsbId> Ids, int In
         $"SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{id.VendorId:x4}\", ATTR{{idProduct}}==\"{id.ProductId:x4}\", " +
         $"MODE=\"0660\", TAG+=\"uaccess\"");
 
-    private static string List(IEnumerable<UsbFound> devices) => string.Join(", ", devices);
+    private string List(IEnumerable<UsbFound> devices) => string.Join(", ", devices.Select(Describe));
+
+    /// <summary>
+    /// A device as messages name it: what it calls itself (<see cref="UsbFound.ToString"/>), or, when it says nothing (a
+    /// Digispark's bootloader on Linux), this programmer's name: "Digispark bootloader (USB 16d0:0753)".
+    /// </summary>
+    private string Describe(UsbFound device) =>
+        device.Product is null ? device.ToString().Replace("a USB device (", $"{Name} (", StringComparison.Ordinal) : device.ToString();
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 }

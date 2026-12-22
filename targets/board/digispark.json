@@ -46,15 +46,18 @@
   "spi": {
     "frequency": [1000, 1000000]
   },
-  // chipsharp flash -t digispark: micronucleus, the bootloader's own tool: it waits for the board to be plugged in (60 s
-  // at most), writes the program and starts it (--run). On Windows the bootloader needs the libusb driver (Digistump's
-  // driver package, or Zadig)
-  "flasher": "micronucleus",
-  // chipsharp setup -t digispark: micronucleus, and the libusb driver its bootloader needs on Windows
+  // chipsharp flash -t digispark: ChipSharp's own client of the micronucleus bootloader, protocol 2 (firmware 2.x;
+  // src/ChipSharp.Flasher.Micronucleus/MicronucleusUsbFlasher.cs, from micronucleus's MIT host library,
+  // commandline/library/micronucleus_lib.c and .h, and the firmware's facts): it waits for the board to be plugged in
+  // (60 s at most), writes the program below the bootloader and starts it. On Windows the bootloader needs WinUSB
+  // (Zadig); a board with micronucleus 1.x, or the libusb-win32 driver, is flashed with --flasher micronucleus
+  "flasher": "micronucleus-usb",
+  // chipsharp setup -t digispark: no tool to flash, and the driver its bootloader needs on Windows; --with-fallback adds
+  // micronucleus, for chipsharp flash --flasher micronucleus
   "tools": {
-    "flash": ["micronucleus"],
+    "fallback": ["micronucleus"],
     "drivers": [
-      "libusb for micronucleus on Digispark Bootloader, USB 16d0:0753: libusb-win32 with Zadig, or Digistump's drivers"
+      "Digispark Bootloader, USB 16d0:0753: WinUSB with Zadig for ChipSharp's own flasher (libusb-win32, or Digistump's drivers, only for --flasher micronucleus)"
     ]
   },
   "micronucleus": { "timeout": 60 }
