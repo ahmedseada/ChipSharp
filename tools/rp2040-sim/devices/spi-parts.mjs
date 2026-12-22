@@ -14,6 +14,8 @@
 //                                                  it shows, written at each refresh
 //     --spi <bus>=gc9a01@<cs>,<dc>[,<reset>][=<file.png>]   a round 240x240 colour TFT (gc9a01.mjs), and a file for its
 //                                                  picture at the end of the run
+//     --spi <bus>=pn532@<ss>[=<card>]              an NFC reader (pn532.mjs), and what it is held to: ntag, none, classic, bank,
+//                                                  long, blank, evil, records, badsum or mute
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -22,6 +24,7 @@
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
 import { Gc9a01 } from './gc9a01.mjs';
 import { Pcd8544 } from './pcd8544.mjs';
+import { Pn532OnSpi, PN532_OPTIONS } from './pn532.mjs';
 import { parseTimeline } from './timeline.mjs';
 import { Ssd1680 } from './ssd1680.mjs';
 import { parseTouch, Xpt2046 } from './xpt2046.mjs';
@@ -50,6 +53,11 @@ const PARTS = {
   gc9a01: {
     pins: ['cs', 'dc', 'reset?'], usage: 'gc9a01@<cs>,<dc>[,<reset>][=<file.png>]',
     make: (pins, changes, sim, file) => selected(sim, pins.cs, new Gc9a01(pins, file, sim.report, sim)),
+  },
+  pn532: {
+    pins: ['ss'], parse: (text) => (text === 'ntag' || PN532_OPTIONS.includes(text) ? text : null), initial: 'ntag',
+    usage: `pn532@<ss>[=<ntag|${PN532_OPTIONS.join('|')}>]`,
+    make: ({ ss }, changes, sim) => selected(sim, ss, new Pn532OnSpi(sim.clock, sim.report, changes[0].value)),
   },
   ...Object.fromEntries([['ssd1680-213', [122, 250]], ['ssd1680-290', [128, 296]]].map(([name, size]) => [name, {
     pins: ['cs', 'dc', 'reset', 'busy'], usage: `${name}@<cs>,<dc>,<reset>,<busy>[=<file.png>]`,
