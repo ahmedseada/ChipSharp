@@ -73,10 +73,10 @@
     <EmbeddedResource Include="sdkconfig.ble.esp32" LogicalName="sdkconfig.ble.esp32" />
     <EmbeddedResource Include="sdkconfig.ble.alone" LogicalName="sdkconfig.ble.alone" />
     <EmbeddedResource Include="sdkconfig.ble.wifi" LogicalName="sdkconfig.ble.wifi" />
-    <!-- the RISC-V chips' runtime, espidf-riscv (the ESP32-C3, C6 and C5: Wi-Fi wave 2, piece D2): its glue, its
-         ConsolePort and its sdkconfig lines; the feature files and the portable ones are the Xtensa runtime's above -->
+    <!-- the RISC-V chips' runtime, espidf-riscv (the ESP32-C3, C6 and C5: Wi-Fi wave 2, piece D2): its glue and its
+         sdkconfig lines; the feature files, the peripherals' (with these chips' branches) and the portable ones are the
+         Xtensa runtime's above -->
     <EmbeddedResource Include="espidf_riscv.c" LogicalName="espidf_riscv.c" />
-    <EmbeddedResource Include="espidf_riscv_console_port.c" LogicalName="espidf_riscv_console_port.c" />
     <EmbeddedResource Include="sdkconfig.runtime.riscv" LogicalName="sdkconfig.runtime.riscv" />
   </ItemGroup>
 </Project>

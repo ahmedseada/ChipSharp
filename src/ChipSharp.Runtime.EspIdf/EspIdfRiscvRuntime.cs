@@ -22,20 +22,24 @@ namespace ChipSharp.Runtime.EspIdf;
 /// pin event, pins, registers, Interrupts.Off on mstatus.MIE, the stops); for a program that uses Wi-Fi or Net,
 /// <see cref="EspIdfXtensaRuntime.WifiFileName"/>, and for one that uses Net, <see cref="EspIdfXtensaRuntime.NetCoreFileName"/>
 /// over <see cref="EspIdfXtensaRuntime.NetFileName"/> (the Xtensa chips' files as they are: neither has anything of the
-/// architecture but espidf_net.c's test of the interrupts, which reads mstatus here); Storage
-/// (<see cref="EspIdfXtensaRuntime.StorageFileName"/>, the Xtensa chips' file as it is) and ConsolePort
-/// (<see cref="ConsolePortFileName"/>), in every program of the target whether it calls them or not (ESP-IDF's link drops
-/// what nothing calls), so that the generated component stays the same.</item>
+/// architecture but espidf_net.c's test of the interrupts, which reads mstatus here); and, on a target whose ESP-IDF
+/// build has them, the peripherals' files of the Xtensa runtime with these chips' branches (CONFIG_IDF_TARGET_ARCH_RISCV
+/// in each): the serial port with the uart event (<see cref="EspIdfXtensaRuntime.UartFileName"/>), I2C, SPI, the pulse
+/// counters and the bit streams with the header they share (<see cref="EspIdfXtensaRuntime.PeripheralsHeaderFileName"/>),
+/// PWM and the ADC with the temperature sensor with theirs (<see cref="EspIdfXtensaRuntime.AnalogHeaderFileName"/>),
+/// Storage (<see cref="EspIdfXtensaRuntime.StorageFileName"/>) and ConsolePort
+/// (<see cref="EspIdfXtensaRuntime.ConsolePortFileName"/>), in every program of the target whether it calls them or not
+/// (ESP-IDF's link drops what nothing calls), so that the generated component stays the same.</item>
 /// <item><see cref="Sdkconfig"/>: the runtime's lines (<see cref="RuntimeSdkconfigFileName"/>: FreeRTOS at 1 kHz, the idle
 /// task unwatched, no interrupt watchdog, stdout's "\n" as it is), then Wi-Fi's, Net's and the network "openeth"'s, the
 /// Xtensa runtime's files.</item>
 /// <item><see cref="Components"/>: the components whose headers the glue includes beside those every component requires
-/// (esp_timer, esp_hal_systimer, esp_hal_usb), and esp_partition where the target has Storage.</item>
+/// (esp_timer, esp_hal_systimer, esp_hal_usb), and the peripherals' HAL components and esp_partition where the target
+/// has them, as the Xtensa runtime's (<see cref="EspIdfXtensaRuntime.Components"/>).</item>
 /// </list>
-/// The serial ports, I2C, SPI, PWM, the ADC, the pulse counters, the bit streams and the rest of the freestanding builds'
-/// peripherals are not in it yet: the chip files' blocks turn them off, and chipsharp check refuses them in a program built
-/// with ESP-IDF (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs). Bluetooth LE is not either (the blocks name no
-/// <c>"ble"</c>: Bluetooth LE step 8).
+/// What the chip files' blocks turn off is not in it (Can, and Uart's line control, as on the Xtensa chips), and chipsharp
+/// check refuses it in a program built with ESP-IDF (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs). Bluetooth LE is not
+/// either (the blocks name no <c>"ble"</c>: Bluetooth LE step 8).
 /// </summary>
 public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
 {
@@ -45,15 +49,12 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
     /// <summary>The glue's header written for the target (<see cref="TargetHeader"/>), which <see cref="GlueFileName"/> includes.</summary>
     public const string TargetHeaderFileName = "espidf_riscv_target.h";
 
-    /// <summary>ConsolePort, the console's port as raw bytes: UART0 and the USB Serial/JTAG port ("The console's port").</summary>
-    public const string ConsolePortFileName = "espidf_riscv_console_port.c";
-
     /// <summary>The sdkconfig lines every ESP-IDF build of this runtime has.</summary>
     public const string RuntimeSdkconfigFileName = "sdkconfig.runtime.riscv";
 
     /// <summary>
     /// The clear functions of the events the glue defines, by event (the chips' "interrupts" tables name one for each): the
-    /// timer's and the pin's, and the uart's, which does nothing (no serial ports yet: the event never comes).
+    /// timer's and the pin's (<see cref="GlueFileName"/>), the uart's (<see cref="EspIdfXtensaRuntime.UartFileName"/>).
     /// </summary>
     public static IReadOnlyDictionary<string, string> ClearFunctions { get; } = EspIdfXtensaRuntime.ClearFunctions;
 
@@ -90,6 +91,27 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(features);
+        // the peripherals, on a target whose ESP-IDF build has them, in every program of it (the Xtensa runtime's choice)
+        string[] peripherals =
+        [
+            .. HardwareContract.Has(target, "uart") ? new[] { EspIdfXtensaRuntime.UartFileName } : [],
+            .. HardwareContract.Has(target, "i2c") ? new[] { EspIdfXtensaRuntime.I2cFileName } : [],
+            .. HardwareContract.Has(target, "spi") ? new[] { EspIdfXtensaRuntime.SpiFileName } : [],
+            .. HardwareContract.Has(target, "pulseCounter") ? new[] { EspIdfXtensaRuntime.PulseCounterFileName } : [],
+            .. HardwareContract.Has(target, "bitstream") ? new[] { EspIdfXtensaRuntime.BitstreamFileName } : [],
+        ];
+        string[] analog =
+        [
+            .. HardwareContract.Has(target, "pwm") ? new[] { EspIdfXtensaRuntime.PwmFileName } : [],
+            .. HardwareContract.Has(target, "adc") ? new[] { EspIdfXtensaRuntime.AdcFileName } : [],
+        ];
+        // Storage, and ConsolePort on the serial port's port 0 and the USB Serial/JTAG port
+        string[] more =
+        [
+            .. HardwareContract.Has(target, "storage") ? new[] { EspIdfXtensaRuntime.StorageFileName } : [],
+            .. HardwareContract.Has(target, "console") && HardwareContract.Has(target, "uart")
+                ? new[] { EspIdfXtensaRuntime.ConsolePortFileName } : [],
+        ];
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
@@ -98,9 +120,11 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             // the network's sockets: in a program that uses Net only, so that every other program is built as before
             .. features.Contains(EspIdfBuild.Net)
                 ? new[] { Source(EspIdfXtensaRuntime.NetCoreFileName), Source(EspIdfXtensaRuntime.NetFileName) } : [],
-            // Storage and ConsolePort, in every program of a target that has them
-            .. HardwareContract.Has(target, "storage") ? new[] { Source(EspIdfXtensaRuntime.StorageFileName) } : [],
-            .. HardwareContract.Has(target, "console") ? new[] { Source(ConsolePortFileName) } : [],
+            .. peripherals.Length > 0 ? new[] { Source(EspIdfXtensaRuntime.PeripheralsHeaderFileName) } : [],
+            .. peripherals.Select(Source),
+            .. analog.Length > 0 ? new[] { Source(EspIdfXtensaRuntime.AnalogHeaderFileName) } : [],
+            .. analog.Select(Source),
+            .. more.Select(Source),
         ]);
     }
 
@@ -108,20 +132,18 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
     /// The components whose headers the glue includes, beside those every component requires (ESP-IDF v6.1.1's
     /// tools/cmake/build.cmake, requires_common): esp_timer (esp_timer.h: esp_timer's CMakeLists.txt, INCLUDE_DIRS
     /// "include"), esp_hal_systimer (hal/systimer_ll.h, the timer event's alarm) and esp_hal_usb (hal/usb_serial_jtag_ll.h,
-    /// the console's second port), in every program of the target; esp_partition (esp_partition.h) where the target has
-    /// Storage. The same for every program of a target, so programs with and without a part share one configured ESP-IDF
-    /// build. hal/gpio_ll.h and hal/uart_ll.h come with esp_hw_support, which every component requires, and
-    /// esp_private/systimer.h is its own.
+    /// the console's second port), in every program of the target; and the Xtensa runtime's for the peripherals and
+    /// Storage the target has (the LL headers' HAL components, esp_partition: <see cref="EspIdfXtensaRuntime.Components"/>),
+    /// but its esp_hal_usb for the S3's ConsolePort, which is here already. The same for every program of a target, so
+    /// programs with and without a part share one configured ESP-IDF build. hal/gpio_ll.h and hal/uart_ll.h come with
+    /// esp_hw_support, which every component requires, and esp_private/systimer.h is its own.
     /// </summary>
     public IReadOnlyList<string> Components(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(features);
-        return
-        [
-            "esp_timer", "esp_hal_systimer", "esp_hal_usb",
-            .. HardwareContract.Has(target, "storage") ? new[] { "esp_partition" } : [],
-        ];
+        string[] own = ["esp_timer", "esp_hal_systimer", "esp_hal_usb"];
+        return [.. own, .. new EspIdfXtensaRuntime().Components(target, features).Where(component => !own.Contains(component))];
     }
 
     public IReadOnlyList<string> Sdkconfig(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
@@ -142,8 +164,9 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
     /// <see cref="TargetHeaderFileName"/> for <paramref name="target"/> (an <see cref="EspIdfBuild.On"/> copy): from its
     /// "espIdf" block, the program's task's core (<c>"core"</c>, 0: these chips have one), priority (<c>"priority"</c>) and
     /// stack (<c>"stack"</c>, bytes); the heap's bytes (the target's heap, 0 for a program that makes no object); and the
-    /// entries of the timer and pin events' handlers (chipsharp_isr_irq&lt;n&gt; with n the "interrupts" table's "irq"; a
-    /// name nothing defines for an event the table does not have).
+    /// entries of the timer, pin and uart events' handlers (chipsharp_isr_irq&lt;n&gt; with n the "interrupts" table's "irq";
+    /// a name nothing defines for an event the table does not have, and for the uart event where the ESP-IDF build has no
+    /// serial port), which espidf_riscv.c and espidf_uart.c include.
     /// </summary>
     /// <exception cref="ChipSharpException">The block lacks a value, or the table names a clear function the glue does not define.</exception>
     public static GeneratedFile TargetHeader(TargetDescription target)
@@ -161,7 +184,7 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
         var text = new StringBuilder()
             .Append("// The espidf-riscv runtime's numbers for ").Append(target.Name)
             .Append(" (written by src/ChipSharp.Runtime.EspIdf/EspIdfRiscvRuntime.cs from its \"espIdf\" block, its heap\n")
-            .Append("// and its \"interrupts\" table): espidf_riscv.c includes it.\n")
+            .Append("// and its \"interrupts\" table): espidf_riscv.c and espidf_uart.c include it.\n")
             .Append("#ifndef ESPIDF_RISCV_TARGET_H\n#define ESPIDF_RISCV_TARGET_H\n\n")
             .Append("#define CHIPSHARP_TASK_CORE ").Append(Invariant(core)).Append('\n')
             .Append("#define CHIPSHARP_TASK_PRIORITY ").Append(Invariant(priority)).Append('\n')
@@ -169,6 +192,9 @@ public sealed class EspIdfRiscvRuntime : IEspIdfRuntime
             .Append("#define CHIPSHARP_HEAP_BYTES ").Append(Invariant(target.HeapSize ?? 0)).Append('\n')
             .Append("#define CHIPSHARP_TIMER_EVENT ").Append(EventEntry(target, "timer")).Append('\n')
             .Append("#define CHIPSHARP_PIN_EVENT ").Append(EventEntry(target, "pin")).Append('\n')
+            // the uart event's, where the ESP-IDF build has the serial port (espidf_uart.c, which alone names it)
+            .Append("#define CHIPSHARP_UART_EVENT ")
+            .Append(HardwareContract.Has(target, "uart") ? EventEntry(target, "uart") : "chipsharp_no_uart_event").Append('\n')
             .Append("\n#endif\n");
         return new GeneratedFile(TargetHeaderFileName, text.ToString());
     }
