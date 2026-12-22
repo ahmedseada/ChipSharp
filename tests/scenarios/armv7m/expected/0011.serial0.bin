@@ -1,0 +1,5 @@
+blocks 64
+format True Fat12
+flush True
+setting True
+read 17 42
