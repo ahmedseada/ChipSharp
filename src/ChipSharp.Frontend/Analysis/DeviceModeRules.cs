@@ -9,7 +9,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// ChipSharp.Hardware's device mode, I2cTarget and SpiPeripheral (the chip as the device of another chip's bus):
 /// <list type="bullet">
 /// <item>a program that uses one needs a target whose file says <c>"i2cTarget": true</c> or <c>"spiPeripheral": true</c>
-/// among its capabilities; on any other every call is a problem, which says so;</item>
+/// among its capabilities; on any other every call is a problem, which says so, with the reason where the target's file has
+/// one (<c>"i2cTarget": { "why": "..." }</c>, the ESP32 boards');</item>
 /// <item>the constant arguments of Open must be ones the target has: the buses and pins of its "i2c" table (I2cTarget)
 /// or its "spiPeripheral" table (<c>"buses": [{ "sck": [...], "tx": [...], "rx": [...], "select": [...] }]</c>), an
 /// address of 8 to 119, and a mode of the table's <c>"modes"</c> (the PL022 of the RP2040 cannot do 0 and 2); an argument
@@ -61,7 +62,8 @@ internal static class DeviceModeRules
                 if (target is not null && !target.HasCapability(bus.Capability))
                 {
                     problems.Add(Problem.At(method, instructions[i], Unsupported.NoDeviceMode(bus.Type, bus.Name,
-                        bus.Capability, target.Name, target.HasCapability(bus.Name.ToLowerInvariant()))));
+                        bus.Capability, target.Name, target.HasCapability(bus.Name.ToLowerInvariant()),
+                        target.Setting(bus.Capability + ".why"))));
                     found = true;
                     continue;
                 }
