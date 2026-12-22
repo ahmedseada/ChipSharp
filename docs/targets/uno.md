@@ -282,7 +282,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     place right with instructions that keep the product: 4 bytes, or 8 where the product itself is stored that far. A
     program without one, all the examples and samples, is the same to the byte. The first build takes some 1.5 seconds
     longer, one with the build cache 0.15.
-    What cannot be put right that way (none of some 500 generated programs) is compiled without the part of LLVM that mostly
+    What cannot be put right that way (in 1 of 495 generated programs) is compiled without the part of LLVM that mostly
     does it, its register coalescer, and looked through again. The build says so in a note, as the file is then some 10 to
     20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still
     needs it: it does while a program prints right numbers without that and wrong ones with it.
