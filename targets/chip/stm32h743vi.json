@@ -150,6 +150,8 @@
     "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud)
     "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud)
     "uart": 1,              // serial ports for Uart: USART1 (TX PA9, RX PA10)
+    "uartLine": true,       // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                            // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 400 a microsecond
     "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PB7 (SDA) and PB6 (SCL) ("i2c" below)
@@ -221,7 +223,10 @@
   },
   // the speeds USART1 makes (stm32h743_usart.c: 100 MHz / BRR, BRR 16 to 65535), baud: chipsharp check refuses a
   // constant outside them
-  "uart": { "baud": [1526, 6250000] },
+  // Uart.Open's frame formats (RM0433 48.8, USART registers: CR1's M1 and M0 make 7, 8 or 9 bits with the parity bit,
+  // PCE and PS; CR2's STOP 1 or 2), all twelve of 7 or 8 data bits (7N with M 10)
+  "uart": { "baud": [1526, 6250000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the DAC's steps (stm32h743_adc.c: 12 bits, 4096 VREF+): chipsharp check refuses a constant Dac.Write value outside
   "dac": { "value": [0, 4095] },
   "pwm": {
