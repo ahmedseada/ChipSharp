@@ -21,6 +21,8 @@ namespace ChipSharp.Simulators.Devices;
 ///                                              file for what it shows, written at each refresh
 /// --spi &lt;bus&gt;=gc9a01@&lt;cs&gt;,&lt;dc&gt;[,&lt;reset&gt;][=&lt;file.png&gt;]   a round 240x240 colour TFT (Gc9a01.cs), and a file for its
 ///                                              picture at the end of the run
+/// --spi &lt;bus&gt;=pn532@&lt;ss&gt;[=&lt;card&gt;]              an NFC reader (Pn532.cs), and what it is held to: ntag, none, classic,
+///                                              bank, long, blank, evil, records, badsum or mute
 /// </code>
 /// A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 /// datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -41,6 +43,8 @@ public static partial class SpiParts
             "xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]"),
         ["pcd8544"] = new(["cs", "dc", "reset?"], null, "", "pcd8544@<cs>,<dc>[,<reset>][=<file.png>]"),
         ["gc9a01"] = new(["cs", "dc", "reset?"], null, "", "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]"),
+        ["pn532"] = new(["ss"], text => Timeline.Parse(text, Pn532Card) is not null, "ntag",
+            $"pn532@<ss>[=<ntag|{string.Join('|', Pn532.Options)}>]"),
         ["ssd1680-213"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
         ["ssd1680-290"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
     };
@@ -105,12 +109,16 @@ public static partial class SpiParts
             "xpt2046" => new Xpt2046(Timeline.Parse(values, Xpt2046.ParseTouch)!, Role("irq"), chip, bus.Report),
             "pcd8544" => new Pcd8544(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
             "gc9a01" => new Gc9a01(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
+            "pn532" => new Pn532OnSpi(chip, bus.Report, Timeline.Parse(values, Pn532Card)![0].Value),
             _ => new Ssd1680(option.Device == "ssd1680-213" ? (122, 250) : (128, 296), Role("dc")!.Value, Role("reset")!.Value,
                 Role("busy")!.Value, option.File, chip, bus.Report),
         };
         DeviceCatalog.WatchLatch(chip, cs, device.Deselect);
         bus.Add(device, cs);
     }
+
+    // A card the PN532 on SPI may be held to (spi-parts.mjs's parse for it: ntag or one of PN532_OPTIONS); null for another.
+    private static string? Pn532Card(string text) => text == "ntag" || Pn532.Options.Contains(text) ? text : null;
 
     /// <summary>Whether the program drives a pin high (spi-parts.mjs's pins.level).</summary>
     internal static bool Level((GpioPort Port, int Bit) pin) => pin.Port.Chip.DrivenHigh(pin.Port, pin.Bit);
