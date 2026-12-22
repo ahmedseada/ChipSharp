@@ -1,22 +1,30 @@
 [     0.000 ms] B: pin 25 input
 [     0.029 ms] B: pin 25 low
-[    10.044 ms] A: LIN commander, 19200 baud
-[    10.044 ms] B: LIN responder, 19200 baud
-[    15.243 ms] line: break 678.8 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    24.422 ms] A: the responder's lamp is off
-[    25.737 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 1 0 0 0 0 0 237 (at most 2203.7 us apart)
-[    34.620 ms] line: break 678.8 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    45.114 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 2 0 0 0 0 0 236 (at most 2204.0 us apart)
-[    53.990 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    10.045 ms] A: LIN commander, 19200 baud
+[    10.045 ms] B: LIN responder, 19200 baud
+[    13.606 ms] line: break 679.1 us, mark 108.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    16.952 ms] A: the responder's lamp is off
+[    19.944 ms] line: break 678.6 us, mark 108.8 us: 6 bytes, 85 17 0 0 1 237 (at most 650.9 us apart)
+[    25.512 ms] line: break 678.3 us, mark 108.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    31.743 ms] line: break 678.6 us, mark 108.9 us: 6 bytes, 85 17 0 0 2 236 (at most 544.0 us apart)
+[    37.305 ms] line: break 678.4 us, mark 108.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    43.543 ms] line: break 678.6 us, mark 108.8 us: 6 bytes, 85 17 0 0 3 235 (at most 550.8 us apart)
+[    49.104 ms] line: break 678.8 us, mark 108.8 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    55.344 ms] line: break 678.6 us, mark 108.9 us: 6 bytes, 85 17 0 0 4 234 (at most 552.9 us apart)
 [    60.000 ms] A: input: pin 15 low
-[    64.484 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 3 0 0 0 0 0 235 (at most 2203.7 us apart)
-[    73.360 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
-[    83.854 ms] line: break 678.4 us, mark 107.9 us: 11 bytes, 85 17 0 0 4 0 0 0 0 0 234 (at most 2203.7 us apart)
-[    92.730 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
-[   100.051 ms] B: pin 25 high
-[   101.909 ms] A: the responder's lamp is on
-[   103.224 ms] line: break 678.5 us, mark 107.9 us: 11 bytes, 85 17 1 0 5 0 0 0 0 0 232 (at most 2204.0 us apart)
-[   112.107 ms] line: break 679.0 us, mark 107.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
-[   122.601 ms] line: break 678.5 us, mark 107.9 us: 11 bytes, 85 17 1 0 6 0 0 0 0 0 231 (at most 2204.0 us apart)
-[   130.000 ms] line: break 678.5 us, mark 107.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    60.906 ms] line: break 678.3 us, mark 108.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    67.143 ms] line: break 678.6 us, mark 108.9 us: 6 bytes, 85 17 0 0 5 233 (at most 549.8 us apart)
+[    72.705 ms] line: break 678.5 us, mark 108.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    78.943 ms] line: break 678.6 us, mark 108.8 us: 6 bytes, 85 17 0 0 6 232 (at most 550.9 us apart)
+[    84.504 ms] line: break 678.8 us, mark 108.8 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    87.752 ms] A: the responder's lamp is on
+[    90.052 ms] B: pin 25 high
+[    90.744 ms] line: break 678.6 us, mark 108.9 us: 6 bytes, 85 17 1 0 7 230 (at most 553.0 us apart)
+[    96.312 ms] line: break 678.9 us, mark 108.8 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[   102.543 ms] line: break 678.6 us, mark 108.9 us: 6 bytes, 85 17 1 0 8 229 (at most 543.8 us apart)
+[   108.105 ms] line: break 678.4 us, mark 108.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[   114.343 ms] line: break 678.6 us, mark 108.8 us: 6 bytes, 85 17 1 0 9 228 (at most 551.0 us apart)
+[   119.904 ms] line: break 678.8 us, mark 108.9 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[   126.143 ms] line: break 678.6 us, mark 108.9 us: 6 bytes, 85 17 1 0 10 227 (at most 551.8 us apart)
+[   130.000 ms] line: break 678.5 us, mark 108.9 us: 2 bytes, 85 80 (at most 520.8 us apart)
 stopped: 130 ms of simulated time have passed

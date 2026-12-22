@@ -496,10 +496,10 @@ public static partial class Simulation
         --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says more.
 
         chipsim rp2040 <image.uf2> runs a Raspberry Pi Pico's image as tools/rp2040-sim/run.mjs runs it on rp2040js, with
-        run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break, --i2c, --spi, --adc,
-        --pin, --lcd, --wave, --loop, --padauk, the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host;
-        --serial, --tm1638, --i2s, --profile, --uart-timing and the parts chipsim's shared devices do not have yet are
-        not in it yet (a run that names one says so).
+        every one of run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break,
+        --uart-timing, --i2c, --spi, --adc, --pin, --lcd, --tm1638, --i2s, --wave, --loop, --padauk, --serial, --profile,
+        the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host; a part chipsim's shared devices do not
+        have yet stops the run with a message.
 
         chipsim attiny85 <image.hex> runs an ATtiny85 image (the chip on its own at 8 MHz, or --board digispark at
         16.5 MHz) as run.mjs --chip attiny85 runs it (tools/avr-sim/attiny85.mjs), with its options (--board, --clock,
