@@ -114,7 +114,8 @@ With the intermediates kept (`--keep`), `Name.idf-build.log` beside them is ESP-
 Ninja's output), to read when a build takes long; a failed build shows the log's last lines itself.
 
 `chipsharp flash WifiProto.dll -t esp32s3-devkitc` (or `chipsharp flash WifiProto.bin -t esp32s3-devkitc`) writes the
-three in one esptool command, at the chip file's offsets:
+three at the chip file's offsets, with ChipSharp's own client of the ROM loader ([esp-rom](../tools/esp-rom.md)), as this
+esptool command does (`--flasher esptool` runs it):
 
 ```
 esptool --chip esp32s3 -p COM6 -b 460800 write-flash 0x0 WifiProto.bootloader.bin 0x8000 WifiProto.partitions.bin 0x10000 WifiProto.bin
@@ -126,6 +127,15 @@ table is nvs (24 KB at `0x9000`) and phy_init (4 KB at `0xF000`), as ESP-IDF's o
 ESP-IDF's default 1 MB app partition), and Storage's partition `storage` from `0x190000` to the end of the flash, since
 Wi-Fi wave 2's E3 ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). Before E3 the app had
 the rest of the flash. A flash too small for both would keep that: the app the rest, no `storage`.
+
+**The same program built on Windows and on Linux** gives the same app but for 65 bytes. Every section the chip loads
+(its code, constants and data) is byte for byte the same; what differs is the ELF's debug information, which the chip
+never loads: Espressif's prebuilt C and C++ libraries name their include folders a little differently in it in the
+Linux and the Windows package of the same toolchain (xtensa-esp-elf 15.2.0_20251204: one folder named otherwise, and one
+more on Linux). ESP-IDF writes the SHA-256 of the whole ELF into the app's description (`app_elf_sha256`, 32 bytes), and
+the image's checksum (1 byte) and its own SHA-256 at the end (32 bytes) follow from it. The images of a program without
+Wi-Fi, which ChipSharp builds itself, are the same on both. ChipSharp keeps the ELF's debug information, which is worth
+more for a debugger than a matching hash.
 
 ## Serial ports, I2C and SPI in a Wi-Fi program
 

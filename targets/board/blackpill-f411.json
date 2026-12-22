@@ -37,13 +37,14 @@
   "sdBus": {
     "why": "The chip has one, but its data line 2 can only be PA9, this board's console (USART1's TX): build the program for blackpill-f411-usb, the same board with its console on the USB port. An SdCard on the SPI bus works on both."
   },
-  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
-  // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32F411CE (probe-rs 0.32's
-  // name for it: probe-rs chip list; "STM32F411CEUx" finds the same chip)
-  "flasher": "probe-rs",
-  // chipsharp setup -t blackpill-f411: probe-rs, and the ST-LINK's driver
+  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with ChipSharp's own ST-LINK client
+  // (stlink: src/ChipSharp.Flasher.StLink, the flash as RM0383 writes it) through an ST-LINK on the SWD header, checking
+  // that the chip on the wire is an STM32F411; --flasher probe-rs runs probe-rs instead, through any probe it knows, with
+  // the chip as probe-rs 0.32 names it below (probe-rs chip list; "STM32F411CEUx" finds the same chip)
+  "flasher": "stlink",
+  // chipsharp setup -t blackpill-f411: no tool to flash, and the ST-LINK's driver; --with-fallback adds probe-rs
   "tools": {
-    "flash": ["probe-rs"],
+    "fallback": ["probe-rs"],
     "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
   },
   "probeRs": {

@@ -4,12 +4,15 @@ using ChipSharp.Backend.Llvm;
 using ChipSharp.Backend.Vm;
 using ChipSharp.Bytecode;
 using ChipSharp.Flasher.Avrdude;
+using ChipSharp.Flasher.CmsisDap;
 using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.ProbeRs;
 using ChipSharp.Flasher.Esptool;
 using ChipSharp.Flasher.Micronucleus;
+using ChipSharp.Flasher.StLink;
 using ChipSharp.Flasher.Stm8Flash;
 using ChipSharp.Flasher.Uf2Copy;
+using ChipSharp.Flasher.UsbAsp;
 using ChipSharp.Flasher.WchLink;
 using ChipSharp.Image.Bin;
 using ChipSharp.Image.Esp;
@@ -170,13 +173,19 @@ public static class DefaultComponents
         .Register(new Uf2CopyFlasher())             // flasher "uf2-copy": the .uf2 onto the Pico's RPI-RP2 drive (or a nice!nano's NICENANO)
         .Register(new AvrSerialFlasher())           // flasher "avr-serial": the same, with ChipSharp's own STK500 and AVR109 clients
         .Register(new AvrdudeFlasher())             // flasher "avrdude": the .hex through an Arduino's USB port
+        .Register(new UsbAspFlasher())              // flasher "usbasp": the .hex into an ATtiny85 or ATmega328P through a USBASP, ChipSharp's own client
         .Register(new MicronucleusFlasher())        // flasher "micronucleus": the .hex into a Digispark through its bootloader
+        .Register(new MicronucleusUsbFlasher())     // flasher "micronucleus-usb": the same, with ChipSharp's own micronucleus client
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer
         .Register(new EasyPdkClientFlasher())       // flasher "easypdk-client": ChipSharp's own Easy PDK client (the PMS150G)
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM
+        .Register(new StLinkSwimFlasher())          // flasher "stlink-swim": the same, with ChipSharp's own ST-LINK client
         .Register(new EspRomFlasher())              // flasher "esp-rom": the same, with ChipSharp's own client of the ROM loader
         .Register(new EsptoolFlasher())             // flasher "esptool": the .bin into an ESP32 board through its USB port
         .Register(new WlinkFlasher())               // flasher "wlink": the .bin into a CH32V003 through a WCH-LinkE's SWIO
         .Register(new MinichlinkFlasher())          // flasher "minichlink": the same, with ch32v003fun's minichlink
-        .Register(new ProbeRsFlasher());            // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
+        .Register(new WchLinkFlasher())             // flasher "wch-link": the same, with ChipSharp's own WCH-LinkE client
+        .Register(new ProbeRsFlasher())             // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
+        .Register(new StLinkFlasher())              // flasher "stlink": the .elf into an STM32 through an ST-LINK, ChipSharp's own client
+        .Register(new CmsisDapFlasher());           // flasher "cmsis-dap": the same, through a CMSIS-DAP v2 probe (Pi Debug Probe, WCH-LinkE, DAPLink)
 }

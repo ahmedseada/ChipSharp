@@ -4,6 +4,20 @@
 
 **The chipsharp command**
 
+- Licences: the TFT's and the SSD1306's set-up tables, which are Adafruit's values (Adafruit_ILI9341, Adafruit's ST7735
+  and ST7789 library, Adafruit_SSD1306), now live in `TftSettings.cs` and `Ssd1306Settings.cs` with Adafruit's author and
+  license lines, the upstream files and commits named, and THIRD-PARTY-NOTICES.txt has them as entries 16 to 18. No
+  value changed: the images are byte-identical.
+- `chipsharp build` says when a compiler it ran (SDCC, clang, Zig, esp-clang) is not the version `chipsharp setup`
+  pins: one note with the program, its version, how it was found and what makes setup's copy be used. The search order
+  is unchanged.
+- `chipsharp flash` writes every Padauk board with ChipSharp's own client of the Easy PDK protocol, the flasher
+  `easypdk-client` (no easypdkprog): the flash chips (PFS154, PFS172, PFS122, PFS173) erased first, the one-time
+  programmable ones (PMS150C, PMS154C, PMS171B, PMS152, PMS150G) read first and written once, each calibrated and read
+  back; each chip's facts in its target's "programming", from free-pdk's table. `chipsharp start -t <padauk board>` runs
+  the chip in the programmer's socket with its serial port shown (easypdkprog's start), within the chip's datasheet's
+  VDD. easypdkprog stays, as the flasher `easypdkprog`, under `--with-fallback`. Tried with PdkSharp's firmware in
+  chipsim; not yet on a real programmer (docs/tools/easypdk-client.md).
 - `chipsharp flash` writes the AVR boards with ChipSharp's own clients, the flasher `avr-serial` (no avrdude): STK500
   version 1 to the Uno's and the Nano's bootloaders (Optiboot, ATmegaBOOT) and to an Uno running ArduinoISP (the
   ATtiny85, the ATmega328P on its own), AVR109 to the Pro Micro's Caterina after the 1200-baud touch; every page read
@@ -94,6 +108,18 @@
   or of the wrong kind, stops the program with what to call instead (`Net.Read: socket 0 is a UDP socket: use
   Net.Receive.`). Not yet in a Linux build of `host`, which `chipsharp check` says. Every program that does not use `Net`
   builds as before, byte for byte (docs/hardware/net.md, "On the PC").
+
+- The Wi-Fi access point and ESP-NOW on the PC (new): `WifiAccessPoint` and `EspNow` run on `-t host`, `host-c` and
+  `host-vm` built on Windows, as stand-ins, so that a program's logic is tried without a board; no chip has them yet.
+  `WifiAccessPoint.Start` checks its arguments and is up at 127.0.0.1, where the program's own servers are; no network is
+  made, so nobody joins. ESP-NOW's other boards are peers that a script plays (`CHIPSHARP_ESPNOW_SCRIPT`: at a time, a
+  message from an address; which peers acknowledge), with a trace of what the program sent (`CHIPSHARP_ESPNOW_TRACE`), as
+  the Bluetooth LE stand-in's phone: a queue of 8 messages of up to 250 bytes, a `Send` that waits its timeout out when
+  nobody acknowledges, 20 addresses from `Start` to `Stop`. A mistake in the script stops the program with its line and the
+  reason. `chipsharp check` names the PC on every other target, and says that a Linux build of `host` has neither yet.
+  ESP-NOW messages are not encrypted or authenticated, and an access point with an empty password is open to everyone: the
+  docs say what that means. Every program that uses neither builds as before, byte for byte (docs/hardware/esp-now.md,
+  wifi-access-point.md).
 
 - Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
   own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
@@ -458,6 +484,25 @@
   CH32V003), and `Hm10` on the simulated Pico against a CC41-A's scheduled replies on UART1; not yet tried on a real
   module. Every program that does not use them is built as before, byte for byte.
   `chipsharp setup` needs nothing new (docs/components/bluetooth-modules.md).
+- Seventeen more I2C parts (new), each a heap-free struct (the clock a static class) with its addresses by name, checked
+  against its maker's datasheet and run in the simulated Pico and Uno against a model written from it; none has been tried
+  on a real board yet:
+  - `Qmc5883l` and `Hmc5883l`, the two compasses of the GY-273 modules, with a heading in tenths of a degree in whole
+    numbers; `Adxl345`, an accelerometer; `Ina226`, current and power up to 36 V, with averaging; `Max17048`, how full a
+    LiPo cell is.
+  - `Sht4x` (temperature and humidity, with its heater), `Bmp180` (pressure, by the datasheet's whole-number algorithm),
+    `Mcp9808` and `Lm75` (temperature; `Lm75Resolution` for the 9-bit ones).
+  - `Vl53l0x`, distance in millimetres. It holds the 80 settings of ST's own library (BSD 3-clause), in the order of
+    Pololu's (MIT): their notices are in THIRD-PARTY-NOTICES.txt and go with a program that uses it. `Tcs34725`, colour;
+    `Apds9960`, proximity, colour and a hand's swipe; `Max30102` with `HeartBeat`, a finger's pulse, which is not a medical
+    device.
+  - `Pcf8563`, a clock used as `Ds1307` and `Ds3231` are, with an alarm and a square wave; `Mpr121`, twelve touch pads;
+    `Pcf8575`, sixteen more pins; `Mcp4725`, a voltage from 0 to its supply that it can keep for power-on.
+  - `Open` waits for a first measurement where the part needs one, and says `false` for a part that is not there. `chipsharp
+    check` names their addresses. The simulators have a model of each (`--i2c 0:0x29=vl53l0x@150`, `0:0x39=apds9960@left`,
+    `0:0x57=max30102@72`, ...: docs/hardware/simulator.md). Six examples: `pico-compass`, `pico-environment`,
+    `pico-distance-light`, `pico-battery-clock`, `pico-pulse` and `pico-touch-pads`. Every program that uses none of these
+    parts is built as before, byte for byte (docs/components/i2c-sensors.md, i2c-spi-parts.md, ds1307.md).
 - `Ds1302` (new): the DS1302 real-time clock of the starter kits on three plain pins (the module's CLK, DAT, RST), its
   3-wire bus made bit by bit at the 2.0 V times of Maxim's datasheet (REV 120208), so they hold at 3.3 V and 5 V and on
   every chip from 8 to 240 MHz. `Open`, then `Read`, `Write` and `Running` as `Ds1307` has them, so a program changes
@@ -547,6 +592,16 @@
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
   before, byte for byte.
+- HTTP, MQTT and SNTP clients (new), in plain C# over any network part (`INetwork`), with no heap. `HttpClient`:
+  HTTP/1.1, `Get`, `Post` and `Send` to one server, the header lines and the body handed out as they come, chunked
+  bodies too. `MqttClient`: MQTT 3.1.1 with QoS 0 and 1, a user and password, a will, `Publish`, `Subscribe`,
+  `Unsubscribe` and `Poll`, which keeps the connection alive; messages wait in a buffer of the program's. `Sntp`:
+  `Query`, the time from a time server, and `Sync`, which sets the clock to it. Each call has one timeout for all it
+  does, what a server sends is checked, and what the program passes cannot turn one request into two. None is encrypted:
+  TLS comes later. They run on the PC today, over `NetStack` (example `pc-network`), and over any `INetwork` on a chip;
+  a GET program takes 13.5 KB on the Uno, one that subscribes 14.9 KB. Checked on .NET over a scripted network, against
+  servers on the PC, and in the simulated Uno and Pico; not yet tried on a real board
+  (docs/components/network-protocols.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

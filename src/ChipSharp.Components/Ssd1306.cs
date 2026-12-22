@@ -71,7 +71,7 @@ public readonly struct Ssd1306
     public const int InitLength = 26;
 
     // the control byte after the address: what the bytes after it are
-    private const byte Commands = 0x00;
+    internal const byte Commands = 0x00;
     private const byte Data = 0x40;
 
     // the commands of Contrast, Invert and On
@@ -282,7 +282,8 @@ public readonly struct Ssd1306
     /// charge pump on; 20 00 horizontal addressing; A1 column 127 at the left (segment remap); C8 the rows from the
     /// bottom (COM scan descending), so the picture is the right way up on the modules; DA 12 (02) the COM pins;
     /// 81 CF (8F) contrast; D9 F1 pre-charge; DB 40 VCOMH; A4 show the memory; A6 not inverted; 2E no scrolling.
-    /// The panel stays off: <see cref="Open"/> clears it, then turns it on (AF).
+    /// The panel stays off: <see cref="Open"/> clears it, then turns it on (AF). The values: <see cref="Ssd1306Settings"/>,
+    /// which keeps Adafruit's notice.
     /// </summary>
     public static int Init(int height, Span<byte> commands)
     {
@@ -291,7 +292,7 @@ public readonly struct Ssd1306
             return 0;
         }
 
-        var setup = Setup;
+        var setup = Ssd1306Settings.Setup;
         for (var i = 0; i < InitLength; i++)
         {
             commands[i] = setup[i];
@@ -336,12 +337,6 @@ public readonly struct Ssd1306
     }
 
     /// <summary>The write of <see cref="Init"/> for 128x64, in flash: <see cref="Init"/> changes three values for 128x32.</summary>
-    private static ReadOnlySpan<byte> Setup =>
-    [
-        Commands, 0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81,
-        0xCF, 0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0x2E,
-    ];
-
     /// <summary>
     /// Where a text of <paramref name="length"/> chars at <paramref name="column"/> in <paramref name="row"/> stops being
     /// on the panel: the index of the first char past the row's end (or past the text); 0 when the row is not there.

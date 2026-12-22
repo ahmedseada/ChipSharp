@@ -12,7 +12,7 @@ over `chips/svd/STM32F411.svd`, as the cmsis-svd project keeps it, through the s
 the heap and the garbage collector, floats in the FPU, and the whole hardware contract: the pins with pull-ups and
 pull-downs, the pin event on EXTI, the delays, the clock and the timer event, USART1 as the console both ways, serial
 port 0 and the uart event, I2C1, SPI1, ADC1's ten inputs and its temperature sensor, and PWM on TIM1-TIM4. The build
-writes the linked program, `Name.elf`, which `chipsharp flash` writes with probe-rs through an ST-LINK
+writes the linked program, `Name.elf`, which `chipsharp flash` writes through an ST-LINK with ChipSharp's own client
 ([Flashing the Black Pill](#flashing-the-black-pill)).
 
 **Not yet tried on a real board.** Everything here is built from ST's manuals and WeAct's schematic, and has run in
@@ -24,7 +24,7 @@ Black Pill STM32F411CEU6 with a 25 MHz crystal and an ST-LINK V2 clone, is on or
 cd examples\blackpill-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411      # chipsharp-output\blackpill-f411\BlackPillBlink.elf
-chipsharp flash bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411      # builds, then probe-rs writes it through an ST-LINK
+chipsharp flash bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411      # builds, then writes it through an ST-LINK
 ```
 
 ```
@@ -40,7 +40,7 @@ flash 2.8 KB of 512 KB (0.5%), SRAM 56 bytes of 128 KB (stack 8 KB reserved)
 | CPU clock | 96 MHz: the start-up runs the PLL from the board's 25 MHz crystal (HSE / 25 * 192 / 2, its 48 MHz output USB's), the regulator at scale 1, the flash at three wait states with its prefetch and caches (RM0383 5.4.1, 6.3.2, 3.4.1) |
 | Memory for the program | 512 KB of flash at 0x08000000, 128 KB of SRAM at 0x20000000 |
 | Heap, stack | 96 KB of heap, 8 KB of stack, 24 KB for the static fields; a program without objects is built without the heap |
-| Flash, the image | The .elf, which probe-rs writes into the flash through SWD and reads back |
+| Flash, the image | The .elf, which ChipSharp's own ST-LINK client writes into the flash through SWD and reads back |
 | USB, the console | The board's USB-C port is the chip's own USB OTG FS; on `blackpill-f411` the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303); on `blackpill-f411-usb` it is the USB-C port itself, a CDC serial port ([The console on the USB port](#the-console-on-the-usb-port-blackpill-f411-usb)) |
 | Time | SysTick, counting the core's 96 MHz: the clock, 96 counts a microsecond; TIM5's compare (32 bits), the alarm of the delays and the timer event |
 | Pins a program has | PA0-PA12, PA15, PB0-PB10, PB12-PB15, PC13 (the chip's package has no PB11; the board's PC14 and PC15 are the 32.768 kHz crystal's; the chip's PA13 and PA14 are SWD's, PH0 and PH1 the 25 MHz crystal's) |
@@ -58,19 +58,27 @@ flash 2.8 KB of 512 KB (0.5%), SRAM 56 bytes of 128 KB (stack 8 KB reserved)
 
 ## Setting up for the Black Pill
 
-From ChipSharp 0.2.0, `chipsharp setup -t blackpill-f411` installs LLVM and probe-rs, and with `--with-emulators`
+`chipsharp setup -t blackpill-f411` installs LLVM (and probe-rs with `--with-fallback`), and with `--with-emulators`
 Renode: [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
 | LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the Blue Pill's too; its Arm target builds the Cortex-M4 and its FPU |
-| [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
-| An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)) |
+| [probe-rs](https://probe.rs) 0.32 | Only for `--flasher probe-rs`: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
+| An ST-LINK V2 (a clone will do), V2-1 or V3 | ChipSharp's own flasher, and probe-rs, need a V2's firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)) |
 | A USB-UART adapter | For the console of `blackpill-f411`: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's). `blackpill-f411-usb` needs none: its console is the USB-C port, which Windows' own CDC driver takes |
 
 ## Flashing the Black Pill
 
-`chipsharp flash Name.dll -t blackpill-f411` builds the program, then runs probe-rs twice:
+`chipsharp flash Name.dll -t blackpill-f411` builds the program, then writes it through the ST-LINK.
+ChipSharp's own ST-LINK client (`stlink`) leaves whatever mode the ST-LINK is in, checks its firmware (V2J26 or later on
+a V2), enters SWD, checks that the chip on the wires is the target's (an STM32F411, by its core and its device id) and
+that its flash is not read-protected, stops it at its first instruction, erases only the pages or sectors the program
+touches, writes it, locks the flash, reads it all back and compares it byte for byte, then resets the chip, which runs
+the program. With `CHIPSHARP_USB_TRACE=<file>` every USB transfer is written to the file. Not yet tried on a real board:
+it is proven against models of the ST-LINK and the chip. With `--flasher probe-rs` it runs probe-rs twice instead
+(`chipsharp setup -t blackpill-f411 --with-fallback` installs it), which also reaches a probe of another kind (a
+CMSIS-DAP probe, such as a WCH-LinkE in its Arm mode, or a J-Link):
 
 ```
 probe-rs download --chip STM32F411CE --verify --non-interactive --disable-progressbars Name.elf
@@ -79,13 +87,21 @@ probe-rs reset --chip STM32F411CE --non-interactive
 
 `STM32F411CE` is probe-rs 0.32's name for the chip (`probe-rs chip list`; `STM32F411CEUx` finds the same one). Wire the
 ST-LINK to the board's 4-pin SWD header: SWDIO to SWDIO (PA13), SWCLK to SWCLK (PA14), GND to GND, and 3.3 V to 3.3 V
-unless the board has power from its USB-C port. `--port` picks the probe when more than one is plugged in, as probe-rs
-names it (`--port 0483:3748`, or `VID:PID:serial`). The runtime keeps HCLK running while the core sleeps (DBGMCU_CR's
+unless the board has power from its USB-C port. `--port` picks the ST-LINK by its serial number when more than one is
+plugged in (with `--flasher probe-rs`, the probe as probe-rs names it: `--port 0483:3748`, or `VID:PID:serial`). The runtime keeps HCLK running while the core sleeps (DBGMCU_CR's
 DBG_SLEEP), so that the ST-LINK reaches a running program without the reset pin, which the 4-pin header does not have.
 A chip that still does not answer (a program of another toolchain that took PA13 and PA14) needs
 `"probeRs": { "connectUnderReset": true }` in a board file of your own and the ST-LINK's `RST` wired to the board's `R`
-pin, or the board's NRST button held while probe-rs starts. When probe-rs fails, the flasher says what is likely wrong:
-no probe, the driver, the ST-LINK's firmware, two probes, the wires, a locked chip.
+pin, or the board's NRST button held while the flash starts (both flashers read the setting). When it fails, the
+message says what is likely wrong: no ST-LINK, the driver, the ST-LINK's firmware, two ST-LINKs, the wires or the
+board's power, the wrong chip (an F401 is not taken for the F411), a read-protected or write-protected flash, a byte
+that reads back wrong.
+
+**Other probes.** A CMSIS-DAP v2 probe (a Raspberry Pi Debug Probe or debugprobe 2.2.0 or later, a WCH-LinkE in its Arm
+mode, a DAPLink with v2 firmware) writes the board too with ChipSharp's own client: `chipsharp flash ... --flasher
+cmsis-dap` (it reads the same settings; a probe with CMSIS-DAP v1 alone, and a J-Link, take `--flasher probe-rs`). On
+Windows its v2 interface gets WinUSB by itself; on Linux it needs a udev rule (the message gives the line). Not yet
+tried on a real probe: proven against a model of the probe and the chips.
 
 **Through USB, by hand.** The chip's ROM bootloader takes a program through the USB-C port in DFU mode, with no probe
 (RM0383 2.4: BOOT0 high, BOOT1 low, and an HSE of a whole number of MHz from 4 to 26, as the board's 25 MHz is; ST's

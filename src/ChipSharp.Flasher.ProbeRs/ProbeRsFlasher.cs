@@ -78,7 +78,8 @@ public sealed class ProbeRsFlasher : IFlasher
 
     private static string UnixAdvice =>
         "probe-rs writes a program into an Arm chip (the Blue Pill's STM32F103C8) through a debug probe on its SWD pins (an " +
-        "ST-LINK V2, a WCH-LinkE in its CMSIS-DAP mode, ...). chipsharp setup -t <board> installs it; or download it from " +
+        "ST-LINK V2, a WCH-LinkE in its CMSIS-DAP mode, ...), when chipsharp flash --flasher probe-rs runs it. chipsharp " +
+        "setup -t <board> --with-fallback installs it; or download it from " +
         "https://github.com/probe-rs/probe-rs/releases (for Linux probe-rs-tools-x86_64-unknown-linux-gnu.tar.xz) and set " +
         $"{ProbeRsVariable} to its {ToolName}, or put its folder on the PATH. On Linux a probe needs probe-rs's udev rules, " +
         "or root.";

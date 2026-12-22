@@ -30,6 +30,12 @@ public sealed record LinkedBinary(string Path)
     /// (e.g. ESP-IDF's log of the build); none by default.
     /// </summary>
     public IReadOnlyList<string> Companions { get; init; } = [];
+
+    /// <summary>
+    /// Lines the build prints with its notes: a compiler that is not the version chipsharp setup pins
+    /// (<see cref="ToolNotice"/>); none by default.
+    /// </summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
 }
 
 /// <summary>Source files an architecture runtime contributes to the build.</summary>
@@ -39,8 +45,8 @@ public sealed record RuntimeSources(IReadOnlyList<GeneratedFile> Files);
 /// <param name="Port">
 /// Where the board is, as its flasher names it: a serial port for avrdude (COM5), the drive (or folder) of a UF2 boot
 /// loader for uf2-copy (E:\), the Easy PDK programmer's serial port for easypdkprog (COM7), the ST-LINK's serial number
-/// for stm8flash (when more than one is plugged in). Null: the flasher finds it, and says which it found, or why it
-/// cannot.
+/// for stm8flash, the USB programmer's serial number for ChipSharp's own USB flashers (wch-link, micronucleus-usb), when
+/// more than one is plugged in. Null: the flasher finds it, and says which it found, or why it cannot.
 /// </param>
 /// <param name="Programmer">
 /// The ISP programmer to write the chip through in place of the target's own (<c>chipsharp flash --programmer</c>), for
@@ -49,8 +55,8 @@ public sealed record RuntimeSources(IReadOnlyList<GeneratedFile> Files);
 /// </param>
 /// <param name="Flasher">
 /// The flasher to use in place of the one the target names (<c>chipsharp flash --flasher</c>): another registered
-/// flasher that writes the same board, such as "minichlink" for the CH32V003, whose target names "wlink", or the outside
-/// tool one of ChipSharp's own flashers replaced. Null: the target's own (its "flasher").
+/// flasher that writes the same board: the outside tool one of ChipSharp's own flashers replaced, such as "wlink" for the
+/// CH32V003, whose target names ChipSharp's own "wch-link". Null: the target's own (its "flasher").
 /// </param>
 public sealed record FlashOptions(string? Port = null, string? Programmer = null, string? Flasher = null);
 

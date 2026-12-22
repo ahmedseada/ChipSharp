@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The flasher "usbasp": ChipSharp's own client of a USBASP (Thomas Fischl's USB programmer for AVR chips, and its
+       clones), which writes a chip with no bootloader through ISP (the ATtiny85, the ATmega328P on its own) with no
+       avrdude and no libusb. "avrdude" (-c usbasp) stays the fallback. It does not reference ChipSharp.Flasher.Avrdude,
+       so that the AVR flashers there can hand a USBASP to this one -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- ChipSharp's own USB access (usbfs on Linux, WinUSB on Windows), and the Intel HEX reader for the program -->
+    <ProjectReference Include="..\ChipSharp.Flasher.Usb\ChipSharp.Flasher.Usb.csproj" />
+    <ProjectReference Include="..\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

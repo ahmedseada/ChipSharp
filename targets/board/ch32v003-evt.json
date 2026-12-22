@@ -18,15 +18,17 @@
   // LinkE's own USB serial port.
   "name": "ch32v003-evt",
   "inherits": "ch32v003",
-  // chipsharp build writes the raw flash (Name.bin, from 0x08000000), chipsharp flash writes it with wlink through the
-  // WCH-LinkE on the debug header (SWIO, PD1), checking that the chip on the wire is a CH32V003
+  // chipsharp build writes the raw flash (Name.bin, from 0x08000000), chipsharp flash writes it with ChipSharp's own
+  // WCH-LinkE client (wch-link: src/ChipSharp.Flasher.WchLink/WchLinkFlasher.cs, through the chip's RISC-V debug module
+  // and its flash controller) through the WCH-LinkE on the debug header (SWIO, PD1), checking that the chip on the wire
+  // is a CH32V003; --flasher wlink (or minichlink) runs the outside tool instead
   "image": "bin",
-  "flasher": "wlink",
-  // chipsharp setup -t ch32v003-evt: wlink, and the WCH-LinkE's driver
+  "flasher": "wch-link",
+  // chipsharp setup -t ch32v003-evt: no tool to flash, and the WCH-LinkE's driver; --with-fallback adds wlink
   "tools": {
-    "flash": ["wlink"],
+    "fallback": ["wlink"],
     "drivers": [
-      "WCH-LinkE, USB 1a86:8010: WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0"
+      "WCH-LinkE, USB 1a86:8010: WinUSB with Zadig on its interface 0 for ChipSharp's own flasher (WCH's driver, which WCH-LinkUtility installs, only for --flasher wlink)"
     ]
   },
   "wlink": { "chip": "CH32V003" },

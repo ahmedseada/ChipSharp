@@ -11,8 +11,8 @@ it, through the shared generator into `stm32f103c8_registers.h`, `stm32f103c8_in
 On it run the whole language, with the heap and the garbage collector, and the whole hardware contract: the pins with
 pull-ups and pull-downs, the pin event on EXTI, the delays, the clock and the timer event, USART1 as the console both
 ways, serial port 0 and the uart event, I2C1, SPI1, ADC1's ten inputs and its temperature sensor, and PWM on TIM1-TIM3.
-The build writes the linked program, `Name.elf`, which `chipsharp flash` writes with probe-rs through an ST-LINK
-([Flashing the Blue Pill](#flashing-the-blue-pill)).
+The build writes the linked program, `Name.elf`, which `chipsharp flash` writes through an ST-LINK with ChipSharp's own
+client ([Flashing the Blue Pill](#flashing-the-blue-pill)).
 
 **Not yet tried on a real board.** Everything here is built from ST's manuals and has run in Renode only
 ([The Blue Pill in Renode](#the-blue-pill-in-renode)), not on a Blue Pill yet (the owner's, a Type-C Blue Pill with an
@@ -22,7 +22,7 @@ ST-LINK V2 clone, is on order). What the chip does not do is in [The Blue Pill l
 cd examples\bluepill-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\BluePillBlink.dll -t bluepill      # chipsharp-output\bluepill\BluePillBlink.elf
-chipsharp flash bin\Release\net10.0\BluePillBlink.dll -t bluepill      # builds, then probe-rs writes it through an ST-LINK
+chipsharp flash bin\Release\net10.0\BluePillBlink.dll -t bluepill      # builds, then writes it through an ST-LINK
 ```
 
 ```
@@ -38,7 +38,7 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 | CPU clock | 72 MHz: the start-up runs the PLL at 9 times the board's 8 MHz crystal (HSE), the flash at two wait states (RM0008 7.2, 3.3.3) |
 | Memory for the program | 64 KB of flash at 0x08000000, 20 KB of SRAM at 0x20000000 (many C8T6 parts hold 128 KB that ST tests for 64; ChipSharp uses 64) |
 | Heap, stack | 12 KB of heap, 4 KB of stack, 4 KB for the static fields; a program without objects is built without the heap |
-| Flash, the image | The .elf, which probe-rs writes into the flash through SWD and reads back |
+| Flash, the image | The .elf, which ChipSharp's own ST-LINK client writes into the flash through SWD and reads back |
 | USB, the console | The board's USB port is the chip's own USB. On `bluepill` the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303); on `bluepill-usb` it is the USB port, a CDC serial port ([The console on the USB port](#the-console-on-the-usb-port-bluepill-usb)) |
 | Time | SysTick, counting the core's 72 MHz: the clock, 72 counts a microsecond; TIM4's compare, the alarm of the delays and the timer event |
 | Pins a program has | PA0-PA12, PA15, PB0-PB15, PC13 (the board's PC14 and PC15 are the 32.768 kHz crystal's; the chip's PA13 and PA14 are SWD's, PD0 and PD1 the 8 MHz crystal's) |
@@ -54,20 +54,28 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 
 ## Setting up for the Blue Pill
 
-From ChipSharp 0.2.0, `chipsharp setup -t bluepill` installs LLVM and probe-rs, and with `--with-emulators` Renode:
+`chipsharp setup -t bluepill` installs LLVM (and probe-rs with `--with-fallback`), and with `--with-emulators` Renode:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
 | LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the ESP32-C5's too; its Arm target builds the Cortex-M3 |
-| [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
-| An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)). A WCH-LinkE works too, in its Arm mode (CMSIS-DAP: `wlink mode-switch --dap`) |
+| [probe-rs](https://probe.rs) 0.32 | Only for `--flasher probe-rs`: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
+| An ST-LINK V2 (a clone will do), V2-1 or V3 | ChipSharp's own flasher, and probe-rs, need a V2's firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver (built on WinUSB) or WinUSB (with [Zadig](https://zadig.akeo.ie)); on Linux a udev rule (the flash's message gives the line). A WCH-LinkE works too, in its Arm mode (CMSIS-DAP: `wlink mode-switch --dap`), with `--flasher probe-rs` |
 | A USB-UART adapter | For the console of `bluepill` (not `bluepill-usb`'s, which is the board's USB port): CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
 | [Renode](https://github.com/renode/renode/releases) 1.17.1 | Only for the tests that run the Blue Pill's programs: the portable `renode-1.17.1.windows-portable.zip` (not the setup.exe), unpacked to `D:\Tools\renode` (or `CHIPSHARP_RENODE`, or the PATH) |
 
 ## Flashing the Blue Pill
 
-`chipsharp flash Name.dll -t bluepill` builds the program, then runs probe-rs twice:
+`chipsharp flash Name.dll -t bluepill` builds the program, then writes it through the ST-LINK.
+ChipSharp's own ST-LINK client (`stlink`) leaves whatever mode the ST-LINK is in, checks its firmware (V2J26 or later on
+a V2), enters SWD, checks that the chip on the wires is the target's (by its core and its device id; on the Blue Pill
+any STM32F1, and a GD32 or CKS32 clone, is taken) and that its flash is not read-protected, stops it at its first
+instruction, erases only the pages or sectors the program touches, writes it, locks the flash, reads it all back and
+compares it byte for byte, then resets the chip, which runs the program. With `CHIPSHARP_USB_TRACE=<file>` every USB
+transfer is written to the file. Not yet tried on a real board: it is proven against models of the ST-LINK and the chip.
+With `--flasher probe-rs` it runs probe-rs twice instead (`chipsharp setup -t bluepill --with-fallback` installs it),
+which also reaches a probe of another kind (a CMSIS-DAP probe, such as a WCH-LinkE in its Arm mode, or a J-Link):
 
 ```
 probe-rs download --chip STM32F103C8 --verify --non-interactive --disable-progressbars Name.elf
@@ -75,17 +83,25 @@ probe-rs reset --chip STM32F103C8 --non-interactive
 ```
 
 Wire the ST-LINK to the board's 4-pin SWD header: `SWDIO` to `IO` (PA13), `SWCLK` to `CLK` (PA14), `GND` to `GND`, and
-`3.3V` to `3.3` unless the board has power from its USB port. `--port` picks the probe when more than one is plugged in,
-as probe-rs names it (`--port 0483:3748`, or `VID:PID:serial`). The runtime keeps SWD on (AFIO_MAPR's SWJ_CFG 010: only
+`3.3V` to `3.3` unless the board has power from its USB port. `--port` picks the ST-LINK by its serial number when more
+than one is plugged in (with `--flasher probe-rs`, the probe as probe-rs names it: `--port 0483:3748`, or `VID:PID:serial`). The runtime keeps SWD on (AFIO_MAPR's SWJ_CFG 010: only
 JTAG goes, so PA15, PB3 and PB4 are the program's) and HCLK running while the core sleeps (DBGMCU_CR's DBG_SLEEP), so
 that the ST-LINK reaches a running program without the reset pin, which the 4-pin header does not have. A chip that
 still does not answer (a program of another toolchain that turned SWD off) needs `"probeRs": { "connectUnderReset": true }`
-in a board file of your own and the ST-LINK's `RST` wired to the board's `R` pin, or the board's reset button held while
-probe-rs starts. When probe-rs fails, the flasher says what is likely wrong: no probe, the driver, the ST-LINK's
-firmware, a WCH-LinkE in its RISC-V mode, two probes, the wires, a locked chip, a clone.
+(both flashers read it) in a board file of your own and the ST-LINK's `RST` wired to the board's `R` pin, or the
+board's reset button held while the flash starts. When it fails, the message says what is likely wrong: no ST-LINK, the
+driver, the ST-LINK's firmware, two ST-LINKs, the wires or the board's power (with the voltage the ST-LINK reads), the
+wrong chip, a read-protected or write-protected flash, a byte that reads back wrong.
+
+**Other probes.** A CMSIS-DAP v2 probe (a Raspberry Pi Debug Probe or debugprobe 2.2.0 or later, a WCH-LinkE in its Arm
+mode, a DAPLink with v2 firmware) writes the board too with ChipSharp's own client: `chipsharp flash ... --flasher
+cmsis-dap` (it reads the same settings; a probe with CMSIS-DAP v1 alone, and a J-Link, take `--flasher probe-rs`). On
+Windows its v2 interface gets WinUSB by itself; on Linux it needs a udev rule (the message gives the line). Not yet
+tried on a real probe: proven against a model of the probe and the chips.
 
 **Clones.** Many Blue Pills carry a clone of the STM32F103C8: a CKS32F103C8 answers SWD with the core ID 0x2BA01477
-(ST's is 0x1BA01477), which probe-rs writes as an STM32F103C8; a GigaDevice GD32F103C8 must be written as one, with
+(ST's is 0x1BA01477). ChipSharp's own flasher takes either as an STM32F1 and writes its flash the STM32's way; probe-rs
+writes a CKS32 as an STM32F103C8, and a GigaDevice GD32F103C8 must be written as one, with
 `"probeRs": { "chip": "GD32F103C8" }` in a board file that inherits `bluepill`. Neither has been tried.
 
 ## The Blue Pill's pins

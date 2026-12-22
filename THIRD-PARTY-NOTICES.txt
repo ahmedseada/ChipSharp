@@ -24,6 +24,11 @@ and license text as well.
  14. Espressif esp32-camera: the OV2640 camera's settings (Apache-2.0), with the register names' values of its OpenMV file
      (MIT)
  15. Zephyr's GC9A01 driver: the round TFT's settings, in the order of Waveshare's example code (Apache-2.0; MIT)
+ 16. Adafruit_ILI9341: the ILI9341 TFT's settings (BSD, as its source says; its README says MIT)
+ 17. Adafruit-ST7735-Library: the ST7735 and ST7789 TFTs' settings and offsets (MIT)
+ 18. Adafruit_SSD1306: the SSD1306 OLED's settings (BSD-3-Clause)
+ 19. STMicroelectronics' VL53L0X API, by way of Pololu's vl53l0x-arduino: the VL53L0X's settings and set-up (BSD-3-Clause;
+     MIT)
 
 
 1. LLVM compiler-rt
@@ -532,3 +537,228 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+16. Adafruit_ILI9341: the ILI9341 TFT's settings
+------------------------------------------------
+
+Where: src/ChipSharp.Components/TftSettings.cs, the table Ili9341: the values of initcmd in Adafruit's ILI9341 driver
+(github.com/adafruit/Adafruit_ILI9341, commit 432ca96445580b58c5d5bf914dd8aa915a0bae6e: Adafruit_ILI9341.cpp), changed:
+written as C#, without the list's end, SWRESET and its wait first (as its begin sends them). The file keeps the author
+and license lines below. A program that uses Tft with an ILI9341 contains them.
+License: its source files say "BSD license" and give no further text; its README.md says "MIT license, all text above must
+be included in any redistribution"; the repository has no license file. Both statements ask for the text they end to be
+kept: Adafruit_ILI9341.cpp's header, whole, is here.
+
+/*!
+ * @file Adafruit_ILI9341.cpp
+ *
+ * @mainpage Adafruit ILI9341 TFT Displays
+ *
+ * @section intro_sec Introduction
+ *
+ * This is the documentation for Adafruit's ILI9341 driver for the
+ * Arduino platform.
+ *
+ * This library works with the Adafruit 2.8" Touch Shield V2 (SPI)
+ *    http://www.adafruit.com/products/1651
+ *
+ * Adafruit 2.4" TFT LCD with Touchscreen Breakout w/MicroSD Socket - ILI9341
+ *    https://www.adafruit.com/product/2478
+ *
+ * 2.8" TFT LCD with Touchscreen Breakout Board w/MicroSD Socket - ILI9341
+ *    https://www.adafruit.com/product/1770
+ *
+ * 2.2" 18-bit color TFT LCD display with microSD card breakout - ILI9340
+ *    https://www.adafruit.com/product/1770
+ *
+ * TFT FeatherWing - 2.4" 320x240 Touchscreen For All Feathers
+ *    https://www.adafruit.com/product/3315
+ *
+ * These displays use SPI to communicate, 4 or 5 pins are required
+ * to interface (RST is optional).
+ *
+ * Adafruit invests time and resources providing this open source code,
+ * please support Adafruit and open-source hardware by purchasing
+ * products from Adafruit!
+ *
+ * @section dependencies Dependencies
+ *
+ * This library depends on <a href="https://github.com/adafruit/Adafruit_GFX">
+ * Adafruit_GFX</a> being present on your system. Please make sure you have
+ * installed the latest version before using this library.
+ *
+ * @section author Author
+ *
+ * Written by Limor "ladyada" Fried for Adafruit Industries.
+ *
+ * @section license License
+ *
+ * BSD license, all text here must be included in any redistribution.
+ *
+ */
+
+17. Adafruit-ST7735-Library: the ST7735 and ST7789 TFTs' settings and offsets
+-----------------------------------------------------------------------------
+
+Where: src/ChipSharp.Components/TftSettings.cs, the tables St7735, St7789 and Panels: the values of Rcmd1 and Rcmd3 and the
+panels' offsets of initR and setRotation (Adafruit_ST7735.cpp), generic_st7789 and the offsets of init and setRotation
+(Adafruit_ST7789.cpp), and the MADCTL values of setRotation (Adafruit_ST77xx.cpp), in Adafruit's ST77xx library
+(github.com/adafruit/Adafruit-ST7735-Library, commit d568339f957380ceb05dda57f6712c2704a6394f), changed: written as C#,
+without the lists' counts of commands; the ST7735's Rcmd2 and the ST7789's CASET and RASET left out; each panel's offsets
+in one row. The file keeps the author and license lines below. A program that uses Tft with an ST7735 or an ST7789
+contains them.
+License: MIT, as its README.txt and Adafruit_ST77xx.cpp say ("MIT license, all text above must be included in any
+redistribution"); Adafruit_ST7735.cpp and Adafruit_ST7789.cpp have no header of their own. Adafruit_ST77xx.cpp's header,
+whole, is here:
+
+/**************************************************************************
+  This is a library for several Adafruit displays based on ST77* drivers.
+
+  Works with the Adafruit 1.8" TFT Breakout w/SD card
+    ----> http://www.adafruit.com/products/358
+  The 1.8" TFT shield
+    ----> https://www.adafruit.com/product/802
+  The 1.44" TFT breakout
+    ----> https://www.adafruit.com/product/2088
+  as well as Adafruit raw 1.8" TFT display
+    ----> http://www.adafruit.com/products/618
+
+  Check out the links above for our tutorials and wiring diagrams.
+  These displays use SPI to communicate, 4 or 5 pins are required to
+  interface (RST is optional).
+
+  Adafruit invests time and resources providing this open source code,
+  please support Adafruit and open-source hardware by purchasing
+  products from Adafruit!
+
+  Written by Limor Fried/Ladyada for Adafruit Industries.
+  MIT license, all text above must be included in any redistribution
+ **************************************************************************/
+
+18. Adafruit_SSD1306: the SSD1306 OLED's settings
+-------------------------------------------------
+
+Where: src/ChipSharp.Components/Ssd1306Settings.cs, the table Setup: the commands and values begin sends in Adafruit's
+SSD1306 library (github.com/adafruit/Adafruit_SSD1306, commit 67dee7c809a9b1442362f1ba331cf4105e222526:
+Adafruit_SSD1306.cpp, init1 to init5 and the values between them, a 128x64 panel with its own charge pump), changed:
+written as C#, in one write, the display left off; a 128x32 panel's three values put in by Ssd1306.Init. The file keeps
+the license text below. A program that uses Ssd1306 contains them.
+License: BSD 3-clause, its license.txt (SPDX: BSD-3-Clause), here; and Adafruit_SSD1306.cpp's header, which asks that it
+be kept ("all text above, and the splash screen included below, must be included in any redistribution": ChipSharp has
+no splash screen), after it.
+
+Software License Agreement (BSD License)
+
+Copyright (c) 2012, Adafruit Industries
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holders nor the
+names of its contributors may be used to endorse or promote products
+derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ''AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+/*!
+ * @file Adafruit_SSD1306.cpp
+ *
+ * @mainpage Arduino library for monochrome OLEDs based on SSD1306 drivers.
+ *
+ * @section intro_sec Introduction
+ *
+ * This is documentation for Adafruit's SSD1306 library for monochrome
+ * OLED displays: http://www.adafruit.com/category/63_98
+ *
+ * These displays use I2C or SPI to communicate. I2C requires 2 pins
+ * (SCL+SDA) and optionally a RESET pin. SPI requires 4 pins (MOSI, SCK,
+ * select, data/command) and optionally a reset pin. Hardware SPI or
+ * 'bitbang' software SPI are both supported.
+ *
+ * Adafruit invests time and resources providing this open source code,
+ * please support Adafruit and open-source hardware by purchasing
+ * products from Adafruit!
+ *
+ * @section dependencies Dependencies
+ *
+ * This library depends on <a
+ * href="https://github.com/adafruit/Adafruit-GFX-Library"> Adafruit_GFX</a>
+ * being present on your system. Please make sure you have installed the latest
+ * version before using this library.
+ *
+ * @section author Author
+ *
+ * Written by Limor Fried/Ladyada for Adafruit Industries, with
+ * contributions from the open source community.
+ *
+ * @section license License
+ *
+ * BSD license, all text above, and the splash screen included below,
+ * must be included in any redistribution.
+ *
+ */
+
+19. STMicroelectronics' VL53L0X API and Pololu's vl53l0x-arduino
+----------------------------------------------------------------
+
+Where: src/ChipSharp.Components/Vl53l0xTuning.cs, the VL53L0X's default tuning settings (80 register writes), which come
+from ST's VL53L0X API (STSW-IMG005, vl53l0x_tuning.h, DefaultTuningSettings; read in github.com/stm32duino/VL53L0X,
+src/vl53l0x_tuning.h, commit 49f877aa99664ac0c4275368235f11c4f0c3faf9) and are written the same by Pololu's library
+(github.com/pololu/vl53l0x-arduino, VL53L0X.cpp, commit 9f3773cb48d4e4e844d689cfc529a06f96d1d264); and
+src/ChipSharp.Components/Vl53l0x.cs, whose set-up and measurement send the steps of the two in their order, in
+ChipSharp's own code. Changed: the settings are register and value pairs in C#, without the API's counts and end mark;
+their order and values are unchanged. Only a program that uses Vl53l0x contains them.
+License: BSD-3-Clause for what comes from ST's API, MIT for Pololu's library. Pololu's LICENSE.txt has both:
+
+Copyright (c) 2017-2022 Pololu Corporation. For more information, see https://www.pololu.com/ and
+https://forum.pololu.com/
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Most of the functionality of this library is based on the VL53L0X API provided by ST (STSW-IMG005), and some of the
+explanatory comments are quoted or paraphrased from the API source code, API user manual (UM2039), and the VL53L0X
+datasheet. The following applies to source code reproduced or derived from the API:
+
+Copyright © 2016, STMicroelectronics International N.V. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+following conditions are met:
+* Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+  disclaimer.
+* Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
+  disclaimer in the documentation and/or other materials provided with the distribution.
+* Neither the name of STMicroelectronics nor the names of its contributors may be used to endorse or promote products
+  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NON-INFRINGEMENT OF INTELLECTUAL PROPERTY RIGHTS ARE DISCLAIMED. IN NO EVENT SHALL STMICROELECTRONICS INTERNATIONAL N.V.
+BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

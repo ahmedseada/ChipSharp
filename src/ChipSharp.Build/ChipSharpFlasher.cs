@@ -103,11 +103,13 @@ public static class ChipSharpFlasher
                   $"{target.Flasher}): {e.Message}", e);
         }
 
-        // an ISP programmer is avrdude's choice (it checks the target is an ISP one), which avr-serial hands to avrdude;
-        // no other flasher has one to change
+        // an ISP programmer is chosen for a chip with no bootloader (the flasher checks the target is an ISP one): avr-serial
+        // hands --programmer usbasp to usbasp, ChipSharp's own USBASP client, and avrdude takes it itself; no other
+        // flasher has one to change
         if (!string.IsNullOrWhiteSpace(options.Programmer)
             && !string.Equals(name, "avrdude", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(name, "avr-serial", StringComparison.OrdinalIgnoreCase))
+            && !string.Equals(name, "avr-serial", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(name, "usbasp", StringComparison.OrdinalIgnoreCase))
         {
             throw new ChipSharpException(
                 $"--programmer chooses the ISP programmer avrdude writes a chip through (-t attiny85 --programmer usbasp); " +
