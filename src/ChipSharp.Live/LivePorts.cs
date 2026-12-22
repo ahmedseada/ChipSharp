@@ -36,7 +36,7 @@ public static class LivePorts
 
         switch (target.Flasher)
         {
-            case "avrdude":
+            case "avrdude" or "avr-serial":
                 return ArduinoPorts.Choose(ports);
             case "esptool" or "esp-rom":
                 return EspPorts.Choose(ports, EspBoard.For(target));
