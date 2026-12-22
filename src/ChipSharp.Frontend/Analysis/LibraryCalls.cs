@@ -101,22 +101,34 @@ internal static class LibraryCalls
     /// <summary>
     /// For the methods of one type that are overloads of the same parameters (Console.Write and Console.WriteLine,
     /// where WriteLine also takes nothing), their names and those parameters as <see cref="Parameters"/> writes them,
-    /// those of the name with the most overloads, and apart from them the names that take nothing at all
-    /// (Console.Read and Console.ReadLine); null when the methods take different parameters (Math), or the type has
-    /// constructors, properties or operators.
+    /// those of the name with the most overloads, and apart from them the names that take nothing at all, its
+    /// properties last (Console.Read, Console.ReadLine and Console.KeyAvailable); null when the methods take different
+    /// parameters (Math), the type has constructors or operators, or properties beside methods that all take nothing.
     /// </summary>
     private static (List<string> Names, List<string> Parameters, List<string> Alone)? SharedParameters(List<Method> methods)
     {
-        if (methods.Any(method => method.IsProperty || IsConstructor(method) || IsOperator(method)))
+        if (methods.Any(method => IsConstructor(method) || IsOperator(method)))
         {
             return null;
         }
 
-        var byName = methods.GroupBy(method => method.Name).ToList();
+        // a property takes nothing: it goes apart, with the methods that take nothing
+        var properties = methods.Where(method => method.IsProperty).Select(method => method.Name).Distinct().ToList();
+        var byName = methods.Where(method => !method.IsProperty).GroupBy(method => method.Name).ToList();
+        if (byName.Count == 0)
+        {
+            return null;
+        }
+
         var widest = byName.MaxBy(overloads => overloads.Count())!.ToList();
         List<string> alone = widest.Any(method => method.Parameters.Length > 0)
-            ? [.. byName.Where(overloads => overloads.All(method => method.Parameters.Length == 0)).Select(o => o.Key)]
+            ? [.. byName.Where(overloads => overloads.All(method => method.Parameters.Length == 0)).Select(o => o.Key), .. properties]
             : [];
+        if (properties.Count > 0 && alone.Count == 0)
+        {
+            return null;
+        }
+
         var shared = byName.Where(overloads => !alone.Contains(overloads.Key)).ToList();
         return shared.All(overloads => overloads.All(method => widest.Any(other => other.Parameters == method.Parameters)))
             ? ([.. shared.Select(overloads => overloads.Key)], [.. widest.Select(Parameters)], alone)
