@@ -97,15 +97,35 @@ public sealed class UsbClassCheckTests
     [InlineData("esp32s3-devkitc")]
     [InlineData("promicro")]
     [InlineData("host")]
-    public void A_target_without_a_USB_port_with_classes_names_the_six_boards(string target)
+    public void A_target_without_a_USB_port_with_classes_names_every_board_that_has_them(string target)
     {
         var analysis = Check(Keyboard, target);
 
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("UsbKeyboard needs", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.UsbKeyboard needs a USB port whose device classes ChipSharp runs, and the target " +
             $"'{target}' has none: 2 places in the top-level statements", line);
-        Assert.EndsWith("Build the program for a board that has one: pico-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, " +
-            "weact-h743-usb or nrf52840-supermini-usb.", line);
+        Assert.EndsWith("Build the program for a board that has one: pico-usb, rp2040-w25q128-usb, rp2350-zero-usb, bluepill-usb, " +
+            "blackpill-f411-usb, weact-h743-usb or nrf52840-supermini-usb.", line);
+    }
+
+    [Fact]
+    public void The_boards_the_messages_name_are_those_the_target_files_give_the_classes()
+    {
+        static IEnumerable<string> Named(string line, string from, string to)
+        {
+            var start = line.IndexOf(from, StringComparison.Ordinal) + from.Length;
+            return line[start..line.IndexOf(to, start, StringComparison.Ordinal)].Split([", ", " or ", " and "], StringSplitOptions.None)
+                .Order(StringComparer.Ordinal);
+        }
+
+        var boards = Targets.Names.Select(Targets.Load).Where(target => target.HasCapability(UsbClassRuntime.Capability)).ToList();
+        var none = Assert.Single(Check(Keyboard, "uno").Groups).Line;
+        Assert.Equal(boards.Select(board => board.Name).Order(StringComparer.Ordinal), Named(none, "a board that has one: ", "."));
+
+        // and those with room for every class at once, where a chip has too few endpoints
+        var few = Assert.Single(Check(Every, "blackpill-f411-usb").Groups, group => group.Line.StartsWith("UsbDisk", StringComparison.Ordinal)).Line;
+        Assert.Equal(boards.Where(board => UsbClassRuntime.Layout(board, UsbClassSet.Hid | UsbClassSet.Midi | UsbClassSet.Disk) is not null)
+            .Select(board => board.Name).Order(StringComparer.Ordinal), Named(few, "more endpoints (", " have room for all"));
     }
 
     [Fact]

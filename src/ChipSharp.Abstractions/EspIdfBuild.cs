@@ -9,7 +9,8 @@ namespace ChipSharp.Abstractions;
 /// (<see cref="EspIdfBuild.Wifi"/>, wave 1), Bluetooth LE (<see cref="EspIdfBuild.Ble"/>, Bluetooth LE step 7: the BLE
 /// study, 2026-12-20, section 3.1: "uses Wifi or Ble", its components and sdkconfig lines "without reshaping the
 /// generator"), the network's sockets (<see cref="EspIdfBuild.Net"/>), the Wi-Fi access point
-/// (<see cref="EspIdfBuild.AccessPoint"/>) and ESP-NOW (<see cref="EspIdfBuild.EspNow"/>).
+/// (<see cref="EspIdfBuild.AccessPoint"/>), ESP-NOW (<see cref="EspIdfBuild.EspNow"/>) and Thread
+/// (<see cref="EspIdfBuild.Thread"/>).
 /// </summary>
 /// <param name="Name">The feature's name in a target's <c>"espIdf.features"</c> and in messages: "wifi".</param>
 /// <param name="FunctionPrefix">
@@ -178,11 +179,19 @@ public static class EspIdfBuild
     public static EspIdfFeature Ethernet { get; } = new("ethernet", "ChipSharp.Runtime.Ethernet", "ChipSharp.Hardware.Ethernet",
         ["esp_eth", "esp_netif", "esp_event", "lwip"]);
 
+    /// Thread: ChipSharp.Hardware.ThreadNetwork (the hardware contract's "Thread" section), through ESP-IDF's OpenThread on
+    /// the chip's IEEE 802.15.4 radio (src/ChipSharp.Runtime.EspIdf/espidf_thread.c, which includes each of these components'
+    /// headers: ESP-IDF v6.1.1's components/openthread, vfs for esp_vfs_eventfd.h, esp_coex for the radio shared with Wi-Fi).
+    /// How much of OpenThread a program gets is <see cref="EspIdfThread"/>'s.
+    /// </summary>
+    public static EspIdfFeature Thread { get; } = new("thread", "ChipSharp.Runtime.Thread", "ChipSharp.Hardware.ThreadNetwork",
+        ["openthread", "ieee802154", "esp_event", "nvs_flash", "vfs", "esp_coex"]);
+
     /// <summary>
     /// Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>, <see cref="Net"/>,
-    /// <see cref="AccessPoint"/>, <see cref="EspNow"/> and <see cref="Ethernet"/>.
+    /// <see cref="AccessPoint"/>, <see cref="EspNow"/>, <see cref="Thread"/> and <see cref="Ethernet"/>.
     /// </summary>
-    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net, AccessPoint, EspNow, Ethernet];
+    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net, AccessPoint, EspNow, Thread, Ethernet];
 
     /// <summary>
     /// The pins the ESP32's EMAC takes for its RMII data lines, whichever the board: TX_EN 21, TXD0 19, TXD1 22, CRS_DV 27,

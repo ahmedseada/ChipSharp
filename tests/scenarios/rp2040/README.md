@@ -3,7 +3,9 @@
 Every run of tools/rp2040-sim/run.mjs the tests made (720 runs, the Raspberry Pi Pico), recorded once from the test
 suite on Linux (2026-12-22, ChipSharp at commit 00b09e3, rp2040js 1.4.1, Node.js 22.24.0; the test project built in
 Release, then in Debug) so that another simulator of the RP2040 (chipsim's) can be compared with rp2040-sim run for run;
-and in `docs.jsonl` the run.mjs commands of the examples' READMEs and of docs/ that need no hardware (33 runs).
+and in `docs.jsonl` the run.mjs commands of the examples' READMEs and of docs/ that need no hardware (35 runs). The
+runs' expected files were made again on the simulators of commit b2337ae8 (2026-12-22): each run replayed from its
+program, arguments and inputs as recorded, the tests not run again; `docs.jsonl` was run on b2337ae8.
 
 Ids 0001 to 0581 are the Release build's runs; 0582 to 0720 the Debug build's that Release had not made (139: the same
 tests, but their programs use ChipSharp.Hardware or ChipSharp.Components, whose IL is then the Debug build's, so the
@@ -48,22 +50,23 @@ native,hybrid`, the test's programs and engines on the Pico).
   examples/pico-compass/README.md:48, examples/pico-displays/README.md:49, examples/pico-distance-light/README.md:47,
   examples/pico-dmx-sender/README.md:52, examples/pico-environment/README.md:46, examples/pico-espat-web/README.md:40,
   examples/pico-ethernet-page/README.md:45, examples/pico-hc12-radio/README.md:48, examples/pico-large-tft/README.md:48,
-  examples/pico-led-keys/README.md:42, examples/pico-light-heat/README.md:46, examples/pico-lin/README.md:64,
+  examples/pico-led-keys/README.md:42, examples/pico-light-heat/README.md:46, examples/pico-lin/README.md:74,
   examples/pico-lora-button/README.md:48, examples/pico-lora-sx1262/README.md:46, examples/pico-modbus-can/README.md:53,
   examples/pico-music-box/README.md:45, examples/pico-nfc-reader/README.md:48, examples/pico-oleds/README.md:44,
   examples/pico-orientation/README.md:51, examples/pico-pulse/README.md:49, examples/pico-sd-log/README.md:47,
-  examples/pico-thermocouple/README.md:49, examples/pico-touch-pads/README.md:46,
+  examples/pico-tft-3wire/README.md:44, examples/pico-thermocouple/README.md:49, examples/pico-touch-pads/README.md:46,
   examples/pico-touch-paint/README.md:56, examples/pico-usb-drive/README.md:32, examples/pico-usb-keyboard/README.md:38,
   examples/pico-usb-midi/README.md:34, examples/pico-usb-serial/README.md:45, examples/pico-ws2812/README.md:38,
-  docs/hardware/simulator.md:202, docs/targets/pico.md:21 (a command two of them give is kept once). Not run, as they
-  name no program the repository builds: docs/hardware/simulator.md:84 (two-chips.mjs with Controller.uf2 and
-  Device.uf2: the reader's own controller and device programs, which no example builds); docs/hardware/simulator.md:85
-  (two-chips.mjs with Controller.uf2 and Device.hex: the reader's own programs, which no example builds);
-  docs/hardware/simulator.md:86 (two-chips.mjs with Sender.uf2 and Receiver.hex: the reader's own programs, which no
-  example builds); docs/hardware/simulator.md:345 (PdkSharp.Pico.uf2 is PdkSharp's firmware, not in this repository, and
-  the line ends in "..."); docs/hardware/simulator.md:346 (PdkSharp.Pico.uf2 is PdkSharp's firmware, not in this
-  repository, and the line ends in "..."); docs/targets/pico.md:70 (<Name>.uf2 stands for the reader's program);
-  docs/tools/setup.md:323 ("node tools\rp2040-sim\run.mjs ..." names no program).
+  examples/rp2040-w25q128-blink/README.md:40, docs/hardware/simulator.md:211, docs/targets/pico.md:21,
+  docs/targets/rp2040-w25q128.md:31 (a command two of them give is kept once). Not run, as they name no program the
+  repository builds: docs/hardware/simulator.md:91 (two-chips.mjs with Controller.uf2 and Device.uf2: the reader's own
+  controller and device programs, which no example builds); docs/hardware/simulator.md:92 (two-chips.mjs with
+  Controller.uf2 and Device.hex: the reader's own programs, which no example builds); docs/hardware/simulator.md:93
+  (two-chips.mjs with Sender.uf2 and Receiver.hex: the reader's own programs, which no example builds);
+  docs/hardware/simulator.md:358 (PdkSharp.Pico.uf2 is PdkSharp's firmware, not in this repository, and the line ends in
+  "..."); docs/hardware/simulator.md:359 (PdkSharp.Pico.uf2 is PdkSharp's firmware, not in this repository, and the line
+  ends in "..."); docs/targets/pico.md:70 (<Name>.uf2 stands for the reader's program); docs/tools/setup.md:326 ("node
+  tools\rp2040-sim\run.mjs ..." names no program).
 
 The tests themselves are not recorded: which test made a run is not kept, and a run's expected text is rp2040-sim's, not
 the test's verdict. A run made more than once (by several tests, or in both configurations) with the same program,

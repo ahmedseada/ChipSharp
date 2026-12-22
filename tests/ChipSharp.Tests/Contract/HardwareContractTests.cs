@@ -63,8 +63,8 @@ public sealed partial class HardwareContractTests : IDisposable
         });
         // 113 with Console.KeyAvailable (wave 2's gaps), 118 with I2S's five (wave 3); 210 with networking's 30 (Net 16,
         // the access point 5, ESP-NOW 9), the USB classes' 22, device mode's 9, the SD bus's 8, the serial line control's
-        // 6, CAN's 13 and the camera's 4; 215 with native Ethernet A's 5
-        Assert.Equal(215, declared.Count);
+        // 6, CAN's 13 and the camera's 4; 227 with Thread's 17, 240 with Zigbee's 13; 245 with native Ethernet A's 5
+        Assert.Equal(245, declared.Count);
     }
 
     [Fact]
@@ -114,8 +114,9 @@ public sealed partial class HardwareContractTests : IDisposable
         List<IlMethod> methods = [.. chip, .. clock];
 
         // 73 with Console.KeyAvailable (wave 2's gaps), 78 with I2S's five (wave 3), 170 with the networking, USB class,
-        // device mode, SD bus, serial line control, CAN and camera functions; 175 with native Ethernet A's 5
-        Assert.Equal(175, chip.Count);
+        // device mode, SD bus, serial line control, CAN and camera functions, 187 with Thread's 17, 200 with Zigbee's 13; 205
+        // with native Ethernet A's 5
+        Assert.Equal(205, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
