@@ -55,7 +55,7 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
     {
         var board = Shipped.Load("pfs154-bare");
 
-        Assert.Equal("easypdkprog", board.Flasher);
+        Assert.Equal("easypdk-client", board.Flasher);   // easypdkprog: --flasher easypdkprog (W6c)
         Assert.Equal("hex", board.Image);
         Assert.Equal(Pfs154, EasyPdkProgSettings.Read(board));
         Assert.Equal(["-n", "PFS154", "-p", "COM7", "write", @"C:\Blink\Blink.hex"],
@@ -93,10 +93,15 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
     /// <summary>The Padauk chips easypdkprog 1.3 has under another name: the PFS122, which it programs as the PFS172.</summary>
     private static readonly Dictionary<string, string> OtherIcNames = new(StringComparer.Ordinal) { ["pfs122"] = "PFS172" };
 
+    /// <summary>The Padauk chips easypdkprog 1.3 cannot write: the PMS150G (scrambled words, a write at VDD 6.5 V).</summary>
+    private static readonly HashSet<string> NotEasyPdkProgs = new(StringComparer.Ordinal) { "pms150g" };
+
     /// <summary>
-    /// Every shipped Padauk board names its chip as easypdkprog 1.3 does (the chip's name in capitals: PFS154, PMS150C,
-    /// PFS173, ...; <see cref="OtherIcNames"/>), one-time programmable for a PMS chip (its program memory's "otp"), and
-    /// the flasher easypdkprog.
+    /// Every shipped Padauk board is flashed by ChipSharp's own client of the Easy PDK protocol ("easypdk-client", W6c).
+    /// Each whose chip easypdkprog 1.3 has still names it as easypdkprog does (the chip's name in capitals: PFS154,
+    /// PMS150C, PFS173, ...; <see cref="OtherIcNames"/>), one-time programmable for a PMS chip (its program memory's
+    /// "otp"), for <c>--flasher easypdkprog</c>, which its "tools.fallback" lists; the PMS150G, which easypdkprog cannot
+    /// write, has neither.
     /// </summary>
     [Theory]
     [MemberData(nameof(Padauk.PadaukBoards.Boards), MemberType = typeof(Padauk.PadaukBoards))]
@@ -104,10 +109,20 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
     {
         var target = Shipped.Load(board);
         var chip = Padauk.PadaukBoards.Chip(board);
+        var tools = ChipSharp.Setup.TargetTools.Read(target);
+
+        Assert.Equal("easypdk-client", target.Setting("flasher"));
+        Assert.Empty(tools.Flash);
+        if (NotEasyPdkProgs.Contains(chip))
+        {
+            Assert.Null(target.Settings["easypdkprog"]);
+            Assert.Empty(tools.Fallback);
+            return;
+        }
 
         Assert.Equal(new EasyPdkProgSettings(OtherIcNames.GetValueOrDefault(chip, chip.ToUpperInvariant()),
             chip.StartsWith("pms", StringComparison.Ordinal)), EasyPdkProgSettings.Read(target));
-        Assert.Equal("easypdkprog", target.Setting("flasher"));
+        Assert.Equal(["easypdkprog"], tools.Fallback);
     }
 
     [Fact]
