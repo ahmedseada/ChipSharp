@@ -26,7 +26,9 @@ PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses tw
 (see [CH32V003](../targets/ch32v003.md)). The ESP32's are any 16 pins that can drive, on the LEDC's 8 timers: 8 frequencies at
 once, 1 Hz to 1 MHz (see [The ESP32's peripherals](../targets/esp32.md#the-esp32s-peripherals)). The ESP32-S3's are any 8 of the board's
 pins, on the LEDC's 4 timers: 4 frequencies at once, 5 Hz to 1 MHz (see [The ESP32-S3's
-peripherals](../targets/esp32s3.md#the-esp32-s3s-peripherals)).
+peripherals](../targets/esp32s3.md#the-esp32-s3s-peripherals)). A program that uses `Wifi` on either chip, built with
+ESP-IDF, has the same outputs, frequencies and messages ([ESP-IDF builds](../targets/esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)); the ESP32's timers count
+ESP-IDF's 80 MHz APB there, so a frequency may take one bit more of resolution (1 kHz at 15 bits rather than 14).
 
 ## At a fatal stop
 

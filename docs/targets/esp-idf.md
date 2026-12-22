@@ -23,7 +23,8 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > Wave 1 (December 2026), done: the build, its images, the flash of three files, `chipsharp setup --with-wifi`, the
 > runtime under ESP-IDF (the console, the clock, the events, the heap, try/catch, failures), the Wi-Fi glue and
 > `chipsharp check` for Wifi on the S3 boards, all proven in QEMU. The first join on a real board is the owner's step (wave 3).
-> Wave 2's E1: the serial ports, I2C and SPI in a Wi-Fi program on the S3 (below). Wave 2's D1, done: the classic ESP32
+> Wave 2's E1: the serial ports, I2C and SPI in a Wi-Fi program on the S3 (below). Wave 2's E2a: PWM, the ADC and the
+> ESP32's DAC in a Wi-Fi program on both chips (below). Wave 2's D1, done: the classic ESP32
 > ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). The RISC-V chips (C3, C5, C6) come in wave 2's D2.
 
 ## What it needs
@@ -121,8 +122,9 @@ of `[Interrupt(Event.Uart)]`), `I2c` (buses 0 and 1) and `Spi` (buses 0 and 1) a
 same pins (UART0 on GPIO 43 and 44, shared with the console; UART1, UART2 and the buses on any of the board's pins,
 through the GPIO matrix), the same speeds from the 40 MHz crystal (100 to 2,500,000 baud; I2C 200 Hz to 1 MHz; SPI
 39,063 Hz to 20 MHz), the same mistakes refused by `chipsharp check`, and on the chip the same failures in the same
-words. `Uart.Close` and `Uart.DetectBaud` stay refused, as in the S3's freestanding build. The other peripherals (PWM,
-the ADC, the DAC, the pulse counters, bit streams, storage) come in E's next steps.
+words. `Uart.Close` and `Uart.DetectBaud` stay refused, as in the S3's freestanding build. PWM, the ADC and the DAC came
+with E2a ([below](#pwm-the-adc-and-the-dac-in-a-wi-fi-program)); the pulse counters, bit streams and storage come in
+E's next steps.
 
 How: the freestanding build's own register code (`src/ChipSharp.Runtime.EspIdf/espidf_uart.c`, `espidf_i2c.c`,
 `espidf_spi.c`), on ESP-IDF's LL headers and register structures rather than ESP-IDF's drivers, because a program's
@@ -161,6 +163,97 @@ address the S3 does not have, a port or bus not open, a transfer's lengths that 
 freestanding build's message, word for word. **On a board only** (the owner's checklist): the real speeds and timing on
 the wire, a real I2C device and a real SPI device, an I2C device that holds the clock, SPI at 20 MHz, UART1 and UART2 at
 2,500,000 baud, and all three while Wi-Fi is joined and moving data.
+
+## PWM, the ADC and the DAC in a Wi-Fi program
+
+Since Wi-Fi wave 2's piece E2a, a program that uses `Wifi` has `Pwm`, `Adc` (with `Adc.Volts`, and the S3's
+`Adc.Temperature`) and, on the classic ESP32, `Dac`, on the S3 boards and the ESP32 boards, as the freestanding build
+has them: the same pins, frequencies, steps and ranges, the same mistakes refused by `chipsharp check`, and on the chip
+the same failures in the same words. One thing differs, ADC2, and one detail, the ESP32's PWM clock:
+
+- **PWM** on the LEDC: the S3's 8 outputs on any of the board's pins, 4 frequencies at once, 5 Hz to 1 MHz; the ESP32's
+  16 outputs (8 high-speed, 8 low-speed) on any pin that can drive, 8 frequencies at once, 1 Hz to 1 MHz. The S3's
+  timers count the 40 MHz crystal, as in the freestanding build, so every frequency and duty is the same. The ESP32's
+  count the APB, which ESP-IDF runs at 80 MHz (the freestanding build's is 40 MHz): the same frequencies, each with one
+  bit more of resolution where the divider allows (1 kHz at 15 bits, a servo's 50 Hz at 17, 1 MHz at 6; 14, 16 and 5
+  without Wifi).
+- **The ADC**, ADC1 only: the S3's GPIO 1 to 10, the ESP32's GPIO 32 to 39 (the DevKitC's 32-36 and 39), 12 bits at
+  12 dB, `Adc.Volts` on the same scale; and the S3's temperature sensor. ADC2 is the Wi-Fi radio's while Wi-Fi is on
+  (the ESP32-S3 datasheet, 4.2.2.1 "SAR ADC"; ESP-IDF's `adc_oneshot.rst`, "Hardware Limitations"), and every program
+  built with ESP-IDF uses Wi-Fi, so `chipsharp check` refuses a constant pin of ADC2 at each `Adc.Input` and
+  `Adc.Read`:
+
+  ```
+  Adc cannot read GPIO 4 in a program that uses Wifi on 'esp32-devkitc': GPIO 4 is one of ADC2's, and ADC2 is the
+  Wi-Fi radio's while Wi-Fi is on: 1 place in the top-level statements (IL_000b). The chip's datasheet says ADC2's
+  channels cannot be used while Wi-Fi is on, and ESP-IDF's ADC driver that "ADC2 is also used by Wi-Fi". Use one of
+  ADC1's pins instead: GPIO 36, 39, 32, 33, 34, 35.
+  ```
+
+  and the runtime stops at one that is not a constant, before anything is read: `System.ArgumentException: GPIO 11 is
+  one of ADC2's, which the Wi-Fi radio has while Wi-Fi is on: in a program that uses Wifi the ESP32-S3's analog inputs
+  are ADC1's, GPIO1 to GPIO10. (Parameter 'pin')` (the ESP32's says "the ESP32's analog inputs are ADC1's, GPIO
+  32-39").
+- **The DAC** on the ESP32's GPIO 25 and 26, steps 0 to 255. The S3 has none in either build, and `chipsharp check`
+  says so in the freestanding build's words; the ESP32's `Adc.Temperature` is refused as without Wifi too (the ESP32 has
+  no documented temperature sensor).
+
+When the program fails, its PWM outputs go low and its DAC outputs to 0 V and off before its last bytes go out, as in
+the freestanding build.
+
+How: the freestanding drivers' own code (`src/ChipSharp.Runtime.EspIdf/espidf_pwm.c`, `espidf_adc.c`, `espidf_dac.c`,
+`espidf_analog.h`), on ESP-IDF's LL headers and register structures, not ESP-IDF's drivers, for E1's reasons: a
+program's `[Interrupt]` method may call `Pwm`, `Adc` and `Dac` (and so may code inside `Interrupts.Off`), and ESP-IDF's
+drivers take their state from its heap (`ledc_timer_config`, `adc_oneshot_new_unit`, `dac_oneshot_new_channel`), its
+`adc_oneshot_read` a lock first. What these parts share with ESP-IDF, whose Wi-Fi runs on core 0, goes through
+ESP-IDF's own sharing, each a spinlock, so callable from a handler and with interrupts off:
+
+- the LEDC's clock and reset under `PERIPH_RCC_ATOMIC`, as E1's are;
+- the SAR ADC's power is a count that the Wi-Fi PHY takes and gives back too (`sar_periph_ctrl_adc_oneshot_power_acquire`):
+  the PHY giving its share back never powers the program's ADC down, as writing the power bits directly would;
+- the SAR's registers (and the ESP32's DAC pads) under ESP-IDF's `rtc_spinlock`, as its ADC and DAC drivers hold it;
+- the S3's analog I2C bus (the SAR's reference and calibration code, the temperature sensor's range), which the PHY's
+  calibration uses from core 0, through ESP-IDF's locked `REGI2C_WRITE_MASK` and `REGI2C_READ_MASK`;
+- the S3's temperature sensor, which the PHY reads too: its power ESP-IDF's count (`temperature_sensor_power_acquire`),
+  and a reading uses the range the sensor is in, should the PHY have moved it from the -10 to 80 °C range both start in.
+
+A conversion that does not end within 2 ms, a temperature reading that never says it is ready, and a duty the ESP32's
+LEDC is slow to take have the freestanding build's time limits, where ESP-IDF's own LL waits for ever.
+
+**The build.** The three files are in every Wi-Fi program of the board (the DAC's on the ESP32 alone), used or not, and
+the generated component requires `esp_hal_ledc` and `esp_hal_ana_conv` (the LL headers' components) in every one, so
+programs with and without them share one configured ESP-IDF build, as E1's do. Measured with the chip's radio (the
+`wifi` network, ESP-IDF v6.1.1, 2026-12-22; a program that joins, prints its address and leaves: 778,416 bytes on the
+S3 and 775,712 on the ESP32, 32 bytes more than before E2a, the failure stop's look for outputs to turn off), what each
+part adds to the app:
+
+| What the program calls | S3 | ESP32 |
+|---|---|---|
+| `Pwm.Output`, `Duty`, `PulseMicroseconds`, `Stop` | 4,112 bytes | 6,848 bytes |
+| `Adc.Input`, `Read` | 2,416 bytes | 4,160 bytes |
+| `Adc.Input`, `Read`, `Volts`, a double printed | 4,592 bytes | 6,464 bytes |
+| `Adc.Temperature`, a double printed | 2,576 bytes | (refused) |
+| `Dac.Output`, `Write`, `Volts`, `Stop` | (refused) | 4,048 bytes |
+
+The internal RAM moves by 0.1 KB at most, and every app stays within the wave's 850 KB (783,008 bytes the largest).
+
+**Proven in QEMU.** By hand (`Name.merged.bin` in Espressif's QEMU 9.2.2, `esp_develop_9.2.2_20261109`): its
+esp32 machine models the LEDC (`hw/misc/esp32_ledc.c`: each channel a LED whose `led_set_intensity` trace gives its
+duty in percent) and has SENS, RTCIO and the analog block as unimplemented devices (`hw/xtensa/esp32.c`); its esp32s3
+machine has none of the LEDC, SENS or the analog I2C master (an I/O space that reads 0 and drops writes:
+`hw/xtensa/esp32s3.c`). On the esp32 machine: duties of 0, 25 and 75% on high-speed channel 0, 0 on the other three
+high-speed timers' channels, 0 and 50% on low-speed channel 0 (a fifth frequency), and 50% for a 100 µs pulse at 5 kHz,
+as the freestanding build's QEMU test of the same program; `Adc.Read` 0 within its time limit; `Dac` writing RTCIO's
+DAC pad; at a failure, the PWM pin's GPIO matrix output back to the simple output and its channel's signal off, then
+the DAC pad at step 0 and off; the ADC2 refusal word for word. On the esp32s3 machine: the LEDC's timer set for 1 kHz at
+13 bits from the crystal (in reset, PARA_UP, then counting) and the channel's signal (73) on the pin's GPIO matrix
+output, back to the simple output at a failure; `Adc.Read` 0 and `Adc.Temperature` -20.52 (a raw 0) within their time
+limits, never hanging; the ADC2 refusal word for word. QEMU's S3 GPIO block does not read a pin's matrix output back,
+which `Pwm.Duty` checks, so there `Pwm.Duty` stops the program with "GPIO 4 is not a PWM output": QEMU's limit.
+**On a board only** (the owner's checklist): the PWM signals on a scope or an LED (frequency, duty, a servo's pulse) on
+both chips, the ESP32's at 80 MHz; ADC1 readings against a known voltage and the temperature sensor against a
+thermometer, while Wi-Fi is joined and moving data; the ESP32's DAC voltages at steps 0, 128 and 255; the outputs going
+off when a program fails.
 
 ## Sizes
 

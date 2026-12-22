@@ -50,26 +50,40 @@ The chip file's `"espIdf"` block says what such a build is (`targets/chip/esp32s
 Such a program has the pins (and open drain, PulseIn), delays, the clock and `Stopwatch`, the timer and pin events,
 `Interrupts.Off`, the console both ways (on UART0, the DevKitC-1's UART port), the heap and try/catch (wave 1), and the
 serial ports with the uart event, `I2c` and `Spi`, as the freestanding build has them (wave 2, piece E1: [ESP-IDF
-builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)). It does not have yet, and `chipsharp check`
+builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)), and `Pwm`, `Adc` with `Adc.Temperature`
+(wave 2, piece E2a: [ESP-IDF builds](../targets/esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)). It does not have yet, and `chipsharp check`
 refuses them once each, in a program that uses `Wifi` only (the same program without `Wifi` is the build that has them
-all): `Pwm`, `Adc` (and `Adc.Temperature`), `Dac`, `PulseCounter`, `Bitstream` and `Ws2812Pin`, `Storage` and the parts
-that keep data there (`Settings`, `StorageBlocks`), `ExternalFlash` and `ConsolePort` (`Uart.Close` and `DetectBaud`
-the S3 has in no build):
+all): `PulseCounter`, `Bitstream` and `Ws2812Pin`, `Storage` and the parts that keep data there (`Settings`,
+`StorageBlocks`), `ExternalFlash` and `ConsolePort` (`Uart.Close` and `DetectBaud` the S3 has in no build; `Dac` the S3
+has in no build either):
 
 ```
-ChipSharp.Hardware.Pwm is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with
-ESP-IDF, and ChipSharp's runtime there has no PWM outputs yet: 2 places in Program.Main. ...
+ChipSharp.Hardware.Storage is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with
+ESP-IDF, and ChipSharp's runtime there has no storage (ESP-IDF has the flash) yet: 2 places in Program.Main. ...
 ```
 
-When the ADC comes to the ESP-IDF build, ADC2's pins (GPIO 11 to 20 on the S3) stay refused while Wi-Fi is on: the
-radio uses ADC2 (the ESP32-S3 datasheet, 4.2.2.1 "SAR ADC": ADC2's channels "cannot be used with Wi-Fi
-simultaneously"; ESP-IDF's ADC driver: "ADC2 is also used by Wi-Fi"). ADC1's GPIO 1 to 10 stay.
+ADC2's pins (GPIO 11 to 20 on the S3) are the radio's while Wi-Fi is on (the ESP32-S3 datasheet, 4.2.2.1 "SAR ADC":
+ADC2's channels "cannot be used with Wi-Fi simultaneously"; ESP-IDF's ADC driver: "ADC2 is also used by Wi-Fi"), so a
+program that uses `Wifi` reads ADC1's GPIO 1 to 10 only: `chipsharp check` refuses a constant pin of ADC2 at each
+`Adc.Input` and `Adc.Read`,
+
+```
+Adc cannot read GPIO 12 in a program that uses Wifi on 'esp32s3-devkitc': GPIO 12 is one of ADC2's, and ADC2 is the
+Wi-Fi radio's while Wi-Fi is on: 2 places in the top-level statements (IL_000c and IL_0013). The chip's datasheet says
+ADC2's channels cannot be used while Wi-Fi is on, and ESP-IDF's ADC driver that "ADC2 is also used by Wi-Fi". Use one
+of ADC1's pins instead: GPIO 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.
+```
+
+and the runtime stops at a pin of ADC2 that is not a constant: `Unhandled exception. System.ArgumentException: GPIO 11
+is one of ADC2's, which the Wi-Fi radio has while Wi-Fi is on: in a program that uses Wifi the ESP32-S3's analog inputs
+are ADC1's, GPIO1 to GPIO10. (Parameter 'pin')`.
 
 **The ESP32 boards** (`esp32-devkitc`, `esp32-cam` and every board of that chip; Wi-Fi wave 2, piece D1): the same,
 through the ESP32's own `"espIdf"` block (`targets/chip/esp32.json`): the same runtime and Wi-Fi glue, ESP-IDF's target
 `esp32`, its bootloader at `0x1000`, the program's task on the APP CPU (core 1), and the same things refused in such a
-program (the ESP32's `Dac` among them). ADC2's pins (GPIO 0, 2, 4, 12-15 and 25-27) will be refused while Wi-Fi is on
-once the ADC comes to the ESP-IDF build; ADC1's GPIO 32-39 stay. What differs from the S3 is in
+program; `Pwm`, `Adc` and the ESP32's `Dac` (GPIO 25 and 26) are there (wave 2, piece E2a). ADC2's pins (GPIO 0, 2, 4,
+12-15 and 25-27) are refused while Wi-Fi is on, by `chipsharp check` as constants and by the runtime otherwise; ADC1's
+GPIO 32-39 stay. What differs from the S3 is in
 [ESP32](../targets/esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build).
 
 How it is proven so far: without a board, in Espressif's QEMU, whose ESP32-S3 has no radio (its calibration never
