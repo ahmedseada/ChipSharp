@@ -80,8 +80,14 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's and the Pico's too: a board given
-  // away needs ids of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp nRF52840" },
+  // away needs ids of its own. "endpoints": USBD's bulk and interrupt endpoints beside endpoint 0, 1 to 7 in each
+  // direction (Nordic's SVD: EPINEN's IN1-IN7, EPOUTEN's OUT1-OUT7, and an isochronous one that has no use here). The
+  // console takes 3, the classes of a board with "usbClasses" (UsbKeyboard and the others) those after them; "board" is
+  // such a board, which chipsharp check names to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp nRF52840",
+    "endpoints": 7, "board": "nrf52840-supermini-usb"
+  },
   // ARMv7E-M with the FPU: clang's thumbv7em, hard-float (the FPU's registers carry floats)
   "triple": "thumbv7em-none-eabihf",
   "cpu": "cortex-m4",

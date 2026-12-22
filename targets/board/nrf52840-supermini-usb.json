@@ -19,5 +19,10 @@
   "name": "nrf52840-supermini-usb",
   "inherits": "nrf52840-supermini",
   "consolePort": "usb",
-  "usb": { "product": "ChipSharp nRF52840 SuperMini" }
+  "usb": { "product": "ChipSharp nRF52840 SuperMini" },
+  "capabilities": {
+    // UsbKeyboard, UsbMouse and UsbGamepad beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true
+  }
 }
