@@ -159,6 +159,26 @@ built with the console on UART0). The C3's QEMU tests run its delays, timer and 
 ROM), UART0 both ways with the uart event between the console's lines, `Console.ReadLine` on UART0, a failure, and all
 eight examples booted by the ROM.
 
+## A program that uses Wi-Fi: the ESP-IDF build
+
+On `esp32c3-supermini`, a program that calls `ChipSharp.Hardware.Wifi` or `Net` is built as an ESP-IDF app (Wi-Fi wave 2, piece
+D2): [the ESP-IDF build](esp-idf.md#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5) says how and what the program has
+there. Every other program is the freestanding build on this page, byte for byte as before. The chip file's `"espIdf"`
+block (`targets/chip/esp32c3.json`) has the ESP32-C3's values, and the runtime is `espidf-riscv`; ESP-IDF's
+GCC for RISC-V comes with `chipsharp setup -t esp32c3-supermini --with-wifi`.
+
+```
+> chipsharp build Esp32c3Wifi.dll -t esp32c3-supermini
+esp32c3-supermini: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
+```
+
+The CPU runs at 160 MHz there, the program's task on the one core beside Wi-Fi; the console is ESP-IDF's (UART0 and the
+USB-C port, the USB Serial/JTAG); the serial port, I2C, SPI, PWM, the ADC with the temperature sensor, the bit streams,
+Storage and ConsolePort are the freestanding build's, with its pins, limits and messages. Not there: `Uart`'s line
+control and `Can`, which `chipsharp check` refuses in a Wifi program. The radio joins 2.4 GHz networks (802.11 b/g/n).
+The example: [esp32c3-wifi](../../examples/esp32c3-wifi/README.md), the first real join's checklist; proven in QEMU, not
+yet on a board.
+
 ## Examples for the ESP32-C3
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c3-supermini` in their folders, or flashed with
@@ -214,13 +234,13 @@ What the ESP32-C3 does not do, and what has not been tried on a board. A limit a
 |---|---|
 | **Not yet tried on a real board** | Everything here has run only in chipsim and in Espressif's QEMU: the boot at `0x0`, the watchdog stop, INTC without `mie`, the USB console, the pins, the buses, the ADC and PWM |
 | Wokwi | No SuperMini part. The examples' circuits on `board-esp32-c3-devkitm-1` have not been tried |
-| The clock | 40 MHz only: the PLL's 80 and 160 MHz are refused until ESP-IDF's switch to them is done and tried |
+| The clock | 40 MHz only: the PLL's 80 and 160 MHz are refused until ESP-IDF's switch to them is done and tried. A program that uses Wi-Fi runs at 160 MHz, set by ESP-IDF ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)) |
 | The heap | 266 KB. A program that makes no object gets none |
 | SRAM | The program runs from SRAM1: up to 379.8 KB with the stack, less the heap when there is one; what it loads (code, constants, the starting values of its variables) stays below `0x3fcdc710`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x403ce710` (`0x3fcce710` on the data bus), or the build fails. A program too big for the SRAM runs its own code from the flash and keeps its constants there (code from `0x42000020` on the instruction bus, constants from the 64 KB page after the code's on the data bus, 8 MB of windows, read through the cache; the runtime stays in SRAM1: [Memory](../language/memory.md)). Checked in QEMU from the ROM-direct image; behind ESP-IDF's bootloader by the image's rules only |
 | Pins | GPIO 18 and 19 (USB) and 11-17 (the flash's, not on the board) are refused |
 | ADC2 | GPIO 5's channel is not read: ESP-IDF refuses ADC2 on the C3 |
 | The ADC's calibration | Not done: a reading's scale may be some percent off the nominal |
-| Wi-Fi, Bluetooth | Not supported |
+| Wi-Fi, Bluetooth | Wi-Fi and `Net` through ESP-IDF ([above](#a-program-that-uses-wi-fi-the-esp-idf-build)), not yet tried on a real board; Bluetooth LE not yet (step 8) |
 | `PulseCounter` | The C3 has no pulse counter (no PCNT): `chipsharp check` refuses it |
 | The interpreter, the live loader | Not on the C3: the target has no interpreter engine and no live loader (the interpreter is frozen at the chips it has) |
 | Deep sleep | Not used |

@@ -104,14 +104,13 @@ changed with them, so the recorded scenarios that print it are recorded again fr
 Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
 given to a later worker or to chipsharp-Cloud-2, one owner each.
 
-## SPI frames wider than 8 bits (planned)
+## SPI frames other than 8 bits
 
-ChipSharp will support SPI frames of other widths (9 bits for 3-wire displays, 16 for whole words), and buses.mjs will
-hand a device the whole frame (Chipsharp-Remote's r/spi-frame-bits). When that Node change reaches main, the shared
-layer follows it: ISpiDevice gets a Transfer that carries the frame's bits and its width, with a default that calls
-today's 8-bit Transfer for an 8-bit frame and does for a wider one what buses.mjs then does for a device that takes bytes;
-SpiBus passes the width the chip's controller sets. Every 8-bit device and every output stays byte for byte as it is (the
-AVR's SPI is 8 bits only; the RP2 chips' controllers set the width).
+The bus stays 8 bits a transfer, as tools/rp2040-sim/devices/buses.mjs does (main's r/spi-frame-bits packs frames of 1 to
+16 bits into bytes in the program, SpiFrames): ISpiDevice did not change. A display's 3-wire interface (9-bit frames, a
+D/C bit then a byte) is Devices/ThreeWire.cs, a port of three-wire.mjs over any display model that reads a D/C pin: the
+`-3wire` names of large-tft.mjs's panels (`--spi 0=ili9341-3wire@<cs>[,<reset>]`). A frame a select cuts is dropped and
+counted, as the datasheets' "data transfer break" has it.
 
 ## PNG files
 
@@ -175,7 +174,7 @@ After phase 3: the ATmega chips' fractional --clock; SimulatedChip.RunsTickEvent
 device's use of SimulatedChip.At throws at once there instead of queueing an event their loop never runs.
 
 Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
-SPI frame width (above), once its Node change lands; the tests moved from tools/avr-sim to chipsim (the test agent's),
-and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the setup tests that name node
-(SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's list, so until then nothing
-installs arduino-avr-core and the bootloader scenarios take the folder of the GPL bootloaders from their runner.
+tests moved from tools/avr-sim to chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from
+node to arduino-avr-core and the setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a
+tool only through a board's list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the
+folder of the GPL bootloaders from their runner.

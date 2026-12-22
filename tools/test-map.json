@@ -31,7 +31,7 @@
     // the driver of Synopsys' DWC2 USB core, the USB console of the STM32F411 and the STM32H743 (built in only for a board
     // whose "consolePort" is "usb"): its tests, the examples built for those boards, and the boards' Renode runs
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_dwc2_usb.c"], "tests": ["BlackPillUsbConsoleTests", "H743UsbConsoleTests",
-        "BlackPillExampleTests", "H743ExampleTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests"] },
+        "BlackPillExampleTests", "H743ExampleTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests", "Stm32UsbConsoleImageTests"] },
 
     // what the USB files of the ARMv7-M chips whose console is their own USB port share, compiled in their objects (the
     // STM32F103's, STM32F411's, STM32H743's, nRF52840's and RP2350's): their USB console tests, the examples built for
@@ -40,7 +40,7 @@
       "tests": ["BluePillUsbConsoleTests", "BlackPillUsbConsoleTests", "H743UsbConsoleTests", "Nrf52840UsbConsoleTests",
         "Rp2350UsbConsoleTests", "BluePillExampleTests", "BlackPillExampleTests", "H743ExampleTests", "Nrf52840ExampleTests",
         "Rp2350ExampleTests", "BluePillUsbRenodeTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests", "Nrf52840UsbRenodeTests",
-        "Rp2350UsbSimulatorTests"] },
+        "Rp2350UsbSimulatorTests", "Stm32UsbConsoleImageTests"] },
 
     // Uart.Close's and DetectBaud's part of the runtime (built in only for a program that calls them): their tests, the
     // contract's links
@@ -127,7 +127,7 @@
     // the WeAct MiniSTM32H743's STM32H743VI on the ARMv7-M base (its own group, its examples)
     { "paths": ["src/ChipSharp.Runtime.Stm32h743/**"], "tests": ["stm32h743:", "h743"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
-    { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
+    { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4", "AvrUartLineSimulatorTests"] },
     { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
     { "paths": ["src/ChipSharp.Runtime.Padauk/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
@@ -184,6 +184,10 @@
     // the chips' descriptions and the headers made of them
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
 
+    // LIN's commander and responder: the components' tests, the LIN runs in rp2040js (a header and an answer through
+    // Uart, the example on two Picos), the live firmware's examples
+    { "paths": ["src/ChipSharp.Components/Lin.cs", "src/ChipSharp.Components/LinCommander.cs",
+        "src/ChipSharp.Components/LinResponder.cs"], "tests": ["components:", "UartLinSimulatorTests", "LiveExampleTests"] },
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "PartsPackExampleTests", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
@@ -276,7 +280,7 @@
         "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "PdkWordsTests"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:",
-        "PinWarningCheckTests", "BleCheckTests"] },
+        "PinWarningCheckTests", "BleCheckTests", "EspIdfRiscv", "EspIdfCheckTests", "EspIdfBuildTests", "WifiCheckTests"] },
     // the ESP32-C5 Mini: its own tests, the lists of the boards with a flasher and with the live loader, and flash's
     // messages, which name its port and buttons
     { "paths": ["targets/board/esp32c5-mini.json"], "tests": ["Esp32c5MiniBoardTests", "targets:",
@@ -284,9 +288,11 @@
     // the C6 and C3 SuperMinis: their chips' tests, and the warnings on their strapping pins and flash's messages, which
     // name their port and buttons
     { "paths": ["targets/chip/esp32c6.json", "targets/board/esp32c6-supermini.json"], "tests": ["esp32c6", "targets:",
-        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests"] },
+        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests", "EspIdfRiscv", "EspIdfCheckTests", "EspIdfBuildTests",
+        "WifiCheckTests"] },
     { "paths": ["targets/chip/esp32c3.json", "targets/board/esp32c3-supermini.json"], "tests": ["esp32c3", "targets:",
-        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests"] },
+        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests", "EspIdfRiscv", "EspIdfCheckTests", "EspIdfBuildTests",
+        "WifiCheckTests"] },
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     // the CH32V003 core board: its own tests, the lists of the boards with a flasher and with the live loader, and the
     // tests that go through every board file (its pin warning, no DAC)
@@ -383,11 +389,15 @@
         "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
         "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
         "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
+    // the LIN example: its run on two simulated Picos, the lists of the Pico's examples (the RP2350-Zero's twins, the
+    // interpreter's), and the live firmware's
+    { "paths": ["examples/pico-lin/**"], "tests": ["UartLinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
+        "LiveExampleTests", "PinWarningCheckTests"] },
     // the networking's and packs D and E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples
     // (the RP2350-Zero's twins, the interpreter's), and the live firmware's
     { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
         "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
-        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lin/**", "examples/pico-lora-sx1262/**",
+        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lora-sx1262/**",
         "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
       "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
     // the PC's network example (MQTT over Net)
@@ -412,6 +422,11 @@
     { "paths": ["examples/attiny85-*/**", "examples/digispark-*/**"], "tests": ["Attiny85ExampleTests"] },
     { "paths": ["examples/padauk-*/**"], "tests": ["PadaukExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
+    // the RISC-V chips' Wi-Fi and networking examples (Wi-Fi wave 2's D2): ESP-IDF apps, their own tests, which the chips'
+    // example tests leave out
+    { "paths": ["examples/esp32c3-wifi/**", "examples/esp32c3-web-get/**", "examples/esp32c6-wifi/**",
+        "examples/esp32c6-web-get/**", "examples/esp32c5-wifi/**", "examples/esp32c5-web-get/**"],
+      "tests": ["EspIdfRiscvExampleTests", "Esp32c3ExampleTests", "Esp32c5ExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
     // the ESP32-C6 SuperMini's own WS2812 on its RMT (before the C6's other examples: the first rule that matches maps a
     // file): its build and run (Esp32c6ExampleTests), the chip's WS2812 tests, and the boards' LED examples' check

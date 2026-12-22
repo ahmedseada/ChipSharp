@@ -21,7 +21,7 @@
 // counts ("pinFunctions"."pulseCounter"), 8 or 4 at once ("pulseCounter"). Its registers are ESP-IDF's pcnt_dev_t
 // (soc/<chip>/register/soc/pcnt_struct.h: conf_unit[u].conf0-2, cnt_unit[u], int_raw, int_ena, int_clr, ctrl, the same
 // names on both chips) with the bits of soc/<chip>/register/soc/pcnt_reg.h; its clock and reset under ESP-IDF's lock
-// (pcnt_ll_enable_bus_clock and pcnt_ll_reset_register in PERIPH_RCC_ATOMIC: SYSTEM_PERIP_CLK_EN0 bit 10 on the S3,
+// (pcnt_ll_enable_bus_clock and pcnt_ll_reset_register in PERIPH_RCC_ATOMIC: PCR_PCNT_CONF on the C6, SYSTEM_PERIP_CLK_EN0 bit 10 on the S3,
 // DPORT_PERIP_CLK_EN's PCNT bit on the ESP32, both shared with ESP-IDF's drivers on core 0).
 //
 // A unit as the freestanding builds set it: channel 0 adds 1 at each rising edge (POS_MODE 1), whatever its control input;
@@ -123,23 +123,46 @@ static unsigned int counter_signal(unsigned int unit)
 // GPIO_MATRIX_CONST_ZERO_INPUT, the ESP32's 0x30, the S3's 0x3c)
 static void counter_disconnect(unsigned int unit)
 {
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+    espidf_connect_input((int)GPIO_MATRIX_CONST_ZERO_INPUT, counter_signal(unit)); // the C6's 0x3c (D2)
+#else
     GPIO.func_in_sel_cfg[counter_signal(unit)].val = GPIO_MATRIX_CONST_ZERO_INPUT | ESPIDF_IN_SEL_MATRIX;
+#endif
 }
 
-// Gate's look at a unit's count register: an L32I and an EXTUI of its low 16 bits, with no MEMW before them
+// Gate's look at a unit's count register: an L32I and an EXTUI of its low 16 bits, with no MEMW before them; on the RISC-V
+// chips (the C6: D2) a load and its low 16 bits, as the freestanding espressif_pulse_counter.h has them
 static inline __attribute__((always_inline)) unsigned int counter_peek(volatile uint32_t *counter)
 {
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+    return *counter & 0xffffu;
+#else
     unsigned int value;
     __asm__ volatile("l32i %0, %1, 0\n\textui %0, %0, 0, 16" : "=r"(value) : "r"(counter));
     return value;
+#endif
 }
 
 // Gate's two waits, in assembly so that their cycles are known: rounds of four looks at the count register, a look an
 // L32I, an EXTUI of the low 16 bits and a branch not taken, a round's end a decrement and a branch back; the look that
 // finds the edge branches to the store of the output's bit (GPIO_OUT_W1TS or W1TC). So the output changes within a
 // round's longest gap between two looks, a taken branch and a store after the edge reaches the register.
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// The RISC-V chips' (the C6's: D2): an LW, an AND with 0xffff, a branch, as the freestanding espressif_pulse_counter.h's
+#define COUNTER_LOOK(branch, against) \
+    "lw %[raw], 0(%[counter])\n\tand %[raw], %[raw], %[mask]\n\t" branch " %[raw], %[" against "], 5f\n\t"
+#define COUNTER_SET_ROUNDS "li %[rounds], 16\n"
+#define COUNTER_KEEP "mv %[value], %[raw]\n"
+#define COUNTER_STORE "sw %[bit], 0(%[port])\n"
+#define COUNTER_MASK , [mask] "r"(0xffffu)
+#else
 #define COUNTER_LOOK(branch, against) \
     "l32i %[raw], %[counter], 0\n\textui %[raw], %[raw], 0, 16\n\t" branch " %[raw], %[" against "], 5f\n\t"
+#define COUNTER_SET_ROUNDS "movi %[rounds], 16\n"
+#define COUNTER_KEEP "mov %[value], %[raw]\n"
+#define COUNTER_STORE "s32i %[bit], %[port], 0\n"
+#define COUNTER_MASK
+#endif
 
 // Up to 16 rounds for a value of the register other than last, the output written right after the look that finds it:
 // the value found, or last after 64 looks that found none (the caller looks at the time, then comes back).
@@ -149,7 +172,7 @@ static inline __attribute__((always_inline)) unsigned int counter_watch(volatile
     unsigned int raw;
     unsigned int rounds;
     __asm__ volatile(
-        "movi %[rounds], 16\n"
+        COUNTER_SET_ROUNDS
         "1:\n\t"
         COUNTER_LOOK("bne", "last") COUNTER_LOOK("bne", "last")
         COUNTER_LOOK("bne", "last") COUNTER_LOOK("bne", "last")
@@ -157,10 +180,10 @@ static inline __attribute__((always_inline)) unsigned int counter_watch(volatile
         "bnez %[rounds], 1b\n\t"
         "j 6f\n"
         "5:\n\t"
-        "s32i %[bit], %[port], 0\n"
+        COUNTER_STORE
         "6:\n"
         : [raw] "=&r"(raw), [rounds] "=&r"(rounds)
-        : [counter] "r"(counter), [last] "r"(last), [port] "r"(port), [bit] "r"(bit)
+        : [counter] "r"(counter), [last] "r"(last), [port] "r"(port), [bit] "r"(bit) COUNTER_MASK
         : "memory");
     return raw;
 }
@@ -178,9 +201,9 @@ static inline __attribute__((always_inline)) unsigned int counter_reach(volatile
     __asm__ volatile(
         "j 2f\n"
         "1:\n\t"
-        "mov %[value], %[raw]\n"
+        COUNTER_KEEP
         "2:\n\t"
-        "movi %[rounds], 16\n"
+        COUNTER_SET_ROUNDS
         "3:\n\t"
         COUNTER_LOOK("bgeu", "goal") COUNTER_LOOK("bgeu", "goal")
         COUNTER_LOOK("bgeu", "goal") COUNTER_LOOK("bgeu", "goal")
@@ -189,10 +212,10 @@ static inline __attribute__((always_inline)) unsigned int counter_reach(volatile
         "bnez %[rounds], 3b\n\t"
         "j 6f\n"
         "5:\n\t"
-        "s32i %[bit], %[port], 0\n"
+        COUNTER_STORE
         "6:\n"
         : [raw] "=&r"(raw), [rounds] "=&r"(rounds), [value] "+r"(value)
-        : [counter] "r"(counter), [goal] "r"(goal), [port] "r"(port), [bit] "r"(bit)
+        : [counter] "r"(counter), [goal] "r"(goal), [port] "r"(port), [bit] "r"(bit) COUNTER_MASK
         : "memory");
     *seen = value;
     return raw;
@@ -574,8 +597,14 @@ chipsharp_i32 ChipSharp_Runtime_PulseCounterGate(chipsharp_i32 pin, chipsharp_i3
 
     ChipSharp_Runtime_PinWrite(output, 0);
     ChipSharp_Runtime_PinOutput(output);
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+    // the C6's 31 pins are in one bank: GPIO_OUT_W1TS and W1TC alone (D2)
+    volatile uint32_t *set = (volatile uint32_t *)&GPIO.out_w1ts;
+    volatile uint32_t *clear = (volatile uint32_t *)&GPIO.out_w1tc;
+#else
     volatile uint32_t *set = output < 32 ? (volatile uint32_t *)&GPIO.out_w1ts : (volatile uint32_t *)&GPIO.out1_w1ts.val;
     volatile uint32_t *clear = output < 32 ? (volatile uint32_t *)&GPIO.out_w1tc : (volatile uint32_t *)&GPIO.out1_w1tc.val;
+#endif
     unsigned int bit = 1u << ((unsigned int)output & 31u);
 
     // the unit counts the pin's falling edges (NEG_MODE 1), from 0, wrapping where counter_gate_wrap says

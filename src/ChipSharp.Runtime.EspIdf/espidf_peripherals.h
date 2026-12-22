@@ -34,6 +34,15 @@
 // espidf_xtensa.c's set_pull and select_gpio do; and its UARTs, I2C and SPI controllers and RMT count the APB, which
 // ESP-IDF runs at 80 MHz with the CPU at 160 MHz (soc/esp32/include/soc/soc.h APB_CLK_FREQ; the freestanding runtime runs
 // it at the crystal's 40 MHz), not the crystal.
+//
+// Since Wi-Fi wave 2's piece D2, the RISC-V chips' too (the runtime "espidf-riscv": the ESP32-C3, C6 and C5,
+// espidf_riscv.c), under CONFIG_IDF_TARGET_ARCH_RISCV below and in each file, the S3's and the ESP32's lines as they were.
+// On them (the freestanding esp32c3, esp32c6 and esp32c5 runtimes' chip headers, esp32c3_chip.h and the rest, whose texts
+// and rules these follow): one core, which the program shares with ESP-IDF's Wi-Fi, so an interrupt is allocated on it
+// whoever asks, and "held off" is mstatus.MIE (espidf_riscv.c's interrupts_off, the same); every pin can drive; the GPIO
+// matrix's input select is a field of another width on each (in_sel and sig_in_sel: the C3's bit 6, the C6's 7, the C5's
+// 8), so it is written through ESP-IDF's gpio_ll rather than as a number; the crystal is 40 MHz on the C3 and the C6 and
+// 48 MHz on the C5 (soc_caps.h SOC_XTAL_SUPPORT_40M, SOC_XTAL_SUPPORT_48M), and the peripherals count it.
 
 #ifndef ESPIDF_PERIPHERALS_H
 #define ESPIDF_PERIPHERALS_H
@@ -45,7 +54,7 @@
 #include "hal/gpio_types.h"
 #include "chipsharp_espidf.h"
 
-#if !CONFIG_IDF_TARGET_ESP32S3 && !CONFIG_IDF_TARGET_ESP32
+#if !CONFIG_IDF_TARGET_ESP32S3 && !CONFIG_IDF_TARGET_ESP32 && !CONFIG_IDF_TARGET_ARCH_RISCV
 #error "espidf_peripherals.h: the peripherals of an ESP-IDF build are the ESP32-S3's and the ESP32's (Wi-Fi wave 2, E1 and E2b)"
 #endif
 
@@ -73,15 +82,32 @@ int64_t esp_timer_get_time(void);
 // the PLL (soc/esp32/include/soc/soc.h APB_CLK_FREQ; the TRM v5, 3.2.3: APB_CLK is 80 MHz whenever the CPU runs from the
 // PLL; ESP-IDF changes it only with power management, CONFIG_PM_ENABLE, which the runtime's sdkconfig leaves off)
 #define ESPIDF_APB_HZ ((unsigned int)APB_CLK_FREQ)
-#else
+#elif CONFIG_IDF_TARGET_ESP32S3
 // How the messages name the chip and its pins (the freestanding S3's esp32s3_chip.h: ESP_CHIP_NAME, ESP_PINS_TEXT)
 #define ESPIDF_CHIP_NAME "ESP32-S3"
 #define ESPIDF_PINS_TEXT "GPIO0 to GPIO21 and GPIO26 to GPIO48"
+#elif CONFIG_IDF_TARGET_ESP32C3
+// The RISC-V chips (D2): how the messages name each and its pins, the freestanding runtimes' ESP_CHIP_NAME and
+// ESP_PINS_TEXT (esp32c3_chip.h, esp32c6_chip.h, esp32c5_chip.h)
+#define ESPIDF_CHIP_NAME "ESP32-C3"
+#define ESPIDF_PINS_TEXT "GPIO0 to GPIO21"
+#elif CONFIG_IDF_TARGET_ESP32C6
+#define ESPIDF_CHIP_NAME "ESP32-C6"
+#define ESPIDF_PINS_TEXT "GPIO0 to GPIO30"
+#elif CONFIG_IDF_TARGET_ESP32C5
+#define ESPIDF_CHIP_NAME "ESP32-C5"
+#define ESPIDF_PINS_TEXT "GPIO0 to GPIO28"
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32C5
+// The C5's 48 MHz crystal, its peripherals' clock (soc_caps.h SOC_XTAL_SUPPORT_48M; the freestanding esp32c5_chip.h's
+// C5_XTAL_HZ), so a bus's speed is the freestanding build's (D2)
+#define ESPIDF_XTAL_HZ 48000000u
+#else
 // The 40 MHz crystal, the clock of the three (the chip takes no other: soc_caps.h SOC_XTAL_SUPPORT_40M), so a bus's speed
 // does not depend on APB (80 MHz under ESP-IDF at 160 MHz) or the CPU's clock, and is the freestanding build's
 #define ESPIDF_XTAL_HZ 40000000u
+#endif
 
 // The time limits are kept in ticks of 1/16 microsecond, as the freestanding S3 keeps them in SYSTIMER's (esp32s3_chip.h:
 // 16 a microsecond), from esp_timer's microseconds
@@ -92,6 +118,24 @@ static inline unsigned long long espidf_ticks(void)
     return (unsigned long long)esp_timer_get_time() * ESPIDF_TICKS_PER_MICROSECOND;
 }
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// mstatus.MIE cleared: every interrupt of the one core held off, around what a handler must not see half done
+// (espidf_riscv.c's interrupts_off, the same); returns MIE as it was (8 on, 0 off), which espidf_interrupts_back takes
+static inline unsigned int espidf_interrupts_off(void)
+{
+    unsigned int status;
+    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(status) : : "memory");
+    return status & 8u;
+}
+
+static inline void espidf_interrupts_back(unsigned int was)
+{
+    if (was != 0)
+    {
+        __asm__ volatile("csrsi mstatus, 8" : : : "memory");
+    }
+}
+#else
 // PS.INTLEVEL raised to 3 (XCHAL_EXCM_LEVEL, core-isa.h): this core's level-1 to level-3 interrupts held off, around what a
 // handler on this core must not see half done (espidf_xtensa.c's interrupts_off, the same); PS back as it was
 static inline unsigned int espidf_interrupts_off(void)
@@ -105,6 +149,7 @@ static inline void espidf_interrupts_back(unsigned int ps)
 {
     __asm__ volatile("wsr %0, PS\n\trsync" : : "r"(ps) : "memory");
 }
+#endif
 
 #if CONFIG_IDF_TARGET_ESP32
 // GPIO 0-19, 21-23, 25-27 and 32-39: soc_caps.h's SOC_GPIO_VALID_GPIO_MASK (through hal/gpio_types.h GPIO_IS_VALID_GPIO)
@@ -210,6 +255,18 @@ static inline void espidf_connect_output(int pin, unsigned int signal)
     GPIO.func_out_sel_cfg[pin].val = signal;
 }
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// The peripheral's input signal reads the pin: GPIO_FUNCn_IN_SEL_CFG's pin first, then SIG_IN_SEL (the matrix's), with
+// interrupts off between, through gpio_ll (its field is bit 6, 7 or 8 on the three: the freestanding runtimes'
+// ESP_IN_SEL_MATRIX 0x40, 0x80, 0x100)
+static inline void espidf_connect_input(int pin, unsigned int signal)
+{
+    unsigned int was = espidf_interrupts_off();
+    gpio_ll_set_input_signal_matrix_source(&GPIO, signal, (uint32_t)pin, false);
+    gpio_ll_set_input_signal_from(&GPIO, signal, true);
+    espidf_interrupts_back(was);
+}
+#else
 // GPIO_FUNCn_IN_SEL_CFG's SIG_IN_SEL (bit 7): the input signal comes through the GPIO matrix (soc/gpio_struct.h,
 // func_in_sel_cfg's sig_in_sel; the freestanding S3's ESP_IN_SEL_MATRIX)
 #define ESPIDF_IN_SEL_MATRIX 0x80u
@@ -219,8 +276,9 @@ static inline void espidf_connect_input(int pin, unsigned int signal)
 {
     GPIO.func_in_sel_cfg[signal].val = (uint32_t)pin | ESPIDF_IN_SEL_MATRIX;
 }
+#endif
 
-// ---- What espidf_xtensa.c gives the peripherals' files ---------------------------------------------------------------
+// ---- What espidf_xtensa.c gives the peripherals' files (espidf_riscv.c on the RISC-V chips) --------------------------
 
 // Runs an event's entry (the program's chipsharp_isr_irq<n>) from an interrupt's handler on the program's task's stack,
 // as the timer's and the pin's run
