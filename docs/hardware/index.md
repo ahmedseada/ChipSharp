@@ -24,7 +24,7 @@ chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External fl
 Bluetooth LE on the chip's own radio, a beacon or a GATT peripheral and the Nordic UART Service (`Ble`, `BleSerial`:
 [Bluetooth LE](ble.md); on the PC's stand-in, and on the nRF52840 SuperMini through its SoftDevice: beacons, the GATT peripheral and BleSerial), and the
 board as a USB keyboard, mouse, gamepad, MIDI device or drive beside a console on the chip's own USB port
-(`UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk`: [USB devices](usb-devices.md)). Every method is static and takes numbers and
+(`UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk`: [USB devices](usb-devices.md)), the network's sockets (`Net`, `IpEndPoint`, `NetError`: [Networking](net.md)), the Wi-Fi radio as an access point (`WifiAccessPoint`: [Wi-Fi access point](wifi-access-point.md)) and ESP-NOW between ESP32s (`EspNow`, `MacAddress`: [ESP-NOW](esp-now.md)), the API and its check so far. Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:

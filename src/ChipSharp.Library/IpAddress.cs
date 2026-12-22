@@ -20,7 +20,58 @@ internal readonly struct IpAddress
 
     public static IpAddress None => default;
 
+    public static IpAddress Loopback => new(127, 0, 0, 1);
+
+    public static IpAddress Broadcast => new(255, 255, 255, 255);
+
     public uint Value => _value;
+
+    /// <summary>Four decimal numbers of 0 to 255 between dots, nothing else: as ChipSharp.Hardware's (the same code).</summary>
+    public static bool TryParse(string text, out IpAddress address)
+    {
+        address = None;
+        if (text is null)
+        {
+            return false;
+        }
+
+        uint value = 0;
+        var part = 0;
+        var digits = 0;
+        var dots = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c >= '0' && c <= '9')
+            {
+                part = part * 10 + (c - '0');
+                digits++;
+                if (digits > 3 || part > 255)
+                {
+                    return false;
+                }
+            }
+            else if (c == '.' && digits > 0 && dots < 3)
+            {
+                value = value << 8 | (uint)part;
+                part = 0;
+                digits = 0;
+                dots++;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (digits == 0 || dots != 3)
+        {
+            return false;
+        }
+
+        address = new IpAddress(value << 8 | (uint)part);
+        return true;
+    }
 
     public bool Equals(IpAddress other) => _value == other._value;
 
@@ -76,8 +127,8 @@ internal readonly struct IpAddress
         return counted.Length;
     }
 
-    /// <summary>The dotted form: each byte in decimal with no leading zeros, a '.' between.</summary>
-    private void Write(ref DateTimeText text)
+    /// <summary>The dotted form: each byte in decimal with no leading zeros, a '.' between (IpEndPoint's text too).</summary>
+    internal void Write(ref DateTimeText text)
     {
         for (var shift = 24; shift >= 0; shift -= 8)
         {

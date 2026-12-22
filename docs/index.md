@@ -58,6 +58,9 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
+- [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: the API and its check so far
+- [Wi-Fi access point](hardware/wifi-access-point.md): WifiAccessPoint and IWifiAccessPoint: the API and its check so far
+- [ESP-NOW](hardware/esp-now.md): EspNow and MacAddress, messages between ESP32s: the API and its check so far
 - [USB devices](hardware/usb-devices.md): `UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk` and `UsbDrive`, which boards have them, and the USB ids
 - [I2S audio](hardware/i2s.md): digital audio from microphones and to amplifiers, the chip the bus's controller, with DMA (the RP2040's and the RP2350's PIO, the ESP32's and the ESP32-S3's I2S)
 - [Names, not numbers](hardware/names.md): I2C register values and SPI bytes with no buffer, Bits, every I2C part's address by name, colours (Color, Rgb, Hsv), Bluetooth's assigned numbers (BleCompany, BleService, BleCharacteristic), named flags, and check's hints, the bytes themselves (params), pictures drawn as text (Picture.Row)

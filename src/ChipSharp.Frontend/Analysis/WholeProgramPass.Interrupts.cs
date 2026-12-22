@@ -133,8 +133,11 @@ public static partial class WholeProgramPass
 
             foreach (var instruction in method.Body?.Instructions ?? [])
             {
-                // ExternalFlash's Read, Write and Erase call its Size too (the library's range check): one problem a place
+                // ExternalFlash's Read, Write and Erase call its Size too (the library's range check): one problem a place;
+                // so do Net's members (Connect by name resolves first, Receive reads the sender after), the access
+                // point's and ESP-NOW's, one for each class
                 var flashInHandler = false;
+                HashSet<Unsupported>? networkInHandler = null;
                 foreach (var external in RuntimeCalls(instruction))
                 {
                     if (Interrupts.Starters.TryGetValue(external.DisplayName, out var started) && !handled.Contains(started))
@@ -150,6 +153,16 @@ public static partial class WholeProgramPass
                             {
                                 problems.Add(Problem.At(method, instruction, Unsupported.ExternalFlashInHandler));
                                 flashInHandler = true;
+                            }
+
+                            continue;
+                        }
+
+                        if (NetworkInHandler(external.DisplayName) is { } network)
+                        {
+                            if ((networkInHandler ??= []).Add(network))
+                            {
+                                problems.Add(Problem.At(method, instruction, network));
                             }
 
                             continue;
@@ -194,6 +207,16 @@ public static partial class WholeProgramPass
             }
         }
     }
+
+    /// <summary>
+    /// The handler problem of a runtime function of Net, WifiAccessPoint or EspNow (one message for each class, whichever
+    /// of its functions a place runs); null for any other.
+    /// </summary>
+    private static Unsupported? NetworkInHandler(string external) =>
+        external.StartsWith("ChipSharp.Runtime.Net", StringComparison.Ordinal) ? Unsupported.NetInHandler
+        : external.StartsWith("ChipSharp.Runtime.AccessPoint", StringComparison.Ordinal) ? Unsupported.AccessPointInHandler
+        : external.StartsWith("ChipSharp.Runtime.EspNow", StringComparison.Ordinal) ? Unsupported.EspNowInHandler
+        : null;
 
     /// <summary>
     /// <paramref name="roots"/> and every method of <paramref name="program"/> they reach through calls (constructors

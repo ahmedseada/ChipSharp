@@ -75,6 +75,21 @@
 
 **ChipSharp.Hardware**
 
+- Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
+  own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
+  `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a
+  `NetError`: `Timeout`, `NotFound`, `Refused`, `Closed`, `NoNetwork`, `NoSocket`, ...) and `MaxSockets`; sockets are
+  numbers, every wait has a timeout, nothing allocates. `IpEndPoint` (an address and a port, printed `10.0.2.2:8080`
+  with no heap), `IpAddress.Loopback`, `Broadcast` and `TryParse`. `WifiAccessPoint` (`Start`, `Stop`, `IsStarted`,
+  `Address`, `Stations`), the radio as a network of the board's own; `EspNow` (`Start`, `Stop`, `Send`, `Receive`,
+  `Available`, `Address`) and `MacAddress` (printed `24:0a:c4:12:34:56`, `TryParse`, `Broadcast`), messages between
+  ESP32s by MAC address. ChipSharp.Components: `INetwork`, `Net`'s members as an interface, with `NetStack`, the
+  target's own stack; `IWifiAccessPoint`, which `WifiRadio` is too. `chipsharp check` refuses `Net`, `WifiAccessPoint`
+  and `EspNow` on every target, saying whether it has no radio, a radio ChipSharp does not drive yet, or Wifi but not
+  this yet, and refuses each member that waits in an interrupt handler (every member of `Net`). The PC's sockets,
+  ESP-IDF's lwIP on the ESP32-S3 and ESP32, ESP-AT modems, and HTTP, MQTT and SNTP clients come next. Every program
+  that does not use them builds as before, byte for byte (docs/hardware/net.md, wifi-access-point.md, esp-now.md).
+
 - I2S audio, step 1 (new): `I2s.Open(bus, sck, ws, dataIn, dataOut, sampleRate, bits, channels)` makes the chip the
   bus's controller in the Philips format, receiving and/or sending as the data pins say (-1 for none), 8 to 96 kHz,
   16- or 32-bit slots; `Read` and `Write` take spans of `short` or `int` (a sample left-aligned: a short a slot's top 16

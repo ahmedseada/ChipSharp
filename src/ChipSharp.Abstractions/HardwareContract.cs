@@ -445,6 +445,71 @@ public static class HardwareContract
             with { Interpreter = false },
         Call("USB disk", "usbClasses", "UsbDiskConnected", $"{ChipRuntime}.UsbDiskConnected", I32)
             with { Interpreter = false },
+        // ChipSharp.Hardware.Net (ChipSharp.Library's ChipRuntime.Net...): the network's sockets on the target's own IP
+        // stack, TCP both ways, UDP and names; every function waits for the stack or reads its state under the stack's
+        // lock, so none is reentrant and a handler calls none; no target has them yet (no file says "net": true); the
+        // native code's only (see Interpreter)
+        Wait("Networking", "net", "NetResolve", $"{ChipRuntime}.NetResolve", U32, ("host", HardwareType.Bytes),
+            ("host_count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetConnect", $"{ChipRuntime}.NetConnect", I32, ("address", U32), ("port", I32),
+            ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetListen", $"{ChipRuntime}.NetListen", I32, ("port", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetAccept", $"{ChipRuntime}.NetAccept", I32, ("listener", I32), ("timeout", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetWrite", $"{ChipRuntime}.NetWrite", I32, ("socket", I32), ("data", HardwareType.Bytes),
+            ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetRead", $"{ChipRuntime}.NetRead", I32, ("socket", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetAvailable", $"{ChipRuntime}.NetAvailable", I32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetConnected", $"{ChipRuntime}.NetConnected", I32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetRemoteAddress", $"{ChipRuntime}.NetRemoteAddress", U32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetRemotePort", $"{ChipRuntime}.NetRemotePort", I32, ("socket", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetOpenUdp", $"{ChipRuntime}.NetOpenUdp", I32, ("local_port", I32))
+            with { Interpreter = false },
+        Wait("Networking", "net", "NetSend", $"{ChipRuntime}.NetSend", I32, ("socket", I32), ("address", U32), ("port", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetReceive", $"{ChipRuntime}.NetReceive", I32, ("socket", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetClose", $"{ChipRuntime}.NetClose", Void, ("socket", I32)) with { Interpreter = false },
+        Wait("Networking", "net", "NetError", $"{ChipRuntime}.NetError", I32) with { Interpreter = false },
+        Wait("Networking", "net", "NetSockets", $"{ChipRuntime}.NetSockets", I32) with { Interpreter = false },
+
+        // ChipSharp.Hardware.WifiAccessPoint (ChipSharp.Library's ChipRuntime.AccessPoint...): the Wi-Fi radio as an access
+        // point; Start and Stop wait for the radio, the reads read static state; named AccessPoint, not Wifi..., so that
+        // the ESP-IDF build's Wifi feature (whose functions are those that start ChipSharp.Runtime.Wifi) does not need
+        // it; no target has them yet (no file says "wifiAccessPoint": true); the native code's only (see Interpreter)
+        Wait("Wi-Fi access point", "wifiAccessPoint", "AccessPointStart", $"{ChipRuntime}.AccessPointStart", I32,
+            ("name", HardwareType.Bytes), ("name_count", I32), ("password", HardwareType.Bytes), ("password_count", I32),
+            ("channel", I32), ("max_stations", I32)) with { Interpreter = false },
+        Wait("Wi-Fi access point", "wifiAccessPoint", "AccessPointStop", $"{ChipRuntime}.AccessPointStop", Void)
+            with { Interpreter = false },
+        Call("Wi-Fi access point", "wifiAccessPoint", "AccessPointStarted", $"{ChipRuntime}.AccessPointStarted", I32)
+            with { Interpreter = false },
+        Call("Wi-Fi access point", "wifiAccessPoint", "AccessPointAddress", $"{ChipRuntime}.AccessPointAddress", U32)
+            with { Interpreter = false },
+        Call("Wi-Fi access point", "wifiAccessPoint", "AccessPointStations", $"{ChipRuntime}.AccessPointStations", I32)
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.EspNow (ChipSharp.Library's ChipRuntime.EspNow...): messages between ESP32s by MAC address,
+        // a MAC as two numbers (its first two bytes, its last four); Start and Stop wait for the radio, Send for the
+        // peer's acknowledgement; Receive, Available and the reads take the glue's queue under a spinlock, which a handler
+        // may take; no target has them yet (no file says "espNow": true); the native code's only (see Interpreter)
+        Wait("ESP-NOW", "espNow", "EspNowStart", $"{ChipRuntime}.EspNowStart", I32, ("channel", I32))
+            with { Interpreter = false },
+        Wait("ESP-NOW", "espNow", "EspNowStop", $"{ChipRuntime}.EspNowStop", Void) with { Interpreter = false },
+        Wait("ESP-NOW", "espNow", "EspNowSend", $"{ChipRuntime}.EspNowSend", I32, ("peer_high", I32), ("peer_low", U32),
+            ("data", HardwareType.Bytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowReceive", $"{ChipRuntime}.EspNowReceive", I32,
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowSenderHigh", $"{ChipRuntime}.EspNowSenderHigh", I32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowSenderLow", $"{ChipRuntime}.EspNowSenderLow", U32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowAvailable", $"{ChipRuntime}.EspNowAvailable", I32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowAddressHigh", $"{ChipRuntime}.EspNowAddressHigh", I32) with { Interpreter = false },
+        Call("ESP-NOW", "espNow", "EspNowAddressLow", $"{ChipRuntime}.EspNowAddressLow", U32) with { Interpreter = false },
 
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
