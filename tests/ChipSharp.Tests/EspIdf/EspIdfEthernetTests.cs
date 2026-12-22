@@ -93,9 +93,10 @@ public sealed partial class EspIdfEthernetTests(ITestOutputHelper output) : IDis
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("Ethernet", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Ethernet needs the board's own Ethernet port, and the target '{board}' has " +
             "none: 7 places in Program.Main", line);
-        Assert.EndsWith("Build the program for an ESP32 board with one (-t wt32-eth01, -t olimex-esp32-poe), where a " +
-            "program that uses Ethernet is built with ESP-IDF. On this board, a W5500 module on an SPI bus has Net's members, " +
-            "with DHCP or a fixed address: ChipSharp.Components.W5500 (docs/components/ethernet.md).", line);
+        Assert.EndsWith("Build the program for a board with one (-t wt32-eth01, -t olimex-esp32-poe, -t nucleo-h743zi2, " +
+            "-t weact-h743-lan8720): the ESP32's through ESP-IDF, the STM32H743's through lwIP. On this board, a W5500 module " +
+            "on an SPI bus has Net's members, with DHCP or a fixed address: ChipSharp.Components.W5500 " +
+            "(docs/components/ethernet.md).", line);
     }
 
     [Fact]

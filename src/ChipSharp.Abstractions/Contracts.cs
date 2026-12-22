@@ -188,6 +188,18 @@ public interface ICanRuntime
 }
 
 /// <summary>
+/// A chip runtime whose own Ethernet MAC runs under lwIP (its target's <c>"ethernet": true</c>: the STM32H743's, native
+/// Ethernet B): the chip's files a program that calls Ethernet or Net adds to the runtime's (<see cref="IArchRuntime.Startup"/>),
+/// the driver src/ChipSharp.Runtime.Shared/chipsharp_eth.h asks for, beside the Net core, ChipSharp's lwIP port and lwIP's
+/// own files (<see cref="EthernetRuntime"/>). Only such a program has them, so every other is built from the same files.
+/// </summary>
+public interface IEthernetRuntime
+{
+    /// <summary>The chip's Ethernet files, for <paramref name="target"/>.</summary>
+    RuntimeSources Ethernet(TargetDescription target);
+}
+
+/// <summary>
 /// A chip runtime that has ChipSharp.Hardware.CameraBus (its target's <c>"camera"</c>): the files a program that calls
 /// CameraBus adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
 /// ChipSharp_Runtime_CameraBus... functions. Only such a program has them (<see cref="CameraBusRuntime.UsedBy"/>), so a

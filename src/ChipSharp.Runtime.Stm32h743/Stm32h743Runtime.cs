@@ -35,7 +35,8 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime, IUsbClassRuntime, ISdBusRuntime, ICanRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime, IUsbClassRuntime, ISdBusRuntime, ICanRuntime,
+    IEthernetRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -152,6 +153,146 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
     }
 
     /// <summary>
+    /// The C file of the Ethernet MAC (ETH) with the board's RMII PHY, the driver chipsharp_eth.h asks for, under lwIP
+    /// (native Ethernet B); only a program that uses Ethernet or Net on a board whose file names its port has it
+    /// (<see cref="EthernetRuntime"/>), with <see cref="EthernetBoardHeaderFileName"/>.
+    /// </summary>
+    public const string EthernetFileName = "stm32h743_eth.c";
+
+    /// <summary>The header of the board's Ethernet pins, PHY address and DMA memory (<see cref="EthernetBoardHeader"/>).</summary>
+    public const string EthernetBoardHeaderFileName = "stm32h743_eth_board.h";
+
+    /// <summary>
+    /// The header of a board that differs from the WeAct MiniSTM32H743 the runtime's defaults are (<see cref="BoardHeader"/>);
+    /// stm32h743_chip.h includes it where the build has it.
+    /// </summary>
+    public const string BoardHeaderFileName = "stm32h743_board.h";
+
+    /// <summary>The bytes the Ethernet driver's descriptors and buffers take of the board's DMA memory: 8 of 16 and 8 of 1536.</summary>
+    private const ulong EthernetMemoryBytes = 8 * 16 + 8 * 1536;
+
+    /// <summary>The Ethernet files (<see cref="IEthernetRuntime"/>), for a program that uses Ethernet or Net.</summary>
+    public RuntimeSources Ethernet(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([EthernetBoardHeader(target), Source(EthernetFileName)]);
+    }
+
+    /// <summary>
+    /// <see cref="EthernetBoardHeaderFileName"/> from the board's <c>"ethernet"</c> block: the RMII lines' pins (by
+    /// number, port * 16 + bit), the PHY's MDIO address (<c>"auto"</c>: the driver asks each), and the memory region the DMA's
+    /// descriptors and buffers are in (one the board's "link.heap" leaves out, which the DMA reaches):
+    /// <code>
+    /// "ethernet": { "phy": "LAN8742A", "phyAddress": "auto", "mdc": 33, "mdio": 2, "refClk": 1, "crsDv": 7, "rxd0": 36,
+    ///               "rxd1": 37, "txEn": 107, "txd0": 109, "txd1": 29, "dmaMemory": "sram3" }
+    /// </code>
+    /// </summary>
+    /// <exception cref="ChipSharpException">The board names no port, or the block is not of that shape.</exception>
+    public static GeneratedFile EthernetBoardHeader(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        string Where(string key) => $"Target '{target.Name}': 'ethernet{(key.Length > 0 ? "." + key : "")}'";
+        if (target.Settings["ethernet"] is not System.Text.Json.Nodes.JsonObject ethernet)
+        {
+            throw new ChipSharpException($"{Where("")} is missing: a board whose Ethernet runs under lwIP names its pins.");
+        }
+
+        int Pin(string key) => ethernet[key] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out int pin)
+            && pin >= 0 && pin <= 111
+                ? pin
+                : throw new ChipSharpException($"{Where(key)} must be a pin's number, port * 16 + bit (PG11 is 107).");
+        var address = ethernet["phyAddress"] is System.Text.Json.Nodes.JsonValue a && a.TryGetValue(out string? text) && text == "auto"
+            ? -1
+            : ethernet["phyAddress"] is System.Text.Json.Nodes.JsonValue b && b.TryGetValue(out int number) && number >= 0 && number <= 31
+                ? number
+                : throw new ChipSharpException($"{Where("phyAddress")} must be the PHY's MDIO address, 0 to 31, or \"auto\".");
+        var memoryName = target.Setting("ethernet.dmaMemory")
+            ?? throw new ChipSharpException($"{Where("dmaMemory")} must name the memory region of the DMA's descriptors.");
+        if (!target.Memory.TryGetValue(memoryName, out var memory) || memory.Size < EthernetMemoryBytes)
+        {
+            throw new ChipSharpException($"{Where("dmaMemory")} names \"{memoryName}\", which must be one of the board's " +
+                $"memory regions of at least {EthernetMemoryBytes} bytes.");
+        }
+
+        var builder = new System.Text.StringBuilder()
+            .Append("// The board's Ethernet port (Stm32h743Runtime.EthernetBoardHeader, from its file's \"ethernet\")\n");
+        foreach (var (name, key) in new[] { ("MDC", "mdc"), ("MDIO", "mdio"), ("REF_CLK", "refClk"), ("CRS_DV", "crsDv"),
+                     ("RXD0", "rxd0"), ("RXD1", "rxd1"), ("TX_EN", "txEn"), ("TXD0", "txd0"), ("TXD1", "txd1") })
+        {
+            builder.Append(CultureInfo.InvariantCulture, $"#define STM32H743_ETH_{name} {Pin(key)}\n");
+        }
+
+        builder.Append(CultureInfo.InvariantCulture, $"#define STM32H743_ETH_PHY_ADDRESS {address}\n")
+            .Append(CultureInfo.InvariantCulture, $"#define STM32H743_ETH_RAM 0x{memory.Origin:X8}u\n");
+        return new GeneratedFile(EthernetBoardHeaderFileName, builder.ToString());
+    }
+
+    /// <summary>
+    /// <see cref="BoardHeaderFileName"/> for a board that differs from the WeAct MiniSTM32H743 (null for every other: its
+    /// build has no such file, and its code is as it was): its package's ports (<c>"gpioPorts": "A-G"</c>, the LQFP144's), its
+    /// HSE (<c>"hse": { "hz": 8000000, "bypass": true }</c>: a clock from outside, PLL1's divider and multiplier for it so
+    /// that the VCO is at 800 MHz from 4 to 8 MHz in, as with the crystal's 25 MHz / 5), and its serial port 0
+    /// (<c>"uart0": { "usart": 3 }</c>: USART3 on PD8 and PD9).
+    /// </summary>
+    /// <exception cref="ChipSharpException">A setting is not of that shape, or the HSE has no such divider.</exception>
+    public static GeneratedFile? BoardHeader(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var lines = new List<string>();
+        switch (target.Setting("gpioPorts"))
+        {
+            case null or "A-E":
+                break;
+            case "A-G":
+                lines.Add("#define STM32H743_PIN_LAST 111");
+                lines.Add("#define STM32H743_GPIO_FG 1");
+                break;
+            case var other:
+                throw new ChipSharpException($"Target '{target.Name}': 'gpioPorts' is \"{other}\"; it is \"A-E\" (LQFP100) or \"A-G\" (LQFP144).");
+        }
+
+        if (target.Setting("hse.hz") is { } hz)
+        {
+            var hertz = long.Parse(hz, CultureInfo.InvariantCulture);
+            if (hertz != 25_000_000)
+            {
+                // the largest divider that gives PLL1 4 to 8 MHz in and the VCO 800 MHz (8 MHz: / 2, 4 MHz in, * 200)
+                var m = Enumerable.Range(1, 63).Reverse().FirstOrDefault(m => hertz % m == 0
+                    && hertz / m is >= 4_000_000 and <= 8_000_000 && 800_000_000 % (hertz / m) == 0);
+                if (m == 0)
+                {
+                    throw new ChipSharpException($"Target '{target.Name}': an HSE of {hz} Hz cannot bring PLL1's VCO to 800 MHz " +
+                        "from 4 to 8 MHz in.");
+                }
+
+                lines.Add(FormattableString.Invariant($"#define STM32H743_BOARD_PLL_M {m}u"));
+                lines.Add(FormattableString.Invariant($"#define STM32H743_BOARD_PLL_N {800_000_000 / (hertz / m)}u"));
+            }
+        }
+
+        if (target.Setting("hse.bypass") == "true")
+        {
+            lines.Add("#define STM32H743_HSE_BYPASS 1");
+        }
+
+        switch (target.Setting("uart0.usart"))
+        {
+            case null or "1":
+                break;
+            case "3":
+                lines.Add("#define STM32H743_UART0_USART3 1");
+                break;
+            case var other:
+                throw new ChipSharpException($"Target '{target.Name}': 'uart0.usart' is {other}; serial port 0 is USART1 or USART3.");
+        }
+
+        return lines.Count == 0
+            ? null
+            : new GeneratedFile(BoardHeaderFileName, "// The board's differences from the WeAct MiniSTM32H743 (Stm32h743Runtime.BoardHeader, " +
+                "from its file)\n" + string.Concat(lines.Select(line => line + "\n")));
+    }
+
+    /// <summary>
     /// The ARMv7-M start-up, time and helpers, the chip's registers, interrupts and pins, its own runtime functions (the
     /// buses, the analog inputs and PWM among them), the console and the text of floats (the linker leaves out of a
     /// program what it does not use). A board's "clockHz", when it says one, must be the 400 MHz the start-up sets.
@@ -162,7 +303,7 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
         if (target.Setting("clockHz") is { } clock && clock != ClockHertz.ToString(CultureInfo.InvariantCulture))
         {
             throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{clock}\"; the stm32h743 runtime runs the " +
-                $"CPU at {ClockHertz} (PLL1 from a 25 MHz crystal, at voltage scale 1).");
+                $"CPU at {ClockHertz} (PLL1 from the board's HSE, at voltage scale 1).");
         }
 
         // with a heap, the ARMv7-M runtime has the text of floats already (strings need it)
@@ -175,6 +316,8 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
             Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
+            // a board that differs from the WeAct's (native Ethernet B: the Nucleo-H743ZI2), and only such a board
+            .. BoardHeader(target) is { } board ? new[] { board } : [],
         ]);
     }
 

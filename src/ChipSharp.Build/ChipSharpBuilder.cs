@@ -269,6 +269,9 @@ public static class ChipSharpBuilder
             .. CanRuntime.Files(parts.Runtime, module, linked),
             // a program that uses CameraBus: the chip's camera bus's files (only then, as Storage's)
             .. CameraBusRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses Ethernet or Net on a board whose own MAC runs under lwIP: the Net core, the lwIP port,
+            // lwIP's files and the chip's driver (only then, as Storage's: native Ethernet B)
+            .. EthernetRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         return (code, binary);
     }

@@ -21,6 +21,9 @@ public sealed class DacCheckTests
         ["esp32-devkitc"] = ([25, 26], 255),
         ["weact-h743"] = ([4, 5], 4095),
         ["weact-h743-usb"] = ([4, 5], 4095),
+        // the STM32H743 Ethernet boards (native Ethernet B): the chip's DAC1 on PA4 and PA5, which their ports leave free
+        ["nucleo-h743zi2"] = ([4, 5], 4095),
+        ["weact-h743-lan8720"] = ([4, 5], 4095),
     };
 
     /// <summary>Every member once, on <paramref name="pin"/>, with a step and volts that are not constants.</summary>

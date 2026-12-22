@@ -257,6 +257,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `micronucleus` | micronucleus | 2.6 | 255 KB | |
 | `stm8flash` | stm8flash 1.1, sduino's build | 2019.02.05 | 408 KB | |
 | `easypdkprog` | easypdkprog | 1.3 | 125 KB | |
+| `lwip` | lwIP's sources, for the STM32H743 boards' Ethernet (`nucleo-h743zi2`, `weact-h743-lan8720`) | 2.1.3 | 4.0 MB | |
 | `7zr` | 7-Zip's 7zr.exe | 26.06 | 586 KB | |
 | `7zip` | 7-Zip | 26.06 | 1.6 MB | |
 | `node` (emulators) | Node.js | 24.23.0 | 36.1 MB | |
