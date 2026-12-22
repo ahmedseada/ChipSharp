@@ -16,13 +16,34 @@ public sealed record PadaukSocketOption(
     double RcMilliseconds,
     PadaukSense? VddSense,
     PadaukSense? VppSense,
-    string? File);
+    string? File)
+{
+    /// <summary>
+    /// Whether vpp-sense came before vdd-sense in the option. padauk-socket.mjs keeps the senses in the order their keys
+    /// first came in; where both measure on one input, the later one is what the input reads.
+    /// </summary>
+    public bool VppSenseFirst { get; init; }
+}
 
 /// <summary>What drives a supply: a pin (a DAC's, or a PWM's through the RC filters) times a stage's gain, or fixed volts.</summary>
 public sealed record PadaukSupply(string? Pin, double Gain, double? Volts);
 
-/// <summary>Where a programmer measures a supply: an analog input of the chip, the supply / the divider less an offset.</summary>
-public sealed record PadaukSense(string Pin, double Divider, double Offset);
+/// <summary>
+/// Where a programmer measures a supply: an analog input of the chip (<paramref name="Pin"/>), or an ADS1115's channel
+/// (<see cref="Ads1115"/>, and <paramref name="Pin"/> its text as given: "0x48:A0"); the supply / the divider, less an
+/// offset.
+/// </summary>
+public sealed record PadaukSense(string Pin, double Divider, double Offset)
+{
+    /// <summary>The ADS1115 the supply is measured on: its I2C address and its channel (0 to 3); null for an analog input of the chip.</summary>
+    public (int Address, int Channel)? Ads1115 { get; init; }
+}
+
+/// <summary>
+/// A supply measured on an ADS1115's channel: the device's I2C address, the channel, and what the channel reads now
+/// (padauk-socket.mjs's <c>{ kind: 'analog-source' }</c> entries, which ads1115.mjs takes).
+/// </summary>
+public sealed record PadaukAnalogSource(int Address, int Channel, Func<double> Volts);
 
 /// <summary>
 /// A chip of tools/rp2040-sim/devices/padauk-chips.json, as a programmer meets it: its programming algorithm, its id, the
@@ -110,11 +131,15 @@ public sealed record PadaukScrambling(int Length, int Period, IReadOnlyList<int>
 /// the ESP32 that runs PdkSharp's firmware (its DACs on GPIO25 and GPIO26 the supplies' controls):
 /// <code>
 /// --padauk &lt;chip&gt;,pa3=&lt;pin&gt;,pa6=&lt;pin&gt;[,pa4=&lt;pin&gt;],vdd=&lt;source&gt;,vpp=&lt;source&gt;[,boost=&lt;pin&gt;][,rc=&lt;ms&gt;]
-///          [,vdd-sense=&lt;pin&gt;/&lt;divider&gt;[-&lt;volts&gt;]][,vpp-sense=...][,file=&lt;file&gt;]
+///          [,vdd-sense=&lt;input&gt;/&lt;divider&gt;[-&lt;volts&gt;]][,vpp-sense=...][,file=&lt;file&gt;]
 /// </code>
-/// A source is <c>GPIO26x2</c> (a DAC's output, or a PWM pin's level through two RC stages of <c>rc</c> milliseconds,
-/// times the stage's gain) or <c>5V</c>; a sense is an analog input (<c>GPIO34/6-0.142</c>: a sixth of the supply, less
-/// the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does not); padauk-socket.mjs says what the chip does.
+/// A source is <c>GPIO26x2</c> (a PWM pin's level through two RC stages of <c>rc</c> milliseconds, or on the ESP32 alone
+/// the DAC's output of GPIO25 or GPIO26, times the stage's gain) or <c>5V</c>; a sense is an analog input
+/// (<c>GPIO34/6-0.142</c>: a sixth of the supply, less the 0.142 V the ESP32's ADC1 reads low, which chipsim's ADC does
+/// not) or an ADS1115's channel (<c>0x48:A0/6</c>, with <c>--i2c 0:0x48=ads1115</c>); padauk-socket.mjs says what the
+/// chip does. As its attachPadaukRp2 puts the socket on the RP2 chips' pins: the socket drives PA6 at once, from inside
+/// the edge that makes it answer; it reads an input pin by its level from outside (what drives it there, or its pull);
+/// and it takes a watched pin's change only when the pin's level is not the one it last took (low at first).
 /// Written from the protocol as easypdkprog 1.3's firmware runs it (fpdk.c), as facts: no code of it or of PdkSharp
 /// (both GPL-3.0) is here.
 /// </summary>
@@ -137,8 +162,10 @@ public sealed partial class PadaukSocket
     private readonly int[] _memory = [];
     private readonly (GpioPort Port, int Bit) _pa3, _pa6;
     private readonly (GpioPort Port, int Bit)? _pa4, _boost, _vddPin, _vppPin;
+    private readonly Dictionary<(GpioPort Port, int Bit), bool> _watched = []; // each watched pin's level, as last taken
     private readonly RcFilter _vddFilter, _vppFilter;
     private readonly double?[] _dac = [null, null];
+    private readonly bool _dacs; // the chip is chipsim's ESP32, whose DACs are on GPIO25 and GPIO26
     private readonly DeviceAlarm _settle;
     private bool _settling;
     private bool _boostOn;
@@ -160,6 +187,14 @@ public sealed partial class PadaukSocket
         _vddPin = option.Vdd.Pin is null ? null : pin(option.Vdd.Pin);
         _vppPin = option.Vpp.Pin is null ? null : pin(option.Vpp.Pin);
         _boostOn = _boost is null;
+        // the pins whose changes the socket takes (padauk-socket.mjs's watched), each low until it takes a change
+        foreach (var watched in new[] { _pa3, _pa4, _vddPin, _vppPin, _boost }.OfType<(GpioPort, int)>())
+        {
+            _watched[watched] = false;
+        }
+
+        // chipsim's ESP32 (EspXtensaChip with the ESP32's map, its EspDac): the one chip named so
+        _dacs = chip.Name == "ESP32";
         var tau = option.RcMilliseconds * 1e6;
         _vddFilter = new RcFilter(option.Vdd.Pin is null ? 0 : tau);
         _vppFilter = new RcFilter(option.Vpp.Pin is null ? 0 : tau);
@@ -183,9 +218,17 @@ public sealed partial class PadaukSocket
     }
 
     /// <summary>
+    /// The supplies measured on an ADS1115's channel, as attachPadaukRp2 returns them to go with the bus options.
+    /// <see cref="Attach"/> has given them to the ADS1115s already on the chip's I2C buses; a chip that puts its devices on
+    /// the buses after the socket gives them there (<see cref="Ads1115.Source"/>).
+    /// </summary>
+    public IReadOnlyList<PadaukAnalogSource> Sources { get; private set; } = [];
+
+    /// <summary>
     /// Puts the socket on <paramref name="chip"/>'s pins (<paramref name="pin"/> finds each), its measurements on the
-    /// chip's analog inputs; null without an option. A pin, or an analog input, the chip does not have is a
-    /// <see cref="UsageException"/>.
+    /// chip's analog inputs or on the ADS1115s of its I2C buses; null without an option. A pin, or an analog input, the
+    /// chip does not have is a <see cref="UsageException"/>; an ADS1115 that is not there measures nothing, as in
+    /// padauk-socket.mjs.
     /// </summary>
     public static PadaukSocket? Attach(SimulatedChip chip, PadaukSocketOption? option, Func<string, (GpioPort Port, int Bit)> pin)
     {
@@ -197,10 +240,22 @@ public sealed partial class PadaukSocket
         }
 
         var socket = new PadaukSocket(chip, option, pin);
-        foreach (var (sense, supply) in new[] { (option.VddSense, "vdd"), (option.VppSense, "vpp") })
+        var sources = new List<PadaukAnalogSource>();
+        // in the option's order (padauk-socket.mjs's senses): where both measure on one input, the later one is read
+        var senses = option.VppSenseFirst
+            ? new[] { (option.VppSense, "vpp"), (option.VddSense, "vdd") }
+            : new[] { (option.VddSense, "vdd"), (option.VppSense, "vpp") };
+        foreach (var (sense, supply) in senses)
         {
             if (sense is null)
             {
+                continue;
+            }
+
+            if (sense.Ads1115 is { } converter)
+            {
+                // padauk-socket.mjs's { kind: 'analog-source' } entry
+                sources.Add(new PadaukAnalogSource(converter.Address, converter.Channel, () => socket.Sense(supply)));
                 continue;
             }
 
@@ -214,7 +269,21 @@ public sealed partial class PadaukSocket
             inputs.Follow(sense.Pin, () => socket.Sense(supply));
         }
 
-        chip.PinLevelChanged += socket.PinChanged;
+        // the ADS1115s at those addresses read them, on every bus (ads1115.mjs takes the entries that go with run.mjs's
+        // bus options, whatever the bus); DeviceCatalog has put the devices there already
+        socket.Sources = sources;
+        foreach (var source in sources)
+        {
+            foreach (var bus in chip.I2cBuses)
+            {
+                if (bus.Devices.GetValueOrDefault(source.Address) is Ads1115 converter)
+                {
+                    converter.Source(source.Channel, source.Volts);
+                }
+            }
+        }
+
+        chip.PinLevelChanged += socket.PinLevelChanged;
         chip.AnalogOutputChanged += socket.AnalogOutputChanged;
         socket.CheckPower();
         return socket;
@@ -261,8 +330,9 @@ public sealed partial class PadaukSocket
             * source.Gain;
     }
 
-    // The ESP32's DAC channels: GPIO25 (0) and GPIO26 (1); another pin is a PWM pin's level.
-    private static int? DacChannel(string pin) => pin switch
+    // The ESP32's DAC channels: GPIO25 (0) and GPIO26 (1). On every other chip (the ESP32-S3 and the others have no DAC
+    // there; padauk-socket.mjs's RP2 chips have none), and for another pin, a supply's pin is a PWM pin's level.
+    private int? DacChannel(string pin) => !_dacs ? null : pin switch
     {
         "GPIO25" => 0,
         "GPIO26" => 1,
@@ -322,16 +392,28 @@ public sealed partial class PadaukSocket
 
     private void Report(string text) => _chip.Print($"socket {_name} {text}");
 
-    private static string Volts(double volts) => string.Create(CultureInfo.InvariantCulture, $"{volts:F2} V");
+    // value.toFixed(2): JavaScript's rounding, an exact half up (.NET's "F2" takes it to the even digit)
+    private static string Volts(double volts) => $"{JsText.Fixed(volts, 2)} V";
 
     private static string Hex(int value, int digits) => "0x" + value.ToString($"x{digits}", CultureInfo.InvariantCulture);
 
     // ---- the pins ----
 
-    private void PinChanged(GpioPort port, int bit, bool high)
+    // A pin's level changed: a watched pin's level, as attachPadaukRp2's listener takes it (Level), goes to the socket
+    // when it is not the one the socket last took, as that listener's does; other pins' changes are not the socket's.
+    private void PinLevelChanged(GpioPort port, int bit, bool _)
+    {
+        var at = (port, bit);
+        if (_watched.TryGetValue(at, out var before) && Level(at) is var high && high != before)
+        {
+            _watched[at] = high;
+            PinChanged(at, high);
+        }
+    }
+
+    private void PinChanged((GpioPort Port, int Bit) at, bool high)
     {
         var now = _chip.Nanoseconds;
-        var at = (port, bit);
         if (at == _boost || at == _vddPin || at == _vppPin)
         {
             if (at == _boost)
@@ -382,18 +464,30 @@ public sealed partial class PadaukSocket
     // ---- programming mode ----
 
     // The line the chip takes its bits from: PA6 on a flash chip, PA4 on an OTP chip.
-    private int Input()
+    private int Input() => Level(_kind!.Flash ? _pa6 : _pa4!.Value) ? 1 : 0;
+
+    // A pin's level as attachPadaukRp2's host takes it: high or low while the chip drives it, else (an input) its level
+    // from outside, rp2040js's rawInputValue: what drives it there, or its pull. On a port with registers of its own that
+    // is the port's level (an --input's, the socket's own drive, or the pull-up); on a port of the chip's own model
+    // (IExternalPins), the level the model gives an input.
+    private static bool Level((GpioPort Port, int Bit) pin)
     {
-        var (port, bit) = _kind!.Flash ? _pa6 : _pa4!.Value;
-        return _chip.DrivenHigh(port, bit) ? 1 : 0;
+        var (port, bit) = pin;
+        return port.State(bit) switch
+        {
+            PinState.High => true,
+            PinState.Low => false,
+            _ => (port.Levels & (1 << bit)) != 0,
+        };
     }
 
-    // The chip drives PA6, once the instruction that made the edge is done (not from inside the port's own update).
+    // The chip drives PA6 at once, from inside the edge that makes it answer, as padauk-socket.mjs's host.drive does
+    // (rp2040js's setInputValue, called from the pin's listener).
     private void Out(int bit)
     {
         _session!.Driving = true;
         var (port, pin) = _pa6;
-        _chip.RunSoon(() => port.DriveFromOutside(pin, bit != 0));
+        port.DriveFromOutside(pin, bit != 0);
     }
 
     private void Release()
@@ -402,7 +496,7 @@ public sealed partial class PadaukSocket
         {
             _session.Driving = false;
             var (port, pin) = _pa6;
-            _chip.RunSoon(() => port.DriveFromOutside(pin, false));
+            port.DriveFromOutside(pin, false);
         }
     }
 
@@ -755,7 +849,7 @@ public sealed partial class PadaukSocket
         if (s.Driving)
         {
             var (port, pin) = _pa6;
-            _chip.RunSoon(() => port.DriveFromOutside(pin, false));
+            port.DriveFromOutside(pin, false);
         }
 
         var model = _model!;
@@ -767,8 +861,8 @@ public sealed partial class PadaukSocket
 
         if (s.Blocks > 0)
         {
-            var span = s.PulseWidths.Count == 0 ? "" : string.Create(CultureInfo.InvariantCulture,
-                $"; pulses {s.PulseWidths.Min() / 1000:F1} to {s.PulseWidths.Max() / 1000:F1} us");
+            var span = s.PulseWidths.Count == 0 ? ""
+                : $"; pulses {JsText.Fixed(s.PulseWidths.Min() / 1000, 1)} to {JsText.Fixed(s.PulseWidths.Max() / 1000, 1)} us";
             var range = s.WrittenWords == 0 ? "no word but blank ones"
                 : $"{s.WrittenWords} word{(s.WrittenWords == 1 ? "" : "s")} from {Hex(s.WriteLow, 3)} to {Hex(s.WriteHigh, 3)}";
             Report($"wrote {s.Blocks} block{(s.Blocks == 1 ? "" : "s")}, {range}, at VDD {Volts(s.WriteVolts!.Value.Vdd)}, " +
@@ -786,8 +880,8 @@ public sealed partial class PadaukSocket
                 }
             }
 
-            Report(string.Create(CultureInfo.InvariantCulture,
-                $"erased: {s.ErasePulses} pulse{(s.ErasePulses == 1 ? "" : "s")} of {s.EraseNanoseconds / s.ErasePulses / 1e6:F1} ms ") +
+            Report($"erased: {s.ErasePulses} pulse{(s.ErasePulses == 1 ? "" : "s")} of " +
+                $"{JsText.Fixed(s.EraseNanoseconds / s.ErasePulses / 1e6, 1)} ms " +
                 $"at VDD {Volts(s.EraseVolts!.Value.Vdd)}, VPP {Volts(s.EraseVolts.Value.Vpp)}");
         }
     }
@@ -811,6 +905,7 @@ public sealed partial class PadaukSocket
         string? pa3 = null, pa6 = null, pa4 = null, boost = null, file = null;
         PadaukSupply? vdd = null, vpp = null;
         PadaukSense? vddSense = null, vppSense = null;
+        bool? vppSenseFirst = null;
         var rc = DefaultRcMilliseconds;
         foreach (var part in parts.Skip(1))
         {
@@ -836,27 +931,35 @@ public sealed partial class PadaukSocket
                     var fixedVolts = FixedPattern().Match(text);
                     var driven = DrivenPattern().Match(text);
                     var supply = fixedVolts.Success ? new PadaukSupply(null, 1, Number(fixedVolts.Groups[1].Value))
-                        : driven.Success ? new PadaukSupply(driven.Groups[1].Value.ToUpperInvariant(), Number(driven.Groups[2].Value), null)
+                        : driven.Success && PinPattern().IsMatch(driven.Groups[1].Value) ? new PadaukSupply(driven.Groups[1].Value.ToUpperInvariant(), Number(driven.Groups[2].Value), null)
                         : throw Error($"takes {key}=<pin>x<gain> or {key}=<volts>V ('{text}')");
                     _ = key == "vdd" ? vdd = supply : vpp = supply;
                     break;
                 case "rc":
-                    if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out rc) || rc is < 0 or > 100)
+                    rc = JsNumber(text);
+                    if (!(rc >= 0 && rc <= 100))
                     {
                         throw Error($"takes rc=<milliseconds> from 0 to 100 ('{text}')");
                     }
 
                     break;
                 case "vdd-sense" or "vpp-sense":
+                    // an ADS1115's channel (0x48:A0) or an analog input of the chip
                     var sense = SensePattern().Match(text);
-                    if (!sense.Success || !(Number(sense.Groups[2].Value) > 0))
+                    var input = sense.Success ? sense.Groups[1].Value : "";
+                    var device = DevicePattern().Match(input);
+                    if (!sense.Success || (!device.Success && !PinPattern().IsMatch(input)) || !(Number(sense.Groups[2].Value) > 0))
                     {
                         throw Error($"takes {key}=<analog input, e.g. GPIO34>/<divider>[-<volts>] ('{text}')");
                     }
 
-                    var measured = new PadaukSense(sense.Groups[1].Value.ToUpperInvariant(), Number(sense.Groups[2].Value),
-                        sense.Groups[3].Success ? Number(sense.Groups[3].Value) : 0);
+                    var measured = new PadaukSense(device.Success ? input : input.ToUpperInvariant(), Number(sense.Groups[2].Value),
+                        sense.Groups[3].Success ? Number(sense.Groups[3].Value) : 0)
+                    {
+                        Ads1115 = device.Success ? (Address(device.Groups[1].Value), device.Groups[2].Value[0] - '0') : null,
+                    };
                     _ = key == "vdd-sense" ? vddSense = measured : vppSense = measured;
+                    vppSenseFirst ??= key == "vpp-sense"; // a key given again keeps its first place, as an object's does
                     break;
                 case "file":
                     file = text;
@@ -877,25 +980,96 @@ public sealed partial class PadaukSocket
             throw Error($"needs pa4 for an OTP chip ({chip.Name})");
         }
 
-        return new PadaukSocketOption(chip, pa3, pa6, pa4, vdd, vpp, boost, rc, vddSense, vppSense, file);
+        return new PadaukSocketOption(chip, pa3, pa6, pa4, vdd, vpp, boost, rc, vddSense, vppSense, file)
+        {
+            VppSenseFirst = vppSenseFirst == true,
+        };
     }
 
     private static double Number(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^([a-z0-9-]+)=(.+)\z")]
+    // Number(text), as padauk-socket.mjs reads rc: JavaScript's white space trimmed off, nothing left 0, a decimal number
+    // (a sign, Infinity, digits with or without a point, an exponent) or 0x, 0o or 0b digits; anything else NaN.
+    private static double JsNumber(string text)
+    {
+        var trimmed = JsTrim(text);
+        if (trimmed.Length == 0)
+        {
+            return 0;
+        }
+
+        var radix = trimmed.Length > 2 && trimmed[0] == '0'
+            ? char.ToLowerInvariant(trimmed[1]) switch { 'x' => 16, 'o' => 8, 'b' => 2, _ => 0 }
+            : 0;
+        if (radix != 0)
+        {
+            var value = 0.0;
+            foreach (var c in trimmed.AsSpan(2))
+            {
+                var digit = char.IsAsciiHexDigit(c) ? Convert.ToInt32(c.ToString(), 16) : radix;
+                if (digit >= radix)
+                {
+                    return double.NaN;
+                }
+
+                value = (value * radix) + digit; // exact up to 2^53, past any rc taken
+            }
+
+            return value;
+        }
+
+        if (!JsDecimalPattern().IsMatch(trimmed))
+        {
+            return double.NaN;
+        }
+
+        return trimmed.TrimStart('+', '-') == "Infinity"
+            ? trimmed[0] == '-' ? double.NegativeInfinity : double.PositiveInfinity
+            : double.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
+    // An ADS1115's address as Number(text) gives it (0x48 or 72); one too big for an int is too big for any bus.
+    private static int Address(string text)
+    {
+        var hex = text.StartsWith("0x", StringComparison.Ordinal);
+        var value = 0.0;
+        foreach (var digit in hex ? text[2..] : text)
+        {
+            value = (value * (hex ? 16 : 10)) + Convert.ToInt32(digit.ToString(), 16);
+        }
+
+        return value > int.MaxValue ? int.MaxValue : (int)value;
+    }
+
+    // the regexes are padauk-socket.mjs's: ASCII digits ([0-9], JavaScript's \d; .NET's \d takes every script's digits,
+    // which double.Parse refuses), JavaScript's '.' (no line terminator), its case
+    [GeneratedRegex(@"^([a-z0-9-]+)=([^\n\r\u2028\u2029]+)\z")]
     private static partial Regex KeyPattern();
 
-    [GeneratedRegex(@"^(?:P[A-Fa-f][0-7]|GPIO\d{1,2})\z", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:P[A-Fa-f][0-7]|GPIO[0-9]{1,2})\z", RegexOptions.IgnoreCase)]
     private static partial Regex PinPattern();
 
-    [GeneratedRegex(@"^(\d+(?:\.\d+)?)V\z")]
+    [GeneratedRegex(@"^([0-9]+(?:\.[0-9]+)?)V\z")]
     private static partial Regex FixedPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})x(\d+(?:\.\d+)?)\z", RegexOptions.IgnoreCase)]
+    // <pin>x<gain>, the x lower-case; the pin then a pin's name (PinPattern)
+    [GeneratedRegex(@"^(.+)x([0-9]+(?:\.[0-9]+)?)\z")]
     private static partial Regex DrivenPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})/(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\z", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(.+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z")]
     private static partial Regex SensePattern();
+
+    // a decimal number as JavaScript's Number takes one (StrDecimalLiteral)
+    [GeneratedRegex(@"^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)\z")]
+    private static partial Regex JsDecimalPattern();
+
+    // an Intel HEX record, as padauk-socket.mjs's intelHex takes one
+    [GeneratedRegex(@"^:([0-9a-fA-F]{2})([0-9a-fA-F]{4})([0-9a-fA-F]{2})([0-9a-fA-F]*)\z")]
+    private static partial Regex HexRecordPattern();
+
+    // padauk-socket.mjs's ADS1115 channel: its address, in hex or decimal, and A0 to A3
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9]+):A([0-3])\z")]
+    private static partial Regex DevicePattern();
 
     // ---- the chips and their kinds ----
 
@@ -964,15 +1138,92 @@ public sealed partial class PadaukSocket
     private static int[] ReadWords(string file, int words, int blank)
     {
         var memory = Enumerable.Repeat(blank, words).ToArray();
-        var bytes = IsIntelHex(file)
-            ? IntelHexImage.Load(file, 0, words * 2, 0xFF, $"the socket's {words} words").Bytes
-            : System.IO.File.ReadAllBytes(file);
+        if (IsIntelHex(file))
+        {
+            var (given, length) = IntelHex(System.Text.Encoding.Latin1.GetString(System.IO.File.ReadAllBytes(file)), words * 2);
+            for (var word = 0; word < words && 2 * word + 1 < length; word++)
+            {
+                memory[word] = ((given[2 * word] ?? 0xFF) | ((given[2 * word + 1] ?? 0xFF) << 8)) & blank;
+            }
+
+            return memory;
+        }
+
+        var bytes = System.IO.File.ReadAllBytes(file);
         for (var word = 0; word < words && 2 * word + 1 < bytes.Length; word++)
         {
             memory[word] = (bytes[2 * word] | (bytes[2 * word + 1] << 8)) & blank;
         }
 
         return memory;
+    }
+
+    // padauk-socket.mjs's intelHex: each line that is a record once trimmed (':', its count, address, type and data in
+    // hex) is taken, any other left alone, with no checksum or end record looked at; a record's data is cut to its count
+    // (and to whole bytes, as Buffer.from does); records 00 (data, at the base plus its address) and 04 (the base's upper
+    // 16 bits, JavaScript's 32-bit shift) count, the others not. It gives the bytes below 'keep' the file gives (null for
+    // one it does not, which is blank) and the JavaScript array's length: one past the highest address given.
+    private static (byte?[] Bytes, long Length) IntelHex(string text, int keep)
+    {
+        var bytes = new byte?[keep];
+        var length = 0L;
+        var baseAddress = 0L;
+        foreach (var line in text.Split('\n'))
+        {
+            var record = HexRecordPattern().Match(JsTrim(line));
+            if (!record.Success)
+            {
+                continue;
+            }
+
+            var type = Convert.ToInt32(record.Groups[3].Value, 16);
+            var digits = record.Groups[4].Value;
+            var data = Convert.FromHexString(digits.AsSpan(0, digits.Length & ~1));
+            data = data[..Math.Min(data.Length, Convert.ToInt32(record.Groups[1].Value, 16))];
+            if (type == 0)
+            {
+                var at = baseAddress + Convert.ToInt32(record.Groups[2].Value, 16);
+                for (var i = 0; i < data.Length; i++)
+                {
+                    // an array index of JavaScript's, from 0 to 2^32 - 2 (another address is no index)
+                    if (at + i is >= 0 and < uint.MaxValue)
+                    {
+                        length = Math.Max(length, at + i + 1);
+                        if (at + i < keep)
+                        {
+                            bytes[at + i] = data[i];
+                        }
+                    }
+                }
+            }
+            else if (type == 4)
+            {
+                baseAddress = (((data.Length > 0 ? data[0] : 0) << 8) | (data.Length > 1 ? data[1] : 0)) << 16;
+            }
+        }
+
+        return (bytes, length);
+    }
+
+    // String.prototype.trim: JavaScript's white space and line terminators off both ends
+    private static string JsTrim(string text)
+    {
+        static bool Space(char c) => c is '\t' or '\n' or '\v' or '\f' or '\r' or '\uFEFF' or '\u2028' or '\u2029'
+            || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
+
+        var start = 0;
+        var end = text.Length;
+        while (start < end && Space(text[start]))
+        {
+            start++;
+        }
+
+        while (end > start && Space(text[end - 1]))
+        {
+            end--;
+        }
+
+        return text[start..end];
     }
 
     private static bool IsIntelHex(string file) =>
