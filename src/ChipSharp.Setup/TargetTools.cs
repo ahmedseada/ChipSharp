@@ -19,7 +19,7 @@ namespace ChipSharp.Setup;
 /// </summary>
 /// <param name="Build">What <c>chipsharp build</c> runs (LLVM, Zig, esp-clang, SDCC).</param>
 /// <param name="Flash">What <c>chipsharp flash</c> runs (avrdude, esptool, probe-rs, ...); none for a copy onto a drive.</param>
-/// <param name="Emulate">What runs the target's programs off the board (Arduino's AVR core's bootloaders, QEMU, Renode).</param>
+/// <param name="Emulate">What runs the target's programs off the board (Arduino's AVR core's bootloaders, the RP2350's boot ROM, QEMU, Renode).</param>
 /// <param name="Drivers">The drivers the board's USB devices need, as hints.</param>
 public sealed record TargetTools(IReadOnlyList<string> Build, IReadOnlyList<string> Flash, IReadOnlyList<string> Emulate,
     IReadOnlyList<string> Drivers)
