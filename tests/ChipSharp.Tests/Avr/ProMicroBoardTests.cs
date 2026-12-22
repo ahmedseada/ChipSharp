@@ -43,7 +43,8 @@ public sealed class ProMicroBoardTests : IDisposable
 
         Assert.Equal(["promicro", "atmega32u4", "avr"], board.InheritanceChain);
         Assert.True(board.IsComplete);
-        Assert.Equal(("llvm", "zig", "atmega32u4", "hex", "avrdude"),
+        // flashed by ChipSharp's own client (avr-serial, avr109 here), avrdude its fallback (--flasher avrdude)
+        Assert.Equal(("llvm", "zig", "atmega32u4", "hex", "avr-serial"),
             (board.Backend, board.Toolchain, board.Runtime, board.Image, board.Flasher));
         Assert.Equal(("16000000", "atmega32u4", "43"), (board.Setting("clockHz"), board.Setting("mmcu"), board.Setting("vectors")));
         // Caterina's 4 KB from 0x7000 (boards.txt: upload.maximum_size=28672); 2.5 KB of RAM from 0x100 but the bootloader
@@ -296,6 +297,7 @@ public sealed class ProMicroBoardTests : IDisposable
             .. runtime.Startup(board).Files, .. runtime.InterruptEntry(board).Files, .. runtime.Atomics(board).Files,
             .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             .. runtime.Storage(board).Files, // and one that uses Storage the EEPROM's files
+            .. Contract.ContractParts.Files(runtime, board), // and one that uses the serial line control its part
             new GeneratedFile("contract.c", program),
         ]);
 

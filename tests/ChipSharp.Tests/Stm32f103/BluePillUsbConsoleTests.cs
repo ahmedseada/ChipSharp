@@ -69,7 +69,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         }
 
         Assert.Equal(["bluepill-usb", "bluepill", "stm32f103c8", "armv7m"], usb.InheritanceChain);
-        Assert.Equal(("probe-rs", "STM32F103C8", "Blue Pill"), (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
+        Assert.Equal(("stlink", "STM32F103C8", "Blue Pill"), (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
         Assert.Equal(("0x1209", "0x0001", "ChipSharp", "ChipSharp Blue Pill"),
             (usb.Setting("usb.vid"), usb.Setting("usb.pid"), usb.Setting("usb.manufacturer"), usb.Setting("usb.product")));
         Assert.Equal("ChipSharp STM32F103", Targets.Load("stm32f103c8").Setting("usb.product"));
@@ -244,6 +244,16 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         Assert.All(names, name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
         Assert.Contains("ChipSharp_Runtime_ConsolePortConnected", names);
+        // the USB classes, device mode and the line control beside the console; not CAN, whose bxCAN shares its SRAM with
+        // the USB port's (the runtime refuses its files there, as chipsharp check refuses Can first)
+        Assert.Contains("ChipSharp_Runtime_UsbKeyboardKey", names);
+        Assert.Contains("ChipSharp_Runtime_UsbDiskOpen", names);
+        Assert.Contains("ChipSharp_Runtime_I2cTargetOpen", names);
+        Assert.Contains("ChipSharp_Runtime_UartDriverEnable", names);
+        Assert.Equal(["can"], Contract.ContractParts.Refused(new Stm32f103Runtime(), target));
+        Assert.DoesNotContain(names, name => name.StartsWith("ChipSharp_Runtime_Can", StringComparison.Ordinal));
+        Assert.Contains("bxCAN and USB share their 512 bytes of SRAM",
+            Assert.Throws<ChipSharpException>(() => new Stm32f103Runtime().Can(target)).Message);
         foreach (var symbol in new[] { "chipsharp_isr_irq20", "chipsharp_isr_hardfault", "stm32f103_usb_start",
                      "stm32f103_usb_before_halt", "chipsharp_usb_write", "chipsharp_usb_read", "chipsharp_usb_setup",
                      "chipsharp_usb_device", "chipsharp_usb_port_write", "chipsharp_isr_irq37" })
@@ -302,10 +312,13 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
 
         Assert.Equal(bluepill.Build, usb.Build);
         Assert.Equal(bluepill.Flash, usb.Flash);
+        Assert.Equal(bluepill.Fallback, usb.Fallback);
         Assert.Equal(bluepill.Emulate, usb.Emulate);
         Assert.Equal(bluepill.Drivers, usb.Drivers);
         Assert.Equal(["llvm"], usb.Build);
-        Assert.Equal(["probe-rs"], usb.Flash);
+        // no tool to flash: ChipSharp's own ST-LINK client (stlink); probe-rs is the fallback (--with-fallback)
+        Assert.Empty(usb.Flash);
+        Assert.Equal(["probe-rs"], usb.Fallback);
         Assert.Equal(["renode"], usb.Emulate);
         Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], usb.Drivers);
 
@@ -328,13 +341,13 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
             Assert.Equal(0, ChipSharpSetup.Check(request, new FoundTools(found), new DriverCheck(Path.Combine(_scratch, "no-inf")), output));
 
             var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-            Assert.Equal($"Tools for bluepill-usb (build, flash{(withEmulators ? ", emulate" : "")}), the tools folder {root}:", lines[0]);
+            Assert.Equal($"Tools for bluepill-usb (build{(withEmulators ? ", emulate" : "")}), the tools folder {root}:", lines[0]);
             Assert.Equal(@"  llvm         build    found    C:\Program Files\LLVM\bin\clang.exe", lines[1]);
-            Assert.Equal(@"  probe-rs     flash    found    D:\Tools\probe-rs\probe-rs.exe", lines[2]);
-            Assert.Equal(withEmulators
-                    ? @"  renode       emulate  found    D:\Tools\renode\renode.exe"
-                    : "  (--with-emulators adds renode: what the repository's simulators and emulators run on)",
-                lines[3]);
+            string[] middle = withEmulators
+                ? [@"  renode       emulate  found    D:\Tools\renode\renode.exe", "  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the board's own flasher)"]
+                : ["  (--with-fallback adds probe-rs: what chipsharp flash --flasher probe-rs runs in place of the board's own flasher)",
+                    "  (--with-emulators adds renode: what the repository's simulators and emulators run on)"];
+            Assert.Equal(middle, lines[2..4]);
             Assert.Equal(
                 [
                     "Drivers, which chipsharp setup does not install:",
