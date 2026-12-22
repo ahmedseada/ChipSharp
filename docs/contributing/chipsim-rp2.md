@@ -118,6 +118,10 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2350js, PLL, RESETS, CLOCKS | a PLL's LOCK is set at once; RESET_DONE reads every block out of reset whatever RESET holds; the frequency counter always says done and passed and counts nothing | a PLL locks some time after power-up; a block held in reset reads 0; the frequency counter counts | RP2350 datasheet 6.5, 7.5, 8.1 |
 | rp2350js, the TRNG and the QMI | the TRNG gives the same xorshift32 numbers every run from a fixed seed; the QMI's direct-mode transfers take no time (BUSY never set, the TX FIFO always empty) | the TRNG is random; a transfer takes SCK cycles | RP2350 datasheet 12.12, 12.14 |
 
+| rp2350js, the RP2350's bus | an unaligned word access, or one to an unmapped address, throws and stops the run; a halfword write at an address ending in 3 is cut short (the core never sends one) | a UsageFault (unaligned) or a BusFault | ARMv8-M ARM; RP2350 datasheet 2.1 |
+| rp2350js, the RP2350's resets and SIO | a watchdog reset restarts only the cores, the PWM and the watchdog; GPIO_HI_OUT and GPIO_HI_OE's QSPI bits (31:26) drive no pin; any write to FIFO_ST clears both WOF and ROE (`value \| bit`), and the FIFO interrupt is lowered only by a FIFO_ST write that finds the FIFO empty; SPAREIRQ_IRQ_4 is 40 | the PSM resets the other blocks too; those bits drive the QSPI pins; each flag clears by its own bit, and the interrupt follows VLD, WOF and ROE; SPAREIRQ_IRQ_4 is 50 | RP2350 datasheet 3.1, 7.4, 3.2 |
+| rp2350js, the RP2350's GPIO pins | a pin's first update tells its listeners (InputPullDown, Input); with both pulls on, a pin reads InputPullDown | no such event; the pad is a bus keeper | RP2350 datasheet 9.8 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
