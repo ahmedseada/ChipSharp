@@ -11,7 +11,7 @@ namespace ChipSharp.Tests.Host;
 /// Net on the PC (networking N1: Winsock 2 under the core every IP stack will share), on host, host-c and host-vm, against
 /// servers this test runs on 127.0.0.1: names (localhost; missing.invalid not found), a TCP echo and the peer's close
 /// (the bytes still there to read, then IsConnected false and -1 Closed), a port nobody listens on refused, a UDP round
-/// trip and a receive with no wait, a listener and the connection it accepts (a second listener on the port InUse), the
+/// trip, a receive with no wait and a datagram cut to the buffer (the rest dropped), a dotted address, a listener and the connection it accepts (a second listener on the port InUse), the
 /// eight sockets of the table; and ws2_32 imported only by a program that uses Net.
 /// </summary>
 public sealed class NetHostTests : IDisposable
@@ -30,6 +30,7 @@ public sealed class NetHostTests : IDisposable
         Span<byte> buffer = stackalloc byte[16];
         Console.WriteLine($"localhost {Net.Resolve("localhost", 3000).Equals(IpAddress.Loopback)} {(int)Net.Error}");
         Console.WriteLine($"missing {Net.Resolve("missing.invalid", 5000).Equals(IpAddress.None)} {(int)Net.Error}");
+        Console.WriteLine($"dotted {Net.Resolve("10.0.2.2", 1000).Equals(new IpAddress(10, 0, 2, 2))} {(int)Net.Error}");
 
         var socket = Net.Connect("127.0.0.1", {{echo}}, 3000);
         Console.WriteLine($"connect {socket >= 0} {Net.Write(socket, "abc"u8, 3000)}");
@@ -47,6 +48,9 @@ public sealed class NetHostTests : IDisposable
         var got = Net.Receive(udp, buffer, out var from, 3000);
         Console.WriteLine($"udp {got} {(char)buffer[0]}{(char)buffer[1]}{(char)buffer[2]}{(char)buffer[3]} from {from.Port == {{udp}}}");
         Console.WriteLine($"udp none {Net.Receive(udp, buffer, out _, 0)} {(int)Net.Error}");
+        Net.Send(udp, new IpEndPoint(IpAddress.Loopback, {{udp}}), "long"u8);
+        Console.WriteLine($"cut {Net.Receive(udp, buffer, out _, 3000)} {(char)buffer[0]}{(char)buffer[15]}");
+        Console.WriteLine($"after cut {Net.Receive(udp, buffer, out _, 0)} {(int)Net.Error}");
         Net.Close(udp);
 
         var listener = Net.Listen({{listen}});
@@ -112,6 +116,8 @@ public sealed class NetHostTests : IDisposable
         {
             var received = await udp.ReceiveAsync(stop.Token);
             await udp.SendAsync("pong"u8.ToArray(), received.RemoteEndPoint, stop.Token);
+            received = await udp.ReceiveAsync(stop.Token);                     // "long": 24 bytes into the program's 16
+            await udp.SendAsync("ABCDEFGHIJKLMNOPQRSTUVWX"u8.ToArray(), received.RemoteEndPoint, stop.Token);
         });
         var connector = Task.Run(async () =>
         {
@@ -140,6 +146,7 @@ public sealed class NetHostTests : IDisposable
             [
                 "localhost True 0",
                 "missing True 2",                    // NetError.NotFound
+                "dotted True 0",
                 "connect True 3",
                 "available 3",
                 "read 3 abc connected False",
@@ -148,6 +155,8 @@ public sealed class NetHostTests : IDisposable
                 "sent True",
                 "udp 4 pong from True",
                 "udp none 0 1",                      // NetError.Timeout
+                "cut 16 AP",                         // the rest dropped
+                "after cut 0 1",
                 "listen True",
                 "again -1 8",                        // NetError.InUse
                 "accepted True",

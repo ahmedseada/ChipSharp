@@ -25,13 +25,14 @@ internal static class LiveExamples
     /// SpiTransfer), which no firmware of the interpreter has; the USB classes' examples (pico-usb's, and the classes are the
     /// native code's alone), the parts' examples whose drivers use the inline arrays the interpreter has not (the
     /// SX1276's, the MCP2515's and Modbus's), and those that read the SPI bus alone (Spi.Read: the MAX6675's, the
-    /// XPT2046's), a function of the stable list no example called before, so that the frozen table of its signatures
-    /// (src/ChipSharp.Bytecode's BytecodeAbiSignatures, which a firmware for live upload makes its thunks from) has none.
+    /// XPT2046's) or the chip's temperature (Adc.Temperature: pico-displays), functions of the stable list no example called
+    /// before, so that the frozen table of their signatures (src/ChipSharp.Bytecode's BytecodeAbiSignatures, which a
+    /// firmware for live upload makes its thunks from) has none.
     /// </summary>
     public static IReadOnlySet<string> NativeOnly { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "pico-ws2812", "pico-sd-log", "uno-ws2812-ring", "pico-usb-drive", "pico-usb-keyboard", "pico-usb-midi",
-        "pico-lora-button", "pico-modbus-can", "pico-thermocouple", "pico-touch-paint",
+        "pico-lora-button", "pico-modbus-can", "pico-thermocouple", "pico-touch-paint", "pico-displays",
     };
 
     /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name, but the <see cref="NativeOnly"/> ones.</summary>
