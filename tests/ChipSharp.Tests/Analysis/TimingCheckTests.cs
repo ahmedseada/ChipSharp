@@ -88,12 +88,22 @@ public sealed class TimingCheckTests
         Assert.Equal(pulseIn, analysis.IsSupported);
         if (!pulseIn)
         {
+            // on the PC the program's other pins are refused too, in a line of their own (wave 2's PC delays: Pin and
+            // Registers need a chip's pins and registers); PulseIn is in its own line alone
+            var groups = analysis.Groups.Select(group => group.Line).ToList();
+            Assert.Equal(target == "host" ? 2 : 1, groups.Count);
             Assert.Equal(
                 $"Pin.PulseIn needs the runtime's timing of a pulse, and the target '{target}' has none (no " +
                     "\"pulseIn\": true in its file): 1 place in Program.Main() (IL_000d). Time the pulse in C#: loop " +
                     "on Pin.Read until each edge, take Stopwatch.GetTimestamp() there, and give up after a while; or " +
                     "build the program for a chip that has it, e.g. with -t uno.",
-                Assert.Single(analysis.Groups).Line);
+                Assert.Single(groups, line => line.StartsWith("Pin.PulseIn ", StringComparison.Ordinal)));
+            if (target == "host")
+            {
+                Assert.Equal("ChipSharp.Hardware.Pin needs a chip's pins, and the target 'host' has none: 2 places in " +
+                    "Program.Main() (IL_0001 and IL_0016). Pins are a chip's, not a PC's: build the program for a chip, e.g. " +
+                    "with -t pico.", Assert.Single(groups, line => line.StartsWith("ChipSharp.Hardware.Pin ", StringComparison.Ordinal)));
+            }
         }
     }
 
