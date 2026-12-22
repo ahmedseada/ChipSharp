@@ -59,6 +59,7 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 | V in NEG | never set | set when the result is 128 (the two's complement overflow) |
 | Z in FMULSU | the opposite of the result's zero test | set when the 16-bit product is 0 |
 | Z in SBC, SBCI, CPC | cleared when the difference is -256, though the result byte is 0 | kept when the result byte is 0, cleared otherwise |
+| CBI | one cycle | two cycles, as SBI (AVRe: the ATmega328P, ATmega32U4 and ATtiny85); a pin toggled with SBI and CBI runs a little faster than on the chip |
 | SLEEP | nothing (one cycle) | the sleep mode SMCR chooses; an interrupt wakes it |
 | SPM, SPM Z+ | nothing (one cycle) | writes the page buffer, erases or writes a flash page (one of ChipSharp's fixes: it will do this) |
 | BREAK | nothing (one cycle; run.mjs stops on it) | the same as a NOP unless on-chip debugging is on (OCDEN or JTAGEN programmed, no lock bits) |
