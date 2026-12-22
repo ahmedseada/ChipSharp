@@ -150,6 +150,25 @@ programs for its Arm cores (targets/chip/rp2350.json).
   failed is kept and marked. Two chips have no test runs: their scenarios are new programs (an I2C target, an SPI
   peripheral, a UART pair), recorded with the Node simulator first.
 
+## The RP2040's differences (P3's list)
+
+`chipsim rp2040` has every option of tools/rp2040-sim/run.mjs. On the recordings as replayed on b2337ae8's simulators,
+all 720 test runs give run.mjs's output byte for byte, and 33 of the 35 documented runs; the W5500's run on the PC's
+sockets is compared without its times, as a run on the PC's sockets is. The two left are two-chips.mjs's (`--uart`,
+`--lin`), P5's. What else differs is where Node itself fails or a message is V8's own:
+
+- `--serial 1=constructor`, an HC-12 command named like an Object.prototype property ("toString"), AT 1.x's
+  `AT+CIPSTART` with a fractional link number, and a UDP local port Node's bind refuses: Node stops with a TypeError or
+  its worker throws; chipsim gives the usage error, ERROR, "ALREADY CONNECTED" (what 2.x and 3.3 answer) and "no UDP
+  on port ... (ERR_SOCKET_BAD_PORT)".
+- `AT+CIPRECVDATA` with a fractional count while more data is kept: Node loops forever; chipsim takes the count's whole
+  part, which gives the same bytes wherever Node finishes.
+- A `--profile-waits` file that is not JSON: the message is V8's own parse error, which chipsim words otherwise.
+- A microphone file (`--i2s mic@...=<file>`) that does not exist, an unreadable `--usb-scsi :file:`, an exception in an
+  alarm while the core sleeps: Node crashes with its stack trace, chipsim with .NET's.
+- An ESP-AT modem's lines against the bytes on the wire, on a loaded PC: their order follows the PC's sockets, in Node
+  as in chipsim, so such runs are compared without times.
+
 ## Phases
 
 | Phase | Pieces | Proven by |
