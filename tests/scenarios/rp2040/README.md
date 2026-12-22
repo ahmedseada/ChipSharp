@@ -22,6 +22,9 @@ native,hybrid`, the test's programs and engines on the Pico).
   run wrote (a --spi flash's or memory's file, a display's picture, --usb-disk-read's disk): put in place from `inputs`
   first when it has one (the test had made the file), and compared with `expected` after. `{flash-file}` likewise: put
   in place from `inputs` first when it has one.
+- A file of `inputs/` or `expected/` larger than 1 MB is kept compressed, as `<name>.gz` (gzip -9 -n: the three 16 MB
+  flash files, the four 4 MB flashes of --spi, one 1.1 MB output): `scenarios.jsonl` names it with its `.gz`, and its
+  bytes are what `gzip -d` gives.
 - `expected/<id>.txt`: what rp2040-sim printed, with the same placeholders in place of those files' paths;
   `<id>.stderr.txt` what it wrote to standard error, when anything (no run's has a line of rp2040js's ConsoleLogger,
   which starts with the time of day: it would be `{wall-clock}` there); `<id>.uart0.bin` (and `.usb-file.bin`,
