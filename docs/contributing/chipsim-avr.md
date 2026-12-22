@@ -103,6 +103,15 @@ changed with them, so the recorded scenarios that print it are recorded again fr
 Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
 given to a later worker or to chipsharp-Cloud-2, one owner each.
 
+## SPI frames wider than 8 bits (planned)
+
+ChipSharp will support SPI frames of other widths (9 bits for 3-wire displays, 16 for whole words), and buses.mjs will
+hand a device the whole frame (Chipsharp-Remote's r/spi-frame-bits). When that Node change reaches main, the shared
+layer follows it: ISpiDevice gets a Transfer that carries the frame's bits and its width, with a default that calls
+today's 8-bit Transfer for an 8-bit frame and does for a wider one what buses.mjs then does for a device that takes bytes;
+SpiBus passes the width the chip's controller sets. Every 8-bit device and every output stays byte for byte as it is (the
+AVR's SPI is 8 bits only; the RP2 chips' controllers set the width).
+
 ## PNG files
 
 A device that writes a picture (an e-paper or OLED display's --i2c or --spi file) writes it as a PNG. chipsim's PNG has
