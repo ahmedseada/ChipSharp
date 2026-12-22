@@ -153,6 +153,7 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
             {
                 Flash = flash,
                 StackCheck = stackChecks.GetValueOrDefault(function),
+                OverflowJump = isAvr ? LlvmStackChecks.AvrOverflowJump(target) : null,
                 ForgetRegisters = forgetRegisters,
                 TrappingDivisions = trappingDivisions,
                 ClearsNegativeZero = isXtensa,

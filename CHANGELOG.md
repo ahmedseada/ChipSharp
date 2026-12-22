@@ -1453,18 +1453,19 @@
   puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
   built again (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
-  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
-  caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
-  go in one block of memory. No example, sample or library method passes one (docs/targets/uno.md).
+  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code.
+  A struct of 32 bytes or more now goes by its address, as a copy of the caller's, which also takes much less flash (10.2 to
+  2.1 KB in a program that passes and returns one of 96 bytes, 13.0 to 4.7 KB in one of 321), and many arguments go in one
+  block of memory. No example, sample or library method passes one (docs/targets/uno.md).
 - An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
   method with 256 bytes of arrays or more asks for their room before it has them, in a small function of its own. Until
   now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined
   into, or the zeros of an array in a `try` block's method, had overwritten static fields or the heap (on the CH32V003 a
   static array whole, with no message). Programs without such an array do not change.
 - The Uno, the Nano, the Pro Micro and the ATtiny85 boards check the stack too (`"stackCheck"`, new for the AVR): a
-  recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
-  with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
-  has 64 bytes of arrays or more, and nothing in the others.
+  recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
+  program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
+  call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
