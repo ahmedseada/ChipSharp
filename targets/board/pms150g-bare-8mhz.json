@@ -1,0 +1,18 @@
+{
+  // A PMS150G on its own, as pms150g-bare, with the system clock at 8 MHz: the internal oscillator IHRC / 2 (PMS150G
+  // datasheet V0.12, 5.4.3, Table 2: CLKMD 0x34), which ChipSharp's client trims to 8 MHz when it writes the program. The
+  // chip runs at 8 MHz from VDD 3.0 V up (the datasheet's 4.1, fSYS: IHRC/2 up to 8 MHz; 9.1.7, Table 7: 8 MHz at 3.0 V,
+  // LVR 3.0 V). Its 9.1.8 warns that an old wafer version of the chip, which Padauk's writer names "IC Ver Mismatch",
+  // may need 2 MHz or less when the program uses stopexe or stopsys: pms150g-bare (2 MHz) is the board to start with.
+  // What the clock changes (docs/targets/pms150g.md): the instructions run four times as fast, PWM's settings on the
+  // system clock, and the console's speed. The delays and the timer and pin events count T16 and TM2 on the IHRC, the
+  // same at 2 MHz.
+  // ONE-TIME PROGRAMMABLE, as pms150g-bare: try a program in chipsim first (chipsim pms150g)
+  "name": "pms150g-bare-8mhz",
+  "inherits": "pms150g-bare",
+  "clockHz": 8000000,
+  "clock": { "source": "ihrc", "divider": 2 },
+  // the console's speed at 8 MHz: 115200 baud, as on the PMS150C at 8 MHz (69 cycles a bit, 115942 baud, 0.6% fast;
+  // src/ChipSharp.Runtime.Padauk/padauk_console.s)
+  "consoleTx": { "baud": 115200 }
+}

@@ -4,7 +4,7 @@ namespace ChipSharp.Library;
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
-/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
+/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of the SD bus (SdBus.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
 /// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
@@ -102,6 +102,27 @@ internal static class ChipRuntime
     /// none comes within <paramref name="timeout"/> microseconds.
     /// </summary>
     public static int UartDetectBaud(int port, int timeout) => throw ChipOnly("Uart.DetectBaud");
+
+    /// <summary>
+    /// Uart.Open's frame format, on the port Open has just opened at 8N1: parity (UartParity's value: 0 none, 1 odd, 2
+    /// even), data bits (7 or 8) and stop bits (1 or 2).
+    /// </summary>
+    public static void UartFormat(int port, int parity, int dataBits, int stopBits) => throw ChipOnly("Uart.Open");
+
+    /// <summary>Uart.WaitSent: waits until the last stop bit has gone; the driver-enable pin low then.</summary>
+    public static void UartWaitSent(int port) => throw ChipOnly("Uart.WaitSent");
+
+    /// <summary>Uart.Sending: bytes still going out (in the FIFO, or the last one's stop bit).</summary>
+    public static bool UartSending(int port) => throw ChipOnly("Uart.Sending");
+
+    /// <summary>Uart.SendBreak: TX low for the break's microseconds, then high for the mark's; it waits.</summary>
+    public static void UartSendBreak(int port, int breakTime, int markTime) => throw ChipOnly("Uart.SendBreak");
+
+    /// <summary>Uart.BreakReceived: a break waiting, with the bytes before it read; true once for each.</summary>
+    public static bool UartBreakReceived(int port) => throw ChipOnly("Uart.BreakReceived");
+
+    /// <summary>Uart.DriverEnable: the port's RS485 driver-enable pin, high while it sends.</summary>
+    public static void UartDriverEnable(int port, int pin) => throw ChipOnly("Uart.DriverEnable");
 
     /// <summary>The next char of the console's input, waiting for it (see Interrupts: it waits).</summary>
     public static int ConsoleRead() => throw ChipOnly("Console.Read");
@@ -301,6 +322,40 @@ internal static class ChipRuntime
     /// to 0xFF; false when a byte did not read 0xFF after.
     /// </summary>
     public static bool ExternalFlashErase(int offset, int length) => throw ChipOnly("ExternalFlash.Erase");
+
+    /// <summary>SdBus.Open: the SD bus on its six pins, one data line, its clock at 400 kHz or less.</summary>
+    public static void SdBusOpen(int clock, int command, int data0, int data1, int data2, int data3) =>
+        throw ChipOnly("SdBus.Open");
+
+    /// <summary>SdBus.Close: the SD bus's controller and clock off, its pins inputs.</summary>
+    public static void SdBusClose() => throw ChipOnly("SdBus.Close");
+
+    /// <summary>SdBus.Clock: the fastest clock the chip makes at or below <paramref name="hertz"/>; its rate.</summary>
+    public static int SdBusClock(int hertz) => throw ChipOnly("SdBus.Clock");
+
+    /// <summary>SdBus.Width: <paramref name="lines"/> data lines, 1 or 4 (SdBus checked it).</summary>
+    public static void SdBusWidth(int lines) => throw ChipOnly("SdBus.Width");
+
+    /// <summary>
+    /// SdBus.Command: sends a command and takes its answer, of the kind <paramref name="response"/> (SdResponse's number);
+    /// SdBusResult's number.
+    /// </summary>
+    public static int SdBusCommand(int index, uint argument, int response) => throw ChipOnly("SdBus.Command");
+
+    /// <summary>SdBus.Response: word <paramref name="word"/> (0 to 3) of the last answer.</summary>
+    public static uint SdBusResponse(int word) => throw ChipOnly("SdBus.Response");
+
+    /// <summary>
+    /// SdBus.Read: a command, its short answer, and the block that follows, <paramref name="count"/> bytes (512) into
+    /// <paramref name="data"/> on; SdBusResult's number.
+    /// </summary>
+    public static int SdBusRead(int index, uint argument, ref byte data, int count) => throw ChipOnly("SdBus.Read");
+
+    /// <summary>
+    /// SdBus.Write: a command, its short answer, <paramref name="count"/> bytes (512) from <paramref name="data"/> on, and
+    /// the wait until the device has finished with them; SdBusResult's number.
+    /// </summary>
+    public static int SdBusWrite(int index, uint argument, in byte data, int count) => throw ChipOnly("SdBus.Write");
 
     /// <summary>
     /// Ble.Advertise: advertises the <paramref name="nameCount"/> bytes of UTF-8 from <paramref name="name"/> on, and the
@@ -553,6 +608,49 @@ internal static class ChipRuntime
 
     /// <summary>EspNow.Address's last four bytes, the third in the highest 8 bits.</summary>
     public static uint EspNowAddressLow() => throw ChipOnly("EspNow.Address");
+
+    /// <summary>Can.Open: the bus on its TX and RX pins at a bitrate, in a mode (0 normal, 1 loopback, 2 listen only), receiving from then on.</summary>
+    public static void CanOpen(int bus, int tx, int rx, int bitrate, int mode) => throw ChipOnly("Can.Open");
+
+    /// <summary>
+    /// Can.Send: a frame of <paramref name="id"/>, its flags (1 extended, 2 remote) and <paramref name="count"/> bytes
+    /// from <paramref name="data"/> on (a remote frame's length, no bytes), into a free transmit buffer; false when none
+    /// came free in time, or the bus is off or listens only.
+    /// </summary>
+    public static bool CanSend(int bus, int id, int flags, in byte data, int count) => throw ChipOnly("Can.Send");
+
+    /// <summary>
+    /// Can.Receive: the oldest frame received, its data into <paramref name="data"/> on (<paramref name="count"/> bytes
+    /// of room); -1 when none, else its id (bits 0-28), extended (bit 29), remote (bit 30) and length (bits 32-35).
+    /// </summary>
+    public static long CanReceive(int bus, ref byte data, int count) => throw ChipOnly("Can.Receive");
+
+    /// <summary>Can.Available: how many frames received wait.</summary>
+    public static int CanAvailable(int bus) => throw ChipOnly("Can.Available");
+
+    /// <summary>Can.Filter and FilterExtended: filter 0 to 7 lets the ids through whose bits in the mask are the id's.</summary>
+    public static void CanFilter(int bus, int filter, int id, int mask, bool extended) => throw ChipOnly("Can.Filter");
+
+    /// <summary>Can.AcceptAll: no filter, every frame arrives.</summary>
+    public static void CanAcceptAll(int bus) => throw ChipOnly("Can.AcceptAll");
+
+    /// <summary>Can.State: 0 error-active, 1 warning, 2 error-passive, 3 bus-off.</summary>
+    public static int CanState(int bus) => throw ChipOnly("Can.State");
+
+    /// <summary>Can.TransmitErrors: the transmit error counter.</summary>
+    public static int CanTransmitErrors(int bus) => throw ChipOnly("Can.TransmitErrors");
+
+    /// <summary>Can.ReceiveErrors: the receive error counter.</summary>
+    public static int CanReceiveErrors(int bus) => throw ChipOnly("Can.ReceiveErrors");
+
+    /// <summary>Can.Lost: the frames lost since Open, the buffers being full.</summary>
+    public static int CanLost(int bus) => throw ChipOnly("Can.Lost");
+
+    /// <summary>Can.Recover: a bus that is off joins the bus again once it has seen it quiet; it does not wait.</summary>
+    public static void CanRecover(int bus) => throw ChipOnly("Can.Recover");
+
+    /// <summary>Can.Close: the bus off, its pins inputs, not open any more.</summary>
+    public static void CanClose(int bus) => throw ChipOnly("Can.Close");
 
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +

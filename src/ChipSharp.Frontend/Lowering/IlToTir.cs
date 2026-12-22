@@ -61,6 +61,7 @@ public static class IlToTir
 
         // a program that catches is translated in catch mode, as the whole-program pass checked it (ExceptionFrames)
         using var mode = ExceptionFrames.Enter(program.Catches);
+        using var lines = LineEnds.Enter(program.LineEnd);
         var module = new TirModule(program.Assembly.Name) { CatchesExceptions = program.Catches };
         var functions = new ProgramFunctions(module)
         {

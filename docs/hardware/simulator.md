@@ -107,8 +107,9 @@ A program whose console is the chip's own USB port (the boards `pico-usb` and `r
 the USB controller, in both the Pico's and the RP2350's simulator (`tools/rp2040-sim/usb-host.mjs`), with the ATmega32U4
 simulator's options: it enumerates the device, opens its CDC serial port (115200 baud, DTR on) and prints each line the
 console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-open 300` opens the port then instead,
-`--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
-the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
+`--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-pause 300-2000` (these two only) has the PC take
+nothing from 300 to 2000 ms with the port open, as a terminal that hangs, `--usb-touch 600` does the 1200-baud touch (the
+run stops at the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
 The host has a driver for the [USB classes](usb-devices.md) too (`tools/rp2040-sim/usb-classes.mjs`). It reads the
 report descriptor and prints each report by it (`USB keyboard: e1 0b`, `USB mouse: buttons 1, X 5, Y -5, Wheel 0`), and
@@ -124,6 +125,44 @@ microseconds after it is ready, and sends its bytes while the OUT FIFO has room 
 does, while the FIFO is full). Its start of frame comes every millisecond: INT_RAW's SOF bit is set by the first frame
 after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
 ([The console's port](console-port.md)).
+
+## Serial line control in the simulators
+
+What `Uart`'s frame formats, breaks, `WaitSent` and driver-enable pin ([Serial ports](uart.md#frame-formats)) do is
+printed where a simulator has the UART:
+
+```
+[     0.036 ms] UART1 format 8E1
+[     0.037 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     4.625 ms] UART1 sent 8 bytes: 01 03 00 00 00 02 c4 0b, the last stop bit at 4.625 ms
+[     4.626 ms] GPIO6 low
+[     0.038 ms] UART1 break
+[     0.214 ms] UART1 break ended, 176.352 us low
+```
+
+- `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` (`tools/rp2040-sim/uart-line.mjs`): a frame format other
+  than 8N1 when `LCR_H` sets one, and each break `LCR_H`'s `BRK` makes, with its length. rp2040js and rp2350js send a
+  byte the moment the program writes it and never say `BUSY`; `--uart-timing` times the bytes as the PL011 would (each
+  its frame's bits at the port's speed, one after the other; `BUSY` from the first until the last one's stop bit,
+  `TXFE` while none waits, `TXFF` at 32) and prints each run of them once its last stop bit has gone, so a
+  driver-enable pin's fall can be set against it. Without it the UART is rp2040js's as before. `--break 1@10ms` puts a
+  break in UART1's receiver then: a 0 with `BE`, as the PL011 loads one.
+- `tools/avr-sim/run.mjs`: a frame format other than 8N1; avr8js times each byte by its format's bits. With
+  `--uart-timing` the USART has the transmit buffer the chip has in front of its shift register (avr8js sets `UDRE` and
+  `TXC` together a character after each write, so bytes went with a gap and a driver-enable pin dropped between them)
+  and each run is printed once its last stop bit has gone. A break is D1's own lines (`D1 low`, `D1 high`): the
+  runtime gives the pin to the port while the transmitter is off. `--break @10ms` puts a 0 with `FE` in the receiver.
+- chipsim: the ESP32's, ESP32-S3's, C3's and ESP8266's UARTs (`EspUart`) and the C5's and C6's (`Esp32c5Uart`) print a
+  frame format other than 8N1 when a byte goes out in it, and each break `CONF0`'s `TXD_INV` makes, with its length; the
+  ESP32's two stop bits (one, and `RS485_CONF`'s `DL1_EN`) count in a frame's time. The CH32V003's USART1 and the
+  STM8S103's UART1 print their formats; their breaks are the TX pin's lines (`PD5 low`, `PD5 high`). Their frames are
+  timed by their formats and their `TC` comes after the last stop bit, so a driver-enable pin's fall is the runtime's
+  interrupt's, as on the chip.
+
+None of them computes or checks a parity bit, and only rp2040-sim, rp2350-sim and avr-sim put a break in a receiver.
+The STM32s and the nRF52840 run in Renode, the tests' simulator for them, which models none of this: their line
+control builds, and is checked on a board.
 
 ## DAC outputs in the simulators
 
@@ -165,7 +204,8 @@ protocol, on the Pico and the RP2350-Zero (`tools/rp2040-sim/run.mjs`, `tools/rp
 `src/ChipSharp.Simulators/Devices/PadaukSocket.cs`). Both read their chips from
 `tools/rp2040-sim/devices/padauk-chips.json`: the PFS154, PFS173, PFS172, PFS122 (as a PFS172, as ChipSharp writes it),
 PMS150C, PMS154C, PMS171B, PMS152 and PMS133 (read only, as easypdkprog 1.3 has it), each with easypdkprog 1.3's
-facts, and `empty` for a socket with nothing in it. The option names the chip, then the programmer's pins and supplies:
+facts, the PMS150G with free-pdk's development table's ([PMS150G](../targets/pms150g.md)), and `empty` for a socket
+with nothing in it. The option names the chip, then the programmer's pins and supplies:
 
 | Key | What it is |
 |---|---|
@@ -203,6 +243,9 @@ sense takes it off.) What the chip does, as easypdkprog 1.3's firmware drives it
   area (the words easypdkprog leaves alone) is blank once VDD goes.
 - **Voltages**: a write's pulses and an erase's must come at the chip's VDD and VPP for them, within 5 % or 0.2 V; at
   others the block is not written (the erase not done), and a line says so.
+- **Scrambling** (the PMS150G): the chip keeps the first 32 words of every 64 with bits moved (0 and 11, 2 and 6, 4 and 9
+  swapped). The socket keeps the program's words, the ones the chip runs (so `file=` holds what `chipsim pms150g` can
+  run), and sends a read's word and takes a write's word as the chip keeps them.
 
 Its lines, each `socket <CHIP> ...`:
 

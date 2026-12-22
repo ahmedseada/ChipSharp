@@ -45,7 +45,9 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
                     LlvmAdvice(llvm));
         }
 
-        if (llvm.Folder is { } folder && File.Exists(Path.Combine(folder, file)))
+        // the target's folder, when it is a path on this computer (xtensa.json's D:\Tools\... is a Windows one)
+        var targetFolder = llvm.Folder is { } given && (OperatingSystem.IsWindows() || Path.IsPathRooted(given)) ? given : null;
+        if (targetFolder is { } folder && File.Exists(Path.Combine(folder, file)))
         {
             return Path.GetFullPath(Path.Combine(folder, file));
         }
@@ -57,9 +59,9 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
         }
 
         var places = new List<string>();
-        if (llvm.Folder is not null)
+        if (targetFolder is not null)
         {
-            places.Add($"'{llvm.Folder}'");
+            places.Add($"'{targetFolder}'");
         }
 
         if (llvm.Tool is not null && InstalledTools.Place(llvm.Tool, environment) is { } place)

@@ -45,6 +45,7 @@
 //      I2cTarget                                                                       esp32s3_i2c_target.c
 //  17  GPIO_NMI (17): the select pins' rising edges, in a program with SpiPeripheral   espressif_spi_peripheral.c
 //
+// (17 is the TWAI's, Can's, too: esp32s3_twai.h.)
 // (18 is left free; the I2C target's and the SPI peripheral's events have the numbers 32 and 33, past the core's.) The I2C
 // controllers, SPI and the LEDC use no interrupt while the chip is the bus's controller: they poll. SYSTIMER's interrupts
 // are level interrupts on the S3 (soc_caps.h SOC_SYSTIMER_INT_LEVEL 1; soc/interrupts.h still names them ..._EDGE_...).

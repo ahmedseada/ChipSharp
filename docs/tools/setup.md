@@ -62,6 +62,10 @@ For each tool the board needs, in turn:
 Then it lists the drivers the board's USB devices need. Run it again at any time: what is there is skipped. Ctrl+C
 stops it, and what was half done is deleted. The exit code is 0 when every tool is there at the end, 1 when one is not.
 
+Two runs can go at once (two boards' setup in two terminals): each tool is installed by one of them. The other says
+`another chipsharp setup is installing it; waiting for it to finish`, then takes the tool as installed; if the first run
+failed or was stopped, it installs the tool itself.
+
 Only Windows x64 so far: the list has Windows downloads only.
 
 ## Checking first
@@ -89,7 +93,7 @@ setup alone.
 - **A newer version** (a newer ChipSharp lists one) goes into a folder of its own next to the old one, and ChipSharp
   takes the newer. Delete the old folder when you like.
 - **While it installs**, a tool's downloads are kept in `.setup` inside the tools folder, and deleted once unpacked or
-  when a step fails.
+  when a step fails. Its `<id>-<version>.lock` there makes another run wait; it goes when the tool is installed.
 - **To remove a tool**, delete its folder; to remove them all, the tools folder. Nothing else on the PC refers to them:
   no PATH entry, no registry key, no uninstaller.
 
@@ -193,8 +197,9 @@ by its SHA-256 as on Windows. What differs:
   part). It has what the Windows one has (the heap, the clock and time zone, Wifi as the PC's network, the Bluetooth LE
   stand-in, a stack overflow's "Stack overflow."), and prints what .NET prints on Linux: lines end with `\n`.
 
-Not yet: `host-vm` (the interpreter's PC target) was not tried on Linux, and text ChipSharp.Library makes with a line in
-it (`StringBuilder.AppendLine`, an exception's `ToString()`) still ends that line with `\r\n`, as on Windows.
+The text ChipSharp.Library makes ends its lines with `\n` there too (`StringBuilder.AppendLine`, `Environment.NewLine`,
+an exception's text): host.json's `"linux"` part says `"lineEnd": "lf"`, which the compiler folds in as it builds, so a
+Windows or chip build is what it was. Not yet: `host-vm` (the interpreter's PC target) was not tried on Linux.
 
 ## What each board needs and downloads
 
@@ -220,6 +225,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `digispark` | Zig | micronucleus | Node.js | 95.9 MB (132.0 MB) |
 | `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
 | `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `pms150g-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol | Nothing | SDCC's size |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
 | `--all` | All of the above | All of the above | Node.js, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
 

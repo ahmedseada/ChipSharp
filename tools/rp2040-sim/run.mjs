@@ -13,6 +13,7 @@
 //                                              [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
 //                                              [--send <uart>=<text>[@<simulated milliseconds>ms]]...
 //                                              [--send-file <uart>=<file>[@<simulated milliseconds>ms]]...
+//                                              [--uart-timing] [--break <uart>[@<simulated milliseconds>ms]]...
 //                                              [--flash-file <file to keep the flash in>]
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
@@ -56,7 +57,7 @@
 // PFS154 on GPIO 10 (its PA3), 11 (PA6) and 12 (PA4), its VDD from GPIO 3's PWM through two RC filters into a stage of
 // gain 2 and its VPP from GPIO 2's into one of 3.94, both on while GPIO 7 is high (the +15 V switch), measured a sixth of
 // each on the ADC's GPIO 26 and 27 (or an ADS1115's input: vdd-sense=0x48:A0/6). The chips: pfs154, pfs173, pfs172,
-// pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty; file=<file> keeps its program memory.
+// pfs122, pms150c, pms150g, pms154c, pms171b, pms152, pms133, or empty; file=<file> keeps its program memory.
 //
 // --pin puts a simulated device on a pin, which watches the pin's edges with their times: --pin 16=ws2812 a chain of
 // WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives
@@ -87,6 +88,13 @@
 // run with the same file starts with what the first left in flash (a program the live loader stored), as a board does
 // after a reset.
 //
+// A serial port's line control (Uart's frame formats, breaks, WaitSent, the driver-enable pin): uart-line.mjs prints a
+// frame format other than 8N1 when the program sets one ("UART1 format 8E1") and each break it sends ("UART1 break",
+// then "UART1 break ended, 176.000 us low"); --uart-timing times the bytes sent as the PL011 would, with FR's BUSY, and
+// prints each run of them once its last stop bit has gone ("UART1 sent 8 bytes: 01 03 ..., the last stop bit at 5.120
+// ms"), so a driver-enable pin's fall (its GPIO line) can be set against it; --break 1@10ms puts a break in UART1's
+// receiver then. rp2040js has no parity or stop bits on the way in, nor a break's length.
+//
 // The USB port (a program whose console is the chip's own USB port: the board "pico-usb"): a USB host on the USB
 // controller (usb-host.mjs says what it does and checks) enumerates the device, opens its CDC serial port (115200 baud,
 // DTR on) and prints what the console writes; tools/avr-sim's options for the ATmega32U4's:
@@ -95,6 +103,7 @@
 //     [--usb-file <file>]                  the console's bytes, read from its bulk IN endpoint
 //     [--usb-open <ms>]                    the port opened at that time, not once the device is configured
 //     [--usb-port <baud>:<on|off>@<ms>ms]  SET_LINE_CODING and SET_CONTROL_LINE_STATE (DTR and RTS) at a time
+//     [--usb-pause <ms>[-<ms>]]            the PC reads nothing from that time (to the second), with the port open
 //     [--usb-touch <ms>]                   the 1200-baud touch at a time: the port at 1200 baud with DTR on, then off
 //     [--usb-lights, --usb-midi, --usb-scsi, --usb-disk-read, --usb-disk-raw, --usb-disk-reset, --usb-control]
 //                                          what the host does with the USB classes (usb-classes.mjs says each)
@@ -176,6 +185,7 @@ import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from './devices/pada
 import { createPio } from './pio.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from './usb-host.mjs';
+import { attachUartLine, parseUartLineOption, UART_LINE_OPTIONS, UART_LINE_USAGE, uartLineOptions } from './uart-line.mjs';
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -200,7 +210,7 @@ function usage(message) {
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${LCD_USAGE} ${I2S_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
-    USB_USAGE);
+    `${USB_USAGE} ${UART_LINE_USAGE}`);
   process.exit(2);
 }
 
@@ -213,7 +223,7 @@ function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], i2s: [], waves: [],
     loops: [], profile: null, padauk: null,
-    profileFrom: null, profileWaits: null, usb: usbOptions(),
+    profileFrom: null, profileWaits: null, usb: usbOptions(), uartLine: uartLineOptions(),
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -224,6 +234,12 @@ function parseArguments(args) {
       }
     } else if (SERIAL_ANALOG_OPTIONS.has(arg)) {
       parseSerialAnalogOption(arg, args[++i], options);
+    } else if (UART_LINE_OPTIONS.has(arg)) {
+      // the UARTs' frame formats, breaks and sending times (uart-line.mjs)
+      const error = parseUartLineOption(arg, arg === '--uart-timing' ? undefined : args[++i], options);
+      if (error !== null) {
+        usage(error);
+      }
     } else if (USB_OPTIONS.has(arg)) {
       const error = parseUsbOption(arg, arg === '--no-usb-host' ? undefined : args[++i], options, unescape, escaped);
       if (error !== null) {
@@ -829,6 +845,7 @@ for (const { pin, high, at } of options.inputs) {
 }
 
 startSerialAnalog(options);
+attachUartLine(mcu.uart, clock, options.uartLine, (nanos, text) => console.log(`${milliseconds(nanos)} ${text}`));
 
 // the waves and loops on pins (--wave, --loop): their pins driven as an --input drives them, their edges not printed
 startWaves({ now: () => clock.nanos, alarm: (callback) => clock.createAlarm(callback) }, options.waves, options.loops,

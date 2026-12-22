@@ -281,7 +281,7 @@ chipsharp flash bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb     # the touc
   loader (`chipsharp run --live`) keeps the loader, and its console, on UART0 exactly as on the Pico.
 - **Its cost**: 4.3 KB of flash and 588 bytes of RAM in a program that writes nothing (the blink: 5,564 bytes and 596
   against 1,204 and 8); 1.7 KB more flash and 356 bytes less RAM than the UART0 console in one that uses both ways (the
-  serial example: 8,836 bytes and 608 against 7,132 and 964).
+  serial example: 8,828 bytes and 608 against 7,132 and 964).
 - **In the simulator.** rp2040js has a model of the USB controller; `tools/rp2040-sim/run.mjs` puts a USB host on it
   (`usb-host.mjs`, the ATmega32U4 simulator's options and lines: Windows' enumeration, the port opened with DTR, each
   line as `USB: ...`, `--usb-send`, `--usb-open`, `--usb-touch`), and the stand-in boot ROM has `reset_usb_boot`, where

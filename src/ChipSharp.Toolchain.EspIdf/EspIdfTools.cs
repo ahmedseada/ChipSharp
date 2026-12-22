@@ -154,10 +154,14 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
             return IsIdf(set)
                 ? set
                 : throw new ChipSharpException($"ESP-IDF was not found at '{set}' (set by the environment variable {variable}): " +
-                    "it is ESP-IDF's folder, the one with tools\\idf.py and tools\\cmake\\project.cmake.");
+                    $"it is ESP-IDF's folder, the one with {Path.Combine("tools", "idf.py")} and " +
+                    $"{Path.Combine("tools", "cmake", "project.cmake")}.");
         }
 
-        var folder = target.Setting("espIdf.idf.folder");
+        // the chip file's folder, when it is a path on this computer (esp32s3.json's D:\Tools\... is a Windows one)
+        var folder = target.Setting("espIdf.idf.folder") is { } given && (OperatingSystem.IsWindows() || Path.IsPathRooted(given))
+            ? given
+            : null;
         if (folder is not null && IsIdf(folder))
         {
             return Path.GetFullPath(folder);
@@ -195,12 +199,12 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new ChipSharpException($"ESP-IDF at '{idf}' has no readable tools\\cmake\\version.cmake: {e.Message}", e);
+            throw new ChipSharpException($"ESP-IDF at '{idf}' has no readable {Path.Combine("tools", "cmake", "version.cmake")}: {e.Message}", e);
         }
 
         string Part(string name) => Regex.Match(text, $@"set\(IDF_VERSION_{name}\s+(\d+)\)") is { Success: true } match
             ? match.Groups[1].Value
-            : throw new ChipSharpException($"ESP-IDF at '{idf}': its tools\\cmake\\version.cmake does not say IDF_VERSION_{name}.");
+            : throw new ChipSharpException($"ESP-IDF at '{idf}': its {Path.Combine("tools", "cmake", "version.cmake")} does not say IDF_VERSION_{name}.");
         return $"{Part("MAJOR")}.{Part("MINOR")}.{Part("PATCH")}";
     }
 

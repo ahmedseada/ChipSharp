@@ -16,6 +16,10 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
 | `Uart.Close(port)` | Stops the port: the UART off, its pins inputs again; see [Closing a port](#closing-a-port) |
 | `Uart.DetectBaud(port, timeoutMicroseconds)` | Finds the other end's speed from its next character and runs the port at it; see [Finding the other end's speed](#finding-the-other-ends-speed) |
+| `Uart.Open(port, tx, rx, baud, parity, dataBits, stopBits)` | Opens the port with another frame format: `UartParity.None`, `Odd` or `Even`, 7 or 8 data bits, `UartStopBits.One` or `Two`; see [Frame formats](#frame-formats) |
+| `Uart.WaitSent(port)`, `Uart.Sending(port)` | Wait until, or tell whether, the last stop bit has left the TX pin; see [When the last byte has gone](#when-the-last-byte-has-gone) |
+| `Uart.SendBreak(port, breakMicroseconds, markMicroseconds)`, `Uart.BreakReceived(port)` | Send a break and the mark after it; take a break that arrived, in its place among the bytes; see [Breaks](#breaks) |
+| `Uart.DriverEnable(port, pin)` | An RS485 transceiver's driver-enable pin, high while the port sends; see [RS485: the driver-enable pin](#rs485-the-driver-enable-pin) |
 | `Console.Read()`, `Console.ReadLine()` | The console's input: UART0, GPIO 1 at 115200 baud (or where `Uart.Open(0, ...)` put it) |
 | `Console.KeyAvailable` | True when the console's input waits, so `Console.Read` returns at once; it never waits (see [Is a key waiting?](#is-a-key-waiting-consolekeyavailable)) |
 
@@ -149,3 +153,186 @@ later `Open`. A port that is not open is left as it is.
   which stay UART0's pins), and `Console.Read` reads it again. In a program that uses `Wifi` (built with ESP-IDF) the
   same, but UART1 and UART2 only have their clocks off (`Open` takes them through a reset again), and `Close(0)` gives
   UART0 back as ESP-IDF set it up for its console, 115200 baud.
+
+## Frame formats
+
+```csharp
+Uart.Open(1, tx: 4, rx: 5, baud: 19200, UartParity.Even, dataBits: 8, UartStopBits.One);   // Modbus RTU's 8E1
+Uart.Open(1, tx: 4, rx: 5, baud: 250000, UartParity.None, dataBits: 8, UartStopBits.Two);  // DMX512's 8N2
+```
+
+The four-argument `Open` sends 8N1: 8 data bits, no parity bit, one stop bit. The longer one takes the frame format
+in the order of .NET's `SerialPort`: the parity (`UartParity.None`, `Odd` or `Even`, whose number of 1 bits the parity
+bit makes odd or even), 7 or 8 data bits, and one or two stop bits (`UartStopBits.One`, `Two`). The enums have .NET's
+`System.IO.Ports` values. The format stays the port's until the next `Open`, which is 8N1 again unless it gives one.
+
+What each chip sends (its target's `"uart.formats"`):
+
+| Chips | Formats |
+|---|---|
+| ATmega328P (Uno, Nano, the bare boards), ATmega32U4 (Pro Micro), RP2040, RP2350, STM32H743, ESP32, ESP32-S3, C3, C5, C6, ESP8266 | All twelve: 7N1, 7N2, 7E1, 7E2, 7O1, 7O2, 8N1, 8N2, 8E1, 8E2, 8O1, 8O2 |
+| STM32F103, STM32F411, CH32V003, STM8S103 | 7 data bits only with a parity bit (their frame is 8 or 9 bits with the parity bit in it): 7E1, 7E2, 7O1, 7O2, 8N1, 8N2, 8E1, 8E2, 8O1, 8O2 |
+| nRF52840 | 8 data bits only, and even parity or none: 8N1, 8N2, 8E1, 8E2 |
+
+- `chipsharp check` refuses a format the target does not send, given as constants: `a frame format of 7 data bits, no
+  parity and 1 stop bit (7N1) (Uart.Open's parity, dataBits and stopBits) is not one the target 'bluepill' sends`, with
+  the formats it does; and data bits other than 7 or 8. A format that is not a constant the runtime stops the program
+  at, with a message that says so.
+- 9 data bits are not ChipSharp's: the RP2040's, the RP2350's, the ESP32s' and the nRF52840's UARTs have none.
+- With 7 data bits the byte's highest bit is not sent, and the bytes received have it 0 (on the chips that put the
+  parity bit there, the runtime clears it).
+- A byte received with a wrong parity bit, or without its stop bit, is kept as it came, as with 8N1: the port does not
+  say which bytes were wrong.
+- The classic ESP32's two stop bits are one stop bit and a bit's delay after it, as ESP-IDF sets them (its own two are
+  too short: ESP-IDF's `uart_ll_set_stop_bits`, "workaround for hardware bug").
+- A port that is also the console's (UART0 on the Pico, the Uno's port) sends the console's text in the same format.
+
+## When the last byte has gone
+
+```csharp
+Uart.Write(1, request);
+Uart.WaitSent(1);                       // the request's last stop bit has left the TX pin
+var deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 10;   // the answer's 100 ms start now
+```
+
+`Write` returns once its bytes are in the send FIFO, before they have gone out. `WaitSent` waits until they have: the
+FIFO empty and the last byte's stop bit gone from the pin. `Sending` says, without waiting, whether that time has come.
+They are for a reply's timeout that starts when the request has gone, and before `Close`, a change of speed, or sleep.
+`WaitSent` waits at most for what the FIFO holds, so an interrupt handler may call it.
+
+How each chip knows: the RP2040's and RP2350's UARTs say `BUSY` until the last stop bit has gone; the AVRs' `TXC`, the
+STM32s', CH32V003's and STM8S103's `TC`, the ESP32s' transmitter state (its FIFO empty and `ST_UTX_OUT` idle) do the
+same. Two chips cannot say: the ESP8266's UART tells only when its FIFO is empty, so the runtime waits a character's
+time more; the nRF52840's tells when its DMA has read the last byte (`ENDTX`), and the runtime waits two characters'
+time more, as it does before the program stops.
+
+## Breaks
+
+```csharp
+// a DMX512 frame: a break of at least 92 us, a mark of at least 12, the start code 0 and up to 512 slots
+Uart.Open(1, tx: 4, rx: 5, baud: 250000, UartParity.None, dataBits: 8, UartStopBits.Two);
+Uart.SendBreak(1, breakMicroseconds: 176, markMicroseconds: 12);
+Uart.WriteByte(1, 0);
+Uart.Write(1, slots);
+
+// a LIN header at 19200 baud: a break of 13 bits, a delimiter of 1, the sync byte 0x55, the identifier
+Uart.SendBreak(2, breakMicroseconds: 677, markMicroseconds: 52);
+Uart.WriteByte(2, 85);
+Uart.WriteByte(2, identifier);
+```
+
+`SendBreak` waits until everything before it has gone, holds the TX line low for `breakMicroseconds`, then high (the
+mark after the break) for `markMicroseconds`, and returns: the next byte starts at once after. The times are at least
+those given, a few microseconds more at most; 0 or less is none. It waits with the interrupts on, timing itself by
+polling, so the program's other events still run, and an interrupt handler may call it too (a DMX512 sender on the
+timer event, say).
+
+How each chip holds the line low: the RP2040's and RP2350's UART has a break bit (`LCR_H`'s `BRK`); the ESP32s and the
+ESP8266 invert their TX output while it is idle (`CONF0`'s `TXD_INV`); the AVRs, the STM32s, the CH32V003, the STM8S103
+and the nRF52840 give the TX pin back to the pin's own output, low, then high, then to the UART again. On the STM8S103
+the UART sends an idle frame when it takes the pin back, so the mark is 11 bits longer than asked; on the nRF52840 the
+UARTE is off for the break, and a byte that arrives meanwhile is lost.
+
+```csharp
+// a DMX512 receiver: slot 1 is the first byte after the start code
+Span<byte> universe = stackalloc byte[513];
+var slot = -1;
+while (true)
+{
+    if (Uart.BreakReceived(1))
+    {
+        slot = 0;                       // a new frame: its start code comes next
+    }
+
+    var value = Uart.ReadByte(1);
+    if (value < 0)
+    {
+        continue;
+    }
+
+    if (slot >= 0 && slot < universe.Length)
+    {
+        universe[slot++] = (byte)value;
+    }
+}
+```
+
+A break arrives as the RX line low for longer than a whole character. `BreakReceived` returns true once for each, when
+the program has read every byte that came before it: from a break on, `Read`, `ReadByte` and `Available` stop at it
+(they give the bytes before it, then nothing) until `BreakReceived` has returned true, and then go on with the bytes
+after it. So a loop that asks `BreakReceived` before each `ReadByte`, as above, never mixes up two frames. The break's
+own zero byte is not in the buffer. The port keeps one break waiting: a second one that comes before the first has
+been taken drops the bytes between the two. A watched port (`Uart.Watch`) runs the `[Interrupt(Event.Uart)]` method for
+a break too.
+
+Only the build of a program that calls `BreakReceived` watches for breaks: in any other program a break arrives as a
+zero byte, as before. How each chip sees one: the RP2040's and RP2350's UART marks the zero byte `BE`, the ESP32s and
+the ESP8266 raise `BRK_DET`, the nRF52840's `ERRORSRC` says `BREAK`, and on the AVRs, the STM32s, the CH32V003 and the
+STM8S103 a zero byte without its stop bit (`FE`) is a break.
+
+## RS485: the driver-enable pin
+
+```csharp
+// Modbus RTU on a MAX485: DE and /RE tied together on GPIO 6
+Uart.Open(1, tx: 4, rx: 5, baud: 19200, UartParity.Even, dataBits: 8, UartStopBits.One);
+Uart.DriverEnable(1, 6);
+Uart.Write(1, request);                 // GPIO 6 high from before the first start bit...
+Uart.WaitSent(1);                       // ...and low once the last stop bit has gone: the slave may answer
+```
+
+An RS485 transceiver drives the bus only while its driver-enable input (DE) is high; with DE and /RE tied together, the
+same pin low makes it receive. `DriverEnable` gives the port such a pin: it goes low at once, high before each byte
+the port sends (from `Write`, `WriteByte` or `SendBreak`), and low once the last stop bit has gone, the bus free for
+the other end's answer. The runtime does it by itself: the program need not call `WaitSent` for the pin to go low
+(though it will want to, to time the answer).
+
+| Chips | How the pin goes low |
+|---|---|
+| ATmega328P, ATmega32U4 | The USART's TX complete interrupt (`TXC`), a few microseconds after the last stop bit |
+| RP2040, RP2350 | The PL011 has no transmit-complete interrupt: a timer alarm (alarm 3) looks at `BUSY` a character's time after the first byte, then a bit's time apart; low at most a bit's time after the last stop bit |
+| STM32F103, F411, H743, CH32V003, STM8S103 | The USART's `TC` interrupt. On the STM32H743, PA12 is USART1's own DE pin (its AF7): there the USART switches it itself (`DEM`), with no delay (PA12 is the WeAct board's USB D+ too, so not with the USB port in use) |
+| ESP32, ESP32-S3, C3, C5, C6 | The UART's `TX_DONE` interrupt, once the transmitter is idle, as ESP-IDF's RS485 half-duplex mode does it (the ESP32s' "RS485 mode" switches the pin in software too) |
+| nRF52840 | The UARTE has no transmit-complete event: `TIMER2` runs two characters' time from the last byte's `ENDTX` |
+| ESP8266 | None: its UART cannot tell when its last byte has gone, and its one spare timer is the PWM's. `chipsharp check` refuses `DriverEnable` there (`"uartDriverEnable": false`); switch the pin with `Pin.Write(pin, true)` before `Uart.Write`, then `Uart.WaitSent` and `Pin.Write(pin, false)` |
+
+- The pin stays high after `SendBreak`, through the mark: the bytes after the break take it low after their last stop
+  bit (or `WaitSent` does).
+- The console's own text on the same port does not switch the pin.
+- With /RE tied low (always receiving), the port receives its own bytes too.
+- A later `Open` of the port leaves the pin low and forgets it; `Close` leaves it low. The pin is any the program could
+  use with `Pin.Output`, but the port's TX and RX: `chipsharp check` checks a constant one as such a pin.
+
+## Which chips have it
+
+The frame formats, `WaitSent`, `Sending`, `SendBreak`, `BreakReceived` and `DriverEnable` are on every chip with serial
+ports: the ATmega328P and ATmega32U4 boards, the RP2040 and RP2350, the STM32F103, F411 and H743, the ESP32, ESP32-S3,
+C3, C5, C6 and ESP8266 (not `DriverEnable`), the nRF52840, the CH32V003 and the STM8S103. A target that has them says
+`"uartLine": true`; `chipsharp check` refuses them on one that does not: `Uart.WaitSent is not in the runtime of the
+target '...' yet (no "uartLine": true in its file)`. Not yet in a program that uses `Wifi` (built with ESP-IDF, whose
+runtime has none of them yet: `chipsharp check` says so), nor on the PC, which has no serial ports. They are the
+native code's: the interpreter keeps the hardware functions it had.
+
+Only the build of a program that uses them has their code: every other program is built as before, to the byte. What
+they add, measured on the Uno and the Pico (a program that opens a port and sends, against the same with each):
+
+| What the program adds | Uno (flash, RAM) | Pico (flash, RAM) |
+|---|---|---|
+| Nothing: `Open`, `Write` and `ReadByte` | 2,577 bytes, 86 bytes | 4,108 bytes, 960 bytes |
+| A frame format (`Open` with 8E1) | +687, +0 | +612, +0 |
+| `WaitSent` | +50, +0 | +116, +0 |
+| `SendBreak` | +390, +0 | +216, +0 |
+| `BreakReceived` | +166, +2 | +240, +0 |
+| `DriverEnable` | +842, +4 | +1,152, +0 |
+| All of them | +2,255, +6 | +2,372, +0 |
+
+Most of a frame format's share is its runtime's messages for a format the chip does not send; `DriverEnable`'s brings
+in `Pin.Output` and `Pin.Write` and the interrupt that takes the pin low (on the Pico, the timer alarm's). The Pico's
+RAM does not grow: the port's new words fit in the space the vector table's alignment leaves.
+
+In the simulators: `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` print a frame format other than 8N1
+(`UART1 format 8E1`) and each break (`UART1 break`, `UART1 break ended, 176.352 us low`); with `--uart-timing` they time
+the bytes as the chip's UART does and print each run once its last stop bit has gone (`UART1 sent 8 bytes: 01 03 00 00
+00 02 c4 0b, the last stop bit at 4.625 ms`), next to the driver-enable pin's own lines; `--break 1@10ms` puts a break
+in UART1's receiver. `tools/avr-sim/run.mjs` does the same (its breaks are D1's own lines); chipsim's ESP32s, ESP8266,
+CH32V003 and STM8S103 print the formats, the ESP32s the breaks, all the pins' lines. None checks a parity bit; see
+[Hardware in the simulators](simulator.md#serial-line-control-in-the-simulators).

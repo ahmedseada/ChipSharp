@@ -30,7 +30,8 @@ namespace ChipSharp.Setup;
 /// </list>
 /// Nothing else changes: no PATH, no registry, no installer, no administrator. A tool already installed with the list's
 /// version and SHA-256 is not downloaded again. A step that fails leaves nothing behind: the work folder goes, with the
-/// downloads.
+/// downloads. Several runs at once install a tool once: the first holds its lock (<see cref="LockAsync"/>) from the
+/// download to the <see cref="InstalledTools.InfoFile"/>, and the others wait, then find it installed.
 /// </summary>
 public sealed class ToolInstaller
 {
@@ -42,6 +43,12 @@ public sealed class ToolInstaller
 
     /// <summary>How long a download may stall (no byte read) before it fails.</summary>
     public static readonly TimeSpan StallLimit = TimeSpan.FromMinutes(2);
+
+    /// <summary>How often a run that waits for another's install looks again.</summary>
+    private static readonly TimeSpan LockPoll = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>How many looks in a row the lock's file may be refused, for another reason than being held, before it is an error.</summary>
+    private const int LockRefusals = 8;
 
     private readonly ToolManifest _manifest;
     private readonly IDownloadSource _source;
@@ -140,11 +147,19 @@ public sealed class ToolInstaller
             unpackers[tool.Id] = (await InstallAsync(tool, cancellationToken).ConfigureAwait(false)).Program;
         }
 
-        Directory.CreateDirectory(Root);
+        var installing = await LockAsync(entry, cancellationToken).ConfigureAwait(false);
         var work = Path.Combine(Root, WorkFolder, Path.GetRandomFileName());
-        Directory.CreateDirectory(work);
         try
         {
+            if (Installed(entry) is { } meanwhile)
+            {
+                // by the run this one waited for, or by one that ended just before this one took the lock
+                Line?.Invoke($"{entry.Id} {entry.Version}: installed in {meanwhile.Folder} by another chipsharp setup");
+                return meanwhile;
+            }
+
+            Directory.CreateDirectory(work);
+
             // every download first, each checked: nothing is unpacked unless all of them are the list's
             var downloads = download.All;
             var files = new List<string>();
@@ -232,10 +247,64 @@ public sealed class ToolInstaller
         }
         finally
         {
+            await installing.DisposeAsync().ConfigureAwait(false);
             Delete(work);
             DeleteIfEmpty(Path.Combine(Root, WorkFolder));
         }
     }
+
+    /// <summary>
+    /// Takes the lock on a tool's install: the file &lt;root&gt;\.setup\&lt;id&gt;-&lt;version&gt;.lock, held open by one run at a
+    /// time (in this process and others); another run says that it waits, and does. A run that is killed holds nothing: the
+    /// system closes its files. The file is deleted as it is closed. On Windows the system does that, however the run ended.
+    /// On Linux and macOS .NET does, and the lock is flock's: a killed run's file stays, unlocked, and the next run takes
+    /// it; a file deleted between its opening and its locking is opened again (.NET 10's SafeFileHandle.Unix.cs, Init, does
+    /// so for just these options). A file system without flock (some network drives) locks nothing: no run waits there.
+    /// </summary>
+    private async Task<FileStream> LockAsync(ToolEntry entry, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(Root, WorkFolder);
+        var file = Path.Combine(folder, $"{entry.Id}-{entry.Version}.lock");
+        var waiting = false;
+        var refusals = 0;
+        while (true)
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+                return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            catch (IOException e) when (IsHeld(e))
+            {
+                refusals = 0;
+                if (!waiting)
+                {
+                    waiting = true;
+                    Line?.Invoke($"{entry.Id} {entry.Version}: another chipsharp setup is installing it; waiting for it to finish");
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // a run that ends deletes the file, and the folder when nothing is left in it: Windows can refuse both for that
+                // moment. A tools folder that cannot be written refuses them every time.
+                if (++refusals == LockRefusals)
+                {
+                    throw new ChipSharpException($"{entry.Name} ({entry.Id} {entry.Version}) cannot be installed: the tools folder " +
+                        $"{Root} cannot be written ({e.Message.TrimEnd('.')}). Give another folder with --tools-dir, or set " +
+                        $"{InstalledTools.RootVariable}.", e);
+                }
+            }
+
+            await Task.Delay(LockPoll, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// True for the error of opening a file another process holds: Windows' ERROR_SHARING_VIOLATION (32), elsewhere flock's
+    /// EWOULDBLOCK, which .NET gives as the error's number (11 on Linux, 35 on macOS).
+    /// </summary>
+    private static bool IsHeld(IOException e) =>
+        (e.HResult & 0xFFFF) == (OperatingSystem.IsWindows() ? 32 : OperatingSystem.IsMacOS() ? 35 : 11);
 
     /// <summary>Downloads into <paramref name="file"/>, then checks its size and SHA-256; a download that differs is deleted.</summary>
     private async Task DownloadAsync(ToolEntry entry, ToolDownload download, string file, CancellationToken cancellationToken)
@@ -371,7 +440,10 @@ public sealed class ToolInstaller
         }
     }
 
-    /// <summary>A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out.</summary>
+    /// <summary>
+    /// A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out; on Linux and macOS a
+    /// symbolic link stays one, when what it names is inside the folder (ESP-IDF's zip has a few).
+    /// </summary>
     private static void ExtractZip(string file, string folder, Exclusions skip)
     {
         using var zip = ZipFile.OpenRead(file);
@@ -391,9 +463,34 @@ public sealed class ToolInstaller
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (!OperatingSystem.IsWindows() && IsZipLink(item))
+            {
+                // a symbolic link a zip made on Unix holds (its target is the entry's bytes): a link here too, when what it
+                // names is inside the folder, as a tar's; on Windows it stays the small file of its target's name
+                using var reader = new StreamReader(item.Open());
+                var target = reader.ReadToEnd();
+                if (Path.IsPathRooted(target))
+                {
+                    throw new InvalidDataException($"'{name}' is a link to '{target}', outside the folder it is unpacked into.");
+                }
+
+                Inside(folder, Path.GetRelativePath(folder,
+                    Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, target))).Replace('\\', '/'));
+                File.Delete(path);
+                File.CreateSymbolicLink(path, target);
+                continue;
+            }
+
             item.ExtractToFile(path, overwrite: true);
         }
     }
+
+    /// <summary>
+    /// True for a zip entry that is a symbolic link: the file type link (S_IFLNK) in the Unix mode that the high 16 bits of
+    /// its external attributes hold (a zip made on Unix; one made on Windows has 0 there).
+    /// </summary>
+    private static bool IsZipLink(ZipArchiveEntry item) =>
+        ((item.ExternalAttributes >> 16) & 0xF000) == 0xA000;
 
     /// <summary>
     /// A tar's entries into <paramref name="folder"/>, none outside it, those excluded left out. On Windows a link (hard or
@@ -718,6 +815,8 @@ public sealed class ToolInstaller
         {
             try
             {
+                // a tool's InfoFile first: should the run be killed on the way, what is left does not count as installed
+                File.Delete(Path.Combine(folder, InstalledTools.InfoFile));
                 Directory.Delete(folder, recursive: true);
             }
             catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && attempt < 10)

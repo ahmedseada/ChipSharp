@@ -19,6 +19,8 @@
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of UART0's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, the core asleep (WFI) until an interrupt comes
 //   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
+//   ChipSharp_Runtime_UartFormat, ...  Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and
+//                                      DriverEnable: the end of this file, only in the build of a program that uses one
 //
 // Receiving: from Open (or the first Console.Read, which starts UART0 receiving at the console's speed), each port's
 // interrupt (on 16 bytes in the FIFO, or when the line has been quiet for 32 bits' time) moves the bytes from the FIFO
@@ -37,6 +39,11 @@
 #define RP2350_USB_CONSOLE 1 // the build's marker of the USB console (Rp2350Runtime adds it for such a board alone)
 #endif
 
+#if __has_include("chipsharp_uart_line.h")
+#include "chipsharp_uart_line.h"
+#define RP2350_UART_LINE 1 // the build's marker of the line control (UartLineRuntime adds it for a program that uses it)
+#endif
+
 #define UART_DR 0x00u
 #define UART_FR 0x18u
 #define UART_IBRD 0x24u
@@ -48,10 +55,16 @@
 #define UART_FR_BUSY (1u << 3)
 #define UART_FR_RXFE (1u << 4)
 #define UART_FR_TXFF (1u << 5)
+#define UART_DR_BE (1u << 10) // a break received (with a 0), the line control's (the end of this file)
 #define UART_LCR_H_8_BITS (3u << 5)
 #define UART_LCR_H_FIFO_ENABLE (1u << 4)
 #define UART_CR_ENABLE ((1u << 0) | (1u << 8) | (1u << 9)) // UARTEN, TXE, RXE
+#if defined(CHIPSHARP_UART_BREAKS)
+// and BEIM (a break received), in the build of a program that watches for breaks (the end of this file)
+#define UART_RECEIVE_INTERRUPTS ((1u << 4) | (1u << 6) | (1u << 9))
+#else
 #define UART_RECEIVE_INTERRUPTS ((1u << 4) | (1u << 6))  // RXIM (the FIFO is half full), RTIM (the line is quiet)
+#endif
 #define PORT_COUNT 2
 #define CONSOLE_BAUD 115200
 
@@ -73,9 +86,36 @@ struct port
     chipsharp_i32 tx; // the pins, while it is open
     chipsharp_i32 rx;
     u8 bytes[BUFFER_SIZE];
+#if defined(RP2350_UART_LINE)
+    u32 lcr; // LCR_H as Open and the frame format left it, which DetectBaud's reset keeps
+#if defined(CHIPSHARP_UART_BREAKS)
+    // While a break waits (break_waiting), where it came among the bytes received (a count, as head): the program takes
+    // the bytes before it, then the break (UartBreakReceived), then the bytes after it.
+    volatile u32 break_at;
+    volatile u32 break_waiting;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    u32 driver; // the driver-enable pin's bit in SIO's GPIO registers; 0 for none
+    volatile u32 driver_check; // while driver_waits, when the alarm looks at the port next (TIMERAWL's count)
+    volatile u32 driver_waits;
+#endif
+#endif
 };
 
 static struct port ports[PORT_COUNT];
+
+#if defined(CHIPSHARP_UART_BREAKS)
+static void break_came(struct port *port); // the line control's, at the end of this file
+#define TAKEABLE(port) ((port)->head != (port)->tail && !((port)->break_waiting && (port)->tail == (port)->break_at))
+#define RECEIVED(port) ((port)->break_waiting ? (port)->break_at : (port)->head)
+#else
+#define TAKEABLE(port) ((port)->head != (port)->tail)
+#define RECEIVED(port) ((port)->head)
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+static void driver_on(chipsharp_i32 index);
+static void driver_forget(struct port *port);
+#endif
 
 volatile u8 rp2350_uart0_started;
 
@@ -162,7 +202,17 @@ static void received(chipsharp_i32 index)
     u32 base = RP2350_UART_BASE(index);
     while ((REG(base + UART_FR) & UART_FR_RXFE) == 0)
     {
+#if defined(CHIPSHARP_UART_BREAKS)
+        u32 data = REG(base + UART_DR);
+        u32 value = data & 0xffu;
+        if ((data & UART_DR_BE) != 0) // a break: its zero byte is not kept
+        {
+            break_came(port);
+            continue;
+        }
+#else
         u32 value = REG(base + UART_DR) & 0xffu;
+#endif
         if (port->head - port->tail < BUFFER_SIZE)
         {
             port->bytes[port->head % BUFFER_SIZE] = (u8)value;
@@ -172,7 +222,11 @@ static void received(chipsharp_i32 index)
 
     REG(base + UART_ICR) = UART_RECEIVE_INTERRUPTS; // write 1 to clear (an empty FIFO clears them too)
     armv7m_wake();
+#if defined(CHIPSHARP_UART_BREAKS)
+    if (port->watched && (port->head != port->tail || port->break_waiting)) // a break runs the method too
+#else
     if (port->watched && port->head != port->tail)
+#endif
     {
         UART_EVENT();
     }
@@ -284,6 +338,15 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     state->rx = rx;
     state->head = 0;
     state->tail = 0;
+#if defined(RP2350_UART_LINE)
+    state->lcr = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // 8N1 again, until a frame format
+#if defined(CHIPSHARP_UART_BREAKS)
+    state->break_waiting = 0;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_forget(state);
+#endif
+#endif
     receive_hook[port] = received;
     REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
     armv7m_enable_irq(RP2350_IRQ_UART0_IRQ + (u32)port);
@@ -313,6 +376,14 @@ void ChipSharp_Runtime_UartWriteByte(chipsharp_i32 port, chipsharp_i32 value)
 {
     open_port(port);
     char byte = (char)value;
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    // the driver-enable pin high and its alarm set, once the FIFO has room (send waits for it again, at once)
+    while ((REG(RP2350_UART_BASE(port) + UART_FR) & UART_FR_TXFF) != 0)
+    {
+    }
+
+    driver_on(port);
+#endif
     send(port, &byte, 1);
 }
 
@@ -322,7 +393,7 @@ static chipsharp_i32 take(struct port *port)
 {
     u32 mask = armv7m_mask();
     chipsharp_i32 value = -1;
-    if (port->head != port->tail)
+    if (TAKEABLE(port))
     {
         value = port->bytes[port->tail % BUFFER_SIZE];
         port->tail++;
@@ -340,7 +411,7 @@ chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
 chipsharp_i32 ChipSharp_Runtime_UartAvailable(chipsharp_i32 port)
 {
     struct port *state = open_port(port);
-    return (chipsharp_i32)(state->head - state->tail);
+    return (chipsharp_i32)(RECEIVED(state) - state->tail);
 }
 
 // ---- The uart event ----------------------------------------------------------------------------------------------
@@ -612,6 +683,349 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
 #endif
 #endif
 
+// ---- Uart's line control: frame formats, WaitSent and Sending, breaks, the driver-enable pin ------------------------
+//
+// Only the build of a program that uses one has this part (the build has chipsharp_uart_line.h, ChipSharp.Abstractions'
+// UartLineRuntime): every other program is compiled without it, to the byte. The header says too whether the program
+// calls Uart.BreakReceived (CHIPSHARP_UART_BREAKS: the receive interrupt above takes breaks apart from bytes) and
+// Uart.DriverEnable (CHIPSHARP_UART_DRIVER_ENABLE: UartWriteByte switches the pin on); a program that does not has
+// neither.
+//
+//   ChipSharp_Runtime_UartFormat        LCR_H's WLEN (5 to 8 bits: 7 or 8 here), PEN and EPS (the parity), STP2 (two
+//                                       stop bits), datasheet 12.1; the PL011 takes a new LCR_H only while it is off
+//                                       (pico-sdk 2.x's uart_set_format turns UARTEN off around it), so the port is
+//                                       off for the moment of the write, right after Open, with nothing to send yet
+//   ChipSharp_Runtime_UartWaitSent      waits until FR's BUSY is clear: "set as soon as the transmit FIFO becomes
+//   ChipSharp_Runtime_UartSending       non-empty, and remains set until the complete byte, including all the stop
+//                                       bits, has been sent from the shift register" (PL011 TRM, UARTFR); then the
+//                                       driver-enable pin low
+//   ChipSharp_Runtime_UartSendBreak     LCR_H's BRK: "a low-level is continually output on the UARTTXD output, after
+//                                       completing transmission of the current character" (datasheet 12.1), set once
+//                                       BUSY is clear, cleared after the break's time on TIMERAWL (a microsecond a
+//                                       count), then the mark's time, polled with the interrupts on
+//   ChipSharp_Runtime_UartBreakReceived a byte received with DR's BE set is a break (the line low past a whole
+//                                       character: the PL011 then loads a 0 into the FIFO with BE, PL011 TRM UARTDR);
+//                                       BEIM makes it raise the interrupt at once. The byte is dropped and the place
+//                                       kept (break_at), up to which UartReadByte and UartAvailable give bytes until
+//                                       UartBreakReceived takes it
+//   ChipSharp_Runtime_UartDriverEnable  the pin an SIO output, low. The PL011 has no transmit-complete interrupt (its TX
+//                                       interrupt is the FIFO's level), so TIMER0's alarm 3 (TIMER0_IRQ_3, IRQ 3: alarm
+//                                       0 is the delays' and the timer event's) looks at the port a character's time
+//                                       after the first byte; BUSY still set, it looks again a bit's time later when the
+//                                       FIFO is empty (TXFE), a character's when not; BUSY clear, the pin goes low: at
+//                                       most a bit's time after the last stop bit. Its handler is chipsharp_isr_irq3,
+//                                       the vector table's weak one put in, at the runtime's one priority.
+
+#if defined(RP2350_UART_LINE)
+
+#define UART_FR_TXFE (1u << 7)
+#define UART_LCR_H_BRK (1u << 0)
+#define UART_LCR_H_PEN (1u << 1)
+#define UART_LCR_H_EPS (1u << 2)
+#define UART_LCR_H_STP2 (1u << 3)
+#define UART_LCR_H_WLEN_SHIFT 5
+
+#define LINE_TIMERAWL TIMER0_TIMERAWL
+
+// The time on TIMERAWL, a microsecond a count, passes microseconds (at least: a count that has begun is not counted).
+static void line_wait(chipsharp_i32 microseconds)
+{
+    u32 begun = REG(LINE_TIMERAWL);
+    while (REG(LINE_TIMERAWL) - begun <= (u32)microseconds)
+    {
+    }
+}
+
+void ChipSharp_Runtime_UartFormat(chipsharp_i32 port, chipsharp_i32 parity, chipsharp_i32 data_bits,
+    chipsharp_i32 stop_bits)
+{
+    struct port *state = open_port(port);
+    if (data_bits != 7 && data_bits != 8)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: UART{0} cannot send {1} data bits: ChipSharp's "
+            "serial ports send 7 or 8. (Parameter 'dataBits')", port, data_bits, 0, 0);
+    }
+
+    if (parity < CHIPSHARP_UART_PARITY_NONE || parity > CHIPSHARP_UART_PARITY_EVEN)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartParity: None (0), Odd (1) or "
+            "Even (2). (Parameter 'parity')", parity, 0, 0, 0);
+    }
+
+    if (stop_bits != 1 && stop_bits != 2)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartStopBits: One (1) or Two (2). "
+            "(Parameter 'stopBits')", stop_bits, 0, 0, 0);
+    }
+
+    u32 lcr = ((u32)(data_bits - 5) << UART_LCR_H_WLEN_SHIFT) | UART_LCR_H_FIFO_ENABLE
+        | (parity != CHIPSHARP_UART_PARITY_NONE ? UART_LCR_H_PEN : 0u)
+        | (parity == CHIPSHARP_UART_PARITY_EVEN ? UART_LCR_H_EPS : 0u) | (stop_bits == 2 ? UART_LCR_H_STP2 : 0u);
+    u32 base = RP2350_UART_BASE(port);
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+    u32 mask = armv7m_mask();
+    REG(base + UART_CR) = 0;
+    REG(base + UART_LCR_H) = lcr;
+    REG(base + UART_CR) = UART_CR_ENABLE;
+    state->lcr = lcr;
+    armv7m_unmask(mask);
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartSending(chipsharp_i32 port)
+{
+    open_port(port);
+    return (REG(RP2350_UART_BASE(port) + UART_FR) & UART_FR_BUSY) != 0;
+}
+
+void ChipSharp_Runtime_UartWaitSent(chipsharp_i32 port)
+{
+    struct port *state = open_port(port);
+    u32 base = RP2350_UART_BASE(port);
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    u32 mask = armv7m_mask();
+    if (state->driver != 0 && (REG(base + UART_FR) & UART_FR_BUSY) == 0) // (a handler may have sent since)
+    {
+        REG(SIO_GPIO_OUT_CLR) = state->driver;
+        state->driver_waits = 0;
+    }
+
+    armv7m_unmask(mask);
+#else
+    (void)state;
+#endif
+}
+
+void ChipSharp_Runtime_UartSendBreak(chipsharp_i32 port, chipsharp_i32 break_time, chipsharp_i32 mark_time)
+{
+    struct port *state = open_port(port);
+    u32 base = RP2350_UART_BASE(port);
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    // the pin high from now on, for the break and the mark, and no alarm to take it low: the bytes after them set one
+    u32 mask = armv7m_mask();
+    if (state->driver != 0)
+    {
+        REG(SIO_GPIO_OUT_SET) = state->driver;
+        state->driver_waits = 0;
+    }
+
+    armv7m_unmask(mask);
+#else
+    (void)state;
+#endif
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+    if (break_time > 0)
+    {
+        REG(base + UART_LCR_H + ALIAS_SET) = UART_LCR_H_BRK; // (BRK alone may change while the port is on)
+        line_wait(break_time);
+        REG(base + UART_LCR_H + ALIAS_CLEAR) = UART_LCR_H_BRK;
+    }
+
+    if (mark_time > 0)
+    {
+        line_wait(mark_time);
+    }
+}
+
+#if defined(CHIPSHARP_UART_BREAKS)
+// A break has come, after the bytes before it (head): it waits there; one that comes while another waits drops the bytes
+// between the two (head back at the first), as the port keeps one. Interrupts are off (the receive handler).
+static void break_came(struct port *port)
+{
+    if (port->break_waiting)
+    {
+        port->head = port->break_at;
+    }
+    else
+    {
+        port->break_at = port->head;
+        port->break_waiting = 1;
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    struct port *state = open_port(port);
+    u32 mask = armv7m_mask();
+    chipsharp_i32 taken = state->break_waiting && state->tail == state->break_at;
+    if (taken)
+    {
+        state->break_waiting = 0;
+    }
+
+    armv7m_unmask(mask);
+    return taken;
+}
+#else
+// A program that does not call Uart.BreakReceived has none of it (the header says), but the contract's function is there
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    open_port(port);
+    return 0;
+}
+#endif
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+
+#define LINE_TIMER_ALARM3 0x400b001cu
+#define LINE_TIMER_ARMED TIMER0_ARMED
+#define LINE_TIMER_INTR TIMER0_INTR
+#define LINE_TIMER_INTE TIMER0_INTE
+#define LINE_TIMER_INTF 0x400b0044u // (datasheet 12.8.5: INTR, INTE, INTF, INTS)
+#define LINE_TIMER_ALARM3_BIT (1u << 3)
+#define LINE_TIMER_IRQ_3 3u
+
+// The time bits take on the port, in microseconds, rounded up: the divisor (IBRD and FBRD, 64ths of a bit's 16 clocks) over
+// clk_peri / 16, 600 of its 64ths a microsecond at 150 MHz; and a character's bits, from LCR_H.
+static u32 line_bits_time(u32 base, u32 bits)
+{
+    u32 divisor = 64u * REG(base + UART_IBRD) + REG(base + UART_FBRD);
+    return (bits * divisor + RP2350_CLK_PERI_HZ / 250000u - 1u) / (RP2350_CLK_PERI_HZ / 250000u);
+}
+
+static u32 line_character_bits(u32 base)
+{
+    u32 lcr = REG(base + UART_LCR_H);
+    return 1u + 5u + ((lcr >> UART_LCR_H_WLEN_SHIFT) & 3u) + ((lcr & UART_LCR_H_PEN) != 0) + ((lcr & UART_LCR_H_STP2) != 0 ? 2u : 1u);
+}
+
+// Alarm 3 at when (TIMERAWL's count), as rp2040_interrupts.c sets alarm 1: one for a time that has passed already is
+// disarmed and its interrupt forced (INTF), as the alarm itself would not fire until the count comes round again.
+static void driver_alarm_at(u32 when)
+{
+    REG(LINE_TIMER_ALARM3) = when;
+    if ((int)(REG(LINE_TIMERAWL) - when) >= 0 && (REG(LINE_TIMER_ARMED) & LINE_TIMER_ALARM3_BIT) != 0)
+    {
+        REG(LINE_TIMER_ARMED) = LINE_TIMER_ALARM3_BIT; // write 1 to disarm
+        REG(LINE_TIMER_INTF + ALIAS_SET) = LINE_TIMER_ALARM3_BIT;
+    }
+}
+
+// Each port whose pin waits and whose time has come: BUSY clear, the pin low; else a look again later. Then the alarm at
+// the earliest look to come. Interrupts are off.
+static void driver_look(void)
+{
+    u32 now = REG(LINE_TIMERAWL);
+    u32 next = 0;
+    u32 any = 0;
+    for (chipsharp_i32 index = 0; index < PORT_COUNT; index++)
+    {
+        struct port *port = &ports[index];
+        if (!port->driver_waits)
+        {
+            continue;
+        }
+
+        if ((int)(now - port->driver_check) >= 0)
+        {
+            u32 base = RP2350_UART_BASE(index);
+            u32 flags = REG(base + UART_FR);
+            if ((flags & UART_FR_BUSY) == 0)
+            {
+                REG(SIO_GPIO_OUT_CLR) = port->driver;
+                port->driver_waits = 0;
+                continue;
+            }
+
+            port->driver_check = now + line_bits_time(base, (flags & UART_FR_TXFE) != 0 ? 1u : line_character_bits(base));
+        }
+
+        if (!any || (int)(port->driver_check - next) < 0)
+        {
+            next = port->driver_check;
+            any = 1;
+        }
+    }
+
+    if (any)
+    {
+        driver_alarm_at(next);
+    }
+}
+
+void chipsharp_isr_irq3(void)
+{
+    REG(LINE_TIMER_INTF + ALIAS_CLEAR) = LINE_TIMER_ALARM3_BIT;
+    REG(LINE_TIMER_INTR) = LINE_TIMER_ALARM3_BIT; // write 1 to clear
+    driver_look();
+}
+
+// Before a byte goes into the FIFO: the pin high and, unless one is set, a look a character's time from now.
+static void driver_on(chipsharp_i32 index)
+{
+    struct port *port = &ports[index];
+    if (port->driver == 0)
+    {
+        return;
+    }
+
+    u32 mask = armv7m_mask();
+    REG(SIO_GPIO_OUT_SET) = port->driver;
+    if (!port->driver_waits)
+    {
+        u32 base = RP2350_UART_BASE(index);
+        port->driver_check = REG(LINE_TIMERAWL) + line_bits_time(base, line_character_bits(base));
+        port->driver_waits = 1;
+        driver_look();
+    }
+
+    armv7m_unmask(mask);
+}
+
+// Open and Close: the pin low, an output still, and no longer the port's.
+static void driver_forget(struct port *port)
+{
+    if (port->driver != 0)
+    {
+        REG(SIO_GPIO_OUT_CLR) = port->driver;
+        port->driver = 0;
+        port->driver_waits = 0;
+    }
+}
+
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    struct port *state = open_port(port);
+    if (!RP2350_IS_PIN(pin))
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The RP2350A has GPIO 0 to 29; there is no GPIO "
+            "{0}. (Parameter 'pin')", pin, 0, 0, 0);
+    }
+
+    if (pin == state->tx || pin == state->rx)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is UART{1}'s TX or RX: the driver-enable pin is "
+            "another. (Parameter 'pin')", pin, port, 0, 0);
+    }
+
+    ChipSharp_Runtime_PinWrite(pin, 0);
+    ChipSharp_Runtime_PinOutput(pin);
+    u32 mask = armv7m_mask();
+    driver_forget(state);
+    state->driver = 1u << pin;
+    REG(LINE_TIMER_INTE + ALIAS_SET) = LINE_TIMER_ALARM3_BIT;
+    armv7m_enable_irq(LINE_TIMER_IRQ_3);
+    armv7m_unmask(mask);
+}
+#else
+// A program that does not call Uart.DriverEnable has none of it (the header says), but the contract's function is there
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    (void)pin;
+    open_port(port);
+}
+#endif
+#endif
+
 // ---- Uart.Close and Uart.DetectBaud ----------------------------------------------------------------------------------
 //
 // Only the build of a program that calls one has this part (the build has chipsharp_uart_control.h, ChipSharp.Abstractions'
@@ -667,6 +1081,12 @@ void ChipSharp_Runtime_UartClose(chipsharp_i32 port)
     state->watched = 0;
     state->head = 0;
     state->tail = 0;
+#if defined(CHIPSHARP_UART_BREAKS)
+    state->break_waiting = 0;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_forget(state); // the pin low: the transceiver receives
+#endif
     if (port == 0)
     {
         rp2350_uart0_started = 0; // the console starts UART0 again, on GPIO 0 and 1 at 115200 baud
@@ -783,11 +1203,18 @@ chipsharp_i32 ChipSharp_Runtime_UartDetectBaud(chipsharp_i32 port, chipsharp_i32
                 rp2350_reset(RESET_UART0 << port);
                 REG(base + UART_IBRD) = divisor >> 7;
                 REG(base + UART_FBRD) = (divisor & 0x7fu) >> 1;
+#if defined(RP2350_UART_LINE)
+                REG(base + UART_LCR_H) = state->lcr; // the port's frame format; also latches the divisors
+#else
                 REG(base + UART_LCR_H) = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // also latches the divisors
+#endif
                 REG(base + UART_CR) = UART_CR_ENABLE;
                 REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
                 state->head = 0;
                 state->tail = 0;
+#if defined(CHIPSHARP_UART_BREAKS)
+                state->break_waiting = 0;
+#endif
             }
 
             armv7m_unmask(mask);

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ChipSharp's own USB access, for the flashers that talk to a USB programmer themselves (an ST-LINK, a WCH-LinkE, a
+       Digispark's bootloader) instead of running its tool: control and bulk transfers through Linux's usbfs and
+       Windows' WinUSB, called directly (no libusb), a scripted device for proofs, and a trace of every transfer -->
+  <PropertyGroup>
+    <!-- the usbfs and WinUSB calls take the address of a pinned buffer -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

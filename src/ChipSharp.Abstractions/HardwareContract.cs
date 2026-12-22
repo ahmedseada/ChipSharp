@@ -245,6 +245,21 @@ public static class HardwareContract
             with { Interpreter = false },
         Wait("Serial port control", "uartControl", "UartDetectBaud", $"{ChipRuntime}.UartDetectBaud", I32, ("port", I32),
             ("timeout", I32)) with { Interpreter = false },
+        // Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and DriverEnable: a chip whose runtime has
+        // them ("uartLine": true) compiles them for a program that calls one (UartLineRuntime); WaitSent and SendBreak
+        // wait; the native code's only (see Interpreter)
+        Call("Serial line control", "uartLine", "UartFormat", $"{ChipRuntime}.UartFormat", Void, ("port", I32),
+            ("parity", I32), ("data_bits", I32), ("stop_bits", I32)) with { Interpreter = false },
+        Wait("Serial line control", "uartLine", "UartWaitSent", $"{ChipRuntime}.UartWaitSent", Void, ("port", I32))
+            with { Interpreter = false },
+        Call("Serial line control", "uartLine", "UartSending", $"{ChipRuntime}.UartSending", I32, ("port", I32))
+            with { Interpreter = false },
+        Wait("Serial line control", "uartLine", "UartSendBreak", $"{ChipRuntime}.UartSendBreak", Void, ("port", I32),
+            ("break_time", I32), ("mark_time", I32)) with { Interpreter = false },
+        Call("Serial line control", "uartLine", "UartBreakReceived", $"{ChipRuntime}.UartBreakReceived", I32, ("port", I32))
+            with { Interpreter = false },
+        Call("Serial line control", "uartLine", "UartDriverEnable", $"{ChipRuntime}.UartDriverEnable", Void, ("port", I32),
+            ("pin", I32)) with { Interpreter = false },
 
         // ChipSharp.Hardware.I2c
         Call("The I2C buses", "i2c", "I2cOpen", $"{ChipRuntime}.I2cOpen", Void, ("bus", I32), ("sda", I32), ("scl", I32),
@@ -385,6 +400,24 @@ public static class HardwareContract
         Wait("External flash", "externalFlash", "ExternalFlashErase", $"{ChipRuntime}.ExternalFlashErase", I32,
             ("offset", I32), ("length", I32)) with { Interpreter = false },
 
+        // ChipSharp.Hardware.SdBus (ChipSharp.Library's ChipRuntime.SdBus...): the chip's SD host controller, commands and
+        // blocks of 512 bytes; every function may wait for the bus; the native code's only
+        Wait("SD bus", "sdBus", "SdBusOpen", $"{ChipRuntime}.SdBusOpen", Void, ("clock", I32), ("command", I32),
+            ("data0", I32), ("data1", I32), ("data2", I32), ("data3", I32)) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusClose", $"{ChipRuntime}.SdBusClose", Void) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusClock", $"{ChipRuntime}.SdBusClock", I32, ("hertz", I32))
+            with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusWidth", $"{ChipRuntime}.SdBusWidth", Void, ("lines", I32))
+            with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusCommand", $"{ChipRuntime}.SdBusCommand", I32, ("index", I32), ("argument", U32),
+            ("response", I32)) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusResponse", $"{ChipRuntime}.SdBusResponse", U32, ("word", I32))
+            with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusRead", $"{ChipRuntime}.SdBusRead", I32, ("index", I32), ("argument", U32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusWrite", $"{ChipRuntime}.SdBusWrite", I32, ("index", I32), ("argument", U32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+
         // ChipSharp.Hardware.Ble (ChipSharp.Library's ChipRuntime.Ble...): the chip's Bluetooth LE radio, a beacon or a
         // GATT peripheral; Advertise, Start and Stop wait for the radio, Write while its queue is full; the PC has them (its
         // stand-in, "ble": true in host.json), and the nRF52840's build for its SoftDevice (SoftDeviceBuild.On's copy of
@@ -474,8 +507,8 @@ public static class HardwareContract
             with { Interpreter = false },
         // ChipSharp.Hardware.Net (ChipSharp.Library's ChipRuntime.Net...): the network's sockets on the target's own IP
         // stack, TCP both ways, UDP and names; every function waits for the stack or reads its state under the stack's
-        // lock, so none is reentrant and a handler calls none; no target has them yet (no file says "net": true); the
-        // native code's only (see Interpreter)
+        // lock, so none is reentrant and a handler calls none; the PC has them ("net": true in host.json: chipsharp_net.c
+        // over Windows' sockets), no chip yet; the native code's only (see Interpreter)
         Wait("Networking", "net", "NetResolve", $"{ChipRuntime}.NetResolve", U32, ("host", HardwareType.Bytes),
             ("host_count", I32), ("timeout", I32)) with { Interpreter = false },
         Wait("Networking", "net", "NetConnect", $"{ChipRuntime}.NetConnect", I32, ("address", U32), ("port", I32),
@@ -537,6 +570,29 @@ public static class HardwareContract
         Call("ESP-NOW", "espNow", "EspNowAvailable", $"{ChipRuntime}.EspNowAvailable", I32) with { Interpreter = false },
         Call("ESP-NOW", "espNow", "EspNowAddressHigh", $"{ChipRuntime}.EspNowAddressHigh", I32) with { Interpreter = false },
         Call("ESP-NOW", "espNow", "EspNowAddressLow", $"{ChipRuntime}.EspNowAddressLow", U32) with { Interpreter = false },
+
+        // ChipSharp.Hardware.Can (ChipSharp.Library's ChipRuntime.Can...): the chip's own CAN controllers (the ESP32s'
+        // TWAI, the STM32F103's bxCAN, the STM32H743's FDCAN in classic mode); a chip whose runtime has them ("can": the
+        // number of buses) compiles them for a program that calls them (CanRuntime); Send polls the controller's transmit
+        // buffers with a time limit, so a handler may call every one; the native code's only (see Interpreter)
+        Call("CAN", "can", "CanOpen", $"{ChipRuntime}.CanOpen", Void, ("bus", I32), ("tx", I32), ("rx", I32),
+            ("bitrate", I32), ("mode", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanSend", $"{ChipRuntime}.CanSend", I32, ("bus", I32), ("id", I32), ("flags", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanReceive", $"{ChipRuntime}.CanReceive", I64, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanAvailable", $"{ChipRuntime}.CanAvailable", I32, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanFilter", $"{ChipRuntime}.CanFilter", Void, ("bus", I32), ("filter", I32), ("id", I32),
+            ("mask", I32), ("extended", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanAcceptAll", $"{ChipRuntime}.CanAcceptAll", Void, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanState", $"{ChipRuntime}.CanState", I32, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanTransmitErrors", $"{ChipRuntime}.CanTransmitErrors", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("CAN", "can", "CanReceiveErrors", $"{ChipRuntime}.CanReceiveErrors", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("CAN", "can", "CanLost", $"{ChipRuntime}.CanLost", I32, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanRecover", $"{ChipRuntime}.CanRecover", Void, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanClose", $"{ChipRuntime}.CanClose", Void, ("bus", I32)) with { Interpreter = false },
 
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],

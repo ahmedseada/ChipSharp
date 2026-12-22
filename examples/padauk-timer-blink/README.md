@@ -2,7 +2,7 @@
 
 Blinks an LED on a Padauk chip from the timer event: `Timing.EveryMilliseconds(500)` starts it, and the chip runs the
 `[Interrupt(Event.Timer)]` method every 500 ms while `Main` does nothing at all. The same C# runs on each of ChipSharp's
-eight Padauk chips; on each, the timer event is TM2's interrupt, timed by the clock T16 keeps. The Pico's and the Uno's
+nine Padauk chips; on each, the timer event is TM2's interrupt, timed by the clock T16 keeps. The Pico's and the Uno's
 timer blink with another pin number.
 
 ## Wiring
@@ -12,7 +12,7 @@ timer blink with another pin number.
 | PA4 (pin 4) | an LED with its resistor, to GND |
 | VDD, GND | 5 V and GND |
 
-Every package of the eight chips has PA4: `padauk-blink`'s README has where it is on each.
+Every package of the nine chips has PA4: `padauk-blink`'s README has where it is on each.
 
 ## Build, flash, simulate
 
@@ -40,8 +40,8 @@ PA4 changes 500 ms after start-up, and every 500 ms after that.
 ## On each chip
 
 Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables (the timer event and the
-clock it runs on take most of them): each board keeps 48 bytes more for the stack (the PMS150C 36). Each runs in
-chipsim; none has been tried on a real chip yet.
+clock it runs on take most of them): each board keeps 48 bytes more for the stack (the PMS150C and PMS150G 36). Each
+runs in chipsim; none has been tried on a real chip yet.
 
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
@@ -52,6 +52,7 @@ chipsim; none has been tried on a real chip yet.
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 602 of 1512 words | 23 of 96 bytes | every package | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 602 of 1254 words | 23 of 80 bytes | every package | runs in chipsim |
 | [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | 585 of 1008 words | 23 of 64 bytes | every package | runs in chipsim |
+| [PMS150G](../../docs/targets/pms150g.md) | `pms150g-bare` | 585 of 1008 words | 23 of 64 bytes | every package | runs in chipsim |
 | [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 612 of 3008 words | 23 of 256 bytes | every package | runs in chipsim |
 
 At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, `pms171b-bare-8mhz`, ...: the chip's page says what the

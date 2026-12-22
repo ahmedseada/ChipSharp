@@ -196,7 +196,8 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
 
         // a program that catches exceptions: the runtime's part for that (see CatchRuntime); one that owns the console's
         // port, or drives PWM or DAC outputs: the sign of it (see ConsolePortRuntime, OutputsOffRuntime); one that closes a
-        // serial port or finds its speed: that part (see UartControlRuntime)
+        // serial port or finds its speed: that part (see UartControlRuntime); one that uses a serial port's frame formats,
+        // breaks, WaitSent or driver-enable pin: that part, with what it uses (see UartLineRuntime)
         return new GeneratedCode(
             [
                 new GeneratedFile(FileName(module.Name), text.ToString()),
@@ -204,6 +205,7 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
                 .. ConsolePortRuntime.UsedBy(module) ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
                 .. OutputsOffRuntime.UsedBy(module) ? OutputsOffRuntime.Files : Array.Empty<GeneratedFile>(),
                 .. UartControlRuntime.UsedBy(module) ? UartControlRuntime.Files : Array.Empty<GeneratedFile>(),
+                .. UartLineRuntime.UsedBy(module) ? UartLineRuntime.FilesFor(module) : Array.Empty<GeneratedFile>(),
             ]);
     }
 

@@ -17,7 +17,9 @@ namespace ChipSharp.Runtime.Windows;
 /// the heap's size (<see cref="HeapSizeFileName"/>, written from the target's "heap" capability). For a target with
 /// the capability "wifi", Wi-Fi as the PC's own network connection (<see cref="WifiFileName"/>). For a target with the
 /// capability "ble", Bluetooth LE: the core every radio shares (<see cref="BleFileName"/>) over the PC's stand-in with
-/// a scripted phone (<see cref="BleWindowsFileName"/>). A program that does not call them links none of either file.
+/// a scripted phone (<see cref="BleWindowsFileName"/>). For a target with the capability "net", the network's sockets:
+/// the core every IP stack shares (<see cref="NetFileName"/>) over Windows' own sockets (<see cref="NetWindowsFileName"/>).
+/// A program that does not call them links none of these files.
 /// </summary>
 public sealed class WindowsX64Runtime : IArchRuntime
 {
@@ -99,6 +101,19 @@ public sealed class WindowsX64Runtime : IArchRuntime
     /// </summary>
     public const string BleWindowsFileName = "chipsharp_ble_windows.c";
 
+    /// <summary>
+    /// The network's core (ChipSharp.Hardware.Net; src/ChipSharp.Runtime.Shared), shared with the chips' runtimes to come,
+    /// for a target with the capability "net": the socket table, the numbers' checks, the errors and the deadlines, over
+    /// the stack of <see cref="NetWindowsFileName"/>.
+    /// </summary>
+    public const string NetFileName = "chipsharp_net.c";
+
+    /// <summary>
+    /// The IP stack under <see cref="NetFileName"/> on a PC: Windows' own sockets (Winsock 2, ws2_32.dll, which only a
+    /// program that calls Net imports); a listener on the PC itself unless CHIPSHARP_NET_LISTEN is "any".
+    /// </summary>
+    public const string NetWindowsFileName = "chipsharp_net_windows.c";
+
     private static readonly Lazy<string> SourceText = new(() => Read(SourceFileName));
     private static readonly Lazy<string> ConsoleSource = new(() => Read(ConsoleFileName));
     private static readonly Lazy<string> FloatTextSource = new(() => Read(FloatTextFileName));
@@ -146,6 +161,9 @@ public sealed class WindowsX64Runtime : IArchRuntime
             .. target.HasCapability("wifi") ? [new GeneratedFile(WifiFileName, Read(WifiFileName))] : Array.Empty<GeneratedFile>(),
             .. target.HasCapability("ble")
                 ? [new GeneratedFile(BleFileName, Read(BleFileName)), new GeneratedFile(BleWindowsFileName, Read(BleWindowsFileName))]
+                : Array.Empty<GeneratedFile>(),
+            .. target.HasCapability("net")
+                ? [new GeneratedFile(NetFileName, Read(NetFileName)), new GeneratedFile(NetWindowsFileName, Read(NetWindowsFileName))]
                 : Array.Empty<GeneratedFile>(),
         ]);
     }

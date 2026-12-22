@@ -53,6 +53,10 @@ public static partial class WholeProgramPass
 
         var entryPoint = assembly.EntryPoint ?? throw new ChipSharpException(
             $"{assembly.FilePath} has no entry point: a program needs a static void Main() (or top-level statements) to start from.");
+
+        // the library's line end is the target's (LineEnds): the bodies are folded with it as they are read here
+        var lineEnd = LineEnds.For(target);
+        using var lines = LineEnds.Enter(lineEnd);
         var interruptProblems = new List<Problem>();
         var handlers = FindHandlers(assembly, target, interruptProblems);
         var methods = FindReachableMethods(entryPoint, handlers.Select(handler => handler.Method));
@@ -111,6 +115,8 @@ public static partial class WholeProgramPass
         forTarget |= ConsolePortRules.Apply(target, engine, methods, problems);
         forTarget |= StorageRules.Apply(target, methods, problems);
         forTarget |= ExternalFlashRules.Apply(target, methods, problems);
+        forTarget |= SdBusRules.Apply(target, methods, problems);
+        forTarget |= CanRules.Apply(target, methods, problems);
         forTarget |= BleRules.Apply(target, engine, methods, problems);
         forTarget |= UsbClassRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);
@@ -120,8 +126,12 @@ public static partial class WholeProgramPass
         {
             InterruptHandlers = handlers,
             DetailsTarget = forTarget ? target!.Name : null,
+            DetailsEngine = forTarget && ExceptionFrames.Compiles(target, engine) != ExceptionFrames.Compiles(target, null)
+                ? engine
+                : null,
             UnalignedAccess = target?.HasCapability("unalignedAccess") ?? true,
             Narrowing = TargetNarrowing.For(target),
+            LineEnd = lineEnd,
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
             Warnings = PinWarnings.Find(target, methods),
             Hints = NameHints.Find(assembly, methods),

@@ -14,7 +14,9 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// last byte, IDLE. Reading STATR then DATAR clears ORE and IDLE; RXNE and TC are cleared by a write of 0 to them, or by
 /// reading DATAR (RXNE) and by a write of DATAR after reading STATR (TC). The interrupt USART1 (32): TXE with TXEIE, TC
 /// with TCIE, RXNE or ORE with RXNEIE, IDLE with IDLEIE, PE with PEIE. The baud rate is printed when a byte goes out or
-/// comes in at another than the last printed ("USART1 baud 115200").
+/// comes in at another than the last printed ("USART1 baud 115200"), and so is the frame format, when it is not the last
+/// printed, 8N1 to begin with ("USART1 format 8E1": the data bits, M's 8 or 9 less the parity bit PCE puts last, the
+/// parity, CTLR2's stop bits). Parity is not computed: a byte goes and comes as it is.
 /// </summary>
 internal sealed class Ch32v003Usart(SimulatedChip chip, Func<long> hclk) : ISerialInput
 {
@@ -34,6 +36,7 @@ internal sealed class Ch32v003Usart(SimulatedChip chip, Func<long> hclk) : ISeri
     private long _idleAt = long.MaxValue;
     private bool _statusRead;
     private int _printedBaud;
+    private string _printedFormat = "8N1";
     private bool _toldPin;
 
     public string Name => "USART1";
@@ -255,6 +258,16 @@ internal sealed class Ch32v003Usart(SimulatedChip chip, Func<long> hclk) : ISeri
         {
             chip.Print(string.Create(CultureInfo.InvariantCulture, $"USART1 baud {baud}"));
             _printedBaud = baud;
+        }
+
+        var parity = (_ctlr1 & (1 << 10)) == 0 ? 'N' : (_ctlr1 & (1 << 9)) != 0 ? 'O' : 'E';
+        var stops = ((_ctlr2 >> 12) & 3) switch { 1 => "0.5", 2 => "2", 3 => "1.5", _ => "1" };
+        var format = string.Create(CultureInfo.InvariantCulture,
+            $"{((_ctlr1 & (1 << 12)) != 0 ? 9 : 8) - (parity == 'N' ? 0 : 1)}{parity}{stops}");
+        if (format != _printedFormat)
+        {
+            chip.Print($"USART1 format {format}");
+            _printedFormat = format;
         }
     }
 

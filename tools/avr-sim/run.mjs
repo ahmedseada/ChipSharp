@@ -46,6 +46,14 @@
 // lost, as on the chip. --send-file sends the bytes of a file the same way: binary, as the live loader's frames are
 // (chipsharp run --live's upload), which a command line could not hold.
 //
+// A serial port's line control (Uart's frame formats, breaks, WaitSent, the driver-enable pin), as in rp2040-sim
+// (tools/rp2040-sim/uart-line.mjs): a frame format other than 8N1 is printed when the program sets one ("USART0 format
+// 8E1"); avr8js times each byte by its format's bits (start, data, parity, stop), and --uart-timing prints each run of
+// bytes once its last stop bit has gone ("USART0 sent 8 bytes: 01 03 ..., the last stop bit at 5.120 ms"), so a
+// driver-enable pin's fall (its pin line) can be set against it. A break the program sends is D1's own lines (the
+// transmitter off, the pin low, then high: "D1 low", "D1 high"); --break [@<ms>ms] puts one in the receiver: a 0 with
+// FE set (no stop bit), FE cleared when UDR is read. avr8js has no parity or stop bits on the way in.
+//
 // The EEPROM (1 KB, avr8js's, erase and write 1.8 ms each) starts erased, or with what --eeprom-file holds (when the file is
 // there), and goes into it after the run: a second run with the same file starts with what the first left there (a
 // program the live loader stored), as a board does after a reset.
@@ -239,7 +247,8 @@ function usage(message) {
     `[--adc <A0-A7|temp|<address>:A<n>>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
     `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ${LCD_USAGE} ` +
     '[--chip atmega32u4 [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
-    '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]]');
+    '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]] ' +
+    '[--uart-timing] [--break [@<milliseconds>ms]]...');
   process.exit(2);
 }
 
@@ -340,7 +349,7 @@ function parseArguments(args) {
   const options = {
     image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [], pins: [], profile: null,
     profileFrom: null, profileWaits: null, usbSends: [], usbFile: null, usbOpen: null, usbPorts: [], usbHost: true,
-    bootloader: null,
+    bootloader: null, uartTiming: false, breaks: [],
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -443,6 +452,15 @@ function parseArguments(args) {
       }
     } else if (U4 && arg === '--no-usb-host') {
       options.usbHost = false;
+    } else if (arg === '--uart-timing') {
+      options.uartTiming = true;
+    } else if (arg === '--break') {
+      // a break in the receiver, from the start or at a time (the value is optional: "@10ms")
+      const match = /^@(\d+(?:\.\d+)?)ms$/.exec(args[i + 1] ?? '');
+      options.breaks.push(match === null ? 0 : Number(match[1]));
+      if (match !== null) {
+        i++;
+      }
     } else if (arg === '--ms' || arg === '--usart0' || arg === '--input' || arg === '--send' || arg === '--send-file' ||
       arg === '--eeprom-file' || (U4 && arg === '--usart1')) {
       const value = args[++i];
@@ -883,12 +901,95 @@ usart.onByteTransmit = (value) => {
   }
 };
 let baud = null;
+let format = '8N1'; // the frame format last printed (8N1 is not)
 usart.onConfigurationChange = () => {
   if (usart.baudRate !== baud && (usart.txEnable || usart.rxEnable)) {
     baud = usart.baudRate;
     print(`${USART} baud ${baud}`);
   }
+
+  const now = `${usart.bitsPerChar}${usart.parityEnabled ? (usart.parityOdd ? 'O' : 'E') : 'N'}${usart.stopBits}`;
+  if (now !== format && (usart.txEnable || usart.rxEnable)) {
+    format = now;
+    print(`${USART} format ${format}`);
+  }
 };
+
+// --uart-timing: the transmit buffer (UDR) in front of the shift register, as the chip has it (ATmega328P datasheet
+// 24.6.3 and 24.12.2): a byte written while the shift register is empty moves into it at once, UDRE set again; one written
+// while it shifts waits in UDR, UDRE clear, until the shift register is free; TXC once it is empty with nothing in UDR
+// (avr8js sets UDRE and TXC together a character after each write, so bytes went with a gap and a driver-enable pin
+// dropped between them). Each run of bytes is printed once its last stop bit has gone.
+if (options.uartTiming) {
+  let run = [];
+  let end = 0;
+  const transmit = usart.onByteTransmit;
+  let waiting = null; // the byte in UDR behind the shift register's
+  const shifted = () => {
+    if (cpu.cycles < end) {
+      return;
+    }
+
+    if (waiting !== null) {
+      const value = waiting;
+      waiting = null;
+      shift(value);
+      cpu.setInterruptFlag(usart.UDRE);
+    } else {
+      cpu.setInterruptFlag(usart.TXC);
+    }
+  };
+  const shift = (value) => {
+    usart.onByteTransmit(value);
+    cpu.addClockEvent(shifted, usart.cyclesPerChar);
+  };
+  cpu.writeHooks[usart.config.UDR] = (value) => {
+    cpu.clearInterrupt(usart.TXC);
+    if (cpu.cycles >= end && waiting === null) {
+      shift(value);
+      cpu.setInterruptFlag(usart.UDRE); // (avr8js's UCSRA write, just before, cleared it: UDRE is read-only on the chip)
+    } else {
+      waiting = value;
+      cpu.clearInterrupt(usart.UDRE);
+    }
+  };
+  const idle = () => {
+    if (cpu.cycles < end || waiting !== null) {
+      cpu.addClockEvent(idle, Math.max(1, end - cpu.cycles)); // (a byte waits to follow, or follows now)
+      return;
+    }
+
+    const shown = run.slice(0, 16).map((value) => value.toString(16).padStart(2, '0')).join(' ');
+    print(`${USART} sent ${run.length} byte${run.length === 1 ? '' : 's'}: ${shown}${run.length > 16 ? ` and ` +
+      `${run.length - 16} more` : ''}, the last stop bit at ${((end * 1000) / CLOCK_HZ).toFixed(3)} ms`);
+    run = [];
+  };
+  usart.onByteTransmit = (value) => {
+    transmit(value);
+    end = cpu.cycles + usart.cyclesPerChar;
+    if (run.length === 0) {
+      cpu.addClockEvent(idle, usart.cyclesPerChar);
+    }
+
+    run.push(value);
+  };
+}
+
+// --break: a 0 with FE (no stop bit) in the receiver; FE cleared again when the program reads UDR
+for (const at of options.breaks) {
+  cpu.addClockEvent(() => {
+    print(`input: ${USART} break`);
+    usart.writeByte(0, true);
+    cpu.data[usart.config.UCSRA] |= 0x10;
+  }, Math.max(1, Math.round((at * CLOCK_HZ) / 1000)));
+}
+if (options.breaks.length > 0) {
+  const read = cpu.readHooks[usart.config.UDR];
+  cpu.readHooks[usart.config.UDR] = (address) => {
+    cpu.data[usart.config.UCSRA] &= ~0x10;
+    return read(address);
+  };
+}
 
 if (options.sends.length > 0) {
   // one send after the other, in the order given, each from its time (or once the one before is done)

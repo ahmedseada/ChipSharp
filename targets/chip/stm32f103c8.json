@@ -131,6 +131,8 @@
     "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud), or the USB port
     "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud), or the USB port
     "uart": 1,              // serial ports for Uart: USART1 (TX PA9, RX PA10)
+    "uartLine": true,       // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                            // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 72 a microsecond
     "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PB7 (SDA) and PB6 (SCL) ("i2c" below)
@@ -143,12 +145,26 @@
     "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // Storage: the flash after the program ("storage" below; stm32f103_storage.c)
     "storage": true,
+    // ChipSharp.Hardware.Can: bxCAN, bus 0 (RM0008 Rev 21, chapter 24; stm32f103_can.c, which a build adds for a program
+    // that uses Can; "can" below). Not yet tried on a real board
+    "can": 1,
     // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
     "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the flash from the first 1 KB page after the program to its end, erased a
   // page at a time, written a half-word at a time (the flash program and erase controller)
   "storage": { "memory": "flash", "erase": 1024, "write": 2 },
+  // ChipSharp.Hardware.Can's bus, bxCAN (CAN1): its pins go in pairs, as AFIO_MAPR's CAN_REMAP moves both (RM0008 9.3.10
+  // and 9.4.2; DS5319 Table 5): TX PA12 with RX PA11 (remap 00; the Blue Pill's USB port's D+ and D-), or TX PB9 with RX PB8
+  // (remap 10); remap 11's PD1 and PD0 are the crystal's. The standard bitrates PCLK1's 36 MHz makes exactly, every one
+  // (a prescaler of 1 to 1024: stm32f103_can.c; chipsharp_can.h's bit timing). On a board whose console is the USB port
+  // ("bluepill-usb") chipsharp check refuses Can with "usbConsole"'s reason (RM0008 24.1: "the USB and CAN share a
+  // dedicated 512-byte SRAM memory for data transmission and reception, and so they cannot be used concurrently")
+  "can": {
+    "bitrates": [10000, 20000, 50000, 100000, 125000, 250000, 500000, 800000, 1000000],
+    "buses": [ { "tx": [12, 25], "rx": [11, 24], "pairs": [[12, 11], [25, 24]], "pairsWhy": "AFIO's remap moves both" } ],
+    "usbConsole": "the STM32F103's bxCAN and its USB share their 512 bytes of SRAM and cannot run together (RM0008 Rev 21, 24.1)"
+  },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch: all but PA13 and PA14 (SWDIO, SWCLK) and PD0 and PD1 (the
     // crystal's), which chipsharp check refuses as constants (the runtime leaves them alone, whatever the number)
@@ -194,7 +210,11 @@
   },
   // the speeds USART1 makes (stm32f103_usart.c: 72 MHz / BRR, BRR 16 to 65535), baud: chipsharp check refuses a constant
   // outside them
-  "uart": { "baud": [1099, 4500000] },
+  // Uart.Open's frame formats (RM0008 27.6.4 and 27.6.5: CR1's M is 8 or 9 bits with the parity bit, which PCE
+  // puts in the highest, PS even or odd; CR2's STOP 1 or 2): 7 data bits only with a parity bit (M 0, PCE), 9 not
+  // ChipSharp's
+  "uart": { "baud": [1099, 4500000],
+    "formats": ["7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   "pwm": {
     // the PWM frequencies the timers make (stm32f103_pwm.c), Hz: chipsharp check refuses a constant outside them
     "frequency": [1, 36000000],

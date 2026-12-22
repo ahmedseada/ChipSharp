@@ -45,11 +45,17 @@ public sealed class AnalysisResult
     /// </summary>
     internal string? DetailsTarget { get; init; }
 
+    /// <summary>The engine the details must be asked for too (--engine), when it is not the target's own; null when it is.</summary>
+    internal string? DetailsEngine { get; init; }
+
     /// <summary>Whether the target reads values at any address (see <see cref="IlProgram.UnalignedAccess"/>).</summary>
     internal bool UnalignedAccess { get; init; } = true;
 
     /// <summary>The narrowing the target asks for (see <see cref="IlProgram.Narrowing"/>).</summary>
     internal Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
+
+    /// <summary>The line end the target asks for (see <see cref="IlProgram.LineEnd"/>).</summary>
+    internal string LineEnd { get; init; } = LineEnds.CarriageReturnLineFeed;
 
     /// <summary>True when the program catches exceptions (see <see cref="IlProgram.Catches"/>).</summary>
     public bool Catches { get; internal init; }
@@ -115,7 +121,8 @@ public sealed class AnalysisResult
         Groups.Select(group => group.Line),
         LibraryCalls.Summary,
         $"For every place, run: chipsharp check {Quoted(Assembly.FilePath)}" +
-        $"{(DetailsTarget is null ? "" : $" -t {Quoted(DetailsTarget)}")} --details");
+        $"{(DetailsTarget is null ? "" : $" -t {Quoted(DetailsTarget)}")}" +
+        $"{(DetailsEngine is null ? "" : $" --engine {DetailsEngine}")} --details");
 
     /// <summary>
     /// The heading of <see cref="Summary"/>, then every problem on a line of its own (<see cref="Problem.Line"/>), then
@@ -131,7 +138,7 @@ public sealed class AnalysisResult
         ? new IlProgram(Assembly, Methods)
         {
             InterruptHandlers = InterruptHandlers, UnalignedAccess = UnalignedAccess, Narrowing = Narrowing,
-            Catches = Catches, Failures = Failures,
+            Catches = Catches, Failures = Failures, LineEnd = LineEnd,
         }
         : throw new ChipSharpException(Summary);
 

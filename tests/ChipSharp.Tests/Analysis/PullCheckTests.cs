@@ -12,28 +12,32 @@ public sealed class PullCheckTests
 {
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
-    private const string PullUpAndNone = """
+    // pins 4-6 of every chip below but the STM8S103, whose TSSOP20 has no PA4-PA6 (chipsharp check refuses a constant pin
+    // its chip's "ports" do not have): PC3-PC5 (19-21) there
+    private static (int First, int Second, int Third) Pins(string? target) => target == "stm8s103-board" ? (19, 20, 21) : (4, 5, 6);
+
+    private static string PullUpAndNone(string? target = null) => $$"""
         using ChipSharp.Hardware;
 
         class Program
         {
             static void Main()
             {
-                Pin.Input(6);
-                Pin.Input(4, Pull.None);
-                Pin.Input(5, Pull.Up);
+                Pin.Input({{Pins(target).Third}});
+                Pin.Input({{Pins(target).First}}, Pull.None);
+                Pin.Input({{Pins(target).Second}}, Pull.Up);
             }
         }
         """;
 
-    private const string PullDown = """
+    private static string PullDown(string? target = null) => $$"""
         using ChipSharp.Hardware;
 
         class Program
         {
             static void Main()
             {
-                Pin.Input(5, Pull.Down);
+                Pin.Input({{Pins(target).Second}}, Pull.Down);
             }
         }
         """;
@@ -49,9 +53,9 @@ public sealed class PullCheckTests
         var description = Targets.Load(target);
         Assert.Equal(pullDown, description.HasCapability("pullDown"));
 
-        Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(PullUpAndNone), description).IsSupported);
+        Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(PullUpAndNone(target)), description).IsSupported);
 
-        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(PullDown), description);
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(PullDown(target)), description);
         Assert.Equal(pullDown, analysis.IsSupported);
         if (!pullDown)
         {
@@ -78,6 +82,6 @@ public sealed class PullCheckTests
             """;
 
         Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(variable), Targets.Load("uno")).IsSupported);
-        Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(PullDown)).IsSupported);
+        Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(PullDown())).IsSupported);
     }
 }

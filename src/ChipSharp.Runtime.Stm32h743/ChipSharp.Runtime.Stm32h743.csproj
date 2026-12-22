@@ -21,6 +21,9 @@
     <!-- the storage area (Storage), for a program that uses it -->
     <EmbeddedResource Include="stm32h743_storage.c" LogicalName="stm32h743_storage.c" />
     <EmbeddedResource Include="stm32h743_external_flash.c" LogicalName="stm32h743_external_flash.c" />
+    <EmbeddedResource Include="stm32h743_sdmmc.c" LogicalName="stm32h743_sdmmc.c" />
+    <!-- FDCAN1 and FDCAN2 (Can), for a program that uses it -->
+    <EmbeddedResource Include="stm32h743_can.c" LogicalName="stm32h743_can.c" />
     <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
          the DWC2 core's driver, shared with the other chips -->
     <EmbeddedResource Include="stm32h743_usb.c" LogicalName="stm32h743_usb.c" />

@@ -27,6 +27,8 @@
          a header of its own (esp32_device.h, esp32s3_device.h) -->
     <EmbeddedResource Include="espressif_spi_peripheral.h" LogicalName="espressif_spi_peripheral.h" />
     <EmbeddedResource Include="espressif_spi_peripheral.c" LogicalName="espressif_spi_peripheral.c" />
+    <!-- the TWAI controllers (Can) of the ESP32, S3, C3 and C6, for a program that uses it, with the chip's half -->
+    <EmbeddedResource Include="espressif_twai.c" LogicalName="espressif_twai.c" />
     <!-- where a program too big for the SRAM has its code and constants in the flash (only such a build) -->
     <EmbeddedResource Include="espressif_flash_image.h" LogicalName="espressif_flash_image.h" />
     <EmbeddedResource Include="espressif_flash.c" LogicalName="espressif_flash.c" />

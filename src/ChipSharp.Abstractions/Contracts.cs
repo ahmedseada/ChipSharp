@@ -162,3 +162,27 @@ public interface IUsbClassRuntime
     /// <summary>The files for the classes <paramref name="classes"/> on <paramref name="target"/>.</summary>
     RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes);
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.SdBus (its target's <c>"sdBus"</c>): the files a program that calls SdBus
+/// adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_SdBus... functions. Only such a program has them (<see cref="SdBusRuntime.UsedBy"/>), so a program
+/// without SdBus is built from the same files as before.
+/// </summary>
+public interface ISdBusRuntime
+{
+    /// <summary>The SD bus's files, for <paramref name="target"/>.</summary>
+    RuntimeSources SdBus(TargetDescription target);
+}
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.Can (its target's <c>"can"</c>: how many buses): the files a program that
+/// calls Can adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_Can... functions, beside the header every chip's CAN file shares (<see cref="CanRuntime"/>). Only such
+/// a program has them (<see cref="CanRuntime.UsedBy"/>), so a program without Can is built from the same files as before.
+/// </summary>
+public interface ICanRuntime
+{
+    /// <summary>The CAN files, for <paramref name="target"/>.</summary>
+    RuntimeSources Can(TargetDescription target);
+}

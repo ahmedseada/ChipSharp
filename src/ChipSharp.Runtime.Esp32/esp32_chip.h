@@ -28,6 +28,7 @@
 //   18  the uart event, the program's: no source, never enabled; the handler of 13 calls its     esp32_uart.c
 //       entry
 //
+// 17 is the TWAI's (Can), in a program that uses Can alone (espressif_twai.c with esp32_twai.h).
 // The SPI peripheral's event has the number 33, past the core's. The handlers run one at a time (the entry runs them with
 // PS.INTLEVEL 1), all at level 1.
 //

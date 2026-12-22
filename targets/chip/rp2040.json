@@ -63,6 +63,8 @@
     "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud), or the USB port
     "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
     "uartControl": true,  // Uart.Close and Uart.DetectBaud (the edges timed on SysTick: rp2040_uart.c)
+    "uartLine": true,     // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                          // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "adc": 4,             // analog inputs for Adc: GPIO 26-29, and the temperature sensor
     "pwm": 16,            // PWM outputs: 8 slices of 2, on every GPIO (GPIO n and n + 16 are the same output)
     "i2c": true,          // ChipSharp.Hardware.I2c: two I2C controllers ("i2c" below)
@@ -90,6 +92,9 @@
   // ChipSharp.Hardware.Storage's area: the board's flash from the first 4 KB sector after the program to its end, erased
   // a sector at a time (the flash's 0x20 command) and written a byte at a time (whole 256-byte pages padded with 0xFF)
   "storage": { "memory": "flash", "erase": 4096, "write": 1 },
+  // Uart.Open's frame formats (RP2040 datasheet 4.2.8, UARTLCR_H: WLEN 5 to 8 data bits, PEN and EPS parity, STP2
+  // two stop bits), all twelve of 7 or 8 data bits
+  "uart": { "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   "pinFunctions": {
     // the pins each peripheral can use (datasheet 2.19.2, GPIO functions): chipsharp check holds the pins a program
     // gives as constants to these, and the runtime every pin

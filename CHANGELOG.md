@@ -4,6 +4,11 @@
 
 **The chipsharp command**
 
+- `chipsharp flash` writes the Espressif boards with ChipSharp's own client of the chip's ROM loader, the flasher
+  `esp-rom` (no esptool, no Python): the same images and offsets as esptool's write-flash, compressed where the ROM
+  inflates, each region's MD5 checked; `--port socket://host:port` writes through a TCP serial port (Espressif's QEMU in
+  download mode). esptool stays, as the flasher `esptool`. Tried in QEMU on the ESP32, ESP32-C3, ESP32-C5 and ESP32-C6;
+  not yet on a board, nor on the ESP32-S3 or the ESP8266 (docs/tools/esp-rom.md).
 - **Linux.** `chipsharp setup`, `build` and `flash` run on Linux x86-64: setup/tools.json has a `linux-x64` download
   for every tool with an official portable Linux build (all but 7zr, which Linux does not need: its `xz` and `bzip2`
   undo the tar.xz and tar.bz2 downloads), at the same versions as on Windows; `setup` explains the dialout group and
@@ -74,6 +79,16 @@
   as it is (docs/tools/setup.md).
 
 **ChipSharp.Hardware**
+
+- Networking on the PC (new, networking's N1): `Net` runs on `-t host`, `host-c` and `host-vm` built on Windows, over
+  Windows' own sockets (Winsock 2; only a program that calls `Net` imports `ws2_32.dll`), under a core every IP stack
+  will share (`chipsharp_net.c`: the socket table, the number and kind checks, the errors, the deadlines). No network to
+  join: the PC's is always there. A listener, and a UDP socket on a port of its own, are on the PC itself (127.0.0.1)
+  unless `CHIPSHARP_NET_LISTEN=any`, so Windows' firewall does not ask for each new program. `Resolve` asks Windows,
+  which keeps its own time; a refused connection to 127.0.0.1 takes about 2 seconds. A socket number that is not open,
+  or of the wrong kind, stops the program with what to call instead (`Net.Read: socket 0 is a UDP socket: use
+  Net.Receive.`). Not yet in a Linux build of `host`, which `chipsharp check` says. Every program that does not use `Net`
+  builds as before, byte for byte (docs/hardware/net.md, "On the PC").
 
 - Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
   own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
@@ -183,6 +198,27 @@
   Other chips come next: until then `chipsharp check` refuses both there (a target says it has them with
   `"uartControl": true`). Every program that does not call them is built as before, byte for byte. Checked in rp2040js,
   rp2350js and chipsim; not yet tried on a real board (docs/hardware/uart.md).
+- `Uart`'s line control (new), for RS485 with Modbus RTU, DMX512 and LIN: `Uart.Open(port, tx, rx, baud, UartParity,
+  dataBits, UartStopBits)` opens a port with another frame format (7 or 8 data bits, parity none, odd or even, one or
+  two stop bits: Modbus RTU's 8E1, DMX512's 8N2); `Uart.WaitSent(port)` waits, and `Uart.Sending(port)` tells, until the
+  last stop bit has left the TX pin; `Uart.SendBreak(port, breakMicroseconds, markMicroseconds)` sends a break and its
+  mark (DMX512's frame start, LIN's header); `Uart.BreakReceived(port)` takes a break that arrived, in its place among
+  the bytes (reads stop at it until it is taken); `Uart.DriverEnable(port, pin)` gives the port an RS485 driver-enable
+  pin, high while it sends and low once the last stop bit has gone, switched by the runtime's interrupt (the UART's TX
+  complete, ESP32s' TX_DONE, the STM32s' TC; the Pico's timer alarm; the nRF52840's TIMER2) or, on the STM32H743's PA12,
+  by the USART itself. On every chip with serial ports (not yet in a program that uses `Wifi`, built with ESP-IDF):
+  the ATmega328P and ATmega32U4 boards, the RP2040 and RP2350, the STM32F103, F411 and H743, the ESP32, S3, C3, C5, C6
+  and ESP8266, the nRF52840, the CH32V003 and the STM8S103. Which formats each chip sends is its target's
+  `"uart.formats"` (the STM32F103/F411, CH32V003 and STM8S103 send 7 data bits only with parity; the nRF52840 8N1,
+  8N2, 8E1 and 8E2), and `chipsharp check` refuses another given as constants, data bits other than 7 or 8, the methods
+  on a target without `"uartLine": true` and `DriverEnable` on the ESP8266, whose UART cannot tell when it is done
+  (`"uartDriverEnable": false`). Every program that does not use them is built as before, byte for byte (the examples
+  against main's CLI). The simulators show it: rp2040-sim and rp2350-sim print a frame format other than 8N1 and each
+  break, and with `--uart-timing` time the bytes sent as the PL011 does and print each run once its last stop bit has
+  gone (`--break` puts a break in a receiver); avr-sim the same, its USART given the transmit buffer the chip has;
+  chipsim's ESP32s', ESP8266's, CH32V003's and STM8S103's UARTs the formats and, the ESP32s', the breaks. Checked there
+  with a Modbus request on a driver-enable pin, a DMX512 frame and a LIN header; the STM32s and the nRF52840 build only;
+  not yet tried on a real board (docs/hardware/uart.md).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
@@ -327,6 +363,19 @@
   speeds come with the owner's board. `chipsharp setup` needs nothing new; every program without `Wifi` is built as
   before, byte for byte (docs/targets/esp-idf.md).
 
+- CAN (new): `Can` drives the chips' own CAN controllers in CAN 2.0 (classic) mode, heap-free: `Open(bus, tx, rx,
+  bitrate[, CanMode])` at the standard bitrates the chip's clock makes exactly (10 kbit/s to 1 Mbit/s), `Send` and
+  `SendExtended` (11- and 29-bit ids, 0-8 bytes, remote frames through `CanFrame`), `Receive` into a `CanFrame` from a
+  buffer of 16 frames an interrupt fills, `Available`, eight id-and-mask filters a bus (`Filter`, `FilterExtended`,
+  `AcceptAll`), `State`, the error counters, `Lost`, `Recover` and `Close`; `CanMode.Loopback` (the controller hears its
+  own frames, nothing wired) and `ListenOnly`. On the ESP32, ESP32-S3, ESP32-C3 and ESP32-C6 (TWAI), the ESP32-C5 (its
+  TWAI, used for classic CAN), the Blue Pill (bxCAN; not on `bluepill-usb`, whose USB shares bxCAN's memory) and the
+  STM32H743 (FDCAN1 and FDCAN2); `chipsharp check` refuses it on every other chip ("an MCP2515 module on SPI gives
+  one") and in a Wi-Fi (ESP-IDF) program, and names constant pins, pairs, bitrates, filters and ids the target does
+  not take. ChipSharp.Components' `ICanBus` and `CanBus` put the same calls behind one interface. Run in Renode (the Blue
+  Pill with Renode's STM32 CAN model, the STM32H743) and, for sending, Espressif's QEMU; not yet on a real board. Every
+  program without `Can` is built as before, byte for byte (docs/hardware/can.md).
+
 **ChipSharp.Components**
 
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
@@ -358,6 +407,16 @@
   Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
   reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
   volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
+- `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
+  with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
+  Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
+  they are. A write counts as done only when the card took the command, said that the CRC was right, finished, and
+  reported no error; a block that fails leaves the card ready for the next one. `SdBus` in ChipSharp.Hardware (new) is
+  the bus under it, commands and blocks with no card's protocol. `chipsharp check` refuses both elsewhere, and says why
+  on the ESP32, whose controller needs a clock that ChipSharp's programs do not start yet, and on `blackpill-f411`, whose
+  console is on one of the pins. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
+  a real board or a real card. `SdCard` and every other program are built as before, byte for byte
+  (docs/components/sd-card-fat.md#sd-card-on-the-sd-bus, docs/hardware/sd-bus.md).
 
 - `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
   `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
@@ -621,6 +680,23 @@
   its code options (ROP) 0. Every Padauk example fits, at the PFS172's sizes, 8 words more where it toggles a pin (the
   PDK15's `Pin.Toggle` without `xor io, a`), and runs in `chipsim pfs173`. `chipsharp flash` runs easypdkprog with `-n
   PFS173`. Discontinued by Padauk. Not yet tried on a real board (docs/targets/pfs173.md).
+- `pms150g-bare` and `pms150g-bare-8mhz` (new): the Padauk PMS150G on its own, the PMS150C's successor on the PDK13
+  core: its registers at the PMS150C's addresses with pull-lows added (PAPL; `Pull.Down` still refused, the runtime does
+  not drive them yet), VDD from 1.8 V, the ILRC at 57 kHz. Every example builds to the PMS150C's image, byte for byte
+  (the blink 247 words, the button 362, the timer blink 585, the hello 434 and 435 at 8 MHz), and runs in `chipsim
+  pms150g`. easypdkprog 1.3 cannot write it (its words are scrambled in the chip, its write asks a higher VDD), so
+  `chipsharp flash -t pms150g-bare` uses ChipSharp's own client of the Easy PDK protocol (below). **Each real write
+  burns a chip.** Not yet tried on a real board (docs/targets/pms150g.md).
+- `chipsharp flash`'s flasher `easypdk-client` (new): ChipSharp's own client of the Easy PDK programmer's protocol 1.3,
+  with no easypdkprog: it talks to the programmer (the owner's PdkSharp) on its serial port, the frames easypdkprog 1.3
+  sends, and writes a one-time programmable Padauk chip as its target's `"programming"` describes it (algorithm, id,
+  bits, words left alone, voltages, write block, scrambling). It probes the socket (the target's chip must answer), reads
+  the chip whole and compares it with the program (blank: written; this program: left alone; anything else: refused),
+  blank-checks it, writes the words scrambled as the chip keeps them, verifies them, runs the calibration ('C') with
+  easypdkprog's calibration loop and writes the trim, then reads the chip back and compares it again; any failure
+  switches the programmer's supplies off ('Q') before it is reported. Used by the PMS150G, whose write asks VDD 6.5 V
+  (PdkSharp lets this chip alone go up to 6.6 V); the other Padauk targets keep easypdkprog. Checked end to end against
+  PdkSharp's ESP32 firmware in chipsim with a simulated PMS150G; not yet on a real board (docs/targets/pms150g.md).
 - The Padauk examples are one set for every Padauk chip. `examples/pfs154-*` are now `examples/padauk-blink`,
   `padauk-button`, `padauk-timer-blink`, `padauk-pwm-fade` and `padauk-traffic-light` (projects `PadaukBlink`, ...):
   the same C#, built for a chip with its board (`-t pfs154-bare`, `-t pms171b-bare`, ...). Each README has a table, a
@@ -1011,6 +1087,10 @@
   line. Its measurement can feed the programmer's ADC or an ADS1115, so the firmware's regulation runs as on a board.
   PdkSharp's ESP32, Pico and RP2350-Zero firmware find every chip with it; not a model of the silicon beyond the
   protocol (docs/hardware/simulator.md, "A Padauk chip in a programmer's socket").
+- `chipsim pms150g` and `--padauk pms150g` (new): the PMS150G's model (the PMS150C's, its ILRC at 57 kHz), and a
+  PMS150G in the simulated programmer's socket, which answers with its id 0x639, keeps the program's words (`file=`
+  holds what `chipsim pms150g` runs) and sends and takes them scrambled on the lines as the chip does; its write must
+  come within 5 % of VDD 6.6 V and VPP 6.5 V (free-pdk's development table, which reports ~6.6 V works for its 7.0 V).
 
 **The compiler**
 
@@ -1090,6 +1170,23 @@
 
 **Small fixes**
 
+- Two `chipsharp setup` runs at once no longer break each other. Both could download the same tool into the same folder
+  (the `7zr` that a Pico's LLVM and an ESP32-S3's esp-clang both need), and one of them ended with an unhandled
+  IOException, its other tools not installed. Now one run installs a tool while the other says `another chipsharp setup is
+  installing it; waiting for it to finish` and then finds it installed. A run that is killed holds up nobody, and an old
+  copy it was replacing no longer counts as installed. A tools folder that cannot be written is an error that says so,
+  in place of an unhandled exception (docs/tools/setup.md).
+- `chipsharp check -t <board> --engine interpreter` checks the program for the interpreter, as `build` does; it left the
+  engine out and passed what the build then refused: `Ble` and `BleSerial` on the nRF52840 SuperMini, `ConsolePort`,
+  the USB classes, stack buffers and a `catch`. The command an error ends with (`For every place, run: ...`) names the
+  engine too, when it is not the target's own (docs/tools/chipsharp-command.md).
+- The USB console of the Pico, the RP2350-Zero and the nRF52840 SuperMini (`pico-usb`, `rp2350-zero-usb`,
+  `nrf52840-supermini-usb`): a PC that had the port open and took nothing (a terminal that hangs) stopped the program
+  for good once the 256-byte buffer was full, in `Console.Write` or in a failure's message: the chip slept, and nothing
+  was left to wake it when the 100 ms were over. It now looks at the time until then, and drops the bytes as the docs
+  say; it still sleeps in `Console.Read`. The STM32 boards always woke, by SysTick, and build as before, byte for byte,
+  as every board without the USB console does. The simulators' USB host has `--usb-pause` for such a PC
+  (docs/hardware/simulator.md).
 - ESP-IDF builds, faster: a program whose runtime files are others than the last one's on the same configuration (one
   that makes objects after one that makes none) is only linked again, 10-26 s, where CMake configured the project
   again, 26-55 s (measured on the S3, switching back and forth). The component's `CMakeLists.txt` no longer names the

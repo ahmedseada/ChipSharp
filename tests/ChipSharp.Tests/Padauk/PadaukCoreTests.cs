@@ -14,14 +14,13 @@ namespace ChipSharp.Tests.Padauk;
 /// pdk15.json): each core as its arch's "pdk" gives it, the chip of a target, the addresses each chip's file gives held to
 /// its core (SDCC's assemblers cut a wider one to another register without a word) with the errors that say so, word for
 /// word, the PWM outputs as data ("padauk.pwmOutputs"), what padauk_io.inc and padauk_clock.h say of the core, and the
-/// console's timing per core. On every Padauk board (<see cref="PadaukScratchChips.AllBoards"/>: the shipped ones and,
-/// until C2 and C3 ship them, the PMS150C's and PFS173's of the handoff's data), so a new chip's files are data these
-/// take without an edit. The SDCC side (each board's assembly with its core's assembler) is
-/// <see cref="PadaukCoreAssemblyTests"/>.
+/// console's timing per core. On every Padauk board (<see cref="PadaukBoards"/>: the PDK14 chips', the PDK13's PMS150C's
+/// and the PDK15's PFS173's), so a new chip's files are data these take without an edit. The SDCC side (each board's
+/// assembly with its core's assembler) is <see cref="PadaukCoreAssemblyTests"/>.
 /// </summary>
 public sealed partial class PadaukCoreTests : IDisposable
 {
-    private static TargetLoader Targets => PadaukScratchChips.Targets;
+    private static TargetLoader Targets => PadaukBoards.Targets;
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
@@ -124,7 +123,7 @@ public sealed partial class PadaukCoreTests : IDisposable
     /// and the RAM within the core's; the chip's header's __sfr below the I/O space; and the runtime's files written for it.
     /// </summary>
     [Theory]
-    [MemberData(nameof(PadaukScratchChips.Boards), MemberType = typeof(PadaukScratchChips))]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
     public void Every_address_a_Padauk_boards_files_give_is_within_its_core(string board)
     {
         var target = Targets.Load(board);
@@ -158,18 +157,17 @@ public sealed partial class PadaukCoreTests : IDisposable
 
         Assert.InRange(target.Memory["program"].End / 2, 1UL, (ulong)core.ProgramWords);
         Assert.InRange(target.Memory["ram"].End, 1UL, (ulong)core.RamBytes);
-        if (PadaukScratchChips.IsShipped("chip", PadaukRuntime.ChipName(target)))
+        // the C side's registers, from chips/<chip>.json (ChipFactsTests holds them to the target's ioRegisters)
+        var header = PadaukRuntime.Source($"{PadaukRuntime.ChipName(target)}_registers.h").Content;
+        var registers = SfrAt().Matches(header);
+        Assert.NotEmpty(registers);
+        foreach (Match register in registers)
         {
-            // the C side's registers, from chips/<chip>.json (ChipFactsTests holds them to the target's ioRegisters)
-            var header = PadaukRuntime.Source($"{PadaukRuntime.ChipName(target)}_registers.h").Content;
-            foreach (Match register in SfrAt().Matches(header))
-            {
-                Assert.True(int.Parse(register.Groups[1].Value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture) < core.IoSpace,
-                    $"{board}: {register.Value}");
-            }
-
-            Assert.Contains("_registers.h", PadaukRuntime.ChipHeader(target), StringComparison.Ordinal);
+            Assert.True(int.Parse(register.Groups[1].Value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture) < core.IoSpace,
+                $"{board}: {register.Value}");
         }
+
+        Assert.Contains("_registers.h", PadaukRuntime.ChipHeader(target), StringComparison.Ordinal);
 
         // and the runtime's files for it are written without an error
         Assert.NotEmpty(PadaukRuntime.IoInclude(target));
@@ -321,7 +319,7 @@ public sealed partial class PadaukCoreTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(PadaukScratchChips.Boards), MemberType = typeof(PadaukScratchChips))]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
     public void Every_PWM_pin_check_lets_a_program_give_has_its_output_and_no_other_pin_has_one(string board)
     {
         var target = Targets.Load(board);
@@ -338,7 +336,7 @@ public sealed partial class PadaukCoreTests : IDisposable
 
     /// <summary>padauk_io.inc's core: PDK_CORE picks the PDK13's forms of the assembly; the I/O space bounds Registers.</summary>
     [Theory]
-    [MemberData(nameof(PadaukScratchChips.Boards), MemberType = typeof(PadaukScratchChips))]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
     public void The_assemblys_include_says_the_boards_core_its_IO_space_and_the_bits_above_it(string board)
     {
         var target = Targets.Load(board);
@@ -357,7 +355,7 @@ public sealed partial class PadaukCoreTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(PadaukScratchChips.Boards), MemberType = typeof(PadaukScratchChips))]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
     public void The_clock_header_turns_every_digital_input_on_but_the_bits_a_chip_keeps_0(string board)
     {
         var header = PadaukRuntime.ClockHeader(Targets.Load(board));
@@ -407,7 +405,7 @@ public sealed partial class PadaukCoreTests : IDisposable
             PadaukRuntime.ConsoleInclude(Targets.Load(board)), StringComparison.Ordinal);
     }
 
-    /// <summary>The shipped targets and the scratch chips, and <paramref name="boards"/> (name, JSON) beside them, in the scratch folder.</summary>
+    /// <summary>The shipped targets, and <paramref name="boards"/> (name, JSON) beside them, in the scratch folder.</summary>
     private TargetLoader Variant(params (string Name, string Json)[] boards)
     {
         var folder = Path.Combine(_scratch, "targets");
@@ -419,7 +417,6 @@ public sealed partial class PadaukCoreTests : IDisposable
             File.Copy(file, copy, overwrite: true);
         }
 
-        PadaukScratchChips.WriteUnshipped(folder);
         foreach (var (name, json) in boards)
         {
             File.WriteAllText(Path.Combine(folder, "board", name + ".json"), json);

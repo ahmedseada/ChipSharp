@@ -101,7 +101,7 @@ public struct Hm10 : ISerialPort
     private Hm10Core<UartPort, ModulePins> _core;
 
     /// <summary>
-    /// The module on UART <paramref name="port"/>, which <see cref="ChipSharp.Hardware.Uart.Open"/> has set up at the
+    /// The module on UART <paramref name="port"/>, which <see cref="ChipSharp.Hardware.Uart.Open(int, int, int, int)"/> has set up at the
     /// module's speed, its STATE pin on <paramref name="state"/> (made an input; -1 when it is not wired). Nothing is
     /// sent until <see cref="Open"/>.
     /// </summary>

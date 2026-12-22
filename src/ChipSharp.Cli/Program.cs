@@ -45,6 +45,9 @@
 //          --programmer usbasp    with flash: write a chip with no bootloader (an ISP target: attiny85, atmega328p-bare)
 //                                 through a USBASP on USB in place of the target's own ISP programmer (an Uno running
 //                                 ArduinoISP, on a serial port); avrdude -c usbasp, with no --port
+//          --flasher <name>       with flash: another registered flasher in place of the one the target names, such as
+//                                 minichlink for the CH32V003 (whose target names wlink), or the outside tool one of
+//                                 ChipSharp's own flashers replaced; a name that is none lists those there are
 //          --live                 with run: upload the program again each time its file changes, until Ctrl+C
 //          --always               with run: upload the program even when the board runs it already
 //          -o, --output <folder>  with build and flash: where to write the program (default: chipsharp-output\<target>)
@@ -54,7 +57,8 @@
 //          --no-cache             with build: compile everything, not taking what was compiled before from the build
 //                                 cache (%LOCALAPPDATA%\ChipSharp\cache, or $env:CHIPSHARP_CACHE), nor keeping it there
 //          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
-//                                 the VM linked with the chip's runtime); default: the target's "engine", else native
+//                                 the VM linked with the chip's runtime); default: the target's "engine", else native;
+//                                 with check and -t: check the program for a build with that engine
 //          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
 //                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
@@ -114,6 +118,7 @@ try
     var quietHints = TakeFlag(rest, "--quiet-hints");
     var port = TakeOption(rest, "--port");
     var programmer = TakeOption(rest, "--programmer");
+    var flasherName = TakeOption(rest, "--flasher");
     var engine = TakeOption(rest, "--engine");
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
@@ -245,7 +250,7 @@ try
                 Console.WriteLine(ran);
             }
 
-            await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port, programmer), new LinesProgress());
+            await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port, programmer, flasherName), new LinesProgress());
             return 0;
         }
 
@@ -415,7 +420,11 @@ try
         case ["check", var path]:
         {
             var checkedFor = target is null ? null : new TargetLoader(folder).Load(target);
-            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor);
+            // for the engine a build of the target would use: the interpreter does not have all of the native code's C#
+            var checkedEngine = checkedFor is null
+                ? null
+                : Engines.Of(new BuildOptions { Target = checkedFor.Name, Engine = engine }, checkedFor);
+            var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, checkedEngine);
             if (!analysis.IsSupported)
             {
                 throw new ChipSharpException(details ? analysis.Details : analysis.Summary);
@@ -461,10 +470,10 @@ try
                                   [--no-cache] [--quiet-notes] [--quiet-warnings] [--engine native|interpreter]
                                   [--live-loader] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
-                                  [--programmer usbasp] [build's options, for a .dll]
+                                  [--programmer usbasp] [--flasher <name>] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
-                  chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes] [--quiet-warnings]
-                                  [--quiet-hints]
+                  chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
+                                  [--quiet-notes] [--quiet-warnings] [--quiet-hints]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
@@ -486,6 +495,8 @@ try
                   --programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,
                                           atmega328p-bare-16mhz) through a USBASP on USB, in place of the target's
                                           own ISP programmer (an Uno running ArduinoISP); no --port
+                  --flasher <name>        flash: another flasher in place of the target's (minichlink for the
+                                          CH32V003, whose target names wlink), or the outside tool its own replaced
                   --live                  run: upload the program again each time its file changes (a build wrote
                                           it): the new bytecode runs a moment later, without flashing the firmware
                   --always                run: upload the program even when the board runs it already
@@ -495,7 +506,8 @@ try
                   --no-cache              build: compile everything, without the build cache (%LOCALAPPDATA%\ChipSharp\cache,
                                           or set CHIPSHARP_CACHE)
                   --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
-                                          VM); default: the target's "engine", else native
+                                          VM); default: the target's "engine", else native; check, with -t: the
+                                          engine to check the program for
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })

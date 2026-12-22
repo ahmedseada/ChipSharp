@@ -18,7 +18,7 @@ public interface ISerialPort
 }
 
 /// <summary>
-/// A serial port of the board, through <see cref="Uart"/>: <see cref="Uart.Open"/> it at the device's speed first,
+/// A serial port of the board, through <see cref="Uart"/>: <see cref="Uart.Open(int, int, int, int)"/> it at the device's speed first,
 /// then make one with its number.
 /// <code>
 /// Uart.Open(1, tx: 4, rx: 5, baud: 115200);
@@ -35,7 +35,7 @@ public readonly struct UartPort : ISerialPort
 {
     private readonly byte _port;
 
-    /// <summary>UART <paramref name="port"/>, which <see cref="Uart.Open"/> has set up.</summary>
+    /// <summary>UART <paramref name="port"/>, which <see cref="Uart.Open(int, int, int, int)"/> has set up.</summary>
     public UartPort(int port) => _port = (byte)port;
 
     /// <summary>The next byte the port received, or -1 when none has come (<see cref="Uart.ReadByte"/>).</summary>

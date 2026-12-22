@@ -1,0 +1,181 @@
+{
+  // Padauk PMS150G: the PMS150C's successor on the PDK13 core (targets/arch/pdk13.json; free-pdk's pms150g.h:
+  // "PMS150G/PMS15B needs the PDK13 backend"): 1K words of one-time programmable (OTP) program memory, 64 bytes of RAM,
+  // 6 I/O pins (PA0, PA3-PA7) with pull-highs AND pull-lows, the 16-bit timer T16, the 8-bit timer TM2 (with PWM), a
+  // comparator; no port B, no TM3, no ADC, no UART, no code options register (PMS150G datasheet V0.12, 2026-04-24,
+  // PDK-DS-PMS150G-EN-V012, 1.2, 1.5, 3, 6). Its datasheet's 1.5 lists what differs from the PMS150C: VDD from 1.8 V
+  // (not 2.0 V), pull-lows (PAPL, 6.13), PA5 a normal pin or open-drain (a code option, 8), Padauk's newer writer.
+  // ONE-TIME PROGRAMMABLE: each real write burns a chip, which cannot be written again. easypdkprog 1.3 cannot write it:
+  // its words are scrambled and its write takes a higher VDD (free-pdk's development branch, fpdkicdata.c, the PMS150G's
+  // entry). ChipSharp writes it with its own client of the Easy PDK programmer's protocol ("programming" below, the
+  // board's "flasher": "easypdk-client"; docs/targets/pms150g.md), which also trims the internal oscillator (IHRC) when it
+  // writes the program, as easypdkprog does: the chip has no factory IHRC trim (free-pdk's pms150g.h names none, only the
+  // bandgap's).
+  // The Padauk runtime (src/ChipSharp.Runtime.Padauk on src/ChipSharp.Runtime.Pdk14), from this file's "ioRegisters",
+  // "interruptSources" and "padauk", exactly as on the PMS150C: the two chips' registers are at the same addresses
+  // (datasheet 6.1-6.20 against the PMS150C's 6.1-6.19), the PMS150G's PAPL (0x13) added. Pins by number, port * 8 + bit,
+  // so PA0 is 0 and PA3-PA7 are 3-7; T16 counting microseconds (IHRC / 16) for the delays; TM2 for the timer event and
+  // PWM; the console on PA7. Its PDK13 forms (docs/targets/padauk-cores.md): no cneqsn, no swapc, 32 I/O registers
+  "name": "pms150g",
+  "inherits": "pdk13",
+  "runtime": "padauk",
+  // what the Padauk runtime's start-up does on this chip (src/ChipSharp.Runtime.Padauk/padauk_startup.c): no
+  // "factoryIhrcTrim" (no factory IHRC trim to call: free-pdk's pms150g.h has FACTORY_BGTR_ADDR only) and no "rop" (no
+  // code options register: neither the datasheet's section 6 nor pms150g.h has one; its code options, datasheet 8, are
+  // the fuse's: security, LVR, boot-up time, PA5 open-drain), so the start-up sets the clock and has the calibration's
+  // marker
+  "padauk": {
+    // PADIER, the digital inputs of port A: PA7-PA3 (bits 7-3) and PA0 (bit 0) on, bits 2-1 0, which the datasheet
+    // reserves: "Please keep 00 for future compatibility" (6.9), and 9.1.1 (2): "PADIER[1:2] should be set low"
+    "padier": "0xf9",
+    // each PWM pin's timer and output, as TM2C's bits 3-2 (OUTPUT) select it (datasheet 6.17: 10 PA3, 11 PA4, 01
+    // reserved): the pins of "pinFunctions.pwm" by number, for the runtime's table of them (padauk_pwm.s)
+    "pwmOutputs": { "3": "tm2.2", "4": "tm2.3" }
+  },
+  "memory": {
+    // as SDCC's .ihx addresses it: two bytes for each 13-bit word (word n in bytes 2n and 2n + 1, low byte first, the
+    // top 3 bits 0); the memory report counts words ("wordSize"). The chip has 1K words (1024), but the last 16
+    // (0x3F0-0x3FF) are the system's (datasheet 5.1, Table 1: "System Using"; word 0 is the program's, "FPP0 reset -
+    // goto instruction", where SDCC's start-up has a nop), so a program has words 0x000-0x3EF: 1008 words, 2016 bytes
+    // of addresses.
+    // "otp": the program memory is one-time programmable: each real write burns a chip (datasheet 5.1)
+    "program": { "origin": "0x0", "size": "2016", "wordSize": 2, "otp": true },
+    "ram":     { "origin": "0x0", "size": "64" }    // datasheet 1.2, 5.3: 64 bytes, all reached by idxm
+  },
+  // program memory words past the program's that the runtime and the programmer know (word addresses; free-pdk's
+  // pms150g.h): the factory's bandgap trim (a "ret k") and the fuse. The client of the Easy PDK protocol leaves
+  // 0x3F5-0x3FF alone, as free-pdk's development table does for this chip (fpdkicdata.c: exclude_code_start 0x3F5,
+  // one word more than the PMS150C's 0x3F6), and never writes the fuse: a blank fuse (0x0FFD in free-pdk's pms150g.h:
+  // "Security Off, 1.8V LVR, PA5 Open Drain, Fast Boot-up") is what every ChipSharp program runs with
+  "programReserved": {
+    "0x3f6": "factory bandgap trim (BGTR)",
+    "0x3ff": "fuse: security, LVR level, PA5 open-drain, boot-up time"
+  },
+  // the reset vector at word 0 and the one interrupt vector at word 0x10 (datasheet 5.1, Table 1); what asked for an
+  // interrupt is a bit of INTRQ, enabled by the same bit of INTEN (6.4, 6.5: bits 7, 5, 3 and 1 reserved)
+  "vectors": 2,
+  "vectorAddresses": { "reset": "0x000", "interrupt": "0x010" },
+  "interruptSources": {
+    "pa0": 0,                     // PA0's edge (INTEGS bits 1-0: both, rising or falling; 6.8): the one external interrupt pin
+    "t16": 2,                     // T16 reached the bit T16M selects (INTEGS bit 4: rising or falling)
+    "comparator": 4,              // the comparator's output changed (INTEGS bits 7-6)
+    "tm2": 6                      // TM2 reached TM2B
+  },
+  // the I/O registers (the I/O space, 0x00-0x1f on the PDK13: mov.io, set0, set1, t0sn), at the addresses of the
+  // datasheet's section 6 headings (6.1-6.20), and IHRCR, BGTR and ILRCR from free-pdk's pms150g.h (pdk-includes,
+  // device/pms150g.h), which the datasheet leaves out. The PMS150C's map with PAPL, the pull-lows, at 0x13 (6.13).
+  // EOSCR (0x0a) has no crystal on this chip: its bit 0 powers the bandgap and the LVR down (6.7)
+  "ioRegisters": {
+    "flag": "0x00", "sp": "0x02", "clkmd": "0x03", "inten": "0x04", "intrq": "0x05", "t16m": "0x06",
+    "tm2b": "0x09", "eoscr": "0x0a", "ihrcr": "0x0b", "integs": "0x0c", "padier": "0x0d",
+    "pa": "0x10", "pac": "0x11", "paph": "0x12", "papl": "0x13",
+    "tm2s": "0x17", "bgtr": "0x19", "gpcc": "0x1a", "misc": "0x1b", "tm2c": "0x1c", "tm2ct": "0x1d", "gpcs": "0x1e",
+    "ilrcr": "0x1f"
+  },
+  // the one port: data (in and out), control (1: output), pull-high and pull-low (1: on) and digital input enable (1:
+  // on, 0 for an analog pin) registers (6.9-6.13), and the port's pins that exist (datasheet 3). PA5 is also the reset
+  // pin (PRSTB, CLKMD bit 0), and an open-drain output with the blank fuse every ChipSharp program has (the code option
+  // "PA5 Open-Drain", datasheet 8 and 9.1.1 (3); its fuse bit 9 set in a blank chip, free-pdk's pms150g.h)
+  "ports": {
+    "A": { "data": "0x10", "control": "0x11", "pullHigh": "0x12", "pullLow": "0x13", "digitalInput": "0x0d", "pins": [0, 3, 4, 5, 6, 7] }
+  },
+  "pinNames": ["PA0", "", "", "PA3", "PA4", "PA5", "PA6", "PA7"],
+  "clocks": {
+    "ihrcHz": 16000000,           // the internal high-speed oscillator, trimmed when the program is written (5.4.2, 5.4.3)
+    // the internal low-speed oscillator, about 57 kHz (datasheet 4.1, fILRC 57 kHz; free-pdk's pms150g.h ILRC_FREQ
+    // 57000; not trimmed). Only chipsim and the docs use it
+    "ilrcHz": 57000,
+    // CLKMD's system clocks: IHRC / 2, 4, 8, 16, 32 or 64; ILRC / 1, 4 or 16 (6.3). No external crystal on this chip
+    "ihrcDividers": [2, 4, 8, 16, 32, 64]
+  },
+  "interrupts": {
+    // the events an [Interrupt] method can handle. The chip has one vector for all its interrupts: the runtime's handler
+    // (pdk14_interrupt.s) finds which asked and calls the method's entry, chipsharp_isr_irq<n> by the numbers here, the
+    // request bits of INTRQ that bring each event
+    "pin": { "irq": 0 },          // PA0's edges (INTRQ bit 0): the one pin with an interrupt
+    "timer": { "irq": 6 }         // TM2 (INTRQ bit 6), at the times Every and After give
+  },
+  "capabilities": {
+    "heap": false,                // 64 bytes of RAM: static fields and stack variables, no objects
+    // the chip has pull-lows on every pin (PAPL: datasheet 1.2, 6.13), but the runtime does not drive them yet:
+    // chipsharp check refuses Pull.Down
+    "pullDown": false,
+    // Console.Write and Console.WriteLine: 8N1 sent bit by bit on "consoleTx"'s pin, a 'U' first, which easypdkprog's
+    // run mode times (src/ChipSharp.Runtime.Padauk/padauk_console.s; on the PDK13 each bit put on the pin by two skips,
+    // no swapc). The failures still say nothing: their messages would take a word of program memory a character
+    "console": true,
+    // no Console.Read: no UART, and receiving bit by bit would need each start bit seen as it comes
+    "consoleInput": false,
+    "uart": 0,
+    "adc": 0,                     // no ADC on this chip (datasheet 1.2): chipsharp check refuses Adc
+    "pwm": 1,                     // one PWM output: TM2's, on PA3 or PA4 (6.17), while the timer event is off (it runs on TM2)
+    "timers": 2,                  // T16 (16-bit) and TM2 (8-bit, with PWM)
+    "comparator": true,
+    // no clock for DateTime.Now and Stopwatch: their code and the date's tables are too big for 1K words (the padauk-cores
+    // handoff's D6); chipsharp check refuses them. The delays and the timer event still count T16 and TM2
+    "clock": false,
+    "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // no Pin.PulseIn, which chipsharp check refuses: the runtime is PDK13 assembly at the board's 2 MHz (half a
+    // microsecond an instruction), where a loop of the pin, T16 and a 32-bit count would take microseconds a turn
+    "pulseIn": false,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
+  },
+  // the console's pin: PA7, where the Easy PDK programmer (and the owner's PdkSharp, its socket's pin 6) has the line
+  // to its UART's RX for its run mode (free-pdk's easy-pdk-programmer-hardware). The PMS150G has it in its 8-pin
+  // packages (pin 2: SOP8, DIP8, SOT23-8), not its SOT23-6 (datasheet 3, the pin figure). The speed is the board's
+  // ("consoleTx.baud", for its clock)
+  "consoleTx": { "pin": 7 },
+  "pinFunctions": {
+    // the pins each can use: chipsharp check holds the pins a program gives as constants to these, and to the
+    // "ports" above for the rest. TM2's output pins are PWM outputs only while the timer event is off (it runs on TM2)
+    "pwm": [3, 4],
+    "pinEvent": [0]               // Pin.Watch, WatchRising and WatchFalling: PA0, the one external interrupt pin (1.2, 3)
+  },
+  "link": {
+    // RAM the variables must leave for the stack: 36 bytes, as on the PMS150C (the same 64 bytes, the same runtime, the
+    // same registers): measured in chipsim on the deepest paths of the examples (chipsim pms150g <image> --stack;
+    // docs/targets/pms150g.md). A program whose variables and stack together need more than 64 bytes runs on with its
+    // stack in thin air: try it in chipsim before burning a chip
+    "stack": "36"
+  },
+  // the chip as a programmer meets it in its socket, for ChipSharp's own client of the Easy PDK programmer's protocol
+  // (src/ChipSharp.Flasher.EasyPdkProg/EasyPdkClientFlasher.cs; the protocol is easypdkprog 1.3's, which the owner's
+  // PdkSharp programmer speaks). Every fact is free-pdk's development table's (easy-pdk-programmer-software, branch
+  // development, fpdkicdata.c, the PMS150G's entry) but the write's VDD, which is ChipSharp's choice (below)
+  "programming": {
+    "ic": "PMS150G",
+    // the programming algorithm: OTP1_2, the PMS150C's (the key 0xA5A5A5A0 | command on PA4, the words and the address
+    // on PA4, the id read from an aborted write's frame on PA6); 12 address bits, 13-bit words, 1024 of them
+    "type": "OTP1_2",
+    "id": "0x639",
+    "addressBits": 12,
+    "dataBits": 13,
+    "words": 1024,
+    // the words never written, blank-checked or verified: 0x3F5 to before 0x400 (exclude_code_start, exclude_code_end)
+    "exclude": ["0x3f5", "0x400"],
+    // VDD and VPP in volts: the pair that enters programming mode and sends a command's key ("command"), then the
+    // operation's pair. Read (and blank check, verify): 2.5 / 5.5, then 2.0 / 2.0 (vdd_cmd_read, vpp_cmd_read,
+    // vdd_read_hv, vpp_read_hv). Write: 3.5 / 6.5, then the write's VDD with VPP 6.5 (vdd_cmd_write, vpp_cmd_write,
+    // vpp_write_hv). The table asks VDD 7.0 V for the write and notes "this voltage can not be reached by original esay
+    // pdk programmer ..., however maximum VDD voltage (~6.6V) works fine" (vdd_write_hv), and the Easy PDK firmware's
+    // own model of its VDD stage tops out at 6.26 V (fpdk.c: FPDK_VDD_DAC_MAX_MV 6290 - 30), where it clamps a higher
+    // request. PdkSharp lets a PMS150G's write have at most 6.6 V (its Padauk.Pms150gVddMillivolts; 6.0 V for every
+    // other request); ChipSharp asks 6.5 V, which the ESP32 programmer's stage (its DAC's 3.3 V times 2) reaches below
+    // its top step. The PMS150G datasheet (9.1.8) says Padauk's own writer may put more than 7.8 V on VDD and 7.5 V on
+    // PA5 (VPP) while it writes
+    "read": { "command": [2.5, 5.5], "operation": [2.0, 2.0] },
+    "write": { "command": [3.5, 6.5], "operation": [6.5, 6.5] },
+    // a write block: 2 words at once, 1 group of 8 slow pulses of 30 us high and 30 us low, with 1 clock before and 1
+    // after the group (write_block_size, write_block_clock_groups, write_block_clock_group_lead_clocks, _slow_clocks,
+    // _slow_clock_hcycle, _trail_clocks): protocol 1.3's OTP1_2 write block exactly (its 8 pulses of 30 us, a clock before
+    // and after), so the PMS150C's frames carry it
+    "block": { "words": 2, "groups": 1, "pulses": 8 },
+    // the scrambling of the words in program memory: in each run of "period" words from word 0, the first "length" words
+    // have their bits moved, the rest not; the bits as "bits" says, its 16 hex digits MSB first: the chip's bit at
+    // position (15 - p) is the program word's bit at position (15 - digit p) (scramble_code_block_length 32,
+    // scramble_code_block_repeat 64, scramble_code_shuffle_bits "0123f5b78da6c9e4"). It swaps bits 0 and 11, 2 and 6, 4
+    // and 9 of words 0-31, 64-95, ...: the same moves undo it, and a blank word stays blank
+    "scramble": { "length": 32, "period": 64, "bits": "0123f5b78da6c9e4" }
+  }
+}

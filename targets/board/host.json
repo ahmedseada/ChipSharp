@@ -16,7 +16,10 @@
     // the chips' radios will share (docs/hardware/ble.md)
     "ble": true,
     "clock": true,        // DateTime.Now from Windows' clock and time zone; Stopwatch from the performance counter
-    "wifi": true          // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
+    "wifi": true,         // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
+    // ChipSharp.Hardware.Net: Windows' own sockets (Winsock 2, ws2_32) under the core the chips' stacks will share; a
+    // listener on the PC itself (127.0.0.1) unless CHIPSHARP_NET_LISTEN is "any" (docs/hardware/net.md)
+    "net": true
   },
   "clang": {
     // passed to clang after --target; -nostdlib: no C runtime, the windows-x64 runtime is all the program needs;
@@ -35,14 +38,18 @@
       // the clock, DateTime.Now and Stopwatch; Sleep: Timing.Delay's and Wifi.Connect's waits; VirtualFree: Wifi's list
       // of adapters;
       // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting;
-      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE stand-in's script and trace.
+      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE stand-in's script and trace, and Net's
+      // CHIPSHARP_NET_LISTEN.
       // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses
-      // is Wifi's, the PC's network adapters and their addresses)
+      // is Wifi's, the PC's network adapters and their addresses; ws2_32's are Net's, the sockets and names)
       "kernel32.dll": ["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
         "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation", "QueryPerformanceCounter",
         "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree", "GetFileType", "PeekNamedPipe",
         "ReadFile", "GetEnvironmentVariableW", "CreateFileW", "CloseHandle"],
-      "iphlpapi.dll": ["GetAdaptersAddresses"]
+      "iphlpapi.dll": ["GetAdaptersAddresses"],
+      "ws2_32.dll": ["WSAStartup", "WSAGetLastError", "socket", "closesocket", "connect", "bind", "listen", "accept",
+        "send", "recv", "sendto", "recvfrom", "select", "ioctlsocket", "getsockopt", "setsockopt", "getaddrinfo",
+        "freeaddrinfo"]
     }
   },
   // On Linux (chipsharp running there), the PC is a Linux x86-64 program instead: a static one with no C library either,
@@ -51,6 +58,9 @@
   // there.
   "linux": {
     "runtime": "linux-x64",
+    // lines end with "\n" in the text ChipSharp.Library makes too (StringBuilder.AppendLine, Environment.NewLine, an
+    // exception's text), as .NET's on Linux (the frontend's LineEnds; chipsharp_console.c has CHIPSHARP_LF_LINES below)
+    "lineEnd": "lf",
     "triple": "x86_64-unknown-linux-gnu",
     "clang": {
       // the host's, and: -fno-pie and -fno-stack-protector, as a static program with no C library has no loader to move
@@ -63,6 +73,9 @@
         "-Wno-unknown-attributes", "-Wno-ignored-attributes", "-DCHIPSHARP_LF_LINES"]
     },
     // no DLLs and no import libraries: the program is linked static, from its entry point (ClangToolchain)
-    "link": { "machine": null, "imports": null }
+    "link": { "machine": null, "imports": null },
+    // ChipSharp.Hardware.Net: not on Linux yet (its twin over the kernel's own sockets comes later), so chipsharp check
+    // refuses it there
+    "capabilities": { "net": false }
   }
 }

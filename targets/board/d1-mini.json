@@ -17,7 +17,8 @@
   // chipsharp build writes the flash image (Name.bin: from flash offset 0, the code for the flash at 0x10000 in it),
   // chipsharp flash writes it with esptool through the CH340; the module's flash is 4 MB
   "image": "esp8266",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   // chipsharp setup -t d1-mini: esptool, and the CH340's driver
   "tools": {
     "flash": ["esptool"],

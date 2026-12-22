@@ -45,6 +45,8 @@
     "console": true,              // Console.Write and Console.WriteLine go to the USB port, a CDC serial port
     "consoleInput": true,         // Console.Read reads it; ReadLine makes a string, which needs a heap
     "uart": 1,                    // serial ports for Uart: port 0 is USART1 (TX D1, RX D0), free of the console
+    "uartLine": true,             // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                                  // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     // analog inputs for Adc: A0-A5 (18-23), and D4, D6, D8, D9, D10 and D12 (ADC8-ADC13: the Leonardo's A6-A11), 0 to
     // 1023 against AVcc (5 V). The temperature sensor wants the 2.56 V reference and a calibration the datasheet does
     // not give (DS 24.6): not read
@@ -104,7 +106,10 @@
     "buses": [ { "sck": [15], "tx": [16], "rx": [14] } ]
   },
   // the speeds USART1 makes, as the Uno's USART0 (atmega32u4_uart.c: BAUD_MIN to BAUD_MAX)
-  "uart": { "baud": [489, 2000000] },
+  // Uart.Open's frame formats (the ATmega32U4 datasheet, Atmel-7766J, 18.11.4: UCSR1C's UPM1 parity, USBS1
+  // stop bits, UCSZ1 5 to 9 data bits; 9 is not ChipSharp's), all twelve of 7 or 8 data bits
+  "uart": { "baud": [489, 2000000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the USB device the console is (atmega32u4_usb.c): its ids and names, which a board's file may change. 1209:0001 is
   // pid.codes' "Test PID", "reserved for use in private testing" (pid.codes/1209/0001): for testing only, not for a
   // board given to others, which needs ids of its own. Not Arduino's (2341) or SparkFun's (1B4F)
