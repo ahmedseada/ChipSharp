@@ -105,7 +105,9 @@ Pwm.Output(4, 50);                                                     // the LE
   any); arduino-esp32's 27 and 26 for UART1 and 25 and 4 for UART2 are free on the DevKitC (UART1's own IO MUX pins are
   the flash, UART2's the WROVER's PSRAM). 39 to 5,000,000 baud from the APB's 40 MHz (115200 is 115212, 0.01% fast).
   From `Open` on, CPU interrupt 13 moves the bytes from a port's 128-byte FIFO into its 256-byte buffer, on
-  RXFIFO_FULL (16 bytes) or the line's timeout (RX_TOUT counts 8 bit times on the ESP32); the uart event runs in it,
+  RXFIFO_FULL (over 16 bytes) or the line's timeout (16 bits: RX_TOUT counts 8 bit times on the ESP32), and a program
+  that polls takes the FIFO's bytes before that
+  ([How soon a byte is there](../hardware/uart.md#how-soon-a-byte-is-there)); the uart event runs in it,
   and `Uart.Watch` runs it at once for bytes that already wait, through the interrupt matrix's software interrupt, its
   reason kept in memory as ESP-IDF's crosscore code keeps it. The FIFOs as the errata want: written through their AHB
   address (CPU-3.3), read with the interrupts masked (CPU-3.21, UART-3.17), the receive FIFO emptied by reading it

@@ -32,8 +32,8 @@ namespace ChipSharp.Components;
 /// The bus is one wire, so the port hears what it sends: every byte sent is compared with the one that comes back, the
 /// header's too, and the frame is stopped at the first that differs (<see cref="LinStatus.Disturbed"/>), one or two bytes
 /// late on a chip whose port holds bytes to send. A responder has 1.4 times the response's own time to finish it (2.3.2),
-/// and Request waits 78 bits more, 4 ms at 19200 baud: some chips' ports give the last bytes only once the line has been
-/// quiet for a while (32 bits on the RP2040), at this end and at a responder's.
+/// and Request waits 78 bits more, 4 ms at 19200 baud: the event of some chips' ports comes only once the line has been
+/// quiet for a while (32 bits on the RP2040), for a responder that answers from it, and at this end on a watched port.
 /// </para>
 /// <para>
 /// The clock must be within 0.5% (6.3): a crystal's, or a good resonator's. A struct of a few bytes, no heap. On .NET
@@ -86,7 +86,7 @@ public struct LinCommanderCore<TPort> where TPort : struct, IBreakPort
     // in bits
     private const int BreakBits = 13;
     private const int DelimiterBits = 2;
-    private const int QuietBits = 42;          // a byte, and the 32 bits of quiet the RP2040's port waits for
+    private const int QuietBits = 42;          // a byte, and the 32 bits of quiet the RP2040's event waits for
     private const int LateBits = 78;           // that at this end and at the responder's, with some to spare
     private const int NextByteBits = 14;       // a byte and its share of the 40% (2.3.2)
 

@@ -4,8 +4,9 @@
 // The commander sends frame 16, one byte (the lamp: 0 or 1), and asks for frame 17, eight bytes, fifty times a second,
 // and says on the console when what comes back changes. Its button is on GPIO 15 to GND. The responder answers from the
 // port's event, whatever Main does. Frame 17 is: the lamp as the responder has it, whether a frame went wrong since its
-// last answer (LIN's response_error), the frames 16 it has taken (0 to 255), and five bytes more: an RP2040 hears a
-// header 32 bits late, and only a response of 8 bytes has the time for that (docs/components/dmx-lin.md).
+// last answer (LIN's response_error), the frames 16 it has taken (0 to 255), and five bytes more: an RP2040's port event
+// comes 32 bits after a header, and only a response of 8 bytes has the time for that (docs/components/dmx-lin.md says how
+// to answer with fewer).
 //
 // Bench use only, with a 12 V supply of its own: a second commander on a car's bus disturbs the car. README.md has the
 // wiring and the parts.

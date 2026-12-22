@@ -261,6 +261,14 @@
   chipsim's ESP32s', ESP8266's, CH32V003's and STM8S103's UARTs the formats and, the ESP32s', the breaks. Checked there
   with a Modbus request on a driver-enable pin, a DMX512 frame and a LIN header; the STM32s and the nRF52840 build only;
   not yet tried on a real board (docs/hardware/uart.md).
+- `Uart.ReadByte`, `Read`, `Available` and `BreakReceived` take what is still in the UART's receive FIFO on the RP2040,
+  RP2350, ESP32, ESP32-S3, C3, C5 and C6, so a program that polls has a byte with its stop bit. Before, it came with the
+  receive interrupt: 32 bits after a lone byte on the RP2040 and RP2350 (1.6 ms at 19200 baud), 16 on the ESP32, 10 on the
+  others. A LIN responder on these chips now answers in time with 1 to 8 bytes, from its loop or the timer event. The
+  event of a port that `Uart.Watch` watches comes as before, and `Console.Read`, `KeyAvailable` and `ConsolePort` are as
+  they were: every program that does not receive with `Uart` is built as before, byte for byte. Checked in the
+  simulators with bytes, breaks and damaged bytes at random times; not yet on a real board (docs/hardware/uart.md, How
+  soon a byte is there).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
@@ -447,8 +455,8 @@
   classic and enhanced checksums, `Dmx`'s numbers, `IBreakPort`. The examples `pico-dmx-sender` and `pico-lin`.
   `tools/rp2040-sim/two-chips.mjs` joins two simulated boards' serial ports, crossed (`--uart`) or on one wire (`--lin`),
   bit by bit, with `--low`, `--input` and `--show`. Run on .NET and between a simulated Pico and Uno; not yet tried on a
-  real board. An RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time
-  (docs/components/dmx-lin.md).
+  real board. By the port's event an RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time from
+  there; a program that polls answers every length in time (docs/components/dmx-lin.md).
 
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
   `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),

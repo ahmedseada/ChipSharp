@@ -12,7 +12,7 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 |---|---|
 | `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; the ESP32's UART0 on GPIO 1 and 3 and its UART1 and UART2 on any pins, 39 to 5,000,000 baud (see [The ESP32's peripherals](../targets/esp32.md#the-esp32s-peripherals)), the same in a program that uses `Wifi`, built with ESP-IDF ([ESP-IDF builds](../targets/esp-idf.md#on-the-esp32)); the ESP32-S3's UART0 on GPIO 43 and 44 (shared with the console) and its UART1 and UART2 on any of the board's pins, 100 to 2,500,000 baud (see [The ESP32-S3's peripherals](../targets/esp32s3.md#the-esp32-s3s-peripherals)), the same in a program that uses `Wifi`, built with ESP-IDF ([ESP-IDF builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)); `chipsharp check` refuses a constant speed outside them |
 | `Uart.Write(port, ReadOnlySpan<byte>)`, `Uart.WriteByte(port, byte)` | Sends, waiting while the 32-byte send FIFO is full |
-| `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait |
+| `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait. See [How soon a byte is there](#how-soon-a-byte-is-there) |
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
 | `Uart.Close(port)` | Stops the port: the UART off, its pins inputs again; see [Closing a port](#closing-a-port) |
 | `Uart.DetectBaud(port, timeoutMicroseconds)` | Finds the other end's speed from its next character and runs the port at it; see [Finding the other end's speed](#finding-the-other-ends-speed) |
@@ -52,6 +52,62 @@ partial class Program
     }
 }
 ```
+
+## How soon a byte is there
+
+```csharp
+var value = Uart.ReadByte(1);               // a byte as soon as its last bit is in
+```
+
+The UARTs of the Pico, the RP2350 and the ESP32s have a receive FIFO, and tell the program's side of it only when many
+bytes wait in it or the line has been quiet for a while. `Read`, `ReadByte`, `Available` and `BreakReceived` do not wait
+for that: they take what is in the FIFO too. The event does.
+
+| Chips | `Read`, `ReadByte`, `Available` | The event of a watched port |
+|---|---|---|
+| RP2040, RP2350 | in the middle of the byte's stop bit | 16 bytes, or 32 bits without a new one: 31.5 bits after a lone byte (1.6 ms at 19200 baud, 0.27 ms at 115200) |
+| ESP32 | with the byte's stop bit | 17 bytes, or 16 bits of quiet (0.8 ms, 0.14 ms) |
+| ESP32-S3, C3, C5, C6 | with the byte's stop bit | 16 bytes, or 10 bits of quiet (0.5 ms, 0.09 ms) |
+| The others | with the byte's stop bit | with each byte |
+
+- **So a program that must answer fast polls**, and does not watch the port: on a port that `Uart.Watch` watches, these
+  chips give the bytes with the event, to `ReadByte` too.
+- **To poll while `Main` does something else**, read the port in the timer event. Every 200 us costs the Pico under 1% of
+  its time:
+
+```csharp
+Uart.Open(1, tx: 4, rx: 5, baud: 19200);    // and no Uart.Watch
+Timing.EveryMicroseconds(200);
+
+partial class Program
+{
+    [Interrupt(Event.Timer)]
+    static void Poll()
+    {
+        while (Uart.ReadByte(1) is var value && value >= 0)
+        {
+            Uart.WriteByte(1, (byte)value);
+        }
+    }
+}
+```
+
+- **Why the event is late.** Sooner would be an interrupt for every byte, 100,000 a second at 1 Mbaud. On the RP2040 and
+  the RP2350 it would also cost the FIFO, whose lowest level is 4 bytes: without it, a byte that is not taken before the
+  next one has come is lost.
+- **Nothing else changes.** The interrupt still fills the buffer while the program is busy; the bytes keep their order
+  and a break its place, in a handler and with the interrupts off too, and a full buffer drops what comes after, as
+  before. Taking a byte from the FIFO keeps the interrupts off for 0.3 us on the Pico, 0.25 on the RP2350, about 1.2 on
+  the ESP32 and the S3 and 0.7 on the C3, C5 and C6.
+- **A program that calls `BreakReceived`, on an ESP32**: a break leaves a zero byte in the FIFO there, and the UART may
+  say only a moment later that it was one. So a byte that is alone in the FIFO waits until the line is at rest: the last
+  byte of a message comes with its stop bit, and one that others follow at once comes with the next.
+- `Console.Read`, `Console.KeyAvailable` and [`ConsolePort`](console-port.md) take their bytes as the interrupt brings
+  them, with the delay of the table's last column. So does a program that uses `Wifi`, built with ESP-IDF.
+
+Measured in the simulators, from a lone byte's last bit to the program, at 19200 baud: the Pico and the RP2350 31.5 bits
+before and half a bit before the stop bit's end now; the ESP32 16.2 bits before, the S3, C3, C5 and C6 10.1 to 10.2, and
+all five under 0.1 now. Not yet on a real board.
 
 ## Is a key waiting? `Console.KeyAvailable`
 

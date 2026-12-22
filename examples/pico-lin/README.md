@@ -71,6 +71,6 @@ node ..\..\tools\rp2040-sim\two-chips.mjs chipsharp-output\pico\PicoLin.uf2 chip
 [   101.909 ms] A: the responder's lamp is on
 ```
 
-85 is the sync byte, 17 the identifier with its parity bits, the last byte the checksum. The 2.2 ms before the answer are the RP2040's: its serial port gives the program a header only once the line has been quiet for 32 bits. That is why the answer has eight bytes, though three would do ([Answering in time](../../docs/components/dmx-lin.md#answering-in-time)).
+85 is the sync byte, 17 the identifier with its parity bits, the last byte the checksum. The 2.2 ms before the answer are the RP2040's: its port's event, from which this program answers, comes only once the line has been quiet for 32 bits. That is why the answer has eight bytes, though three would do; a program that polls the port answers with any number in time ([Answering in time](../../docs/components/dmx-lin.md#answering-in-time)).
 
 More: [DMX512 and LIN](../../docs/components/dmx-lin.md).
