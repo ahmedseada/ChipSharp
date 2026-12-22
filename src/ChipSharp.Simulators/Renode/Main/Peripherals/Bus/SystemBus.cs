@@ -86,8 +86,9 @@ public sealed class SystemBus : IBusController
 
     public bool IsPeripheralEnabled(IPeripheral peripheral) => !_disabled.Contains(peripheral);
 
-    public IBusRegistered<IBusPeripheral> WhatIsAt(ulong address, IPeripheral? context = null) =>
-        _map.FirstOrDefault(x => x.RegistrationPoint.StartAddress <= address && address <= x.RegistrationPoint.EndAddress)!;
+    /// <summary>The peripheral at <paramref name="address"/> and its place, or null where there is none.</summary>
+    public IBusRegistered<IBusPeripheral>? WhatIsAt(ulong address, IPeripheral? context = null) =>
+        _map.FirstOrDefault(x => x.RegistrationPoint.StartAddress <= address && address <= x.RegistrationPoint.EndAddress);
 
     public byte ReadByte(ulong address, IPeripheral? context = null) =>
         Find(address, "ReadByte", out var methods, out var offset) ? methods.ReadByte(offset) : (byte)0;
