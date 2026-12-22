@@ -96,6 +96,9 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2040js, the ADC | the round robin masks the channel with CS_AINSEL_SHIFT (12), so AINSEL becomes 0 or 4; writing CS's ERR_STICKY clears FCS's UNDER; reading the FIFO does not check the interrupt again | the round robin walks the channels; ERR_STICKY clears itself | RP2040 datasheet 4.9 |
 | rp2040js, SPI | MasterMode reads MS from SSPCR0, and spiMode swaps modes 2 and 3 (nothing reads either) | MS is SSPCR1's | RP2040 datasheet 4.4 |
 
+| rp2040js, DMA | TIMER3's `>>> 36` shifts by 4; transfers take no simulated time; the DREQ counter is not modelled (CHn_DBG_CTDREQ reads 0) | X is bits 31:16; a transfer takes bus cycles, paced by the DREQ counter | RP2040 datasheet 2.5.3, 2.5.7 |
+| rp2040js, PIO | the FIFOs stay 4 deep (FJOIN ignored); CTRL's CLKDIV_RESTART only warns; pins past 31 are dropped, not wrapped; step() steps disabled state machines too (pio.mjs steps only the enabled ones, so run.mjs never shows it) | FJOIN gives 8 deep; the dividers restart; pins wrap modulo 32 | RP2040 datasheet 3.5.3, 3.5.6, 3.7 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
