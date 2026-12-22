@@ -377,6 +377,29 @@ public static class HardwareContract
         Call("Bluetooth LE serial", "ble", "BleSerialConnected", $"{ChipRuntime}.BleSerialConnected", I32)
             with { Interpreter = false },
 
+        // ChipSharp.Hardware.Can (ChipSharp.Library's ChipRuntime.Can...): the chip's own CAN controllers (the ESP32s'
+        // TWAI, the STM32F103's bxCAN, the STM32H743's FDCAN in classic mode); a chip whose runtime has them ("can": the
+        // number of buses) compiles them for a program that calls them (CanRuntime); Send polls the controller's transmit
+        // buffers with a time limit, so a handler may call every one; the native code's only (see Interpreter)
+        Call("CAN", "can", "CanOpen", $"{ChipRuntime}.CanOpen", Void, ("bus", I32), ("tx", I32), ("rx", I32),
+            ("bitrate", I32), ("mode", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanSend", $"{ChipRuntime}.CanSend", I32, ("bus", I32), ("id", I32), ("flags", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanReceive", $"{ChipRuntime}.CanReceive", I64, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanAvailable", $"{ChipRuntime}.CanAvailable", I32, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanFilter", $"{ChipRuntime}.CanFilter", Void, ("bus", I32), ("filter", I32), ("id", I32),
+            ("mask", I32), ("extended", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanAcceptAll", $"{ChipRuntime}.CanAcceptAll", Void, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanState", $"{ChipRuntime}.CanState", I32, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanTransmitErrors", $"{ChipRuntime}.CanTransmitErrors", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("CAN", "can", "CanReceiveErrors", $"{ChipRuntime}.CanReceiveErrors", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("CAN", "can", "CanLost", $"{ChipRuntime}.CanLost", I32, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanRecover", $"{ChipRuntime}.CanRecover", Void, ("bus", I32)) with { Interpreter = false },
+        Call("CAN", "can", "CanClose", $"{ChipRuntime}.CanClose", Void, ("bus", I32)) with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),

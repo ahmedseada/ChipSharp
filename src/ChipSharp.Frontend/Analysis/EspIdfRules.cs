@@ -78,6 +78,7 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Bitstream", null, ["bitstream"], true, "bit streams (Ws2812Pin's among them)"),
         new("ChipSharp.Hardware.Storage", null, ["storage"], true, "storage (ESP-IDF has the flash)"),
         new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
+        new("ChipSharp.Hardware.Can", null, ["can"], true, "CAN bus (the TWAI controller; the freestanding build has it)"),
         new("ChipSharp.Hardware.ConsolePort", null, ["console"], false, "console port as bytes"),
     ];
 

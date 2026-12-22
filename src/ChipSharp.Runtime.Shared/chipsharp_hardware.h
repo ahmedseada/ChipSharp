@@ -621,6 +621,58 @@ void ChipSharp_Runtime_BleSerialFlush(void);
 // BleSerial.Connected: 1 while a phone is connected and subscribed to TX; else 0.
 chipsharp_i32 ChipSharp_Runtime_BleSerialConnected(void) CHIPSHARP_REENTRANT;
 
+// ---- CAN: ChipSharp.Hardware.Can (can) ------------------------------------------------------------------------------
+//
+// The chip's own CAN controllers, CAN 2.0 (classic): bus 0 to "can" - 1, a TX and an RX pin each, to a transceiver. From
+// Open on, the controller's receive interrupt moves each frame that arrives and passes the bus's filters into a buffer
+// of 16 frames (chipsharp_can.h, src/ChipSharp.Runtime.Shared, which every chip's CAN file shares), so Receive and
+// Available never wait; a frame that comes while it is full is lost, and counted. Send waits, polling the controller,
+// while every transmit buffer is full, at most as long as 16 frames of 160 bits take at the bitrate. A chip compiles
+// these only for a program that calls them (src/ChipSharp.Abstractions/CanRuntime.cs). A bus, a pin, a bitrate, a mode,
+// a filter, an id or a length the chip does not have, or a bus used before Open, stops the program with a message.
+
+// Can.Open: the bus on tx and rx at bitrate bits per second (the standard ones the chip's clock makes exactly), in mode
+// 0 (normal), 1 (loopback: the controller hears its own frames, no acknowledgement needed) or 2 (listen only); every
+// frame accepted, the buffer empty. Again starts it afresh.
+void ChipSharp_Runtime_CanOpen(chipsharp_i32 bus, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 bitrate, chipsharp_i32 mode) CHIPSHARP_REENTRANT;
+
+// Can.Send: a frame with id (0-2047, or 0-536870911 with flags' bit 0, extended), a remote frame with flags' bit 1, and
+// count data bytes from data on (0 to 8; a remote frame's length, its bytes not read) into a free transmit buffer: 1 once
+// it waits there; 0 when none came free in time, the bus is off, or it listens only.
+chipsharp_i32 ChipSharp_Runtime_CanSend(chipsharp_i32 bus, chipsharp_i32 id, chipsharp_i32 flags, const chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// Can.Receive: the oldest frame in the buffer, taken out: its data bytes into data on (count bytes of room, 8; the rest
+// of the room 0), and the id | extended << 29 | remote << 30 | length << 32; -1 when none waits.
+chipsharp_i64 ChipSharp_Runtime_CanReceive(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// Can.Available: how many frames wait in the buffer.
+chipsharp_i32 ChipSharp_Runtime_CanAvailable(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// Can.Filter and FilterExtended: filter 0 to 7 lets the frames of its kind (extended 1: 29-bit ids) through whose id has
+// the bits of id where mask has a 1; once a filter is set, only the frames some filter lets through arrive.
+void ChipSharp_Runtime_CanFilter(chipsharp_i32 bus, chipsharp_i32 filter, chipsharp_i32 id, chipsharp_i32 mask, chipsharp_i32 extended) CHIPSHARP_REENTRANT;
+
+// Can.AcceptAll: every filter off; every frame arrives.
+void ChipSharp_Runtime_CanAcceptAll(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// Can.State: 0 error-active, 1 error-active with a counter at 96 or more (warning), 2 error-passive, 3 bus-off.
+chipsharp_i32 ChipSharp_Runtime_CanState(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// Can.TransmitErrors and ReceiveErrors: the controller's error counters (TEC, REC).
+chipsharp_i32 ChipSharp_Runtime_CanTransmitErrors(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+chipsharp_i32 ChipSharp_Runtime_CanReceiveErrors(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// Can.Lost: the frames lost since Open, the buffer (or the controller's own) being full.
+chipsharp_i32 ChipSharp_Runtime_CanLost(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// Can.Recover: a bus that is off starts its recovery (128 times 11 recessive bits), the frames waiting to be sent dropped;
+// nothing for a bus that is not off. It does not wait.
+void ChipSharp_Runtime_CanRecover(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// Can.Close: the controller off, its pins inputs without a pull, the buffer dropped; not open any more. A bus that is not
+// open is left as it is.
+void ChipSharp_Runtime_CanClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's

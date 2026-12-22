@@ -106,6 +106,7 @@ public static partial class WholeProgramPass
         forTarget |= ConsolePortRules.Apply(target, engine, methods, problems);
         forTarget |= StorageRules.Apply(target, methods, problems);
         forTarget |= ExternalFlashRules.Apply(target, methods, problems);
+        forTarget |= CanRules.Apply(target, methods, problems);
         forTarget |= BleRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);

@@ -133,3 +133,15 @@ public interface IExternalFlashRuntime
     /// <summary>The external flash's files, for <paramref name="target"/>.</summary>
     RuntimeSources ExternalFlash(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.Can (its target's <c>"can"</c>: how many buses): the files a program that
+/// calls Can adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_Can... functions, beside the header every chip's CAN file shares (<see cref="CanRuntime"/>). Only such
+/// a program has them (<see cref="CanRuntime.UsedBy"/>), so a program without Can is built from the same files as before.
+/// </summary>
+public interface ICanRuntime
+{
+    /// <summary>The CAN files, for <paramref name="target"/>.</summary>
+    RuntimeSources Can(TargetDescription target);
+}

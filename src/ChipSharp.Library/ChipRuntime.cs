@@ -304,6 +304,49 @@ internal static class ChipRuntime
     /// <summary>BleSerial.Connected: a phone is connected and subscribed to TX.</summary>
     public static bool BleSerialConnected() => throw ChipOnly("BleSerial.Connected");
 
+    /// <summary>Can.Open: the bus on its TX and RX pins at a bitrate, in a mode (0 normal, 1 loopback, 2 listen only), receiving from then on.</summary>
+    public static void CanOpen(int bus, int tx, int rx, int bitrate, int mode) => throw ChipOnly("Can.Open");
+
+    /// <summary>
+    /// Can.Send: a frame of <paramref name="id"/>, its flags (1 extended, 2 remote) and <paramref name="count"/> bytes
+    /// from <paramref name="data"/> on (a remote frame's length, no bytes), into a free transmit buffer; false when none
+    /// came free in time, or the bus is off or listens only.
+    /// </summary>
+    public static bool CanSend(int bus, int id, int flags, in byte data, int count) => throw ChipOnly("Can.Send");
+
+    /// <summary>
+    /// Can.Receive: the oldest frame received, its data into <paramref name="data"/> on (<paramref name="count"/> bytes
+    /// of room); -1 when none, else its id (bits 0-28), extended (bit 29), remote (bit 30) and length (bits 32-35).
+    /// </summary>
+    public static long CanReceive(int bus, ref byte data, int count) => throw ChipOnly("Can.Receive");
+
+    /// <summary>Can.Available: how many frames received wait.</summary>
+    public static int CanAvailable(int bus) => throw ChipOnly("Can.Available");
+
+    /// <summary>Can.Filter and FilterExtended: filter 0 to 7 lets the ids through whose bits in the mask are the id's.</summary>
+    public static void CanFilter(int bus, int filter, int id, int mask, bool extended) => throw ChipOnly("Can.Filter");
+
+    /// <summary>Can.AcceptAll: no filter, every frame arrives.</summary>
+    public static void CanAcceptAll(int bus) => throw ChipOnly("Can.AcceptAll");
+
+    /// <summary>Can.State: 0 error-active, 1 warning, 2 error-passive, 3 bus-off.</summary>
+    public static int CanState(int bus) => throw ChipOnly("Can.State");
+
+    /// <summary>Can.TransmitErrors: the transmit error counter.</summary>
+    public static int CanTransmitErrors(int bus) => throw ChipOnly("Can.TransmitErrors");
+
+    /// <summary>Can.ReceiveErrors: the receive error counter.</summary>
+    public static int CanReceiveErrors(int bus) => throw ChipOnly("Can.ReceiveErrors");
+
+    /// <summary>Can.Lost: the frames lost since Open, the buffers being full.</summary>
+    public static int CanLost(int bus) => throw ChipOnly("Can.Lost");
+
+    /// <summary>Can.Recover: a bus that is off joins the bus again once it has seen it quiet; it does not wait.</summary>
+    public static void CanRecover(int bus) => throw ChipOnly("Can.Recover");
+
+    /// <summary>Can.Close: the bus off, its pins inputs, not open any more.</summary>
+    public static void CanClose(int bus) => throw ChipOnly("Can.Close");
+
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +
         "such as 'pico' and run it there (or in the rp2040js simulator).");
