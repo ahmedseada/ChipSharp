@@ -1,0 +1,24 @@
+[     0.000 ms] B: pin 15 input
+[     0.022 ms] B: pin 15 low
+[     0.033 ms] B: device ready
+[     2.308 ms] A: I2C 0x42 read ff
+[     2.337 ms] A: I2C 0x43 read (no answer)
+[     2.342 ms] A: probe True False
+[     2.415 ms] A: I2C 0x42 write 07 64
+[     2.418 ms] A: write True
+[     2.129 ms] B: stored 100
+[     3.496 ms] A: I2C 0x42 read 64 65
+[     3.503 ms] A: read True 100 101
+[     3.576 ms] A: I2C 0x42 write 07 65
+[     3.579 ms] A: write True
+[     3.283 ms] B: pin 15 high
+[     3.291 ms] B: stored 101
+[     4.658 ms] A: I2C 0x42 read 65 66
+[     4.665 ms] A: read True 101 102
+[     4.738 ms] A: I2C 0x42 write 07 66
+[     4.741 ms] A: write True
+[     4.445 ms] B: pin 15 low
+[     4.453 ms] B: stored 102
+[     5.820 ms] A: I2C 0x42 read 66 67
+[     5.827 ms] A: read True 102 103
+stopped: 20 ms of simulated time have passed

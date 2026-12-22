@@ -494,6 +494,9 @@
     // the recorded runs chipsim's AVR chips are checked against
     { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
     { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },
+    // the recorded runs of two-chips.mjs, and the C# of their programs (src/, built by hand as its README says), that
+    // chipsim two-chips is checked against: no test reads them yet
+    { "paths": ["tests/scenarios/two-chips/**"], "tests": [] },
     { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
     // the USB host both simulators run (on every program: it watches the USB controller's registers)
     { "paths": ["tools/rp2040-sim/usb-host.mjs"], "tests": ["pico", "rp2350", "live:", "measurements:"] },

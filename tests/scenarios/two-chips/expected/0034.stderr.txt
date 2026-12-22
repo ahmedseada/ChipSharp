@@ -1,0 +1,1 @@
+two-chips.mjs: the device has no such SPI bus.

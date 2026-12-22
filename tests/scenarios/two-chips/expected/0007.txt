@@ -1,0 +1,17 @@
+[     0.033 ms] B: device ready
+[     2.061 ms] A: I2C 0x42 read (no answer)
+[     2.090 ms] A: I2C 0x43 read (no answer)
+[     2.096 ms] A: probe False False
+[     2.125 ms] A: I2C 0x42 write (no answer)
+[     2.129 ms] A: write False
+[     3.158 ms] A: I2C 0x42 read (no answer)
+[     3.166 ms] A: read False 0 0
+[     3.195 ms] A: I2C 0x42 write (no answer)
+[     3.199 ms] A: write False
+[     4.228 ms] A: I2C 0x42 read (no answer)
+[     4.236 ms] A: read False 0 0
+[     4.265 ms] A: I2C 0x42 write (no answer)
+[     4.269 ms] A: write False
+[     5.298 ms] A: I2C 0x42 read (no answer)
+[     5.306 ms] A: read False 0 0
+stopped: 10 ms of simulated time have passed

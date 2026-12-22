@@ -1,0 +1,1 @@
+two-chips.mjs: it needs two images, the controller's and the device's.
