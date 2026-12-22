@@ -12,5 +12,10 @@
   "name": "rp2350-zero-usb",
   "inherits": "rp2350-zero",
   "consolePort": "usb",
-  "usb": { "product": "ChipSharp RP2350-Zero" }
+  "usb": { "product": "ChipSharp RP2350-Zero" },
+  "capabilities": {
+    // UsbKeyboard, UsbMouse and UsbGamepad beside the console's serial port, on the same USB port
+    // (docs/hardware/usb-devices.md)
+    "usbClasses": true
+  }
 }

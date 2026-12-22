@@ -47,7 +47,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// engine is the native one alone. targets/chip/rp2350.json says what the chip is and why the start-up is as it is;
 /// docs/targets/rp2350.md has the rest.
 /// </summary>
-public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
+public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime
 {
     /// <summary>What the runtime's C files share: the registers by hand, the clocks, the interrupts, the events' entries.</summary>
     public const string ChipHeaderFileName = "rp2350_chip.h";
@@ -156,6 +156,12 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
     }
+
+    /// <summary>
+    /// The USB classes' files (<see cref="IUsbClassRuntime"/>), for a program that uses UsbKeyboard, UsbMouse or
+    /// UsbGamepad on a board whose console is the USB port.
+    /// </summary>
+    public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";

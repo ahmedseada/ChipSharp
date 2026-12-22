@@ -51,6 +51,12 @@ void chipsharp_usb_write(const char *bytes, u32 count);
 void chipsharp_usb_flush(void);
 int chipsharp_usb_read(void);
 
+#if __has_include("chipsharp_usb_class.h")
+// A program with a USB keyboard, mouse or gamepad (only its build has chipsharp_usb_class.h): what it holds on the PC is
+// let go when it ends, fails or faults (chipsharp_usb_class.c)
+void chipsharp_usb_class_release(void);
+#endif
+
 // The ARMv7-M vector table's (armv7m_vectors.c): what an exception nobody handles does
 void chipsharp_unhandled_exception(void);
 
@@ -131,6 +137,9 @@ void ARMV7M_USB_BEFORE_HALT(void)
         return;
     }
 
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     chipsharp_usb_flush();
     answer_for_ever();
 }
@@ -157,6 +166,9 @@ void ARMV7M_USB_FAULT(void)
         chipsharp_unhandled_exception();
     }
 
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     for (;;)
     {
         ARMV7M_USB_POLL();
