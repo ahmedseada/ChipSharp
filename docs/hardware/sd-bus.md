@@ -173,10 +173,10 @@ manual. The programs also ran in emulators, with the image as it is built for th
 
 | Chip | Where it ran | What that does not show |
 |---|---|---|
-| STM32H743 | Renode, with its model of the controller and of a card | CRCs, time limits, the clock and the pins |
+| STM32H743 | Renode, with its model of the controller and of a card: SdBus's commands and blocks (`H743SdBusRenodeTests`); `SdCardSdio` cannot open Renode's card, which answers CMD8 in SD mode with a plain status | CRCs, time limits, the clock and the pins |
 | ESP32-S3 | Espressif's QEMU, the same | The same |
 | ESP32 | Espressif's QEMU, the same | The same, and **nothing about the PLL**: QEMU has no clocks, so a card works there whether the PLL runs or not |
-| STM32F411 | Renode, with a stand-in for the DMA, whose model has no such transfer | The same, and the DMA |
+| STM32F411 | Not in an emulator: Renode's F411 platform has no SDIO block, and its STM32F7 model never asks the DMA for data being sent | Everything but the build |
 
 The ESP32's code also ran on a PC against a stand-in for the controller's registers, written from the same manual, for what
 the emulators have none of: each error the controller reports, a device that stays busy, a block or a DMA that never ends, and
