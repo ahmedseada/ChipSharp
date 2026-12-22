@@ -1176,6 +1176,14 @@ const usb = U4 ? new Usb32u4(cpu, CLOCK_HZ, print, {
 // --profile: the cycles of each instruction, by its address in bytes (avr8js counts the pc in words)
 const profile = options.profile === null ? null : createProfile(options.profileFrom, options.profileWaits ?? []);
 
+// With a serial device: once interrupts are allowed again, the chip runs one more instruction before it takes one
+// (ATmega328P datasheet, Atmel-7810D 01/2015, 6.7: "the instruction following SEI will be executed before any pending
+// interrupts", and one more after an interrupt's return). avr8js takes it at once. Compiled code counts on the chip's way
+// after an OUT to SREG too: a function writes SPH, SREG, then SPL, and an interrupt between them, with the stack across a
+// 256-byte boundary, pushes over what is there. Bytes that come all the time hit that sooner or later. Without a serial
+// device a run is timed as it always was.
+const chipDelay = options.serial.length > 0;
+
 const end = Math.round((options.ms * CLOCK_HZ) / 1000);
 let reason = `${options.ms} ms of simulated time have passed`;
 let exitCode = 0;
@@ -1202,8 +1210,12 @@ while (cpu.cycles < end) {
 
   const before = cpu.cycles;
   const entered = profile === null ? 0 : cpu.SP;
+  const off = chipDelay && !(cpu.SREG & SREG_I);
   avrInstruction(cpu);
-  cpu.tick();
+  if (!off || !(cpu.SREG & SREG_I)) {
+    cpu.tick();
+  }
+
   profile?.executed(pc * 2, cpu.cycles - before, cpu.SP, (before * 1e9) / CLOCK_HZ, entered);
   if (U4 && (cpu.data[MCUSR] & WDRF)) {
     // the watchdog reset the chip (avr8js's AVRWatchdog: the CPU back at 0, WDRF set): what Caterina would find
