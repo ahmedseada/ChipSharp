@@ -144,7 +144,7 @@ public sealed partial class AtmegaImage
         return new AtmegaImage(program, loaded, bytes);
     }
 
-    [GeneratedRegex("^:([0-9A-Fa-f]{2})+$")]
+    [GeneratedRegex(@"^:([0-9A-Fa-f]{2})+\z")]
     private static partial Regex RecordPattern();
 }
 
@@ -609,34 +609,34 @@ public sealed partial class AtmegaOptions
         return new LcdPinsOption([.. numbers.Select(number => number!.Value.ToString(CultureInfo.InvariantCulture))], match.Groups[2].Value);
     }
 
-    [GeneratedRegex(@"^([DA]\d+)=(high|low)(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^([DA]\d+)=(high|low)(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.IgnoreCase)]
     private static partial Regex InputPattern();
 
-    [GeneratedRegex(@"^(.*?)(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^(.*?)(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.Singleline)]
     private static partial Regex SendPattern();
 
-    [GeneratedRegex(@"^(.+?)(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^(.+?)(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.Singleline)]
     private static partial Regex SendFilePattern();
 
-    [GeneratedRegex(@"^([^=]+)=([a-z0-9-]+)$")]
+    [GeneratedRegex(@"^([^=]+)=([a-z0-9-]+)\z")]
     private static partial Regex PinOptionPattern();
 
-    [GeneratedRegex(@"^([A-Za-z0-9,]+)=([a-z0-9]+)$")]
+    [GeneratedRegex(@"^([A-Za-z0-9,]+)=([a-z0-9]+)\z")]
     private static partial Regex LcdPattern();
 
-    [GeneratedRegex(@"^(\d+):(on|off)@(\d+(?:\.\d+)?)ms$")]
+    [GeneratedRegex(@"^(\d+):(on|off)@(\d+(?:\.\d+)?)ms\z")]
     private static partial Regex UsbPortPattern();
 
-    [GeneratedRegex(@"^@(\d+(?:\.\d+)?)ms$")]
+    [GeneratedRegex(@"^@(\d+(?:\.\d+)?)ms\z")]
     private static partial Regex BreakPattern();
 
-    [GeneratedRegex(@"^([Aa][0-7]|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?$")]
+    [GeneratedRegex(@"^([Aa][0-7]|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?\z")]
     private static partial Regex AdcPattern();
 
-    [GeneratedRegex(@"^([Aa][0-5]|[Dd](?:4|6|8|9|10|12)|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?$")]
+    [GeneratedRegex(@"^([Aa][0-5]|[Dd](?:4|6|8|9|10|12)|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?\z")]
     private static partial Regex U4AdcPattern();
 
-    [GeneratedRegex(@"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")]
+    [GeneratedRegex(@"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\z")]
     private static partial Regex JsNumberPattern();
 }
 

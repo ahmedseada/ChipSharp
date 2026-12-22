@@ -572,32 +572,12 @@ public abstract class AtmegaChip : SimulatedChip
         return exitCode;
     }
 
-    /// <summary>One pass of run.mjs's main loop, for <see cref="SimulatedChip.Run"/>: an instruction and avr8js's tick.</summary>
-    protected override void Step(long limit)
-    {
-        var pc = _cpu.Pc;
-        if (pc >= _program.Length || !_loaded[pc])
-        {
-            Fail($"the program ran into flash the image does not fill, at pc {Hex(pc)}");
-            return;
-        }
-
-        if (_program[pc] == BreakOpcode)
-        {
-            Fail($"the program hit a breakpoint (break) at pc {Hex(pc)}, e.g. a division by zero");
-            return;
-        }
-
-        if (_program[pc] == SleepOpcode && (_cpu.SREG & SregI) == 0)
-        {
-            Finish("the program has finished: the CPU sleeps with interrupts off, so nothing can wake it");
-            return;
-        }
-
-        AvrInstruction.Execute(_cpu);
-        _cpu.Tick();
-        Ticks = (long)(_cpu.Cycles * (double)TicksPerSecond / _clockHz);
-    }
+    /// <summary>
+    /// Not used: an AVR chip runs through its own <c>Run()</c>, run.mjs's main loop with its profile hook, its watchdog
+    /// reset and its time kept in CPU cycles; <see cref="SimulatedChip.Run"/>'s tick loop would give other output.
+    /// </summary>
+    protected override void Step(long limit) =>
+        throw new NotSupportedException("an AVR chip runs through its own Run(), as tools/avr-sim/run.mjs's main loop");
 
     // The temperature sensor's voltage at a temperature: what reads, against the 1.1 V reference, as the runtime's formula
     // (atmega328p_adc.c) turns into those degrees: 352 at 25 C, 1.28 more a degree.
