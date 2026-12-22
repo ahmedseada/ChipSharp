@@ -80,7 +80,7 @@ public static class EspNow
     /// The oldest message that came, into <paramref name="buffer"/> (cut to its length, the rest of it dropped), and gone
     /// from the queue: how many bytes, with its sender in <paramref name="from"/>. 0 when none waits (or into an empty
     /// buffer, which drops the message), and then <paramref name="from"/> is 00:00:00:00:00:00. It does not wait, and an
-    /// interrupt handler may call it.
+    /// interrupt handler may call it, but then Main does not: the sender is fetched just after the message.
     /// </summary>
     public static int Receive(Span<byte> buffer, out MacAddress from) => throw ChipOnly.Method("EspNow.Receive");
 

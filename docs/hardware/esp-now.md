@@ -47,6 +47,8 @@ ESP-NOW itself can encrypt what goes to a peer (ESP-IDF's guide, "Security"); th
   the other side send again what matters.
 - **A buffer smaller than the message** gets its first bytes, and the rest is gone. An empty buffer drops the message
   and gives 0. A buffer of 250 bytes takes any message.
+- **One reader.** Call `Receive` in `Main` or in an interrupt handler, not in both: the sender is fetched just after the
+  message, so a handler's `Receive` in between would give `Main` the wrong `from`.
 - **Acknowledged is not read.** The peer's radio took the message; its program may still drop it (a full queue). If that
   matters, have the peer send an answer, as ESP-IDF's guide says too ("Send ESP-NOW Data").
 - **20 addresses.** From `Start` to `Stop` a program sends to at most 20 different addresses, the broadcast address
