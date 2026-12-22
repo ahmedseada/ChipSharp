@@ -163,6 +163,12 @@ safe because of two rules for interrupt handlers (see [Interrupts](interrupts.md
 Cortex-M0+ cannot catch it by itself, so on a chip (`"stackCheck": true`) the functions through which the stack can
 grow without end check the stack pointer when they start (four instructions); the others cost nothing.
 
+**Stack buffers.** A collection expression as a span (`Span<byte> data = [1, 2, count];`), the arguments of a `params`
+span and ChipSharp.Hardware's `Bytes16` and the other buffers keep their elements on the stack of the method, like a
+`stackalloc` (see [Stack buffers](what-compiles.md#stack-buffers)). A program that has one gets a last part in its
+build's line, the most its buffers take at one time: `...; stack buffers up to 70 bytes (70 bytes in Program.Main)`,
+with ", more than the 512 bytes of stack reserved" when they do not fit the stack the target keeps.
+
 **`chipsharp build --verify-heap`** checks the whole heap before and after every collection (block sizes, headers,
 every reference, the marks, the free lists) and stops a program whose heap is corrupted, saying what is wrong and where:
 `Fatal error. The heap is corrupted: a reference into the middle of a block at 0x20008a44 (found before collection 1).`

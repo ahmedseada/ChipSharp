@@ -66,5 +66,9 @@ Limits:
   program reads the rest. A program that opens the console's UART as a `Uart` port itself takes the loader's line away.
 - An event the program before started and the one now running does not handle is cleared when it comes (a timer is
   stopped); the pins it set stay as they are.
+- Inline arrays are the native code's only: a collection expression as a span (`Span<byte> data = [1, 2, count];`),
+  the arguments of a `params` span (`I2c.Write(bus, address, register, value)`), ChipSharp.Hardware's `Bytes16` and the
+  other buffers, a struct marked `[InlineArray]`. `chipsharp check -t host-vm` names each place; `stackalloc` or an
+  array does the same here ([Stack buffers](../language/what-compiles.md#stack-buffers)).
 - A program that fails stops the chip, as natively (`try`/`catch` is not there yet): the loader is not heard until a
   reset, which starts the upload it keeps again, so one that fails at once needs the firmware flashed again.

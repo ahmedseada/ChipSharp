@@ -739,6 +739,26 @@
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made
   for, not the end of the instruction during which they came.
 
+**The compiler**
+
+- Stack buffers without `stackalloc` (new): a collection expression into a span keeps its elements on the stack
+  (`Span<byte> data = [1, 2, count];`; one of constants, `ReadOnlySpan<byte> table = [1, 2, 3];`, is a table in flash,
+  also in a local now), a C# 13 `params ReadOnlySpan<T>` or `params Span<T>` parameter takes its arguments the same way,
+  and a struct marked `[InlineArray(N)]` is N elements in a row, as .NET lays it out: no heap, on every chip, with both
+  native code generators (llvm and c, SDCC's chips too). Roslyn's helpers for them are compiler intrinsics. `chipsharp
+  build` ends the memory line of a program that has one with what its buffers take at most ("stack buffers up to 70
+  bytes (70 bytes in Program.Main)"). The interpreter (`host-vm`, `--engine interpreter`) keeps the C# it had: `chipsharp
+  check` refuses them there. Every program without one builds as before, byte for byte. Checked against .NET's output on
+  the PC and in the simulators of the AVR, ARMv6-M, ARMv7-M (Renode), ARMv8-M, RISC-V, Xtensa and STM8 chips
+  (docs/language/what-compiles.md, "Stack buffers").
+
+**ChipSharp.Hardware**
+
+- `Bytes8`, `Bytes16`, `Bytes32`, `Bytes64`, `Bytes128`, `Bytes256`, `Text16` and `Text32` (new): ready-made buffers of
+  bytes and chars on the stack (`Bytes16 reply = default; I2c.Read(bus, address, reply);`), indexed, sliced and passed
+  where a span is wanted. `I2c.Write` and `Spi.Write` take a `params` span: `I2c.Write(bus, address, register, value)`
+  sends the bytes themselves (docs/language/what-compiles.md, "Stack buffers").
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**
