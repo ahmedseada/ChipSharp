@@ -14,8 +14,17 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
   MIT text, then "Ported to C# from renode-infrastructure <path> at commit 137582ff..., changed: ...".
   THIRD-PARTY-NOTICES.txt has the entry (29).
 - **Renode's CPU is not used**: its CortexM.cs wraps tlib, which comes from QEMU. The CPU is chipsharp-Cloud-2's
-  CortexM33Core (src/ChipSharp.Simulators/Rp2350, a port of rp2350js, MIT), shared behind an ARMv7-M profile switch
-  once its owner agrees; until then nothing here edits it.
+  CortexM33Core (src/ChipSharp.Simulators/Rp2350, a port of rp2350js, MIT), shared (agreed with chipsharp-Cloud-2 and the
+  coordinator): its generic files move to src/ChipSharp.Simulators/Arm/ in a pure move (the first commit that touches
+  them, once Cloud-2's instruction-level harness tools/chipsim-diff/m33/ is in main), behind one profile object
+  (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's precision, the coprocessors, the
+  NVIC's priority bits); the RP2350 profile does exactly what it does today, and every commit that touches the shared
+  files keeps the RP2350 scenarios (Rp2ScenarioTests: 98 + 17, the 16 two-chip runs with an RP2350) identical and the
+  RP2040 untouched. The ARMv7-M profile turns rp2350js's 41 kept quirks off, the ARMv8-M-only parts (the Secure state,
+  SAU, TT, SG/BXNS/BLXNS, the stack limits, LDA/STL, EXC_RETURN's and FPCCR's v8 bits) off, and routes the coprocessors
+  to the FPU alone (CP10/11; any other faults). Its NVIC, SCB, SysTick and MPU are ARMv7-M's (Renode's NVIC, ported), not
+  rp2350js's PPB, which stays with the RP2350. Its timing follows Renode's (the reference of the recorded runs), not
+  rp2350js's cycle table.
 - **Renode's platforms** (renode repository at v1.17.1: platforms/cpus/stm32f103.repl, stm32f4.repl, stm32f412.repl)
   and **ChipSharp's own overlay** (tests/ChipSharp.Tests/Renode/RenodeMachine.cs: the register tags, the Python models of
   the flash controllers and the GPIO watches, the USB models of the -usb boards) say which model sits where. The Black
