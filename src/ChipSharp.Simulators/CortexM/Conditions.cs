@@ -1,6 +1,7 @@
 // Ported to C# from c1570/rp2350js src/cortex-m33/conditions.ts at commit b0d4cd4494bf80ee5497934113276da66e73f954 (the
 // commit tools/rp2350-sim/setup.mjs pins), changed: conditionPassed is Conditions.ConditionPassed; the condition a
-// uint. Nothing else.
+// uint. Moved from src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g,
+// unchanged, to share the core with the ARMv7-M chips (docs/contributing/chipsim-arm.md). Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -25,7 +26,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 public static class Conditions
 {

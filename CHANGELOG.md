@@ -1487,6 +1487,12 @@
   recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
   program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
   call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- Fixed: what a program writes before it sets a `volatile` field is in memory by then, and what it reads after it has read one
+  is read after it. LLVM kept only the `volatile` accesses in order, and could move or drop the others around them:
+  `data[0] = 11; ready = true; ... data[0] = 22;` never wrote the 11, so a handler that saw `ready` read what was there
+  before, without a message. Every release has this (0.1.0 and 0.2.0), on every chip and the PC; on the STM8 and the Padauk
+  chips SDCC did it only to what a program reaches through a `ref`. Build a program again if it shares an array, an object's field or anything else that is not `volatile` with an
+  interrupt handler beside a `volatile` flag (docs/language/interrupts.md).
 - Fixed: a struct copied from an array, a static field, an object or a `ref` stays as it was copied when an interrupt handler
   then writes the original. For the big structs that are copied in memory (32 bytes or more on the AVR boards, 1 KB or more on
   the others), LLVM could drop the copy and read the original later: `var p = Box[0]; full = false; Handle(p);` could give

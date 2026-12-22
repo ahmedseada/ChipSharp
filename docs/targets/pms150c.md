@@ -184,7 +184,7 @@ The Padauk examples (`examples/padauk-*`), one set of C# for every Padauk chip. 
 | `padauk-button` | 362 | 12 bytes | PA0 and PA4: SOP8, DIP8 |
 | `padauk-timer-blink` | 585 | 23 bytes | PA4: every package |
 | `padauk-pwm-fade` | fits | does not fit: 45 bytes + 36 = 81, 17 bytes too many | PA3 |
-| `padauk-traffic-light` | does not fit: 1363 words, 355 too many | does not fit: 72 bytes + 36 = 108, 44 bytes too many | 12 pins, port B for its display |
+| `padauk-traffic-light` | does not fit: 1364 words, 356 too many | does not fit: 72 bytes + 36 = 108, 44 bytes too many | 12 pins, port B for its display |
 | `padauk-hello` (`-t pms150c-bare-8mhz`) | 435 | 21 bytes | PA7: SOP8, DIP8 |
 
 The four that fit run in chipsim; none has been tried on a real PMS150C. The fade's 45 bytes are mostly SDCC's: the

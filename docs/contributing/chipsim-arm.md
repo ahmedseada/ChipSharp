@@ -14,9 +14,11 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
   MIT text, then "Ported to C# from renode-infrastructure <path> at commit 137582ff..., changed: ...".
   THIRD-PARTY-NOTICES.txt has the entry (29).
 - **Renode's CPU is not used**: its CortexM.cs wraps tlib, which comes from QEMU. The CPU is chipsharp-Cloud-2's
-  CortexM33Core (src/ChipSharp.Simulators/Rp2350, a port of rp2350js, MIT), shared (agreed with chipsharp-Cloud-2 and the
-  coordinator): its generic files move to src/ChipSharp.Simulators/CortexM/ in a pure move (the first commit that touches
-  them, once Cloud-2's instruction-level harness tools/chipsim-diff/m33/ is in main), behind one profile object
+  CortexM33Core (a port of rp2350js, MIT), shared (agreed with chipsharp-Cloud-2 and the coordinator): its generic files
+  moved from src/ChipSharp.Simulators/Rp2350/ to src/ChipSharp.Simulators/CortexM/ in a pure move (the first commit that
+  touched them, once Cloud-2's instruction-level harness tools/chipsim-diff/m33/ was in main; the core reaches its chip
+  through ICortexMChip, and its PPB state is CortexMCoreState, which the RP2350's IM33Chip and M33CoreState extend), and
+  go behind one profile object
   (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's precision, the coprocessors, the
   NVIC's priority bits); the RP2350 profile does exactly what it does today, and every commit that touches the shared
   files keeps the RP2350 scenarios (Rp2ScenarioTests: 98 + 17, the 16 two-chip runs with an RP2350) identical and the

@@ -6,8 +6,13 @@
 // division would throw); executeThumb32 is Execute (a member may not be named as its class); the TypeScript's three
 // unused helpers of executeThumb32 (addWithFlags, subWithFlags, writeRd) are left out; the load and store sizes of
 // dispatchLoadStoreSingle an enum (a string in the TypeScript), wbAddr's -1 a flag; the special registers' values
-// uints; a SYSm in the warnings of MRS and MSR in decimal, as JavaScript writes the number. Nothing else: the same
-// decoding order, flags, cycle counts and order of memory accesses.
+// uints; a SYSm in the warnings of MRS and MSR in decimal, as JavaScript writes the number. Moved from
+// src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, to share the core with
+// the ARMv7-M chips (docs/contributing/chipsim-arm.md): the coprocessors other than the FPU's (CP0, CP4, CP5 and CP7,
+// whose instructions the TypeScript sends to coprocessor.ts, which stays with the RP2350) are the chip's, reached
+// through ICortexMChip's HasCoprocessor and ExecuteCoprocessor, which the RP2350 answers with that same list and
+// coprocessor.ts's coprocessorExecute. Nothing else: the same decoding order, flags, cycle counts and order of memory
+// accesses.
 //
 // The MIT License (MIT)
 //
@@ -34,7 +39,7 @@
 
 using System.Globalization;
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 /// <summary>
 /// The out-parameter of ThumbExpandImm and ThumbExpandImmC (execute-thumb32.ts's ImmCarry): the expanded value and
@@ -103,9 +108,9 @@ public static class ExecuteThumb32
             return result;
         }
 
-        if (coproc == 0 || coproc == 4 || coproc == 5 || coproc == 7)
+        if (core.Chip.HasCoprocessor(coproc))
         {
-            var result = Coprocessor.CoprocessorExecute(core, hw0, hw1);
+            var result = core.Chip.ExecuteCoprocessor(core, hw0, hw1);
             // Check for RCP panic/assertion → NMI.
             if (core.PendingFault == (int)Fault.Nmi && !core.Regs.InHandlerMode())
             {
@@ -555,7 +560,7 @@ public static class ExecuteThumb32
             {
                 // Load/store dual / exclusive / table branch / coprocessor load-store.
                 var coproc = (hw1 >> 8) & 0xf;
-                if (coproc == 10 || coproc == 11 || coproc == 0 || coproc == 4 || coproc == 5 || coproc == 7)
+                if (coproc == 10 || coproc == 11 || core.Chip.HasCoprocessor(coproc))
                 {
                     return DispatchCoprocessor(core, hw0, hw1);
                 }

@@ -8,7 +8,9 @@
 // fraction; TurboFan can give f32fma's sum the other operand's NaN, which is not reproduced:
 // docs/contributing/chipsim-rp2.md lists it as a known difference); NaN, the literal, is JavaScript's
 // (0x7ff8000000000000); the loads and stores of a Float32Array element as JavaScript does them (Float32ArrayLoad,
-// Float32ArrayStore: a float NaN becomes a quiet double NaN, and back). Nothing else: the same flags, in the same order.
+// Float32ArrayStore: a float NaN becomes a quiet double NaN, and back). Moved from src/ChipSharp.Simulators/Rp2350/ to
+// CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, unchanged, to share the core with the ARMv7-M chips
+// (docs/contributing/chipsim-arm.md). Nothing else: the same flags, in the same order.
 //
 // The MIT License (MIT)
 //
@@ -33,7 +35,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 /// <summary>
 /// The out-parameter of the f32 operations below (fpu-helpers.ts's FpResult): the result, a float32 value in a

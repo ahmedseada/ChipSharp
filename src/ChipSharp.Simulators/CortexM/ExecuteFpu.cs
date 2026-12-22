@@ -8,8 +8,10 @@
 // the bits unchanged, which is not reproduced: docs/contributing/chipsim-rp2.md lists it as a known difference); an S
 // register past S31, which the TypeScript's Float32Array ignores (a write) or reads as undefined (NaN, which
 // floatToBits stores as 0x7fc00000), gives the same here; Math.fround, Math.abs, Math.trunc and Math.pow are
-// FpuHelpers.JsFround, Math.Abs, Math.Truncate and Math.ScaleB (exact for a power of two). Nothing else: the same
-// decoding order, flags and cycle counts.
+// FpuHelpers.JsFround, Math.Abs, Math.Truncate and Math.ScaleB (exact for a power of two). Moved from
+// src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, unchanged, to share the
+// core with the ARMv7-M chips (docs/contributing/chipsim-arm.md). Nothing else: the same decoding order, flags and
+// cycle counts.
 //
 // The MIT License (MIT)
 //
@@ -36,7 +38,7 @@
 
 using ChipSharp.Simulators.Rp2;
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 /// <summary>
 /// rp2350js's Cortex-M33 FPU (CP10/CP11, VFPv5-SP) instruction executor.

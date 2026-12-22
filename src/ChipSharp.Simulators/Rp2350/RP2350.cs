@@ -51,6 +51,7 @@
 
 using System.Buffers.Binary;
 using System.Globalization;
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2;
 using ChipSharp.Simulators.Rp2040;
 
@@ -778,6 +779,8 @@ public sealed class RP2350 : IM33Chip
     }
 
     void IRPChip.WriteUint32(uint address, uint value) => WriteUint32(address, value);
+
+    void ICortexMChip.WriteUint32(uint address, uint value) => WriteUint32(address, value);
 
     /// <summary>
     /// A word write. <paramref name="value"/> is the JavaScript number: the core's uint32, or the int32 a byte or

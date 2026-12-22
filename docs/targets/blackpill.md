@@ -238,7 +238,7 @@ blackpill-f411` (`-t blackpill-f411-usb` for `blackpill-usb-serial`) in their fo
 |---|---|---|
 | `blackpill-blink` | blinks the board's LED (PC13) | 2.8 KB flash, 56 bytes SRAM |
 | `blackpill-button` | the board's KEY (PA0) toggles the LED through the pin event | 4.4 KB, 56 bytes |
-| `blackpill-timer-blink` | the timer event blinks the LED; Main prints the uptime | 13.6 KB, 248 bytes + heap |
+| `blackpill-timer-blink` | the timer event blinks the LED; Main prints the uptime | 13.7 KB, 256 bytes + heap |
 | `blackpill-serial` | a command prompt on the console: on, off, blink, status | 27.8 KB, 1.2 KB + heap |
 | `blackpill-traffic-light` | a traffic light, the KEY as the pedestrian button, a heartbeat, no heap | 7.1 KB, 76 bytes |
 | `blackpill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |

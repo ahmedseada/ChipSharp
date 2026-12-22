@@ -3,8 +3,10 @@
 // static class ExecuteThumb16, executeThumb16 its Execute (C# does not allow a method named as its class), the other
 // exports PascalCase (CheckTraceMagicM33, AdvanceItState, BxWritePC); C# types (opcodes and addresses uints: an address
 // the TypeScript computes past 0xffffffff, or below 0, as LDM, STM, PUSH and POP can, goes to the chip as its low 32
-// bits, as the chip's own >>> 0 takes it; subFlags's subtrahend a long, as SBCS's Rm + 1 can be 0x100000000). Nothing
-// else: the same decoding order, flags, cycle counts and order of memory accesses.
+// bits, as the chip's own >>> 0 takes it; subFlags's subtrahend a long, as SBCS's Rm + 1 can be 0x100000000). Moved
+// from src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, unchanged, to
+// share the core with the ARMv7-M chips (docs/contributing/chipsim-arm.md). Nothing else: the same decoding order,
+// flags, cycle counts and order of memory accesses.
 //
 // The MIT License (MIT)
 //
@@ -31,7 +33,7 @@
 
 using System.Text;
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 /// <summary>
 /// Cortex-M33 Thumb-16 instruction executor.

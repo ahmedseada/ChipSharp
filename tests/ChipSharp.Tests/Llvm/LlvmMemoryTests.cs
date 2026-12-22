@@ -329,7 +329,7 @@ public sealed class LlvmMemoryTests
     }
 
     [Fact]
-    public void Volatile_accesses_and_address_conversions_with_8_byte_pointers()
+    public void Volatile_accesses_have_a_fence_and_address_conversions_8_byte_pointers()
     {
         Assert.Equal(Text("""
             define internal i64 @Program_Toggle(i32 %p.address, i32 %p.bits) nounwind {
@@ -339,7 +339,9 @@ public sealed class LlvmMemoryTests
             entry:
               %t0 = inttoptr i32 %p.address to ptr
               %t1 = load volatile i32, ptr %t0, align 4
+              call void asm sideeffect "", "~{memory}"()
               %t2 = xor i32 %t1, %p.bits
+              call void asm sideeffect "", "~{memory}"()
               store volatile i32 %t2, ptr %t0, align 4
               %t3 = ptrtoint ptr %t0 to i64
               ret i64 %t3
@@ -349,7 +351,7 @@ public sealed class LlvmMemoryTests
     }
 
     [Fact]
-    public void Volatile_accesses_and_address_conversions_with_4_byte_pointers()
+    public void Volatile_accesses_have_a_fence_and_address_conversions_4_byte_pointers()
     {
         Assert.Equal(Text("""
             define internal i32 @Program_Toggle(i32 %p.address, i32 %p.bits) nounwind {
@@ -359,7 +361,9 @@ public sealed class LlvmMemoryTests
             entry:
               %t0 = inttoptr i32 %p.address to ptr
               %t1 = load volatile i32, ptr %t0, align 4
+              call void asm sideeffect "", "~{memory}"()
               %t2 = xor i32 %t1, %p.bits
+              call void asm sideeffect "", "~{memory}"()
               store volatile i32 %t2, ptr %t0, align 4
               %t3 = ptrtoint ptr %t0 to i32
               ret i32 %t3
@@ -374,6 +378,7 @@ public sealed class LlvmMemoryTests
         Assert.Contains(Text("""
             entry:
               %t0 = inttoptr i32 -805306352 to ptr
+              call void asm sideeffect "", "~{memory}"()
               store volatile i32 33554432, ptr %t0, align 4
               ret void
             """), DefineOf(m =>
@@ -477,6 +482,8 @@ public sealed class LlvmMemoryTests
               %t0 = load i1, ptr @Program_global0, align 1
               store i1 %t0, ptr %s.local0, align 1
               %t1 = load volatile i1, ptr %s.local0, align 1
+              call void asm sideeffect "", "~{memory}"()
+              call void asm sideeffect "", "~{memory}"()
               store volatile i1 %t1, ptr @Program_global0, align 1
             """), define);
         Assert.Contains(Text("""
@@ -487,6 +494,8 @@ public sealed class LlvmMemoryTests
               %t20 = load %struct.Program_Line, ptr @Program_global10, align 4
               store %struct.Program_Line %t20, ptr %s.local10, align 4
               %t21 = load volatile %struct.Program_Line, ptr %s.local10, align 4
+              call void asm sideeffect "", "~{memory}"()
+              call void asm sideeffect "", "~{memory}"()
               store volatile %struct.Program_Line %t21, ptr @Program_global10, align 4
               store %struct.Program_Line zeroinitializer, ptr %s.local10, align 4
             """), define);
@@ -501,6 +510,8 @@ public sealed class LlvmMemoryTests
               %t16 = load ptr, ptr @Program_global8, align 4
               store ptr %t16, ptr %s.local8, align 4
               %t17 = load volatile ptr, ptr %s.local8, align 4
+              call void asm sideeffect "", "~{memory}"()
+              call void asm sideeffect "", "~{memory}"()
               store volatile ptr %t17, ptr @Program_global8, align 4
               store ptr null, ptr %s.local8, align 4
             """), define);

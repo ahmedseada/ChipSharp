@@ -219,6 +219,10 @@
     // measurements, and the recorded runs of tests/scenarios
     { "paths": ["src/ChipSharp.Simulators/Rp2/**", "src/ChipSharp.Simulators/Rp2040/**", "src/ChipSharp.Simulators/Rp2350/**"],
       "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+    // chipsim's Cortex-M core (rp2350js's Cortex-M33, moved from Rp2350/ in W6g to share it with the ARMv7-M chips):
+    // the RP2350 runs it, so it runs the tests of chipsim's RP2350, as the rule above
+    { "paths": ["src/ChipSharp.Simulators/CortexM/**"],
+      "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
       "Rp2ScenarioTests"] },
 
@@ -525,6 +529,9 @@
     // two-chips), as their READMEs say, and the recordings run the scenario classes below
     { "paths": ["tools/avr-sim/**", "tools/rp2040-sim/**"], "tests": ["measurements:"] },
     { "paths": ["tools/rp2350-sim/**"], "tests": [] },
+    // the differentials of chipsim's ports against the Node libraries (tools/chipsim-diff/m33: the RP2350's Cortex-M33
+    // and its chip against rp2350js): a dev tool, built and run by hand as its README says, which no test builds or runs
+    { "paths": ["tools/chipsim-diff/**"], "tests": [] },
     // the recorded runs chipsim's AVR chips are checked against
     { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
     { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },

@@ -13,7 +13,7 @@ against, what is left, the speed, and the API a test or a new part uses ([Handof
 | Source | What is taken | Licence |
 |---|---|---|
 | [rp2040js](https://github.com/wokwi/rp2040js) at tag v1.4.1 (commit 8693315), the version tools/rp2040-sim's package-lock.json pins (npm's tarball checked by its sha512) | ported to C# in `Rp2040/`: the Cortex-M0+ core, the chip and its peripherals (39 files); not the GDB server, the assemblers or its USB CDC helper | MIT, Copyright (c) 2021 Uri Shaked |
-| [rp2350js](https://github.com/c1570/rp2350js) at commit b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins, with the six fixes setup.mjs applies | ported to C# in `Rp2350/`: the Cortex-M33 core (with its FPU), the chip and its peripherals; not the Hazard3 RISC-V cores, not the save-state code | MIT, Copyright (c) 2021-2025 Uri Shaked, Copyright (c) 2023-2026 github.com/c1570 |
+| [rp2350js](https://github.com/c1570/rp2350js) at commit b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins, with the six fixes setup.mjs applies | ported to C# in `Rp2350/`: the chip and its peripherals, and in `CortexM/`: the Cortex-M33 core (with its FPU), shared with the ARMv7-M chips; not the Hazard3 RISC-V cores, not the save-state code | MIT, Copyright (c) 2021-2025 Uri Shaked, Copyright (c) 2023-2026 github.com/c1570 |
 | tools/rp2040-sim and tools/rp2350-sim (run.mjs, pio.mjs, uart-line.mjs, uart-wire.mjs, usb-host.mjs, usb-classes.mjs, device-mode.mjs, two-chips.mjs, psram.mjs, devices/buses.mjs) | ported to C# in `Rp2/` | ChipSharp's own (Apache-2.0) |
 | The RP2350's boot ROM (Raspberry Pi's [pico-bootrom-rp2350](https://github.com/raspberrypi/pico-bootrom-rp2350)) | not in the repository: setup's `rp2350-bootrom` (setup/tools.json: release A2's `bootrom-combined.bin`, 32,768 bytes, pinned by its SHA-256, that of rp2350js's copy, and confirmed against the release's download on 2026-12-22), which `chipsharp setup --with-emulators` fetches for the RP2350 boards; or the file `CHIPSHARP_RP2350_BOOTROM` names | BSD-3-Clause (its LICENSE.TXT), except two mufplib files it says are licensed separately: setup/tools.json's entry says so |
 
@@ -27,6 +27,13 @@ code is never in a ported file, so that the notices stay true.
 - `src/ChipSharp.Simulators/Rp2040/`: rp2040js, ported (one C# file for a TypeScript file, or for a few small ones).
 - `src/ChipSharp.Simulators/Rp2350/`: rp2350js, ported. Its peripherals have moved on from rp2040js's (its usb.ts
   differs in 883 lines, pio.ts in 546, clocks.ts in 383), so they are ported apart, not shared.
+- `src/ChipSharp.Simulators/CortexM/`: rp2350js's Cortex-M33 core (src/cortex-m33's core.ts, registers.ts,
+  conditions.ts, execute-thumb16.ts, execute-thumb32.ts, execute-fpu.ts and fpu-helpers.ts), ported in `Rp2350/` and
+  moved here in W6g to be shared with the ARMv7-M chips ([chipsim's ARMv7-M chips](chipsim-arm.md)), with no change to
+  what it does. It reaches its chip through `ICortexMChip` (the memory, the logger, each core's NVIC, SCB and FPU state
+  as `CortexMCoreState`, the coprocessors other than the FPU's), which the RP2350's `IM33Chip` extends with the PPB and
+  the SIO. The coprocessors (coprocessor.ts), the PPB (whose `M33CoreState` derives from `CortexMCoreState`), the SIO,
+  the chip, the dual core and the harness's hooks stay in `Rp2350/`.
 - `src/ChipSharp.Simulators/Rp2/`: ChipSharp's own: the seams between ported parts (ICoreBus), JavaScript's number
   operations (Js), the runners (rp2040-sim's and rp2350-sim's run.mjs), the USB host, two chips, the adapter that puts
   the RP2 chips on chipsim's shared devices.
@@ -255,6 +262,14 @@ in seconds:
 
 Each run's standard output and exit code were also checked against the recording on both sides, every time: all the
 same.
+
+## The M33's differential, kept
+
+tools/chipsim-diff/m33 reruns the Cortex-M33's instruction-level differentials against the patched rp2350js, from the
+repository alone (its README says how): the core with Thumb-16, exceptions and the PPB; the FPU helpers; Thumb-32; random
+programs through the core's own step; and the RP2350 from reset through the boot ROM over the recorded runs, after every
+instruction of each core. It copies none of rp2350js: it bundles the copy `npm ci` in tools/rp2350-sim makes, and takes
+the boot ROM as chipsim does. A change to the M33 core keeps these identical, as it keeps tests/scenarios/rp2350's runs.
 
 ## Handoff API
 

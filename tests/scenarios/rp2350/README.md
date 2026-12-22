@@ -25,7 +25,9 @@ Pico, Rp2350, Conformance, Catch, Measurements, then the others.
 - No run crashed the Node.js harness itself (no JavaScript error in standard error): none has `"nodeCrash": true`.
 - `docs.jsonl`: the same for the documented commands (ids d001 on), each example built on its own with `dotnet build -c
   Release` (so its libraries are Release builds) and `chipsharp build -t <target>`, the command run from a folder that
-  stands in for the example's (`chipsharp-output\<target>\<Name>.uf2` is `{program}`). From:
+  stands in for the example's (`chipsharp-output\<target>\<Name>.uf2` is `{program}`). From these lines as they were at commit b2337ae8,
+  when docs.jsonl was run (W6e's P6 then put `chipsim` commands first on some of them, with run.mjs's kept as the
+  reference; a re-record reads the lines of its own day, and `git show b2337ae8:<file>` shows the ones cited here):
   examples/rp2350zero-adc-pwm/README.md:26, examples/rp2350zero-blink/README.md:26,
   examples/rp2350zero-button/README.md:28, examples/rp2350zero-clock/README.md:26,
   examples/rp2350zero-i2c-lcd1602/README.md:26, examples/rp2350zero-i2c-mpu6050/README.md:26,

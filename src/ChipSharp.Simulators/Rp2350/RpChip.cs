@@ -31,6 +31,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2040;
 
 namespace ChipSharp.Simulators.Rp2350;
