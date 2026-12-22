@@ -21,8 +21,8 @@ namespace ChipSharp.Tests.Padauk;
 /// the board, with only its core's instructions (the PDK13 has no cneqsn and no swapc; the PDK15's PFS173 may not have
 /// xor io, a); each instruction one core lacks sits in that core's .if (a grep of the sources); an empty program builds
 /// for every shipped board and its image decodes on the board's core; and the PDK14 boards' images are those of before
-/// the cores (the padauk-cores handoff's reference hashes, section 9). The tests of the PMS150C's and PFS173's own runs
-/// wait for their boards (wave 2's C2 and C3), each skipped with the reason until its board ships.
+/// the cores (the padauk-cores handoff's reference hashes, section 9). The PMS150C's and PFS173's own runs are
+/// <see cref="PadaukCoreRunTests"/>'s.
 /// </summary>
 public sealed partial class PadaukCoreAssemblyTests(ITestOutputHelper output) : IDisposable
 {
@@ -40,10 +40,10 @@ public sealed partial class PadaukCoreAssemblyTests(ITestOutputHelper output) : 
     /// PDK13 failure would show only when a program links that file (the handoff, 8.7).
     /// </summary>
     [SdccTheory]
-    [MemberData(nameof(PadaukScratchChips.Boards), MemberType = typeof(PadaukScratchChips))]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
     public void Every_runtime_assembly_file_assembles_for_every_board_with_its_cores_assembler_and_instructions(string board)
     {
-        var target = PadaukScratchChips.Targets.Load(board);
+        var target = PadaukBoards.Targets.Load(board);
         var core = int.Parse(target.Setting("pdk.core")!, CultureInfo.InvariantCulture);
         var assembler = "sdas" + target.Setting("sdcc.port");
         var pdk14 = new Pdk14Runtime();

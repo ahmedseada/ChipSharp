@@ -57,9 +57,13 @@ public sealed partial class PadaukRuntimeTests
         Assert.Equal((7, PadaukRuntime.IoRegister(target, "pa"), PadaukRuntime.IoRegister(target, "pac"), 7),
             (console.Pin, console.Data, console.Control, console.Bit));
         // 57600 baud at 2 MHz: 35 cycles (57143, 0.8% slow); 115200 at 8 MHz: 69 (115942, 0.6% fast). The wait makes all
-        // but 9 of them: its loop's 3 cycles, and 0 to 2 more
-        Assert.Equal(eight ? (115200, 69, 20, 0) : (57600, 35, 8, 2), (console.Baud, console.Cycles, console.Loops, console.Extra));
-        Assert.Equal(console.Cycles, 9 + 3 * console.Loops + console.Extra);
+        // but the core's bit loop's of them (9 on the PDK14 and PDK15, 14 on the PDK13, which puts the bit on its pin by
+        // two skips): its loop's 3 cycles, and 0 to 2 more (the PDK13's PMS150C: 7 loops at 2 MHz, 18 and 1 at 8 MHz)
+        var overhead = PadaukRuntime.ConsoleCycles(PadaukRuntime.Core(target)).Overhead;
+        var cycles = eight ? 69 : 35;
+        Assert.Equal((eight ? 115200 : 57600, cycles, (cycles - overhead) / 3, (cycles - overhead) % 3),
+            (console.Baud, console.Cycles, console.Loops, console.Extra));
+        Assert.Equal(console.Cycles, overhead + 3 * console.Loops + console.Extra);
         Assert.InRange(Math.Abs(console.ActualBaud / console.Baud - 1), 0, 0.01);
         var include = PadaukRuntime.ConsoleInclude(target);
         Assert.Contains(string.Create(CultureInfo.InvariantCulture,

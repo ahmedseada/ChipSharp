@@ -12,10 +12,9 @@ namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
 /// Programs built with SDCC for the Padauk cores and run in chipsim: how deep their stack goes (chipsim's --stack, on the
-/// PFS154's examples), and the runs on the PDK13's PMS150C and the PDK15's PFS173 that wait for their boards (wave 2's
-/// C2 and C3: each test is skipped, with the reason, until targets/board/&lt;board&gt;.json ships, then runs as it is). The
-/// examples' own runs on every board, the new chips' boards included once they ship, are
-/// <see cref="PadaukExampleTests"/>'s.
+/// PFS154's examples), and runs on the PDK13's PMS150C and the PDK15's PFS173 (wave 2's C2 and C3: their boards'
+/// targets/board/pms150c-bare.json and pfs173-bare.json). The examples' own runs on every board, these two chips'
+/// included, are <see cref="PadaukExampleTests"/>'s.
 /// </summary>
 public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisposable
 {
@@ -50,9 +49,9 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         Assert.InRange(chip.Stack.WorstCase, 0, chip.Model.RamBytes);
     }
 
-    // ---- the PMS150C (PDK13): wave 2's C2 ships its board ----
+    // ---- the PMS150C (PDK13): wave 2's C2 ----
 
-    [PadaukBoardFact("pms150c-bare")]
+    [SdccFact]
     public void A_blink_on_the_PMS150C_toggles_PA4_every_500_ms_and_a_pin_past_port_A_is_no_pin()
     {
         var target = PadaukBoards.Targets.Load("pms150c-bare");
@@ -90,7 +89,7 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         Assert.Equal(2, Levels(after, "PA4").Count); // Pin.Output's low, the toggle's high; pin 8 nothing
     }
 
-    [PadaukBoardFact("pms150c-bare")]
+    [SdccFact]
     public void The_PMS150Cs_console_sends_ints_uints_and_bools_at_57600_baud_at_2_MHz_and_115200_at_8_MHz()
     {
         const string Numbers = """
@@ -117,7 +116,7 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         }
     }
 
-    [PadaukBoardFact("pms150c-bare")]
+    [SdccFact]
     public void A_button_on_the_PMS150Cs_PA0_toggles_PA4_through_the_pin_event()
     {
         var (ihx, _) = PadaukCoreBuild.Build("""
@@ -146,7 +145,7 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
     }
 
     /// <summary>The PMS150C's 64 bytes: the timer blink's stack at worst, the timer's handler on top, leaves 2 (C1a's measure).</summary>
-    [PadaukBoardFact("pms150c-bare")]
+    [SdccFact]
     public async Task The_timer_blinks_stack_on_the_PMS150C_leaves_2_of_its_64_bytes_at_worst()
     {
         var (hex, _) = await PadaukCoreBuild.Example("padauk-timer-blink", "pms150c-bare", _scratch);
@@ -158,7 +157,7 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         Assert.Equal((38, 2), (chip.Stack.WorstCaseBytes, chip.Model.RamBytes - chip.Stack.WorstCase));
     }
 
-    [PadaukBoardFact("pms150c-bare")]
+    [SdccFact]
     public async Task The_examples_that_fit_the_PMS150C_pass_flashs_one_time_programmable_run_check()
     {
         var target = PadaukBoards.Targets.Load("pms150c-bare");
@@ -174,9 +173,9 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         }
     }
 
-    // ---- the PFS173 (PDK15): wave 2's C3 ships its board ----
+    // ---- the PFS173 (PDK15): wave 2's C3 ----
 
-    [PadaukBoardFact("pfs173-bare")]
+    [SdccFact]
     public void PWM_on_the_PFS173s_PB5_and_PA3_makes_the_frequencies_asked_for()
     {
         var (ihx, _) = PadaukCoreBuild.Build("""
@@ -199,7 +198,7 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         Assert.InRange(pa3.Hertz, 503, 505);
     }
 
-    [PadaukBoardFact("pfs173-bare")]
+    [SdccFact]
     public void Registers_reach_the_PFS173s_whole_IO_space_its_ROP_at_0x67()
     {
         var (ihx, _) = PadaukCoreBuild.Build("""
@@ -214,7 +213,7 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
         Assert.StartsWith("stopped: the program wrote 0x05 to ROP (I/O 0x67)", run.Stopped, StringComparison.Ordinal);
     }
 
-    [PadaukBoardFact("pfs173-bare")]
+    [SdccFact]
     public async Task The_PFS173s_console_says_hello_at_57600_baud_at_2_MHz_and_115200_at_8_MHz()
     {
         foreach (var (board, line) in new[]
@@ -234,9 +233,12 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
 
     /// <summary>
     /// The PDK15 runs what the PDK14 runs: the PFS173's blink on the PFS173's model with the PFS172's ILRC and every
-    /// instruction allowed prints the PFS172's blink's pin lines on the PFS172; with its own ILRC, each 0.100 ms earlier.
+    /// instruction allowed prints the PFS172's blink's pin lines on the PFS172, the same pins' changes in the same order,
+    /// Pin.Output's at the same time and each toggle a few cycles later: the PDK15's Pin.Toggle has no xor io, a (it turns
+    /// the interrupts off, reads the port, xors and writes it, and turns them back on), the same few cycles more each time
+    /// round the loop. With its own ILRC, each line 0.100 ms earlier.
     /// </summary>
-    [PadaukBoardFact("pfs173-bare")]
+    [SdccFact]
     public async Task The_PFS173s_blink_runs_as_the_PFS172s()
     {
         var (pfs173, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs173-bare", _scratch);
@@ -255,9 +257,19 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
             chip.Run(ticks);
         }
 
-        Assert.Equal(PinLines(referenceLines), PinLines(alikeLines));
-        Assert.Equal(PinLines(referenceLines).Select(line => line.At - 0.1), PinLines(ownLines).Select(line => line.At),
-            new Tolerance(0.0005));
+        var (referencePins, alikePins, ownPins) = (PinLines(referenceLines), PinLines(alikeLines), PinLines(ownLines));
+        output.WriteLine(string.Join("\n", referencePins.Zip(alikePins, ownPins)));
+        Assert.Equal(referencePins.Select(line => line.Text), alikePins.Select(line => line.Text));
+        Assert.Equal(5, referencePins.Count); // Pin.Output's low, then 4 toggles
+        var later = alikePins.Zip(referencePins, (alike, reference) => alike.At - reference.At).ToList();
+        Assert.Equal(0, later[0], 0.0005);
+        Assert.All(later.Skip(1), late => Assert.InRange(late, 0.001, 0.025));
+        var more = later.Skip(1).Zip(later.Skip(2), (before, after) => after - before).ToList();
+        Assert.All(more, step => Assert.Equal(more[0], step, 0.0005));
+        Assert.InRange(more[0], 0.001, 0.01);
+        // to a cycle at 2 MHz (0.5 us) and chipsim's microseconds
+        Assert.Equal(alikePins.Select(line => line.At - 0.1), ownPins.Select(line => line.At), new Tolerance(0.0015));
+        Assert.Equal(alikePins.Select(line => line.Text), ownPins.Select(line => line.Text));
     }
 
     private static void AssertStackLine(SimulationResult run, string line)

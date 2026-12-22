@@ -25,23 +25,7 @@ public sealed partial class ChipHeaderTests : IDisposable
     }
 
     [Theory]
-    [InlineData("pfs154")]
-    [InlineData("stm8s103f3")]
-    [InlineData("esp32c5")]
-    [InlineData("ch32v003")]
-    [InlineData("esp32")]
-    [InlineData("esp32s3")]
-    [InlineData("stm32f103c8")]
-    [InlineData("esp32c6")]
-    [InlineData("stm32f411ce")]
-    [InlineData("nrf52840")]
-    [InlineData("esp32c3")]
-    [InlineData("stm32h743vi")]
-    [InlineData("pfs172")]
-    [InlineData("pfs122")]
-    [InlineData("pms154c")]
-    [InlineData("pms171b")]
-    [InlineData("pms152")]
+    [MemberData(nameof(ChipFiles.GeneratedChips), MemberType = typeof(ChipFiles))]
     public void The_kept_headers_are_what_the_generator_makes_of_the_chips_description(string chip)
     {
         var headers = ChipFiles.Headers(chip);
