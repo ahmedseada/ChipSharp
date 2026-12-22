@@ -4,6 +4,11 @@
 
 **The chipsharp command**
 
+- `chipsharp flash` writes the Espressif boards with ChipSharp's own client of the chip's ROM loader, the flasher
+  `esp-rom` (no esptool, no Python): the same images and offsets as esptool's write-flash, compressed where the ROM
+  inflates, each region's MD5 checked; `--port socket://host:port` writes through a TCP serial port (Espressif's QEMU in
+  download mode). esptool stays, as the flasher `esptool`. Tried in QEMU on the ESP32, ESP32-C3, ESP32-C5 and ESP32-C6;
+  not yet on a board, nor on the ESP32-S3 or the ESP8266 (docs/tools/esp-rom.md).
 - **Linux.** `chipsharp setup`, `build` and `flash` run on Linux x86-64: setup/tools.json has a `linux-x64` download
   for every tool with an official portable Linux build (all but 7zr, which Linux does not need: its `xz` and `bzip2`
   undo the tar.xz and tar.bz2 downloads), at the same versions as on Windows; `setup` explains the dialout group and

@@ -11,7 +11,8 @@
   // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through either
   // Micro-USB port; the module's flash is 8 MB (N8R8)
   "image": "esp",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   // chipsharp setup -t esp32s3-devkitc: esptool; the port marked UART is a CP2102N (a CH343P on the USB-C N16R8 clones,
   // whose pins are this board's: docs/targets/esp32-esp32s3.md, "Other boards with these chips"), the one marked USB
   // needs no driver

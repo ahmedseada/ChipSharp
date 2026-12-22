@@ -13,7 +13,8 @@
   // chipsharp build writes the ESP image (Name.bin, and Name.rom.bin, which chipsharp flash writes at 0x0 with esptool
   // through the USB-C port); the flash is 4 MB
   "image": "esp",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
   // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
   // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on

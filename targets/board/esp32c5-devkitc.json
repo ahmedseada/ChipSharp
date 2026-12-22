@@ -11,7 +11,8 @@
   // chipsharp build writes the ESP image (Name.bin), chipsharp flash writes it with esptool through either USB-C port;
   // the module's flash is 8 MB (N8R8)
   "image": "esp",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
   "esp": { "flashSize": "8MB" },
   // the CPU's clock: the crystal's 48 MHz, as the ROM leaves it and the runtime keeps it (behind ESP-IDF's bootloader the

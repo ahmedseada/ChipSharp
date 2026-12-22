@@ -10,7 +10,8 @@
   // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through the
   // bridge; the module's flash is 4 MB
   "image": "esp",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   // chipsharp setup -t esp32-devkitc: esptool, and the USB-to-UART bridge's driver (the clones' too: the same module and
   // pins, docs/targets/esp32-esp32s3.md, "Other boards with these chips")
   "tools": {
