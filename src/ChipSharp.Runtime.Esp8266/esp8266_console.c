@@ -16,6 +16,8 @@
 //   ChipSharp_Runtime_Uart...          ChipSharp.Hardware.Uart: port 0, UART0, on GPIO1 and GPIO3 alone (UART1 only
 //                                      transmits, the ESP8266EX datasheet), at the speed asked; its received bytes are the
 //                                      console's: Console.Read and Uart.ReadByte take them from the same buffer
+//   ChipSharp_Runtime_UartFormat, ...  Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and
+//                                      DriverEnable: the end of this file, only in the build of a program that uses one
 //
 // Receiving. From the first Console.Read or Uart.Open(0, ...) on, UART0's interrupt (CPU interrupt 5, ETS_UART_INUM in
 // rom/ets_sys.h) comes on RXFIFO_FULL with a threshold of 1 byte and on RXFIFO_TOUT (the line quiet for two bytes' time
@@ -26,10 +28,20 @@
 #include "chipsharp_hardware.h"
 #include "esp8266_chip.h"
 
+#if __has_include("chipsharp_uart_line.h")
+#include "chipsharp_uart_line.h"
+#define ESP8266_UART_LINE 1 // the build's marker of the line control (UartLineRuntime adds it for a program that uses it)
+#endif
+
 // CONF1's RX_TOUT_THRHD: 2 (bytes' time of a quiet line)
 #define RECEIVE_TIMEOUT 2u
 
+#if defined(CHIPSHARP_UART_BREAKS)
+// and BRK_DET (bit 7, a break received), in the build of a program that watches for breaks (the end of this file)
+#define RECEIVE_INTERRUPTS (ESP8266_UART_RXFIFO_FULL | ESP8266_UART_RXFIFO_TOUT | (1u << 7))
+#else
 #define RECEIVE_INTERRUPTS (ESP8266_UART_RXFIFO_FULL | ESP8266_UART_RXFIFO_TOUT)
+#endif
 
 // the slowest and the fastest speed: the divider's 20 bits (52000000 / 1048575 is 49.6 baud) and the fastest a divider of
 // 13 makes (targets/chip/esp8266.json's "uart.baud")
@@ -80,6 +92,16 @@ static unsigned int receiving;           // UART0's interrupt is set up and on
 unsigned int chipsharp_esp8266_uart_watched;
 static unsigned int uart_open;
 
+#if defined(CHIPSHARP_UART_BREAKS)
+// While a break waits (break_waiting), where it came in the buffer (an index, as buffer_head): the program takes the bytes
+// before it, then the break (UartBreakReceived), then the bytes after it.
+static volatile unsigned int break_at;
+static volatile unsigned int break_waiting;
+#define STOP() (break_waiting ? break_at : buffer_head)
+#else
+#define STOP() (buffer_head)
+#endif
+
 // The uart event's entry: the program's [Interrupt(Event.Uart)] method, or the dispatch's weak chipsharp_unhandled_interrupt
 void chipsharp_isr_irq12(void);
 
@@ -88,6 +110,9 @@ void chipsharp_isr_irq12(void);
 void chipsharp_isr_irq5(void)
 {
     unsigned int got = 0;
+#if defined(CHIPSHARP_UART_BREAKS)
+    unsigned int head_before = buffer_head;
+#endif
     while (ESP8266_UART_RX_COUNT(ESP8266_UART0_STATUS) != 0)
     {
         unsigned char value = (unsigned char)ESP8266_UART0_FIFO;
@@ -100,6 +125,30 @@ void chipsharp_isr_irq5(void)
         }
     }
 
+#if defined(CHIPSHARP_UART_BREAKS)
+    if ((ESP8266_UART0_INT_ST & (1u << 7)) != 0)
+    {
+        // a break (BRK_DET): the 0 it left in the FIFO, the last byte taken, dropped; it waits there; one that comes
+        // while another waits drops the bytes between the two, as the port keeps one
+        unsigned int last = (buffer_head + BUFFER_BYTES - 1u) % BUFFER_BYTES;
+        if (buffer_head != head_before && buffer_head != buffer_tail && buffer[last] == 0)
+        {
+            buffer_head = last;
+        }
+
+        if (break_waiting)
+        {
+            buffer_head = break_at;
+        }
+        else
+        {
+            break_at = buffer_head;
+            break_waiting = 1;
+        }
+
+        got = 1;
+    }
+#endif
     ESP8266_UART0_INT_CLR = RECEIVE_INTERRUPTS;
     receive_woken = 1;
     if (got && chipsharp_esp8266_uart_watched)
@@ -128,7 +177,7 @@ static void start_receiving(void)
 
 static unsigned int buffered(void)
 {
-    return (buffer_head - buffer_tail + BUFFER_BYTES) % BUFFER_BYTES;
+    return (STOP() - buffer_tail + BUFFER_BYTES) % BUFFER_BYTES;
 }
 
 // The next byte of the buffer, or -1 when it is empty.
@@ -136,7 +185,7 @@ static int take(void)
 {
     unsigned int ps = esp8266_interrupts_off();
     int value = -1;
-    if (buffer_tail != buffer_head)
+    if (buffer_tail != STOP())
     {
         value = buffer[buffer_tail];
         buffer_tail = (buffer_tail + 1u) % BUFFER_BYTES;
@@ -310,6 +359,9 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     ESP8266_IO_MUX(chipsharp_esp8266_iomux(3)) &= ~ESP8266_IO_MUX_FUNCTION_MASK;
     ESP8266_GPIO_ENABLE_W1TC = (1u << 1) | (1u << 3);
     uart_open = 1;
+#if defined(CHIPSHARP_UART_BREAKS)
+    break_waiting = 0;
+#endif
     start_receiving();
 }
 
@@ -351,6 +403,182 @@ void chipsharp_esp8266_uart_receive(void)
 {
     start_receiving();
 }
+
+// ---- Uart's line control: frame formats, WaitSent and Sending, breaks, the driver-enable pin ------------------------
+//
+// Only the build of a program that uses one has this part (the build has chipsharp_uart_line.h, ChipSharp.Abstractions'
+// UartLineRuntime): every other program is compiled without it, to the byte. The header says too whether the program
+// calls Uart.BreakReceived (CHIPSHARP_UART_BREAKS: the interrupt above takes breaks apart from bytes) and
+// Uart.DriverEnable, which the ESP8266 has not (below).
+// The ESP8266 Technical Reference, UART registers (UART_CONF0, UART_CONF1, UART_INT_*, UART_STATUS), as
+// esp8266_chip.h has them.
+//
+//   ChipSharp_Runtime_UartFormat        CONF0's BIT_NUM (bits 2-3, data bits less 5), PARITY_EN (bit 1) and PARITY (bit 0,
+//                                       1 odd), STOP_BIT_NUM (bits 4-5: 1 one, 3 two)
+//   ChipSharp_Runtime_UartWaitSent      the TX FIFO empty (STATUS's TXFIFO_CNT), then a character's time (its bits, at the
+//   ChipSharp_Runtime_UartSending       divider: a bit's cycles) for the last one in the shift register, as
+//                                       esp8266_runtime.c's chipsharp_esp8266_uart_speed waits: the ESP8266's UART says
+//                                       nothing of its shift register (no TX_DONE, no transmitter state), so Sending is 1
+//                                       until that time has passed since the FIFO was seen empty
+//   ChipSharp_Runtime_UartSendBreak     once the port is idle, CONF0's TXD_INV (bit 22): the idle line inverted, low, for
+//                                       the break's time (CCOUNT, polled, so a handler may call it), then high again,
+//                                       then the mark's time
+//   ChipSharp_Runtime_UartBreakReceived INT_RAW's BRK_DET (bit 7), with RECEIVE_INTERRUPTS: the interrupt above drops the
+//                                       0 the break left in the FIFO and keeps the break's place
+//   ChipSharp_Runtime_UartDriverEnable  refused: see below
+
+#if defined(ESP8266_UART_LINE)
+
+#define CONF0_PARITY (1u << 0)
+#define CONF0_PARITY_EN (1u << 1)
+#define CONF0_FORMAT ((1u << 0) | (1u << 1) | (3u << 2) | (3u << 4)) // PARITY, PARITY_EN, BIT_NUM, STOP_BIT_NUM
+#define CONF0_TXD_INV (1u << 22)
+
+// A character's cycles at the port's divider (a bit's cycles) and format: start, data, parity, stop bits.
+static unsigned int line_character(void)
+{
+    unsigned int conf0 = ESP8266_UART0_CONF0;
+    unsigned int bits = 1u + 5u + ((conf0 >> 2) & 3u) + ((conf0 & CONF0_PARITY_EN) != 0) + (((conf0 >> 4) & 3u) == 3u ? 2u : 1u);
+    return bits * (ESP8266_UART0_CLKDIV & 0xfffffu);
+}
+
+// When the TX FIFO was last seen empty with nothing sent since (CCOUNT), and whether it was.
+static uint32_t empty_since;
+static unsigned int empty_seen;
+
+// 1 while the port sends: bytes in the TX FIFO, or not yet a character's time since it was seen empty.
+static unsigned int line_sending(void)
+{
+    unsigned int ps = esp8266_interrupts_off();
+    unsigned int sending = 1;
+    if (ESP8266_UART_TX_COUNT(ESP8266_UART0_STATUS) != 0)
+    {
+        empty_seen = 0;
+    }
+    else if (!empty_seen)
+    {
+        empty_seen = 1;
+        empty_since = esp8266_ccount();
+    }
+    else
+    {
+        sending = esp8266_ccount() - empty_since < line_character();
+    }
+
+    esp8266_interrupts_back(ps);
+    return sending;
+}
+
+// CCOUNT passes, at least microseconds' worth (polled: a handler may wait so).
+static void line_wait(chipsharp_i32 microseconds)
+{
+    uint32_t start = esp8266_ccount();
+    while (esp8266_ccount() - start <= (uint32_t)microseconds * ESP8266_TICKS_PER_MICROSECOND)
+    {
+    }
+}
+
+void ChipSharp_Runtime_UartFormat(chipsharp_i32 port, chipsharp_i32 parity, chipsharp_i32 data_bits,
+    chipsharp_i32 stop_bits)
+{
+    check_open(port);
+    if (data_bits != 7 && data_bits != 8)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: UART{0} cannot send {1} data bits: ChipSharp's "
+            "serial ports send 7 or 8. (Parameter 'dataBits')", port, data_bits, 0, 0);
+    }
+
+    if (parity < CHIPSHARP_UART_PARITY_NONE || parity > CHIPSHARP_UART_PARITY_EVEN)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartParity: None (0), Odd (1) or "
+            "Even (2). (Parameter 'parity')", parity, 0, 0, 0);
+    }
+
+    if (stop_bits != 1 && stop_bits != 2)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartStopBits: One (1) or Two (2). "
+            "(Parameter 'stopBits')", stop_bits, 0, 0, 0);
+    }
+
+    while (line_sending())
+    {
+    }
+
+    ESP8266_UART0_CONF0 = (ESP8266_UART0_CONF0 & ~CONF0_FORMAT) | ((unsigned int)(data_bits - 5) << 2)
+        | ((stop_bits == 2 ? 3u : 1u) << 4) | (parity != CHIPSHARP_UART_PARITY_NONE ? CONF0_PARITY_EN : 0u)
+        | (parity == CHIPSHARP_UART_PARITY_ODD ? CONF0_PARITY : 0u);
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartSending(chipsharp_i32 port)
+{
+    check_open(port);
+    return (chipsharp_i32)line_sending();
+}
+
+// Uart.DriverEnable: the ESP8266's UART has no transmit-complete interrupt (no TX_DONE, no transmitter state: its TX
+// FIFO's empty interrupt comes as the last byte begins), and FRC1, the one spare timer, is the PWM outputs', so nothing
+// could take the pin low when the last stop bit has gone. chipsharp check refuses it ("uartDriverEnable": false in
+// esp8266.json); a program that calls it anyway stops here.
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    check_open(port);
+    chipsharp_hardware_failure("System.PlatformNotSupportedException: The ESP8266 cannot switch a driver-enable pin (GPIO "
+        "{0}): its UART has no transmit-complete interrupt. Switch it with Pin.Write around Uart.Write and Uart.WaitSent.",
+        pin, 0, 0, 0);
+}
+
+void ChipSharp_Runtime_UartWaitSent(chipsharp_i32 port)
+{
+    check_open(port);
+    while (line_sending())
+    {
+    }
+
+}
+
+void ChipSharp_Runtime_UartSendBreak(chipsharp_i32 port, chipsharp_i32 break_time, chipsharp_i32 mark_time)
+{
+    check_open(port);
+    while (line_sending())
+    {
+    }
+
+    if (break_time > 0)
+    {
+        ESP8266_UART0_CONF0 |= CONF0_TXD_INV; // the idle line, inverted: low
+        line_wait(break_time);
+        ESP8266_UART0_CONF0 &= ~CONF0_TXD_INV;
+    }
+
+    if (mark_time > 0)
+    {
+        line_wait(mark_time);
+    }
+}
+
+#if defined(CHIPSHARP_UART_BREAKS)
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    check_open(port);
+    unsigned int ps = esp8266_interrupts_off();
+    chipsharp_i32 taken = break_waiting && buffer_tail == break_at;
+    if (taken)
+    {
+        break_waiting = 0;
+    }
+
+    esp8266_interrupts_back(ps);
+    return taken;
+}
+#else
+// A program that does not call Uart.BreakReceived has none of it (the header says), but the contract's function is there
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    check_open(port);
+    return 0;
+}
+#endif
+#endif
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
 //

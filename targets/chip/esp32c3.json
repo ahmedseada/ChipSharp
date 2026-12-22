@@ -151,6 +151,8 @@
     "console": true,      // Console.Write and Console.WriteLine go to the USB Serial/JTAG port (or UART0: "consolePort")
     "consoleInput": true, // Console.Read and Console.ReadLine read it
     "uart": 1,            // serial ports for Uart: UART0, on GPIO21 TX and GPIO20 RX (its IO MUX function 0)
+    "uartLine": true,     // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                          // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "clock": true,        // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
     "pulseIn": true,      // Pin.PulseIn: GPIO_IN polled, SYSTIMER's count at each edge
     // analog inputs for Adc: ADC1's channels 0-4 on GPIO0-GPIO4, 12 bits (ADC2's one channel, GPIO5, is not: ESP-IDF's
@@ -215,7 +217,10 @@
   // C3 too, ESP-IDF's ledc.c); chipsharp check refuses a constant frequency outside them
   "pwm": { "frequency": [5, 1000000] },
   // the speeds UART0 makes from the crystal (esp32c3_uart.c: BAUD_MIN to BAUD_MAX)
-  "uart": { "baud": [100, 2500000] },
+  // Uart.Open's frame formats (TRM, UART registers, UART_CONF0_REG: BIT_NUM 5 to 8 data bits, PARITY_EN and PARITY,
+  // STOP_BIT_NUM 1, 1.5 or 2), all twelve of 7 or 8 data bits
+  "uart": { "baud": [100, 2500000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the I2C and SPI controllers: the clocks they make, lowest and highest, in hertz (from the 40 MHz crystal), and the pins
   // each (bus 0) can use: any of GPIO0-GPIO21 through the GPIO matrix, so the board's table narrows them to the pins it
   // leaves a program; chipsharp check holds the constants of I2c.Open and Spi.Open to them

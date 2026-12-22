@@ -140,6 +140,8 @@
     // serial ports for Uart: UART0 (GPIO 43 TX, 44 RX: the console's second port, shared with it), UART1 and UART2 (any
     // pin through the GPIO matrix); soc_caps.h SOC_UART_NUM 3
     "uart": 3,
+    "uartLine": true,     // Uart.Open with a frame format, WaitSent, Sending, SendBreak, BreakReceived and
+                          // DriverEnable (the uart file's "Serial line control" part; docs/hardware/uart.md)
     "adc": 20,                // analog inputs for Adc: ADC1's channels on GPIO1-GPIO10, ADC2's on GPIO11-GPIO20, 12 bits
     "adcTemperature": true,   // and the temperature sensor (SOC_TEMP_SENSOR_SUPPORTED): Adc.Temperature
     "pwm": 8,                 // PWM outputs: the LEDC's 8 channels on any pin, on up to 4 frequencies (its 4 timers)
@@ -206,7 +208,9 @@
   // anywhere: ChipSharp.Hardware.ExternalFlash is the WeAct H743's). ADC2's pins (GPIO 11-20: "pinFunctions.adc" below)
   // are the radio's while Wi-Fi is on: chipsharp check refuses them as constants of Adc.Input and Adc.Read, and the
   // runtime any other (espidf_adc.c). A board with a PSRAM names it in its own block ("psram": the N16R8's
-  // esp32s3-n16r8.json), and its heap is then a block of the PSRAM (espidf_psram.c)
+  // esp32s3-n16r8.json), and its heap is then a block of the PSRAM (espidf_psram.c);
+  // Uart's frame formats, breaks, WaitSent and driver-enable pin are off ("uartLine": false: espidf_uart.c has none of
+  // them yet)
   "espIdf": {
     "target": "esp32s3",
     "version": "6.1.1",
@@ -216,7 +220,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0 },
+    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for
@@ -242,7 +246,10 @@
   // S3); chipsharp check refuses a constant frequency outside them
   "pwm": { "frequency": [5, 1000000] },
   // the speeds the UARTs make from the crystal (esp32s3_serial.c: BAUD_MIN to BAUD_MAX)
-  "uart": { "baud": [100, 2500000] },
+  // Uart.Open's frame formats (TRM, UART registers, UART_CONF0_REG: BIT_NUM 5 to 8 data bits, PARITY_EN and PARITY,
+  // STOP_BIT_NUM 1, 1.5 or 2), all twelve of 7 or 8 data bits
+  "uart": { "baud": [100, 2500000],
+    "formats": ["7N1", "7N2", "7E1", "7E2", "7O1", "7O2", "8N1", "8N2", "8E1", "8E2", "8O1", "8O2"] },
   // the I2C and SPI controllers: the clocks they make, lowest and highest, in hertz (from the 40 MHz crystal), and the pins
   // each bus can use: any GPIO through the GPIO matrix, so the board's table narrows them to the pins it leaves a program;
   // chipsharp check holds the constants of I2c.Open and Spi.Open to them. SPI's clock is the crystal over 2 to over 1024

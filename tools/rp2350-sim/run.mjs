@@ -26,12 +26,14 @@
 //                                              [--psram | --no-psram]
 //                                              [--adc <address>:A<n>=<volts>V[@<...>ms]]...
 //                                              [--padauk <chip>,pa3=<pin>,pa6=<pin>,...]
+//                                              [--uart-timing] [--break <uart>[@<simulated milliseconds>ms]]...
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
 // (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
 // (tools/rp2040-sim/devices/ws2812-pin.mjs: --pin 16=ws2812, the RP2350-Zero's own LED), and --wave and --loop, the
 // signals a program's pulse counters count (tools/rp2040-sim/devices/pin-waves.mjs, as rp2040-sim's), and --padauk, a
-// Padauk chip in a programmer's socket (tools/rp2040-sim/devices/padauk-socket.mjs, as rp2040-sim's). Output lines:
+// Padauk chip in a programmer's socket (tools/rp2040-sim/devices/padauk-socket.mjs, as rp2040-sim's), and the UARTs'
+// frame formats, breaks and sending times (--uart-timing, --break: tools/rp2040-sim/uart-line.mjs). Output lines:
 //
 //     [    0.252 ms] booted: the bootrom entered the image at 0x100002c4    the bootrom found the IMAGE_DEF
 //     [    0.253 ms] GPIO15 high                  a pin changed: low or high when driven, else input, input pull-up or
@@ -90,6 +92,8 @@ import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 import { parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from '../rp2040-sim/devices/pin-waves.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from '../rp2040-sim/usb-host.mjs';
+import { attachUartLine, parseUartLineOption, UART_LINE_OPTIONS, UART_LINE_USAGE, uartLineOptions } from
+  '../rp2040-sim/uart-line.mjs';
 import { PSRAM_USAGE, QmiPsram } from './psram.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -126,7 +130,7 @@ function usage(message) {
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${LCD_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
-    `${USB_USAGE} [--flash-file <file>] ${PSRAM_USAGE}`);
+    `${USB_USAGE} [--flash-file <file>] ${PSRAM_USAGE} ${UART_LINE_USAGE}`);
   process.exit(2);
 }
 
@@ -175,7 +179,7 @@ const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 
 function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [], loops: [],
-    usb: usbOptions(), psram: null, padauk: null,
+    usb: usbOptions(), psram: null, padauk: null, uartLine: uartLineOptions(),
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -195,6 +199,12 @@ function parseArguments(args) {
       }
     } else if (arg === '--uart0') {
       options.uart0 = value();
+    } else if (UART_LINE_OPTIONS.has(arg)) {
+      // the UARTs' frame formats, breaks and sending times, as rp2040-sim's (tools/rp2040-sim/uart-line.mjs)
+      const error = parseUartLineOption(arg, arg === '--uart-timing' ? undefined : value(), options);
+      if (error !== null) {
+        usage(error);
+      }
     } else if (arg === '--flash-file') {
       // the flash kept in a file, as rp2040-sim's: read before the image is loaded over it, written after the run
       options.flashFile = value();
@@ -821,6 +831,7 @@ for (const { pin, high, at } of options.inputs) {
 }
 
 startSerialAnalog(mcu, options);
+attachUartLine(mcu.uart, deviceClock(clock), options.uartLine, (nanos, text) => console.log(`${milliseconds(nanos)} ${text}`));
 
 // the waves and loops on pins (--wave, --loop): their pins driven as an --input drives them, their edges not printed
 startWaves({ now: () => clock.nanos, alarm: (callback) => clock.createAlarm({ fire: callback }) }, options.waves,

@@ -21,6 +21,13 @@ namespace ChipSharp.Simulators.Esp32;
 /// through the GPIO matrix only: a byte goes out only while <see cref="TxConnected"/> says a pin carries TX, and one comes
 /// in only while <see cref="RxConnected"/> says RX reads a pin (null: always, UART0 on its IO MUX pins).
 /// <para>
+/// A serial port's line control (ChipSharp.Hardware.Uart's frame formats and breaks): the frame format is printed when a
+/// byte goes out in another than the last printed, 8N1 to begin with ("UART2 format 8E1"; on the ESP32, RS485_CONF's DL1_EN
+/// (0x44, bit 2) with one stop bit is two, as ESP-IDF sets them, and counts in the frame's time); CONF0's TXD_INV (bit 22)
+/// inverts the TX line, so set while the port is idle it holds the line low: a break ("UART2 break", then "UART2 break
+/// ended, 176.0 us low"). Parity is not computed, and nothing arrives as a break.
+/// </para>
+/// <para>
 /// The ESP32's baud rate detection (TRM v5, 19.3.4; ESP-IDF 6's uart_detect_bitrate_start and _stop): with AUTOBAUD's EN
 /// (0x18, bit 0) set, each change of the RX line (<see cref="RxLevel"/>: the pin the port's RX reads, its level from an
 /// --input) counts in RXD_CNT (0x30, 10 bits), and the pulse it ends is kept when it is the shortest so far, in APB
@@ -50,6 +57,8 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     private long _frameEnd = long.MaxValue;
     private long _timeoutAt = long.MaxValue;
     private int _printedBaud;
+    private string _printedFormat = "8N1";
+    private long _breakFrom = -1;
     private bool _lostPrinted;
     private readonly bool _c3;
     private uint _autobaud = 0x1000;
@@ -399,6 +408,7 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
                 _clkdiv = value & (s3 ? 0x00F0_0FFFu : 0x00FF_FFFFu);
                 break;
             case 0x20:
+                Inverted((value & (1u << 22)) != 0);
                 _conf0 = value;
                 if ((value & (1u << 17)) != 0)
                 {
@@ -439,7 +449,7 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         UpdateLevels();
     }
 
-    /// <summary>Prints the baud rate when a byte goes out or comes in at another than the last printed.</summary>
+    /// <summary>Prints the baud rate when a byte goes out or comes in at another than the last printed, and the format.</summary>
     private void PrintBaud()
     {
         var baud = BaudRate;
@@ -447,6 +457,13 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         {
             chip.Print(string.Create(CultureInfo.InvariantCulture, $"{Name} baud {baud}"));
             _printedBaud = baud;
+        }
+
+        var format = Format();
+        if (format != _printedFormat)
+        {
+            chip.Print($"{Name} format {format}");
+            _printedFormat = format;
         }
     }
 
@@ -462,8 +479,35 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     {
         var dataBits = 5 + (int)((_conf0 >> 2) & 3);
         var parity = (_conf0 & 2) != 0 ? 1 : 0;
-        var halfStops = ((_conf0 >> 4) & 3) switch { 2 => 3, 3 => 4, _ => 2 };
+        var halfStops = ((_conf0 >> 4) & 3) switch { 2 => 3, 3 => 4, _ => 2 } + (SecondStopBit ? 2 : 0);
         return Math.Max(1, (long)Math.Round((1 + dataBits + parity + halfStops / 2.0) * BitTicks()));
+    }
+
+    /// <summary>The ESP32's two stop bits as ESP-IDF sets them: RS485_CONF's DL1_EN, a bit's delay after the stop bit.</summary>
+    private bool SecondStopBit => Autobaud && !BusClockAlways && _other.TryGetValue(0x44, out var rs485) && (rs485 & 4) != 0;
+
+    /// <summary>The frame format as printed: data bits, parity N, E or O, stop bits (1, 1.5, 2).</summary>
+    private string Format()
+    {
+        var parity = (_conf0 & 2) == 0 ? 'N' : (_conf0 & 1) != 0 ? 'O' : 'E';
+        var stops = ((_conf0 >> 4) & 3) switch { 2 => "1.5", 3 => "2", _ => "1" };
+        return $"{5 + ((_conf0 >> 2) & 3)}{parity}{(SecondStopBit && stops == "1" ? "2" : stops)}";
+    }
+
+    /// <summary>CONF0's TXD_INV set or cleared: while the port is idle, the line low (a break) from then on, or high again.</summary>
+    private void Inverted(bool inverted)
+    {
+        if (inverted && _breakFrom < 0)
+        {
+            _breakFrom = chip.Ticks;
+            chip.Print($"{Name} break");
+        }
+        else if (!inverted && _breakFrom >= 0)
+        {
+            var microseconds = (chip.Ticks - _breakFrom) * 1e6 / SimulatedChip.TicksPerSecond;
+            chip.Print(string.Create(CultureInfo.InvariantCulture, $"{Name} break ended, {microseconds:0.0} us low"));
+            _breakFrom = -1;
+        }
     }
 
     private void StartFrame(long from)

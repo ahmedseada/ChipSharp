@@ -10,6 +10,8 @@
 //   ChipSharp_Runtime_UartReadByte     Uart.Read and ReadByte: the next byte received, or -1; never waits
 //   ChipSharp_Runtime_UartAvailable    Uart.Available: how many bytes wait in the port's buffer
 //   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event of [Interrupt(Event.Uart)] methods
+//   ChipSharp_Runtime_UartFormat, ...  Uart.Open's frame formats, WaitSent, Sending, SendBreak, BreakReceived and
+//                                      DriverEnable: the end of this file, only in the build of a program that uses one
 //
 // The pins. Port 0 is UART0 on GPIO43 (TX) and GPIO44 (RX), its IO MUX function 0 (U0TXD, U0RXD), the pins the board's
 // USB-to-UART bridge is on (the devkit's "UART" port): the console's second port (esp32s3_uart.c), which the program then
@@ -47,6 +49,11 @@
 #include "esp32s3_chip.h"
 #include "espressif.h"
 
+#if __has_include("chipsharp_uart_line.h")
+#include "chipsharp_uart_line.h"
+#define ESP_UART_LINE 1 // the build's marker of the line control (UartLineRuntime adds it for a program that uses it)
+#endif
+
 #define PORT_COUNT 3
 #define UART0_TX_PIN 43
 #define UART0_RX_PIN 44
@@ -58,8 +65,15 @@
 // The interrupts: 16 bytes in the FIFO, or 10 bits of quiet with bytes in it
 #define RECEIVE_THRESHOLD 16u
 #define RECEIVE_TIMEOUT_BITS 10u
+#if defined(CHIPSHARP_UART_BREAKS)
+// and BRK_DET (a break received), in the build of a program that watches for breaks (the end of this file)
+#define RECEIVE_INTERRUPTS (UART0_INT_RAW_RXFIFO_FULL_INT_RAW_MASK | UART0_INT_RAW_RXFIFO_TOUT_INT_RAW_MASK \
+    | UART0_INT_RAW_RXFIFO_OVF_INT_RAW_MASK \
+    | UART0_INT_RAW_BRK_DET_INT_RAW_MASK)
+#else
 #define RECEIVE_INTERRUPTS (UART0_INT_RAW_RXFIFO_FULL_INT_RAW_MASK | UART0_INT_RAW_RXFIFO_TOUT_INT_RAW_MASK \
     | UART0_INT_RAW_RXFIFO_OVF_INT_RAW_MASK)
+#endif
 
 // The TX FIFO's 128 bytes
 #define TX_FIFO_BYTES 128u
@@ -83,9 +97,32 @@ struct port
     volatile unsigned int watched;
     unsigned int open;
     unsigned char bytes[BUFFER_SIZE];
+#if defined(CHIPSHARP_UART_BREAKS)
+    // While a break waits (break_waiting), where it came among the bytes received (a count, as head): the program takes
+    // the bytes before it, then the break (UartBreakReceived), then the bytes after it.
+    volatile unsigned int break_at;
+    volatile unsigned int break_waiting;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    unsigned char driver; // the driver-enable pin + 1; 0 for none
+#endif
 };
 
 static struct port ports[PORT_COUNT];
+
+#if defined(CHIPSHARP_UART_BREAKS)
+static void break_came(struct port *p, unsigned int head_before); // the line control's, at the end of this file
+#define TAKEABLE(p) ((p)->head != (p)->tail && !((p)->break_waiting && (p)->tail == (p)->break_at))
+#define RECEIVED(p) ((p)->break_waiting ? (p)->break_at : (p)->head)
+#else
+#define TAKEABLE(p) ((p)->head != (p)->tail)
+#define RECEIVED(p) ((p)->head)
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+static void driver_on(int port);
+static void driver_look(int port);
+static void driver_forget(int port);
+#endif
 
 static unsigned int base_of(int port)
 {
@@ -104,6 +141,12 @@ static unsigned int source_of(int port)
 static void receive(int port)
 {
     struct port *p = &ports[port];
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_look(port); // TX_DONE: the driver-enable pin low once the last stop bit has gone
+#endif
+#if defined(CHIPSHARP_UART_BREAKS)
+    unsigned int head_before = p->head;
+#endif
     for (;;)
     {
         while ((UART(port, UART0_STATUS) & UART0_STATUS_RXFIFO_CNT_MASK) != 0)
@@ -117,7 +160,16 @@ static void receive(int port)
         }
 
         // a clear while the FIFO still held enough raises the interrupt again at once: clear, then look once more
+#if defined(CHIPSHARP_UART_BREAKS)
+        unsigned int brk = UART(port, UART0_INT_ST) & UART0_INT_RAW_BRK_DET_INT_RAW_MASK;
         UART(port, UART0_INT_CLR) = RECEIVE_INTERRUPTS;
+        if (brk != 0)
+        {
+            break_came(p, head_before); // the break's 0, the FIFO's last byte, dropped
+        }
+#else
+        UART(port, UART0_INT_CLR) = RECEIVE_INTERRUPTS;
+#endif
         if ((UART(port, UART0_STATUS) & UART0_STATUS_RXFIFO_CNT_MASK) == 0)
         {
             break;
@@ -172,7 +224,7 @@ static chipsharp_i32 take(int port)
     struct port *p = &ports[port];
     unsigned int enabled = esp_interrupts_off();
     chipsharp_i32 value = -1;
-    if (p->head != p->tail)
+    if (TAKEABLE(p))
     {
         value = p->bytes[p->tail % BUFFER_SIZE];
         p->tail++;
@@ -322,6 +374,12 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     p->open = 1;
     p->head = 0;
     p->tail = 0;
+#if defined(CHIPSHARP_UART_BREAKS)
+    p->break_waiting = 0;
+#endif
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_forget(port); // 8N1 again (CONF0 above), and no driver-enable pin
+#endif
     if (port == 0)
     {
         chipsharp_s3_uart0_started = 1;
@@ -357,6 +415,9 @@ void ChipSharp_Runtime_UartWriteByte(chipsharp_i32 port, chipsharp_i32 value)
     {
     }
 
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    driver_on(port); // the driver-enable pin high, TX_DONE's interrupt on
+#endif
     UART(port, UART0_FIFO) = (unsigned int)value & 0xffu;
 }
 
@@ -371,7 +432,7 @@ chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
 chipsharp_i32 ChipSharp_Runtime_UartAvailable(chipsharp_i32 port)
 {
     struct port *p = open_port(port);
-    return (chipsharp_i32)(p->head - p->tail);
+    return (chipsharp_i32)(RECEIVED(p) - p->tail);
 }
 
 // ---- The uart event ----------------------------------------------------------------------------------------------
@@ -412,3 +473,250 @@ void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 
     esp_interrupts_back(enabled);
 }
+
+// ---- Uart's line control: frame formats, WaitSent and Sending, breaks, the driver-enable pin ------------------------
+//
+// Only the build of a program that uses one has this part (the build has chipsharp_uart_line.h, ChipSharp.Abstractions'
+// UartLineRuntime): every other program is compiled without it, to the byte. The header says too whether the program
+// calls Uart.BreakReceived (CHIPSHARP_UART_BREAKS: the receive interrupt above takes breaks apart from bytes) and
+// Uart.DriverEnable (CHIPSHARP_UART_DRIVER_ENABLE: UartWriteByte switches the pin on, the TX_DONE interrupt off). The
+// ESP32-S3 TRM, chapter 26 (UART): CONF0, INT_*, STATUS, FSM_STATUS; ESP-IDF v6.1.1's uart_ll.h for the S3.
+//
+//   ChipSharp_Runtime_UartFormat        CONF0's BIT_NUM (data bits less 5), PARITY_EN and PARITY (1 odd), STOP_BIT_NUM
+//                                       (1 one, 3 two: the chip's own two stop bits, which ESP-IDF sets as they are,
+//                                       uart_ll_set_stop_bits; the classic ESP32's workaround is not needed). UART0's
+//                                       format is the console's text's too while the program has the port
+//   ChipSharp_Runtime_UartWaitSent      STATUS's TXFIFO_CNT 0 and FSM_STATUS's ST_UTX_OUT 0, the transmitter idle
+//   ChipSharp_Runtime_UartSending       (uart_ll_is_tx_idle); then the driver-enable pin low
+//   ChipSharp_Runtime_UartSendBreak     once the port is idle, CONF0's TXD_INV: the idle line inverted, low, for the
+//                                       break's time (SYSTIMER's ticks, polled, so a handler may call it), then high
+//                                       again, then the mark's time
+//   ChipSharp_Runtime_UartBreakReceived INT_RAW's BRK_DET, with RECEIVE_INTERRUPTS: the receive interrupt above drops the
+//                                       0 the break left in the FIFO and keeps the break's place
+//   ChipSharp_Runtime_UartDriverEnable  the pin an output, low; each byte sends it high and turns TX_DONE's interrupt on;
+//                                       the port's interrupt (either line: both run receive) takes it low once the
+//                                       transmitter is idle, and TX_DONE off, as ESP-IDF's RS485 half-duplex mode does in
+//                                       software (uart.c lines 1295-1300, 1597-1611: the UART has no driver-enable output)
+
+#if defined(ESP_UART_LINE)
+
+// SYSTIMER's ticks pass, at least microseconds' worth (polled: a handler may wait so).
+static void line_wait(chipsharp_i32 microseconds)
+{
+    unsigned long long until = chipsharp_esp_ticks() + (unsigned long long)microseconds * ESP_TICKS_PER_MICROSECOND + 1u;
+    while (chipsharp_esp_ticks() < until)
+    {
+    }
+}
+
+void ChipSharp_Runtime_UartFormat(chipsharp_i32 port, chipsharp_i32 parity, chipsharp_i32 data_bits,
+    chipsharp_i32 stop_bits)
+{
+    open_port(port);
+    if (data_bits != 7 && data_bits != 8)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: UART{0} cannot send {1} data bits: ChipSharp's "
+            "serial ports send 7 or 8. (Parameter 'dataBits')", port, data_bits, 0, 0);
+    }
+
+    if (parity < CHIPSHARP_UART_PARITY_NONE || parity > CHIPSHARP_UART_PARITY_EVEN)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartParity: None (0), Odd (1) or "
+            "Even (2). (Parameter 'parity')", parity, 0, 0, 0);
+    }
+
+    if (stop_bits != 1 && stop_bits != 2)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: {0} is not a UartStopBits: One (1) or Two (2). "
+            "(Parameter 'stopBits')", stop_bits, 0, 0, 0);
+    }
+
+    while (tx_busy(port))
+    {
+    }
+
+    UART(port, UART0_CONF0) = (UART(port, UART0_CONF0) & ~(UART0_CONF0_PARITY_MASK | UART0_CONF0_PARITY_EN_MASK
+            | UART0_CONF0_BIT_NUM_MASK | UART0_CONF0_STOP_BIT_NUM_MASK))
+        | UART0_CONF0_BIT_NUM((unsigned int)data_bits - 5u) | UART0_CONF0_STOP_BIT_NUM(stop_bits == 2 ? 3u : 1u)
+        | (parity != CHIPSHARP_UART_PARITY_NONE ? UART0_CONF0_PARITY_EN_MASK : 0u)
+        | (parity == CHIPSHARP_UART_PARITY_ODD ? UART0_CONF0_PARITY_MASK : 0u);
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartSending(chipsharp_i32 port)
+{
+    open_port(port);
+    return tx_busy(port) != 0;
+}
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+// Before a byte: the pin high, TX_DONE's interrupt on (cleared first: an old one would take the pin low at once, as
+// ESP-IDF's uart_enable_tx_write_fifo says).
+static void driver_on(int port)
+{
+    struct port *p = &ports[port];
+    if (p->driver == 0)
+    {
+        return;
+    }
+
+    unsigned int enabled = esp_interrupts_off();
+    ChipSharp_Runtime_PinWrite(p->driver - 1, 1);
+    UART(port, UART0_INT_CLR) = UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+    UART(port, UART0_INT_ENA) |= UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+    esp_interrupts_back(enabled);
+}
+
+// The port's interrupt: TX_DONE with the transmitter idle, the pin low and TX_DONE off; not idle yet (TX_DONE comes a
+// moment early at times, as ESP-IDF's handler finds), it stays and comes again.
+static void driver_look(int port)
+{
+    struct port *p = &ports[port];
+    if ((UART(port, UART0_INT_ST) & UART0_INT_RAW_TX_DONE_INT_RAW_MASK) == 0 || tx_busy(port))
+    {
+        return;
+    }
+
+    UART(port, UART0_INT_ENA) &= ~UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+    UART(port, UART0_INT_CLR) = UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+    if (p->driver != 0)
+    {
+        ChipSharp_Runtime_PinWrite(p->driver - 1, 0);
+    }
+}
+
+// Open: the pin low, an output still, no longer the port's.
+static void driver_forget(int port)
+{
+    struct port *p = &ports[port];
+    if (p->driver != 0)
+    {
+        ChipSharp_Runtime_PinWrite(p->driver - 1, 0);
+    }
+
+    p->driver = 0;
+}
+
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    struct port *p = open_port(port);
+    if (!esp_is_pin(pin))
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32-S3 has no GPIO {0}. (Parameter 'pin')",
+            pin, 0, 0, 0);
+    }
+
+    unsigned int enabled = esp_interrupts_off();
+    driver_forget(port);
+    esp_interrupts_back(enabled);
+    ChipSharp_Runtime_PinWrite(pin, 0);
+    ChipSharp_Runtime_PinOutput(pin);
+    p->driver = (unsigned char)(pin + 1);
+}
+#else
+// A program that does not call Uart.DriverEnable has none of it (the header says), but the contract's function is there
+void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
+{
+    (void)pin;
+    open_port(port);
+}
+#endif
+
+void ChipSharp_Runtime_UartWaitSent(chipsharp_i32 port)
+{
+    struct port *p = open_port(port);
+    while (tx_busy(port))
+    {
+    }
+
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    unsigned int enabled = esp_interrupts_off();
+    if (p->driver != 0 && !tx_busy(port))
+    {
+        UART(port, UART0_INT_ENA) &= ~UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+        UART(port, UART0_INT_CLR) = UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+        ChipSharp_Runtime_PinWrite(p->driver - 1, 0);
+    }
+
+    esp_interrupts_back(enabled);
+#else
+    (void)p;
+#endif
+}
+
+void ChipSharp_Runtime_UartSendBreak(chipsharp_i32 port, chipsharp_i32 break_time, chipsharp_i32 mark_time)
+{
+    struct port *p = open_port(port);
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+    // the pin high from now on, for the break and the mark, and no interrupt to take it low: the bytes after them arm it
+    unsigned int enabled = esp_interrupts_off();
+    UART(port, UART0_INT_ENA) &= ~UART0_INT_RAW_TX_DONE_INT_RAW_MASK;
+    if (p->driver != 0)
+    {
+        ChipSharp_Runtime_PinWrite(p->driver - 1, 1);
+    }
+
+    esp_interrupts_back(enabled);
+#else
+    (void)p;
+#endif
+    while (tx_busy(port))
+    {
+    }
+
+    if (break_time > 0)
+    {
+        UART(port, UART0_CONF0) |= UART0_CONF0_TXD_INV_MASK; // the idle line, inverted: low
+        line_wait(break_time);
+        UART(port, UART0_CONF0) &= ~UART0_CONF0_TXD_INV_MASK;
+    }
+
+    if (mark_time > 0)
+    {
+        line_wait(mark_time);
+    }
+}
+
+#if defined(CHIPSHARP_UART_BREAKS)
+// A break has come (BRK_DET), after the bytes this run of the handler took (from head_before): the 0 it left in the FIFO
+// is the last of them, dropped; it waits there; one that comes while another waits drops the bytes between the two (head
+// back at the first), as the port keeps one. Interrupts are off (the receive handler).
+static void break_came(struct port *p, unsigned int head_before)
+{
+    if (p->head != head_before && p->head != p->tail && p->bytes[(p->head - 1u) % BUFFER_SIZE] == 0)
+    {
+        p->head--;
+    }
+
+    if (p->break_waiting)
+    {
+        p->head = p->break_at;
+    }
+    else
+    {
+        p->break_at = p->head;
+        p->break_waiting = 1;
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    struct port *p = open_port(port);
+    unsigned int enabled = esp_interrupts_off();
+    chipsharp_i32 taken = p->break_waiting && p->tail == p->break_at;
+    if (taken)
+    {
+        p->break_waiting = 0;
+    }
+
+    esp_interrupts_back(enabled);
+    return taken;
+}
+#else
+// A program that does not call Uart.BreakReceived has none of it (the header says), but the contract's function is there
+chipsharp_i32 ChipSharp_Runtime_UartBreakReceived(chipsharp_i32 port)
+{
+    open_port(port);
+    return 0;
+}
+#endif
+#endif

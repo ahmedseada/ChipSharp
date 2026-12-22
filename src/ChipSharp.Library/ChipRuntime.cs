@@ -103,6 +103,27 @@ internal static class ChipRuntime
     /// </summary>
     public static int UartDetectBaud(int port, int timeout) => throw ChipOnly("Uart.DetectBaud");
 
+    /// <summary>
+    /// Uart.Open's frame format, on the port Open has just opened at 8N1: parity (UartParity's value: 0 none, 1 odd, 2
+    /// even), data bits (7 or 8) and stop bits (1 or 2).
+    /// </summary>
+    public static void UartFormat(int port, int parity, int dataBits, int stopBits) => throw ChipOnly("Uart.Open");
+
+    /// <summary>Uart.WaitSent: waits until the last stop bit has gone; the driver-enable pin low then.</summary>
+    public static void UartWaitSent(int port) => throw ChipOnly("Uart.WaitSent");
+
+    /// <summary>Uart.Sending: bytes still going out (in the FIFO, or the last one's stop bit).</summary>
+    public static bool UartSending(int port) => throw ChipOnly("Uart.Sending");
+
+    /// <summary>Uart.SendBreak: TX low for the break's microseconds, then high for the mark's; it waits.</summary>
+    public static void UartSendBreak(int port, int breakTime, int markTime) => throw ChipOnly("Uart.SendBreak");
+
+    /// <summary>Uart.BreakReceived: a break waiting, with the bytes before it read; true once for each.</summary>
+    public static bool UartBreakReceived(int port) => throw ChipOnly("Uart.BreakReceived");
+
+    /// <summary>Uart.DriverEnable: the port's RS485 driver-enable pin, high while it sends.</summary>
+    public static void UartDriverEnable(int port, int pin) => throw ChipOnly("Uart.DriverEnable");
+
     /// <summary>The next char of the console's input, waiting for it (see Interrupts: it waits).</summary>
     public static int ConsoleRead() => throw ChipOnly("Console.Read");
 

@@ -125,6 +125,44 @@ does, while the FIFO is full). Its start of frame comes every millisecond: INT_R
 after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
 ([The console's port](console-port.md)).
 
+## Serial line control in the simulators
+
+What `Uart`'s frame formats, breaks, `WaitSent` and driver-enable pin ([Serial ports](uart.md#frame-formats)) do is
+printed where a simulator has the UART:
+
+```
+[     0.036 ms] UART1 format 8E1
+[     0.037 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     4.625 ms] UART1 sent 8 bytes: 01 03 00 00 00 02 c4 0b, the last stop bit at 4.625 ms
+[     4.626 ms] GPIO6 low
+[     0.038 ms] UART1 break
+[     0.214 ms] UART1 break ended, 176.352 us low
+```
+
+- `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` (`tools/rp2040-sim/uart-line.mjs`): a frame format other
+  than 8N1 when `LCR_H` sets one, and each break `LCR_H`'s `BRK` makes, with its length. rp2040js and rp2350js send a
+  byte the moment the program writes it and never say `BUSY`; `--uart-timing` times the bytes as the PL011 would (each
+  its frame's bits at the port's speed, one after the other; `BUSY` from the first until the last one's stop bit,
+  `TXFE` while none waits, `TXFF` at 32) and prints each run of them once its last stop bit has gone, so a
+  driver-enable pin's fall can be set against it. Without it the UART is rp2040js's as before. `--break 1@10ms` puts a
+  break in UART1's receiver then: a 0 with `BE`, as the PL011 loads one.
+- `tools/avr-sim/run.mjs`: a frame format other than 8N1; avr8js times each byte by its format's bits. With
+  `--uart-timing` the USART has the transmit buffer the chip has in front of its shift register (avr8js sets `UDRE` and
+  `TXC` together a character after each write, so bytes went with a gap and a driver-enable pin dropped between them)
+  and each run is printed once its last stop bit has gone. A break is D1's own lines (`D1 low`, `D1 high`): the
+  runtime gives the pin to the port while the transmitter is off. `--break @10ms` puts a 0 with `FE` in the receiver.
+- chipsim: the ESP32's, ESP32-S3's, C3's and ESP8266's UARTs (`EspUart`) and the C5's and C6's (`Esp32c5Uart`) print a
+  frame format other than 8N1 when a byte goes out in it, and each break `CONF0`'s `TXD_INV` makes, with its length; the
+  ESP32's two stop bits (one, and `RS485_CONF`'s `DL1_EN`) count in a frame's time. The CH32V003's USART1 and the
+  STM8S103's UART1 print their formats; their breaks are the TX pin's lines (`PD5 low`, `PD5 high`). Their frames are
+  timed by their formats and their `TC` comes after the last stop bit, so a driver-enable pin's fall is the runtime's
+  interrupt's, as on the chip.
+
+None of them computes or checks a parity bit, and only rp2040-sim, rp2350-sim and avr-sim put a break in a receiver.
+The STM32s and the nRF52840 run in Renode, the tests' simulator for them, which models none of this: their line
+control builds, and is checked on a board.
+
 ## DAC outputs in the simulators
 
 chipsim's `esp32` models the ESP32's two DACs (`src/ChipSharp.Simulators/Esp32/EspDac.cs`): a channel is on while its

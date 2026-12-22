@@ -17,6 +17,13 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// clock is XTAL and the divider 416 + 11/16. The ESP32-C6's UART0 is the same, register for register (its SVD names the
 /// _SYNC registers without _SYNC, at the same offsets), but for its clock's choice (<paramref name="sourceHertz"/>: the C6's
 /// SCLK_SEL 1 PLL_F80M, 2 RC_FAST, 3 XTAL).
+/// <para>
+/// A serial port's line control (ChipSharp.Hardware.Uart's frame formats and breaks): the frame format in effect is
+/// printed when a byte goes out in another than the last printed, 8N1 to begin with ("UART0 format 8E1"); CONF0's TXD_INV
+/// (bit 16) inverts the TX line, so set while the port is idle it holds the line low: a break, printed when it ends, once
+/// REG_UPDATE has taken each change ("UART0 break", then "UART0 break ended, 176.0 us low"). Parity is not computed, and
+/// nothing arrives as a break.
+/// </para>
 /// </summary>
 /// <param name="sourceHertz">The function clock's source for PCR's SCLK_SEL (0-3); the C5's (0 XTAL, 1 RC_FAST, 2 PLL_F80M) when null.</param>
 internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> clockConfiguration, Func<uint, double>? sourceHertz = null)
@@ -40,6 +47,8 @@ internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> cl
     private long _frameEnd = long.MaxValue;
     private long _timeoutAt = long.MaxValue;
     private int _printedBaud;
+    private string _printedFormat = "8N1";
+    private long _breakFrom = -1;
 
     private readonly Dictionary<uint, uint> _other = [];
 
@@ -255,6 +264,19 @@ internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> cl
     {
         _clkdivActive = _clkdiv;
         _toutActive = _tout;
+        var inverted = (_conf0 & (1u << 16)) != 0;
+        if (inverted && _breakFrom < 0)
+        {
+            _breakFrom = chip.Ticks;
+            chip.Print($"{Name} break");
+        }
+        else if (!inverted && _breakFrom >= 0)
+        {
+            var microseconds = (chip.Ticks - _breakFrom) * 1e6 / SimulatedChip.TicksPerSecond;
+            chip.Print(string.Create(CultureInfo.InvariantCulture, $"{Name} break ended, {microseconds:0.0} us low"));
+            _breakFrom = -1;
+        }
+
         _conf0Active = _conf0;
         if ((_conf0 & (1u << 22)) != 0)
         {
@@ -275,6 +297,14 @@ internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> cl
         {
             chip.Print(string.Create(CultureInfo.InvariantCulture, $"{Name} baud {baud}"));
             _printedBaud = baud;
+        }
+
+        var parity = (_conf0Active & 2) == 0 ? 'N' : (_conf0Active & 1) != 0 ? 'O' : 'E';
+        var format = $"{5 + ((_conf0Active >> 2) & 3)}{parity}{((_conf0Active >> 4) & 3) switch { 2 => "1.5", 3 => "2", _ => "1" }}";
+        if (format != _printedFormat)
+        {
+            chip.Print($"{Name} format {format}");
+            _printedFormat = format;
         }
     }
 

@@ -16,4 +16,13 @@ STM8S103F3_HANDLER(TIM1_UPD_OVF);
 STM8S103F3_HANDLER(TIM1_CAP_COM);
 STM8S103F3_HANDLER(UART1_RX);
 
+// UART1's transmission complete, for a program that has a driver-enable pin (Uart.DriverEnable: stm8s103f3_uart.c's
+// line control, only in its build, which has chipsharp_uart_line.h saying so)
+#if __has_include("chipsharp_uart_line.h")
+#include "chipsharp_uart_line.h"
+#if defined(CHIPSHARP_UART_DRIVER_ENABLE)
+STM8S103F3_HANDLER(UART1_TX);
+#endif
+#endif
+
 #endif

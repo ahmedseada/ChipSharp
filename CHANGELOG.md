@@ -177,6 +177,27 @@
   Other chips come next: until then `chipsharp check` refuses both there (a target says it has them with
   `"uartControl": true`). Every program that does not call them is built as before, byte for byte. Checked in rp2040js,
   rp2350js and chipsim; not yet tried on a real board (docs/hardware/uart.md).
+- `Uart`'s line control (new), for RS485 with Modbus RTU, DMX512 and LIN: `Uart.Open(port, tx, rx, baud, UartParity,
+  dataBits, UartStopBits)` opens a port with another frame format (7 or 8 data bits, parity none, odd or even, one or
+  two stop bits: Modbus RTU's 8E1, DMX512's 8N2); `Uart.WaitSent(port)` waits, and `Uart.Sending(port)` tells, until the
+  last stop bit has left the TX pin; `Uart.SendBreak(port, breakMicroseconds, markMicroseconds)` sends a break and its
+  mark (DMX512's frame start, LIN's header); `Uart.BreakReceived(port)` takes a break that arrived, in its place among
+  the bytes (reads stop at it until it is taken); `Uart.DriverEnable(port, pin)` gives the port an RS485 driver-enable
+  pin, high while it sends and low once the last stop bit has gone, switched by the runtime's interrupt (the UART's TX
+  complete, ESP32s' TX_DONE, the STM32s' TC; the Pico's timer alarm; the nRF52840's TIMER2) or, on the STM32H743's PA12,
+  by the USART itself. On every chip with serial ports (not yet in a program that uses `Wifi`, built with ESP-IDF):
+  the ATmega328P and ATmega32U4 boards, the RP2040 and RP2350, the STM32F103, F411 and H743, the ESP32, S3, C3, C5, C6
+  and ESP8266, the nRF52840, the CH32V003 and the STM8S103. Which formats each chip sends is its target's
+  `"uart.formats"` (the STM32F103/F411, CH32V003 and STM8S103 send 7 data bits only with parity; the nRF52840 8N1,
+  8N2, 8E1 and 8E2), and `chipsharp check` refuses another given as constants, data bits other than 7 or 8, the methods
+  on a target without `"uartLine": true` and `DriverEnable` on the ESP8266, whose UART cannot tell when it is done
+  (`"uartDriverEnable": false`). Every program that does not use them is built as before, byte for byte (the examples
+  against main's CLI). The simulators show it: rp2040-sim and rp2350-sim print a frame format other than 8N1 and each
+  break, and with `--uart-timing` time the bytes sent as the PL011 does and print each run once its last stop bit has
+  gone (`--break` puts a break in a receiver); avr-sim the same, its USART given the transmit buffer the chip has;
+  chipsim's ESP32s', ESP8266's, CH32V003's and STM8S103's UARTs the formats and, the ESP32s', the breaks. Checked there
+  with a Modbus request on a driver-enable pin, a DMX512 frame and a LIN header; the STM32s and the nRF52840 build only;
+  not yet tried on a real board (docs/hardware/uart.md).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by

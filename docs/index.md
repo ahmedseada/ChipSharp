@@ -65,7 +65,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2S audio](hardware/i2s.md): digital audio from microphones and to amplifiers, the chip the bus's controller, with DMA (the RP2040's and the RP2350's PIO, the ESP32's and the ESP32-S3's I2S)
 - [Names, not numbers](hardware/names.md): I2C register values and SPI bytes with no buffer, Bits, every I2C part's address by name, colours (Color, Rgb, Hsv), Bluetooth's assigned numbers (BleCompany, BleService, BleCharacteristic), named flags, and check's hints, the bytes themselves (params), pictures drawn as text (Picture.Row)
 - [Interrupts off, open-drain lines and pulses](hardware/interrupts-open-drain-pulses.md)
-- [Serial ports (UART)](hardware/uart.md): the serial ports and the console's input (Console.Read, ReadLine, KeyAvailable)
+- [Serial ports (UART)](hardware/uart.md): the serial ports and the console's input (Console.Read, ReadLine, KeyAvailable); frame formats (8E1, 8N2, 7E1, ...), WaitSent, breaks sent and received, an RS485 driver-enable pin, for Modbus RTU, DMX512 and LIN
 - [The console's port](hardware/console-port.md): the console's own port as raw bytes, for a binary link with a PC, with no runtime text on it
 - [Analog inputs (ADC)](hardware/adc.md)
 - [PWM outputs](hardware/pwm.md)
@@ -83,7 +83,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
 - [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32; since E3, Storage, ConsolePort and the heap in the PSRAM (targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)
 - [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host) with a scripted phone and a trace, and beacons on the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (tested on a Renode stand-in for the SoftDevice)
-- [Hardware in the simulators](hardware/simulator.md): buses (an ADS1115 and an MCP4822 among the devices), serial ports, analog inputs and PWM in the simulator, DAC outputs, a Padauk chip in a programmer's socket (--padauk)
+- [Hardware in the simulators](hardware/simulator.md): buses (an ADS1115 and an MCP4822 among the devices), serial ports, analog inputs and PWM in the simulator, DAC outputs, a Padauk chip in a programmer's socket (--padauk), serial line control (formats, breaks, --uart-timing, --break)
 
 ## Components
 
