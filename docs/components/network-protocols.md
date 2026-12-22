@@ -98,7 +98,9 @@ http.Close();
 | `Error`, `NetworkError` | Why the last call failed, and, for `HttpError.Network`, what the network said |
 
 **A host and a path, not a URL.** Cutting a host out of `"http://192.168.1.10:8080/temperature"` makes a new string, which
-needs a heap. The path goes from the first `/`, with the query, and is sent as it is: a space must be written `%20`.
+needs a heap, and the Uno has none. Split it by hand: that URL is
+`new HttpClient<NetStack>(new NetStack(), "192.168.1.10", 8080)` and then `http.Get("/temperature")`. The path goes from the
+first `/` after the host, with the query, and is sent as it is: a space must be written `%20`.
 
 **What is sent**: the request line, `Host`, `Connection: close` (each request has a connection of its own), `User-Agent:
 ChipSharp` unless your lines have one, `Content-Type` and `Content-Length` when there is a body, your header lines, the body.
@@ -229,7 +231,7 @@ if (Sntp.Sync(new NetStack(), "192.168.1.1"))            // your router, if it s
 
 | Member | What it does |
 |---|---|
-| `Sntp.Sync(network, server = "pool.ntp.org", timeoutMilliseconds = 5_000, port = 123)` | Asks the server for the time and sets the clock to it (`Clock.Start`): `true` when it did |
+| `Sntp.Sync(network, server, timeoutMilliseconds = 5_000, port = 123)` | Asks the server for the time and sets the clock to it (`Clock.Start`): `true` when it did |
 | `Sntp.Query(network, server, out utc, timeoutMilliseconds = 5_000, port = 123)` | The time in `utc`, the clock as it was |
 
 The time is UTC, right to some milliseconds on most networks. A chip has no time zones: add your own offset.
@@ -244,8 +246,10 @@ passed over. Dates after 7 February 2036, when the 32-bit seconds of NTP start a
 - After a `false`, wait a minute, then longer each time. RFC 4330 allows no more than one request in 15 seconds, and the
   [NTP pool's terms](https://www.ntppool.org/tos.html) one in 30 minutes.
 - Use a server of your own network or your provider when there is one.
-- `Sync` without a server's name asks `pool.ntp.org`, the only server ChipSharp knows by itself. That is for trying things
-  out: a product must not have that name as its default, and its maker [asks the pool for one of its own](https://www.ntppool.org/en/vendors.html).
+- **You choose the server**: ChipSharp knows none by itself. Take your router if it serves the time, your provider's
+  server, or, for a device of your own, the [pool's zone of your country](https://www.ntppool.org/en/use.html), such as
+  `de.pool.ntp.org`. The pool's names must not be the default of an application or a device you give to others: its maker
+  [asks the pool for a name of its own](https://www.ntppool.org/en/vendors.html).
 
 ## Errors
 

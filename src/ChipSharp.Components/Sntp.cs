@@ -23,9 +23,9 @@ namespace ChipSharp.Components;
 /// <b>Be considerate with public time servers.</b> They are run by volunteers. RFC 4330 (section 10): never ask a server
 /// more often than every 15 seconds, wait longer after each call that fails, use a server of your own network when there
 /// is one. The NTP pool's terms (https://www.ntppool.org/tos.html) allow one request in 30 minutes at most, and ask for
-/// one at start-up and then every day or so: a crystal of 50 ppm is off by 4 seconds after a day. A product's default must
-/// not be <c>pool.ntp.org</c> itself: the pool gives its maker a name of its own
-/// (https://www.ntppool.org/en/vendors.html).
+/// one at start-up and then every day or so: a crystal of 50 ppm is off by 4 seconds after a day. No server is asked
+/// unless the program names it: the pool's names must not be the default of an application or a device, whose maker gets
+/// a name of its own from the pool (https://www.ntppool.org/en/vendors.html).
 /// </para>
 /// <para>
 /// One datagram each way over UDP, 48 bytes, to port 123 (RFC 5905, 7.3 and 9.1): version 4, mode 3 (client), and as the
@@ -104,16 +104,14 @@ public static class Sntp
     /// <see cref="Query"/>, and sets the clock to the answer (<see cref="Clock.Start"/>), so that <c>DateTime.UtcNow</c> goes
     /// on from it: true when it did; false, the clock as it was, when it did not.
     /// </summary>
-    /// <remarks>
-    /// The one member of ChipSharp.Components that knows a public server: called with no name it asks
-    /// <c>pool.ntp.org</c>, the volunteers' pool, whose rules the class's remarks have. Name a server of your own network,
-    /// your provider's, or the pool's zone of your product instead when there is one.
-    /// </remarks>
     /// <param name="network">The network part: <c>new NetStack()</c>, or a modem's.</param>
-    /// <param name="server">The server's name or dotted address.</param>
+    /// <param name="server">
+    /// The server's name or dotted address, the program's own choice: a router that serves the time, the provider's server, or
+    /// for a device of your own the pool's zone of your country (the class's remarks have the pool's rules).
+    /// </param>
     /// <param name="timeoutMilliseconds">How long all of it may take, the name's look-up too; above 0.</param>
     /// <param name="port">The server's UDP port: 123 unless it is one of your own on another.</param>
-    public static bool Sync<TNet>(TNet network, string server = "pool.ntp.org", int timeoutMilliseconds = 5_000, int port = 123)
+    public static bool Sync<TNet>(TNet network, string server, int timeoutMilliseconds = 5_000, int port = 123)
         where TNet : struct, INetwork
     {
         if (!Query(network, server, out var utc, timeoutMilliseconds, port))
