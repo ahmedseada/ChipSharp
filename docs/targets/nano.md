@@ -109,5 +109,5 @@ traffic light written with no heap, the Uno's.
 - **30 KB of flash**, 1.5 KB less than the Uno's 31.5, whichever bootloader the Nano has: a program too large is
   refused by the memory report, with both sizes.
 - **A6 and A7 are analog inputs only**: `Adc` reads them; `Pin`, `Pin.Watch`, `Pwm` and `Bitstream` cannot use them.
-- The rest is the Uno's: no stack check yet, `nint` of 16 bits, structs with no padding, PWM on five pins, one serial
+- The rest is the Uno's: the same stack check, `nint` of 16 bits, structs with no padding, PWM on five pins, one serial
   port (the console's, D0 and D1), one I2C bus and one SPI bus.

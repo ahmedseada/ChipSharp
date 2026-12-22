@@ -1385,6 +1385,10 @@
   now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined
   into, or the zeros of an array in a `try` block's method, had overwritten static fields or the heap (on the CH32V003 a
   static array whole, with no message). Programs without such an array do not change.
+- The Uno, the Nano, the Pro Micro and the ATtiny85 boards check the stack too (`"stackCheck"`, new for the AVR): a
+  recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
+  with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
+  has 64 bytes of arrays or more, and nothing in the others.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
