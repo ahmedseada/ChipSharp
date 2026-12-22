@@ -6,12 +6,13 @@ using ChipSharp.Abstractions;
 namespace ChipSharp.Toolchain.EspIdf;
 
 /// <summary>
-/// How big an ESP-IDF app is, as <c>chipsharp build</c> reports it: the app's image against its partition (the rest of
-/// the flash: <see cref="EspIdfProject.Partitions"/>), the code and constants it runs from the flash, and the chip's
-/// internal RAM its static data and code take, from ESP-IDF's own size tool (<c>python -m esp_idf_size --format json2
-/// &lt;map&gt;</c>, what <c>idf.py size</c> runs: the Wi-Fi study, section 2.7), whose output the toolchain keeps beside
-/// the ELF (<see cref="FileSuffix"/>). The managed heap and the program's stack are static blocks of the glue, so they
-/// are in the internal RAM's figure.
+/// How big an ESP-IDF app is, as <c>chipsharp build</c> reports it: the app's image against its partition (1.5 MB, or the
+/// rest of the flash where it leaves no room for Storage's: <see cref="EspIdfProject.AppPartition"/>), the code and
+/// constants it runs from the flash, and the chip's internal RAM its static data and code take, from ESP-IDF's own size
+/// tool (<c>python -m esp_idf_size --format json2 &lt;map&gt;</c>, what <c>idf.py size</c> runs: the Wi-Fi study, section
+/// 2.7), whose output the toolchain keeps beside the ELF (<see cref="FileSuffix"/>). The managed heap and the program's
+/// stack are static blocks of the glue, so they are in the internal RAM's figure (but a heap in a board's PSRAM, a block
+/// ESP-IDF's heap gives at start-up: Wi-Fi wave 2, piece E3).
 /// </summary>
 /// <param name="App">The app's image (Name.bin), in bytes.</param>
 /// <param name="Partition">Its partition's size.</param>
@@ -50,7 +51,7 @@ public sealed record EspIdfSizes(ulong App, ulong Partition, ulong FlashCode, ul
             var diram = Of("DIRAM");
             var iram = Of("IRAM");
             var dram = Of("DRAM");
-            return new EspIdfSizes((ulong)new FileInfo(app).Length, EspIdfProject.FlashBytes(target) - EspIdfProject.Offset(target, "app"),
+            return new EspIdfSizes((ulong)new FileInfo(app).Length, EspIdfProject.AppPartition(target),
                 Of("Flash Code").Used, Of("Flash Data").Used, diram.Used + iram.Used + dram.Used, diram.Total + iram.Total + dram.Total);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or FormatException

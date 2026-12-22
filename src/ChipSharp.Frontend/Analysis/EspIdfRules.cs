@@ -11,18 +11,18 @@ namespace ChipSharp.Frontend.Analysis;
 /// <see cref="EspIdfBuild.On"/> copy after the program is translated), so the rules here say what that copy will be:
 /// <list type="bullet">
 /// <item>it has the feature: <see cref="Lets"/>, which <see cref="WifiRules"/> asks before it refuses Wifi;</item>
-/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's pieces E2a and E2b:
-/// Storage and the parts that keep data there, ExternalFlash, and Uart.Close and DetectBaud, which the S3 has in no build;
-/// its serial ports UART0-2 with the uart event, I2C and SPI (E1), PWM and the ADC with the temperature sensor (E2a), the
-/// pulse counters and the bit streams with Ws2812Pin (E2b) are on, the block saying nothing of them:
-/// targets/chip/esp32s3.json; the classic ESP32's PWM, ADC and DAC (E2a), and its serial ports with Uart.Close and
-/// DetectBaud, I2C, SPI, pulse counters and bit streams (E2b) are on too: targets/chip/esp32.json; a block that turns a
-/// kind off has it refused here: the Wi-Fi handoff of 2026-12-20, 2.2 and 4 C; wave 2's piece E brings the rest; a kind
-/// the chip has in no build, the S3's DAC and the ESP32's temperature sensor, is refused by its own rule with the
-/// freestanding build's words, as <see cref="Lacks"/> leaves it), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
-/// there (its guard is "console": HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at
-/// all its places, which says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the
-/// freestanding build, which has them all;</item>
+/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's piece E3:
+/// ExternalFlash, which no ESP32 has in either build, and Uart.Close and DetectBaud, which the S3 has in no build; its
+/// serial ports UART0-2 with the uart event, I2C and SPI (E1), PWM and the ADC with the temperature sensor (E2a), the
+/// pulse counters and the bit streams with Ws2812Pin (E2b), Storage and the parts that keep data there, and ConsolePort
+/// (E3) are on, the block saying nothing of them: targets/chip/esp32s3.json; the classic ESP32's PWM, ADC and DAC (E2a),
+/// its serial ports with Uart.Close and DetectBaud, I2C, SPI, pulse counters and bit streams (E2b), Storage and
+/// ConsolePort (E3) are on too: targets/chip/esp32.json; a block that turns a kind off has it refused here: the Wi-Fi
+/// handoff of 2026-12-20, 2.2 and 4 C; a kind the chip has in no build, the S3's DAC and Uart.Close, the ESP32's
+/// temperature sensor and both chips' ExternalFlash, is refused by its own rule with the freestanding build's words, as
+/// <see cref="Lacks"/> leaves it): each kind is one problem, at all its places, which says so
+/// (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the freestanding build, which has
+/// them all;</item>
 /// <item>a bus clock the ESP-IDF build cannot make though the freestanding build can: the block's <c>"i2c"</c> and
 /// <c>"spi"</c> <c>"frequency"</c>, where it gives one, narrow the target's own (the ESP32's: its I2C and SPI controllers
 /// count the APB, which ESP-IDF runs at 80 MHz where the freestanding build has 40, so the slowest clocks are 2442 and 153
@@ -59,7 +59,8 @@ internal static class EspIdfRules
     /// What an ESP-IDF build may lack, by the class of ChipSharp.Hardware whose calls need it (and, for two, the methods):
     /// the capabilities each needs (those of src/ChipSharp.Abstractions/HardwareContract.cs's guards, which
     /// <see cref="SerialAnalogRules"/>, <see cref="TargetRules"/> and the other rules check), and whether an ESP-IDF build
-    /// has it at all yet (<c>Built</c>: false for ConsolePort, whatever the capabilities say).
+    /// has it at all yet (<c>Built</c>: true for each since Wi-Fi wave 2's piece E3 brought ConsolePort, whose guard, the
+    /// console, every build has; a kind a later feature's build lacks whatever the capabilities say would be false).
     /// </summary>
     private static readonly Kind[] Kinds =
     [
@@ -78,7 +79,8 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Bitstream", null, ["bitstream"], true, "bit streams (Ws2812Pin's among them)"),
         new("ChipSharp.Hardware.Storage", null, ["storage"], true, "storage (ESP-IDF has the flash)"),
         new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
-        new("ChipSharp.Hardware.ConsolePort", null, ["console"], false, "console port as bytes"),
+        // ConsolePort on UART0 (and the S3's USB Serial/JTAG port): src/ChipSharp.Runtime.EspIdf/espidf_console_port.c (E3)
+        new("ChipSharp.Hardware.ConsolePort", null, ["console"], true, "console port as bytes"),
     ];
 
     /// <summary>

@@ -57,6 +57,12 @@
   },
   "link": { "heap": "psram" },
   "capabilities": { "heap": "8M" },
+  // In a program that uses Wifi (an ESP-IDF app: the chip's "espIdf" block), the heap in the same PSRAM, which ESP-IDF
+  // brings up at start-up as an octal PSRAM (src/ChipSharp.Runtime.EspIdf/sdkconfig.psram, sdkconfig.psram.octal) and
+  // runs the program's code and constants from (sdkconfig.psram.esp32s3: so the cache stays on, and [Interrupt] handlers
+  // run, while Storage writes the flash); the heap is the largest block ESP-IDF's heap has free of it, up to 8 MB
+  // (espidf_psram.c): the 8 MB less the app's code and constants and the allocator's own bytes. Wi-Fi wave 2, piece E3
+  "espIdf": { "heap": "8M", "psram": "octal" },
   "pins": {
     // the board's addressable RGB LED's data line (a WS2812; not a plain LED: Pin.Output and Pin.Toggle do not light it;
     // ChipSharp.Components' Ws2812Pin does, a bit stream on one of the RMT's TX channels: examples/esp32s3n16r8-rgb-led).

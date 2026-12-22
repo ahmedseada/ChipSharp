@@ -164,7 +164,8 @@
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
-  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF). In a
+  // program that uses Wifi, the partition "storage" to the end of the flash ("espIdf" below), the same erase and write
   "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
   // ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
@@ -182,9 +183,14 @@
   // serial ports UART0-2 with the uart event, I2C and SPI (Wi-Fi wave 2, piece E1: src/ChipSharp.Runtime.EspIdf/
   // espidf_uart.c, espidf_i2c.c, espidf_spi.c), PWM, the ADC and the temperature sensor (piece E2a: espidf_pwm.c,
   // espidf_adc.c), the pulse counters and the bit streams with Ws2812Pin (piece E2b: espidf_pulse_counter.c,
-  // espidf_bitstream.c) are the chip's own above, so the block says nothing of them; the chip has no DAC, in either
-  // build. ADC2's pins (GPIO 11-20: "pinFunctions.adc" below) are the radio's while Wi-Fi is on: chipsharp check refuses
-  // them as constants of Adc.Input and Adc.Read, and the runtime any other (espidf_adc.c)
+  // espidf_bitstream.c), Storage (piece E3: espidf_storage.c, on the partition table's "storage" partition from the end of
+  // the 1.5 MB app partition to the end of the flash, src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs) and ConsolePort
+  // (espidf_console_port.c: UART0 and the USB Serial/JTAG port, as the freestanding build's) are the chip's own above, so
+  // the block says nothing of them; the chip has no DAC, in either build, and no external flash (no "externalFlash"
+  // anywhere: ChipSharp.Hardware.ExternalFlash is the WeAct H743's). ADC2's pins (GPIO 11-20: "pinFunctions.adc" below)
+  // are the radio's while Wi-Fi is on: chipsharp check refuses them as constants of Adc.Input and Adc.Read, and the
+  // runtime any other (espidf_adc.c). A board with a PSRAM names it in its own block ("psram": the N16R8's
+  // esp32s3-n16r8.json), and its heap is then a block of the PSRAM (espidf_psram.c)
   "espIdf": {
     "target": "esp32s3",
     "version": "6.1.1",
@@ -194,7 +200,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "storage": false, "externalFlash": false, "uartControl": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for

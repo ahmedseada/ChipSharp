@@ -10,7 +10,8 @@ namespace ChipSharp.Runtime.EspIdf;
 /// (the ESP32-S3 in Wi-Fi wave 1, the ESP32 in wave 2): what the freestanding esp32s3 runtime gives a program, on
 /// ESP-IDF, which owns the chip (the handoff of 2026-12-20, section 4 B; the Wi-Fi study, section 2).
 /// <list type="bullet">
-/// <item><see cref="Startup"/>: the portable files esp-clang compiles with the program (the Wi-Fi prototype's probe's
+/// <item><see cref="Startup"/>: <see cref="ProgramFileName"/> (what the program's signs change: piece E3) and the portable
+/// files esp-clang compiles with the program (the Wi-Fi prototype's probe's
 /// objects): the hardware contract's header, the console's text, C#'s throw, fmod and the Math methods, floats as text,
 /// strings, the heap and its collector (for a target with a heap), the failures' messages (the Espressif layer's
 /// espressif_failures.c, which also has the stack overflow's, the heap's, chipsharp_hardware_failure and
@@ -28,18 +29,22 @@ namespace ChipSharp.Runtime.EspIdf;
 /// the pulse counters (<see cref="PulseCounterFileName"/>) and the bit streams (<see cref="BitstreamFileName"/>: E2b) with
 /// the header they share (<see cref="PeripheralsHeaderFileName"/>), and PWM (<see cref="PwmFileName"/>), the ADC with the
 /// S3's temperature sensor (<see cref="AdcFileName"/>) and the ESP32's DAC (<see cref="DacFileName"/>) with theirs
-/// (<see cref="AnalogHeaderFileName"/>: piece E2a), in every program of the target whether it calls them or not (ESP-IDF's
+/// (<see cref="AnalogHeaderFileName"/>: piece E2a), Storage (<see cref="StorageFileName"/>), ConsolePort
+/// (<see cref="ConsolePortFileName"/>) and, on a board whose block names a PSRAM, the heap in it (<see cref="PsramFileName"/>:
+/// piece E3), in every program of the target whether it calls them or not (ESP-IDF's
 /// link drops what nothing calls: -Wl,--gc-sections, ESP-IDF v6.1.1's CMakeLists.txt line 291, with -ffunction-sections
 /// and -fdata-sections, tools/cmake/build.cmake line 178), so that the generated component stays the same.</item>
 /// <item><see cref="Sdkconfig"/>: the runtime's lines (<see cref="RuntimeSdkconfigFileName"/>: FreeRTOS at 1 kHz, the
 /// watchdogs off core 1, floats in handlers, stdout's "\n" as it is), the chip's own (<see cref="ChipSdkconfigFileName"/>:
-/// the ESP32's FreeRTOS tick on core timer 1), then Wi-Fi's (<see cref="WifiSdkconfigFileName"/>)
+/// the ESP32's FreeRTOS tick on core timer 1), a PSRAM's (<see cref="PsramSdkconfigFileName"/>: piece E3), then Wi-Fi's
+/// (<see cref="WifiSdkconfigFileName"/>)
 /// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>).</item>
 /// <item><see cref="Components"/>: the HAL components of the peripherals' LL headers (esp_hal_i2c's hal/i2c_ll.h,
 /// esp_hal_gpspi's hal/spi_ll.h, esp_hal_pcnt's hal/pcnt_ll.h, esp_hal_rmt's hal/rmt_ll.h; hal/uart_ll.h and hal/gpio_ll.h
 /// come with esp_hw_support, which every component requires), on a target whose ESP-IDF build has I2C, SPI, the pulse
-/// counters and the bit streams, for every program of it; and esp_hal_ledc (hal/ledc_ll.h) and esp_hal_ana_conv
-/// (hal/adc_ll.h, hal/dac_ll.h, hal/temperature_sensor_ll.h) where it has PWM, the ADC or the DAC.</item>
+/// counters and the bit streams, for every program of it; esp_hal_ledc (hal/ledc_ll.h) and esp_hal_ana_conv
+/// (hal/adc_ll.h, hal/dac_ll.h, hal/temperature_sensor_ll.h) where it has PWM, the ADC or the DAC; esp_partition where it
+/// has Storage, and on the S3 esp_hal_usb (hal/usb_serial_jtag_ll.h, ConsolePort's second port: piece E3).</item>
 /// </list>
 /// The program's own handlers of the target's events are its objects' (chipsharp_isr_irq&lt;n&gt;, with n the target's
 /// "interrupts" table's "irq"); the glue calls them from the interrupts it allocates on the program's core.
@@ -86,6 +91,60 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>The bit streams (the RMT), which Ws2812Pin uses: the "bitstream" capability's functions (piece E2b).</summary>
     public const string BitstreamFileName = "espidf_bitstream.c";
+
+    /// <summary>Storage on the partition table's "storage" partition: the "storage" capability's functions (Wi-Fi wave 2, piece E3).</summary>
+    public const string StorageFileName = "espidf_storage.c";
+
+    /// <summary>ConsolePort, the console's port as raw bytes: "The console's port" (guard "console"), piece E3.</summary>
+    public const string ConsolePortFileName = "espidf_console_port.c";
+
+    /// <summary>The managed heap in the board's PSRAM, for a target whose "espIdf" block names one (piece E3).</summary>
+    public const string PsramFileName = "espidf_psram.c";
+
+    /// <summary>
+    /// The part esp-clang compiles with the program, in its folder, so that it sees the signs the code generators add for
+    /// a part the program uses (chipsharp_console_port.h: ChipSharp.Abstractions' ConsolePortRuntime), which the glue, the
+    /// same for every program of a board, cannot (piece E3).
+    /// </summary>
+    public const string ProgramFileName = "espidf_program.c";
+
+    /// <summary>
+    /// The sdkconfig lines of a target whose "espIdf" block names a PSRAM (<c>"psram"</c>: "octal" or "quad"): ESP-IDF's
+    /// PSRAM, for the managed heap (piece E3).
+    /// </summary>
+    public const string PsramSdkconfigFileName = "sdkconfig.psram";
+
+    /// <summary>The sdkconfig lines of a block whose PSRAM is "octal", after <see cref="PsramSdkconfigFileName"/>'s.</summary>
+    public const string OctalPsramSdkconfigFileName = "sdkconfig.psram.octal";
+
+    /// <summary>The PSRAMs the block's <c>"psram"</c> may name: "octal" (eight lines), "quad" (four, ESP-IDF's default).</summary>
+    public static IReadOnlyList<string> PsramModes { get; } = ["octal", "quad"];
+
+    /// <summary>
+    /// The PSRAM sdkconfig lines of one chip alone, after <see cref="PsramSdkconfigFileName"/>'s: "sdkconfig.psram." and the
+    /// chip file's <c>"espIdf.target"</c>, when the runtime has such a file (the S3's: the program run from the PSRAM, so
+    /// that the cache stays on while the flash is written); none for the ESP32.
+    /// </summary>
+    public static string ChipPsramSdkconfigFileName(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return PsramSdkconfigFileName + "." + (target.Setting("espIdf.target") ?? "");
+    }
+
+    /// <summary>
+    /// The PSRAM <paramref name="target"/>'s "espIdf" block names (<c>"psram"</c>: one of <see cref="PsramModes"/>), or null
+    /// when it names none: the managed heap is then a static block of internal RAM.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It names another.</exception>
+    public static string? Psram(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var mode = target.Setting("espIdf.psram");
+        return mode is null || PsramModes.Contains(mode, StringComparer.Ordinal)
+            ? mode
+            : throw new ChipSharpException($"Target '{target.Name}': 'espIdf.psram' is \"{mode}\"; it is one of " +
+                $"{string.Join(", ", PsramModes)}, the board's PSRAM, or absent for a board without one.");
+    }
 
     /// <summary>The sdkconfig lines every ESP-IDF build of this runtime has.</summary>
     public const string RuntimeSdkconfigFileName = "sdkconfig.runtime";
@@ -137,6 +196,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         return new RuntimeSources(
         [
             Source(HardwareContract.HeaderFileName), .. Portable.Select(Source), .. target.HasHeap ? Heap.Select(Source) : [],
+            // what the glue cannot see (Wi-Fi wave 2, piece E3): an object with nothing in it for a program without a sign
+            Source(ProgramFileName),
         ]);
     }
 
@@ -165,6 +226,13 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. HardwareContract.Has(target, "adc") ? new[] { AdcFileName } : [],
             .. HardwareContract.Has(target, "dac") ? new[] { DacFileName } : [],
         ];
+        // Storage, ConsolePort (on the serial ports' port 0) and the heap in the PSRAM (Wi-Fi wave 2, piece E3), likewise
+        string[] more =
+        [
+            .. HardwareContract.Has(target, "storage") ? new[] { StorageFileName } : [],
+            .. HardwareContract.Has(target, "console") && HardwareContract.Has(target, "uart") ? new[] { ConsolePortFileName } : [],
+            .. Psram(target) is not null ? new[] { PsramFileName } : [],
+        ];
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
@@ -176,6 +244,7 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. peripherals.Select(Source),
             .. analog.Length > 0 ? new[] { Source(AnalogHeaderFileName) } : [],
             .. analog.Select(Source),
+            .. more.Select(Source),
         ]);
     }
 
@@ -204,8 +273,21 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. HardwareContract.Has(target, "adc") || HardwareContract.Has(target, "dac") ? new[] { "esp_hal_ana_conv" } : [],
             .. HardwareContract.Has(target, "pulseCounter") ? new[] { "esp_hal_pcnt" } : [],
             .. HardwareContract.Has(target, "bitstream") ? new[] { "esp_hal_rmt" } : [],
+            // E3: esp_partition.h is esp_partition's (its CMakeLists.txt: INCLUDE_DIRS "include", REQUIRES esp_blockdev);
+            // hal/usb_serial_jtag_ll.h, the S3's ConsolePort's second port, esp_hal_usb's (INCLUDE_DIRS "<chip>/include",
+            // REQUIRES soc hal); soc/uart_pins.h, esp_log.h and esp_heap_caps.h come with every component (soc, log, heap)
+            .. HardwareContract.Has(target, "storage") ? new[] { "esp_partition" } : [],
+            .. HardwareContract.Has(target, "console") && HardwareContract.Has(target, "uart") && UsbSerialJtag(target)
+                ? new[] { "esp_hal_usb" } : [],
         ];
     }
+
+    /// <summary>
+    /// True when the target's chip has the USB Serial/JTAG controller its ConsolePort writes and reads beside UART0, as the
+    /// freestanding build's (the ESP32-S3: ESP-IDF's soc_caps.h SOC_USB_SERIAL_JTAG_SUPPORTED; the ESP32 has none).
+    /// </summary>
+    private static bool UsbSerialJtag(TargetDescription target) =>
+        string.Equals(target.Setting("espIdf.target"), "esp32s3", StringComparison.Ordinal);
 
     public IReadOnlyList<string> Sdkconfig(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
     {
@@ -216,8 +298,22 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         [
             .. Lines(RuntimeSdkconfigFileName),
             .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
+            // a board with a PSRAM (Wi-Fi wave 2, piece E3): every program of it, so that they share one ESP-IDF build
+            .. Psram(target) is { } psram ? PsramLines(target, psram) : [],
             .. features.Contains(EspIdfBuild.Wifi) ? Lines(WifiSdkconfigFileName) : [],
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(OpenethFileName) : [],
+        ];
+    }
+
+    /// <summary>The PSRAM's sdkconfig lines: <see cref="PsramSdkconfigFileName"/>'s, the mode's and the chip's.</summary>
+    private static IReadOnlyList<string> PsramLines(TargetDescription target, string psram)
+    {
+        var chip = ChipPsramSdkconfigFileName(target);
+        return
+        [
+            .. Lines(PsramSdkconfigFileName),
+            .. psram == "octal" ? Lines(OctalPsramSdkconfigFileName) : [],
+            .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
         ];
     }
 
@@ -251,6 +347,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .Append("#define CHIPSHARP_TASK_PRIORITY ").Append(Invariant(priority)).Append('\n')
             .Append("#define CHIPSHARP_STACK_BYTES ").Append(Invariant(stack)).Append('\n')
             .Append("#define CHIPSHARP_HEAP_BYTES ").Append(Invariant(target.HeapSize ?? 0)).Append('\n')
+            // the heap a block of the board's PSRAM, up to CHIPSHARP_HEAP_BYTES (espidf_psram.c: Wi-Fi wave 2, piece E3)
+            .Append(Psram(target) is not null && (target.HeapSize ?? 0) > 0 ? "#define CHIPSHARP_HEAP_PSRAM 1\n" : "")
             .Append("#define CHIPSHARP_TIMER_EVENT ").Append(EventEntry(target, "timer")).Append('\n')
             .Append("#define CHIPSHARP_PIN_EVENT ").Append(EventEntry(target, "pin")).Append('\n')
             // the uart event's, where the ESP-IDF build has the serial ports (UartFileName, which alone names it)

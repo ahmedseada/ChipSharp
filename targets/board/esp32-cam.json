@@ -67,6 +67,13 @@
   },
   "link": { "heap": ["psram", "sram1"] },
   "capabilities": { "heap": "4224K" },
+  // In a program that uses Wifi (an ESP-IDF app: the chip's "espIdf" block), the heap in the same PSRAM, which ESP-IDF
+  // brings up at start-up as a quad PSRAM on its default pins, CS GPIO16 and CLK GPIO17, the board's
+  // (src/ChipSharp.Runtime.EspIdf/sdkconfig.psram); the heap is the largest block ESP-IDF's heap has free of it, up to
+  // 4 MB (espidf_psram.c), and SRAM1 is ESP-IDF's. The -mfix-esp32-psram-cache-issue above goes on the program's objects
+  // there too, and ESP-IDF builds its own code with the same fix (CONFIG_SPIRAM_CACHE_WORKAROUND, its default for the
+  // ESP32's revisions before 3). Wi-Fi wave 2, piece E3
+  "espIdf": { "heap": "4M", "psram": "quad" },
   "clang": {
     // the architecture's flags (targets/arch/xtensa.json; a list replaces the one it inherits, so this is all of them),
     // and esp-clang's fix for the PSRAM cache bug of ESP32 revisions 0 to 2 (a store to the PSRAM lost when an interrupt

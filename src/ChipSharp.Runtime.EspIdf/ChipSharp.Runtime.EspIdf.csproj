@@ -42,6 +42,12 @@
          in the three above (Wi-Fi wave 2, piece E2b) -->
     <EmbeddedResource Include="espidf_pulse_counter.c" LogicalName="espidf_pulse_counter.c" />
     <EmbeddedResource Include="espidf_bitstream.c" LogicalName="espidf_bitstream.c" />
+    <!-- Storage on the partition table's "storage" partition, ConsolePort, and the managed heap in a board's PSRAM
+         (Wi-Fi wave 2, piece E3); the part esp-clang compiles with the program, which sees its signs (espidf_program.c) -->
+    <EmbeddedResource Include="espidf_storage.c" LogicalName="espidf_storage.c" />
+    <EmbeddedResource Include="espidf_console_port.c" LogicalName="espidf_console_port.c" />
+    <EmbeddedResource Include="espidf_psram.c" LogicalName="espidf_psram.c" />
+    <EmbeddedResource Include="espidf_program.c" LogicalName="espidf_program.c" />
     <!-- the runtime's sdkconfig lines; those of a program that uses Wi-Fi, and of the network "openeth" (QEMU's
          OpenCores Ethernet MAC) -->
     <EmbeddedResource Include="sdkconfig.runtime" LogicalName="sdkconfig.runtime" />
@@ -49,5 +55,10 @@
     <EmbeddedResource Include="sdkconfig.esp32" LogicalName="sdkconfig.esp32" />
     <EmbeddedResource Include="sdkconfig.wifi" LogicalName="sdkconfig.wifi" />
     <EmbeddedResource Include="sdkconfig.openeth" LogicalName="sdkconfig.openeth" />
+    <!-- a board whose "espIdf" block names a PSRAM: ESP-IDF's PSRAM for the managed heap; an octal one's mode; the S3's
+         code run from it (Wi-Fi wave 2, piece E3) -->
+    <EmbeddedResource Include="sdkconfig.psram" LogicalName="sdkconfig.psram" />
+    <EmbeddedResource Include="sdkconfig.psram.octal" LogicalName="sdkconfig.psram.octal" />
+    <EmbeddedResource Include="sdkconfig.psram.esp32s3" LogicalName="sdkconfig.psram.esp32s3" />
   </ItemGroup>
 </Project>
