@@ -456,6 +456,8 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c3ChipSimulator.cs"], "tests": ["esp32c3", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
+    // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own
+    { "paths": ["tests/ChipSharp.Clocked/**"], "tests": ["components:"] },
     { "paths": ["tests/**"], "full": true },
 
     // how everything builds: every test
