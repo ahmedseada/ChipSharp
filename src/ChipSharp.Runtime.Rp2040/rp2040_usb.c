@@ -273,8 +273,17 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     return LIVE ? rp2040_uart0_console_read() : chipsharp_usb_read();
 }
 
+#if __has_include("chipsharp_usb_class.h")
+// A program with a keyboard, a mouse or a gamepad (only its build has chipsharp_usb_class.h): whatever it held on the PC
+// is let go when it fails or faults (and when it ends: armv6m_startup.c)
+void chipsharp_usb_class_release(void);
+#endif
+
 void chipsharp_before_halt(void)
 {
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     if (!LIVE)
     {
         chipsharp_usb_flush();
@@ -300,6 +309,9 @@ void chipsharp_isr_hardfault(void)
         }
     }
 
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_release();
+#endif
     for (;;)
     {
         chipsharp_rp2_usb_interrupt();

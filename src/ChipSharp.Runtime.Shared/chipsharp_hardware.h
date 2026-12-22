@@ -621,6 +621,51 @@ void ChipSharp_Runtime_BleSerialFlush(void);
 // BleSerial.Connected: 1 while a phone is connected and subscribed to TX; else 0.
 chipsharp_i32 ChipSharp_Runtime_BleSerialConnected(void) CHIPSHARP_REENTRANT;
 
+// ---- USB HID: ChipSharp.Hardware.UsbKeyboard, UsbMouse and UsbGamepad (usbClasses) ----------------------------------
+//
+// A keyboard, a mouse and a gamepad beside the console on the chip's own USB port, reports of one HID interface
+// (chipsharp_usb_hid.c, the same on every chip that has them). ChipSharp.Library checks every argument first. Each
+// function that changes something waits until the change before it has gone to the PC, 0.1 s at most when the PC takes
+// nothing, so a handler never calls it; before a PC has configured the device it changes nothing. Only a program that uses
+// one has them: its build adds the files (IUsbClassRuntime), and a program without them is built as before.
+
+// UsbKeyboard.Press, Release: the key with the usage number usage (HID Usage Tables 1.5, section 10: 4 to 115, and the
+// modifiers, 224 to 231) held (any down but 0) or not. A seventh key at once, beside the modifiers, is left out.
+void ChipSharp_Runtime_UsbKeyboardKey(chipsharp_i32 usage, chipsharp_i32 down);
+
+// UsbKeyboard.Tap, Type: the key pressed, with the left Shift (any shift but 0), then let go; the keys held stay held.
+void ChipSharp_Runtime_UsbKeyboardTap(chipsharp_i32 usage, chipsharp_i32 shift);
+
+// UsbKeyboard.ReleaseAll: no key held.
+void ChipSharp_Runtime_UsbKeyboardRelease(void);
+
+// UsbKeyboard.NumLock, CapsLock, ScrollLock: the lights the PC has set, bits 0, 1 and 2.
+chipsharp_i32 ChipSharp_Runtime_UsbKeyboardLights(void) CHIPSHARP_REENTRANT;
+
+// UsbKeyboard.IsConnected: 1 while a PC has configured the USB device; else 0.
+chipsharp_i32 ChipSharp_Runtime_UsbKeyboardConnected(void) CHIPSHARP_REENTRANT;
+
+// UsbMouse.Move, Scroll: a movement of x to the right and y down (-32767 to 32767), and of the wheel, up (-127 to 127).
+void ChipSharp_Runtime_UsbMouseMove(chipsharp_i32 x, chipsharp_i32 y, chipsharp_i32 wheel);
+
+// UsbMouse.Press, Release, Click: button 0 to 4 held (any down but 0) or not.
+void ChipSharp_Runtime_UsbMouseButton(chipsharp_i32 button, chipsharp_i32 down);
+
+// UsbMouse.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbMouseConnected(void) CHIPSHARP_REENTRANT;
+
+// UsbGamepad.Press, Release: button 0 to 15 held (any down but 0) or not.
+void ChipSharp_Runtime_UsbGamepadButton(chipsharp_i32 button, chipsharp_i32 down);
+
+// UsbGamepad.LeftStick (stick 0), RightStick (1): where it is, -127 to 127 each way, down positive.
+void ChipSharp_Runtime_UsbGamepadStick(chipsharp_i32 stick, chipsharp_i32 x, chipsharp_i32 y);
+
+// UsbGamepad.DirectionPad: 0 not pressed, 1 up, then clockwise to 8, up and left.
+void ChipSharp_Runtime_UsbGamepadHat(chipsharp_i32 direction);
+
+// UsbGamepad.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbGamepadConnected(void) CHIPSHARP_REENTRANT;
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's

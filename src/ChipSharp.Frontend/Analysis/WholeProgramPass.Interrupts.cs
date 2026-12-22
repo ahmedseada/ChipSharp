@@ -160,7 +160,9 @@ public static partial class WholeProgramPass
                                     ? Unsupported.BleInHandler
                                     : external.DisplayName.StartsWith("ChipSharp.Runtime.Wifi", StringComparison.Ordinal)
                                         ? Unsupported.WifiInHandler
-                                        : Unsupported.WaitInHandler));
+                                        : external.DisplayName.StartsWith("ChipSharp.Runtime.Usb", StringComparison.Ordinal)
+                                            ? Unsupported.UsbClassInHandler
+                                            : Unsupported.WaitInHandler));
                     }
                 }
 

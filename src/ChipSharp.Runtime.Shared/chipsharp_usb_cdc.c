@@ -65,6 +65,21 @@ void chipsharp_usb_wait(void);
 u32 chipsharp_usb_microseconds(void);
 __attribute__((noreturn)) void chipsharp_usb_reboot(void);
 
+// A program with other USB classes beside the console (its build has chipsharp_usb_class.h): chipsharp_usb_class.c's, and
+// the device it is then (chipsharp_usb_class_descriptors.c)
+#if __has_include("chipsharp_usb_class.h")
+extern const u8 chipsharp_usb_class_device[];
+extern const u8 chipsharp_usb_class_configuration[];
+int chipsharp_usb_class_setup(const u8 *setup, const u8 **data, u32 *length, u8 **receive);
+void chipsharp_usb_class_received(u32 count);
+void chipsharp_usb_class_configured(u32 on);
+#define USB_DEVICE chipsharp_usb_class_device
+#define USB_CONFIGURATION chipsharp_usb_class_configuration
+#else
+#define USB_DEVICE chipsharp_usb_device
+#define USB_CONFIGURATION chipsharp_usb_configuration
+#endif
+
 // What chipsharp_usb_setup asks of endpoint 0
 #define USB_STALL 0
 #define USB_SEND 1
@@ -127,7 +142,7 @@ static volatile u32 receive_tail;
 
 static u32 descriptor_length(const u8 *descriptor)
 {
-    return descriptor == chipsharp_usb_configuration ? (u32)descriptor[2] | (u32)descriptor[3] << 8 : descriptor[0];
+    return descriptor == USB_CONFIGURATION ? (u32)descriptor[2] | (u32)descriptor[3] << 8 : descriptor[0];
 }
 
 // GET_DESCRIPTOR: the device, the configuration (with its interfaces and endpoints), the strings 0-2; any other is a
@@ -137,9 +152,9 @@ static const u8 *descriptor(u32 kind, u32 index)
     switch (kind << 8 | index)
     {
     case 0x100u:
-        return chipsharp_usb_device;
+        return USB_DEVICE;
     case 0x200u:
-        return chipsharp_usb_configuration;
+        return USB_CONFIGURATION;
     case 0x300u:
         return chipsharp_usb_languages;
     case 0x301u:
@@ -215,6 +230,9 @@ static int standard_request(u32 type, u32 request, u32 value, u32 index, const u
         }
 
         // the endpoints set up afresh (data toggles DATA0: USB 2.0 9.1.1.5), the port closed until the PC opens it
+#if __has_include("chipsharp_usb_class.h")
+        chipsharp_usb_class_configured(value);
+#endif
         chipsharp_usb_configure(value);
         configuration = (u8)value;
         line_state = 0;
@@ -287,6 +305,13 @@ int chipsharp_usb_setup(const u8 *setup, const u8 **data, u32 *length, u8 **rece
     u32 index = (u32)setup[4] | (u32)setup[5] << 8;
     after_status = AFTER_NOTHING;
     *length = 0;
+#if __has_include("chipsharp_usb_class.h")
+    int answered = chipsharp_usb_class_setup(setup, data, length, receive);
+    if (answered >= 0)
+    {
+        return answered;
+    }
+#endif
     switch (type & TYPE_MASK)
     {
     case TYPE_STANDARD:
@@ -301,6 +326,9 @@ int chipsharp_usb_setup(const u8 *setup, const u8 **data, u32 *length, u8 **rece
 // The data stage of SET_LINE_CODING is in (count bytes of the 7).
 void chipsharp_usb_received(u32 count)
 {
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_received(count);
+#endif
     (void)count;
 }
 
@@ -330,6 +358,9 @@ void chipsharp_usb_bus_reset(void)
     line_state = 0;
     after_status = AFTER_NOTHING;
     send_stuck = 0;
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_configured(0);
+#endif
 }
 
 // ---- The buffers' other ends, for the driver (with the runtime's interrupts masked, or in the USB interrupt) -------------

@@ -32,6 +32,10 @@
 // DATA0 from SET_CONFIGURATION and CLEAR_FEATURE(ENDPOINT_HALT) on. A full IN packet that ends what the console holds is
 // followed by an empty one, so that the PC's read ends (TinyUSB's cdc_device.c, Arduino's USB_Send).
 //
+// A program with other USB classes beside the console (chipsharp_usb_class.h is in its build then) has their endpoints
+// too, the "pipes" of chipsharp_usb_class.c, on endpoints 4 and up: single-buffered as the console's, each buffer 64
+// bytes of the DPRAM after the console's, from 0x240 on (4.1.2.3: buffers are 64-byte aligned).
+//
 // A buffer is handed to the controller as the datasheet's 4.1.2.5.1 asks: its buffer control written without AVAILABLE
 // first, then, a few clk_usb cycles later, with it (TinyUSB waits 12 clk_sys cycles: "should be good for 48*12Mhz").
 //
@@ -153,6 +157,13 @@ static u8 configured;
 static u8 receive_data1, receive_armed, receive_halted;
 static u8 send_data1, send_busy, send_halted, send_empty_owed;
 static u8 acm_halted;
+
+#if __has_include("chipsharp_usb_class.h")
+static void pipes_configure(u32 on);
+static int pipe_halt(u32 endpoint, u32 set);
+static int pipe_halted(u32 endpoint);
+static void pipes_done(u32 done);
+#endif
 
 // ---- Buffers -------------------------------------------------------------------------------------------------------
 
@@ -415,6 +426,9 @@ void chipsharp_usb_configure(u32 on)
     send_empty_owed = 0;
     acm_halted = 0;
     receive_arm();
+#if __has_include("chipsharp_usb_class.h")
+    pipes_configure(on);
+#endif
 }
 
 // SET_FEATURE (set) and CLEAR_FEATURE of ENDPOINT_HALT on one of the function's endpoints: a STALL, or none and its data
@@ -450,7 +464,11 @@ int chipsharp_usb_halt(u32 endpoint, u32 set)
         return 1;
 
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return pipe_halt(endpoint, set);
+#else
         return 0;
+#endif
     }
 }
 
@@ -471,7 +489,11 @@ int chipsharp_usb_halted(u32 endpoint)
     case ENDPOINT_SEND:
         return send_halted;
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return pipe_halted(endpoint);
+#else
         return -1;
+#endif
     }
 }
 
@@ -496,6 +518,192 @@ void chipsharp_usb_receive_ready(void)
 {
     receive_arm();
 }
+
+// ---- The other USB classes' endpoints --------------------------------------------------------------------------------
+//
+// For each pipe of chipsharp_usb_class_endpoints (4 bytes: the IN endpoint, the OUT endpoint, 0 for none, the transfer
+// type, the packet's size), what the console's endpoints do above: an IN packet as soon as the class has one, an OUT
+// packet only while the class has room for it, each endpoint's data toggle, and its STALL.
+
+#if __has_include("chipsharp_usb_class.h")
+extern const u8 chipsharp_usb_class_endpoints[];
+u32 chipsharp_usb_class_take(u32 pipe, volatile u8 *to);
+int chipsharp_usb_class_room(u32 pipe);
+void chipsharp_usb_class_put(u32 pipe, const volatile u8 *from, u32 count);
+void chipsharp_usb_class_cleared(u32 pipe);
+
+#define PIPES 3u
+#define PIPE_IN(p) chipsharp_usb_class_endpoints[4u * (p)]
+#define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
+#define PIPE_TYPE(p) ((u32)chipsharp_usb_class_endpoints[4u * (p) + 2u] << 26)
+#define PIPE_PACKET(p) chipsharp_usb_class_endpoints[4u * (p) + 3u]
+#define PIPE_IN_BUFFER(p) (0x240u + 0x80u * (p))
+#define PIPE_OUT_BUFFER(p) (0x280u + 0x80u * (p))
+#define NO_PACKET 0xffffffffu
+#define STALL_NOW 0xfffffffeu // chipsharp_usb_class_take: the endpoint halts now
+#define ROOM_STALL 2          // chipsharp_usb_class_room: the same
+
+static struct
+{
+    u8 in_data1, in_busy, in_halted, out_data1, out_armed, out_halted;
+} pipes[PIPES];
+
+static void pipe_receive_arm(u32 p)
+{
+    if (!configured || PIPE_OUT(p) == 0 || pipes[p].out_armed || pipes[p].out_halted)
+    {
+        return;
+    }
+
+    int room = chipsharp_usb_class_room(p);
+    if (room == ROOM_STALL)
+    {
+        pipes[p].out_halted = 1;
+        REG(EP_OUT_BUFFER_CONTROL(PIPE_OUT(p))) = BUFFER_STALL;
+    }
+    else if (room != 0)
+    {
+        arm(EP_OUT_BUFFER_CONTROL(PIPE_OUT(p)), PIPE_PACKET(p) | BUFFER_LAST | (pipes[p].out_data1 ? BUFFER_DATA1 : 0));
+        pipes[p].out_data1 ^= 1u;
+        pipes[p].out_armed = 1;
+    }
+}
+
+static void pipe_send_next(u32 p)
+{
+    if (!configured || PIPE_IN(p) == 0 || pipes[p].in_busy || pipes[p].in_halted)
+    {
+        return;
+    }
+
+    u32 count = chipsharp_usb_class_take(p, dpram(PIPE_IN_BUFFER(p)));
+    if (count == STALL_NOW)
+    {
+        pipes[p].in_halted = 1;
+        REG(EP_IN_BUFFER_CONTROL(PIPE_IN(p))) = BUFFER_STALL;
+    }
+    else if (count != NO_PACKET)
+    {
+        arm(EP_IN_BUFFER_CONTROL(PIPE_IN(p)), count | BUFFER_FULL | BUFFER_LAST | (pipes[p].in_data1 ? BUFFER_DATA1 : 0));
+        pipes[p].in_data1 ^= 1u;
+        pipes[p].in_busy = 1;
+    }
+}
+
+// A class has something new for its pipe: a packet to send, room for one, or a STALL.
+void chipsharp_usb_class_ready(u32 pipe)
+{
+    pipe_send_next(pipe);
+    pipe_receive_arm(pipe);
+}
+
+static void pipes_configure(u32 on)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        u32 in = PIPE_IN(p);
+        u32 out = PIPE_OUT(p);
+        if (in != 0)
+        {
+            REG(EP_IN_BUFFER_CONTROL(in)) = 0;
+            REG(EP_IN_CONTROL(in)) = on ? EP_ENABLE | EP_INTERRUPT_PER_BUFFER | PIPE_TYPE(p) | PIPE_IN_BUFFER(p) : 0;
+        }
+
+        if (out != 0)
+        {
+            REG(EP_OUT_BUFFER_CONTROL(out)) = 0;
+            REG(EP_OUT_CONTROL(out)) = on ? EP_ENABLE | EP_INTERRUPT_PER_BUFFER | PIPE_TYPE(p) | PIPE_OUT_BUFFER(p) : 0;
+        }
+
+        pipes[p].in_data1 = 0;
+        pipes[p].in_busy = 0;
+        pipes[p].in_halted = 0;
+        pipes[p].out_data1 = 0;
+        pipes[p].out_armed = 0;
+        pipes[p].out_halted = 0;
+        pipe_receive_arm(p);
+    }
+}
+
+// SET_FEATURE and CLEAR_FEATURE of ENDPOINT_HALT on a pipe's endpoint, as chipsharp_usb_halt; once it is cleared, what
+// the class has next goes (or its STALL again).
+static int pipe_halt(u32 endpoint, u32 set)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        if (PIPE_IN(p) != 0 && endpoint == (PIPE_IN(p) | 0x80u))
+        {
+            REG(EP_IN_BUFFER_CONTROL(PIPE_IN(p))) = set ? BUFFER_STALL : 0;
+            pipes[p].in_halted = (u8)set;
+            pipes[p].in_busy = 0;
+            pipes[p].in_data1 = 0;
+            if (!set)
+            {
+                chipsharp_usb_class_cleared(p);
+            }
+
+            pipe_send_next(p);
+            return 1;
+        }
+
+        if (PIPE_OUT(p) != 0 && endpoint == PIPE_OUT(p))
+        {
+            REG(EP_OUT_BUFFER_CONTROL(PIPE_OUT(p))) = set ? BUFFER_STALL : 0;
+            pipes[p].out_halted = (u8)set;
+            pipes[p].out_armed = 0;
+            pipes[p].out_data1 = 0;
+            pipe_receive_arm(p);
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+static int pipe_halted(u32 endpoint)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        if (PIPE_IN(p) != 0 && endpoint == (PIPE_IN(p) | 0x80u))
+        {
+            return pipes[p].in_halted;
+        }
+
+        if (PIPE_OUT(p) != 0 && endpoint == PIPE_OUT(p))
+        {
+            return pipes[p].out_halted;
+        }
+    }
+
+    return -1;
+}
+
+// The pipes' part of BUFF_STATUS: endpoint n IN is bit 2n, OUT 2n + 1.
+static void pipes_done(u32 done)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        int went = PIPE_IN(p) != 0 && (done & 1u << 2u * PIPE_IN(p)) != 0;
+        int came = PIPE_OUT(p) != 0 && (done & 2u << 2u * PIPE_OUT(p)) != 0 && pipes[p].out_armed;
+        if (came)
+        {
+            u32 count = REG(EP_OUT_BUFFER_CONTROL(PIPE_OUT(p))) & BUFFER_LENGTH;
+            pipes[p].out_armed = 0;
+            chipsharp_usb_class_put(p, dpram(PIPE_OUT_BUFFER(p)), count > PIPE_PACKET(p) ? PIPE_PACKET(p) : count);
+        }
+
+        if (went)
+        {
+            pipes[p].in_busy = 0;
+        }
+
+        if (went || came)
+        {
+            chipsharp_usb_class_ready(p); // a packet that came may have made an answer, and one that went room
+        }
+    }
+}
+#endif
 
 // ---- The bus -------------------------------------------------------------------------------------------------------
 
@@ -544,6 +752,10 @@ void chipsharp_rp2_usb_interrupt(void)
         {
             send_done();
         }
+
+#if __has_include("chipsharp_usb_class.h")
+        pipes_done(done);
+#endif
     }
 
     if ((status & INT_SETUP_REQ) != 0)

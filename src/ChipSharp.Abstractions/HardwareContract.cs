@@ -377,6 +377,35 @@ public static class HardwareContract
         Call("Bluetooth LE serial", "ble", "BleSerialConnected", $"{ChipRuntime}.BleSerialConnected", I32)
             with { Interpreter = false },
 
+        // ChipSharp.Hardware.UsbKeyboard, UsbMouse and UsbGamepad (ChipSharp.Library's ChipRuntime.Usb...): the boards
+        // whose console is the chip's own USB port ("usbClasses": true in their files); a change waits until the one
+        // before it has gone to the PC; the native code's only (see Interpreter). A build adds their files for a program
+        // that uses one alone (UsbClassRuntime)
+        Wait("USB HID", "usbClasses", "UsbKeyboardKey", $"{ChipRuntime}.UsbKeyboardKey", Void, ("usage", I32), ("down", I32))
+            with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbKeyboardTap", $"{ChipRuntime}.UsbKeyboardTap", Void, ("usage", I32),
+            ("shift", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbKeyboardRelease", $"{ChipRuntime}.UsbKeyboardRelease", Void)
+            with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbKeyboardLights", $"{ChipRuntime}.UsbKeyboardLights", I32)
+            with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbKeyboardConnected", $"{ChipRuntime}.UsbKeyboardConnected", I32)
+            with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbMouseMove", $"{ChipRuntime}.UsbMouseMove", Void, ("x", I32), ("y", I32),
+            ("wheel", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbMouseButton", $"{ChipRuntime}.UsbMouseButton", Void, ("button", I32),
+            ("down", I32)) with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbMouseConnected", $"{ChipRuntime}.UsbMouseConnected", I32)
+            with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbGamepadButton", $"{ChipRuntime}.UsbGamepadButton", Void, ("button", I32),
+            ("down", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbGamepadStick", $"{ChipRuntime}.UsbGamepadStick", Void, ("stick", I32), ("x", I32),
+            ("y", I32)) with { Interpreter = false },
+        Wait("USB HID", "usbClasses", "UsbGamepadHat", $"{ChipRuntime}.UsbGamepadHat", Void, ("direction", I32))
+            with { Interpreter = false },
+        Call("USB HID", "usbClasses", "UsbGamepadConnected", $"{ChipRuntime}.UsbGamepadConnected", I32)
+            with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),
