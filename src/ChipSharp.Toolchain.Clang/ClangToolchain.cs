@@ -176,7 +176,8 @@ public sealed class ClangToolchain : IToolchain
             $"--target={settings.Triple}", .. settings.ProcessorFlags(Options.Driver), .. settings.ClangFlags, .. Options.ExtraFlags,
             .. LinkerScript.HeapRegionsFlags(settings), .. extraFlags,
         ];
-        return [.. Compile(compiler, flags, code, sources, folder).Select(o => Path.GetFullPath(Path.Combine(folder, o)))];
+        return [.. Compile(compiler, flags, code, sources, folder, settings.IsAvr)
+            .Select(o => Path.GetFullPath(Path.Combine(folder, o)))];
     }
 
     private LinkedBinary BuildPcProgram(GeneratedCode code, TargetDescription target)
@@ -195,7 +196,7 @@ public sealed class ClangToolchain : IToolchain
         [
             .. flags,
             NoUnusedArguments,
-            .. Compile(clang, flags, code, sources, folder),
+            .. Compile(clang, flags, code, sources, folder, isAvr: false),
             .. libraries,
             "-o", program,
             .. isWindows
@@ -253,7 +254,7 @@ public sealed class ClangToolchain : IToolchain
             // a heap in several regions: where they are, for the heap's C (only such a build has these)
             .. LinkerScript.HeapRegionsFlags(settings),
         ];
-        var objects = Compile(compiler, flags, code, sources, folder);
+        var objects = Compile(compiler, flags, code, sources, folder, settings.IsAvr);
         if (settings.Flash is not null)
         {
             // the program's code and constants to the flash: its own object's sections (those of the .ll files) renamed
@@ -400,10 +401,11 @@ public sealed class ClangToolchain : IToolchain
     /// <summary>
     /// Compiles each of <paramref name="sources"/> into an object file of its own (&lt;file&gt;.o, next to it), several
     /// at once; one the build cache has is linked from there instead. Returns the objects in the order of the sources:
-    /// linked in that order, they make the program clang makes from the sources themselves in one go.
+    /// linked in that order, they make the program clang makes from the sources themselves in one go. For an AVR
+    /// (<paramref name="isAvr"/>), each is looked at first for the products LLVM loses there (<see cref="AvrProducts"/>).
     /// </summary>
     private List<string> Compile(string clang, IReadOnlyList<string> flags, GeneratedCode code,
-        IReadOnlyList<string> sources, string folder)
+        IReadOnlyList<string> sources, string folder, bool isAvr)
     {
         var texts = code.Files.ToDictionary(file => file.FileName, file => file.Content, StringComparer.OrdinalIgnoreCase);
 
@@ -424,6 +426,13 @@ public sealed class ClangToolchain : IToolchain
                 await Compiles.WaitAsync().ConfigureAwait(false);
                 try
                 {
+                    if (isAvr && !Path.GetExtension(sources[i]).Equals(".s", StringComparison.OrdinalIgnoreCase)
+                        && await MakeWithProducts(clang, [.. flags, NoUnusedArguments], sources[i], objects[i], folder)
+                            .ConfigureAwait(false))
+                    {
+                        return;
+                    }
+
                     await RunAsync(clang, arguments, folder).ConfigureAwait(false);
                 }
                 finally
@@ -438,13 +447,50 @@ public sealed class ClangToolchain : IToolchain
                 return;
             }
 
-            var key = ObjectCache.Key(clang, ".o", [.. arguments, texts[sources[i]], .. headers]);
+            var key = ObjectCache.Key(clang, ".o",
+                [.. arguments, .. isAvr ? [AvrProducts.CacheKey] : Array.Empty<string>(), texts[sources[i]], .. headers]);
             objects[i] = await _cache.GetAsync(key, Path.Combine(folder, objects[i]), Make).ConfigureAwait(false);
         }
 
         // the first source that fails (in their order, as when clang compiles them in one go) is the error
         Task.WhenAll(Enumerable.Range(0, sources.Count).Select(i => Task.Run(() => CompileOne(i)))).GetAwaiter().GetResult();
         return objects;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it loses a product
+    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where that cannot be done, without LLVM's register
+    /// coalescer. False when it loses none: then it is compiled as ever.
+    /// </summary>
+    private static async Task<bool> MakeWithProducts(string clang, IReadOnlyList<string> flags, string source, string target,
+        string folder)
+    {
+        var assembly = target + ".s";
+        await RunAsync(clang, [.. flags, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
+        var path = Path.Combine(folder, assembly);
+        if (!AvrProducts.Repair(await File.ReadAllTextAsync(path).ConfigureAwait(false), out var repaired))
+        {
+            return false;
+        }
+
+        if (repaired is not null)
+        {
+            await File.WriteAllTextAsync(path, repaired).ConfigureAwait(false);
+            await RunAsync(clang, [.. flags, "-c", assembly, "-o", target], folder).ConfigureAwait(false);
+            return true;
+        }
+
+        IReadOnlyList<string> without = [.. flags, .. AvrProducts.WithoutCoalescer];
+        await RunAsync(clang, [.. without, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
+        if (AvrProducts.Loses(await File.ReadAllTextAsync(path).ConfigureAwait(false)))
+        {
+            throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
+                "fault of its AVR code generator that ChipSharp cannot put right here. Methods with fewer variables, or smaller " +
+                "structs and arrays on the stack, avoid it.");
+        }
+
+        await RunAsync(clang, [.. without, "-c", source, "-o", target], folder).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
