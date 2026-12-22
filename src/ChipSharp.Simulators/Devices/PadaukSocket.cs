@@ -159,6 +159,7 @@ public sealed partial class PadaukSocket
     private readonly int[] _memory = [];
     private readonly (GpioPort Port, int Bit) _pa3, _pa6;
     private readonly (GpioPort Port, int Bit)? _pa4, _boost, _vddPin, _vppPin;
+    private readonly Dictionary<(GpioPort Port, int Bit), bool> _watched = []; // each watched pin's level, as last taken
     private readonly RcFilter _vddFilter, _vppFilter;
     private readonly double?[] _dac = [null, null];
     private readonly bool _dacs; // the chip is chipsim's ESP32, whose DACs are on GPIO25 and GPIO26
@@ -183,6 +184,12 @@ public sealed partial class PadaukSocket
         _vddPin = option.Vdd.Pin is null ? null : pin(option.Vdd.Pin);
         _vppPin = option.Vpp.Pin is null ? null : pin(option.Vpp.Pin);
         _boostOn = _boost is null;
+        // the pins whose changes the socket takes (padauk-socket.mjs's watched), each low until it takes a change
+        foreach (var watched in new[] { _pa3, _pa4, _vddPin, _vppPin, _boost }.OfType<(GpioPort, int)>())
+        {
+            _watched[watched] = false;
+        }
+
         // chipsim's ESP32 (EspXtensaChip with the ESP32's map, its EspDac): the one chip named so
         _dacs = chip.Name == "ESP32";
         var tau = option.RcMilliseconds * 1e6;
@@ -269,7 +276,7 @@ public sealed partial class PadaukSocket
             }
         }
 
-        chip.PinLevelChanged += socket.PinChanged;
+        chip.PinLevelChanged += socket.PinLevelChanged;
         chip.AnalogOutputChanged += socket.AnalogOutputChanged;
         socket.CheckPower();
         return socket;
@@ -384,10 +391,21 @@ public sealed partial class PadaukSocket
 
     // ---- the pins ----
 
-    private void PinChanged(GpioPort port, int bit, bool high)
+    // A pin's level changed: a watched pin's level, as attachPadaukRp2's listener takes it (Level), goes to the socket
+    // when it is not the one the socket last took, as that listener's does; other pins' changes are not the socket's.
+    private void PinLevelChanged(GpioPort port, int bit, bool _)
+    {
+        var at = (port, bit);
+        if (_watched.TryGetValue(at, out var before) && Level(at) is var high && high != before)
+        {
+            _watched[at] = high;
+            PinChanged(at, high);
+        }
+    }
+
+    private void PinChanged((GpioPort Port, int Bit) at, bool high)
     {
         var now = _chip.Nanoseconds;
-        var at = (port, bit);
         if (at == _boost || at == _vddPin || at == _vppPin)
         {
             if (at == _boost)
