@@ -1,20 +1,12 @@
-booting {program} (131 UF2 blocks), running 120000 ms of simulated time
-[     2.198 ms] UART0 baud 116604
-[     2.198 ms] UART0 baud 115207
-[     2.198 ms] GPIO0 input pull-down
-[     2.201 ms] UART0: Heat to 20.0 C
-[     2.379 ms] UART0: Heat to 21.0 C
-[     2.434 ms] UART0: 'x' is no number
-[     2.510 ms] UART0: Cool to 21.0 C
-[     2.689 ms] UART0: Cool to 18.0 C
-[     2.727 ms] UART0: unknown command: jump
-[     2.843 ms] UART0: kitchen | 19.2 C|None
-[     2.945 ms] UART0: attic   | 24.5 C|TooHot
-[     3.078 ms] UART0:         | 12.0 C|TooCold, Sensor
-[     3.132 ms] UART0: kitchen | 19.2 C|None | attic   | 24.5 C|TooHot |         | 12.0 C|TooCold, Sensor | 
-[     3.159 ms] UART0: TooHot, Sensor
-[     3.298 ms] UART0: ThErMoStAt has 1 capital, 10 letters, ends with 't'
-[     3.344 ms] UART0: ...Thermometer True True
-[   234.727 ms] UART0: 58890 characters, the last: reading 2999: 24.9 C
-[   234.887 ms] UART0: 10 parts in the log, still there
-[   234.888 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (39 UF2 blocks), running 60000 ms of simulated time
+[     0.038 ms] UART0 baud 116604
+[     0.039 ms] UART0 baud 115207
+[     0.039 ms] GPIO0 input pull-down
+[     0.040 ms] UART0: 99
+[     0.046 ms] UART0: 139
+[     0.055 ms] UART0: 27
+[     0.063 ms] UART0: 40
+[     6.005 ms] UART0: 175000
+[     6.014 ms] UART0: 465
+[     6.015 ms] UART0: True
+[     6.015 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

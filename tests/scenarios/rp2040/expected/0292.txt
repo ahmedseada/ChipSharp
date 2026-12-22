@@ -1,9 +1,23 @@
-booting {program} (11 UF2 blocks), running 200 ms of simulated time
-[     0.021 ms] GPIO10 input pull-down
-[     0.021 ms] GPIO10 low
-[     0.021 ms] GPIO10 high
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.051 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 20 does not count: call PulseCounter.Open(20) first.
-[     0.051 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100005b8, e.g. a division by zero
+booting {program} (83 UF2 blocks), running 1600 ms of simulated time
+[     0.035 ms] GPIO25 input pull-down
+[     0.036 ms] GPIO25 low
+[     0.037 ms] GPIO17 input pull-down
+[     0.038 ms] GPIO17 low
+[     0.038 ms] GPIO17 high
+[     0.043 ms] GPIO18 input pull-down
+[     0.044 ms] GPIO19 input pull-down
+[     0.044 ms] GPIO16 input pull-down
+[     1.046 ms] SPI0 mode 0, 398089 Hz
+[     1.049 ms] GPIO17 low
+[  1007.864 ms] GPIO17 high
+[  1007.867 ms] UART0 baud 116604
+[  1007.867 ms] UART0 baud 115207
+[  1007.867 ms] GPIO0 input pull-down
+[  1007.874 ms] UART0: No SD card to log on: NoCard
+[  1007.874 ms] GPIO25 high
+[  1107.875 ms] GPIO25 low
+[  1207.874 ms] GPIO25 high
+[  1307.875 ms] GPIO25 low
+[  1407.876 ms] GPIO25 high
+[  1507.877 ms] GPIO25 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed

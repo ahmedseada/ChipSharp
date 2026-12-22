@@ -1,21 +1,18 @@
-booting {program} (186 UF2 blocks), running 120000 ms of simulated time
-[     9.658 ms] UART0 baud 116604
-[     9.658 ms] UART0 baud 115207
-[     9.658 ms] GPIO0 input pull-down
-[     9.671 ms] UART0: busiest lane: 2 with 31 cars
-[     9.734 ms] UART0: min 7, max 31, total 69
-[     9.841 ms] UART0: (7, 31, 69)
-[     9.988 ms] UART0: Red 2s; Green 8s; Green 4s; Yellow 1s; Red 6s; Green 8s; 
-[    10.004 ms] UART0: north 31, south 12
-[    10.007 ms] UART0: True
-[    10.013 ms] UART0: False
-[    10.061 ms] UART0: True -1
-[    10.126 ms] UART0: True
-[    11.503 ms] UART0: 21 False
-[    11.808 ms] UART0: 0 11 22 
-[    12.170 ms] UART0: bus, north, south, east (4)
-[    12.491 ms] UART0: (62, south)
-[    12.550 ms] UART0: (24, north)
-[    12.610 ms] UART0: (23, east)
-[    12.647 ms] UART0: fullest: south at 62%
-[    12.648 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (110 UF2 blocks), running 60000 ms of simulated time
+[     0.160 ms] UART0 baud 116604
+[     0.160 ms] UART0 baud 115207
+[     0.161 ms] GPIO0 input pull-down
+[     0.165 ms] UART0: volume = 7
+[     0.171 ms] UART0: name = radio
+[     0.181 ms] UART0: on = True
+[     0.214 ms] UART0: gain = 1.5
+[     0.226 ms] UART0: True radio
+[     0.247 ms] UART0: 1
+[     0.250 ms] UART0: two
+[     0.259 ms] UART0: 3
+[     0.266 ms] UART0: c
+[     0.288 ms] UART0: True False 1 2
+[     0.327 ms] UART0: 456
+[     0.362 ms] UART0: [1, a]
+[     0.383 ms] UART0: [2, b]
+[     0.384 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

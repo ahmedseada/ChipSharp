@@ -1,10 +1,8 @@
-read 2
-timed out on pin 3 (SensorTimeout)
-bad reading at 4 (SensorException)
-throw null: Object reference not set to an instance of an object.
-attempt 2
-NotImplementedException: The method or operation is not implemented.
-no throw
-fine
-caught FormatException: The input string '?' was not in a correct format.
-other InvalidCastException
+1052660
+number 0
+776 Index was outside the bounds of the array.
+1067 Index was outside the bounds of the array.
+1358 Index was outside the bounds of the array.
+number 1500
+1552 Index was outside the bounds of the array.
+2813 Index was outside the bounds of the array.

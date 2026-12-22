@@ -1,6 +1,2 @@
-chip id 0x58
-asleep: 524288
-adc_T 519888, adc_P 415148
-t_fine 128422, temperature 25.08 C
-pressure 100656 Pa (32-bit)
-pressure 25767233 / 256 = 100653.25 Pa (64-bit)
+True
+done

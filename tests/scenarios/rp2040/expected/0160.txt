@@ -1,23 +1,12 @@
-booting {program} (21 UF2 blocks), running 100 ms of simulated time
-[     0.025 ms] GPIO18 input pull-down
-[     0.025 ms] GPIO19 input pull-down
-[     0.026 ms] GPIO17 input pull-down
-[     0.026 ms] GPIO17 low
-[     0.026 ms] GPIO17 high
-[     0.026 ms] GPIO17 low
-[     0.027 ms] SPI0 mode 1, 992063 Hz
-[     0.027 ms] SPI0 MCP4822 SPI mode 1: the chip takes mode 0 or 3
-[     0.027 ms] GPIO17 high
-[     0.027 ms] SPI0 MCP4822 a select of 1 byte: not 16 bits, ignored
-[     0.027 ms] GPIO17 low
-[     0.029 ms] GPIO17 high
-[     0.029 ms] SPI0 MCP4822 a select of 3 bytes: the first 16 bits taken, the rest ignored
-[     0.029 ms] SPI0 MCP4822 A: code 0, gain 1x, on: 0.000 V
-[     0.029 ms] GPIO17 low
-[     0.030 ms] GPIO17 high
-[     0.030 ms] SPI0 MCP4822 A: code 4000, gain 1x, on: 2.000 V
-[     0.031 ms] UART0 baud 116604
-[     0.031 ms] UART0 baud 115207
-[     0.032 ms] GPIO0 input pull-down
-[     0.033 ms] UART0: done
-[     0.033 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (30 UF2 blocks), running 500 ms of simulated time
+[     0.033 ms] UART1 baud 9609
+[     0.033 ms] UART1 baud 9600
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[    50.000 ms] input: UART1 "$GPGSV,1,1,00*78\r\n$GNRMC,123519.00,A,4807.03800,N,01131.00000,E,0.022,,291126,,,A*6E\r\n$GPGGA,123519.00,4807.03800,S,01131.00000,W,1,08,0.9,545.4,M,46.9,M,,*66\r\n"
+[   216.441 ms] UART0 baud 116604
+[   216.441 ms] UART0 baud 115207
+[   216.441 ms] GPIO0 input pull-down
+[   216.521 ms] UART0: True -481173000 -115166666 8 90
+[   216.578 ms] UART0: 123519 291126 54540 2 1
+[   216.579 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

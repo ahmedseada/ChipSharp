@@ -1,7 +1,5 @@
-before
-caught System.DivideByZeroException: Attempted to divide by zero.
-own message
-InvalidOperationException
-Operation is not valid due to the current state of the object.
-nothing thrown
-after
+0 False False
+True False 2000-01-01 00:00:00
+00:00:00
+23:00
+False 0

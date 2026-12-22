@@ -1,10 +1,2 @@
--50
--7
-0
-3
-3
-19
-42
-100
-2470
-11122
+start
+Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 has UART0 and UART1; there is no UART2. (Parameter 'port')

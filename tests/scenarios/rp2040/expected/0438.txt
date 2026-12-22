@@ -1,38 +1,20 @@
-booting {program} (81 UF2 blocks), running 120000 ms of simulated time
-[     2.297 ms] UART0 baud 116604
-[     2.297 ms] UART0 baud 115207
-[     2.297 ms] GPIO0 input pull-down
-[     2.330 ms] UART0: circle: shape 4 at 5,5 with 0 sides, area 12
-[     2.371 ms] UART0: shape 3 at 2,0 with 4 sides, area 10
-[     2.413 ms] UART0: square: shape 2 at 1,1 with 4 sides, area 9
-[     2.453 ms] UART0: shape 1 at 0,0 with 3 sides, area 6
-[     2.469 ms] UART0: total area 37
-[     2.571 ms] UART0: 400 scaled to 48 is a big circle
-[     2.688 ms] UART0: 304 scaled to 40 measuring 28 is a wide rectangle
-[     2.792 ms] UART0: 9002 scaled to 36 measuring 24 is a square
-[     2.889 ms] UART0: 103 measuring 10 is another shape
-[     2.893 ms] UART0: True
-[     2.905 ms] UART0: False
-[     2.916 ms] UART0: True
-[     2.925 ms] UART0: True
-[     2.936 ms] UART0: True
-[     2.949 ms] UART0: True
-[     2.991 ms] UART0: shape 3 at 3,1 with 4 sides, area 40
-[     2.996 ms] UART0: False
-[     2.997 ms] UART0: True
-[     3.002 ms] UART0: True
-[     3.017 ms] UART0: nothing
-[     3.077 ms] UART0: True
-[     3.091 ms] UART0: False
-[     3.093 ms] UART0: True
-[     3.110 ms] UART0: False
-[     3.118 ms] UART0: True
-[     3.126 ms] UART0: True
-[     3.138 ms] UART0: True
-[     3.150 ms] UART0: False
-[     3.229 ms] UART0: True True True False
-[     3.257 ms] UART0: 1 0 -1
-[     3.309 ms] UART0: 1
-[     3.357 ms] UART0: announcing square: shape 2 at 1,1 with 4 sides, area 36
-[     3.400 ms] UART0: square: shape 2 at 1,1 with 4 sides, area 36
-[     3.402 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (131 UF2 blocks), running 120000 ms of simulated time
+[     2.198 ms] UART0 baud 116604
+[     2.198 ms] UART0 baud 115207
+[     2.198 ms] GPIO0 input pull-down
+[     2.201 ms] UART0: Heat to 20.0 C
+[     2.379 ms] UART0: Heat to 21.0 C
+[     2.434 ms] UART0: 'x' is no number
+[     2.510 ms] UART0: Cool to 21.0 C
+[     2.689 ms] UART0: Cool to 18.0 C
+[     2.727 ms] UART0: unknown command: jump
+[     2.843 ms] UART0: kitchen | 19.2 C|None
+[     2.945 ms] UART0: attic   | 24.5 C|TooHot
+[     3.078 ms] UART0:         | 12.0 C|TooCold, Sensor
+[     3.132 ms] UART0: kitchen | 19.2 C|None | attic   | 24.5 C|TooHot |         | 12.0 C|TooCold, Sensor | 
+[     3.159 ms] UART0: TooHot, Sensor
+[     3.298 ms] UART0: ThErMoStAt has 1 capital, 10 letters, ends with 't'
+[     3.344 ms] UART0: ...Thermometer True True
+[   234.727 ms] UART0: 58890 characters, the last: reading 2999: 24.9 C
+[   234.887 ms] UART0: 10 parts in the log, still there
+[   234.888 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

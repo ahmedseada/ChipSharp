@@ -1,12 +1,9 @@
-digit 0
-digit 1
-digit 2
-digit 3
-digit 4
-digit 5
-digit 6
-digit 7
-digit 8
-digit 9
-digit 0
-digit 1
+servo at 0 degrees
+servo at 45 degrees
+servo at 90 degrees
+servo at 135 degrees
+servo at 180 degrees
+servo at 135 degrees
+servo at 90 degrees
+servo at 45 degrees
+servo at 0 degrees

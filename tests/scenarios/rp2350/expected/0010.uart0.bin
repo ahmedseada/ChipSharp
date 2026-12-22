@@ -1,1 +1,3 @@
-servo at 0 degrees
+knob 0.000 V, LED 0%
+knob 1.650 V, LED 50%
+knob 3.299 V, LED 100%

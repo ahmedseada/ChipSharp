@@ -1,15 +1,1 @@
-7
-10
-100
-385
-2397
-25
-8
-7
-7
-8
-250
-251
-3000000000
--4000000000
-7
+Unhandled exception. System.InvalidOperationException: I2C1 is not open: call I2c.Open(1, sda, scl, frequency) first.

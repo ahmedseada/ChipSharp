@@ -1,2 +1,5 @@
-2
-Unhandled exception. System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
+MAX31855: 21.75 C (the chip 24.06 C), MAX6675: 22.00 C
+MAX31855: -0.25 C (the chip -3.00 C), MAX6675: 22.00 C
+MAX31855: 75.50 C (the chip 25.00 C), MAX6675: 22.25 C
+MAX31855: no thermocouple, MAX6675: 22.25 C
+MAX31855: no thermocouple, MAX6675: 22.25 C

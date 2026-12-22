@@ -1,6 +1,11 @@
-booting {program} (8 UF2 blocks), running 60000 ms of simulated time
-[     0.030 ms] UART0 baud 116604
-[     0.030 ms] UART0 baud 115207
-[     0.030 ms] GPIO0 input pull-down
-[     0.031 ms] UART0: 1764
-[     0.031 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (21 UF2 blocks), running 20 ms of simulated time
+[     0.372 ms] GPIO7 input pull-down
+[     0.377 ms] WS2812 GPIO7 a 1 is high 1088 ns: a WS2812B-V5 wants high 580 to 1000 ns
+[     0.377 ms] WS2812 GPIO7 a 1 is high 1088 ns: a SK6812 wants high 450 to 750 ns
+[     0.378 ms] WS2812 GPIO7 a 1 is low 896 ns: a SK6812 wants low 450 to 750 ns
+[     0.384 ms] WS2812 GPIO7 a 0 is high 192 ns: a WS2812B-V5 wants high 220 to 380 ns
+[     0.386 ms] WS2812 GPIO7 a 0 is low 1792 ns: a WS2812B-V5 wants low 580 to 1000 ns
+[     0.386 ms] WS2812 GPIO7 a 0 is low 1792 ns: a SK6812 wants low 750 to 1050 ns
+[     0.702 ms] WS2812 GPIO7 bits: 0 is 192/1792 ns, 1 is 1088/896 ns
+[     0.702 ms] WS2812 GPIO7 00f0ff
+[     0.724 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

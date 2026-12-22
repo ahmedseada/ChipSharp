@@ -1,24 +1,23 @@
-booting {program} (29 UF2 blocks), running 10000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.111 ms] UART0: int: 0 -7 2147483647 -2147483648
-[     0.158 ms] UART0: uint: 0 4294967295
-[     1.172 ms] UART0: long: -9223372036854775808 9223372036854775807
-[     1.693 ms] UART0: ulong: 18446744073709551615 0
-[     1.699 ms] UART0: bool: True False
-[     1.862 ms] UART0: float: 1.5 -0 NaN 1E-07 3.4028235E+38
-[     2.803 ms] UART0: double: 0.1 5E-324 -1E+300 -Infinity
-[     2.808 ms] UART0: text: [x]
-[     2.809 ms] UART0: 
-[     2.810 ms] UART0: 
-[     2.811 ms] UART0: 
-[     2.813 ms] UART0: -1
-[     2.855 ms] UART0: 4000000000
-[     2.857 ms] UART0: -2
-[     3.367 ms] UART0: 18000000000000000000
-[     3.368 ms] UART0: True
-[     3.389 ms] UART0: 2.5
-[     3.391 ms] UART0: -0
-[     3.395 ms] UART0: no end of line (no line ending)
-[     3.395 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (12 UF2 blocks), running 60000 ms of simulated time
+[     0.061 ms] UART0 baud 116604
+[     0.062 ms] UART0 baud 115207
+[     0.062 ms] GPIO0 input pull-down
+[     0.064 ms] UART0: 4294967295
+[     0.105 ms] UART0: 3000000000
+[     0.146 ms] UART0: 1705032704
+[     0.183 ms] UART0: 428571428
+[     0.184 ms] UART0: 4
+[     0.186 ms] UART0: 0
+[     0.187 ms] UART0: 
+[     0.704 ms] UART0: 18446744073709551615
+[     1.149 ms] UART0: 1844674407370955161
+[     1.151 ms] UART0: 5
+[     1.152 ms] UART0: 1
+[     1.670 ms] UART0: 18446744073709551615
+[     2.175 ms] UART0: 9223372036854775808
+[     2.624 ms] UART0: 3074457345618258602
+[     2.625 ms] UART0: 
+[     2.626 ms] UART0: 3
+[     2.628 ms] UART0: 2
+[     2.629 ms] UART0: 1
+[     2.630 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

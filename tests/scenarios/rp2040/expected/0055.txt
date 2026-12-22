@@ -1,19 +1,7 @@
-booting {program} (10 UF2 blocks), running 100 ms of simulated time
-[     0.021 ms] GPIO6 input pull-down
-[     0.021 ms] GPIO6 low
-[     0.021 ms] GPIO6 high
-[     0.021 ms] GPIO7 input pull-down
-[     0.021 ms] GPIO7 low
-[    10.022 ms] GPIO6 low
-[    10.022 ms] GPIO7 high
-[    20.023 ms] GPIO6 high
-[    20.023 ms] GPIO7 low
-[    30.024 ms] GPIO6 low
-[    30.024 ms] GPIO7 high
-[    40.025 ms] GPIO6 high
-[    40.025 ms] GPIO7 low
-[    40.026 ms] UART0 baud 116604
-[    40.026 ms] UART0 baud 115207
-[    40.026 ms] GPIO0 input pull-down
-[    40.030 ms] UART0: False False
-[    40.030 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (20 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.061 ms] UART0: Unhandled exception. System.ArgumentException: The value '9' is not valid for this usage of the type MidpointRounding. (Parameter 'mode')
+[     0.061 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000fd0, e.g. a division by zero

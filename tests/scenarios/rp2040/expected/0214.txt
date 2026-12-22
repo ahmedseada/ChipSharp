@@ -1,42 +1,128 @@
-booting {program} (39 UF2 blocks), running 10000 ms of simulated time
-[     0.055 ms] UART0 baud 116604
-[     0.055 ms] UART0 baud 115207
-[     0.055 ms] GPIO0 input pull-down
-[     0.600 ms] UART0: -294967296 205032704 -9223372036854775808
-[     0.631 ms] UART0: 44 -56 -5536 4464
-[     0.727 ms] UART0: 0.30000000000000004 0.3 1
-[     0.784 ms] UART0: -2 4294967294 254 56
-[     0.867 ms] UART0: 1410065408 16 24464 4.5
-[     1.488 ms] UART0: -3 1333333333 -128 -3 1844674407370955161 0.3333333333333333 Infinity
-[     1.539 ms] UART0: -1 1 -1.5 1.5 -1
-[     1.646 ms] UART0: -5 -2147483648 4294967291 251 -128 -0 0
-[     1.673 ms] UART0: -3 2.5
-[     1.810 ms] UART0: -2147483648 0 1.5 0 4294967295 127 0.5
-[     1.835 ms] UART0: -3 2 Infinity 4
-[     2.364 ms] UART0: -7 249 18446744073709551609 1
-[     2.395 ms] UART0: 2 128 6 2 -32768 2
-[     2.413 ms] UART0: -4 -4 1 -16 -64 -1
-[     2.441 ms] UART0: 15 15 64 65535
-[     2.453 ms] UART0: True True False False False True
-[     2.466 ms] UART0: False False True True False True
-[     2.478 ms] UART0: False True False True True False
-[     2.490 ms] UART0: True True False False False True
-[     2.505 ms] UART0: False False False False False True
-[     2.517 ms] UART0: False False False False False True
-[     2.532 ms] UART0: False True False True True False
-[     2.544 ms] UART0: True True False False False True
-[     2.556 ms] UART0: False False True True False True
-[     2.568 ms] UART0: False False True True False True
-[     2.661 ms] UART0: 0 1 -2147483648 2147483647 0 1
-[     2.714 ms] UART0: 0 1 0 4294967295 0 1
-[     3.735 ms] UART0: 0 1 -9223372036854775808 9223372036854775807 0 1
-[     4.263 ms] UART0: 0 1 0 18446744073709551615 0 1
-[     4.286 ms] UART0: 0 1 -128 127 0 1
-[     4.304 ms] UART0: 0 1 0 255 0 1
-[     4.343 ms] UART0: 0 1 -32768 32767 0 1
-[     4.370 ms] UART0: 0 1 0 65535 0 1
-[     4.631 ms] UART0: 0 1 -3.4028235E+38 3.4028235E+38 0 1
-[     7.449 ms] UART0: 0 1 -1.7976931348623157E+308 1.7976931348623157E+308 0 1
-[     7.984 ms] UART0: 6 0.75 -9223372036854775807 4
-[     8.011 ms] UART0: 16 1 13 11
-[     8.011 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (28 UF2 blocks), running 1000 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x3f write 08
+[     5.033 ms] LCD 0x3f backlight on
+[     5.033 ms] LCD 0x3f display off
+[    50.036 ms] I2C0 0x3f write 38 3c 38
+[    54.590 ms] I2C0 0x3f write 38 3c 38
+[    54.744 ms] I2C0 0x3f write 38 3c 38
+[    54.798 ms] I2C0 0x3f write 28 2c 28
+[    54.853 ms] I2C0 0x3f write 28 2c 28 8c 88
+[    54.907 ms] I2C0 0x3f write 08 0c 08 8c 88
+[    54.962 ms] I2C0 0x3f write 08 0c 08 1c 18
+[    57.016 ms] I2C0 0x3f write 08 0c 08 6c 68
+[    57.070 ms] I2C0 0x3f write 08 0c 08 cc c8
+[    57.125 ms] I2C0 0x3f write 88 8c 88 0c 08
+[    57.180 ms] I2C0 0x3f write 79 7d 79 2d 29
+[    57.235 ms] I2C0 0x3f write 69 6d 69 fd f9
+[    57.290 ms] I2C0 0x3f write 79 7d 79 7d 79
+[    57.345 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.399 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.454 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.507 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.562 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.617 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.671 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.726 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.779 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.834 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.889 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.943 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    57.998 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.052 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.107 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.162 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.215 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.272 ms] I2C0 0x3f write 88 8c 88 4c 48
+[    58.326 ms] I2C0 0x3f write 39 3d 39 0d 09
+[    58.381 ms] I2C0 0x3f write c8 cc c8 0c 08
+[    58.436 ms] I2C0 0x3f write 79 7d 79 2d 29
+[    58.491 ms] I2C0 0x3f write 69 6d 69 fd f9
+[    58.546 ms] I2C0 0x3f write 79 7d 79 7d 79
+[    58.601 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.655 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.710 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.764 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.819 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.874 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.927 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    58.982 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.036 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.091 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.146 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.199 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.254 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.309 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.363 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.418 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.471 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.528 ms] I2C0 0x3f write c8 cc c8 4c 48
+[    59.582 ms] I2C0 0x3f write 39 3d 39 1d 19
+[    59.637 ms] I2C0 0x3f write 98 9c 98 4c 48
+[    59.692 ms] I2C0 0x3f write 79 7d 79 2d 29
+[    59.747 ms] I2C0 0x3f write 69 6d 69 fd f9
+[    59.802 ms] I2C0 0x3f write 79 7d 79 7d 79
+[    59.857 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.910 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    59.965 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.020 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.074 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.129 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.182 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.237 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.292 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.346 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.401 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.454 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.509 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.564 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.618 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.673 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.726 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    60.783 ms] I2C0 0x3f write 98 9c 98 8c 88
+[    60.837 ms] I2C0 0x3f write 39 3d 39 2d 29
+[    60.891 ms] I2C0 0x3f write d8 dc d8 4c 48
+[    60.946 ms] I2C0 0x3f write 79 7d 79 2d 29
+[    61.001 ms] I2C0 0x3f write 69 6d 69 fd f9
+[    61.056 ms] I2C0 0x3f write 79 7d 79 7d 79
+[    61.111 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.164 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.219 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.274 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.328 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.383 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.436 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.491 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.546 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.599 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.654 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.708 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.763 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.818 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.871 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.926 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    61.981 ms] I2C0 0x3f write 29 2d 29 0d 09
+[    62.037 ms] I2C0 0x3f write d8 dc d8 8c 88
+[    62.091 ms] I2C0 0x3f write 39 3d 39 3d 39
+[    62.146 ms] I2C0 0x3f write 88 8c 88 fc f8
+[    62.201 ms] I2C0 0x3f write 79 7d 79 3d 39
+[    62.256 ms] I2C0 0x3f write 79 7d 79 0d 09
+[    62.311 ms] I2C0 0x3f write 69 6d 69 9d 99
+[    62.366 ms] I2C0 0x3f write 69 6d 69 cd c9
+[    62.421 ms] I2C0 0x3f write 69 6d 69 cd c9
+[    62.476 ms] I2C0 0x3f write c8 cc c8 fc f8
+[    62.531 ms] I2C0 0x3f write 79 7d 79 3d 39
+[    62.586 ms] I2C0 0x3f write 79 7d 79 0d 09
+[    62.641 ms] I2C0 0x3f write 69 6d 69 9d 99
+[    62.696 ms] I2C0 0x3f write 69 6d 69 cd c9
+[    62.751 ms] I2C0 0x3f write 69 6d 69 cd c9
+[    62.809 ms] I2C0 0x3f write e8 ec e8 6c 68
+[    62.864 ms] I2C0 0x3f write 39 3d 39 9d 99
+[    62.919 ms] I2C0 0x3f write 39 3d 39 9d 99
+[    67.919 ms] LCD 0x3f: |row 0          spill|
+[    67.919 ms] LCD 0x3f: |row 1          spill|
+[    67.919 ms] LCD 0x3f: |row 2               |
+[    67.919 ms] LCD 0x3f: |row 3             99|
+[    67.919 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

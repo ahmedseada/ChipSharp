@@ -1,12 +1,30 @@
-booting {program} (36 UF2 blocks), running 10000 ms of simulated time
-[   508.350 ms] UART0 baud 116604
-[   508.350 ms] UART0 baud 115207
-[   508.350 ms] GPIO0 input pull-down
-[   508.352 ms] UART0: 4950
-[   508.385 ms] UART0: 120
-[   508.395 ms] UART0: 3000
-[   508.401 ms] UART0: 123
-[   508.425 ms] UART0: 1602640
-[   508.436 ms] UART0: 8560
-[   508.450 ms] UART0: 15616
-[   508.450 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (36 UF2 blocks), running 16000 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x51 write 00
+[     0.036 ms] I2C0 0x51 write 02, read 55
+[     0.040 ms] PCF8563 0x51 alarm at 00:00
+[     0.040 ms] I2C0 0x51 write 09 00 00 80 80
+[     0.044 ms] I2C0 0x51 write 01, read 00
+[     0.047 ms] I2C0 0x51 write 01 06
+[     0.051 ms] I2C0 0x51 write 01, read 02
+[     0.053 ms] UART0 baud 116604
+[     0.053 ms] UART0 baud 115207
+[     0.053 ms] GPIO0 input pull-down
+[     0.065 ms] UART0: open True lost False alarm True fired False
+[     0.068 ms] I2C0 0x51 write 01, read 02
+[   500.073 ms] I2C0 0x51 write 01, read 02
+[  1000.078 ms] I2C0 0x51 write 01, read 02
+[  1500.081 ms] I2C0 0x51 write 01, read 02
+[  2000.086 ms] I2C0 0x51 write 01, read 02
+[  2500.091 ms] I2C0 0x51 write 01, read 02
+[  3000.094 ms] I2C0 0x51 write 01, read 02
+[  3500.099 ms] I2C0 0x51 write 01, read 02
+[  4000.104 ms] I2C0 0x51 write 01, read 02
+[  4500.107 ms] I2C0 0x51 write 01, read 02
+[  5000.112 ms] I2C0 0x51 write 01, read 0a
+[  5000.115 ms] I2C0 0x51 write 01 06
+[  5000.121 ms] I2C0 0x51 write 02, read 00 00 00 01 05 01 27
+[  5000.270 ms] UART0: fired True at 2027-1-1 0:0
+[  5000.270 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,15 +1,4 @@
-print scan 2
-scan copy job0 job1 job2 job3 job4 
-scan,copy,job0,job1,job2,job3,job4 True False
-scan;copy;job0;job1;job2;job3;job4;late;
-False True 0
-2 5 7
-0
-delete type b 2
-bold | type b | type a | 
-bold type a True
-bold;type b;type a;
-False True
-9 7 9
-12 12 9
-12
+False False False False False False
+False False False False False
+False False False -2147483648 -2147483648
+done

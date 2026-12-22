@@ -1,7 +1,16 @@
-booting {program} (63 UF2 blocks), running 5000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.081 ms] GPIO0 input pull-down
-[     0.083 ms] UART0: start
-[     0.159 ms] UART0: Unhandled exception. System.ArgumentException: bad (Parameter 'value')
-[     0.160 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002ffa, e.g. a division by zero
+booting {program} (13 UF2 blocks), running 200 ms of simulated time
+[     0.021 ms] GPIO12 input pull-down
+[     0.021 ms] GPIO12 low
+[     0.021 ms] GPIO13 input pull-down
+[     0.021 ms] GPIO13 low
+[     0.022 ms] GPIO10 input pull-down
+[     0.022 ms] GPIO10 low
+[     5.022 ms] GPIO10 high
+[    10.022 ms] GPIO10 low
+[    15.022 ms] GPIO10 high
+[    20.022 ms] GPIO10 low
+[    20.022 ms] GPIO12 high
+[    30.029 ms] GPIO12 low
+[    45.184 ms] GPIO12 high
+[    45.250 ms] GPIO12 low
+[    45.250 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

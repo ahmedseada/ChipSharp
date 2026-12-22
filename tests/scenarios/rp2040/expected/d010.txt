@@ -1,23 +1,142 @@
-booting {program} (83 UF2 blocks), running 1600 ms of simulated time
-[     0.035 ms] GPIO25 input pull-down
-[     0.036 ms] GPIO25 low
-[     0.037 ms] GPIO17 input pull-down
-[     0.038 ms] GPIO17 low
-[     0.038 ms] GPIO17 high
-[     0.043 ms] GPIO18 input pull-down
-[     0.044 ms] GPIO19 input pull-down
-[     0.044 ms] GPIO16 input pull-down
-[     1.046 ms] SPI0 mode 0, 398089 Hz
-[     1.049 ms] GPIO17 low
-[  1007.864 ms] GPIO17 high
-[  1007.867 ms] UART0 baud 116604
-[  1007.867 ms] UART0 baud 115207
-[  1007.867 ms] GPIO0 input pull-down
-[  1007.874 ms] UART0: No SD card to log on: NoCard
-[  1007.874 ms] GPIO25 high
-[  1107.875 ms] GPIO25 low
-[  1207.874 ms] GPIO25 high
-[  1307.875 ms] GPIO25 low
-[  1407.876 ms] GPIO25 high
-[  1507.877 ms] GPIO25 low
-[  1600.000 ms] stopped: 1600 ms of simulated time have passed
+booting {program} (38 UF2 blocks), running 4500 ms of simulated time
+[     0.032 ms] GPIO4 input pull-up
+[     0.032 ms] GPIO5 input pull-up
+[     0.034 ms] I2C0 100000 Hz
+[     0.035 ms] VEML7700 shut down
+[     0.035 ms] I2C0 0x10 write 00 01 10
+[     0.038 ms] I2C0 0x10 write 03 00 00
+[     0.041 ms] VEML7700 gain 1/8, 100 ms
+[     0.041 ms] I2C0 0x10 write 00 00 10
+[     0.045 ms] I2C0 0x10 write 00, read 00 10
+[   135.050 ms] I2C0 0x10 write 04, read e7 0a
+[   135.054 ms] I2C0 0x10 write 05, read 5a 10
+[   135.074 ms] UART0 baud 116604
+[   135.074 ms] UART0 baud 115207
+[   135.074 ms] GPIO0 input pull-down
+[   135.080 ms] I2C0 0x53 write 06, read b2
+[   135.083 ms] I2C0 0x53 write 00 00
+[   135.085 ms] I2C0 0x53 write 00 00
+[   135.089 ms] I2C0 0x53 write 07, read 20
+[   135.092 ms] I2C0 0x53 write 04 04
+[   135.094 ms] I2C0 0x53 write 05 04
+[   135.097 ms] LTR390 0x53 UV, 20 bits, gain 18
+[   135.097 ms] I2C0 0x53 write 00 0a
+[   145.101 ms] I2C0 0x53 write 07, read 00
+[   155.106 ms] I2C0 0x53 write 07, read 00
+[   165.110 ms] I2C0 0x53 write 07, read 00
+[   175.115 ms] I2C0 0x53 write 07, read 00
+[   185.118 ms] I2C0 0x53 write 07, read 00
+[   195.122 ms] I2C0 0x53 write 07, read 00
+[   205.127 ms] I2C0 0x53 write 07, read 00
+[   215.131 ms] I2C0 0x53 write 07, read 00
+[   225.136 ms] I2C0 0x53 write 07, read 00
+[   235.139 ms] I2C0 0x53 write 07, read 00
+[   245.143 ms] I2C0 0x53 write 07, read 00
+[   255.148 ms] I2C0 0x53 write 07, read 00
+[   265.152 ms] I2C0 0x53 write 07, read 00
+[   275.157 ms] I2C0 0x53 write 07, read 00
+[   285.160 ms] I2C0 0x53 write 07, read 00
+[   295.165 ms] I2C0 0x53 write 07, read 00
+[   305.169 ms] I2C0 0x53 write 07, read 00
+[   315.173 ms] I2C0 0x53 write 07, read 00
+[   325.178 ms] I2C0 0x53 write 07, read 00
+[   335.181 ms] I2C0 0x53 write 07, read 00
+[   345.186 ms] I2C0 0x53 write 07, read 00
+[   355.189 ms] I2C0 0x53 write 07, read 00
+[   365.193 ms] I2C0 0x53 write 07, read 00
+[   375.198 ms] I2C0 0x53 write 07, read 00
+[   385.202 ms] I2C0 0x53 write 07, read 00
+[   395.207 ms] I2C0 0x53 write 07, read 00
+[   405.210 ms] I2C0 0x53 write 07, read 00
+[   415.214 ms] I2C0 0x53 write 07, read 00
+[   425.219 ms] I2C0 0x53 write 07, read 00
+[   435.223 ms] I2C0 0x53 write 07, read 00
+[   445.228 ms] I2C0 0x53 write 07, read 00
+[   455.231 ms] I2C0 0x53 write 07, read 00
+[   465.235 ms] I2C0 0x53 write 07, read 00
+[   475.240 ms] I2C0 0x53 write 07, read 00
+[   485.244 ms] I2C0 0x53 write 07, read 00
+[   495.249 ms] I2C0 0x53 write 07, read 00
+[   505.252 ms] I2C0 0x53 write 07, read 00
+[   515.257 ms] I2C0 0x53 write 07, read 00
+[   525.261 ms] I2C0 0x53 write 07, read 00
+[   535.265 ms] I2C0 0x53 write 07, read 00
+[   545.270 ms] I2C0 0x53 write 07, read 00
+[   555.273 ms] I2C0 0x53 write 07, read 00
+[   565.278 ms] I2C0 0x53 write 07, read 00
+[   575.282 ms] I2C0 0x53 write 07, read 00
+[   585.286 ms] I2C0 0x53 write 07, read 00
+[   595.291 ms] I2C0 0x53 write 07, read 00
+[   605.294 ms] I2C0 0x53 write 07, read 00
+[   615.299 ms] I2C0 0x53 write 07, read 00
+[   625.302 ms] I2C0 0x53 write 07, read 08
+[   625.307 ms] I2C0 0x53 write 10, read 6a 31 00
+[   625.309 ms] I2C0 0x53 write 00 00
+[   625.324 ms] I2C0 0x5a write 07, read f7 3a df
+[   625.331 ms] I2C0 0x5a write 06, read 1c 3a 1d
+[   625.338 ms] I2C0 0x5a write 07, read f7 3a df
+[   625.344 ms] I2C0 0x5a write 06, read 1c 3a 1d
+[   625.369 ms] UART0: 1659 lx  UV index 5.5  28.75 C, the sensor 24.37 C
+[  2625.373 ms] I2C0 0x10 write 04, read e7 0a
+[  2625.377 ms] I2C0 0x10 write 05, read 5a 10
+[  2625.400 ms] I2C0 0x53 write 00 00
+[  2625.404 ms] I2C0 0x53 write 07, read 00
+[  2625.407 ms] I2C0 0x53 write 04 04
+[  2625.409 ms] I2C0 0x53 write 05 04
+[  2625.412 ms] LTR390 0x53 UV, 20 bits, gain 18
+[  2625.412 ms] I2C0 0x53 write 00 0a
+[  2635.416 ms] I2C0 0x53 write 07, read 00
+[  2645.421 ms] I2C0 0x53 write 07, read 00
+[  2655.424 ms] I2C0 0x53 write 07, read 00
+[  2665.429 ms] I2C0 0x53 write 07, read 00
+[  2675.432 ms] I2C0 0x53 write 07, read 00
+[  2685.436 ms] I2C0 0x53 write 07, read 00
+[  2695.441 ms] I2C0 0x53 write 07, read 00
+[  2705.445 ms] I2C0 0x53 write 07, read 00
+[  2715.450 ms] I2C0 0x53 write 07, read 00
+[  2725.453 ms] I2C0 0x53 write 07, read 00
+[  2735.457 ms] I2C0 0x53 write 07, read 00
+[  2745.462 ms] I2C0 0x53 write 07, read 00
+[  2755.466 ms] I2C0 0x53 write 07, read 00
+[  2765.471 ms] I2C0 0x53 write 07, read 00
+[  2775.474 ms] I2C0 0x53 write 07, read 00
+[  2785.478 ms] I2C0 0x53 write 07, read 00
+[  2795.483 ms] I2C0 0x53 write 07, read 00
+[  2805.487 ms] I2C0 0x53 write 07, read 00
+[  2815.492 ms] I2C0 0x53 write 07, read 00
+[  2825.495 ms] I2C0 0x53 write 07, read 00
+[  2835.500 ms] I2C0 0x53 write 07, read 00
+[  2845.504 ms] I2C0 0x53 write 07, read 00
+[  2855.508 ms] I2C0 0x53 write 07, read 00
+[  2865.513 ms] I2C0 0x53 write 07, read 00
+[  2875.516 ms] I2C0 0x53 write 07, read 00
+[  2885.521 ms] I2C0 0x53 write 07, read 00
+[  2895.524 ms] I2C0 0x53 write 07, read 00
+[  2905.528 ms] I2C0 0x53 write 07, read 00
+[  2915.533 ms] I2C0 0x53 write 07, read 00
+[  2925.537 ms] I2C0 0x53 write 07, read 00
+[  2935.542 ms] I2C0 0x53 write 07, read 00
+[  2945.545 ms] I2C0 0x53 write 07, read 00
+[  2955.549 ms] I2C0 0x53 write 07, read 00
+[  2965.554 ms] I2C0 0x53 write 07, read 00
+[  2975.558 ms] I2C0 0x53 write 07, read 00
+[  2985.563 ms] I2C0 0x53 write 07, read 00
+[  2995.566 ms] I2C0 0x53 write 07, read 00
+[  3005.570 ms] I2C0 0x53 write 07, read 00
+[  3015.575 ms] I2C0 0x53 write 07, read 00
+[  3025.579 ms] I2C0 0x53 write 07, read 00
+[  3035.584 ms] I2C0 0x53 write 07, read 00
+[  3045.587 ms] I2C0 0x53 write 07, read 00
+[  3055.591 ms] I2C0 0x53 write 07, read 00
+[  3065.596 ms] I2C0 0x53 write 07, read 00
+[  3075.600 ms] I2C0 0x53 write 07, read 00
+[  3085.605 ms] I2C0 0x53 write 07, read 00
+[  3095.608 ms] I2C0 0x53 write 07, read 00
+[  3105.613 ms] I2C0 0x53 write 07, read 00
+[  3115.617 ms] I2C0 0x53 write 07, read 08
+[  3115.621 ms] I2C0 0x53 write 10, read 6a 31 00
+[  3115.624 ms] I2C0 0x53 write 00 00
+[  3115.639 ms] I2C0 0x5a write 07, read f7 3a df
+[  3115.646 ms] I2C0 0x5a write 06, read 1c 3a 1d
+[  3115.671 ms] UART0: 1659 lx  UV index 5.5  28.75 C, the sensor 24.37 C
+[  4500.000 ms] stopped: 4500 ms of simulated time have passed

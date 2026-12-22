@@ -1,7 +1,1713 @@
-booting {program} (32 UF2 blocks), running 1000 ms of simulated time
-[     0.065 ms] UART0 baud 116604
-[     0.065 ms] UART0 baud 115207
-[     0.066 ms] GPIO0 input pull-down
-[     0.066 ms] UART0: 1
-[     0.086 ms] UART0: Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.
-[     0.086 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001c6c, e.g. a division by zero
+booting {program} (78 UF2 blocks), running 5000 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.032 ms] GPIO5 input pull-up
+[     0.042 ms] GPIO26 input pull-up
+[     0.042 ms] GPIO27 input pull-up
+[     0.046 ms] UART0 baud 116604
+[     0.046 ms] UART0 baud 115207
+[     0.047 ms] GPIO0 input pull-down
+[     0.080 ms] UART0: before False False False False False False False False False False False False False -1 -1
+[     0.082 ms] I2C0 399361 Hz
+[     0.082 ms] I2C0 0x0d write 0a 80
+[     1.087 ms] I2C0 0x0d write 0d, read ff
+[     1.089 ms] I2C0 0x0d write 0b 01
+[     1.092 ms] QMC5883L 0x0d continuous, 200 Hz, 8 G, 512 samples
+[     1.092 ms] I2C0 0x0d write 09 1d
+[     2.095 ms] I2C0 0x0d write 06, read 00
+[     3.099 ms] I2C0 0x0d write 06, read 00
+[     4.104 ms] I2C0 0x0d write 06, read 00
+[     5.107 ms] I2C0 0x0d write 06, read 00
+[     6.111 ms] I2C0 0x0d write 06, read 01
+[     6.117 ms] I2C0 0x0d write 00, read b0 04 7c fc dc 05 00
+[     6.157 ms] UART0: qmc5883l True True 1200 -900 3233
+[     6.160 ms] I2C0 0x1e write 0a, read 48 34 33
+[     6.164 ms] HMC5883L 0x1e continuous, gain 1090 a gauss, 8 samples at 15 Hz
+[     6.164 ms] I2C0 0x1e write 00 70 20 00
+[   206.169 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
+[   206.206 ms] UART0: hmc5883l True True 436 -327 3233
+[   206.209 ms] I2C0 0x53 write 00, read e5
+[   206.211 ms] I2C0 0x53 write 2d 00
+[   206.214 ms] I2C0 0x53 write 31 08
+[   206.217 ms] ADXL345 0x53 measuring, +-2 g, full resolution, 100 Hz
+[   206.217 ms] I2C0 0x53 write 2c 0a 08
+[   218.223 ms] I2C0 0x53 write 32, read 80 00 c0 ff de 00
+[   218.249 ms] UART0: adxl345 True True 128 -64 222
+[   218.253 ms] I2C0 0x40 write fe, read 54 49
+[   218.256 ms] INA226 0x40 calibration 1024
+[   218.256 ms] I2C0 0x40 write 05 04 00
+[   218.259 ms] I2C0 0x40 write 00 41 27
+[   219.264 ms] I2C0 0x40 write 06, read 00 00
+[   220.267 ms] I2C0 0x40 write 06, read 00 00
+[   221.272 ms] I2C0 0x40 write 06, read 00 08
+[   221.276 ms] I2C0 0x40 write 02, read 25 70
+[   221.280 ms] I2C0 0x40 write 01, read 1f 40
+[   221.284 ms] I2C0 0x40 write 04, read 0f a0
+[   221.288 ms] I2C0 0x40 write 03, read 07 7c
+[   221.292 ms] I2C0 0x40 write 06, read 00 00
+[   221.336 ms] UART0: ina226 True True 11980 200 2395
+[   221.340 ms] I2C0 0x36 write 08, read 00 12
+[   221.343 ms] I2C0 0x36 write 06 20 00
+[   221.347 ms] I2C0 0x36 write 0c, read 97 1c
+[   221.350 ms] I2C0 0x36 write 0c 97 1c
+[   221.353 ms] I2C0 0x36 write 06 00 00
+[   221.357 ms] I2C0 0x36 write 1a, read 01 00
+[   221.360 ms] MAX17048 0x36 status 0000
+[   221.360 ms] I2C0 0x36 write 1a 00 00
+[   221.364 ms] I2C0 0x36 write 02, read c0 80
+[   221.368 ms] I2C0 0x36 write 04, read 57 80
+[   221.372 ms] I2C0 0x36 write 16, read ff f6
+[   221.398 ms] UART0: max17048 True True 3850 875
+[   221.402 ms] I2C0 0x18 write 06, read 00 54
+[   221.404 ms] MCP9808 0x18 resolution 0.0625 C
+[   221.404 ms] I2C0 0x18 write 08 03
+[   221.407 ms] MCP9808 0x18 converting
+[   221.407 ms] I2C0 0x18 write 01 00 00
+[   534.412 ms] I2C0 0x18 write 05, read c1 94
+[   534.429 ms] UART0: mcp9808 True True 2525
+[   534.431 ms] LM75 0x48 converting
+[   534.431 ms] I2C0 0x48 write 01 00
+[   534.435 ms] I2C0 0x48 write 00, read 50 00
+[   834.440 ms] I2C0 0x48 write 00, read 17 20
+[   834.457 ms] UART0: lm75 True True 2300
+[   835.459 ms] I2C0 0x44 write 94
+[   836.462 ms] I2C0 0x44 write 89
+[   836.466 ms] I2C0 0x44 read 12 34 37 56 78 7d
+[   836.469 ms] I2C0 0x44 write fd
+[   845.472 ms] I2C0 0x44 read 66 66 93 68 73 48
+[   845.507 ms] UART0: sht4x True True 2500 4500
+[   855.511 ms] I2C0 0x77 write d0, read 55
+[   855.522 ms] I2C0 0x77 write aa, read 01 98 ff b8 c7 d1 7f e5 7f f5 5a 71 18 2e 00 04 80 00 dd f9 0b 34
+[   855.526 ms] I2C0 0x77 write f4 2e
+[   860.530 ms] I2C0 0x77 write f6, read 6c fa
+[   860.533 ms] BMP180 0x77 pressure, oss 1
+[   860.533 ms] I2C0 0x77 write f4 74
+[   868.538 ms] I2C0 0x77 write f6, read 5d 23 00
+[   868.578 ms] UART0: bmp180 True True 1500 69962
+[   870.582 ms] I2C0 0x29 write c0, read ee
+[   870.585 ms] I2C0 0x29 write 89, read 00
+[   870.588 ms] I2C0 0x29 write 89 01
+[   870.591 ms] I2C0 0x29 write 88 00
+[   870.593 ms] I2C0 0x29 write 80 01
+[   870.596 ms] I2C0 0x29 write ff 01
+[   870.599 ms] I2C0 0x29 write 00 00
+[   870.602 ms] I2C0 0x29 write 91, read 3c
+[   870.605 ms] I2C0 0x29 write 00 01
+[   870.607 ms] I2C0 0x29 write ff 00
+[   870.610 ms] I2C0 0x29 write 80 00
+[   870.614 ms] I2C0 0x29 write 60, read 00
+[   870.617 ms] I2C0 0x29 write 60 12
+[   870.620 ms] I2C0 0x29 write 44 00 20
+[   870.622 ms] I2C0 0x29 write 01 ff
+[   870.625 ms] I2C0 0x29 write 80 01
+[   870.628 ms] I2C0 0x29 write ff 01
+[   870.631 ms] I2C0 0x29 write 00 00
+[   870.633 ms] I2C0 0x29 write ff 06
+[   870.637 ms] I2C0 0x29 write 83, read 00
+[   870.640 ms] I2C0 0x29 write 83 04
+[   870.642 ms] I2C0 0x29 write ff 07
+[   870.645 ms] I2C0 0x29 write 81 01
+[   870.648 ms] I2C0 0x29 write 80 01
+[   870.650 ms] I2C0 0x29 write 94 6b
+[   870.653 ms] I2C0 0x29 write 83 00
+[   870.657 ms] I2C0 0x29 write 83, read 10
+[   870.660 ms] I2C0 0x29 write 83 01
+[   870.663 ms] I2C0 0x29 write 92, read 85
+[   870.666 ms] I2C0 0x29 write 81 00
+[   870.669 ms] I2C0 0x29 write ff 06
+[   870.672 ms] I2C0 0x29 write 83, read 04
+[   870.675 ms] I2C0 0x29 write 83 00
+[   870.678 ms] I2C0 0x29 write ff 01
+[   870.680 ms] I2C0 0x29 write 00 01
+[   870.683 ms] I2C0 0x29 write ff 00
+[   870.686 ms] I2C0 0x29 write 80 00
+[   870.691 ms] I2C0 0x29 write b0, read ff ff ff ff ff ff
+[   870.706 ms] I2C0 0x29 write ff 01
+[   870.709 ms] I2C0 0x29 write 4f 00
+[   870.711 ms] I2C0 0x29 write 4e 2c
+[   870.714 ms] I2C0 0x29 write ff 00
+[   870.716 ms] I2C0 0x29 write b6 b4
+[   870.721 ms] I2C0 0x29 write b0 00 f0 01 00 00 00
+[   870.724 ms] I2C0 0x29 write ff 01
+[   870.727 ms] I2C0 0x29 write 00 00
+[   870.729 ms] I2C0 0x29 write ff 00
+[   870.732 ms] I2C0 0x29 write 09 00
+[   870.735 ms] I2C0 0x29 write 10 00
+[   870.738 ms] I2C0 0x29 write 11 00
+[   870.740 ms] I2C0 0x29 write 24 01
+[   870.743 ms] I2C0 0x29 write 25 ff
+[   870.746 ms] I2C0 0x29 write 75 00
+[   870.749 ms] I2C0 0x29 write ff 01
+[   870.751 ms] I2C0 0x29 write 4e 2c
+[   870.754 ms] I2C0 0x29 write 48 00
+[   870.757 ms] I2C0 0x29 write 30 20
+[   870.759 ms] I2C0 0x29 write ff 00
+[   870.762 ms] I2C0 0x29 write 30 09
+[   870.765 ms] I2C0 0x29 write 54 00
+[   870.768 ms] I2C0 0x29 write 31 04
+[   870.770 ms] I2C0 0x29 write 32 03
+[   870.773 ms] I2C0 0x29 write 40 83
+[   870.776 ms] I2C0 0x29 write 46 25
+[   870.779 ms] I2C0 0x29 write 60 00
+[   870.781 ms] I2C0 0x29 write 27 00
+[   870.784 ms] I2C0 0x29 write 50 06
+[   870.787 ms] I2C0 0x29 write 51 00
+[   870.789 ms] I2C0 0x29 write 52 96
+[   870.792 ms] I2C0 0x29 write 56 08
+[   870.795 ms] I2C0 0x29 write 57 30
+[   870.798 ms] I2C0 0x29 write 61 00
+[   870.800 ms] I2C0 0x29 write 62 00
+[   870.803 ms] I2C0 0x29 write 64 00
+[   870.806 ms] I2C0 0x29 write 65 00
+[   870.809 ms] I2C0 0x29 write 66 a0
+[   870.811 ms] I2C0 0x29 write ff 01
+[   870.814 ms] I2C0 0x29 write 22 32
+[   870.817 ms] I2C0 0x29 write 47 14
+[   870.819 ms] I2C0 0x29 write 49 ff
+[   870.822 ms] I2C0 0x29 write 4a 00
+[   870.825 ms] I2C0 0x29 write ff 00
+[   870.828 ms] I2C0 0x29 write 7a 0a
+[   870.830 ms] I2C0 0x29 write 7b 00
+[   870.833 ms] I2C0 0x29 write 78 21
+[   870.836 ms] I2C0 0x29 write ff 01
+[   870.839 ms] I2C0 0x29 write 23 34
+[   870.841 ms] I2C0 0x29 write 42 00
+[   870.844 ms] I2C0 0x29 write 44 ff
+[   870.847 ms] I2C0 0x29 write 45 26
+[   870.849 ms] I2C0 0x29 write 46 05
+[   870.852 ms] I2C0 0x29 write 40 40
+[   870.855 ms] I2C0 0x29 write 0e 06
+[   870.858 ms] I2C0 0x29 write 20 1a
+[   870.860 ms] I2C0 0x29 write 43 40
+[   870.863 ms] I2C0 0x29 write ff 00
+[   870.866 ms] I2C0 0x29 write 34 03
+[   870.869 ms] I2C0 0x29 write 35 44
+[   870.871 ms] I2C0 0x29 write ff 01
+[   870.874 ms] I2C0 0x29 write 31 04
+[   870.877 ms] I2C0 0x29 write 4b 09
+[   870.879 ms] I2C0 0x29 write 4c 05
+[   870.882 ms] I2C0 0x29 write 4d 04
+[   870.885 ms] I2C0 0x29 write ff 00
+[   870.888 ms] I2C0 0x29 write 44 00
+[   870.890 ms] I2C0 0x29 write 45 20
+[   870.893 ms] I2C0 0x29 write 47 08
+[   870.896 ms] I2C0 0x29 write 48 28
+[   870.899 ms] I2C0 0x29 write 67 00
+[   870.901 ms] I2C0 0x29 write 70 04
+[   870.904 ms] I2C0 0x29 write 71 01
+[   870.907 ms] I2C0 0x29 write 72 fe
+[   870.909 ms] I2C0 0x29 write 76 00
+[   870.912 ms] I2C0 0x29 write 77 00
+[   870.915 ms] I2C0 0x29 write ff 01
+[   870.918 ms] I2C0 0x29 write 0d 01
+[   870.920 ms] I2C0 0x29 write ff 00
+[   870.923 ms] I2C0 0x29 write 80 01
+[   870.926 ms] I2C0 0x29 write 01 f8
+[   870.929 ms] I2C0 0x29 write ff 01
+[   870.931 ms] I2C0 0x29 write 8e 01
+[   870.934 ms] I2C0 0x29 write 00 01
+[   870.937 ms] I2C0 0x29 write ff 00
+[   870.939 ms] I2C0 0x29 write 80 00
+[   870.943 ms] I2C0 0x29 write 84, read 00
+[   870.946 ms] I2C0 0x29 write 0a 04
+[   870.949 ms] I2C0 0x29 write 84 00
+[   870.951 ms] I2C0 0x29 write 0b 01
+[   870.955 ms] I2C0 0x29 write 50, read 06
+[   870.959 ms] I2C0 0x29 write 46, read 25
+[   870.962 ms] I2C0 0x29 write 70, read 04
+[   870.966 ms] I2C0 0x29 write 51, read 00 96
+[   870.971 ms] I2C0 0x29 write 71, read 01 fe
+[   870.988 ms] I2C0 0x29 write 71 02 90
+[   870.991 ms] I2C0 0x29 write 01 e8
+[   870.993 ms] I2C0 0x29 write 01 01
+[   870.996 ms] I2C0 0x29 write 00 41
+[   871.000 ms] I2C0 0x29 write 13, read 00
+[   872.003 ms] I2C0 0x29 write 13, read 04
+[   872.006 ms] I2C0 0x29 write 0b 01
+[   872.008 ms] I2C0 0x29 write 00 00
+[   872.011 ms] I2C0 0x29 write 01 02
+[   872.014 ms] I2C0 0x29 write 00 01
+[   872.018 ms] I2C0 0x29 write 13, read 00
+[   873.021 ms] I2C0 0x29 write 13, read 04
+[   873.024 ms] I2C0 0x29 write 0b 01
+[   873.026 ms] I2C0 0x29 write 00 00
+[   873.029 ms] I2C0 0x29 write 01 e8
+[   873.032 ms] I2C0 0x29 write 80 01
+[   873.035 ms] I2C0 0x29 write ff 01
+[   873.037 ms] I2C0 0x29 write 00 00
+[   873.040 ms] I2C0 0x29 write 91 3c
+[   873.043 ms] I2C0 0x29 write 00 01
+[   873.045 ms] I2C0 0x29 write ff 00
+[   873.048 ms] I2C0 0x29 write 80 00
+[   873.051 ms] VL53L0X 0x29 range: sequence e8, final range timeout 02 90
+[   873.051 ms] I2C0 0x29 write 00 01
+[   873.054 ms] I2C0 0x29 write 00, read 00
+[   873.058 ms] I2C0 0x29 write 13, read 00
+[   874.063 ms] I2C0 0x29 write 13, read 00
+[   875.066 ms] I2C0 0x29 write 13, read 00
+[   876.071 ms] I2C0 0x29 write 13, read 00
+[   877.074 ms] I2C0 0x29 write 13, read 00
+[   878.079 ms] I2C0 0x29 write 13, read 00
+[   879.082 ms] I2C0 0x29 write 13, read 00
+[   880.087 ms] I2C0 0x29 write 13, read 00
+[   881.091 ms] I2C0 0x29 write 13, read 00
+[   882.095 ms] I2C0 0x29 write 13, read 00
+[   883.100 ms] I2C0 0x29 write 13, read 00
+[   884.104 ms] I2C0 0x29 write 13, read 00
+[   885.109 ms] I2C0 0x29 write 13, read 00
+[   886.113 ms] I2C0 0x29 write 13, read 00
+[   887.118 ms] I2C0 0x29 write 13, read 00
+[   888.121 ms] I2C0 0x29 write 13, read 00
+[   889.126 ms] I2C0 0x29 write 13, read 00
+[   890.129 ms] I2C0 0x29 write 13, read 00
+[   891.134 ms] I2C0 0x29 write 13, read 00
+[   892.138 ms] I2C0 0x29 write 13, read 00
+[   893.142 ms] I2C0 0x29 write 13, read 00
+[   894.147 ms] I2C0 0x29 write 13, read 00
+[   895.151 ms] I2C0 0x29 write 13, read 00
+[   896.156 ms] I2C0 0x29 write 13, read 00
+[   897.160 ms] I2C0 0x29 write 13, read 00
+[   898.165 ms] I2C0 0x29 write 13, read 00
+[   899.168 ms] I2C0 0x29 write 13, read 00
+[   900.173 ms] I2C0 0x29 write 13, read 00
+[   901.176 ms] I2C0 0x29 write 13, read 00
+[   902.181 ms] I2C0 0x29 write 13, read 00
+[   903.185 ms] I2C0 0x29 write 13, read 00
+[   904.189 ms] I2C0 0x29 write 13, read 00
+[   905.194 ms] I2C0 0x29 write 13, read 00
+[   906.198 ms] I2C0 0x29 write 13, read 04
+[   906.206 ms] I2C0 0x29 write 14, read 58 00 00 00 00 00 00 00 00 00 00 96
+[   906.209 ms] I2C0 0x29 write 0b 01
+[   906.225 ms] UART0: vl53l0x True True True 150
+[   906.228 ms] I2C0 0x57 write ff, read 15
+[   906.231 ms] I2C0 0x57 write 09 40
+[   907.234 ms] I2C0 0x57 write 09, read 00
+[   907.237 ms] I2C0 0x57 write 02 00
+[   907.240 ms] I2C0 0x57 write 08 40 03 2f
+[   907.243 ms] MAX30102 0x57 SpO2, 100 samples a second, 7.0 mA
+[   907.243 ms] I2C0 0x57 write 0c 23 23
+[   907.247 ms] I2C0 0x57 write 04 00 00 00
+[   907.251 ms] I2C0 0x57 write 04, read 00 00 00
+[   907.260 ms] UART0: max30102 True False False
+[   907.263 ms] I2C0 0x39 write 92, read ab
+[   907.266 ms] APDS-9960 0x39 off
+[   907.266 ms] I2C0 0x39 write 80 00
+[   907.269 ms] I2C0 0x39 write 81 db
+[   907.271 ms] I2C0 0x39 write 83 ff
+[   907.275 ms] I2C0 0x39 write 8e 47 09 01
+[   907.280 ms] I2C0 0x39 write a0 20 10 01 41 00 00 47
+[   907.282 ms] I2C0 0x39 write aa 00
+[   907.285 ms] I2C0 0x39 write ab 04
+[   907.288 ms] APDS-9960 0x39 colour, proximity, wait, gestures
+[   907.288 ms] I2C0 0x39 write 80 4f
+[   912.292 ms] I2C0 0x39 write 93, read 00
+[   917.296 ms] I2C0 0x39 write 93, read 00
+[   922.301 ms] I2C0 0x39 write 93, read 00
+[   927.304 ms] I2C0 0x39 write 93, read 00
+[   932.308 ms] I2C0 0x39 write 93, read 00
+[   937.313 ms] I2C0 0x39 write 93, read 00
+[   942.317 ms] I2C0 0x39 write 93, read 00
+[   947.322 ms] I2C0 0x39 write 93, read 00
+[   952.325 ms] I2C0 0x39 write 93, read 00
+[   957.329 ms] I2C0 0x39 write 93, read 00
+[   962.334 ms] I2C0 0x39 write 93, read 00
+[   967.338 ms] I2C0 0x39 write 93, read 00
+[   972.343 ms] I2C0 0x39 write 93, read 00
+[   977.346 ms] I2C0 0x39 write 93, read 00
+[   982.350 ms] I2C0 0x39 write 93, read 00
+[   987.355 ms] I2C0 0x39 write 93, read 00
+[   992.359 ms] I2C0 0x39 write 93, read 00
+[   997.364 ms] I2C0 0x39 write 93, read 00
+[  1002.367 ms] I2C0 0x39 write 93, read 00
+[  1007.371 ms] I2C0 0x39 write 93, read 00
+[  1012.376 ms] I2C0 0x39 write 93, read 00
+[  1017.380 ms] I2C0 0x39 write 93, read 00
+[  1022.385 ms] I2C0 0x39 write 93, read 03
+[  1022.392 ms] I2C0 0x39 write 93, read 03 60 09 b0 04 58 02 2c 01 10
+[  1022.403 ms] UART0: apds9960 True True 16
+[  1022.405 ms] I2C1 399361 Hz
+[  1022.406 ms] I2C1 0x29 write b2, read 44
+[  1022.409 ms] I2C1 0x29 write a1 eb
+[  1022.411 ms] I2C1 0x29 write af 01
+[  1022.414 ms] TCS34725 0x29 powered, converters off
+[  1022.414 ms] I2C1 0x29 write a0 01
+[  1025.417 ms] TCS34725 0x29 on, 50.4 ms, gain 4x
+[  1025.417 ms] I2C1 0x29 write a0 03
+[  1085.424 ms] I2C1 0x29 write b3, read 01 60 09 b0 04 58 02 2c 01
+[  1085.457 ms] UART0: tcs34725 True True 1200 600 300
+[  1085.459 ms] I2C0 0x5a write 80 63
+[  1086.464 ms] I2C0 0x5a write 5d, read 24
+[  1086.469 ms] I2C0 0x5a write 2b 01 01 00 00 01 01 ff 02
+[  1086.482 ms] I2C0 0x5a write 41 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a 0f 0a
+[  1086.485 ms] I2C0 0x5a write 5d 04
+[  1086.489 ms] I2C0 0x5a write 7b 0b 00 9c 65 8c
+[  1086.492 ms] MPR121 0x5a running 12 electrodes
+[  1086.492 ms] I2C0 0x5a write 5e 8c
+[  1086.496 ms] I2C0 0x5a write 00, read 00 00
+[  1186.501 ms] I2C0 0x5a write 00, read 09 00
+[  1186.509 ms] UART0: mpr121 True 0 9
+[  1186.512 ms] I2C0 0x60 read 80 80 00 08 00
+[  1186.515 ms] MCP4725 0x60 output 1241 of 4096
+[  1186.515 ms] I2C0 0x60 write 04 d9
+[  1186.518 ms] I2C0 0x60 read 80 4d 90 08 00
+[  1186.535 ms] UART0: mcp4725 True True 1241
+[  1186.537 ms] I2C0 0x20 write ff ff
+[  1186.539 ms] I2C0 0x20 read ff ff
+[  1186.560 ms] UART0: pcf8575 True 65535
+[  1186.561 ms] I2C0 0x51 write 00
+[  1186.565 ms] I2C0 0x51 write 02, read 01
+[  1186.571 ms] UART0: pcf8563 True False
+[  1186.575 ms] I2C0 0x39 write ab, read 00
+[  1186.578 ms] I2C0 0x39 write ae, read 00
+[  1186.583 ms] I2C0 0x57 write 04, read 1b 00 00
+[  1186.589 ms] I2C0 0x57 write 07, read 01 5f 90 01 d4 c0
+[  1196.594 ms] I2C0 0x39 write ab, read 00
+[  1196.598 ms] I2C0 0x39 write ae, read 00
+[  1196.602 ms] I2C0 0x57 write 04, read 1c 00 01
+[  1196.608 ms] I2C0 0x57 write 07, read 01 5f 45 01 d4 4f
+[  1206.613 ms] I2C0 0x39 write ab, read 00
+[  1206.617 ms] I2C0 0x39 write ae, read 00
+[  1206.621 ms] I2C0 0x57 write 04, read 1d 00 02
+[  1206.627 ms] I2C0 0x57 write 07, read 01 5e fa 01 d3 df
+[  1216.631 ms] I2C0 0x39 write ab, read 00
+[  1216.635 ms] I2C0 0x39 write ae, read 00
+[  1216.640 ms] I2C0 0x57 write 04, read 1e 00 03
+[  1216.645 ms] I2C0 0x57 write 07, read 01 5e b0 01 d3 70
+[  1226.650 ms] I2C0 0x39 write ab, read 00
+[  1226.654 ms] I2C0 0x39 write ae, read 00
+[  1226.659 ms] I2C0 0x57 write 04, read 1f 00 04
+[  1226.664 ms] I2C0 0x57 write 07, read 01 5e 67 01 d3 02
+[  1236.669 ms] I2C0 0x39 write ab, read 00
+[  1236.673 ms] I2C0 0x39 write ae, read 00
+[  1236.678 ms] I2C0 0x57 write 04, read 00 00 05
+[  1236.683 ms] I2C0 0x57 write 07, read 01 5e 20 01 d2 98
+[  1246.689 ms] I2C0 0x39 write ab, read 00
+[  1246.692 ms] I2C0 0x39 write ae, read 00
+[  1246.697 ms] I2C0 0x57 write 04, read 01 00 06
+[  1246.702 ms] I2C0 0x57 write 07, read 01 5d db 01 d2 30
+[  1256.708 ms] I2C0 0x39 write ab, read 00
+[  1256.711 ms] I2C0 0x39 write ae, read 00
+[  1256.716 ms] I2C0 0x57 write 04, read 02 00 07
+[  1256.722 ms] I2C0 0x57 write 07, read 01 5d 98 01 d1 cd
+[  1266.727 ms] I2C0 0x39 write ab, read 00
+[  1266.731 ms] I2C0 0x39 write ae, read 00
+[  1266.735 ms] I2C0 0x57 write 04, read 03 00 08
+[  1266.741 ms] I2C0 0x57 write 07, read 01 5d 59 01 d1 6d
+[  1276.746 ms] I2C0 0x39 write ab, read 00
+[  1276.750 ms] I2C0 0x39 write ae, read 00
+[  1276.754 ms] I2C0 0x57 write 04, read 04 00 09
+[  1276.760 ms] I2C0 0x57 write 07, read 01 5d 1c 01 d1 12
+[  1286.764 ms] I2C0 0x39 write ab, read 00
+[  1286.768 ms] I2C0 0x39 write ae, read 00
+[  1286.772 ms] I2C0 0x57 write 04, read 05 00 0a
+[  1286.778 ms] I2C0 0x57 write 07, read 01 5c e3 01 d0 bd
+[  1296.782 ms] I2C0 0x39 write ab, read 00
+[  1296.786 ms] I2C0 0x39 write ae, read 00
+[  1296.791 ms] I2C0 0x57 write 04, read 06 00 0b
+[  1296.796 ms] I2C0 0x57 write 07, read 01 5c ae 01 d0 6e
+[  1306.801 ms] I2C0 0x39 write ab, read 00
+[  1306.805 ms] I2C0 0x39 write ae, read 00
+[  1306.810 ms] I2C0 0x57 write 04, read 07 00 0c
+[  1306.815 ms] I2C0 0x57 write 07, read 01 5c 7e 01 d0 25
+[  1316.821 ms] I2C0 0x39 write ab, read 00
+[  1316.824 ms] I2C0 0x39 write ae, read 00
+[  1316.829 ms] I2C0 0x57 write 04, read 08 00 0d
+[  1316.834 ms] I2C0 0x57 write 07, read 01 5c 51 01 cf e2
+[  1326.840 ms] I2C0 0x39 write ab, read 00
+[  1326.843 ms] I2C0 0x39 write ae, read 00
+[  1326.848 ms] I2C0 0x57 write 04, read 09 00 0e
+[  1326.853 ms] I2C0 0x57 write 07, read 01 5c 2a 01 cf a7
+[  1336.859 ms] I2C0 0x39 write ab, read 00
+[  1336.862 ms] I2C0 0x39 write ae, read 00
+[  1336.867 ms] I2C0 0x57 write 04, read 0a 00 0f
+[  1336.873 ms] I2C0 0x57 write 07, read 01 5c 07 01 cf 73
+[  1346.878 ms] I2C0 0x39 write ab, read 00
+[  1346.882 ms] I2C0 0x39 write ae, read 00
+[  1346.886 ms] I2C0 0x57 write 04, read 0b 00 10
+[  1346.892 ms] I2C0 0x57 write 07, read 01 5b ea 01 cf 47
+[  1356.896 ms] I2C0 0x39 write ab, read 00
+[  1356.900 ms] I2C0 0x39 write ae, read 00
+[  1356.904 ms] I2C0 0x57 write 04, read 0c 00 11
+[  1356.910 ms] I2C0 0x57 write 07, read 01 5b d1 01 cf 22
+[  1366.914 ms] I2C0 0x39 write ab, read 00
+[  1366.918 ms] I2C0 0x39 write ae, read 00
+[  1366.923 ms] I2C0 0x57 write 04, read 0d 00 12
+[  1366.928 ms] I2C0 0x57 write 07, read 01 5b bf 01 cf 06
+[  1376.933 ms] I2C0 0x39 write ab, read 00
+[  1376.937 ms] I2C0 0x39 write ae, read 00
+[  1376.942 ms] I2C0 0x57 write 04, read 0e 00 13
+[  1376.947 ms] I2C0 0x57 write 07, read 01 5b b2 01 ce f2
+[  1386.953 ms] I2C0 0x39 write ab, read 00
+[  1386.956 ms] I2C0 0x39 write ae, read 00
+[  1386.961 ms] I2C0 0x57 write 04, read 0f 00 14
+[  1386.966 ms] I2C0 0x57 write 07, read 01 5b aa 01 ce e7
+[  1396.972 ms] I2C0 0x39 write ab, read 00
+[  1396.975 ms] I2C0 0x39 write ae, read 00
+[  1396.980 ms] I2C0 0x57 write 04, read 10 00 15
+[  1396.985 ms] I2C0 0x57 write 07, read 01 5b a8 01 ce e4
+[  1406.991 ms] I2C0 0x39 write ab, read 00
+[  1406.994 ms] I2C0 0x39 write ae, read 00
+[  1406.999 ms] I2C0 0x57 write 04, read 11 00 16
+[  1407.005 ms] I2C0 0x57 write 07, read 01 5b ac 01 ce ea
+[  1417.010 ms] I2C0 0x39 write ab, read 00
+[  1417.014 ms] I2C0 0x39 write ae, read 00
+[  1417.018 ms] I2C0 0x57 write 04, read 12 00 17
+[  1417.024 ms] I2C0 0x57 write 07, read 01 5b b5 01 ce f8
+[  1427.029 ms] I2C0 0x39 write ab, read 00
+[  1427.033 ms] I2C0 0x39 write ae, read 00
+[  1427.037 ms] I2C0 0x57 write 04, read 13 00 18
+[  1427.043 ms] I2C0 0x57 write 07, read 01 5b c4 01 cf 0f
+[  1437.047 ms] I2C0 0x39 write ab, read 00
+[  1437.051 ms] I2C0 0x39 write ae, read 00
+[  1437.056 ms] I2C0 0x57 write 04, read 14 00 19
+[  1437.061 ms] I2C0 0x57 write 07, read 01 5b d9 01 cf 2d
+[  1447.066 ms] I2C0 0x39 write ab, read 00
+[  1447.070 ms] I2C0 0x39 write ae, read 00
+[  1447.075 ms] I2C0 0x57 write 04, read 15 00 1a
+[  1447.080 ms] I2C0 0x57 write 07, read 01 5b f3 01 cf 54
+[  1457.085 ms] I2C0 0x39 write ab, read 00
+[  1457.089 ms] I2C0 0x39 write ae, read 00
+[  1457.094 ms] I2C0 0x57 write 04, read 16 00 1b
+[  1457.099 ms] I2C0 0x57 write 07, read 01 5c 12 01 cf 83
+[  1467.105 ms] I2C0 0x39 write ab, read 01
+[  1467.108 ms] I2C0 0x39 write ae, read 01
+[  1467.113 ms] I2C0 0x39 write fc, read 11 11 0b 1d
+[  1467.118 ms] I2C0 0x57 write 04, read 17 00 1c
+[  1467.124 ms] I2C0 0x57 write 07, read 01 5c 36 01 cf ba
+[  1477.129 ms] I2C0 0x39 write ab, read 01
+[  1477.133 ms] I2C0 0x39 write ae, read 02
+[  1477.137 ms] I2C0 0x39 write fc, read 13 13 0c 20
+[  1477.143 ms] I2C0 0x39 write fc, read 15 15 0d 25
+[  1477.148 ms] I2C0 0x57 write 04, read 18 00 1d
+[  1477.153 ms] I2C0 0x57 write 07, read 01 5c 60 01 cf f7
+[  1487.159 ms] I2C0 0x39 write ab, read 01
+[  1487.162 ms] I2C0 0x39 write ae, read 03
+[  1487.167 ms] I2C0 0x39 write fc, read 18 18 0e 29
+[  1487.172 ms] I2C0 0x39 write fc, read 1b 1b 10 2e
+[  1487.177 ms] I2C0 0x39 write fc, read 1f 1f 12 33
+[  1487.183 ms] I2C0 0x57 write 04, read 19 00 1e
+[  1487.188 ms] I2C0 0x57 write 07, read 01 5c 8d 01 d0 3c
+[  1497.193 ms] I2C0 0x39 write ab, read 01
+[  1497.197 ms] I2C0 0x39 write ae, read 02
+[  1497.202 ms] I2C0 0x39 write fc, read 23 23 14 38
+[  1497.207 ms] I2C0 0x39 write fc, read 27 27 17 3e
+[  1497.212 ms] I2C0 0x57 write 04, read 1a 00 1f
+[  1497.218 ms] I2C0 0x57 write 07, read 01 5c c0 01 d0 88
+[  1507.223 ms] I2C0 0x39 write ab, read 01
+[  1507.227 ms] I2C0 0x39 write ae, read 02
+[  1507.231 ms] I2C0 0x39 write fc, read 2c 2c 1a 43
+[  1507.237 ms] I2C0 0x39 write fc, read 31 31 1d 48
+[  1507.242 ms] I2C0 0x57 write 04, read 1b 00 00
+[  1507.247 ms] I2C0 0x57 write 07, read 01 5c f6 01 d0 d9
+[  1517.253 ms] I2C0 0x39 write ab, read 01
+[  1517.256 ms] I2C0 0x39 write ae, read 03
+[  1517.261 ms] I2C0 0x39 write fc, read 36 36 21 4d
+[  1517.266 ms] I2C0 0x39 write fc, read 3b 3b 25 52
+[  1517.271 ms] I2C0 0x39 write fc, read 40 40 29 56
+[  1517.276 ms] I2C0 0x57 write 04, read 1d 00 01
+[  1517.282 ms] I2C0 0x57 write 07, read 01 5d 30 01 d1 30
+[  1527.286 ms] I2C0 0x39 write ab, read 01
+[  1527.290 ms] I2C0 0x39 write ae, read 02
+[  1527.295 ms] I2C0 0x39 write fc, read 46 46 2e 5a
+[  1527.300 ms] I2C0 0x39 write fc, read 4b 4b 33 5d
+[  1527.305 ms] I2C0 0x57 write 04, read 1e 00 02
+[  1527.311 ms] I2C0 0x57 write 07, read 01 5d 6e 01 d1 8c
+[  1537.316 ms] I2C0 0x39 write ab, read 01
+[  1537.320 ms] I2C0 0x39 write ae, read 03
+[  1537.324 ms] I2C0 0x39 write fc, read 50 50 39 60
+[  1537.330 ms] I2C0 0x39 write fc, read 54 54 3e 61
+[  1537.335 ms] I2C0 0x39 write fc, read 59 59 43 62
+[  1537.340 ms] I2C0 0x57 write 04, read 1f 00 03
+[  1537.345 ms] I2C0 0x57 write 07, read 01 5d ae 01 d1 ed
+[  1547.351 ms] I2C0 0x39 write ab, read 01
+[  1547.354 ms] I2C0 0x39 write ae, read 02
+[  1547.359 ms] I2C0 0x39 write fc, read 5c 5c 49 62
+[  1547.364 ms] I2C0 0x39 write fc, read 5f 5f 4e 61
+[  1547.369 ms] I2C0 0x57 write 04, read 00 00 04
+[  1547.375 ms] I2C0 0x57 write 07, read 01 5d f2 01 d2 52
+[  1557.379 ms] I2C0 0x39 write ab, read 01
+[  1557.383 ms] I2C0 0x39 write ae, read 02
+[  1557.388 ms] I2C0 0x39 write fc, read 61 61 52 5f
+[  1557.393 ms] I2C0 0x39 write fc, read 62 62 57 5c
+[  1557.398 ms] I2C0 0x57 write 04, read 01 00 05
+[  1557.403 ms] I2C0 0x57 write 07, read 01 5e 37 01 d2 bb
+[  1567.409 ms] I2C0 0x39 write ab, read 01
+[  1567.412 ms] I2C0 0x39 write ae, read 03
+[  1567.417 ms] I2C0 0x39 write fc, read 62 62 5a 59
+[  1567.423 ms] I2C0 0x39 write fc, read 61 61 5e 55
+[  1567.428 ms] I2C0 0x39 write fc, read 60 60 60 50
+[  1567.433 ms] I2C0 0x57 write 04, read 02 00 06
+[  1567.438 ms] I2C0 0x57 write 07, read 01 5e 7f 01 d3 27
+[  1577.444 ms] I2C0 0x39 write ab, read 01
+[  1577.447 ms] I2C0 0x39 write ae, read 02
+[  1577.452 ms] I2C0 0x39 write fc, read 5d 5d 61 4b
+[  1577.457 ms] I2C0 0x39 write fc, read 5a 5a 62 46
+[  1577.462 ms] I2C0 0x57 write 04, read 03 00 07
+[  1577.468 ms] I2C0 0x57 write 07, read 01 5e c8 01 d3 94
+[  1587.472 ms] I2C0 0x39 write ab, read 01
+[  1587.476 ms] I2C0 0x39 write ae, read 02
+[  1587.481 ms] I2C0 0x39 write fc, read 57 57 62 41
+[  1587.486 ms] I2C0 0x39 write fc, read 52 52 61 3b
+[  1587.491 ms] I2C0 0x57 write 04, read 04 00 08
+[  1587.496 ms] I2C0 0x57 write 07, read 01 5f 13 01 d4 04
+[  1597.502 ms] I2C0 0x39 write ab, read 01
+[  1597.505 ms] I2C0 0x39 write ae, read 03
+[  1597.510 ms] I2C0 0x39 write fc, read 4e 4e 5f 36
+[  1597.515 ms] I2C0 0x39 write fc, read 49 49 5c 31
+[  1597.521 ms] I2C0 0x39 write fc, read 43 43 58 2c
+[  1597.526 ms] I2C0 0x57 write 04, read 05 00 09
+[  1597.531 ms] I2C0 0x57 write 07, read 01 5f 5e 01 d4 75
+[  1607.536 ms] I2C0 0x39 write ab, read 01
+[  1607.540 ms] I2C0 0x39 write ae, read 02
+[  1607.545 ms] I2C0 0x39 write fc, read 3e 3e 54 27
+[  1607.550 ms] I2C0 0x39 write fc, read 38 38 50 23
+[  1607.555 ms] I2C0 0x57 write 04, read 06 00 0a
+[  1607.561 ms] I2C0 0x57 write 07, read 01 5f a9 01 d4 e6
+[  1617.566 ms] I2C0 0x39 write ab, read 01
+[  1617.570 ms] I2C0 0x39 write ae, read 03
+[  1617.574 ms] I2C0 0x39 write fc, read 33 33 4b 1f
+[  1617.580 ms] I2C0 0x39 write fc, read 2e 2e 46 1b
+[  1617.585 ms] I2C0 0x39 write fc, read 29 29 40 18
+[  1617.590 ms] I2C0 0x57 write 04, read 07 00 0b
+[  1617.595 ms] I2C0 0x57 write 07, read 01 5f f4 01 d5 57
+[  1627.601 ms] I2C0 0x39 write ab, read 01
+[  1627.604 ms] I2C0 0x39 write ae, read 02
+[  1627.609 ms] I2C0 0x39 write fc, read 25 25 3b 15
+[  1627.614 ms] I2C0 0x39 write fc, read 21 21 36 13
+[  1627.619 ms] I2C0 0x57 write 04, read 08 00 0c
+[  1627.625 ms] I2C0 0x57 write 07, read 01 60 3f 01 d5 c7
+[  1637.630 ms] I2C0 0x39 write ab, read 01
+[  1637.634 ms] I2C0 0x39 write ae, read 02
+[  1637.639 ms] I2C0 0x39 write fc, read 1d 1d 30 11
+[  1637.644 ms] I2C0 0x39 write fc, read 1a 1a 2c 0f
+[  1637.649 ms] I2C0 0x57 write 04, read 09 00 0d
+[  1637.654 ms] I2C0 0x57 write 07, read 01 60 89 01 d6 35
+[  1647.660 ms] I2C0 0x39 write ab, read 01
+[  1647.663 ms] I2C0 0x39 write ae, read 03
+[  1647.668 ms] I2C0 0x39 write fc, read 17 17 27 0e
+[  1647.673 ms] I2C0 0x39 write fc, read 14 14 23 0d
+[  1647.678 ms] I2C0 0x39 write fc, read 12 12 1f 0c
+[  1647.684 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  1647.689 ms] I2C0 0x57 write 07, read 01 60 d1 01 d6 a1
+[  1657.693 ms] I2C0 0x39 write ab, read 01
+[  1657.697 ms] I2C0 0x39 write ae, read 02
+[  1657.702 ms] I2C0 0x39 write fc, read 10 10 1b 0b
+[  1657.707 ms] I2C0 0x39 write fc, read 0e 0e 18 0a
+[  1657.712 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  1657.717 ms] I2C0 0x57 write 07, read 01 61 17 01 d7 0b
+[  1667.723 ms] I2C0 0x39 write ab, read 01
+[  1667.726 ms] I2C0 0x39 write ae, read 03
+[  1667.731 ms] I2C0 0x39 write fc, read 0d 0d 15 0a
+[  1667.737 ms] I2C0 0x39 write fc, read 0c 0c 13 09
+[  1667.742 ms] I2C0 0x39 write fc, read 0b 0b 11 09
+[  1667.747 ms] I2C0 0x57 write 04, read 0c 00 10
+[  1667.752 ms] I2C0 0x57 write 07, read 01 61 5c 01 d7 71
+[  1677.757 ms] I2C0 0x39 write ab, read 00
+[  1677.761 ms] I2C0 0x39 write ae, read 02
+[  1677.766 ms] I2C0 0x39 write fc, read 0a 0a 0f 09
+[  1677.771 ms] I2C0 0x39 write fc, read 0a 0a 0e 08
+[  1677.777 ms] I2C0 0x57 write 04, read 0d 00 11
+[  1677.782 ms] I2C0 0x57 write 07, read 01 61 9d 01 d7 d4
+[  1687.787 ms] I2C0 0x39 write ab, read 00
+[  1687.791 ms] I2C0 0x39 write ae, read 00
+[  1687.796 ms] I2C0 0x57 write 04, read 0e 00 12
+[  1687.801 ms] I2C0 0x57 write 07, read 01 61 dc 01 d8 32
+[  1697.806 ms] I2C0 0x39 write ab, read 00
+[  1697.810 ms] I2C0 0x39 write ae, read 00
+[  1697.815 ms] I2C0 0x57 write 04, read 0f 00 13
+[  1697.820 ms] I2C0 0x57 write 07, read 01 62 17 01 d8 8b
+[  1707.826 ms] I2C0 0x39 write ab, read 00
+[  1707.829 ms] I2C0 0x39 write ae, read 00
+[  1707.834 ms] I2C0 0x57 write 04, read 10 00 14
+[  1707.839 ms] I2C0 0x57 write 07, read 01 62 4f 01 d8 de
+[  1717.845 ms] I2C0 0x39 write ab, read 00
+[  1717.848 ms] I2C0 0x39 write ae, read 00
+[  1717.853 ms] I2C0 0x57 write 04, read 11 00 15
+[  1717.858 ms] I2C0 0x57 write 07, read 01 62 82 01 d9 2b
+[  1727.864 ms] I2C0 0x39 write ab, read 00
+[  1727.867 ms] I2C0 0x39 write ae, read 00
+[  1727.872 ms] I2C0 0x57 write 04, read 12 00 16
+[  1727.877 ms] I2C0 0x57 write 07, read 01 62 b2 01 d9 72
+[  1737.883 ms] I2C0 0x39 write ab, read 00
+[  1737.886 ms] I2C0 0x39 write ae, read 00
+[  1737.891 ms] I2C0 0x57 write 04, read 13 00 17
+[  1737.896 ms] I2C0 0x57 write 07, read 01 62 dc 01 d9 b2
+[  1747.902 ms] I2C0 0x39 write ab, read 00
+[  1747.905 ms] I2C0 0x39 write ae, read 00
+[  1747.910 ms] I2C0 0x57 write 04, read 14 00 18
+[  1747.916 ms] I2C0 0x57 write 07, read 01 63 02 01 d9 eb
+[  1757.921 ms] I2C0 0x39 write ab, read 00
+[  1757.924 ms] I2C0 0x39 write ae, read 00
+[  1757.929 ms] I2C0 0x57 write 04, read 15 00 19
+[  1757.935 ms] I2C0 0x57 write 07, read 01 63 23 01 da 1d
+[  1767.940 ms] I2C0 0x39 write ab, read 00
+[  1767.944 ms] I2C0 0x39 write ae, read 00
+[  1767.948 ms] I2C0 0x57 write 04, read 16 00 1a
+[  1767.954 ms] I2C0 0x57 write 07, read 01 63 3f 01 da 46
+[  1777.959 ms] I2C0 0x39 write ab, read 00
+[  1777.963 ms] I2C0 0x39 write ae, read 00
+[  1777.967 ms] I2C0 0x57 write 04, read 17 00 1b
+[  1777.973 ms] I2C0 0x57 write 07, read 01 63 55 01 da 68
+[  1787.978 ms] I2C0 0x39 write ab, read 00
+[  1787.982 ms] I2C0 0x39 write ae, read 00
+[  1787.986 ms] I2C0 0x57 write 04, read 18 00 1c
+[  1787.992 ms] I2C0 0x57 write 07, read 01 63 66 01 da 81
+[  1797.997 ms] I2C0 0x39 write ab, read 00
+[  1798.001 ms] I2C0 0x39 write ae, read 00
+[  1798.005 ms] I2C0 0x57 write 04, read 19 00 1d
+[  1798.011 ms] I2C0 0x57 write 07, read 01 63 72 01 da 92
+[  1808.015 ms] I2C0 0x39 write ab, read 00
+[  1808.019 ms] I2C0 0x39 write ae, read 00
+[  1808.023 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  1808.029 ms] I2C0 0x57 write 07, read 01 63 77 01 da 9b
+[  1818.033 ms] I2C0 0x39 write ab, read 00
+[  1818.037 ms] I2C0 0x39 write ae, read 00
+[  1818.041 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  1818.047 ms] I2C0 0x57 write 07, read 01 63 77 01 da 9b
+[  1828.051 ms] I2C0 0x39 write ab, read 00
+[  1828.055 ms] I2C0 0x39 write ae, read 00
+[  1828.060 ms] I2C0 0x57 write 04, read 1c 00 00
+[  1828.065 ms] I2C0 0x57 write 07, read 01 63 72 01 da 92
+[  1838.069 ms] I2C0 0x39 write ab, read 00
+[  1838.073 ms] I2C0 0x39 write ae, read 00
+[  1838.078 ms] I2C0 0x57 write 04, read 1d 00 01
+[  1838.083 ms] I2C0 0x57 write 07, read 01 63 66 01 da 81
+[  1848.088 ms] I2C0 0x39 write ab, read 00
+[  1848.092 ms] I2C0 0x39 write ae, read 00
+[  1848.097 ms] I2C0 0x57 write 04, read 1e 00 02
+[  1848.102 ms] I2C0 0x57 write 07, read 01 63 55 01 da 68
+[  1858.107 ms] I2C0 0x39 write ab, read 00
+[  1858.111 ms] I2C0 0x39 write ae, read 00
+[  1858.116 ms] I2C0 0x57 write 04, read 1f 00 03
+[  1858.121 ms] I2C0 0x57 write 07, read 01 63 3f 01 da 46
+[  1868.126 ms] I2C0 0x39 write ab, read 00
+[  1868.130 ms] I2C0 0x39 write ae, read 00
+[  1868.135 ms] I2C0 0x57 write 04, read 00 00 04
+[  1868.140 ms] I2C0 0x57 write 07, read 01 63 23 01 da 1d
+[  1878.145 ms] I2C0 0x39 write ab, read 00
+[  1878.149 ms] I2C0 0x39 write ae, read 00
+[  1878.154 ms] I2C0 0x57 write 04, read 01 00 05
+[  1878.159 ms] I2C0 0x57 write 07, read 01 63 02 01 d9 eb
+[  1888.165 ms] I2C0 0x39 write ab, read 00
+[  1888.168 ms] I2C0 0x39 write ae, read 00
+[  1888.173 ms] I2C0 0x57 write 04, read 02 00 06
+[  1888.178 ms] I2C0 0x57 write 07, read 01 62 dc 01 d9 b2
+[  1898.184 ms] I2C0 0x39 write ab, read 00
+[  1898.187 ms] I2C0 0x39 write ae, read 00
+[  1898.192 ms] I2C0 0x57 write 04, read 03 00 07
+[  1898.197 ms] I2C0 0x57 write 07, read 01 62 b2 01 d9 72
+[  1908.203 ms] I2C0 0x39 write ab, read 00
+[  1908.206 ms] I2C0 0x39 write ae, read 00
+[  1908.211 ms] I2C0 0x57 write 04, read 04 00 08
+[  1908.216 ms] I2C0 0x57 write 07, read 01 62 82 01 d9 2b
+[  1918.222 ms] I2C0 0x39 write ab, read 00
+[  1918.225 ms] I2C0 0x39 write ae, read 00
+[  1918.230 ms] I2C0 0x57 write 04, read 05 00 09
+[  1918.235 ms] I2C0 0x57 write 07, read 01 62 4f 01 d8 de
+[  1928.241 ms] I2C0 0x39 write ab, read 00
+[  1928.244 ms] I2C0 0x39 write ae, read 00
+[  1928.249 ms] I2C0 0x57 write 04, read 06 00 0a
+[  1928.255 ms] I2C0 0x57 write 07, read 01 62 17 01 d8 8b
+[  1938.260 ms] I2C0 0x39 write ab, read 00
+[  1938.263 ms] I2C0 0x39 write ae, read 00
+[  1938.268 ms] I2C0 0x57 write 04, read 07 00 0b
+[  1938.274 ms] I2C0 0x57 write 07, read 01 61 dc 01 d8 32
+[  1948.279 ms] I2C0 0x39 write ab, read 00
+[  1948.283 ms] I2C0 0x39 write ae, read 00
+[  1948.287 ms] I2C0 0x57 write 04, read 08 00 0c
+[  1948.293 ms] I2C0 0x57 write 07, read 01 61 9d 01 d7 d4
+[  1958.298 ms] I2C0 0x39 write ab, read 00
+[  1958.302 ms] I2C0 0x39 write ae, read 00
+[  1958.306 ms] I2C0 0x57 write 04, read 09 00 0d
+[  1958.312 ms] I2C0 0x57 write 07, read 01 61 5c 01 d7 71
+[  1968.317 ms] I2C0 0x39 write ab, read 00
+[  1968.321 ms] I2C0 0x39 write ae, read 00
+[  1968.325 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  1968.331 ms] I2C0 0x57 write 07, read 01 61 17 01 d7 0b
+[  1978.336 ms] I2C0 0x39 write ab, read 00
+[  1978.340 ms] I2C0 0x39 write ae, read 00
+[  1978.344 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  1978.350 ms] I2C0 0x57 write 07, read 01 60 d1 01 d6 a1
+[  1988.354 ms] I2C0 0x39 write ab, read 00
+[  1988.358 ms] I2C0 0x39 write ae, read 00
+[  1988.362 ms] I2C0 0x57 write 04, read 0c 00 10
+[  1988.368 ms] I2C0 0x57 write 07, read 01 60 89 01 d6 35
+[  1998.372 ms] I2C0 0x39 write ab, read 00
+[  1998.376 ms] I2C0 0x39 write ae, read 00
+[  1998.380 ms] I2C0 0x57 write 04, read 0d 00 11
+[  1998.386 ms] I2C0 0x57 write 07, read 01 60 3f 01 d5 c7
+[  2008.390 ms] I2C0 0x39 write ab, read 00
+[  2008.394 ms] I2C0 0x39 write ae, read 00
+[  2008.399 ms] I2C0 0x57 write 04, read 0e 00 12
+[  2008.404 ms] I2C0 0x57 write 07, read 01 5f f4 01 d5 57
+[  2018.408 ms] I2C0 0x39 write ab, read 00
+[  2018.412 ms] I2C0 0x39 write ae, read 00
+[  2018.417 ms] I2C0 0x57 write 04, read 0f 00 13
+[  2018.422 ms] I2C0 0x57 write 07, read 01 5f a9 01 d4 e6
+[  2028.427 ms] I2C0 0x39 write ab, read 00
+[  2028.431 ms] I2C0 0x39 write ae, read 00
+[  2028.436 ms] I2C0 0x57 write 04, read 10 00 14
+[  2028.441 ms] I2C0 0x57 write 07, read 01 5f 5e 01 d4 75
+[  2038.446 ms] I2C0 0x39 write ab, read 00
+[  2038.450 ms] I2C0 0x39 write ae, read 00
+[  2038.455 ms] I2C0 0x57 write 04, read 11 00 15
+[  2038.460 ms] I2C0 0x57 write 07, read 01 5f 13 01 d4 04
+[  2048.466 ms] I2C0 0x39 write ab, read 00
+[  2048.469 ms] I2C0 0x39 write ae, read 00
+[  2048.474 ms] I2C0 0x57 write 04, read 12 00 16
+[  2048.479 ms] I2C0 0x57 write 07, read 01 5e c8 01 d3 94
+[  2058.485 ms] I2C0 0x39 write ab, read 00
+[  2058.488 ms] I2C0 0x39 write ae, read 00
+[  2058.493 ms] I2C0 0x57 write 04, read 13 00 17
+[  2058.499 ms] I2C0 0x57 write 07, read 01 5e 7f 01 d3 27
+[  2068.504 ms] I2C0 0x39 write ab, read 00
+[  2068.508 ms] I2C0 0x39 write ae, read 00
+[  2068.512 ms] I2C0 0x57 write 04, read 14 00 18
+[  2068.518 ms] I2C0 0x57 write 07, read 01 5e 37 01 d2 bb
+[  2078.522 ms] I2C0 0x39 write ab, read 00
+[  2078.526 ms] I2C0 0x39 write ae, read 00
+[  2078.530 ms] I2C0 0x57 write 04, read 15 00 19
+[  2078.536 ms] I2C0 0x57 write 07, read 01 5d f2 01 d2 52
+[  2088.540 ms] I2C0 0x39 write ab, read 00
+[  2088.544 ms] I2C0 0x39 write ae, read 00
+[  2088.549 ms] I2C0 0x57 write 04, read 16 00 1a
+[  2088.554 ms] I2C0 0x57 write 07, read 01 5d ae 01 d1 ed
+[  2098.559 ms] I2C0 0x39 write ab, read 00
+[  2098.563 ms] I2C0 0x39 write ae, read 00
+[  2098.568 ms] I2C0 0x57 write 04, read 17 00 1b
+[  2098.573 ms] I2C0 0x57 write 07, read 01 5d 6e 01 d1 8c
+[  2108.578 ms] I2C0 0x39 write ab, read 00
+[  2108.582 ms] I2C0 0x39 write ae, read 00
+[  2108.587 ms] I2C0 0x57 write 04, read 18 00 1c
+[  2108.592 ms] I2C0 0x57 write 07, read 01 5d 30 01 d1 30
+[  2118.598 ms] I2C0 0x39 write ab, read 00
+[  2118.601 ms] I2C0 0x39 write ae, read 00
+[  2118.606 ms] I2C0 0x57 write 04, read 19 00 1d
+[  2118.611 ms] I2C0 0x57 write 07, read 01 5c f6 01 d0 d9
+[  2128.617 ms] I2C0 0x39 write ab, read 00
+[  2128.620 ms] I2C0 0x39 write ae, read 00
+[  2128.625 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  2128.631 ms] I2C0 0x57 write 07, read 01 5c c0 01 d0 88
+[  2138.636 ms] I2C0 0x39 write ab, read 00
+[  2138.640 ms] I2C0 0x39 write ae, read 00
+[  2138.644 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  2138.650 ms] I2C0 0x57 write 07, read 01 5c 8d 01 d0 3c
+[  2148.655 ms] I2C0 0x39 write ab, read 00
+[  2148.659 ms] I2C0 0x39 write ae, read 00
+[  2148.663 ms] I2C0 0x57 write 04, read 1c 00 00
+[  2148.669 ms] I2C0 0x57 write 07, read 01 5c 60 01 cf f7
+[  2158.673 ms] I2C0 0x39 write ab, read 00
+[  2158.677 ms] I2C0 0x39 write ae, read 00
+[  2158.682 ms] I2C0 0x57 write 04, read 1d 00 01
+[  2158.687 ms] I2C0 0x57 write 07, read 01 5c 36 01 cf ba
+[  2168.692 ms] I2C0 0x39 write ab, read 00
+[  2168.696 ms] I2C0 0x39 write ae, read 00
+[  2168.701 ms] I2C0 0x57 write 04, read 1e 00 02
+[  2168.706 ms] I2C0 0x57 write 07, read 01 5c 12 01 cf 83
+[  2178.711 ms] I2C0 0x39 write ab, read 00
+[  2178.715 ms] I2C0 0x39 write ae, read 00
+[  2178.720 ms] I2C0 0x57 write 04, read 1f 00 03
+[  2178.725 ms] I2C0 0x57 write 07, read 01 5b f3 01 cf 54
+[  2188.731 ms] I2C0 0x39 write ab, read 00
+[  2188.734 ms] I2C0 0x39 write ae, read 00
+[  2188.739 ms] I2C0 0x57 write 04, read 00 00 04
+[  2188.744 ms] I2C0 0x57 write 07, read 01 5b d9 01 cf 2d
+[  2198.750 ms] I2C0 0x39 write ab, read 00
+[  2198.753 ms] I2C0 0x39 write ae, read 00
+[  2198.758 ms] I2C0 0x57 write 04, read 01 00 05
+[  2198.764 ms] I2C0 0x57 write 07, read 01 5b c4 01 cf 0f
+[  2208.769 ms] I2C0 0x39 write ab, read 00
+[  2208.773 ms] I2C0 0x39 write ae, read 00
+[  2208.777 ms] I2C0 0x57 write 04, read 02 00 06
+[  2208.783 ms] I2C0 0x57 write 07, read 01 5b b5 01 ce f8
+[  2218.788 ms] I2C0 0x39 write ab, read 00
+[  2218.792 ms] I2C0 0x39 write ae, read 00
+[  2218.796 ms] I2C0 0x57 write 04, read 03 00 07
+[  2218.802 ms] I2C0 0x57 write 07, read 01 5b ac 01 ce ea
+[  2228.806 ms] I2C0 0x39 write ab, read 00
+[  2228.810 ms] I2C0 0x39 write ae, read 00
+[  2228.814 ms] I2C0 0x57 write 04, read 04 00 08
+[  2228.820 ms] I2C0 0x57 write 07, read 01 5b a8 01 ce e4
+[  2238.824 ms] I2C0 0x39 write ab, read 00
+[  2238.828 ms] I2C0 0x39 write ae, read 00
+[  2238.833 ms] I2C0 0x57 write 04, read 05 00 09
+[  2238.838 ms] I2C0 0x57 write 07, read 01 5b aa 01 ce e7
+[  2248.843 ms] I2C0 0x39 write ab, read 00
+[  2248.847 ms] I2C0 0x39 write ae, read 00
+[  2248.852 ms] I2C0 0x57 write 04, read 06 00 0a
+[  2248.857 ms] I2C0 0x57 write 07, read 01 5b b2 01 ce f2
+[  2258.863 ms] I2C0 0x39 write ab, read 00
+[  2258.866 ms] I2C0 0x39 write ae, read 00
+[  2258.871 ms] I2C0 0x57 write 04, read 07 00 0b
+[  2258.876 ms] I2C0 0x57 write 07, read 01 5b bf 01 cf 06
+[  2268.882 ms] I2C0 0x39 write ab, read 00
+[  2268.885 ms] I2C0 0x39 write ae, read 00
+[  2268.890 ms] I2C0 0x57 write 04, read 08 00 0c
+[  2268.895 ms] I2C0 0x57 write 07, read 01 5b d1 01 cf 22
+[  2278.901 ms] I2C0 0x39 write ab, read 00
+[  2278.904 ms] I2C0 0x39 write ae, read 00
+[  2278.909 ms] I2C0 0x57 write 04, read 09 00 0d
+[  2278.915 ms] I2C0 0x57 write 07, read 01 5b ea 01 cf 47
+[  2288.920 ms] I2C0 0x39 write ab, read 00
+[  2288.924 ms] I2C0 0x39 write ae, read 00
+[  2288.928 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  2288.934 ms] I2C0 0x57 write 07, read 01 5c 07 01 cf 73
+[  2298.938 ms] I2C0 0x39 write ab, read 00
+[  2298.942 ms] I2C0 0x39 write ae, read 00
+[  2298.946 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  2298.952 ms] I2C0 0x57 write 07, read 01 5c 2a 01 cf a7
+[  2308.956 ms] I2C0 0x39 write ab, read 00
+[  2308.960 ms] I2C0 0x39 write ae, read 00
+[  2308.965 ms] I2C0 0x57 write 04, read 0c 00 10
+[  2308.970 ms] I2C0 0x57 write 07, read 01 5c 51 01 cf e2
+[  2318.975 ms] I2C0 0x39 write ab, read 00
+[  2318.979 ms] I2C0 0x39 write ae, read 00
+[  2318.984 ms] I2C0 0x57 write 04, read 0d 00 11
+[  2318.989 ms] I2C0 0x57 write 07, read 01 5c 7e 01 d0 25
+[  2328.994 ms] I2C0 0x39 write ab, read 00
+[  2328.998 ms] I2C0 0x39 write ae, read 00
+[  2329.003 ms] I2C0 0x57 write 04, read 0e 00 12
+[  2329.008 ms] I2C0 0x57 write 07, read 01 5c ae 01 d0 6e
+[  2339.014 ms] I2C0 0x39 write ab, read 00
+[  2339.017 ms] I2C0 0x39 write ae, read 00
+[  2339.022 ms] I2C0 0x57 write 04, read 0f 00 13
+[  2339.027 ms] I2C0 0x57 write 07, read 01 5c e3 01 d0 bd
+[  2349.033 ms] I2C0 0x39 write ab, read 00
+[  2349.036 ms] I2C0 0x39 write ae, read 00
+[  2349.041 ms] I2C0 0x57 write 04, read 10 00 14
+[  2349.047 ms] I2C0 0x57 write 07, read 01 5d 1c 01 d1 12
+[  2359.052 ms] I2C0 0x39 write ab, read 00
+[  2359.056 ms] I2C0 0x39 write ae, read 00
+[  2359.060 ms] I2C0 0x57 write 04, read 11 00 15
+[  2359.066 ms] I2C0 0x57 write 07, read 01 5d 59 01 d1 6d
+[  2369.071 ms] I2C0 0x39 write ab, read 00
+[  2369.075 ms] I2C0 0x39 write ae, read 00
+[  2369.079 ms] I2C0 0x57 write 04, read 12 00 16
+[  2369.085 ms] I2C0 0x57 write 07, read 01 5d 98 01 d1 cd
+[  2379.089 ms] I2C0 0x39 write ab, read 00
+[  2379.093 ms] I2C0 0x39 write ae, read 00
+[  2379.098 ms] I2C0 0x57 write 04, read 13 00 17
+[  2379.103 ms] I2C0 0x57 write 07, read 01 5d db 01 d2 30
+[  2389.108 ms] I2C0 0x39 write ab, read 00
+[  2389.112 ms] I2C0 0x39 write ae, read 00
+[  2389.117 ms] I2C0 0x57 write 04, read 14 00 18
+[  2389.122 ms] I2C0 0x57 write 07, read 01 5e 20 01 d2 98
+[  2399.127 ms] I2C0 0x39 write ab, read 00
+[  2399.131 ms] I2C0 0x39 write ae, read 00
+[  2399.136 ms] I2C0 0x57 write 04, read 15 00 19
+[  2399.141 ms] I2C0 0x57 write 07, read 01 5e 67 01 d3 02
+[  2409.147 ms] I2C0 0x39 write ab, read 00
+[  2409.150 ms] I2C0 0x39 write ae, read 00
+[  2409.155 ms] I2C0 0x57 write 04, read 16 00 1a
+[  2409.160 ms] I2C0 0x57 write 07, read 01 5e b0 01 d3 70
+[  2419.166 ms] I2C0 0x39 write ab, read 00
+[  2419.169 ms] I2C0 0x39 write ae, read 00
+[  2419.174 ms] I2C0 0x57 write 04, read 17 00 1b
+[  2419.180 ms] I2C0 0x57 write 07, read 01 5e fa 01 d3 df
+[  2429.185 ms] I2C0 0x39 write ab, read 00
+[  2429.189 ms] I2C0 0x39 write ae, read 00
+[  2429.193 ms] I2C0 0x57 write 04, read 18 00 1c
+[  2429.199 ms] I2C0 0x57 write 07, read 01 5f 45 01 d4 4f
+[  2439.204 ms] I2C0 0x39 write ab, read 00
+[  2439.208 ms] I2C0 0x39 write ae, read 00
+[  2439.212 ms] I2C0 0x57 write 04, read 19 00 1d
+[  2439.218 ms] I2C0 0x57 write 07, read 01 5f 90 01 d4 c0
+[  2449.223 ms] I2C0 0x39 write ab, read 00
+[  2449.227 ms] I2C0 0x39 write ae, read 00
+[  2449.231 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  2449.237 ms] I2C0 0x57 write 07, read 01 5f db 01 d5 31
+[  2459.241 ms] I2C0 0x39 write ab, read 00
+[  2459.245 ms] I2C0 0x39 write ae, read 00
+[  2459.249 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  2459.255 ms] I2C0 0x57 write 07, read 01 60 26 01 d5 a1
+[  2469.259 ms] I2C0 0x39 write ab, read 01
+[  2469.263 ms] I2C0 0x39 write ae, read 01
+[  2469.268 ms] I2C0 0x39 write fc, read 11 11 0b 1c
+[  2469.273 ms] I2C0 0x57 write 04, read 1c 00 00
+[  2469.278 ms] I2C0 0x57 write 07, read 01 60 70 01 d6 10
+[  2479.283 ms] I2C0 0x39 write ab, read 01
+[  2479.287 ms] I2C0 0x39 write ae, read 03
+[  2479.292 ms] I2C0 0x39 write fc, read 13 13 0c 20
+[  2479.297 ms] I2C0 0x39 write fc, read 15 15 0d 24
+[  2479.302 ms] I2C0 0x39 write fc, read 18 18 0e 29
+[  2479.307 ms] I2C0 0x57 write 04, read 1d 00 01
+[  2479.313 ms] I2C0 0x57 write 07, read 01 60 b9 01 d6 7e
+[  2489.317 ms] I2C0 0x39 write ab, read 01
+[  2489.321 ms] I2C0 0x39 write ae, read 02
+[  2489.326 ms] I2C0 0x39 write fc, read 1b 1b 10 2d
+[  2489.331 ms] I2C0 0x39 write fc, read 1e 1e 12 32
+[  2489.336 ms] I2C0 0x57 write 04, read 1e 00 02
+[  2489.341 ms] I2C0 0x57 write 07, read 01 61 00 01 d6 e8
+[  2499.347 ms] I2C0 0x39 write ab, read 01
+[  2499.350 ms] I2C0 0x39 write ae, read 03
+[  2499.355 ms] I2C0 0x39 write fc, read 22 22 14 38
+[  2499.360 ms] I2C0 0x39 write fc, read 27 27 16 3d
+[  2499.365 ms] I2C0 0x39 write fc, read 2b 2b 19 42
+[  2499.371 ms] I2C0 0x57 write 04, read 1f 00 03
+[  2499.376 ms] I2C0 0x57 write 07, read 01 61 45 01 d7 50
+[  2509.380 ms] I2C0 0x39 write ab, read 01
+[  2509.384 ms] I2C0 0x39 write ae, read 02
+[  2509.389 ms] I2C0 0x39 write fc, read 30 30 1d 48
+[  2509.394 ms] I2C0 0x39 write fc, read 35 35 20 4d
+[  2509.399 ms] I2C0 0x57 write 04, read 00 00 04
+[  2509.405 ms] I2C0 0x57 write 07, read 01 61 88 01 d7 b3
+[  2519.410 ms] I2C0 0x39 write ab, read 01
+[  2519.413 ms] I2C0 0x39 write ae, read 02
+[  2519.418 ms] I2C0 0x39 write fc, read 3b 3b 24 52
+[  2519.424 ms] I2C0 0x39 write fc, read 40 40 29 56
+[  2519.429 ms] I2C0 0x57 write 04, read 01 00 05
+[  2519.434 ms] I2C0 0x57 write 07, read 01 61 c7 01 d8 13
+[  2529.439 ms] I2C0 0x39 write ab, read 01
+[  2529.443 ms] I2C0 0x39 write ae, read 03
+[  2529.448 ms] I2C0 0x39 write fc, read 45 45 2e 5a
+[  2529.453 ms] I2C0 0x39 write fc, read 4b 4b 33 5d
+[  2529.458 ms] I2C0 0x39 write fc, read 4f 4f 38 60
+[  2529.463 ms] I2C0 0x57 write 04, read 02 00 06
+[  2529.469 ms] I2C0 0x57 write 07, read 01 62 04 01 d8 6e
+[  2539.474 ms] I2C0 0x39 write ab, read 01
+[  2539.478 ms] I2C0 0x39 write ae, read 02
+[  2539.482 ms] I2C0 0x39 write fc, read 54 54 3d 61
+[  2539.488 ms] I2C0 0x39 write fc, read 58 58 43 62
+[  2539.493 ms] I2C0 0x57 write 04, read 03 00 07
+[  2539.498 ms] I2C0 0x57 write 07, read 01 62 3d 01 d8 c3
+[  2549.503 ms] I2C0 0x39 write ab, read 01
+[  2549.507 ms] I2C0 0x39 write ae, read 03
+[  2549.512 ms] I2C0 0x39 write fc, read 5c 5c 48 62
+[  2549.517 ms] I2C0 0x39 write fc, read 5e 5e 4d 61
+[  2549.522 ms] I2C0 0x39 write fc, read 60 60 52 5f
+[  2549.527 ms] I2C0 0x57 write 04, read 04 00 08
+[  2549.533 ms] I2C0 0x57 write 07, read 01 62 72 01 d9 12
+[  2559.537 ms] I2C0 0x39 write ab, read 01
+[  2559.541 ms] I2C0 0x39 write ae, read 02
+[  2559.546 ms] I2C0 0x39 write fc, read 62 62 56 5c
+[  2559.551 ms] I2C0 0x39 write fc, read 62 62 5a 59
+[  2559.556 ms] I2C0 0x57 write 04, read 05 00 09
+[  2559.561 ms] I2C0 0x57 write 07, read 01 62 a2 01 d9 5b
+[  2569.567 ms] I2C0 0x39 write ab, read 01
+[  2569.570 ms] I2C0 0x39 write ae, read 02
+[  2569.575 ms] I2C0 0x39 write fc, read 61 61 5d 55
+[  2569.580 ms] I2C0 0x39 write fc, read 60 60 60 51
+[  2569.585 ms] I2C0 0x57 write 04, read 06 00 0a
+[  2569.591 ms] I2C0 0x57 write 07, read 01 62 cf 01 d9 9e
+[  2579.595 ms] I2C0 0x39 write ab, read 01
+[  2579.599 ms] I2C0 0x39 write ae, read 03
+[  2579.604 ms] I2C0 0x39 write fc, read 5e 5e 61 4c
+[  2579.609 ms] I2C0 0x39 write fc, read 5b 5b 62 47
+[  2579.614 ms] I2C0 0x39 write fc, read 57 57 62 41
+[  2579.619 ms] I2C0 0x57 write 04, read 07 00 0b
+[  2579.625 ms] I2C0 0x57 write 07, read 01 62 f6 01 d9 d9
+[  2589.630 ms] I2C0 0x39 write ab, read 01
+[  2589.633 ms] I2C0 0x39 write ae, read 02
+[  2589.638 ms] I2C0 0x39 write fc, read 53 53 61 3c
+[  2589.644 ms] I2C0 0x39 write fc, read 4e 4e 5f 37
+[  2589.649 ms] I2C0 0x57 write 04, read 08 00 0c
+[  2589.654 ms] I2C0 0x57 write 07, read 01 63 19 01 da 0d
+[  2599.659 ms] I2C0 0x39 write ab, read 01
+[  2599.663 ms] I2C0 0x39 write ae, read 02
+[  2599.668 ms] I2C0 0x39 write fc, read 49 49 5c 31
+[  2599.673 ms] I2C0 0x39 write fc, read 44 44 59 2c
+[  2599.678 ms] I2C0 0x57 write 04, read 09 00 0d
+[  2599.684 ms] I2C0 0x57 write 07, read 01 63 36 01 da 39
+[  2609.689 ms] I2C0 0x39 write ab, read 01
+[  2609.693 ms] I2C0 0x39 write ae, read 03
+[  2609.697 ms] I2C0 0x39 write fc, read 3e 3e 55 28
+[  2609.703 ms] I2C0 0x39 write fc, read 39 39 50 23
+[  2609.708 ms] I2C0 0x39 write fc, read 34 34 4b 1f
+[  2609.713 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  2609.718 ms] I2C0 0x57 write 07, read 01 63 4f 01 da 5e
+[  2619.724 ms] I2C0 0x39 write ab, read 01
+[  2619.727 ms] I2C0 0x39 write ae, read 02
+[  2619.732 ms] I2C0 0x39 write fc, read 2f 2f 46 1c
+[  2619.737 ms] I2C0 0x39 write fc, read 2a 2a 41 18
+[  2619.742 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  2619.748 ms] I2C0 0x57 write 07, read 01 63 61 01 da 7a
+[  2629.753 ms] I2C0 0x39 write ab, read 01
+[  2629.757 ms] I2C0 0x39 write ae, read 03
+[  2629.761 ms] I2C0 0x39 write fc, read 25 25 3b 16
+[  2629.767 ms] I2C0 0x39 write fc, read 21 21 36 13
+[  2629.772 ms] I2C0 0x39 write fc, read 1d 1d 31 11
+[  2629.777 ms] I2C0 0x57 write 04, read 0c 00 10
+[  2629.782 ms] I2C0 0x57 write 07, read 01 63 6e 01 da 8e
+[  2639.788 ms] I2C0 0x39 write ab, read 01
+[  2639.791 ms] I2C0 0x39 write ae, read 02
+[  2639.796 ms] I2C0 0x39 write fc, read 1a 1a 2c 0f
+[  2639.801 ms] I2C0 0x39 write fc, read 17 17 27 0e
+[  2639.806 ms] I2C0 0x57 write 04, read 0d 00 11
+[  2639.812 ms] I2C0 0x57 write 07, read 01 63 76 01 da 99
+[  2649.816 ms] I2C0 0x39 write ab, read 01
+[  2649.820 ms] I2C0 0x39 write ae, read 02
+[  2649.825 ms] I2C0 0x39 write fc, read 14 14 23 0d
+[  2649.830 ms] I2C0 0x39 write fc, read 12 12 1f 0c
+[  2649.835 ms] I2C0 0x57 write 04, read 0e 00 12
+[  2649.840 ms] I2C0 0x57 write 07, read 01 63 78 01 da 9c
+[  2659.846 ms] I2C0 0x39 write ab, read 01
+[  2659.849 ms] I2C0 0x39 write ae, read 03
+[  2659.854 ms] I2C0 0x39 write fc, read 10 10 1b 0b
+[  2659.859 ms] I2C0 0x39 write fc, read 0f 0f 18 0a
+[  2659.865 ms] I2C0 0x39 write fc, read 0d 0d 15 0a
+[  2659.870 ms] I2C0 0x57 write 04, read 0f 00 13
+[  2659.875 ms] I2C0 0x57 write 07, read 01 63 74 01 da 96
+[  2669.880 ms] I2C0 0x39 write ab, read 01
+[  2669.884 ms] I2C0 0x39 write ae, read 02
+[  2669.889 ms] I2C0 0x39 write fc, read 0c 0c 13 09
+[  2669.894 ms] I2C0 0x39 write fc, read 0b 0b 11 09
+[  2669.899 ms] I2C0 0x57 write 04, read 10 00 14
+[  2669.905 ms] I2C0 0x57 write 07, read 01 63 6b 01 da 88
+[  2679.910 ms] I2C0 0x39 write ab, read 00
+[  2679.914 ms] I2C0 0x39 write ae, read 02
+[  2679.918 ms] I2C0 0x39 write fc, read 0a 0a 0f 09
+[  2679.924 ms] I2C0 0x39 write fc, read 0a 0a 0e 08
+[  2679.929 ms] I2C0 0x57 write 04, read 11 00 15
+[  2679.935 ms] I2C0 0x57 write 07, read 01 63 5c 01 da 71
+[  2689.940 ms] I2C0 0x39 write ab, read 00
+[  2689.944 ms] I2C0 0x39 write ae, read 00
+[  2689.948 ms] I2C0 0x57 write 04, read 12 00 16
+[  2689.954 ms] I2C0 0x57 write 07, read 01 63 47 01 da 53
+[  2699.959 ms] I2C0 0x39 write ab, read 00
+[  2699.963 ms] I2C0 0x39 write ae, read 00
+[  2699.967 ms] I2C0 0x57 write 04, read 13 00 17
+[  2699.973 ms] I2C0 0x57 write 07, read 01 63 2d 01 da 2c
+[  2709.978 ms] I2C0 0x39 write ab, read 00
+[  2709.982 ms] I2C0 0x39 write ae, read 00
+[  2709.986 ms] I2C0 0x57 write 04, read 14 00 18
+[  2709.992 ms] I2C0 0x57 write 07, read 01 63 0e 01 d9 fd
+[  2719.996 ms] I2C0 0x39 write ab, read 00
+[  2720.000 ms] I2C0 0x39 write ae, read 00
+[  2720.004 ms] I2C0 0x57 write 04, read 15 00 19
+[  2720.010 ms] I2C0 0x57 write 07, read 01 62 ea 01 d9 c6
+[  2730.014 ms] I2C0 0x39 write ab, read 00
+[  2730.018 ms] I2C0 0x39 write ae, read 00
+[  2730.022 ms] I2C0 0x57 write 04, read 16 00 1a
+[  2730.028 ms] I2C0 0x57 write 07, read 01 62 c0 01 d9 89
+[  2740.032 ms] I2C0 0x39 write ab, read 00
+[  2740.036 ms] I2C0 0x39 write ae, read 00
+[  2740.041 ms] I2C0 0x57 write 04, read 17 00 1b
+[  2740.046 ms] I2C0 0x57 write 07, read 01 62 93 01 d9 44
+[  2750.050 ms] I2C0 0x39 write ab, read 00
+[  2750.054 ms] I2C0 0x39 write ae, read 00
+[  2750.059 ms] I2C0 0x57 write 04, read 18 00 1c
+[  2750.064 ms] I2C0 0x57 write 07, read 01 62 60 01 d8 f8
+[  2760.069 ms] I2C0 0x39 write ab, read 00
+[  2760.073 ms] I2C0 0x39 write ae, read 00
+[  2760.078 ms] I2C0 0x57 write 04, read 19 00 1d
+[  2760.083 ms] I2C0 0x57 write 07, read 01 62 2a 01 d8 a7
+[  2770.088 ms] I2C0 0x39 write ab, read 00
+[  2770.092 ms] I2C0 0x39 write ae, read 00
+[  2770.097 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  2770.102 ms] I2C0 0x57 write 07, read 01 61 f0 01 d8 50
+[  2780.107 ms] I2C0 0x39 write ab, read 00
+[  2780.111 ms] I2C0 0x39 write ae, read 00
+[  2780.116 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  2780.121 ms] I2C0 0x57 write 07, read 01 61 b2 01 d7 f4
+[  2790.126 ms] I2C0 0x39 write ab, read 00
+[  2790.130 ms] I2C0 0x39 write ae, read 00
+[  2790.135 ms] I2C0 0x57 write 04, read 1c 00 00
+[  2790.140 ms] I2C0 0x57 write 07, read 01 61 72 01 d7 93
+[  2800.146 ms] I2C0 0x39 write ab, read 00
+[  2800.149 ms] I2C0 0x39 write ae, read 00
+[  2800.154 ms] I2C0 0x57 write 04, read 1d 00 01
+[  2800.159 ms] I2C0 0x57 write 07, read 01 61 2e 01 d7 2e
+[  2810.165 ms] I2C0 0x39 write ab, read 00
+[  2810.168 ms] I2C0 0x39 write ae, read 00
+[  2810.173 ms] I2C0 0x57 write 04, read 1e 00 02
+[  2810.178 ms] I2C0 0x57 write 07, read 01 60 e9 01 d6 c5
+[  2820.184 ms] I2C0 0x39 write ab, read 00
+[  2820.187 ms] I2C0 0x39 write ae, read 00
+[  2820.192 ms] I2C0 0x57 write 04, read 1f 00 03
+[  2820.197 ms] I2C0 0x57 write 07, read 01 60 a1 01 d6 59
+[  2830.203 ms] I2C0 0x39 write ab, read 00
+[  2830.206 ms] I2C0 0x39 write ae, read 00
+[  2830.211 ms] I2C0 0x57 write 04, read 00 00 04
+[  2830.216 ms] I2C0 0x57 write 07, read 01 60 58 01 d5 ec
+[  2840.222 ms] I2C0 0x39 write ab, read 00
+[  2840.225 ms] I2C0 0x39 write ae, read 00
+[  2840.230 ms] I2C0 0x57 write 04, read 01 00 05
+[  2840.236 ms] I2C0 0x57 write 07, read 01 60 0d 01 d5 7c
+[  2850.241 ms] I2C0 0x39 write ab, read 00
+[  2850.244 ms] I2C0 0x39 write ae, read 00
+[  2850.249 ms] I2C0 0x57 write 04, read 02 00 06
+[  2850.255 ms] I2C0 0x57 write 07, read 01 5f c2 01 d5 0b
+[  2860.260 ms] I2C0 0x39 write ab, read 00
+[  2860.264 ms] I2C0 0x39 write ae, read 00
+[  2860.268 ms] I2C0 0x57 write 04, read 03 00 07
+[  2860.274 ms] I2C0 0x57 write 07, read 01 5f 77 01 d4 9a
+[  2870.279 ms] I2C0 0x39 write ab, read 00
+[  2870.283 ms] I2C0 0x39 write ae, read 00
+[  2870.287 ms] I2C0 0x57 write 04, read 04 00 08
+[  2870.293 ms] I2C0 0x57 write 07, read 01 5f 2c 01 d4 29
+[  2880.298 ms] I2C0 0x39 write ab, read 00
+[  2880.302 ms] I2C0 0x39 write ae, read 00
+[  2880.307 ms] I2C0 0x57 write 04, read 05 00 09
+[  2880.312 ms] I2C0 0x57 write 07, read 01 5e e1 01 d3 b9
+[  2890.318 ms] I2C0 0x39 write ab, read 00
+[  2890.321 ms] I2C0 0x39 write ae, read 00
+[  2890.326 ms] I2C0 0x57 write 04, read 06 00 0a
+[  2890.331 ms] I2C0 0x57 write 07, read 01 5e 97 01 d3 4b
+[  2900.337 ms] I2C0 0x39 write ab, read 00
+[  2900.340 ms] I2C0 0x39 write ae, read 00
+[  2900.345 ms] I2C0 0x57 write 04, read 07 00 0b
+[  2900.350 ms] I2C0 0x57 write 07, read 01 5e 4f 01 d2 df
+[  2910.356 ms] I2C0 0x39 write ab, read 00
+[  2910.359 ms] I2C0 0x39 write ae, read 00
+[  2910.364 ms] I2C0 0x57 write 04, read 08 00 0c
+[  2910.370 ms] I2C0 0x57 write 07, read 01 5e 09 01 d2 75
+[  2920.375 ms] I2C0 0x39 write ab, read 00
+[  2920.379 ms] I2C0 0x39 write ae, read 00
+[  2920.383 ms] I2C0 0x57 write 04, read 09 00 0d
+[  2920.389 ms] I2C0 0x57 write 07, read 01 5d c4 01 d2 0f
+[  2930.394 ms] I2C0 0x39 write ab, read 00
+[  2930.398 ms] I2C0 0x39 write ae, read 00
+[  2930.402 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  2930.408 ms] I2C0 0x57 write 07, read 01 5d 83 01 d1 ac
+[  2940.412 ms] I2C0 0x39 write ab, read 00
+[  2940.416 ms] I2C0 0x39 write ae, read 00
+[  2940.421 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  2940.426 ms] I2C0 0x57 write 07, read 01 5d 44 01 d1 4e
+[  2950.431 ms] I2C0 0x39 write ab, read 00
+[  2950.435 ms] I2C0 0x39 write ae, read 00
+[  2950.440 ms] I2C0 0x57 write 04, read 0c 00 10
+[  2950.445 ms] I2C0 0x57 write 07, read 01 5d 09 01 d0 f5
+[  2960.450 ms] I2C0 0x39 write ab, read 00
+[  2960.454 ms] I2C0 0x39 write ae, read 00
+[  2960.459 ms] I2C0 0x57 write 04, read 0d 00 11
+[  2960.464 ms] I2C0 0x57 write 07, read 01 5c d1 01 d0 a2
+[  2970.470 ms] I2C0 0x39 write ab, read 00
+[  2970.473 ms] I2C0 0x39 write ae, read 00
+[  2970.478 ms] I2C0 0x57 write 04, read 0e 00 12
+[  2970.483 ms] I2C0 0x57 write 07, read 01 5c 9e 01 d0 55
+[  2980.489 ms] I2C0 0x39 write ab, read 00
+[  2980.492 ms] I2C0 0x39 write ae, read 00
+[  2980.497 ms] I2C0 0x57 write 04, read 0f 00 13
+[  2980.503 ms] I2C0 0x57 write 07, read 01 5c 6e 01 d0 0e
+[  2990.508 ms] I2C0 0x39 write ab, read 00
+[  2990.512 ms] I2C0 0x39 write ae, read 00
+[  2990.516 ms] I2C0 0x57 write 04, read 10 00 14
+[  2990.522 ms] I2C0 0x57 write 07, read 01 5c 44 01 cf ce
+[  3000.527 ms] I2C0 0x39 write ab, read 00
+[  3000.531 ms] I2C0 0x39 write ae, read 00
+[  3000.535 ms] I2C0 0x57 write 04, read 11 00 15
+[  3000.541 ms] I2C0 0x57 write 07, read 01 5c 1e 01 cf 95
+[  3010.545 ms] I2C0 0x39 write ab, read 00
+[  3010.549 ms] I2C0 0x39 write ae, read 00
+[  3010.553 ms] I2C0 0x57 write 04, read 12 00 16
+[  3010.559 ms] I2C0 0x57 write 07, read 01 5b fd 01 cf 63
+[  3020.563 ms] I2C0 0x39 write ab, read 00
+[  3020.567 ms] I2C0 0x39 write ae, read 00
+[  3020.572 ms] I2C0 0x57 write 04, read 13 00 17
+[  3020.577 ms] I2C0 0x57 write 07, read 01 5b e1 01 cf 3a
+[  3030.582 ms] I2C0 0x39 write ab, read 00
+[  3030.586 ms] I2C0 0x39 write ae, read 00
+[  3030.591 ms] I2C0 0x57 write 04, read 14 00 18
+[  3030.596 ms] I2C0 0x57 write 07, read 01 5b cb 01 cf 18
+[  3040.602 ms] I2C0 0x39 write ab, read 00
+[  3040.605 ms] I2C0 0x39 write ae, read 00
+[  3040.610 ms] I2C0 0x57 write 04, read 15 00 19
+[  3040.615 ms] I2C0 0x57 write 07, read 01 5b ba 01 ce ff
+[  3050.621 ms] I2C0 0x39 write ab, read 00
+[  3050.624 ms] I2C0 0x39 write ae, read 00
+[  3050.629 ms] I2C0 0x57 write 04, read 16 00 1a
+[  3050.634 ms] I2C0 0x57 write 07, read 01 5b ae 01 ce ee
+[  3060.640 ms] I2C0 0x39 write ab, read 00
+[  3060.643 ms] I2C0 0x39 write ae, read 00
+[  3060.648 ms] I2C0 0x57 write 04, read 17 00 1b
+[  3060.654 ms] I2C0 0x57 write 07, read 01 5b a9 01 ce e5
+[  3070.659 ms] I2C0 0x39 write ab, read 00
+[  3070.663 ms] I2C0 0x39 write ae, read 00
+[  3070.667 ms] I2C0 0x57 write 04, read 18 00 1c
+[  3070.673 ms] I2C0 0x57 write 07, read 01 5b a9 01 ce e5
+[  3080.677 ms] I2C0 0x39 write ab, read 00
+[  3080.681 ms] I2C0 0x39 write ae, read 00
+[  3080.685 ms] I2C0 0x57 write 04, read 19 00 1d
+[  3080.691 ms] I2C0 0x57 write 07, read 01 5b ae 01 ce ee
+[  3090.695 ms] I2C0 0x39 write ab, read 00
+[  3090.699 ms] I2C0 0x39 write ae, read 00
+[  3090.704 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  3090.709 ms] I2C0 0x57 write 07, read 01 5b ba 01 ce ff
+[  3100.714 ms] I2C0 0x39 write ab, read 00
+[  3100.718 ms] I2C0 0x39 write ae, read 00
+[  3100.723 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  3100.728 ms] I2C0 0x57 write 07, read 01 5b cb 01 cf 18
+[  3110.734 ms] I2C0 0x39 write ab, read 00
+[  3110.737 ms] I2C0 0x39 write ae, read 00
+[  3110.742 ms] I2C0 0x57 write 04, read 1c 00 00
+[  3110.747 ms] I2C0 0x57 write 07, read 01 5b e1 01 cf 3a
+[  3120.753 ms] I2C0 0x39 write ab, read 00
+[  3120.756 ms] I2C0 0x39 write ae, read 00
+[  3120.761 ms] I2C0 0x57 write 04, read 1d 00 01
+[  3120.766 ms] I2C0 0x57 write 07, read 01 5b fd 01 cf 63
+[  3130.772 ms] I2C0 0x39 write ab, read 00
+[  3130.775 ms] I2C0 0x39 write ae, read 00
+[  3130.780 ms] I2C0 0x57 write 04, read 1e 00 02
+[  3130.786 ms] I2C0 0x57 write 07, read 01 5c 1e 01 cf 95
+[  3140.791 ms] I2C0 0x39 write ab, read 00
+[  3140.795 ms] I2C0 0x39 write ae, read 00
+[  3140.799 ms] I2C0 0x57 write 04, read 1f 00 03
+[  3140.805 ms] I2C0 0x57 write 07, read 01 5c 44 01 cf ce
+[  3150.810 ms] I2C0 0x39 write ab, read 00
+[  3150.814 ms] I2C0 0x39 write ae, read 00
+[  3150.818 ms] I2C0 0x57 write 04, read 00 00 04
+[  3150.824 ms] I2C0 0x57 write 07, read 01 5c 6e 01 d0 0e
+[  3160.828 ms] I2C0 0x39 write ab, read 00
+[  3160.832 ms] I2C0 0x39 write ae, read 00
+[  3160.837 ms] I2C0 0x57 write 04, read 01 00 05
+[  3160.842 ms] I2C0 0x57 write 07, read 01 5c 9e 01 d0 55
+[  3170.847 ms] I2C0 0x39 write ab, read 00
+[  3170.851 ms] I2C0 0x39 write ae, read 00
+[  3170.856 ms] I2C0 0x57 write 04, read 02 00 06
+[  3170.861 ms] I2C0 0x57 write 07, read 01 5c d1 01 d0 a2
+[  3180.866 ms] I2C0 0x39 write ab, read 00
+[  3180.870 ms] I2C0 0x39 write ae, read 00
+[  3180.875 ms] I2C0 0x57 write 04, read 03 00 07
+[  3180.880 ms] I2C0 0x57 write 07, read 01 5d 09 01 d0 f5
+[  3190.886 ms] I2C0 0x39 write ab, read 00
+[  3190.889 ms] I2C0 0x39 write ae, read 00
+[  3190.894 ms] I2C0 0x57 write 04, read 04 00 08
+[  3190.899 ms] I2C0 0x57 write 07, read 01 5d 44 01 d1 4e
+[  3200.905 ms] I2C0 0x39 write ab, read 00
+[  3200.908 ms] I2C0 0x39 write ae, read 00
+[  3200.913 ms] I2C0 0x57 write 04, read 05 00 09
+[  3200.919 ms] I2C0 0x57 write 07, read 01 5d 83 01 d1 ac
+[  3210.924 ms] I2C0 0x39 write ab, read 00
+[  3210.928 ms] I2C0 0x39 write ae, read 00
+[  3210.932 ms] I2C0 0x57 write 04, read 06 00 0a
+[  3210.938 ms] I2C0 0x57 write 07, read 01 5d c4 01 d2 0f
+[  3220.943 ms] I2C0 0x39 write ab, read 00
+[  3220.947 ms] I2C0 0x39 write ae, read 00
+[  3220.951 ms] I2C0 0x57 write 04, read 07 00 0b
+[  3220.957 ms] I2C0 0x57 write 07, read 01 5e 09 01 d2 75
+[  3230.961 ms] I2C0 0x39 write ab, read 00
+[  3230.965 ms] I2C0 0x39 write ae, read 00
+[  3230.969 ms] I2C0 0x57 write 04, read 08 00 0c
+[  3230.975 ms] I2C0 0x57 write 07, read 01 5e 4f 01 d2 df
+[  3240.979 ms] I2C0 0x39 write ab, read 00
+[  3240.983 ms] I2C0 0x39 write ae, read 00
+[  3240.988 ms] I2C0 0x57 write 04, read 09 00 0d
+[  3240.993 ms] I2C0 0x57 write 07, read 01 5e 97 01 d3 4b
+[  3250.998 ms] I2C0 0x39 write ab, read 00
+[  3251.002 ms] I2C0 0x39 write ae, read 00
+[  3251.007 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  3251.012 ms] I2C0 0x57 write 07, read 01 5e e1 01 d3 b9
+[  3261.018 ms] I2C0 0x39 write ab, read 00
+[  3261.021 ms] I2C0 0x39 write ae, read 00
+[  3261.026 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  3261.031 ms] I2C0 0x57 write 07, read 01 5f 2c 01 d4 29
+[  3271.037 ms] I2C0 0x39 write ab, read 00
+[  3271.040 ms] I2C0 0x39 write ae, read 00
+[  3271.045 ms] I2C0 0x57 write 04, read 0c 00 10
+[  3271.050 ms] I2C0 0x57 write 07, read 01 5f 77 01 d4 9a
+[  3281.056 ms] I2C0 0x39 write ab, read 00
+[  3281.059 ms] I2C0 0x39 write ae, read 00
+[  3281.064 ms] I2C0 0x57 write 04, read 0d 00 11
+[  3281.070 ms] I2C0 0x57 write 07, read 01 5f c2 01 d5 0b
+[  3291.075 ms] I2C0 0x39 write ab, read 00
+[  3291.079 ms] I2C0 0x39 write ae, read 00
+[  3291.083 ms] I2C0 0x57 write 04, read 0e 00 12
+[  3291.089 ms] I2C0 0x57 write 07, read 01 60 0d 01 d5 7c
+[  3301.094 ms] I2C0 0x39 write ab, read 00
+[  3301.098 ms] I2C0 0x39 write ae, read 00
+[  3301.102 ms] I2C0 0x57 write 04, read 0f 00 13
+[  3301.108 ms] I2C0 0x57 write 07, read 01 60 58 01 d5 ec
+[  3311.113 ms] I2C0 0x39 write ab, read 00
+[  3311.117 ms] I2C0 0x39 write ae, read 00
+[  3311.121 ms] I2C0 0x57 write 04, read 10 00 14
+[  3311.127 ms] I2C0 0x57 write 07, read 01 60 a1 01 d6 59
+[  3321.132 ms] I2C0 0x39 write ab, read 00
+[  3321.136 ms] I2C0 0x39 write ae, read 00
+[  3321.140 ms] I2C0 0x57 write 04, read 11 00 15
+[  3321.146 ms] I2C0 0x57 write 07, read 01 60 e9 01 d6 c5
+[  3331.150 ms] I2C0 0x39 write ab, read 00
+[  3331.154 ms] I2C0 0x39 write ae, read 00
+[  3331.158 ms] I2C0 0x57 write 04, read 12 00 16
+[  3331.164 ms] I2C0 0x57 write 07, read 01 61 2e 01 d7 2e
+[  3341.168 ms] I2C0 0x39 write ab, read 00
+[  3341.172 ms] I2C0 0x39 write ae, read 00
+[  3341.176 ms] I2C0 0x57 write 04, read 13 00 17
+[  3341.182 ms] I2C0 0x57 write 07, read 01 61 72 01 d7 93
+[  3351.186 ms] I2C0 0x39 write ab, read 00
+[  3351.190 ms] I2C0 0x39 write ae, read 00
+[  3351.195 ms] I2C0 0x57 write 04, read 14 00 18
+[  3351.200 ms] I2C0 0x57 write 07, read 01 61 b2 01 d7 f4
+[  3361.204 ms] I2C0 0x39 write ab, read 00
+[  3361.208 ms] I2C0 0x39 write ae, read 00
+[  3361.213 ms] I2C0 0x57 write 04, read 15 00 19
+[  3361.218 ms] I2C0 0x57 write 07, read 01 61 f0 01 d8 50
+[  3371.223 ms] I2C0 0x39 write ab, read 00
+[  3371.227 ms] I2C0 0x39 write ae, read 00
+[  3371.232 ms] I2C0 0x57 write 04, read 16 00 1a
+[  3371.237 ms] I2C0 0x57 write 07, read 01 62 2a 01 d8 a7
+[  3381.242 ms] I2C0 0x39 write ab, read 00
+[  3381.246 ms] I2C0 0x39 write ae, read 00
+[  3381.251 ms] I2C0 0x57 write 04, read 17 00 1b
+[  3381.256 ms] I2C0 0x57 write 07, read 01 62 60 01 d8 f8
+[  3391.261 ms] I2C0 0x39 write ab, read 00
+[  3391.265 ms] I2C0 0x39 write ae, read 00
+[  3391.270 ms] I2C0 0x57 write 04, read 18 00 1c
+[  3391.275 ms] I2C0 0x57 write 07, read 01 62 93 01 d9 44
+[  3401.280 ms] I2C0 0x39 write ab, read 00
+[  3401.284 ms] I2C0 0x39 write ae, read 00
+[  3401.289 ms] I2C0 0x57 write 04, read 19 00 1d
+[  3401.294 ms] I2C0 0x57 write 07, read 01 62 c0 01 d9 89
+[  3411.300 ms] I2C0 0x39 write ab, read 00
+[  3411.303 ms] I2C0 0x39 write ae, read 00
+[  3411.308 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  3411.313 ms] I2C0 0x57 write 07, read 01 62 ea 01 d9 c6
+[  3421.319 ms] I2C0 0x39 write ab, read 00
+[  3421.322 ms] I2C0 0x39 write ae, read 00
+[  3421.327 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  3421.332 ms] I2C0 0x57 write 07, read 01 63 0e 01 d9 fd
+[  3431.338 ms] I2C0 0x39 write ab, read 00
+[  3431.341 ms] I2C0 0x39 write ae, read 00
+[  3431.346 ms] I2C0 0x57 write 04, read 1c 00 00
+[  3431.351 ms] I2C0 0x57 write 07, read 01 63 2d 01 da 2c
+[  3441.357 ms] I2C0 0x39 write ab, read 00
+[  3441.360 ms] I2C0 0x39 write ae, read 00
+[  3441.365 ms] I2C0 0x57 write 04, read 1d 00 01
+[  3441.371 ms] I2C0 0x57 write 07, read 01 63 47 01 da 53
+[  3451.376 ms] I2C0 0x39 write ab, read 00
+[  3451.379 ms] I2C0 0x39 write ae, read 00
+[  3451.384 ms] I2C0 0x57 write 04, read 1e 00 02
+[  3451.390 ms] I2C0 0x57 write 07, read 01 63 5c 01 da 71
+[  3461.395 ms] I2C0 0x39 write ab, read 01
+[  3461.398 ms] I2C0 0x39 write ae, read 00
+[  3461.403 ms] I2C0 0x57 write 04, read 1f 00 03
+[  3461.409 ms] I2C0 0x57 write 07, read 01 63 6b 01 da 88
+[  3471.414 ms] I2C0 0x39 write ab, read 01
+[  3471.417 ms] I2C0 0x39 write ae, read 02
+[  3471.422 ms] I2C0 0x39 write fc, read 10 10 0b 1c
+[  3471.427 ms] I2C0 0x39 write fc, read 12 12 0c 20
+[  3471.433 ms] I2C0 0x57 write 04, read 00 00 04
+[  3471.438 ms] I2C0 0x57 write 07, read 01 63 74 01 da 96
+[  3481.442 ms] I2C0 0x39 write ab, read 01
+[  3481.446 ms] I2C0 0x39 write ae, read 02
+[  3481.451 ms] I2C0 0x39 write fc, read 15 15 0d 24
+[  3481.456 ms] I2C0 0x39 write fc, read 17 17 0e 28
+[  3481.461 ms] I2C0 0x57 write 04, read 01 00 05
+[  3481.467 ms] I2C0 0x57 write 07, read 01 63 78 01 da 9c
+[  3491.472 ms] I2C0 0x39 write ab, read 01
+[  3491.475 ms] I2C0 0x39 write ae, read 03
+[  3491.480 ms] I2C0 0x39 write fc, read 1b 1b 10 2d
+[  3491.486 ms] I2C0 0x39 write fc, read 1e 1e 12 32
+[  3491.491 ms] I2C0 0x39 write fc, read 22 22 14 37
+[  3491.496 ms] I2C0 0x57 write 04, read 02 00 06
+[  3491.501 ms] I2C0 0x57 write 07, read 01 63 76 01 da 99
+[  3501.506 ms] I2C0 0x39 write ab, read 01
+[  3501.510 ms] I2C0 0x39 write ae, read 02
+[  3501.515 ms] I2C0 0x39 write fc, read 26 26 16 3c
+[  3501.520 ms] I2C0 0x39 write fc, read 2b 2b 19 42
+[  3501.525 ms] I2C0 0x57 write 04, read 03 00 07
+[  3501.531 ms] I2C0 0x57 write 07, read 01 63 6e 01 da 8e
+[  3511.536 ms] I2C0 0x39 write ab, read 01
+[  3511.540 ms] I2C0 0x39 write ae, read 03
+[  3511.544 ms] I2C0 0x39 write fc, read 30 30 1c 47
+[  3511.550 ms] I2C0 0x39 write fc, read 35 35 20 4c
+[  3511.555 ms] I2C0 0x39 write fc, read 3a 3a 24 51
+[  3511.560 ms] I2C0 0x57 write 04, read 04 00 08
+[  3511.565 ms] I2C0 0x57 write 07, read 01 63 61 01 da 7a
+[  3521.571 ms] I2C0 0x39 write ab, read 01
+[  3521.574 ms] I2C0 0x39 write ae, read 02
+[  3521.579 ms] I2C0 0x39 write fc, read 3f 3f 29 56
+[  3521.584 ms] I2C0 0x39 write fc, read 45 45 2d 5a
+[  3521.589 ms] I2C0 0x57 write 04, read 05 00 09
+[  3521.595 ms] I2C0 0x57 write 07, read 01 63 4f 01 da 5e
+[  3531.599 ms] I2C0 0x39 write ab, read 01
+[  3531.603 ms] I2C0 0x39 write ae, read 02
+[  3531.608 ms] I2C0 0x39 write fc, read 4a 4a 32 5d
+[  3531.613 ms] I2C0 0x39 write fc, read 4f 4f 38 5f
+[  3531.618 ms] I2C0 0x57 write 04, read 06 00 0a
+[  3531.623 ms] I2C0 0x57 write 07, read 01 63 36 01 da 39
+[  3541.629 ms] I2C0 0x39 write ab, read 01
+[  3541.632 ms] I2C0 0x39 write ae, read 03
+[  3541.637 ms] I2C0 0x39 write fc, read 54 54 3d 61
+[  3541.642 ms] I2C0 0x39 write fc, read 58 58 42 62
+[  3541.647 ms] I2C0 0x39 write fc, read 5b 5b 48 62
+[  3541.653 ms] I2C0 0x57 write 04, read 07 00 0b
+[  3541.658 ms] I2C0 0x57 write 07, read 01 63 19 01 da 0d
+[  3551.662 ms] I2C0 0x39 write ab, read 01
+[  3551.666 ms] I2C0 0x39 write ae, read 02
+[  3551.671 ms] I2C0 0x39 write fc, read 5e 5e 4d 61
+[  3551.676 ms] I2C0 0x39 write fc, read 60 60 52 5f
+[  3551.681 ms] I2C0 0x57 write 04, read 08 00 0c
+[  3551.687 ms] I2C0 0x57 write 07, read 01 62 f6 01 d9 d9
+[  3561.692 ms] I2C0 0x39 write ab, read 01
+[  3561.695 ms] I2C0 0x39 write ae, read 03
+[  3561.700 ms] I2C0 0x39 write fc, read 62 62 56 5d
+[  3561.706 ms] I2C0 0x39 write fc, read 62 62 5a 59
+[  3561.711 ms] I2C0 0x39 write fc, read 62 62 5d 56
+[  3561.716 ms] I2C0 0x57 write 04, read 09 00 0d
+[  3561.721 ms] I2C0 0x57 write 07, read 01 62 cf 01 d9 9e
+[  3571.726 ms] I2C0 0x39 write ab, read 01
+[  3571.730 ms] I2C0 0x39 write ae, read 02
+[  3571.735 ms] I2C0 0x39 write fc, read 60 60 5f 51
+[  3571.740 ms] I2C0 0x39 write fc, read 5e 5e 61 4c
+[  3571.745 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  3571.751 ms] I2C0 0x57 write 07, read 01 62 a2 01 d9 5b
+[  3581.756 ms] I2C0 0x39 write ab, read 01
+[  3581.760 ms] I2C0 0x39 write ae, read 02
+[  3581.764 ms] I2C0 0x39 write fc, read 5b 5b 62 47
+[  3581.770 ms] I2C0 0x39 write fc, read 57 57 62 42
+[  3581.775 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  3581.780 ms] I2C0 0x57 write 07, read 01 62 72 01 d9 12
+[  3591.786 ms] I2C0 0x39 write ab, read 01
+[  3591.789 ms] I2C0 0x39 write ae, read 03
+[  3591.794 ms] I2C0 0x39 write fc, read 53 53 61 3c
+[  3591.799 ms] I2C0 0x39 write fc, read 4f 4f 5f 37
+[  3591.804 ms] I2C0 0x39 write fc, read 4a 4a 5d 32
+[  3591.809 ms] I2C0 0x57 write 04, read 0c 00 10
+[  3591.815 ms] I2C0 0x57 write 07, read 01 62 3d 01 d8 c3
+[  3601.819 ms] I2C0 0x39 write ab, read 01
+[  3601.823 ms] I2C0 0x39 write ae, read 02
+[  3601.828 ms] I2C0 0x39 write fc, read 44 44 59 2d
+[  3601.833 ms] I2C0 0x39 write fc, read 3f 3f 55 28
+[  3601.838 ms] I2C0 0x57 write 04, read 0d 00 11
+[  3601.843 ms] I2C0 0x57 write 07, read 01 62 04 01 d8 6e
+[  3611.849 ms] I2C0 0x39 write ab, read 01
+[  3611.852 ms] I2C0 0x39 write ae, read 02
+[  3611.857 ms] I2C0 0x39 write fc, read 39 39 51 24
+[  3611.862 ms] I2C0 0x39 write fc, read 34 34 4c 20
+[  3611.867 ms] I2C0 0x57 write 04, read 0e 00 12
+[  3611.873 ms] I2C0 0x57 write 07, read 01 61 c7 01 d8 13
+[  3621.877 ms] I2C0 0x39 write ab, read 01
+[  3621.881 ms] I2C0 0x39 write ae, read 03
+[  3621.886 ms] I2C0 0x39 write fc, read 2f 2f 47 1c
+[  3621.891 ms] I2C0 0x39 write fc, read 2a 2a 41 19
+[  3621.896 ms] I2C0 0x39 write fc, read 26 26 3c 16
+[  3621.901 ms] I2C0 0x57 write 04, read 0f 00 13
+[  3621.907 ms] I2C0 0x57 write 07, read 01 61 88 01 d7 b3
+[  3631.912 ms] I2C0 0x39 write ab, read 01
+[  3631.915 ms] I2C0 0x39 write ae, read 02
+[  3631.920 ms] I2C0 0x39 write fc, read 21 21 37 13
+[  3631.926 ms] I2C0 0x39 write fc, read 1e 1e 31 11
+[  3631.931 ms] I2C0 0x57 write 04, read 10 00 14
+[  3631.936 ms] I2C0 0x57 write 07, read 01 61 45 01 d7 50
+[  3641.941 ms] I2C0 0x39 write ab, read 01
+[  3641.945 ms] I2C0 0x39 write ae, read 03
+[  3641.950 ms] I2C0 0x39 write fc, read 1a 1a 2c 10
+[  3641.955 ms] I2C0 0x39 write fc, read 17 17 28 0e
+[  3641.960 ms] I2C0 0x39 write fc, read 15 15 23 0d
+[  3641.965 ms] I2C0 0x57 write 04, read 11 00 15
+[  3641.971 ms] I2C0 0x57 write 07, read 01 61 00 01 d6 e8
+[  3651.976 ms] I2C0 0x39 write ab, read 01
+[  3651.980 ms] I2C0 0x39 write ae, read 02
+[  3651.984 ms] I2C0 0x39 write fc, read 12 12 1f 0c
+[  3651.990 ms] I2C0 0x39 write fc, read 10 10 1c 0b
+[  3651.995 ms] I2C0 0x57 write 04, read 12 00 16
+[  3652.000 ms] I2C0 0x57 write 07, read 01 60 b9 01 d6 7e
+[  3662.006 ms] I2C0 0x39 write ab, read 01
+[  3662.009 ms] I2C0 0x39 write ae, read 02
+[  3662.014 ms] I2C0 0x39 write fc, read 0f 0f 19 0a
+[  3662.019 ms] I2C0 0x39 write fc, read 0d 0d 16 0a
+[  3662.024 ms] I2C0 0x57 write 04, read 13 00 17
+[  3662.030 ms] I2C0 0x57 write 07, read 01 60 70 01 d6 10
+[  3672.035 ms] I2C0 0x39 write ab, read 01
+[  3672.039 ms] I2C0 0x39 write ae, read 03
+[  3672.043 ms] I2C0 0x39 write fc, read 0c 0c 13 09
+[  3672.049 ms] I2C0 0x39 write fc, read 0b 0b 11 09
+[  3672.054 ms] I2C0 0x39 write fc, read 0a 0a 0f 09
+[  3672.059 ms] I2C0 0x57 write 04, read 14 00 18
+[  3672.064 ms] I2C0 0x57 write 07, read 01 60 26 01 d5 a1
+[  3682.070 ms] I2C0 0x39 write ab, read 00
+[  3682.073 ms] I2C0 0x39 write ae, read 01
+[  3682.078 ms] I2C0 0x39 write fc, read 0a 0a 0e 09
+[  3682.084 ms] I2C0 0x57 write 04, read 15 00 19
+[  3682.089 ms] I2C0 0x57 write 07, read 01 5f db 01 d5 31
+[  3692.095 ms] I2C0 0x39 write ab, read 00
+[  3692.098 ms] I2C0 0x39 write ae, read 00
+[  3692.103 ms] I2C0 0x57 write 04, read 16 00 1a
+[  3692.108 ms] I2C0 0x57 write 07, read 01 5f 90 01 d4 c0
+[  3702.114 ms] I2C0 0x39 write ab, read 00
+[  3702.117 ms] I2C0 0x39 write ae, read 00
+[  3702.122 ms] I2C0 0x57 write 04, read 17 00 1b
+[  3702.127 ms] I2C0 0x57 write 07, read 01 5f 45 01 d4 4f
+[  3712.132 ms] I2C0 0x39 write ab, read 00
+[  3712.136 ms] I2C0 0x39 write ae, read 00
+[  3712.140 ms] I2C0 0x57 write 04, read 18 00 1c
+[  3712.146 ms] I2C0 0x57 write 07, read 01 5e fa 01 d3 df
+[  3722.150 ms] I2C0 0x39 write ab, read 00
+[  3722.154 ms] I2C0 0x39 write ae, read 00
+[  3722.159 ms] I2C0 0x57 write 04, read 19 00 1d
+[  3722.164 ms] I2C0 0x57 write 07, read 01 5e b0 01 d3 70
+[  3732.169 ms] I2C0 0x39 write ab, read 00
+[  3732.173 ms] I2C0 0x39 write ae, read 00
+[  3732.178 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  3732.183 ms] I2C0 0x57 write 07, read 01 5e 67 01 d3 02
+[  3742.188 ms] I2C0 0x39 write ab, read 00
+[  3742.192 ms] I2C0 0x39 write ae, read 00
+[  3742.197 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  3742.202 ms] I2C0 0x57 write 07, read 01 5e 20 01 d2 98
+[  3752.208 ms] I2C0 0x39 write ab, read 00
+[  3752.211 ms] I2C0 0x39 write ae, read 00
+[  3752.216 ms] I2C0 0x57 write 04, read 1c 00 00
+[  3752.221 ms] I2C0 0x57 write 07, read 01 5d db 01 d2 30
+[  3762.227 ms] I2C0 0x39 write ab, read 00
+[  3762.230 ms] I2C0 0x39 write ae, read 00
+[  3762.235 ms] I2C0 0x57 write 04, read 1d 00 01
+[  3762.241 ms] I2C0 0x57 write 07, read 01 5d 98 01 d1 cd
+[  3772.246 ms] I2C0 0x39 write ab, read 00
+[  3772.250 ms] I2C0 0x39 write ae, read 00
+[  3772.254 ms] I2C0 0x57 write 04, read 1e 00 02
+[  3772.260 ms] I2C0 0x57 write 07, read 01 5d 59 01 d1 6d
+[  3782.265 ms] I2C0 0x39 write ab, read 00
+[  3782.269 ms] I2C0 0x39 write ae, read 00
+[  3782.273 ms] I2C0 0x57 write 04, read 1f 00 03
+[  3782.279 ms] I2C0 0x57 write 07, read 01 5d 1c 01 d1 12
+[  3792.283 ms] I2C0 0x39 write ab, read 00
+[  3792.287 ms] I2C0 0x39 write ae, read 00
+[  3792.292 ms] I2C0 0x57 write 04, read 00 00 04
+[  3792.297 ms] I2C0 0x57 write 07, read 01 5c e3 01 d0 bd
+[  3802.302 ms] I2C0 0x39 write ab, read 00
+[  3802.306 ms] I2C0 0x39 write ae, read 00
+[  3802.311 ms] I2C0 0x57 write 04, read 01 00 05
+[  3802.316 ms] I2C0 0x57 write 07, read 01 5c ae 01 d0 6e
+[  3812.321 ms] I2C0 0x39 write ab, read 00
+[  3812.325 ms] I2C0 0x39 write ae, read 00
+[  3812.330 ms] I2C0 0x57 write 04, read 02 00 06
+[  3812.335 ms] I2C0 0x57 write 07, read 01 5c 7e 01 d0 25
+[  3822.341 ms] I2C0 0x39 write ab, read 00
+[  3822.344 ms] I2C0 0x39 write ae, read 00
+[  3822.349 ms] I2C0 0x57 write 04, read 03 00 07
+[  3822.354 ms] I2C0 0x57 write 07, read 01 5c 51 01 cf e2
+[  3832.360 ms] I2C0 0x39 write ab, read 00
+[  3832.363 ms] I2C0 0x39 write ae, read 00
+[  3832.368 ms] I2C0 0x57 write 04, read 04 00 08
+[  3832.374 ms] I2C0 0x57 write 07, read 01 5c 2a 01 cf a7
+[  3842.379 ms] I2C0 0x39 write ab, read 00
+[  3842.383 ms] I2C0 0x39 write ae, read 00
+[  3842.387 ms] I2C0 0x57 write 04, read 05 00 09
+[  3842.393 ms] I2C0 0x57 write 07, read 01 5c 07 01 cf 73
+[  3852.398 ms] I2C0 0x39 write ab, read 00
+[  3852.402 ms] I2C0 0x39 write ae, read 00
+[  3852.406 ms] I2C0 0x57 write 04, read 06 00 0a
+[  3852.412 ms] I2C0 0x57 write 07, read 01 5b ea 01 cf 47
+[  3862.416 ms] I2C0 0x39 write ab, read 00
+[  3862.420 ms] I2C0 0x39 write ae, read 00
+[  3862.424 ms] I2C0 0x57 write 04, read 07 00 0b
+[  3862.430 ms] I2C0 0x57 write 07, read 01 5b d1 01 cf 22
+[  3872.434 ms] I2C0 0x39 write ab, read 00
+[  3872.438 ms] I2C0 0x39 write ae, read 00
+[  3872.443 ms] I2C0 0x57 write 04, read 08 00 0c
+[  3872.448 ms] I2C0 0x57 write 07, read 01 5b bf 01 cf 06
+[  3882.453 ms] I2C0 0x39 write ab, read 00
+[  3882.457 ms] I2C0 0x39 write ae, read 00
+[  3882.462 ms] I2C0 0x57 write 04, read 09 00 0d
+[  3882.467 ms] I2C0 0x57 write 07, read 01 5b b2 01 ce f2
+[  3892.473 ms] I2C0 0x39 write ab, read 00
+[  3892.476 ms] I2C0 0x39 write ae, read 00
+[  3892.481 ms] I2C0 0x57 write 04, read 0a 00 0e
+[  3892.486 ms] I2C0 0x57 write 07, read 01 5b aa 01 ce e7
+[  3902.492 ms] I2C0 0x39 write ab, read 00
+[  3902.495 ms] I2C0 0x39 write ae, read 00
+[  3902.500 ms] I2C0 0x57 write 04, read 0b 00 0f
+[  3902.505 ms] I2C0 0x57 write 07, read 01 5b a8 01 ce e4
+[  3912.511 ms] I2C0 0x39 write ab, read 00
+[  3912.514 ms] I2C0 0x39 write ae, read 00
+[  3912.519 ms] I2C0 0x57 write 04, read 0c 00 10
+[  3912.525 ms] I2C0 0x57 write 07, read 01 5b ac 01 ce ea
+[  3922.530 ms] I2C0 0x39 write ab, read 00
+[  3922.534 ms] I2C0 0x39 write ae, read 00
+[  3922.538 ms] I2C0 0x57 write 04, read 0d 00 11
+[  3922.544 ms] I2C0 0x57 write 07, read 01 5b b5 01 ce f8
+[  3932.548 ms] I2C0 0x39 write ab, read 00
+[  3932.552 ms] I2C0 0x39 write ae, read 00
+[  3932.556 ms] I2C0 0x57 write 04, read 0e 00 12
+[  3932.562 ms] I2C0 0x57 write 07, read 01 5b c4 01 cf 0f
+[  3942.566 ms] I2C0 0x39 write ab, read 00
+[  3942.570 ms] I2C0 0x39 write ae, read 00
+[  3942.575 ms] I2C0 0x57 write 04, read 0f 00 13
+[  3942.580 ms] I2C0 0x57 write 07, read 01 5b d9 01 cf 2d
+[  3952.585 ms] I2C0 0x39 write ab, read 00
+[  3952.589 ms] I2C0 0x39 write ae, read 00
+[  3952.594 ms] I2C0 0x57 write 04, read 10 00 14
+[  3952.599 ms] I2C0 0x57 write 07, read 01 5b f3 01 cf 54
+[  3962.604 ms] I2C0 0x39 write ab, read 00
+[  3962.608 ms] I2C0 0x39 write ae, read 00
+[  3962.613 ms] I2C0 0x57 write 04, read 11 00 15
+[  3962.618 ms] I2C0 0x57 write 07, read 01 5c 12 01 cf 83
+[  3972.624 ms] I2C0 0x39 write ab, read 00
+[  3972.627 ms] I2C0 0x39 write ae, read 00
+[  3972.632 ms] I2C0 0x57 write 04, read 12 00 16
+[  3972.637 ms] I2C0 0x57 write 07, read 01 5c 36 01 cf ba
+[  3982.643 ms] I2C0 0x39 write ab, read 00
+[  3982.646 ms] I2C0 0x39 write ae, read 00
+[  3982.651 ms] I2C0 0x57 write 04, read 13 00 17
+[  3982.657 ms] I2C0 0x57 write 07, read 01 5c 60 01 cf f7
+[  3992.662 ms] I2C0 0x39 write ab, read 00
+[  3992.666 ms] I2C0 0x39 write ae, read 00
+[  3992.670 ms] I2C0 0x57 write 04, read 14 00 18
+[  3992.676 ms] I2C0 0x57 write 07, read 01 5c 8d 01 d0 3c
+[  4002.681 ms] I2C0 0x39 write ab, read 00
+[  4002.685 ms] I2C0 0x39 write ae, read 00
+[  4002.689 ms] I2C0 0x57 write 04, read 15 00 19
+[  4002.695 ms] I2C0 0x57 write 07, read 01 5c c0 01 d0 88
+[  4012.699 ms] I2C0 0x39 write ab, read 00
+[  4012.703 ms] I2C0 0x39 write ae, read 00
+[  4012.708 ms] I2C0 0x57 write 04, read 16 00 1a
+[  4012.713 ms] I2C0 0x57 write 07, read 01 5c f6 01 d0 d9
+[  4022.718 ms] I2C0 0x39 write ab, read 00
+[  4022.722 ms] I2C0 0x39 write ae, read 00
+[  4022.727 ms] I2C0 0x57 write 04, read 17 00 1b
+[  4022.732 ms] I2C0 0x57 write 07, read 01 5d 30 01 d1 30
+[  4032.737 ms] I2C0 0x39 write ab, read 00
+[  4032.741 ms] I2C0 0x39 write ae, read 00
+[  4032.746 ms] I2C0 0x57 write 04, read 18 00 1c
+[  4032.751 ms] I2C0 0x57 write 07, read 01 5d 6e 01 d1 8c
+[  4042.757 ms] I2C0 0x39 write ab, read 00
+[  4042.760 ms] I2C0 0x39 write ae, read 00
+[  4042.765 ms] I2C0 0x57 write 04, read 19 00 1d
+[  4042.770 ms] I2C0 0x57 write 07, read 01 5d ae 01 d1 ed
+[  4052.776 ms] I2C0 0x39 write ab, read 00
+[  4052.779 ms] I2C0 0x39 write ae, read 00
+[  4052.784 ms] I2C0 0x57 write 04, read 1a 00 1e
+[  4052.790 ms] I2C0 0x57 write 07, read 01 5d f2 01 d2 52
+[  4062.795 ms] I2C0 0x39 write ab, read 00
+[  4062.799 ms] I2C0 0x39 write ae, read 00
+[  4062.803 ms] I2C0 0x57 write 04, read 1b 00 1f
+[  4062.809 ms] I2C0 0x57 write 07, read 01 5e 37 01 d2 bb
+[  4072.814 ms] I2C0 0x39 write ab, read 00
+[  4072.818 ms] I2C0 0x39 write ae, read 00
+[  4072.822 ms] I2C0 0x57 write 04, read 1c 00 00
+[  4072.828 ms] I2C0 0x57 write 07, read 01 5e 7f 01 d3 27
+[  4082.832 ms] I2C0 0x39 write ab, read 00
+[  4082.836 ms] I2C0 0x39 write ae, read 00
+[  4082.840 ms] I2C0 0x57 write 04, read 1d 00 01
+[  4082.846 ms] I2C0 0x57 write 07, read 01 5e c8 01 d3 94
+[  4092.850 ms] I2C0 0x39 write ab, read 00
+[  4092.854 ms] I2C0 0x39 write ae, read 00
+[  4092.859 ms] I2C0 0x57 write 04, read 1e 00 02
+[  4092.864 ms] I2C0 0x57 write 07, read 01 5f 13 01 d4 04
+[  4102.869 ms] I2C0 0x39 write ab, read 00
+[  4102.873 ms] I2C0 0x39 write ae, read 00
+[  4102.878 ms] I2C0 0x57 write 04, read 1f 00 03
+[  4102.883 ms] I2C0 0x57 write 07, read 01 5f 5e 01 d4 75
+[  4112.889 ms] I2C0 0x39 write ab, read 00
+[  4112.892 ms] I2C0 0x39 write ae, read 00
+[  4112.897 ms] I2C0 0x57 write 04, read 00 00 04
+[  4112.902 ms] I2C0 0x57 write 07, read 01 5f a9 01 d4 e6
+[  4122.908 ms] I2C0 0x39 write ab, read 00
+[  4122.911 ms] I2C0 0x39 write ae, read 00
+[  4122.916 ms] I2C0 0x57 write 04, read 01 00 05
+[  4122.921 ms] I2C0 0x57 write 07, read 01 5f f4 01 d5 57
+[  4132.927 ms] I2C0 0x39 write ab, read 00
+[  4132.930 ms] I2C0 0x39 write ae, read 00
+[  4132.935 ms] I2C0 0x57 write 04, read 02 00 06
+[  4132.941 ms] I2C0 0x57 write 07, read 01 60 3f 01 d5 c7
+[  4142.946 ms] I2C0 0x39 write ab, read 00
+[  4142.949 ms] I2C0 0x39 write ae, read 00
+[  4142.954 ms] I2C0 0x57 write 04, read 03 00 07
+[  4142.960 ms] I2C0 0x57 write 07, read 01 60 89 01 d6 35
+[  4152.965 ms] I2C0 0x39 write ab, read 00
+[  4152.968 ms] I2C0 0x39 write ae, read 00
+[  4152.973 ms] I2C0 0x57 write 04, read 04 00 08
+[  4152.979 ms] I2C0 0x57 write 07, read 01 60 d1 01 d6 a1
+[  4162.984 ms] I2C0 0x39 write ab, read 00
+[  4162.988 ms] I2C0 0x39 write ae, read 00
+[  4162.992 ms] I2C0 0x57 write 04, read 05 00 09
+[  4162.998 ms] I2C0 0x57 write 07, read 01 61 17 01 d7 0b
+[  4173.003 ms] I2C0 0x39 write ab, read 00
+[  4173.007 ms] I2C0 0x39 write ae, read 00
+[  4173.011 ms] I2C0 0x57 write 04, read 06 00 0a
+[  4173.017 ms] I2C0 0x57 write 07, read 01 61 5c 01 d7 71
+[  4183.022 ms] I2C0 0x39 write ab, read 00
+[  4183.026 ms] I2C0 0x39 write ae, read 00
+[  4183.030 ms] I2C0 0x57 write 04, read 07 00 0b
+[  4183.036 ms] I2C0 0x57 write 07, read 01 61 9d 01 d7 d4
+[  4193.049 ms] UART0: later Left 72
+[  4193.049 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

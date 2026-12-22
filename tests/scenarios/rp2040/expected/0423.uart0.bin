@@ -1,7 +1,2 @@
 1
-120
-479001600
-6227020800
-2432902008176640000
-2432902008176640000
--4249290049419214848
+Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.

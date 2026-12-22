@@ -1,28 +1,42 @@
-booting {program} (157 UF2 blocks), running 60000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.082 ms] GPIO0 input pull-down
-[     0.087 ms] UART0: 2 b 2
-[     0.111 ms] UART0: Lane south True
-[     0.114 ms] UART0: x2
-[     0.118 ms] UART0: south True
-[     0.162 ms] UART0: 1 2 |
-[     0.191 ms] UART0: p q |
-[     0.212 ms] UART0: Lane south 2
-[     0.215 ms] UART0: 1
-[     0.229 ms] UART0: 2
-[     0.240 ms] UART0: zq
-[     0.253 ms] UART0: 3c 3
-[     0.263 ms] UART0: 4 south
-[     0.337 ms] UART0: p q a b end |
-[     0.355 ms] UART0: abxy!
-[     0.442 ms] UART0: Lane north Lane south Lane east |
-[     0.447 ms] UART0: 0 0
-[     0.622 ms] UART0: 2g2g4 8
-[     0.734 ms] UART0: g0 g1 x one two |
-[     0.871 ms] UART0: 1 two Lane north 3.5 c  |
-[     0.899 ms] UART0: 3 c 0
-[     0.908 ms] UART0: b2
-[     0.919 ms] UART0: 6 6
-[     0.932 ms] UART0: bc2
-[     0.932 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (122 UF2 blocks), running 60000 ms of simulated time
+[     0.148 ms] UART0 baud 116604
+[     0.148 ms] UART0 baud 115207
+[     0.148 ms] GPIO0 input pull-down
+[     0.153 ms] UART0: Point { X = 1, Y = 2, Sum = 3 }
+[     0.225 ms] UART0: Point { X = 1, Y = 5, Sum = 6 }
+[     0.227 ms] UART0: True
+[     0.228 ms] UART0: True
+[     0.230 ms] UART0: True
+[     0.232 ms] UART0: True
+[     0.233 ms] UART0: False
+[     0.234 ms] UART0: False
+[     0.238 ms] UART0: True
+[     0.330 ms] UART0: 3 Point { X = 11, Y = 5, Sum = 16 }
+[     0.336 ms] UART0: 105
+[     0.409 ms] UART0: Point { X = 0, Y = 0, Sum = 0 }
+[     0.414 ms] UART0: Point Point
+[     0.739 ms] UART0: Reading { Sensor = temp, Value = 21.5, Code = , At = Point { X = 1, Y = 2, Sum = 3 }, Raw = System.Int32[] }
+[     0.999 ms] UART0: Reading { Sensor = , Value = 21.5, Code = 7, At = Point { X = 1, Y = 2, Sum = 3 }, Raw = System.Int32[] }
+[     1.001 ms] UART0: False
+[     1.006 ms] UART0: True
+[     1.088 ms] UART0: Person { Name = Ada, Age = 36, Nick = ada }
+[     1.098 ms] UART0: 37 Ada False
+[     1.102 ms] UART0: True
+[     1.125 ms] UART0: Empty { }
+[     1.129 ms] UART0: True
+[     1.199 ms] UART0: Pair { First = 3, Second = 4 }
+[     1.250 ms] UART0: Pair { First = a, Second = b }
+[     1.301 ms] UART0: Pair { First = a, Second = c }
+[     1.307 ms] UART0: Pair`1[System.Int32]
+[     1.552 ms] UART0: Pair { First = Point { X = 1, Y = 2, Sum = 3 }, Second = Point { X = 1, Y = 5, Sum = 6 } }
+[     1.908 ms] UART0: Log { Name = a, Values = System.Collections.Generic.List`1[System.Int32], Counts = System.Collections.Generic.Dictionary`2[System.String,System.Int32] }
+[     1.912 ms] UART0: same
+[     1.927 ms] UART0: System.Collections.Generic.List`1[System.Int32] List`1
+[     1.928 ms] UART0: True
+[     1.930 ms] UART0: False
+[     1.931 ms] UART0: True
+[     2.003 ms] UART0: Point { X = 1, Y = 2, Sum = 3 }
+[     2.005 ms] UART0: True
+[     2.151 ms] UART0: Point { X = 1, Y = 2, Sum = 3 } and Point { X = 1, Y = 5, Sum = 6 }
+[     2.233 ms] UART0: 36
+[     2.233 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

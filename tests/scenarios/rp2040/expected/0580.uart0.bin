@@ -1,14 +1,957 @@
-285 906 377 643 121 898 790 
-median 790, band 4
-median 643, band 3
-median 643, band 3
-median 619, band 3
-median 619, band 3
-898 790 882 619 363 618 290 
-290 363 618 619 790 882 898 
-2 2 2 1 1 1 1 
-first high 0, last low -1
-1 1 1 1 2 2 2 
-0 0 0 0 0 0 0 
-5 logged in 8
-790 643 643 619 619 0 0 0 
+[02/29/2024]
+[Thursday, 29 February 2024]
+[Thursday, 29 February 2024 12:00]
+[Thursday, 29 February 2024 12:00:00]
+[02/29/2024 12:00]
+[02/29/2024 12:00:00]
+[February 29]
+[February 29]
+[2024-02-29T12:00:00.0000000]
+[2024-02-29T12:00:00.0000000]
+[Thu, 29 Feb 2024 12:00:00 GMT]
+[Thu, 29 Feb 2024 12:00:00 GMT]
+[2024-02-29T12:00:00]
+[12:00]
+[12:00:00]
+[2024-02-29 12:00:00Z]
+[2024 February]
+[2024 February]
+[2024-02-29 12:00:00.000]
+[12:00:00]
+[12:00 PM]
+[12:00:00 P]
+[Thursday, February 29, 2024]
+[Thu Feb 24]
+[24 24 2024 2024 02024]
+[2/29/2024]
+[Date: 2024]
+[00]
+[00]
+[12:00:00.0 00 000 0000 00000 000000 0000000]
+[      ]
+[A.D. A.D.]
+[0000000000000002024]
+[February Thursday]
+[0]
+[12]
+[]
+[.]
+[0.]
+[12:00:00 PM]
+[29/02/2024]
+[20240229120000]
+[12h00]
+[its]
+[00:00]
+[0 0 12 12]
+[29 29 Thu Thursday]
+[2 02 Feb February]
+[PM P]
+[xx]
+[abc]
+[2024-02-29T12:00:00]
+[12:00:00.000000]
+[]
+[A.D. 2024]
+[12]
+[12]
+[00]
+[00]
+[PM]
+[12 ]
+[02/29]
+2024-02-29 12:00:00.000
+False 0 
+True 23 2024-02-29 12:00:00.000
+True 23 2024-02-29 12:00:00.000
+12:00:00
+False 0 
+True 8 12:00:00
+True 8 12:00:00
+12:00 PM
+False 0 
+True 8 12:00 PM
+True 8 12:00 PM
+12:00:00 P
+False 0 
+True 10 12:00:00 P
+True 10 12:00:00 P
+Thursday, February 29, 2024
+False 0 
+True 27 Thursday, February 29, 2024
+True 27 Thursday, February 29, 2024
+Thu Feb 24
+False 0 
+True 10 Thu Feb 24
+True 10 Thu Feb 24
+24 24 2024 2024 02024
+False 0 
+True 21 24 24 2024 2024 02024
+True 21 24 24 2024 2024 02024
+29
+False 0 
+True 2 29
+True 2 29
+2
+False 0 
+True 1 2
+True 1 2
+12
+False 0 
+True 2 12
+True 2 12
+24
+False 0 
+True 2 24
+True 2 24
+12
+False 0 
+True 2 12
+True 2 12
+0
+False 0 
+True 1 0
+True 1 0
+P
+False 0 
+True 1 P
+True 1 P
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+2/29/2024
+False 0 
+True 9 2/29/2024
+True 9 2/29/2024
+Date: 2024
+False 0 
+True 10 Date: 2024
+True 10 Date: 2024
+quoted 12
+False 0 
+True 9 quoted 12
+True 9 quoted 12
+HH 12
+False 0 
+True 5 HH 12
+True 5 HH 12
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+12:00:00.0 00 000 0000 00000 000000 0000000
+False 0 
+False 0 
+True 43 12:00:00.0 00 000 0000 00000 000000 0000000
+      
+False 0 
+True 6       
+True 6       
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000002024
+False 0 
+True 19 0000000000000002024
+True 19 0000000000000002024
+February Thursday
+False 0 
+True 17 February Thursday
+True 17 February Thursday
+0
+False 0 
+True 1 0
+True 1 0
+12
+False 0 
+True 2 12
+True 2 12
+
+True 0 
+True 0 
+True 0 
+.
+False 0 
+True 1 .
+True 1 .
+0.
+False 0 
+True 2 0.
+True 2 0.
+
+True 0 
+True 0 
+True 0 
+12:00:00 PM
+False 0 
+True 11 12:00:00 PM
+True 11 12:00:00 PM
+29/02/2024
+False 0 
+True 10 29/02/2024
+True 10 29/02/2024
+20240229120000
+False 0 
+True 14 20240229120000
+True 14 20240229120000
+12h00
+False 0 
+True 5 12h00
+True 5 12h00
+its
+False 0 
+True 3 its
+True 3 its
+00:00
+False 0 
+True 5 00:00
+True 5 00:00
+0 0 12 12
+False 0 
+True 9 0 0 12 12
+True 9 0 0 12 12
+29 29 Thu Thursday
+False 0 
+True 18 29 29 Thu Thursday
+True 18 29 29 Thu Thursday
+2 02 Feb February
+False 0 
+True 17 2 02 Feb February
+True 17 2 02 Feb February
+PM P
+False 0 
+True 4 PM P
+True 4 PM P
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+0 0
+False 0 
+True 3 0 0
+True 3 0 0
+2024-02-29T12:00:00
+False 0 
+True 19 2024-02-29T12:00:00
+True 19 2024-02-29T12:00:00
+12:00:00.000000
+False 0 
+True 15 12:00:00.000000
+True 15 12:00:00.000000
+
+True 0 
+True 0 
+True 0 
+A.D. 2024
+False 0 
+True 9 A.D. 2024
+True 9 A.D. 2024
+12
+False 0 
+True 2 12
+True 2 12
+12
+False 0 
+True 2 12
+True 2 12
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+PM
+False 0 
+True 2 PM
+True 2 PM
+12 
+False 0 
+True 3 12 
+True 3 12 
+02/29
+False 0 
+True 5 02/29
+True 5 02/29
+02/29/2024 12:00:00
+02/29/2024 12:00:00
+02/29/2024 12:00:00 [           02/29/2024 12:00:00] [12:00                 ] [    2024]
+Thursday, 29 February 2024 | 12:00:00 |   03/01/2024
+at 12:00!
+02/29/2024 12:00
+Thursday, 29 February 2024
+12:00:00
+02/29/2024 Thursday, 29 February 2024 2024-02-29 Thu, 29 Feb 2024 February 29 2024 February 29.02.24
+12:00 12:00:00 12:00:00.0000000 12:00:00 12:00:00 12:00 PM
+Thursday 12:00 Thursday, 29 February 2024
+02/29/2024
+12:00
+10
+8
+38
+Thursday, 29 February 2024 at 12:00 PM
+57
+<20240229|2024-02-29T12:00:00.0000000|  02/29/2024|12:00>
+02/29/2024 12:00:00
+19
+[12/31/2023]
+[Sunday, 31 December 2023]
+[Sunday, 31 December 2023 23:59]
+[Sunday, 31 December 2023 23:59:59]
+[12/31/2023 23:59]
+[12/31/2023 23:59:59]
+[December 31]
+[December 31]
+[2023-12-31T23:59:59.9990000Z]
+[2023-12-31T23:59:59.9990000Z]
+[Sun, 31 Dec 2023 23:59:59 GMT]
+[Sun, 31 Dec 2023 23:59:59 GMT]
+[2023-12-31T23:59:59]
+[23:59]
+[23:59:59]
+[2023-12-31 23:59:59Z]
+[2023 December]
+[2023 December]
+[2023-12-31 23:59:59.999]
+[23:59:59]
+[11:59 PM]
+[11:59:59 P]
+[Sunday, December 31, 2023]
+[Sun Dec 23]
+[23 23 2023 2023 02023]
+[12/31/2023]
+[Date: 2023]
+[59.999]
+[59.999]
+[23:59:59.9 99 999 9990 99900 999000 9990000]
+[9 99 999 999 999 999 999]
+[A.D. A.D.]
+[0000000000000002023]
+[December Sunday]
+[59.9]
+[23.9]
+[.9]
+[..9]
+[59..99]
+[11:59:59.999 PM]
+[31/12/2023]
+[20231231235959]
+[23h59]
+[its]
+[59:59]
+[59 59 11 23]
+[31 31 Sun Sunday]
+[12 12 Dec December]
+[PM P]
+[xx]
+[abc]
+[2023-12-31T23:59:59]
+[23:59:59.999000]
+[9.9]
+[A.D. 2023]
+[11]
+[23]
+[59]
+[59]
+[PM]
+[23 Z]
+[12/31]
+2023-12-31 23:59:59.999
+False 0 
+True 23 2023-12-31 23:59:59.999
+True 23 2023-12-31 23:59:59.999
+23:59:59
+False 0 
+True 8 23:59:59
+True 8 23:59:59
+11:59 PM
+False 0 
+True 8 11:59 PM
+True 8 11:59 PM
+11:59:59 P
+False 0 
+True 10 11:59:59 P
+True 10 11:59:59 P
+Sunday, December 31, 2023
+False 0 
+True 25 Sunday, December 31, 2023
+True 25 Sunday, December 31, 2023
+Sun Dec 23
+False 0 
+True 10 Sun Dec 23
+True 10 Sun Dec 23
+23 23 2023 2023 02023
+False 0 
+True 21 23 23 2023 2023 02023
+True 21 23 23 2023 2023 02023
+31
+False 0 
+True 2 31
+True 2 31
+12
+False 0 
+True 2 12
+True 2 12
+11
+False 0 
+True 2 11
+True 2 11
+23
+False 0 
+True 2 23
+True 2 23
+23
+False 0 
+True 2 23
+True 2 23
+59
+False 0 
+True 2 59
+True 2 59
+P
+False 0 
+True 1 P
+True 1 P
+9
+False 0 
+True 1 9
+True 1 9
+9
+False 0 
+True 1 9
+True 1 9
+12/31/2023
+False 0 
+True 10 12/31/2023
+True 10 12/31/2023
+Date: 2023
+False 0 
+True 10 Date: 2023
+True 10 Date: 2023
+quoted 23
+False 0 
+True 9 quoted 23
+True 9 quoted 23
+HH 23
+False 0 
+True 5 HH 23
+True 5 HH 23
+59.999
+False 0 
+True 6 59.999
+True 6 59.999
+59.999
+False 0 
+True 6 59.999
+True 6 59.999
+23:59:59.9 99 999 9990 99900 999000 9990000
+False 0 
+False 0 
+True 43 23:59:59.9 99 999 9990 99900 999000 9990000
+9 99 999 999 999 999 999
+False 0 
+True 24 9 99 999 999 999 999 999
+True 24 9 99 999 999 999 999 999
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000002023
+False 0 
+True 19 0000000000000002023
+True 19 0000000000000002023
+December Sunday
+False 0 
+True 15 December Sunday
+True 15 December Sunday
+59.9
+False 0 
+True 4 59.9
+True 4 59.9
+23.9
+False 0 
+True 4 23.9
+True 4 23.9
+.9
+False 0 
+True 2 .9
+True 2 .9
+..9
+False 0 
+True 3 ..9
+True 3 ..9
+59..99
+False 0 
+True 6 59..99
+True 6 59..99
+99
+False 0 
+True 2 99
+True 2 99
+11:59:59.999 PM
+False 0 
+True 15 11:59:59.999 PM
+True 15 11:59:59.999 PM
+31/12/2023
+False 0 
+True 10 31/12/2023
+True 10 31/12/2023
+20231231235959
+False 0 
+True 14 20231231235959
+True 14 20231231235959
+23h59
+False 0 
+True 5 23h59
+True 5 23h59
+its
+False 0 
+True 3 its
+True 3 its
+59:59
+False 0 
+True 5 59:59
+True 5 59:59
+59 59 11 23
+False 0 
+True 11 59 59 11 23
+True 11 59 59 11 23
+31 31 Sun Sunday
+False 0 
+True 16 31 31 Sun Sunday
+True 16 31 31 Sun Sunday
+12 12 Dec December
+False 0 
+True 18 12 12 Dec December
+True 18 12 12 Dec December
+PM P
+False 0 
+True 4 PM P
+True 4 PM P
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+59 59
+False 0 
+True 5 59 59
+True 5 59 59
+2023-12-31T23:59:59
+False 0 
+True 19 2023-12-31T23:59:59
+True 19 2023-12-31T23:59:59
+23:59:59.999000
+False 0 
+True 15 23:59:59.999000
+True 15 23:59:59.999000
+9.9
+False 0 
+True 3 9.9
+True 3 9.9
+A.D. 2023
+False 0 
+True 9 A.D. 2023
+True 9 A.D. 2023
+11
+False 0 
+True 2 11
+True 2 11
+23
+False 0 
+True 2 23
+True 2 23
+59
+False 0 
+True 2 59
+True 2 59
+59
+False 0 
+True 2 59
+True 2 59
+PM
+False 0 
+True 2 PM
+True 2 PM
+23 Z
+False 0 
+True 4 23 Z
+True 4 23 Z
+12/31
+False 0 
+True 5 12/31
+True 5 12/31
+12/31/2023 23:59:59
+12/31/2023 23:59:59
+12/31/2023 23:59:59 [           12/31/2023 23:59:59] [23:59                 ] [    2023]
+Sunday, 31 December 2023 | 23:59:59 |   01/02/2024
+at 23:59!
+12/31/2023 23:59
+Sunday, 31 December 2023
+23:59:59
+12/31/2023 Sunday, 31 December 2023 2023-12-31 Sun, 31 Dec 2023 December 31 2023 December 31.12.23
+23:59 23:59:59 23:59:59.9990000 23:59:59 23:59:59.999 11:59 PM
+Sunday 23:59 Sunday, 31 December 2023
+12/31/2023
+23:59
+10
+8
+36
+Sunday, 31 December 2023 at 11:59 PM
+58
+<20231231|2023-12-31T23:59:59.9990000Z|  12/31/2023|23:59>
+12/31/2023 23:59:59
+19
+[11/27/2026]
+[Friday, 27 November 2026]
+[Friday, 27 November 2026 18:00]
+[Friday, 27 November 2026 18:00:00]
+[11/27/2026 18:00]
+[11/27/2026 18:00:00]
+[November 27]
+[November 27]
+[2026-11-27T18:00:00.0000000]
+[2026-11-27T18:00:00.0000000]
+[Fri, 27 Nov 2026 18:00:00 GMT]
+[Fri, 27 Nov 2026 18:00:00 GMT]
+[2026-11-27T18:00:00]
+[18:00]
+[18:00:00]
+[2026-11-27 18:00:00Z]
+[2026 November]
+[2026 November]
+[2026-11-27 18:00:00.000]
+[18:00:00]
+[6:00 PM]
+[06:00:00 P]
+[Friday, November 27, 2026]
+[Fri Nov 26]
+[26 26 2026 2026 02026]
+[11/27/2026]
+[Date: 2026]
+[00]
+[00]
+[18:00:00.0 00 000 0000 00000 000000 0000000]
+[      ]
+[A.D. A.D.]
+[0000000000000002026]
+[November Friday]
+[0]
+[18]
+[]
+[.]
+[0.]
+[06:00:00 PM]
+[27/11/2026]
+[20261127180000]
+[18h00]
+[its]
+[00:00]
+[0 0 6 18]
+[27 27 Fri Friday]
+[11 11 Nov November]
+[PM P]
+[xx]
+[abc]
+[2026-11-27T18:00:00]
+[18:00:00.000000]
+[]
+[A.D. 2026]
+[06]
+[18]
+[00]
+[00]
+[PM]
+[18 ]
+[11/27]
+2026-11-27 18:00:00.000
+False 0 
+True 23 2026-11-27 18:00:00.000
+True 23 2026-11-27 18:00:00.000
+18:00:00
+False 0 
+True 8 18:00:00
+True 8 18:00:00
+6:00 PM
+False 0 
+True 7 6:00 PM
+True 7 6:00 PM
+06:00:00 P
+False 0 
+True 10 06:00:00 P
+True 10 06:00:00 P
+Friday, November 27, 2026
+False 0 
+True 25 Friday, November 27, 2026
+True 25 Friday, November 27, 2026
+Fri Nov 26
+False 0 
+True 10 Fri Nov 26
+True 10 Fri Nov 26
+26 26 2026 2026 02026
+False 0 
+True 21 26 26 2026 2026 02026
+True 21 26 26 2026 2026 02026
+27
+False 0 
+True 2 27
+True 2 27
+11
+False 0 
+True 2 11
+True 2 11
+6
+False 0 
+True 1 6
+True 1 6
+26
+False 0 
+True 2 26
+True 2 26
+18
+False 0 
+True 2 18
+True 2 18
+0
+False 0 
+True 1 0
+True 1 0
+P
+False 0 
+True 1 P
+True 1 P
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+11/27/2026
+False 0 
+True 10 11/27/2026
+True 10 11/27/2026
+Date: 2026
+False 0 
+True 10 Date: 2026
+True 10 Date: 2026
+quoted 18
+False 0 
+True 9 quoted 18
+True 9 quoted 18
+HH 18
+False 0 
+True 5 HH 18
+True 5 HH 18
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+18:00:00.0 00 000 0000 00000 000000 0000000
+False 0 
+False 0 
+True 43 18:00:00.0 00 000 0000 00000 000000 0000000
+      
+False 0 
+True 6       
+True 6       
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000002026
+False 0 
+True 19 0000000000000002026
+True 19 0000000000000002026
+November Friday
+False 0 
+True 15 November Friday
+True 15 November Friday
+0
+False 0 
+True 1 0
+True 1 0
+18
+False 0 
+True 2 18
+True 2 18
+
+True 0 
+True 0 
+True 0 
+.
+False 0 
+True 1 .
+True 1 .
+0.
+False 0 
+True 2 0.
+True 2 0.
+
+True 0 
+True 0 
+True 0 
+06:00:00 PM
+False 0 
+True 11 06:00:00 PM
+True 11 06:00:00 PM
+27/11/2026
+False 0 
+True 10 27/11/2026
+True 10 27/11/2026
+20261127180000
+False 0 
+True 14 20261127180000
+True 14 20261127180000
+18h00
+False 0 
+True 5 18h00
+True 5 18h00
+its
+False 0 
+True 3 its
+True 3 its
+00:00
+False 0 
+True 5 00:00
+True 5 00:00
+0 0 6 18
+False 0 
+True 8 0 0 6 18
+True 8 0 0 6 18
+27 27 Fri Friday
+False 0 
+True 16 27 27 Fri Friday
+True 16 27 27 Fri Friday
+11 11 Nov November
+False 0 
+True 18 11 11 Nov November
+True 18 11 11 Nov November
+PM P
+False 0 
+True 4 PM P
+True 4 PM P
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+0 0
+False 0 
+True 3 0 0
+True 3 0 0
+2026-11-27T18:00:00
+False 0 
+True 19 2026-11-27T18:00:00
+True 19 2026-11-27T18:00:00
+18:00:00.000000
+False 0 
+True 15 18:00:00.000000
+True 15 18:00:00.000000
+
+True 0 
+True 0 
+True 0 
+A.D. 2026
+False 0 
+True 9 A.D. 2026
+True 9 A.D. 2026
+06
+False 0 
+True 2 06
+True 2 06
+18
+False 0 
+True 2 18
+True 2 18
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+PM
+False 0 
+True 2 PM
+True 2 PM
+18 
+False 0 
+True 3 18 
+True 3 18 
+11/27
+False 0 
+True 5 11/27
+True 5 11/27
+11/27/2026 18:00:00
+11/27/2026 18:00:00
+11/27/2026 18:00:00 [           11/27/2026 18:00:00] [18:00                 ] [    2026]
+Friday, 27 November 2026 | 18:00:00 |   11/29/2026
+at 18:00!
+11/27/2026 18:00
+Friday, 27 November 2026
+18:00:00
+11/27/2026 Friday, 27 November 2026 2026-11-27 Fri, 27 Nov 2026 November 27 2026 November 27.11.26
+18:00 18:00:00 18:00:00.0000000 18:00:00 18:00:00 6:00 PM
+Friday 18:00 Friday, 27 November 2026
+11/27/2026
+18:00
+10
+8
+35
+Friday, 27 November 2026 at 6:00 PM
+57
+<20261127|2026-11-27T18:00:00.0000000|  11/27/2026|18:00>
+11/27/2026 18:00:00
+19

@@ -1,16 +1,23 @@
-booting {program} (39 UF2 blocks), running 10000 ms of simulated time
-[    92.503 ms] UART0 baud 116604
-[    92.503 ms] UART0 baud 115207
-[    92.503 ms] GPIO0 input pull-down
-[    92.504 ms] UART0: 499500
-[    92.527 ms] UART0: 1498500
-[    92.546 ms] UART0: 499500
-[    92.557 ms] UART0: 9999
-[    92.564 ms] UART0: 114
-[    92.573 ms] UART0: 1000
-[    92.583 ms] UART0: 1000
-[    92.584 ms] UART0: 4
-[    92.604 ms] UART0: 528128
-[    92.622 ms] UART0: 180608
-[    92.641 ms] UART0: 221952
-[    92.641 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (140 UF2 blocks), running 60000 ms of simulated time
+[     0.126 ms] UART0 baud 116604
+[     0.126 ms] UART0 baud 115207
+[     0.126 ms] GPIO0 input pull-down
+[     0.193 ms] UART0: 6: 5 3 9 1 12 7
+[     0.213 ms] UART0: False True True False True
+[     0.297 ms] UART0: 7: 5 3 20 1 12 7 4
+[     0.443 ms] UART0: 9: 5 3 20 1 12 7 4 9 30
+[     0.539 ms] UART0: 4: 1 7 4 30
+[     0.590 ms] UART0: 3: 1 7 30
+[     0.670 ms] UART0: 4: 7 2 3 30
+[     0.757 ms] UART0: True True True True True True
+[     0.798 ms] UART0: 2: 2 3
+[     1.062 ms] UART0: 15
+[     1.254 ms] UART0: 15: 0 2 4 6 8 10 12 14 16 18 20 22 24 26 28
+[     1.277 ms] UART0: 0 28 37
+[     1.312 ms] UART0: True True False
+[     1.321 ms] UART0: 2: a b
+[     1.358 ms] UART0: 3: one three four
+[     1.413 ms] UART0: 3: 2 3 10
+[     1.437 ms] UART0: 2: 2 3
+[     1.442 ms] UART0: 0:
+[     1.443 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

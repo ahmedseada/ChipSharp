@@ -1,2 +1,22 @@
-booting {program} (12 UF2 blocks), running 50 ms of simulated time
-[    50.000 ms] stopped: the bootrom did not start the image: it found no valid IMAGE_DEF in the first 4 KB of flash
+booting {program} (67 UF2 blocks), running 400 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000564
+[     0.326 ms] GPIO15 low
+[     0.330 ms] UART0 baud 115741
+[     0.330 ms] UART0 baud 115207
+[     0.336 ms] UART0: ChipSharp on an RP2350-Zero. Commands: led on, led off, status
+[     0.342 ms] UART0 baud 115207
+[     0.342 ms] UART0 baud 115207
+[    50.000 ms] input: UART0 "led on\r"
+[    50.526 ms] GPIO15 high
+[    50.528 ms] UART0: > LED on
+[   100.000 ms] input: UART0 "status\r\n"
+[   100.533 ms] UART0: > LED on, 2 commands
+[   150.000 ms] input: UART0 "hello, Zero\n"
+[   150.965 ms] UART0: > you said: hello, Zero
+[   200.000 ms] input: UART0 "led off\r"
+[   200.613 ms] GPIO15 low
+[   200.615 ms] UART0: > LED off
+[   250.000 ms] input: UART0 "status\n"
+[   250.533 ms] UART0: > LED off, 5 commands
+[   250.537 ms] UART0: >  (no line ending)
+[   250.537 ms] stopped: the core sleeps and nothing is scheduled to wake it

@@ -1,8 +1,7 @@
-booting {program} (54 UF2 blocks), running 1000 ms of simulated time
-[     0.079 ms] UART0 baud 116604
-[     0.079 ms] UART0 baud 115207
-[     0.079 ms] GPIO0 input pull-down
-[     0.081 ms] UART0: go
-[     0.118 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: repeatCount ('-2') must be a non-negative value. (Parameter 'repeatCount')
-[     0.121 ms] UART0: Actual value was -2.
-[     0.121 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002964, e.g. a division by zero
+booting {program} (12 UF2 blocks), running 2000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     4.066 ms] UART0: Stack overflow.
+[     4.066 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000b60, e.g. a division by zero

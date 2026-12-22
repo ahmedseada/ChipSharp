@@ -1,9 +1,8 @@
 booting {program} (15 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10000348
+[     0.233 ms] booted: the bootrom entered the image at 0x100002d0
 [     0.251 ms] GPIO10 low
-[     3.252 ms] GPIO10 high
-[    14.055 ms] GPIO10 low
-[    14.855 ms] GPIO10 high
-[    15.655 ms] GPIO10 low
-[    17.157 ms] GPIO10 high
-[    22.159 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.252 ms] GPIO10 high
+[     0.252 ms] UART0 baud 115741
+[     0.252 ms] UART0 baud 115207
+[     0.272 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 21 does not count: call PulseCounter.Open(21) first.
+[     0.273 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000380, e.g. its failure stop

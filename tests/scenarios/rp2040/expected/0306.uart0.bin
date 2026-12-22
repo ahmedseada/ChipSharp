@@ -1,1 +1,1 @@
-ok
+Unhandled exception. System.InvalidOperationException: GPIO 20 does not count: call PulseCounter.Open(20) first.

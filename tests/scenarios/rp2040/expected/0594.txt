@@ -1,24 +1,21 @@
-booting {program} (44 UF2 blocks), running 1100 ms of simulated time
-[     0.033 ms] UART1 baud 9609
-[     0.033 ms] UART1 baud 9600
-[     0.033 ms] GPIO4 input pull-down
-[     0.033 ms] GPIO5 input pull-down
-[   310.273 ms] UART1: AT
-[   400.000 ms] input: UART1 "OK\r\n"
-[   403.361 ms] UART0 baud 116604
-[   403.361 ms] UART0 baud 115207
-[   403.361 ms] GPIO0 input pull-down
-[   403.362 ms] UART0: open
-[   403.364 ms] UART0: 2
-[   403.378 ms] UART1: AT+NAMEChipSharp
-[   500.000 ms] input: UART1 "+NAME=ChipSharp\r\nOK\r\n"
-[   521.510 ms] UART0: named
-[   521.514 ms] UART1: AT+LADDR
-[   600.000 ms] input: UART1 "+LADDR=00:18:30:EA:06:62\r\nOK\r\n"
-[   630.640 ms] UART0: address
-[   630.644 ms] UART0: 24
-[   630.648 ms] UART0: 98
-[   700.000 ms] input: UART1 "hello\n"
-[   705.210 ms] UART1: hello
-[  1000.002 ms] UART0: False
-[  1000.002 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (113 UF2 blocks), running 60000 ms of simulated time
+[     0.078 ms] UART0 baud 116604
+[     0.078 ms] UART0 baud 115207
+[     0.078 ms] GPIO0 input pull-down
+[     0.089 ms] UART0: busiest lane: 2 with 31 cars
+[     0.104 ms] UART0: min 7, max 31, total 69
+[     0.148 ms] UART0: (7, 31, 69)
+[     0.181 ms] UART0: Red 2s; Green 8s; Green 4s; Yellow 1s; Red 6s; Green 8s; 
+[     0.192 ms] UART0: north 31, south 12
+[     0.194 ms] UART0: True
+[     0.195 ms] UART0: False
+[     0.199 ms] UART0: True -1
+[     0.200 ms] UART0: True
+[     0.400 ms] UART0: 21 False
+[     0.416 ms] UART0: 0 11 22 
+[     0.475 ms] UART0: bus, north, south, east (4)
+[     0.521 ms] UART0: (62, south)
+[     0.546 ms] UART0: (24, north)
+[     0.571 ms] UART0: (23, east)
+[     0.582 ms] UART0: fullest: south at 62%
+[     0.582 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

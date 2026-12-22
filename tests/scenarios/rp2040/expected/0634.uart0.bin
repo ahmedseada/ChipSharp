@@ -1,26 +1,11 @@
-10: the=3 quick=2 brown=1 fox=1 jumps=1 over=1 lazy=1 dog=1 and=1 cat=1
-True False True1
-False 3
-11: the=3 quick=2 yak=2 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=3
-True False True False
-True 3 False 0
-the,quick,yak,fox,jumps,over,emu,dog,and,cat,ox,
-17 11 11
-the ox
-11: the=30 quick=20 yak=20 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=30
-4: quick=20 jumps=1 over=1 ox=30
-17 17
-7
-4: quick=20 jumps=1 over=1 ox=30
-0:
-1: again=1
-26: 22=484 2=4 34=1156 5=25 28=784 8=64 11=121 25=625 14=196 31=961 17=289 37=1369 20=400 21=441 23=529 24=576 26=676 27=729 29=841 30=900 32=1024 33=1089 35=1225 36=1296 38=1444 39=1521
-37 1521
-2: one=1 two=2
-2: 1=uno 2=dos
-1: Hello=6
-a False
-3: one=1 two=2 three=3
-2: k=9 m=8
-k->9 [k, 9]
-m->8 [m, 8]
+filter odd: True
+inner caught 1
+filter odd: False
+filter outer: True
+outer caught 2
+filter odd: True
+inner caught 3
+filter odd: False
+inner four code 4
+filters ran 5 times
+message filter code 9

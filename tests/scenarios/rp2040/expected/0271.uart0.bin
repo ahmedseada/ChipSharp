@@ -1,6 +1,24 @@
-array 61, slice 34, last two 23
-stackalloc 314, table 26
-packet 258: raw 0x1234, 23.5 degrees at 10000 ms, 256 readings, checksum ok
-reading: 8 bytes, checksum 42, same as the packet's: True
-5A 01 03 34 12 EB 00 0A 28 00 00 AD 
-time in the reply: 10250 ms
+True
+-100
+200
+-30000
+60000
+-2000000000
+4000000000
+-9223372036854775807
+18446744073709551614
+-123456
+3000000
+5
+False
+0
+44
+25536
+4464
+1794967296
+205032704
+9223372036854775807
+1
+-123456000
+3000001
+15

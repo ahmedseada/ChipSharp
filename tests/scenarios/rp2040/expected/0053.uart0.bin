@@ -1,2 +1,5 @@
-start
-Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 has no GPIO 30: its pins are GPIO 0 to 29. (Parameter 'pin')
+True True
+2026-11-27 18:00:00 Friday
+2026-11-27 18:00:02
+True
+2031-01-01 00:00:00 Wednesday Unspecified

@@ -1,16 +1,16 @@
-booting {program} (44 UF2 blocks), running 400 ms of simulated time
-[     0.033 ms] GPIO15 input pull-down
-[     0.043 ms] UART0 baud 116604
-[     0.043 ms] UART0 baud 115207
-[     0.043 ms] GPIO0 input pull-down
-[     0.057 ms] UART0: knob 0.000 V, LED 0%
-[     2.533 ms] GPIO15 PWM steady low
-[   100.000 ms] input: GPIO26 1.650 V (2048)
-[   100.136 ms] UART0: knob 1.650 V, LED 50%
-[   102.033 ms] GPIO15 PWM 1000.00 Hz, duty 50.01% (500.12 us high)
-[   200.000 ms] input: GPIO26 1.700 V (2110)
-[   202.032 ms] GPIO15 PWM 1000.00 Hz, duty 51.53% (515.27 us high)
-[   300.000 ms] input: GPIO26 3.300 V (4095)
-[   300.365 ms] UART0: knob 3.299 V, LED 100%
-[   303.532 ms] GPIO15 PWM steady high
-[   400.000 ms] stopped: 400 ms of simulated time have passed
+booting {program} (6 UF2 blocks), running 1600 ms of simulated time
+[     0.020 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.021 ms] GPIO15 input pull-down
+[     0.021 ms] GPIO15 input
+[     0.021 ms] GPIO15 input pull-down
+[   200.000 ms] input: GPIO15 high
+[   200.000 ms] GPIO25 high
+[   400.000 ms] input: GPIO15 low
+[   600.000 ms] input: GPIO15 high
+[   600.000 ms] GPIO25 low
+[   800.000 ms] input: GPIO15 low
+[  1000.000 ms] input: GPIO15 high
+[  1000.000 ms] GPIO25 high
+[  1200.000 ms] input: GPIO15 low
+[  1600.000 ms] stopped: 1600 ms of simulated time have passed

@@ -1,34 +1,12 @@
-booting {program} (11 UF2 blocks), running 200 ms of simulated time
-[     0.021 ms] GPIO8 input pull-down
-[     0.021 ms] GPIO8 low
-[     0.021 ms] GPIO9 input pull-down
-[     0.021 ms] GPIO9 low
-[     0.021 ms] GPIO10 input pull-down
-[     0.022 ms] GPIO10 low
-[     0.022 ms] GPIO11 input pull-down
-[     0.022 ms] GPIO11 low
-[    10.026 ms] GPIO8 high
-[    10.026 ms] GPIO9 high
-[    12.027 ms] GPIO8 low
-[    14.027 ms] GPIO10 high
-[    16.027 ms] GPIO9 low
-[    18.027 ms] GPIO11 high
-[    20.027 ms] GPIO10 low
-[    22.027 ms] GPIO8 high
-[    24.027 ms] GPIO11 low
-[    26.030 ms] GPIO11 high
-[    27.029 ms] GPIO8 low
-[    28.031 ms] GPIO10 high
-[    29.030 ms] GPIO11 low
-[    30.029 ms] GPIO10 low
-[    35.031 ms] GPIO10 high
-[    35.031 ms] GPIO11 high
-[    39.030 ms] GPIO10 low
-[    43.030 ms] GPIO8 high
-[    43.032 ms] UART0 baud 116604
-[    43.032 ms] UART0 baud 115207
-[    43.032 ms] GPIO0 input pull-down
-[    43.033 ms] UART0: 7
-[    44.034 ms] GPIO8 low
-[    44.034 ms] GPIO11 low
-[    44.034 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (27 UF2 blocks), running 200 ms of simulated time
+[     0.032 ms] UART1 baud 116604
+[     0.033 ms] UART1 baud 115207
+[     0.033 ms] GPIO4 input pull-down
+[     0.033 ms] GPIO5 input pull-down
+[     1.000 ms] input: UART1 "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+[    49.215 ms] UART0 baud 116604
+[    49.215 ms] UART0 baud 115207
+[    49.215 ms] GPIO0 input pull-down
+[    49.228 ms] UART0: busy until now, 256 bytes waiting
+[    49.408 ms] UART0: 256 bytes, sum 13428, first 48, last 53, then -1
+[    49.408 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

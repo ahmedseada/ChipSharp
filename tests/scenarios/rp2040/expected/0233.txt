@@ -1,18 +1,8 @@
-booting {program} (45 UF2 blocks), running 1600 ms of simulated time
-[     0.033 ms] UART1 baud 9609
-[     0.033 ms] UART1 baud 9600
-[     0.033 ms] GPIO4 input pull-down
-[     0.033 ms] GPIO5 input pull-down
-[   310.276 ms] UART1: AT
-[   910.828 ms] UART1: AT
-[  1211.104 ms] UART0 baud 116604
-[  1211.104 ms] UART0 baud 115207
-[  1211.104 ms] GPIO0 input pull-down
-[  1211.106 ms] UART0: no module
-[  1211.108 ms] UART0: 0
-[  1211.111 ms] UART0: not named
-[  1211.114 ms] UART0: no address
-[  1211.116 ms] UART0: 0
-[  1211.118 ms] UART0: 0
-[  1211.119 ms] UART0: False
-[  1211.120 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (31 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.035 ms] GPIO15 input pull-down
+[     0.062 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: A duty cycle is from 0 (always low) to 1 (always high). (Parameter 'duty')
+[     0.064 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001382, e.g. a division by zero

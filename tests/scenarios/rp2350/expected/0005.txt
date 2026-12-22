@@ -1,7 +1,31 @@
-booting {program} (12 UF2 blocks), running 1200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002c4
-[     0.251 ms] GPIO15 low
-[     0.252 ms] GPIO15 high
-[   500.253 ms] GPIO15 low
-[  1000.254 ms] GPIO15 high
+booting {program} (28 UF2 blocks), running 1200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000340
+[     0.253 ms] GPIO9 low
+[     0.254 ms] SPI1 mode 0, 1000000 Hz
+[     0.254 ms] GPIO9 high
+[     0.254 ms] SPI1 74HC595 Q0 high
+[     0.254 ms] SPI1 74HC595 Q1 high
+[     0.254 ms] SPI1 74HC595 Q2 high
+[     0.254 ms] SPI1 74HC595 Q3 high
+[     0.254 ms] SPI1 74HC595 Q4 high
+[     0.254 ms] SPI1 74HC595 Q5 high
+[     0.254 ms] GPIO9 low
+[     0.255 ms] UART0 baud 115741
+[     0.255 ms] UART0 baud 115207
+[     0.257 ms] UART0: digit 0
+[   500.259 ms] GPIO9 high
+[   500.259 ms] SPI1 74HC595 Q0 low
+[   500.259 ms] SPI1 74HC595 Q3 low
+[   500.259 ms] SPI1 74HC595 Q4 low
+[   500.259 ms] SPI1 74HC595 Q5 low
+[   500.260 ms] GPIO9 low
+[   500.262 ms] UART0: digit 1
+[  1000.264 ms] GPIO9 high
+[  1000.264 ms] SPI1 74HC595 Q0 high
+[  1000.264 ms] SPI1 74HC595 Q2 low
+[  1000.264 ms] SPI1 74HC595 Q3 high
+[  1000.264 ms] SPI1 74HC595 Q4 high
+[  1000.264 ms] SPI1 74HC595 Q6 high
+[  1000.265 ms] GPIO9 low
+[  1000.267 ms] UART0: digit 2
 [  1200.000 ms] stopped: 1200 ms of simulated time have passed

@@ -1,29 +1,79 @@
-booting {program} (34 UF2 blocks), running 500 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.034 ms] I2C1 0x40 write 00 39 9f
-[     0.037 ms] I2C1 0x40 write 05 10 00
-[     0.040 ms] I2C1 0x40 write 05 10 00
-[     0.045 ms] I2C1 0x40 write 02, read 00 00
-[     0.049 ms] I2C1 0x40 write 01, read 9f 00
-[     0.053 ms] I2C1 0x40 write 04, read 00 10
-[     0.057 ms] I2C1 0x40 write 03, read 00 00
-[     0.058 ms] UART0 baud 116604
-[     0.058 ms] UART0 baud 115207
-[     0.059 ms] GPIO0 input pull-down
-[     0.064 ms] UART0: False True True
-[     0.092 ms] UART0: 0 -248320 1 0
-[     0.095 ms] I2C1 0x48 write 01, read 00 00
-[     0.151 ms] UART0: -2147483648 True 4096
-[     0.153 ms] I2C1 0x48 write 01 c3 83
-[     9.158 ms] I2C1 0x48 write 01, read c3 83
-[     9.162 ms] I2C1 0x48 write 00, read 00 c3
-[     9.166 ms] I2C1 0x48 write 01 b3 83
-[    18.171 ms] I2C1 0x48 write 01, read b3 83
-[    18.175 ms] I2C1 0x48 write 00, read 00 b3
-[    18.275 ms] UART0: 195 179 -2147483648 -2147483648
-[    18.276 ms] I2C1 0x41 write: no answer
-[    18.279 ms] I2C1 0x49 write: no answer
-[    18.285 ms] UART0: False False False
-[    18.285 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (34 UF2 blocks), running 700 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.034 ms] I2C0 0x48 write 01, read 85 83
+[     0.037 ms] UART0 baud 116604
+[     0.037 ms] UART0 baud 115207
+[     0.037 ms] GPIO0 input pull-down
+[     0.040 ms] UART0: ADS1115 open
+[     0.042 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 128 a second, single-shot
+[     0.042 ms] I2C0 0x48 write 01 c3 83
+[     9.047 ms] I2C0 0x48 write 01, read c3 83
+[     9.051 ms] I2C0 0x48 write 00, read 27 10
+[     9.055 ms] I2C0 0x48 write 01 c3 83
+[    18.058 ms] I2C0 0x48 write 01, read c3 83
+[    18.062 ms] I2C0 0x48 write 00, read 27 10
+[    18.066 ms] ADS1115 0x48 AIN1 against GND, +-4.096 V, 860 a second, single-shot
+[    18.066 ms] I2C0 0x48 write 01 d3 e3
+[    19.349 ms] I2C0 0x48 write 01, read d3 e3
+[    19.353 ms] I2C0 0x48 write 00, read 12 c0
+[    19.357 ms] ADS1115 0x48 AIN0 against AIN1, +-4.096 V, 128 a second, single-shot
+[    19.357 ms] I2C0 0x48 write 01 83 83
+[    28.362 ms] I2C0 0x48 write 01, read 83 83
+[    28.366 ms] I2C0 0x48 write 00, read 14 50
+[    28.369 ms] ADS1115 0x48 AIN3 against GND, +-4.096 V, 128 a second, single-shot
+[    28.369 ms] I2C0 0x48 write 01 f3 83
+[    37.374 ms] I2C0 0x48 write 01, read f3 83
+[    37.378 ms] I2C0 0x48 write 00, read 67 20
+[    37.445 ms] UART0: A0 10000 = 1250 mV; A1 at 860/s 600 mV; A0-A1 5200; A3 26400
+[   137.447 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 128 a second, single-shot
+[   137.447 ms] I2C0 0x48 write 01 c3 83
+[   146.452 ms] I2C0 0x48 write 01, read c3 83
+[   146.456 ms] I2C0 0x48 write 00, read 27 10
+[   146.459 ms] I2C0 0x48 write 01 c3 83
+[   150.000 ms] input: ADS1115 0x48 A0 2.000 V
+[   155.464 ms] I2C0 0x48 write 01, read c3 83
+[   155.468 ms] I2C0 0x48 write 00, read 3e 80
+[   155.471 ms] ADS1115 0x48 AIN1 against GND, +-4.096 V, 860 a second, single-shot
+[   155.471 ms] I2C0 0x48 write 01 d3 e3
+[   156.756 ms] I2C0 0x48 write 01, read d3 e3
+[   156.760 ms] I2C0 0x48 write 00, read 12 c0
+[   156.763 ms] ADS1115 0x48 AIN0 against AIN1, +-4.096 V, 128 a second, single-shot
+[   156.763 ms] I2C0 0x48 write 01 83 83
+[   165.768 ms] I2C0 0x48 write 01, read 83 83
+[   165.772 ms] I2C0 0x48 write 00, read 2b c0
+[   165.776 ms] ADS1115 0x48 AIN3 against GND, +-4.096 V, 128 a second, single-shot
+[   165.776 ms] I2C0 0x48 write 01 f3 83
+[   174.779 ms] I2C0 0x48 write 01, read f3 83
+[   174.783 ms] I2C0 0x48 write 00, read 67 20
+[   174.853 ms] UART0: A0 10000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
+[   274.857 ms] ADS1115 0x48 AIN0 against GND, +-4.096 V, 128 a second, single-shot
+[   274.857 ms] I2C0 0x48 write 01 c3 83
+[   283.860 ms] I2C0 0x48 write 01, read c3 83
+[   283.864 ms] I2C0 0x48 write 00, read 3e 80
+[   283.868 ms] I2C0 0x48 write 01 c3 83
+[   292.873 ms] I2C0 0x48 write 01, read c3 83
+[   292.877 ms] I2C0 0x48 write 00, read 3e 80
+[   292.880 ms] ADS1115 0x48 AIN1 against GND, +-4.096 V, 860 a second, single-shot
+[   292.880 ms] I2C0 0x48 write 01 d3 e3
+[   294.165 ms] I2C0 0x48 write 01, read d3 e3
+[   294.169 ms] I2C0 0x48 write 00, read 12 c0
+[   294.172 ms] ADS1115 0x48 AIN0 against AIN1, +-4.096 V, 128 a second, single-shot
+[   294.172 ms] I2C0 0x48 write 01 83 83
+[   303.177 ms] I2C0 0x48 write 01, read 83 83
+[   303.181 ms] I2C0 0x48 write 00, read 2b c0
+[   303.184 ms] ADS1115 0x48 AIN3 against GND, +-4.096 V, 128 a second, single-shot
+[   303.184 ms] I2C0 0x48 write 01 f3 83
+[   312.189 ms] I2C0 0x48 write 01, read f3 83
+[   312.193 ms] I2C0 0x48 write 00, read 67 20
+[   312.264 ms] UART0: A0 16000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
+[   412.268 ms] I2C0 0x48 write 01, read f3 83
+[   412.272 ms] ADS1115 0x48 AIN2 against GND, +-0.256 V, 128 a second, single-shot
+[   412.272 ms] I2C0 0x48 write 01 eb 83
+[   421.275 ms] I2C0 0x48 write 01, read eb 83
+[   421.279 ms] I2C0 0x48 write 00, read 7f ff
+[   421.313 ms] UART0: A2 at +-0.256 V: 32767, at 6144: 6144
+[   421.314 ms] I2C0 0x49 write: no answer
+[   421.319 ms] UART0: nothing at 0x49
+[   421.319 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

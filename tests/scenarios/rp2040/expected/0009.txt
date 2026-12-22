@@ -1,7 +1,94 @@
-booting {program} (13 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.037 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: TimeSpan overflowed because the duration is too long.
-[     0.037 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000c24, e.g. a division by zero
+booting {program} (77 UF2 blocks), running 1500 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.033 ms] GPIO27 input pull-up
+[     0.034 ms] I2C1 100000 Hz
+[     0.034 ms] I2C1 0x27 write 08
+[     5.034 ms] LCD 0x27 backlight on
+[     5.034 ms] LCD 0x27 display off
+[    50.038 ms] I2C1 0x27 write 38 3c 38
+[    54.591 ms] I2C1 0x27 write 38 3c 38
+[    54.746 ms] I2C1 0x27 write 38 3c 38
+[    54.798 ms] I2C1 0x27 write 28 2c 28
+[    54.853 ms] I2C1 0x27 write 28 2c 28 8c 88
+[    54.908 ms] I2C1 0x27 write 08 0c 08 8c 88
+[    54.962 ms] I2C1 0x27 write 08 0c 08 1c 18
+[    57.016 ms] I2C1 0x27 write 08 0c 08 6c 68
+[    57.071 ms] I2C1 0x27 write 08 0c 08 cc c8
+[    57.124 ms] I2C1 0x68 write: no answer
+[    57.129 ms] UART0 baud 116604
+[    57.129 ms] UART0 baud 115207
+[    57.129 ms] GPIO0 input pull-down
+[    57.480 ms] UART0: No DS1307 running: the clock starts at 2026-11-27 18:00:00
+[    57.792 ms] I2C1 0x27 write 88 8c 88 0c 08
+[    57.846 ms] I2C1 0x27 write 49 4d 49 6d 69
+[    57.901 ms] I2C1 0x27 write 79 7d 79 2d 29
+[    57.956 ms] I2C1 0x27 write 69 6d 69 9d 99
+[    58.011 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.066 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.121 ms] I2C1 0x27 write 39 3d 39 7d 79
+[    58.176 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.231 ms] I2C1 0x27 write 49 4d 49 ed e9
+[    58.286 ms] I2C1 0x27 write 69 6d 69 fd f9
+[    58.340 ms] I2C1 0x27 write 79 7d 79 6d 69
+[    58.394 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    58.449 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.503 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    58.558 ms] I2C1 0x27 write 39 3d 39 2d 29
+[    58.613 ms] I2C1 0x27 write 39 3d 39 6d 69
+[    58.668 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.005 ms] I2C1 0x27 write c8 cc c8 0c 08
+[    59.059 ms] I2C1 0x27 write 39 3d 39 1d 19
+[    59.114 ms] I2C1 0x27 write 39 3d 39 8d 89
+[    59.169 ms] I2C1 0x27 write 39 3d 39 ad a9
+[    59.224 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.279 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.334 ms] I2C1 0x27 write 39 3d 39 ad a9
+[    59.389 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.444 ms] I2C1 0x27 write 39 3d 39 0d 09
+[    59.499 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.553 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.607 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.661 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.716 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.771 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.826 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    59.881 ms] I2C1 0x27 write 29 2d 29 0d 09
+[    64.881 ms] LCD 0x27: |Fri 27 Nov 2026 |
+[    64.881 ms] LCD 0x27: |18:00:00        |
+[  1058.311 ms] I2C1 0x27 write 88 8c 88 0c 08
+[  1058.366 ms] I2C1 0x27 write 49 4d 49 6d 69
+[  1058.421 ms] I2C1 0x27 write 79 7d 79 2d 29
+[  1058.476 ms] I2C1 0x27 write 69 6d 69 9d 99
+[  1058.530 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.584 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1058.638 ms] I2C1 0x27 write 39 3d 39 7d 79
+[  1058.693 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.747 ms] I2C1 0x27 write 49 4d 49 ed e9
+[  1058.802 ms] I2C1 0x27 write 69 6d 69 fd f9
+[  1058.857 ms] I2C1 0x27 write 79 7d 79 6d 69
+[  1058.912 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1058.967 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.022 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.077 ms] I2C1 0x27 write 39 3d 39 2d 29
+[  1059.132 ms] I2C1 0x27 write 39 3d 39 6d 69
+[  1059.187 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1059.523 ms] I2C1 0x27 write c8 cc c8 0c 08
+[  1059.578 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  1059.633 ms] I2C1 0x27 write 39 3d 39 8d 89
+[  1059.688 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  1059.743 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.797 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.851 ms] I2C1 0x27 write 39 3d 39 ad a9
+[  1059.905 ms] I2C1 0x27 write 39 3d 39 0d 09
+[  1059.959 ms] I2C1 0x27 write 39 3d 39 1d 19
+[  1060.014 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.069 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.124 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.179 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.234 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.289 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.343 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1060.397 ms] I2C1 0x27 write 29 2d 29 0d 09
+[  1065.397 ms] LCD 0x27: |Fri 27 Nov 2026 |
+[  1065.397 ms] LCD 0x27: |18:00:01        |
+[  1500.000 ms] stopped: 1500 ms of simulated time have passed

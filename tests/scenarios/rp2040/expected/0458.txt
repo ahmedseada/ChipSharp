@@ -1,11 +1,27 @@
-booting {program} (49 UF2 blocks), running 60000 ms of simulated time
-[   204.729 ms] UART0 baud 116604
-[   204.729 ms] UART0 baud 115207
-[   204.729 ms] GPIO0 input pull-down
-[   204.731 ms] UART0: 399980000
-[   204.754 ms] UART0: 38000
-[   204.765 ms] UART0: 20
-[   204.776 ms] UART0: 18
-[   204.795 ms] UART0: 433064
-[   204.818 ms] UART0: 380000
-[   204.818 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (139 UF2 blocks), running 120000 ms of simulated time
+[     5.010 ms] UART0 baud 116604
+[     5.010 ms] UART0 baud 115207
+[     5.010 ms] GPIO0 input pull-down
+[     5.019 ms] UART0: Thermometer { Name = outside, Pin = 4, Offset = -0.5 }
+[     5.763 ms] UART0: Thermometer { Name = inside, Pin = 5, Offset = -0.5 }
+[     6.283 ms] UART0: Hygrometer { Name = air, Pin = 6 }
+[     6.324 ms] UART0: True
+[     6.346 ms] UART0: False
+[     6.381 ms] UART0: False
+[     6.461 ms] UART0: True
+[     6.902 ms] UART0: Range { Low = 18, High = 24 }
+[     7.339 ms] UART0: Range { Low = 18, High = 26 }
+[     7.359 ms] UART0: True
+[     7.368 ms] UART0: 30
+[    10.277 ms] UART0: Reading { Source = Thermometer { Name = outside, Pin = 4, Offset = -0.5 }, Value = 12, Expected = Range { Low = 18, High = 24 }, InRange = False }
+[    10.315 ms] UART0: True False
+[    12.722 ms] UART0: sensor      pin  value  ok
+[    12.725 ms] UART0: outside       4     12  no
+[    12.729 ms] UART0: inside        5     21  yes
+[    12.732 ms] UART0: air           6     72  no
+[    12.736 ms] UART0: inside        5     25  no
+[    12.741 ms] UART0: 4 readings, 3 of them out of range
+[    12.749 ms] UART0: 175
+[    12.771 ms] UART0: Thermometer on pin 4
+[    12.789 ms] UART0: Hygrometer on pin 6
+[    12.792 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

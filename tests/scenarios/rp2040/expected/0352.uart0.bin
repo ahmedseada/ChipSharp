@@ -1,2 +1,8 @@
-1
-Unhandled exception. System.Collections.Generic.KeyNotFoundException: The given key 'b' was not present in the dictionary.
+cat 4 1 8
+dog 4 2 110 3 11 8
+puppy 1 120 19 8 3
+11
+10 10 5 3
+3
+True
+dog

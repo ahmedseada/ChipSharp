@@ -1,28 +1,70 @@
-booting {program} (25 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10000390
+booting {program} (26 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000358
 [     0.251 ms] GPIO12 low
 [     0.252 ms] GPIO13 low
-[     0.254 ms] GPIO22 low
-[     0.258 ms] GPIO22 high
-[     0.261 ms] GPIO22 low
-[     0.262 ms] GPIO12 high
-[     0.264 ms] loop: GPIO22 high in 1 pass
-[     0.265 ms] GPIO22 high
-[     0.321 ms] GPIO22 low
-[     0.321 ms] GPIO12 low
-[     0.323 ms] loop: GPIO22 high in 16 passes
-[     0.324 ms] GPIO22 high
-[     0.884 ms] GPIO22 low
-[     0.885 ms] GPIO12 high
-[     0.886 ms] loop: GPIO22 high in 160 passes
-[    20.887 ms] GPIO22 high
-[    20.901 ms] GPIO22 low
-[    20.901 ms] loop: GPIO22 high in 16 passes
-[    20.902 ms] GPIO12 low
-[    20.904 ms] GPIO22 high
-[    21.044 ms] GPIO22 low
-[    21.044 ms] loop: GPIO22 high in 160 passes
-[    21.044 ms] GPIO12 high
-[    41.548 ms] GPIO12 low
-[    41.548 ms] GPIO12 high
-[    41.549 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     1.255 ms] GPIO22 low
+[     1.259 ms] GPIO22 high
+[     1.262 ms] GPIO22 low
+[     1.263 ms] GPIO12 high
+[     1.264 ms] loop: GPIO22 high in 1 pass
+[     1.266 ms] GPIO22 high
+[     1.269 ms] GPIO22 low
+[     1.270 ms] GPIO12 low
+[     1.272 ms] loop: GPIO22 high in 1 pass
+[     1.273 ms] GPIO22 high
+[     1.280 ms] GPIO22 low
+[     1.280 ms] GPIO12 high
+[     1.282 ms] loop: GPIO22 high in 2 passes
+[     1.283 ms] GPIO22 high
+[     1.339 ms] GPIO22 low
+[     1.340 ms] GPIO12 low
+[     1.341 ms] loop: GPIO22 high in 16 passes
+[    11.352 ms] GPIO22 high
+[    11.354 ms] GPIO22 low
+[    11.354 ms] GPIO12 high
+[    11.355 ms] loop: GPIO22 high in 1 pass
+[    11.356 ms] GPIO22 high
+[    11.357 ms] GPIO22 low
+[    11.358 ms] GPIO12 low
+[    11.358 ms] loop: GPIO22 high in 1 pass
+[    11.361 ms] GPIO22 high
+[    11.364 ms] GPIO22 low
+[    11.365 ms] GPIO12 high
+[    11.366 ms] loop: GPIO22 high in 2 passes
+[    11.366 ms] GPIO22 high
+[    11.394 ms] GPIO22 low
+[    11.395 ms] GPIO12 low
+[    11.395 ms] loop: GPIO22 high in 16 passes
+[    21.407 ms] GPIO22 high
+[    21.408 ms] GPIO22 low
+[    21.408 ms] GPIO12 high
+[    21.409 ms] loop: GPIO22 high in 1 pass
+[    21.410 ms] GPIO22 high
+[    21.411 ms] GPIO22 low
+[    21.412 ms] GPIO12 low
+[    21.412 ms] loop: GPIO22 high in 1 pass
+[    21.414 ms] GPIO22 high
+[    21.416 ms] GPIO22 low
+[    21.416 ms] GPIO12 high
+[    21.417 ms] loop: GPIO22 high in 2 passes
+[    21.418 ms] GPIO22 high
+[    21.437 ms] GPIO22 low
+[    21.438 ms] GPIO12 low
+[    21.438 ms] loop: GPIO22 high in 16 passes
+[    31.449 ms] GPIO22 high
+[    31.450 ms] GPIO22 low
+[    31.450 ms] loop: GPIO22 high in 1 pass
+[    31.450 ms] GPIO12 high
+[    31.451 ms] GPIO22 high
+[    31.452 ms] GPIO22 low
+[    31.453 ms] loop: GPIO22 high in 1 pass
+[    31.453 ms] GPIO12 low
+[    31.454 ms] GPIO22 high
+[    31.456 ms] GPIO22 low
+[    31.456 ms] loop: GPIO22 high in 2 passes
+[    31.456 ms] GPIO12 high
+[    31.458 ms] GPIO22 high
+[    31.472 ms] GPIO22 low
+[    31.473 ms] loop: GPIO22 high in 16 passes
+[    31.473 ms] GPIO12 low
+[    31.473 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,102 +1,14 @@
-booting {program} (27 UF2 blocks), running 30000 ms of simulated time
-[     0.119 ms] UART0 baud 116604
-[     0.119 ms] UART0 baud 115207
-[     0.119 ms] GPIO0 input pull-down
-[     0.121 ms] UART0: 2147450896
-[     0.128 ms] UART0: 208
-[     0.471 ms] UART0: -71796
-[     0.493 ms] UART0: 828
-[     0.548 ms] UART0: 14589
-[     0.893 ms] UART0: -349406310
-[     0.939 ms] UART0: -229732321
-[     0.988 ms] UART0: 2048
-[     1.000 ms] UART0: 1156
-[     1.019 ms] UART0: 64838
-[     1.158 ms] UART0: -1845511467
-[     1.244 ms] UART0: 1508534663
-[     1.302 ms] UART0: 2147450881
-[     1.313 ms] UART0: 3286
-[     1.380 ms] UART0: 495371
-[     1.401 ms] UART0: 7306
-[     1.452 ms] UART0: 24353
-[     1.750 ms] UART0: 1651656629
-[     1.755 ms] UART0: 0
-[     1.830 ms] UART0: 744704595
-[     1.843 ms] UART0: 1613
-[     1.856 ms] UART0: 9016
-[     1.904 ms] UART0: 931594240
-[     1.990 ms] UART0: 190810222
-[     2.063 ms] UART0: 32784
-[     2.073 ms] UART0: 3872
-[     2.377 ms] UART0: 311343
-[     2.402 ms] UART0: 7153
-[     2.462 ms] UART0: 26349
-[     2.865 ms] UART0: 485859529
-[     2.891 ms] UART0: -916863
-[     2.967 ms] UART0: 1243444939
-[     2.980 ms] UART0: 9031
-[     2.998 ms] UART0: 63661
-[     3.137 ms] UART0: -1666139076
-[     3.229 ms] UART0: -2124208673
-[     3.266 ms] UART0: -524288
-[     3.277 ms] UART0: 4318
-[     3.567 ms] UART0: 8264
-[     3.594 ms] UART0: 5052
-[     3.598 ms] UART0: 20
-[     4.006 ms] UART0: -1661624119
-[     4.040 ms] UART0: -6582297
-[     4.113 ms] UART0: 1852036686
-[     4.129 ms] UART0: 10804
-[     4.146 ms] UART0: 37024
-[     4.269 ms] UART0: -2036640043
-[     4.353 ms] UART0: 498881473
-[     4.430 ms] UART0: -311296
-[     4.441 ms] UART0: 6622
-[     4.675 ms] UART0: 39259
-[     4.689 ms] UART0: 548
-[     4.702 ms] UART0: 97
-[     4.780 ms] UART0: -1328645504
-[     4.822 ms] UART0: -95203211
-[     4.894 ms] UART0: -1555743886
-[     4.910 ms] UART0: 14855
-[     4.926 ms] UART0: 12760
-[     5.030 ms] UART0: 979237148
-[     5.123 ms] UART0: 1548765350
-[     5.197 ms] UART0: -39664
-[     5.208 ms] UART0: 7712
-[     5.546 ms] UART0: -6260
-[     5.564 ms] UART0: 554
-[     5.601 ms] UART0: 780
-[     6.003 ms] UART0: -174841655
-[     6.047 ms] UART0: -115324641
-[     6.121 ms] UART0: 832647488
-[     6.137 ms] UART0: 21989
-[     6.155 ms] UART0: 56489
-[     6.290 ms] UART0: 587119317
-[     6.383 ms] UART0: -1860565670
-[     6.453 ms] UART0: -64960
-[     6.461 ms] UART0: 222
-[     6.829 ms] UART0: 2147477388
-[     6.851 ms] UART0: 1014
-[     6.906 ms] UART0: 11120
-[     6.979 ms] UART0: -431357617
-[     7.022 ms] UART0: -122013691
-[     7.089 ms] UART0: -198458022
-[     7.105 ms] UART0: 29525
-[     7.119 ms] UART0: 4608
-[     7.258 ms] UART0: -1560364331
-[     7.350 ms] UART0: -1082575530
-[     7.423 ms] UART0: -32752
-[     7.431 ms] UART0: 220
-[     7.521 ms] UART0: -2147469309
-[     7.541 ms] UART0: 401
-[     7.592 ms] UART0: 14140
-[     7.965 ms] UART0: 37510714
-[     8.011 ms] UART0: 190314537
-[     8.080 ms] UART0: -723098574
-[     8.092 ms] UART0: 1268
-[     8.106 ms] UART0: 4734
-[     8.157 ms] UART0: -2147483648
-[     8.248 ms] UART0: 606215091
-[     8.288 ms] UART0: -1033523498
-[     8.288 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (45 UF2 blocks), running 120000 ms of simulated time
+[    24.517 ms] UART0 baud 116604
+[    24.517 ms] UART0 baud 115207
+[    24.518 ms] GPIO0 input pull-down
+[    24.519 ms] UART0: 11111
+[    24.533 ms] UART0: 22222
+[    24.548 ms] UART0: 33333
+[    24.563 ms] UART0: 44444
+[    54.358 ms] UART0: 5050
+[    54.361 ms] UART0: 10
+[    54.379 ms] UART0: 161664
+[    54.393 ms] UART0: 14464
+[    54.407 ms] UART0: 15616
+[    54.408 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

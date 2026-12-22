@@ -1,22 +1,10 @@
-booting {program} (186 UF2 blocks), running 120000 ms of simulated time
-[    10.482 ms] UART0 baud 116604
-[    10.482 ms] UART0 baud 115207
-[    10.482 ms] GPIO0 input pull-down
-[    10.489 ms] UART0: session commands open
-[    12.208 ms] UART0: undo temp
-[    12.572 ms] UART0: undo fan 2
-[    13.283 ms] UART0: session commands closed
-[    13.320 ms] UART0: led: 4
-[    13.348 ms] UART0: temp: 3
-[    13.376 ms] UART0: beep: 2
-[    13.404 ms] UART0: undo: 2
-[    13.431 ms] UART0: fan: 1
-[    13.692 ms] UART0: jobs: [led on] [temp] [led off] [led on] [beep 3] [temp] [fan 2] [temp] [led off] [beep 1]
-[    13.711 ms] UART0: history 8, last beep 1
-[    13.969 ms] UART0: cellar 12
-[    13.990 ms] UART0: south 17
-[    14.011 ms] UART0: north 21
-[    14.031 ms] UART0: roof 30
-[    14.161 ms] UART0: warm: 2
-[  4055.652 ms] UART0: total 64160
-[  4055.654 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (29 UF2 blocks), running 120000 ms of simulated time
+[     0.365 ms] UART0 baud 116604
+[     0.365 ms] UART0 baud 115207
+[     0.365 ms] GPIO0 input pull-down
+[     0.366 ms] UART0: 5050
+[     0.414 ms] UART0: 7
+[     0.418 ms] UART0: 28
+[     1.101 ms] UART0: 111
+[     1.113 ms] UART0: 9232
+[     1.113 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

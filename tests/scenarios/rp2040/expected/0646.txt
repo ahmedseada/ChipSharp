@@ -1,36 +1,7 @@
-booting {program} (82 UF2 blocks), running 120000 ms of simulated time
-[     1.788 ms] UART0 baud 116604
-[     1.789 ms] UART0 baud 115207
-[     1.789 ms] GPIO0 input pull-down
-[     1.790 ms] UART0: 5000000
-[     1.833 ms] UART0: 20000000
-[     1.854 ms] UART0: 2500
-[     1.921 ms] UART0: 90
-[     1.951 ms] UART0: 1
-[     2.013 ms] UART0: -12
-[     2.057 ms] UART0: 1
-[     2.090 ms] UART0: 2
-[     2.123 ms] UART0: 3
-[     2.157 ms] UART0: 4
-[     2.190 ms] UART0: 5
-[     2.265 ms] UART0: 26.0511125
-[     2.358 ms] UART0: 93784005
-[     2.517 ms] UART0: 937845050000
-[     2.653 ms] UART0: -937835050000
-[     2.686 ms] UART0: -2
-[     2.727 ms] UART0: 3
-[     2.828 ms] UART0: 93783.505
-[     2.834 ms] UART0: True
-[     2.867 ms] UART0: True
-[     2.920 ms] UART0: False
-[     2.929 ms] UART0: -1
-[     3.001 ms] UART0: 833333
-[     3.092 ms] UART0: 187568.01
-[     3.095 ms] UART0: 0
-[     3.163 ms] UART0: 10675199
-[     3.669 ms] UART0: -9223372036854775808
-[     3.797 ms] UART0: 3
-[     3.810 ms] UART0: 30
-[     3.899 ms] UART0: 25
-[     3.940 ms] UART0: 0.75
-[     3.941 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (65 UF2 blocks), running 10000 ms of simulated time
+[     0.076 ms] UART0 baud 116604
+[     0.076 ms] UART0 baud 115207
+[     0.076 ms] GPIO0 input pull-down
+[     0.077 ms] UART0: 1
+[     0.216 ms] UART0: Unhandled exception. System.Collections.Generic.KeyNotFoundException: The given key 'b' was not present in the dictionary.
+[     0.216 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002fc0, e.g. a division by zero

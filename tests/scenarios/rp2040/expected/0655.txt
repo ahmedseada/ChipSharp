@@ -1,22 +1,7 @@
-booting {program} (219 UF2 blocks), running 120000 ms of simulated time
-[    13.151 ms] UART0 baud 116604
-[    13.151 ms] UART0 baud 115207
-[    13.152 ms] GPIO0 input pull-down
-[    13.159 ms] UART0: session commands open
-[    15.021 ms] UART0: undo temp
-[    15.419 ms] UART0: undo fan 2
-[    16.206 ms] UART0: session commands closed
-[    16.247 ms] UART0: led: 4
-[    16.277 ms] UART0: temp: 3
-[    16.307 ms] UART0: beep: 2
-[    16.337 ms] UART0: undo: 2
-[    16.367 ms] UART0: fan: 1
-[    16.645 ms] UART0: jobs: [led on] [temp] [led off] [led on] [beep 3] [temp] [fan 2] [temp] [led off] [beep 1]
-[    16.666 ms] UART0: history 8, last beep 1
-[    16.959 ms] UART0: cellar 12
-[    16.981 ms] UART0: south 17
-[    17.004 ms] UART0: north 21
-[    17.026 ms] UART0: roof 30
-[    17.167 ms] UART0: warm: 2
-[  4638.792 ms] UART0: total 64160
-[  4638.794 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (49 UF2 blocks), running 10000 ms of simulated time
+[     0.073 ms] UART0 baud 116604
+[     0.073 ms] UART0 baud 115207
+[     0.073 ms] GPIO0 input pull-down
+[     0.074 ms] UART0: 1
+[     0.176 ms] UART0: Unhandled exception. System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
+[     0.176 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002690, e.g. a division by zero

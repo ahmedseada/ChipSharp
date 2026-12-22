@@ -1,24 +1,13 @@
-booting {program} (65 UF2 blocks), running 120000 ms of simulated time
-[    86.855 ms] UART0 baud 116604
-[    86.855 ms] UART0 baud 115207
-[    86.855 ms] GPIO0 input pull-down
-[    86.857 ms] UART0: 274785056
-[    86.886 ms] UART0: 19000
-[    86.903 ms] UART0: 19602 mV
-[    86.932 ms] UART0: 19984
-[    86.962 ms] UART0: 59955
-[    86.999 ms] UART0: mV19986
-[    87.070 ms] UART0: 9993.5
-[    87.099 ms] UART0: 19988
-[    87.129 ms] UART0: 59967
-[    87.166 ms] UART0: mA19990
-[    87.239 ms] UART0: 9995.5
-[    87.268 ms] UART0: 19992
-[    87.298 ms] UART0: 59979
-[    87.335 ms] UART0: mV19994
-[    87.410 ms] UART0: 9997.5
-[    87.439 ms] UART0: 19996
-[    87.469 ms] UART0: 59991
-[    87.506 ms] UART0: mA19998
-[    87.583 ms] UART0: 9999.5
-[    87.583 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (70 UF2 blocks), running 20000 ms of simulated time
+[   105.103 ms] UART0 baud 116604
+[   105.103 ms] UART0 baud 115207
+[   105.103 ms] GPIO0 input pull-down
+[   105.104 ms] UART0: 1052660
+[   105.108 ms] UART0: number 0
+[   105.118 ms] UART0: 776 Index was outside the bounds of the array.
+[   105.129 ms] UART0: 1067 Index was outside the bounds of the array.
+[   105.139 ms] UART0: 1358 Index was outside the bounds of the array.
+[   105.143 ms] UART0: number 1500
+[   105.154 ms] UART0: 1552 Index was outside the bounds of the array.
+[   105.164 ms] UART0: 2813 Index was outside the bounds of the array.
+[   105.165 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

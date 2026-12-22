@@ -1,14 +1,36 @@
-booting {program} (81 UF2 blocks), running 20000 ms of simulated time
-[     0.100 ms] UART0 baud 116604
-[     0.100 ms] UART0 baud 115207
-[     0.101 ms] GPIO0 input pull-down
-[     0.114 ms] UART0: null name: Value cannot be null. (Parameter 'name')
-[     0.188 ms] UART0: range index 1: Too far. (Parameter 'index')
-[     0.191 ms] UART0: Actual value was 1.
-[     0.223 ms] UART0: argument value: Bad argument. (Parameter 'value')
-[     0.244 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
-[     0.268 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
-[     0.277 ms] UART0: system no
-[     0.287 ms] UART0: format, no variable
-[     0.296 ms] UART0: anything else
-[     0.296 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (37 UF2 blocks), running 300 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x50 read 00
+[     0.035 ms] I2C0 0x52 read 00
+[     0.037 ms] I2C0 0x53 read 00
+[     0.038 ms] UART0 baud 116604
+[     0.038 ms] UART0 baud 115207
+[     0.038 ms] GPIO0 input pull-down
+[     0.044 ms] UART0: True True True
+[     0.207 ms] I2C0 0x50 write 7f 00 01 08 0f 16 1d 24 2b 32 39 40 47 4e 55 5c 63 6a 71 78 7f 86 8d 94 9b a2 a9 b0 b7 be c5 cc d3 da e1 e8 ef f6 02 09 10 17 1e 25 2c 33 3a 41 48 4f 56 5d 64 6b 72 79 80 87 8e 95 9c a3 aa b1 b8 bf
+[     0.209 ms] I2C0 0x50 read 00
+[     0.230 ms] I2C0 0x50 write 7f 40 c6 cd d4 db e2 e9 f0 f7 03 0a 11 18 1f 26 2d 34 3b 42 49 50 57 5e 65 6c 73 7a 81 88 8f 96 9d a4 ab b2 b9 c0
+[     0.232 ms] I2C0 0x50 read 00
+[     0.270 ms] I2C0 0x50 write 7f 00, read 01 08 0f 16 1d 24 2b 32 39 40 47 4e 55 5c 63 6a 71 78 7f 86 8d 94 9b a2 a9 b0 b7 be c5 cc d3 da e1 e8 ef f6 02 09 10 17 1e 25 2c 33 3a 41 48 4f 56 5d 64 6b 72 79 80 87 8e 95 9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 03 0a 11 18 1f 26 2d 34 3b 42 49 50 57 5e 65 6c 73 7a 81 88 8f 96 9d a4 ab b2 b9 c0
+[     0.286 ms] UART0: True True True
+[     0.300 ms] I2C0 0x52 write ff f0 01 08 0f 16 1d 24 2b 32 39 40 47 4e 55 5c 63 6a
+[     0.302 ms] I2C0 0x52 read 00
+[     0.316 ms] I2C0 0x53 write 00 00 71 78 7f 86 8d 94 9b a2 a9 b0 b7 be c5 cc d3 da
+[     0.319 ms] I2C0 0x53 read 00
+[     0.329 ms] I2C0 0x53 write 00 00, read 71 78 7f 86 8d 94 9b a2 a9 b0 b7 be c5 cc d3 da
+[     0.340 ms] I2C0 0x52 write ff f0, read 01 08 0f 16 1d 24 2b 32 39 40 47 4e 55 5c 63 6a
+[     0.355 ms] UART0: True True True True True True
+[     0.365 ms] GPIO26 input pull-up
+[     0.365 ms] GPIO27 input pull-up
+[     0.366 ms] I2C1 399361 Hz
+[     0.366 ms] I2C1 0x50 read 00
+[     0.381 ms] I2C1 0x55 write f0 01 08 0f 16 1d 24 2b 32 39 40 47 4e 55 5c 63 6a
+[     0.383 ms] I2C1 0x55 read 00
+[     0.393 ms] I2C1 0x56 write 00 71 78 7f 86 8d 94 9b a2 a9 b0 b7 be c5 cc d3 da
+[     0.395 ms] I2C1 0x56 read 00
+[     0.405 ms] I2C1 0x55 write f0, read 01 08 0f 16 1d 24 2b 32 39 40 47 4e 55 5c 63 6a
+[     0.414 ms] I2C1 0x56 write 00, read 71 78 7f 86 8d 94 9b a2 a9 b0 b7 be c5 cc d3 da
+[     0.426 ms] UART0: True True True True
+[     0.426 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

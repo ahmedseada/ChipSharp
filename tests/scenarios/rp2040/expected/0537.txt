@@ -1,33 +1,102 @@
-booting {program} (118 UF2 blocks), running 30000 ms of simulated time
-[     0.080 ms] UART0 baud 116604
-[     0.080 ms] UART0 baud 115207
-[     0.080 ms] GPIO0 input pull-down
-[     0.089 ms] UART0: Trim: [Hello, World! Hello!]
-[     0.110 ms] UART0: TrimStart: [Hello, World! Hello!  ]
-[     0.131 ms] UART0: TrimEnd: [  Hello, World! Hello!]
-[     0.173 ms] UART0: Trim char: [abc|abcxx|xxabc]
-[     0.215 ms] UART0: Substring: [World! Hello!|Hello|]
-[     0.228 ms] UART0: 4 8 -1 -1
-[     0.252 ms] UART0: 0 14 0 -1
-[     0.270 ms] UART0: 17 3 14 20
-[     0.288 ms] UART0: True True False
-[     0.298 ms] UART0: True True True False
-[     0.406 ms] UART0: Replace: [HeLLo, WorLd! HeLLo!|Bye, World! Bye!|Hello, World Hello]
-[     0.456 ms] UART0: Pad: [  7|007|7  |7..|long]
-[     0.587 ms] UART0: Case: [HELLO, WORLD! HELLO!|hello, world! hello!|HELLO, WORLD! HELLO!|hello, world! hello!]
-[     0.655 ms] UART0: Insert: [Hello!!!, World! Hello!|>Hello, World! Hello!|Hello, World! Hello!<]
-[     0.699 ms] UART0: Remove: [Hello|Hello! Hello!|Hello, World! Hello!]
-[     0.705 ms] UART0: equal
-[     0.714 ms] UART0: True False True True
-[     0.725 ms] UART0: -1 1 -1 -1
-[     0.736 ms] UART0: -1 0 1 1
-[     0.747 ms] UART0: True True False True False
-[     0.753 ms] UART0: True
-[     0.758 ms] UART0: False
-[     0.767 ms] UART0: True False 20
-[     0.819 ms] UART0: 5: a|b||c|
-[     0.870 ms] UART0: 3: a|b|c
-[     0.900 ms] UART0: ptos ---- 2
-[     0.928 ms] UART0: 5
-[     0.937 ms] UART0: Hoo!l
-[     0.937 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (26 UF2 blocks), running 30000 ms of simulated time
+[     0.181 ms] UART0 baud 116604
+[     0.181 ms] UART0 baud 115207
+[     0.181 ms] GPIO0 input pull-down
+[     0.183 ms] UART0: 1653828899
+[     0.228 ms] UART0: -2147483399
+[     0.267 ms] UART0: 2494
+[     0.406 ms] UART0: 1880769658
+[     0.459 ms] UART0: 58011
+[     0.490 ms] UART0: -45639
+[     0.501 ms] UART0: 4483
+[     0.593 ms] UART0: -1469584626
+[     0.635 ms] UART0: 83709734
+[     0.683 ms] UART0: -2147483391
+[     0.828 ms] UART0: -92727921
+[     0.928 ms] UART0: -1492672678
+[     1.003 ms] UART0: 1601310124
+[     1.019 ms] UART0: 30352
+[     1.058 ms] UART0: 2637
+[     1.138 ms] UART0: -84342175
+[     1.196 ms] UART0: 63404
+[     1.221 ms] UART0: 2204
+[     1.223 ms] UART0: 1
+[     1.312 ms] UART0: 677899022
+[     1.365 ms] UART0: 1997569815
+[     1.388 ms] UART0: 44422
+[     1.536 ms] UART0: -117563807
+[     1.628 ms] UART0: -1672556650
+[     1.811 ms] UART0: 802352419
+[     1.833 ms] UART0: 491769
+[     1.877 ms] UART0: 5562
+[     2.006 ms] UART0: 1179835010
+[     2.047 ms] UART0: 1764
+[     2.078 ms] UART0: -44423
+[     2.084 ms] UART0: 112
+[     2.156 ms] UART0: 127144923
+[     2.208 ms] UART0: 2122108710
+[     2.232 ms] UART0: 114945
+[     2.391 ms] UART0: -119137789
+[     2.477 ms] UART0: -2059961464
+[     2.550 ms] UART0: 2045332908
+[     2.570 ms] UART0: -292673
+[     2.618 ms] UART0: 7386
+[     2.739 ms] UART0: 145254701
+[     2.797 ms] UART0: 63422
+[     2.854 ms] UART0: 2147439225
+[     2.858 ms] UART0: 27
+[     2.944 ms] UART0: 594179092
+[     2.997 ms] UART0: -1943486697
+[     3.018 ms] UART0: -54087
+[     3.192 ms] UART0: -185162549
+[     3.298 ms] UART0: 1476794914
+[     3.484 ms] UART0: 1736941504
+[     3.497 ms] UART0: -8688
+[     3.544 ms] UART0: 6925
+[     3.634 ms] UART0: 299157824
+[     3.718 ms] UART0: -2147420226
+[     3.775 ms] UART0: 2147462397
+[     3.786 ms] UART0: 6525
+[     3.894 ms] UART0: 1543456492
+[     3.946 ms] UART0: -1714359673
+[     3.969 ms] UART0: -54842
+[     4.143 ms] UART0: -235867811
+[     4.221 ms] UART0: -141433912
+[     4.363 ms] UART0: 1888884546
+[     4.381 ms] UART0: 21398
+[     4.391 ms] UART0: 1502
+[     4.504 ms] UART0: 983245005
+[     4.551 ms] UART0: -2147421547
+[     4.583 ms] UART0: 53881
+[     4.593 ms] UART0: 2072
+[     4.692 ms] UART0: -75458279
+[     4.731 ms] UART0: -11846010
+[     4.750 ms] UART0: -7082
+[     4.769 ms] UART0: -15737
+[     4.854 ms] UART0: 2006049736
+[     5.001 ms] UART0: -1501445548
+[     5.017 ms] UART0: -35184
+[     5.027 ms] UART0: 1503
+[     5.151 ms] UART0: 1483909504
+[     5.209 ms] UART0: 96190
+[     5.236 ms] UART0: -4867
+[     5.251 ms] UART0: 30968
+[     5.351 ms] UART0: -902915763
+[     5.399 ms] UART0: -983264825
+[     5.422 ms] UART0: -53882
+[     5.452 ms] UART0: -922883
+[     5.510 ms] UART0: -400325640
+[     5.667 ms] UART0: -493654749
+[     5.710 ms] UART0: 2147448464
+[     5.723 ms] UART0: 1481
+[     5.849 ms] UART0: -644287814
+[     5.873 ms] UART0: -52587
+[     5.905 ms] UART0: 63578
+[     5.919 ms] UART0: 13050
+[     6.005 ms] UART0: -288966231
+[     6.057 ms] UART0: -2063773914
+[     6.106 ms] UART0: 2147429766
+[     6.162 ms] UART0: -6559643
+[     6.245 ms] UART0: -1437441080
+[     6.286 ms] UART0: -1395516513
+[     6.286 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

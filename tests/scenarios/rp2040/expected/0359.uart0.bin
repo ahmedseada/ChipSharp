@@ -1,16 +1,2 @@
-31
-30
-8
-7 8 True 5 False
-13
-red,green,blue
-red;green;blue;
-r5 r6 
-True True True False True True
-6
-300
-11 0 12
-4 True
-7 6
-1
-redgreenblue
+False
+Unhandled exception. System.InvalidCastException: Unable to cast object of type 'Circle' to type 'IShape'.

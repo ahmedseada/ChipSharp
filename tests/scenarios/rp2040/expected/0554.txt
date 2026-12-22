@@ -1,18 +1,14 @@
-booting {program} (95 UF2 blocks), running 60000 ms of simulated time
-[     0.084 ms] UART0 baud 116604
-[     0.084 ms] UART0 baud 115207
-[     0.084 ms] GPIO0 input pull-down
-[     0.102 ms] UART0: 1 squared is      1 or 0001
-[     0.126 ms] UART0: 22 squared is    484 or 0016
-[     0.162 ms] UART0: 333 squared is 110889 or 014D
-[     0.192 ms] UART0: a: 1
-[     0.217 ms] UART0: b: 2
-[     0.241 ms] UART0: [a=1] [b=2] 
-[     0.249 ms] UART0: inside 2 a=1
-[     0.252 ms] UART0: disposed
-[     0.364 ms] UART0: 1;<1>
-[     0.365 ms] UART0: 22;<22>
-[     0.367 ms] UART0: 333;<333>
-[     0.371 ms] UART0: nn1
-[     0.375 ms] UART0: 3 done 2
-[     0.376 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (64 UF2 blocks), running 30000 ms of simulated time
+[     0.081 ms] UART0 baud 116604
+[     0.081 ms] UART0 baud 115207
+[     0.081 ms] GPIO0 input pull-down
+[     0.094 ms] UART0: cafÃ© 4 233
+[     0.111 ms] UART0: â¬5 2 8364
+[     0.149 ms] UART0: ð! 3 55357 56832
+[     0.189 ms] UART0: CAFÃ Ã Ã¾Ã¿ÂµÃ 2
+[     0.222 ms] UART0: cafÃ©â¬5ð! 9 4 â¬5
+[     0.231 ms] UART0: True
+[     0.235 ms] UART0: ð
+[     0.240 ms] UART0: ï¿½|xï¿½
+[     0.293 ms] UART0: 233 8364 a,bâ¬c
+[     0.293 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
