@@ -82,6 +82,8 @@
         "src/ChipSharp.Runtime.Shared/**", "src/ChipSharp.Hardware/**", "src/ChipSharp.Library/**", "src/ChipSharp.Build/**",
         "src/ChipSharp.Targets/**", "src/ChipSharp.Backend.Llvm/**", "src/ChipSharp.Toolchain.Clang/**",
         "src/ChipSharp.Runtime.Windows/**"], "full": true },
+    // the PC's runtime on Linux (host built where chipsharp runs on Linux): the PC's tests and those that name Linux
+    { "paths": ["src/ChipSharp.Runtime.Linux/**"], "tests": ["host:", "linux"] },
 
     // the C code generator and SDCC: the SDCC chips, the PC through C
     { "paths": ["src/ChipSharp.Backend.C/**"], "tests": ["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c", "measurements:"] },
@@ -199,6 +201,9 @@
       "tests": ["flash:", "uf2", "Flashing_copies_the_uf2_onto_NICENANO"] },
     { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.ProbeRs/**"], "tests": ["flash:", "ProbeRsFlasherTests", "stm32f103:", "stm32f411:"] },
+    // ChipSharp's own ST-LINK client (the STM32 boards' "stlink"), and the USB layer it, wch-link and micronucleus-usb share
+    { "paths": ["src/ChipSharp.Flasher.StLink/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "setup:"] },
+    { "paths": ["src/ChipSharp.Flasher.Usb/**"], "tests": ["flash:", "setup:", "ch32v003:", "digispark", "stm32f103:"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
@@ -342,6 +347,10 @@
         "LiveExampleTests"] },
     { "paths": ["examples/pico-usb-serial/**"], "tests": ["PicoUsbConsoleTests", "PicoUsbSimulatorTests", "Rp2350ExampleTests",
         "BytecodeEmitterTests", "LiveExampleTests"] },
+    // the USB classes' examples, on pico-usb: their runs, and the lists of the Pico's examples they are left out of (no
+    // RP2350-Zero twin; the native code's alone, so not the interpreter's)
+    { "paths": ["examples/pico-usb-drive/**", "examples/pico-usb-keyboard/**", "examples/pico-usb-midi/**"],
+      "tests": ["UsbClassCheckTests", "UsbClassSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests"] },
     // the WS2812 ring on the Uno's loop counted in cycles: its run and circuit, and the lists of the Uno's examples it is
     // left out of (the native code's alone, so not the interpreter's)
     { "paths": ["examples/uno-ws2812-ring/**"], "tests": ["UnoExampleTests", "NanoExampleTests", "AvrBitstreamTests",
