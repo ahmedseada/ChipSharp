@@ -73,6 +73,9 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- `chipsharp check -t d1-mini` no longer says that the ESP8266 has no Wi-Fi: it has a radio, which ChipSharp does not
+  drive. For `Wifi` and `Net` it says so, and what to use: an ESP32-S3 or ESP32 board, or an ESP-AT modem (`EspAt`) on
+  UART0, which is the console's too (docs/targets/esp8266.md, The ESP8266 limits).
 - `chipsharp check` refuses a constant pin the target's chip does not have, from the target file's `"ports"` (each
   port with the bits of it that are pins, numbered port * 8 + bit), wherever the target lists no pins of its own for
   what the program does with the pin (`"pinFunctions"`): `the target 'pms150c-bare' has no pin 8. Its chip has pins 0
