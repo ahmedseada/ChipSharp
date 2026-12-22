@@ -115,7 +115,9 @@ public sealed class EasyPdkClientFlasher : IFlasher
         }
         catch (IOException e)
         {
-            throw new ChipSharpException($"The programmer's port could not be opened: {e.Message}.", e);
+            var why = e.Message.TrimEnd();
+            throw new ChipSharpException($"The programmer's port could not be opened: {why}" +
+                (why.EndsWith('.') || why.EndsWith('?') ? "" : "."), e);
         }
 
         using (link)
