@@ -297,10 +297,10 @@ public static class ChipSharpSetup
             return;
         }
 
-        output.WriteLine("Drivers, which chipsharp setup does not install:");
+        output.WriteLine(drivers.Heading);
         foreach (var hint in tools.Drivers)
         {
-            output.WriteLine($"  {hint}");
+            output.WriteLine($"  {drivers.Show(hint)}");
             if (drivers.Check(hint) is { } said)
             {
                 output.WriteLine($"    {said}");
