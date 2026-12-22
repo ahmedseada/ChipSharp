@@ -35,7 +35,7 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime, ICanRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -117,6 +117,19 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(ExternalFlashFileName)]);
+    }
+
+    /// <summary>
+    /// The C file of FDCAN1 and FDCAN2 in classic CAN mode (ChipSharp.Hardware.Can, buses 0 and 1), their part of the
+    /// message RAM; only a program that uses Can has it.
+    /// </summary>
+    public const string CanFileName = "stm32h743_can.c";
+
+    /// <summary>The CAN file (<see cref="ICanRuntime"/>), for a program that uses Can.</summary>
+    public RuntimeSources Can(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(CanFileName)]);
     }
 
     /// <summary>
