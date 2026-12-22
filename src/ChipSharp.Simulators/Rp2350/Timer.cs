@@ -132,6 +132,8 @@ public sealed class RPTimer : BasePeripheral<IRPChip>
             case TIMEHR:
                 return Js.ToUint32(_latchedTimeHigh);
 
+            // (kept from rp2350js: the time is the simulated time's microseconds, whatever TICKS' TIMER0 or TIMER1
+            // generator holds; the silicon's counts the ticks it gives)
             case TIMELR:
             {
                 var time = _clock.Nanos / 1000;

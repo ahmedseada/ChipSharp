@@ -157,8 +157,8 @@ public sealed class RPWatchdog : BasePeripheral<IRPChip>
 
             case TICK:
                 // TODO COUNT bits
-                // (kept from rp2350js: TICK's COUNT reads 0 and CYCLES is ignored; the silicon's tick counts CYCLES of
-                // clk_ref)
+                // (kept from rp2350js: TICK's COUNT reads 0 and its CYCLES is ignored; the silicon's watchdog counts the
+                // ticks of its tick generator)
                 return _tickEnable ? RUNNING | TICK_ENABLE : 0;
         }
 

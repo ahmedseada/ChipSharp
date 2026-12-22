@@ -63,6 +63,7 @@ public sealed class RPReset : BasePeripheral<IRPChip>
             case WDSEL:
                 return _wdsel;
             case RESET_DONE:
+                // kept from rp2350js: every block reads as out of reset, whatever RESET holds
                 return _resetDone;
         }
 
