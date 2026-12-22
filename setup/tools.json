@@ -3,7 +3,7 @@
 // where its hash was taken from and how to update it: docs/tools/setup-tools.md.
 //
 // Each tool: "name", "version", "homepage", "license"; "optional": true for a tool only the repository's tests and
-// simulators use; then one object per host ("windows-x64", the only one so far) with the download:
+// simulators use; then one object per host ("windows-x64", "linux-x64") with the download:
 //   "url"        the publisher's own download, https only
 //   "sha256"     its hash, 64 lowercase hex digits
 //   "hashSource" "published": the publisher's checksum (a .sha256 file, a SHASUMS file, the GitHub release API's asset
@@ -17,14 +17,18 @@
 //   "also"       optional: more downloads unpacked into the same tool folder after the first, in order, each with the
 //                fields above
 //   "note"       optional: what the installer must know
+// A host's object may also give its own "exe", "envPoints", "packages" and "packagesSize", which then replace the tool's
+// there (a Linux program has no .exe: "bin/clang"), or, with no download, "unavailable": why there is none for that host
+// (setup and setup --check say it).
 // and, for the tool: "exe", a file relative to the tool's folder that proves it is installed; "env", the override
 // variable ChipSharp already reads for it, if any; "envPoints", what that variable names, relative to the tool's folder
 // (a folder or the program); and, for a Python: "packages", a list beside this file whose packages pip installs into it
 // once it is unpacked, each pinned to a version and its SHA-256 (setup/esp-idf-python.txt: pip --require-hashes), and
 // "packagesSize", what they download, in bytes.
 //
-// What reads each archive kind: "zip" and "tar.gz" .NET itself; "7z" and the xz layer of "tar.xz" the tool "7zr" (a single
-// program); "nsis" and "tar.bz2" only the tool "7zip" (7-Zip's 7z.exe and 7z.dll), which "7zr" unpacks.
+// What reads each archive kind: "zip" and "tar.gz" .NET itself; on Windows "7z" and the xz layer of "tar.xz" the tool "7zr"
+// (a single program), "nsis" and "tar.bz2" only the tool "7zip" (7-Zip's 7z.exe and 7z.dll), which "7zr" unpacks; on
+// Linux the xz and bzip2 layers the system's own xz and bzip2 (every Linux has them), so no 7-Zip is needed there.
 // Only whole-line comments.
 {
   "tools": {
@@ -42,6 +46,9 @@
         "size": 600064,
         "note": "The first tool to fetch: it needs nothing to unpack. An x86 program that reads 7z, xz and lzma only (7zr i): enough for the 7z entries and the xz layer of tar.xz, not for nsis, zip, tar, gzip or bzip2. 7-zip.org's download page links this release asset."
       },
+      "linux-x64": {
+        "unavailable": "7-Zip publishes no single-program 7zr for Linux (7-zip.org's download page links only 7zr.exe; its Linux package, the tool 7zip, has 7zz and 7zzs). Setup does not need it there: on Linux the system's own xz undoes the xz layer of a tar.xz."
+      },
       "exe": "7zr.exe"
     },
     "7zip": {
@@ -57,6 +64,16 @@
         "root": "",
         "size": 1659704,
         "note": "7-Zip's installer, a 7z self-extracting archive (7-Zip lists it as type 7z at offset 45568): unpacked with 7zr (7zr x), never run. It is what reads nsis and tar.bz2."
+      },
+      "linux-x64": {
+        "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz",
+        "sha256": "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e",
+        "hashSource": "pinned",
+        "archive": "tar.xz",
+        "root": "",
+        "size": 1575552,
+        "note": "7-Zip for Linux, the console version, which 7-zip.org's download page links. No top folder: 7zz (it needs libstdc++), 7zzs (the same program, static), readme.txt, License.txt, History.txt and MANUAL. It reads every format; setup on Linux needs it for none of its downloads (the system's xz and bzip2 undo the tar.xz and tar.bz2 ones), so it is here for completeness. About 7 MB unpacked. Its hash is pinned: the cloud session that wrote this entry could not read the GitHub release API's asset digest (api.github.com refused it) and the release has no checksum file, so it is the SHA-256 of a download on 2026-12-22 from this URL; `gh api repos/ip7z/7zip/releases/tags/26.06` gives the asset's digest, and if it is the same, this is \"published\".",
+        "exe": "7zz"
       },
       "exe": "7z.exe"
     },
@@ -74,6 +91,46 @@
         "size": 901284676,
         "note": "About 4.3 GB unpacked (a 4283111424-byte tar). bin holds clang.exe, ld.lld.exe and llvm-dlltool.exe (the host target's)."
       },
+      "linux-x64": {
+        "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/LLVM-23.1.6-Linux-X64.tar.xz",
+        "sha256": "bd4d1c434ff69ef06d19e7934c04708da677e5f2eb51f5bcf052ab91818f0094",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "LLVM-23.1.6-Linux-X64",
+        "size": 2014723508,
+        "exclude": ["bin/bbc", "bin/c-index-test", "bin/clang-change-namespace", "bin/clang-check", "bin/clang-doc",
+          "bin/clang-extdef-mapping", "bin/clang-include-cleaner", "bin/clang-include-fixer", "bin/clang-installapi",
+          "bin/clang-linker-wrapper", "bin/clang-move", "bin/clang-nvlink-wrapper", "bin/clang-query",
+          "bin/clang-refactor", "bin/clang-reorder-fields", "bin/clang-repl", "bin/clang-scan-deps",
+          "bin/clang-ssaf-analyzer", "bin/clang-ssaf-format", "bin/clang-sycl-linker", "bin/clang-tidy", "bin/clangd",
+          "bin/dsymutil", "bin/find-all-symbols", "bin/fir-lsp-server", "bin/fir-opt", "bin/flang-23", "bin/llc",
+          "bin/lldb-instr", "bin/lli", "bin/llvm-bolt", "bin/llvm-bolt-binary-analysis", "bin/llvm-bolt-heatmap",
+          "bin/llvm-c-test", "bin/llvm-cfi-verify", "bin/llvm-debuginfo-analyzer", "bin/llvm-dwarfutil",
+          "bin/llvm-exegesis", "bin/llvm-gsymutil", "bin/llvm-ir2vec", "bin/llvm-jitlink", "bin/llvm-libtool-darwin",
+          "bin/llvm-lipo", "bin/llvm-lto", "bin/llvm-lto2", "bin/llvm-mca", "bin/llvm-ml", "bin/llvm-profgen",
+          "bin/llvm-reduce", "bin/llvm-rtdyld", "bin/llvm-split", "bin/mlir-lsp-server", "bin/mlir-opt",
+          "bin/mlir-query", "bin/mlir-reduce", "bin/mlir-rewrite", "bin/mlir-runner", "bin/mlir-transform-opt",
+          "bin/mlir-translate", "bin/modularize", "bin/opt", "bin/pp-trace", "bin/sancov", "bin/tco",
+          "lib/LLVMPolly.so", "lib/libLTO.so.23.1", "lib/libclang-cpp.so.23.1", "lib/libclang.so.23.1.6",
+          "lib/liblldb.so.23.1.6", "lib/libLLVMipo.a", "lib/libMLIRLinalgDialect.a", "lib/libclangDaemon.a",
+          "lib/libMLIRTestDialect.a", "lib/libLLVMAMDGPUAsmParser.a", "lib/libMLIRROCDLDialect.a",
+          "lib/libFortranSemantics.a", "lib/libMLIRTosaDialect.a", "lib/libMLIRLLVMDialect.a", "lib/liblldELF.a",
+          "lib/libLLVMSelectionDAG.a", "lib/libLLVMPasses.a", "lib/libLLVMAMDGPUDesc.a", "lib/libclangSema.a",
+          "lib/libclangBasic.a", "lib/libLLVMCore.a", "lib/libFortranLower.a", "lib/libclangDriver.a",
+          "lib/libclangDynamicASTMatchers.a", "lib/libFortranEvaluate.a", "lib/libMLIRLinalgTransformOps.a",
+          "lib/libLLVMAArch64CodeGen.a", "lib/libLLVMSupport.a", "lib/libLLVMRISCVCodeGen.a", "lib/libLLVMCodeGen.a",
+          "lib/libLLVMOrcJIT.a", "lib/libMLIROpenMPDialect.a", "lib/libLLVMHexagonCodeGen.a", "lib/libFortranParser.a",
+          "lib/libclangAST.a", "lib/libMLIRLinalgTransforms.a", "lib/libLLVMARMCodeGen.a",
+          "lib/libclangSerialization.a", "lib/libLLVMX86CodeGen.a", "lib/libLLVMTransformUtils.a",
+          "lib/libMLIRArithDialect.a", "lib/libclangTidyReadabilityModule.a", "lib/libflangFrontend.a",
+          "lib/libclangTidyBugproneModule.a", "lib/libMLIRSPIRVDialect.a", "lib/libLLVMAMDGPUCodeGen.a",
+          "lib/libLLVMAnalysis.a", "lib/libLLVMScalarOpts.a", "lib/libMLIROpenACCDialect.a",
+          "lib/libMLIRNVVMDialect.a", "lib/libclangStaticAnalyzerCheckers.a", "lib/libFIRDialect.a",
+          "lib/libclangCodeGen.a", "lib/libclangTidyModernizeModule.a", "lib/libLLVMVectorize.a", "lib/libPollyISL.a",
+          "lib/libMLIRGPUDialect.a"],
+        "note": "LLVM's own Linux x86-64 build (the release calls it LLVM-23.1.6-Linux-X64). The hash is the subject digest of the release's SLSA provenance, LLVM-23.1.6-Linux-X64.tar.xz.jsonl, beside it. About 12.4 GB unpacked in all, three times the Windows build (its programs are not stripped, and it has flang, MLIR, LLDB and BOLT): \"exclude\" leaves out the programs and libraries of more than 30 MB (5 MB for a library) that neither ChipSharp nor its tests run, which leaves about 2.5 GB. Kept: clang (bin/clang, a link to clang-23), ld.lld (a link to lld), llvm-objcopy, llvm-objdump, llvm-nm, llvm-readobj, llvm-size, llvm-ar and lib/clang (the compiler's own headers). clang-23 and lld need glibc 2.34, libstdc++ of GCC 12 and libz.so.1.",
+        "exe": "bin/clang"
+      },
       "exe": "bin/clang.exe",
       "env": "CHIPSHARP_LLVM_BIN",
       "envPoints": "bin"
@@ -90,6 +147,17 @@
         "archive": "zip",
         "root": "zig-x86_64-windows-0.17.1",
         "size": 100343666
+      },
+      "linux-x64": {
+        "url": "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz",
+        "sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "zig-x86_64-linux-0.17.1",
+        "size": 57411036,
+        "note": "The hash and size are the ones https://ziglang.org/download/index.json gives for 0.17.1, x86_64-linux. zig is one static program, with lib (its sources and libc headers) beside it. About 374 MB unpacked.",
+        "exe": "zig",
+        "envPoints": "zig"
       },
       "exe": "zig.exe",
       "env": "CHIPSHARP_ZIG",
@@ -109,6 +177,16 @@
         "size": 455828696,
         "note": "About 3.0 GB unpacked (a 2998435840-byte tar). Its bin has ld.lld.exe next to clang.exe, which the Xtensa targets need (-fuse-ld=lld): the release's separate lld-esp archive is not needed."
       },
+      "linux-x64": {
+        "url": "https://github.com/espressif/llvm-project/releases/download/esp-22.1.4_20260825/clang-esp-22.1.4_20260825-x86_64-linux-gnu.tar.xz",
+        "sha256": "4700ed4eb331d70d2e8b0846a233b299f43f958d2ab824ce886764d8bd6eb0a1",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "esp-clang",
+        "size": 430529640,
+        "note": "The hash and size are the ones the release's checksum file gives (clang-esp-22.1.4_20260825-checksum.sha256, which gives the Windows archive's as this list has it too). About 2.8 GB unpacked. bin/clang is a link to clang-22 and bin/ld.lld one to lld, which the Xtensa targets need, as on Windows. clang-22 needs glibc 2.27, libstdc++ and libz.so.1.",
+        "exe": "bin/clang"
+      },
       "exe": "bin/clang.exe",
       "env": "CHIPSHARP_ESP_CLANG",
       "envPoints": "bin"
@@ -126,6 +204,17 @@
         "root": "esptool-windows-amd64",
         "size": 64863105,
         "note": "Needs no Python: each program is self-contained (esptool.exe, espefuse.exe, espsecure.exe, esp_rfc2217_server.exe)."
+      },
+      "linux-x64": {
+        "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-linux-amd64.tar.gz",
+        "sha256": "f35ac7ab299b1fcdcf2a583ef447705dcc2409c48ecf34178bb30587253b042b",
+        "hashSource": "pinned",
+        "archive": "tar.gz",
+        "root": "esptool-linux-amd64",
+        "size": 79452781,
+        "note": "A tar.gz on Linux (the release has no linux-amd64 zip). Needs no Python: esptool, espefuse, espsecure and esp_rfc2217_server are each self-contained (they need glibc 2.14 and libz.so.1). About 80 MB unpacked. The board's serial port needs the user in its group (dialout), which setup does not change. Its hash is pinned: the cloud session that wrote this entry could not read the GitHub release API's asset digest (api.github.com refused it) and the release has no checksum file, so it is the SHA-256 of a download on 2026-12-22 from this URL; `gh api repos/espressif/esptool/releases/tags/v5.7.0` gives the asset's digest, and if it is the same, this is \"published\".",
+        "exe": "esptool",
+        "envPoints": "esptool"
       },
       "exe": "esptool.exe",
       "env": "CHIPSHARP_ESPTOOL",
@@ -149,6 +238,15 @@
         "size": 327907855,
         "note": "ESP-IDF v6.1.1 with its submodules, the release's own zip (the GitHub release API's asset digest). About 751 MB unpacked (measured 2026-12-20); its deepest file is 186 characters into it, so the folder is unpacked by .NET, which writes paths past Windows' 260 characters itself."
       },
+      "linux-x64": {
+        "url": "https://github.com/espressif/esp-idf/releases/download/v6.1.1/esp-idf-v6.1.1.zip",
+        "sha256": "07572e75dd4ea96aea493af1614f3314ea90c5e205259b485d2c809e8d45986d",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "esp-idf-v6.1.1",
+        "size": 327907855,
+        "note": "The same zip as Windows' (the same SHA-256 and size). It was made on Unix: its programs keep their executable bit (tools/idf.py is 0755), which .NET applies; its 16 symbolic links (scripts of examples/build_system/cmake/idf_as_lib, and a NimBLE header, npl_sycfg.h) come out as small files that hold the link's target, which the Wi-Fi build does not read. About 720 MB unpacked."
+      },
       "exe": "tools/idf.py",
       "env": "CHIPSHARP_ESP_IDF",
       "envPoints": ""
@@ -167,6 +265,16 @@
         "size": 408348988,
         "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for win64 (esp-15.2.0_20251204, recommended). About 1.4 GB unpacked (measured 2026-12-20)."
       },
+      "linux-x64": {
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-15.2.0_20251204/xtensa-esp-elf-15.2.0_20251204-x86_64-linux-gnu.tar.xz",
+        "sha256": "3d50f5cd5f173acfd524e07c1cd69bc99585731a415ca2e5bce879997fe602b8",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "xtensa-esp-elf",
+        "size": 180530004,
+        "note": "ESP-IDF v6.1.1's tools/tools.json lists this download, its size and its SHA-256 for linux-amd64 (esp-15.2.0_20251204, recommended). bin has xtensa-esp32s3-elf-gcc (glibc 2.18). About 1.2 GB unpacked; 31 of its files are hard links, which setup unpacks as copies.",
+        "exe": "bin/xtensa-esp32s3-elf-gcc"
+      },
       "exe": "bin/xtensa-esp32s3-elf-gcc.exe"
     },
     "cmake": {
@@ -182,6 +290,16 @@
         "root": "cmake-4.0.3-windows-x86_64",
         "size": 47717299,
         "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for win64 (4.0.3, recommended)."
+      },
+      "linux-x64": {
+        "url": "https://github.com/Kitware/CMake/releases/download/v4.0.3/cmake-4.0.3-linux-x86_64.tar.gz",
+        "sha256": "585ae9e013107bc8e7c7c9ce872cbdcbdff569e675b07ef57aacfb88c886faac",
+        "hashSource": "published",
+        "archive": "tar.gz",
+        "root": "cmake-4.0.3-linux-x86_64",
+        "size": 55509479,
+        "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for linux-amd64 (4.0.3, recommended). About 161 MB unpacked.",
+        "exe": "bin/cmake"
       },
       "exe": "bin/cmake.exe"
     },
@@ -199,6 +317,16 @@
         "size": 275425,
         "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for win64 (1.12.1, recommended)."
       },
+      "linux-x64": {
+        "url": "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip",
+        "sha256": "6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "",
+        "size": 123084,
+        "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for linux-amd64 (1.12.1, recommended). One program, ninja (0755 in the zip; it needs libstdc++).",
+        "exe": "ninja"
+      },
       "exe": "ninja.exe"
     },
     "esp-idf-python": {
@@ -214,6 +342,17 @@
         "root": "python",
         "size": 22404750,
         "note": "A portable CPython 3.12.16 (release 20261215: its SHA256SUMS and the GitHub release API's asset digest agree), with pip, venv and ensurepip, unpacked by .NET (tar.gz). ESP-IDF's tools/tools.json has no Python for Windows, and python.org's embeddable zip has no pip and no published SHA-256. Then pip installs setup/esp-idf-python.txt's 12 wheels into it, each by its SHA-256 (\"packages\"); the version's -1 is that list's: a new list is a new version, so setup installs it again."
+      },
+      "linux-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "sha256": "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad",
+        "hashSource": "published",
+        "archive": "tar.gz",
+        "root": "python",
+        "size": 31010528,
+        "note": "A portable CPython 3.12.16 (release 20261215: the hash its SHA256SUMS gives, which gives the Windows archive's as this list has it too), with pip, venv and ensurepip, unpacked by .NET (tar.gz); bin/python3 is a link to bin/python3.12 (glibc 2.17). About 92 MB unpacked. Then pip installs setup/esp-idf-python.txt's 12 wheels into it, each by its SHA-256, as on Windows: 11 are pure Python, and PyYAML's line has its Linux wheel's hash too (807,870 bytes, where the Windows one is 154,003), hence this \"packagesSize\".",
+        "exe": "bin/python3",
+        "packagesSize": 3181930
       },
       "exe": "python.exe",
       "packages": "esp-idf-python.txt",
@@ -233,6 +372,17 @@
         "size": 7657431,
         "note": "No top folder in the zip: avrdude.exe, avrdude.conf (next to it, where avrdude looks) and avrdude.pdb."
       },
+      "linux-x64": {
+        "url": "https://github.com/avrdudes/avrdude/releases/download/v8.3/avrdude_v8.3_Linux_64bit.tar.gz",
+        "sha256": "ef7461a5e09d666dcbeedb9bcb451cb21d0f1ce1c885a6700462bb6c9518fb46",
+        "hashSource": "pinned",
+        "archive": "tar.gz",
+        "root": "avrdude_Linux_64bit",
+        "size": 3720526,
+        "note": "Not laid out as the Windows zip: bin/avrdude, and etc/avrdude.conf, which avrdude (and ChipSharp's flasher) find at ../etc beside its bin. libusb, hidapi and libftdi are built in: it needs only glibc 2.17. About 13 MB unpacked. A USB programmer needs a udev rule, which setup does not add. Its hash is pinned: the cloud session that wrote this entry could not read the GitHub release API's asset digest (api.github.com refused it) and the release has no checksum file, so it is the SHA-256 of a download on 2026-12-22 from this URL; `gh api repos/avrdudes/avrdude/releases/tags/v8.3` gives the asset's digest, and if it is the same, this is \"published\".",
+        "exe": "bin/avrdude",
+        "envPoints": "bin/avrdude"
+      },
       "exe": "avrdude.exe",
       "env": "CHIPSHARP_AVRDUDE",
       "envPoints": "avrdude.exe"
@@ -251,6 +401,17 @@
         "size": 11502414,
         "note": "No top folder in the zip: probe-rs.exe, cargo-flash.exe, cargo-embed.exe."
       },
+      "linux-x64": {
+        "url": "https://github.com/probe-rs/probe-rs/releases/download/v0.32.0/probe-rs-tools-x86_64-unknown-linux-gnu.tar.xz",
+        "sha256": "c2ccc46049e52a5d403ef212078cd637ecda55b662708327960558f83e851ff5",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "probe-rs-tools-x86_64-unknown-linux-gnu",
+        "size": 22506272,
+        "note": "The hash is the release's own .sha256 file beside it. Unlike the Windows zip it has a top folder: probe-rs, cargo-flash and cargo-embed (they need glibc 2.34; no libusb or libudev). About 148 MB unpacked. A probe needs probe-rs's udev rules, which setup does not add.",
+        "exe": "probe-rs",
+        "envPoints": "probe-rs"
+      },
       "exe": "probe-rs.exe",
       "env": "CHIPSHARP_PROBE_RS",
       "envPoints": "probe-rs.exe"
@@ -267,6 +428,17 @@
         "archive": "zip",
         "root": "wlink-win-x64",
         "size": 595733
+      },
+      "linux-x64": {
+        "url": "https://github.com/ch32-rs/wlink/releases/download/v0.1.3/wlink-v0.1.3-linux-x64.tar.gz",
+        "sha256": "b0d55a32adf55214e7b6bf29b5eb45c61a13252622e2be3bf5dba7573e4359d8",
+        "hashSource": "pinned",
+        "archive": "tar.gz",
+        "root": "wlink-linux-x64",
+        "size": 826918,
+        "note": "wlink and README.md. wlink needs the system's libudev.so.1 (Debian and Ubuntu: libudev1) and glibc 2.34. The WCH-LinkE needs a udev rule, which setup does not add. Its hash is pinned: the cloud session that wrote this entry could not read the GitHub release API's asset digest (api.github.com refused it) and the release has no checksum file, so it is the SHA-256 of a download on 2026-12-22 from this URL; `gh api repos/ch32-rs/wlink/releases/tags/v0.1.3` gives the asset's digest, and if it is the same, this is \"published\".",
+        "exe": "wlink",
+        "envPoints": "wlink"
       },
       "exe": "wlink.exe",
       "env": "CHIPSHARP_WLINK",
@@ -287,6 +459,17 @@
         "exclude": ["$PLUGINSDIR", "uninstall.exe", "non-free"],
         "note": "An NSIS installer (NSIS-3 Unicode): unpacked with 7-Zip (the tool 7zip), never run; this installer once replaced a user's whole PATH. Left out: the installer's own $PLUGINSDIR and uninstall.exe, and non-free (Microchip's PIC headers and libraries, under a non-free licence; ChipSharp uses the stm8, pdk13, pdk14 and pdk15 ports, whose assemblers sdaspdk13, sdaspdk14 and sdaspdk15 are in bin). The URL redirects to a SourceForge mirror, over https. The hash is the one SourceForge shows for the file on SDCC's files page (with its md5 and sha1)."
       },
+      "linux-x64": {
+        "url": "https://downloads.sourceforge.net/project/sdcc/sdcc-linux-amd64/4.6.0/sdcc-4.6.0-amd64-unknown-linux2.5.tar.bz2",
+        "sha256": "f6b929c62ed3082a26087885e0f1f9bf41878602ef1f57e40b11b4a01bf4f366",
+        "hashSource": "pinned",
+        "archive": "tar.bz2",
+        "root": "sdcc-4.6.0",
+        "size": 23853152,
+        "exclude": ["share/sdcc/non-free"],
+        "note": "Pinned: SourceForge's files page for this file (sdcc-linux-amd64/4.6.0) gives its SHA-1 (39233f4f569dcdd35cc0731905334a937723360b) and its MD5, both of which the download matched, but no SHA-256. The URL redirects to a SourceForge mirror, over https. The system's bzip2 undoes its bzip2 layer. bin has sdcc, sdcpp and the stm8, pdk13, pdk14 and pdk15 assemblers; 4 of its files are hard links, which setup unpacks as copies. Left out: share/sdcc/non-free (Microchip's PIC headers and libraries, under a non-free licence), as on Windows. sdcc needs glibc 2.33 and libstdc++ of GCC 11.",
+        "exe": "bin/sdcc"
+      },
       "exe": "bin/sdcc.exe",
       "env": "CHIPSHARP_SDCC",
       "envPoints": "bin"
@@ -304,6 +487,17 @@
         "root": "micronucleus-cli-master-882e7b4a",
         "size": 261374,
         "note": "Pinned: the release publishes no checksum and the GitHub API gives this 2021 asset no digest. Downloaded on 2026-12-06 from this URL; its size is the one the release API gives; it holds micronucleus.exe, libusb0.dll and BUILD_INFO (built 2021-11-04 from master 882e7b4a); the program calls itself micronucleus-cli 2.5; not signed. The Digispark's bootloader needs the libusb-win32 driver, which setup does not install."
+      },
+      "linux-x64": {
+        "url": "https://github.com/micronucleus/micronucleus/releases/download/v2.6/micronucleus-cli-master-882e7b4a-x86_64-Linux.zip",
+        "sha256": "fcae34cdd11905f7857dfcd989c006344ce2408e52562a92c1cd8b1df781dea3",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "micronucleus-cli-master-882e7b4a",
+        "size": 439842,
+        "note": "Pinned: the release publishes no checksum. An asset of the same v2.6 release as the Windows zip, from the same build (2021-11-04, master 882e7b4a): micronucleus (it calls itself micronucleus-cli 2.5; static, libusb inside) and BUILD_INFO. Downloaded on 2026-12-22. The Digispark needs a udev rule (the project's 49-micronucleus.rules), which setup does not add.",
+        "exe": "micronucleus",
+        "envPoints": "micronucleus"
       },
       "exe": "micronucleus.exe",
       "env": "CHIPSHARP_MICRONUCLEUS",
@@ -323,6 +517,17 @@
         "size": 418464,
         "note": "stm8flash publishes no binaries; this is the build the sduino core installs through the Arduino IDE (its STM8Tools 2019.02.05 for i686-mingw32), and the hash is the one sduino's package index gives. stm8flash 1.1 (20170616), a 32-bit program, with its libusb-1.0.dll (LGPL-2.1-or-later); tools/win also holds stm8gal.exe and busybox.exe. The ST-LINK needs the WinUSB driver, which setup does not install."
       },
+      "linux-x64": {
+        "url": "https://github.com/tenbaht/sduino/releases/download/v0.5/sduino-tools_linux64-2019.02.05.tar.bz2",
+        "sha256": "e417e67551c6d34b6f9a8b8635eb1eb69342fd021b2962e52e495b2dd333d6c7",
+        "hashSource": "published",
+        "archive": "tar.bz2",
+        "root": "tools/linux",
+        "size": 49362,
+        "note": "The sduino core's STM8Tools 2019.02.05 for x86_64 Linux; the hash and size are the ones sduino's package index gives (package_sduino_stm8_index.json). The system's bzip2 undoes its bzip2 layer. tools/linux holds stm8flash (stm8flash 1.1, 20170616) and stm8gal. Unlike the Windows build it has no libusb of its own: it needs the system's libusb-1.0.so.0 (Debian and Ubuntu: libusb-1.0-0). The ST-LINK needs a udev rule, which setup does not add.",
+        "exe": "stm8flash",
+        "envPoints": "stm8flash"
+      },
       "exe": "stm8flash.exe",
       "env": "CHIPSHARP_STM8FLASH",
       "envPoints": "stm8flash.exe"
@@ -340,6 +545,17 @@
         "root": "EASYPDKPROG",
         "size": 128163,
         "note": "Pinned: the release publishes no checksum and the GitHub API gives this 2020 asset no digest. Downloaded on 2026-12-06 from this URL; its size is the one the release API gives; it holds easypdkprog.exe (which calls itself easypdkprog 1.3), the programmer's firmware, examples and the STM32 virtual COM port driver's .inf; not signed. Not tried on a board: there is no PFS154 board here."
+      },
+      "linux-x64": {
+        "url": "https://github.com/free-pdk/easy-pdk-programmer-software/releases/download/1.3/EASYPDKPROG_LINUX_20200713_1.3.zip",
+        "sha256": "282532c884e42190388f4705ca6b0128feb358809d7b626837712c57be82b5a7",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "EASYPDKPROG",
+        "size": 99483,
+        "note": "Pinned: the release publishes no checksum. An asset of the same 1.3 release as the Windows zip: easypdkprog (it calls itself easypdkprog 1.3; glibc 2.17), the programmer's firmware, examples and Linux_udevrules (access to the programmer's /dev/ttyACM port without root, and ModemManager kept off it), which setup does not add. Downloaded on 2026-12-22. Not tried on a board.",
+        "exe": "easypdkprog",
+        "envPoints": "easypdkprog"
       },
       "exe": "easypdkprog.exe",
       "env": "CHIPSHARP_EASYPDKPROG",
@@ -359,6 +575,16 @@
         "root": "node-v24.23.0-win-x64",
         "size": 37837704,
         "note": "Only for the simulators in tools/avr-sim, tools/rp2040-sim and tools/rp2350-sim (npm ci once in each). The tests find node on the PATH only: no variable."
+      },
+      "linux-x64": {
+        "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.gz",
+        "sha256": "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a",
+        "hashSource": "published",
+        "archive": "tar.gz",
+        "root": "node-v24.23.0-linux-x64",
+        "size": 58497812,
+        "note": "The tar.gz (.NET reads it itself), not the tar.xz; the hash is the one SHASUMS256.txt of v24.23.0 gives. bin/node (glibc 2.28); bin/npm and bin/npx are links into lib/node_modules. About 202 MB unpacked. Only for the simulators in tools/avr-sim, tools/rp2040-sim and tools/rp2350-sim, as on Windows.",
+        "exe": "bin/node"
       },
       "exe": "node.exe"
     },
@@ -388,6 +614,27 @@
         ],
         "note": "Two archives, one folder: the tests take qemu-system-riscv32 from the folder CHIPSHARP_ESP_QEMU names (or the one the program it names is in), and each program its ROMs from share/qemu next to bin."
       },
+      "linux-x64": {
+        "url": "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz",
+        "sha256": "fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "qemu",
+        "size": 16006136,
+        "also": [
+          {
+            "url": "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-riscv32-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz",
+            "sha256": "afa59465495295b8aa4f804768983fa30b0bbf33d0f68a047f9caa436b9164c0",
+            "hashSource": "published",
+            "archive": "tar.xz",
+            "root": "qemu",
+            "size": 17544120,
+            "note": "bin/qemu-system-riscv32, for the ESP32-C3 and ESP32-C6 tests; its share/qemu has the same ROM files as the xtensa archive's."
+          }
+        ],
+        "note": "Two archives, one folder, as on Windows; both hashes are the ones the release's checksum file gives (qemu-esp_develop_9.2.2_20261109-checksum.sha256, which gives the two Windows ones as this list has them too). Not self-contained on Linux: both programs need the system's SDL 2, libslirp, libgcrypt, pixman and zlib (Debian and Ubuntu: libsdl2-2.0-0, libslirp0, libgcrypt20, libpixman-1-0, zlib1g) and glibc 2.30.",
+        "exe": "bin/qemu-system-xtensa"
+      },
       "exe": "bin/qemu-system-xtensa.exe",
       "env": "CHIPSHARP_ESP_QEMU",
       "envPoints": "bin"
@@ -406,6 +653,17 @@
         "root": "renode_1.17.1-portable",
         "size": 116693370,
         "note": "The portable release, not the setup.exe: renode.exe with its own .NET runtime, libraries and platforms (platforms/cpus/*.repl) in the same folder."
+      },
+      "linux-x64": {
+        "url": "https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz",
+        "sha256": "ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c",
+        "hashSource": "pinned",
+        "archive": "tar.gz",
+        "root": "renode_1.17.1-portable",
+        "size": 72753449,
+        "note": "The Linux portable release, with its own .NET runtime (Renode.dll, the CPU libraries and platforms in the same folder; no Mono, and no ICU, as it runs culture-invariant); renode is the program. It needs libstdc++ and glibc 2.27; GTK 3 only for its window, which the tests turn off (--disable-gui). About 207 MB unpacked. Its hash is pinned: the cloud session that wrote this entry could not read the GitHub release API's asset digest (api.github.com refused it) and the release has no checksum file, so it is the SHA-256 of a download on 2026-12-22 from this URL; `gh api repos/renode/renode/releases/tags/v1.17.1` gives the asset's digest, and if it is the same, this is \"published\".",
+        "exe": "renode",
+        "envPoints": "renode"
       },
       "exe": "renode.exe",
       "env": "CHIPSHARP_RENODE",
