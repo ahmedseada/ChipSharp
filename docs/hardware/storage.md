@@ -122,6 +122,22 @@ the area starts at the first erase unit after the program.
 | `attiny85`, `digispark` (ATtiny85) | The data EEPROM | 512 bytes | 1 | 1 | As the Uno |
 | `stm8s103-board` (STM8S103F3) | The data EEPROM at 0x4000 | 640 bytes | 1 | 1 | Each byte, or each whole word of four from a multiple of 4, takes 6 ms, and the CPU (code in flash, no read-while-write) and its interrupts wait meanwhile |
 
+**In a program that uses Wi-Fi** on the ESP32 and ESP32-S3 boards (an ESP-IDF app: [the ESP-IDF
+build](../targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program); Wi-Fi wave 2, piece E3)
+the area is a partition of its own, with the same erase and write sizes and the same answers:
+
+| Target, in a program that uses Wi-Fi | Area | Size | EraseSize | WriteSize | While it works |
+|---|---|---|---|---|---|
+| `esp32s3-devkitc` | The partition "storage", 0x190000 to the end of the 8 MB | 6592 KB | 4096 | 1 | ESP-IDF stops the cache for each sector's erase and each 256 bytes written: interrupts that run code from the flash, the program's events among them, wait meanwhile and run as soon as it is done |
+| `esp32s3-n16r8` | 0x190000 to the end of the 16 MB | 14784 KB | 4096 | 1 | Nothing stops: the program's code runs from the PSRAM there (ESP-IDF's XiP from PSRAM), so the cache stays on and the events run while the flash works |
+| `esp32-devkitc`, `esp32-cam` | 0x190000 to the end of the 4 MB | 2496 KB | 4096 | 1 | As the S3 DevKitC-1 |
+
+Its size does not change with the program: the app's partition before it is 1.5 MB, whatever the program's size. It
+ends where the area of the same board's freestanding build ends, at the end of the flash, so what `Settings` keeps there
+(its last two units) is in the same sectors in both builds: a program keeps its settings when `Wifi` comes into it, or
+goes. What a freestanding program kept at the start of its area is not in the partition (that area starts right after
+the program's image), and `chipsharp build` warns of it as for a program that grew.
+
 Targets without it, which `chipsharp check` refuses Storage on:
 
 - the PFS154: the chip cannot write its program memory, and has no EEPROM;
@@ -135,6 +151,8 @@ in the flash, by its header: at the ROM's boot offset (where `chipsharp flash` w
 the image's last byte (its SHA-256 included) and ends at the flash size the image's header says (the board's
 `esp.flashSize`). The runtime tells the ROM's flash functions that size first: after a ROM-direct boot they take 2 MB.
 Behind ESP-IDF's bootloader, other partitions after the app (a partition table of your own) would be inside the area.
+(A program that uses Wi-Fi is another build, an ESP-IDF app with ChipSharp's own partition table: its area is the
+partition "storage", above.)
 
 A board whose flash is bigger than its file says has the rest unused: build for a board file with the real
 `esp.flashSize` (an N16R8 module: `esp32s3-n16r8`, 16 MB, not `esp32s3-devkitc`'s 8 MB).

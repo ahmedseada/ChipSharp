@@ -190,8 +190,9 @@ public static class EspIdfProject
     /// The app partition's size where the flash has room for Storage's after it (<see cref="StoragePartition"/>): 1.5 MB,
     /// ESP-IDF's own choice for a big app without OTA (components/partition_table/partitions_singleapp_large.csv, factory
     /// 1500K, here rounded up to whole 64 KB pages, 1536 KB, as an app partition starts and the next starts on 64 KB:
-    /// gen_esp32part.py's alignment). A Wi-Fi app measured 775,712 to 801,248 bytes (docs/targets/esp-idf.md), BLE with
-    /// Wi-Fi 1,043,525 (the BLE study, section 0): both fit with room. Wi-Fi wave 2, piece E3.
+    /// gen_esp32part.py's alignment). A Wi-Fi app measured 775,712 to 838,544 bytes (docs/targets/esp-idf.md: the
+    /// ESP32-CAM's with its PSRAM the biggest), BLE with Wi-Fi 1,043,525 (the BLE study, section 0): both fit with room.
+    /// Wi-Fi wave 2, piece E3.
     /// </summary>
     public const ulong AppPartitionBytes = 0x180000;
 
