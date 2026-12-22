@@ -988,7 +988,9 @@ public sealed class RP2350 : IM33Chip
         switch (functionSelect)
         {
             case GPIOPin.FUNCTION_PWM:
-                return false; // later: P5: (Js.ToUint32(Pwm.GpioDirection) & (1u << index)) != 0
+                // later: P5: (Js.ToUint32(Pwm.GpioDirection) & (1u << index)) != 0; until then the PWM as its reset()
+                // leaves it, which the chip's every reset calls: gpioDirection 0xffffffff, every PWM pin an output
+                return true;
             case GPIOPin.FUNCTION_SIO:
                 return Sio.GetOutputEnabled(index);
             case GPIOPin.FUNCTION_PIO0:
