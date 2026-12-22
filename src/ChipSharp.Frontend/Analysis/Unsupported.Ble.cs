@@ -50,8 +50,8 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A member of BleSerial on a target whose radio ChipSharp drives as a beacon and a GATT peripheral (its file's
-    /// <c>"ble.roles"</c> <c>["beacon", "peripheral"]</c>: every member of Ble), not yet as the Nordic UART Service: the
-    /// nRF52840 SuperMini since Bluetooth LE step 4. One line for all of them.
+    /// <c>"ble.roles"</c> <c>["beacon", "peripheral"]</c>: every member of Ble), not yet as the Nordic UART Service (the
+    /// role "serial", which the nRF52840 SuperMini has since Bluetooth LE step 6). One line for all of them.
     /// </summary>
     public static Unsupported BleSerialNotYet(string target) => Rule(
         $"ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target '{target}' so far (every member of " +

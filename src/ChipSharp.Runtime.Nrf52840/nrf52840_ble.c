@@ -4,7 +4,10 @@
 // SoftDevice (src/ChipSharp.Abstractions/SoftDeviceBuild.cs), on the same board, the nRF52840 SuperMini, whose Adafruit UF2
 // bootloader keeps Nordic's MBR at 0x0 and S140 6.1.1 at 0x1000-0x26000. Bluetooth LE step 3, the beacon; step 4, the
 // GATT peripheral; step 5, what the SoftDevice keeps, through its own calls, for the runtime's other files (the flash
-// for Storage, TEMP for Adc.Temperature, POWER's USB events for the USB console).
+// for Storage, TEMP for Adc.Temperature, POWER's USB events for the USB console); step 6, BleSerial: the core adds the
+// Nordic UART Service last in the table (its service, RX the phone writes with or without a response, TX the chip
+// notifies), which this port adds as it adds the program's characteristics (RX and TX in its last two slots), its
+// writes to RX and CCCD of TX told to the core as the others'.
 //
 // Freestanding: no header of Nordic's. The SVC numbers, the structures and the values below are those of S140 6.1.1's API
 // headers (s140_nrf52_6.1.1_API/include, as TinyGo's bluetooth repository carries them: softdevice/s140_nrf52_6.1.1/),
@@ -102,7 +105,7 @@
 // the SoftDevice cannot be changed. This includes the SVC interrupt."): armv7m_config.h's
 // CHIPSHARP_ARMV7M_VECTORS_FORWARDED and CHIPSHARP_ARMV7M_SVCALL_PRIORITY. What the runtime's other files drove of the
 // SoftDevice's peripherals goes through its calls (above): the NVMC (Storage), TEMP (Adc.Temperature), POWER (the USB
-// console's VBUS events and GPREGRET). check refuses BleSerial (a later step). The program's end turns every interrupt off
+// console's VBUS events and GPREGRET). The program's end turns every interrupt off
 // (chipsharp_halt), the SoftDevice's too: the radio stops with it, and the USB console's answers after the end drive
 // POWER themselves again (nothing of the SoftDevice's can run then).
 

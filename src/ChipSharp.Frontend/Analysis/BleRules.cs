@@ -18,9 +18,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// <c>--engine interpreter</c>), which keeps the hardware functions it had (the contract's Bluetooth entries say
 /// <c>Interpreter = false</c>), each call is a problem that says they are the native code's only. Checked without a
 /// target, a program may use them;</item>
-/// <item>on a target whose radio is driven in some roles (Bluetooth LE step 3: "beacon"; step 4: "peripheral"): the
-/// members of those roles pass (Ble.Advertise and Ble.Stop; every member of Ble) and every other member of Ble and
-/// BleSerial is one problem that says what runs so far;
+/// <item>on a target whose radio is driven in some roles (Bluetooth LE step 3: "beacon"; step 4: "peripheral"; step 6:
+/// "serial"): the members of those roles pass (Ble.Advertise and Ble.Stop; every member of Ble; every member of
+/// BleSerial) and every other member of Ble and BleSerial is one problem that says what runs so far;
 /// on such a target whose file names no SoftDevice, or another one than the port's (rule 2 of the BLE study's 5.4), every
 /// call is a problem that says so. Since step 5 what the SoftDevice keeps (the NVMC, TEMP, POWER) is no problem: the
 /// runtime goes through its calls for Storage's writes, Adc.Temperature and the USB console's power events;</item>

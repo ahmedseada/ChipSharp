@@ -16,7 +16,7 @@ namespace ChipSharp.Abstractions;
 /// <para>
 /// The target files say it in their <c>"ble"</c> entries (the board's merged key by key into the chip's):
 /// <code>
-/// chip:  "ble": { "radio": "...", "roles": ["beacon", "peripheral"], "softDeviceNeeded": "S140 6.1.1", "ramStart": "0x20003000" }
+/// chip:  "ble": { "radio": "...", "roles": ["beacon", "peripheral", "serial"], "softDeviceNeeded": "S140 6.1.1", "ramStart": "0x20003000" }
 /// board: "ble": { "softDevice": "S140 6.1.1" }
 /// </code>
 /// <c>"roles"</c> is what ChipSharp drives on the radio so far (<see cref="Roles"/>: chipsharp check lets those members
@@ -43,9 +43,9 @@ public static class SoftDeviceBuild
 
     /// <summary>
     /// The roles a target's <c>"ble.roles"</c> may name, each with the members of ChipSharp.Hardware it lets through
-    /// (class name, then method names: a property's getter as IL names it). "beacon" (step 3: Ble.Advertise and Ble.Stop)
-    /// and "peripheral" (step 4: the GATT peripheral, Ble.Characteristic in each of its forms, Start, Stop, IsConnected,
-    /// Write, Read and IsSubscribed) are the ones ChipSharp drives so far; step 6 adds "serial" (BleSerial).
+    /// (class name, then method names: a property's getter as IL names it). "beacon" (step 3: Ble.Advertise and Ble.Stop),
+    /// "peripheral" (step 4: the GATT peripheral, Ble.Characteristic in each of its forms, Start, Stop, IsConnected,
+    /// Write, Read and IsSubscribed) and "serial" (step 6: BleSerial, the Nordic UART Service, every member).
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<(string Class, string Member)>> RoleMembers { get; } =
         new Dictionary<string, IReadOnlyList<(string Class, string Member)>>(StringComparer.Ordinal)
@@ -57,6 +57,13 @@ public static class SoftDeviceBuild
                 ("ChipSharp.Hardware.Ble", "Stop"), ("ChipSharp.Hardware.Ble", "get_IsConnected"),
                 ("ChipSharp.Hardware.Ble", "Write"), ("ChipSharp.Hardware.Ble", "Read"),
                 ("ChipSharp.Hardware.Ble", "IsSubscribed"),
+            ],
+            ["serial"] =
+            [
+                ("ChipSharp.Hardware.BleSerial", "Open"), ("ChipSharp.Hardware.BleSerial", "Write"),
+                ("ChipSharp.Hardware.BleSerial", "WriteByte"), ("ChipSharp.Hardware.BleSerial", "Read"),
+                ("ChipSharp.Hardware.BleSerial", "ReadByte"), ("ChipSharp.Hardware.BleSerial", "Available"),
+                ("ChipSharp.Hardware.BleSerial", "Flush"), ("ChipSharp.Hardware.BleSerial", "Connected"),
             ],
         };
 

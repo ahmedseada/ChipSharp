@@ -230,6 +230,18 @@
   memory there). The beacon example 12.1 KB / 260 bytes (the pump takes the SoC's events now), the LED example unchanged
   in size. Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that does not use `Ble` is
   built as before, byte for byte (docs/hardware/ble.md, "Beside the SoftDevice").
+- `BleSerial` on the nRF52840 SuperMini (`-t nrf52840-supermini`, `nrf52840-supermini-usb`), step 6: Nordic's UART
+  Service (service 6E400001-B5A3-F393-E0A9-E50E24DCCA9E, RX 6E400002-... written with or without a response, TX
+  6E400003-... notified) last in the SoftDevice's GATT table, through the same port as the peripheral: RX's bytes into
+  the core's 256-byte buffer as they come, `Write` as TX's notifications of 20 bytes, one queued, while the phone has
+  TX subscribed. The chip file's `"ble.roles"` gains "serial", so `chipsharp check` lets every member of `BleSerial`
+  through there (a target whose roles stop at "peripheral" keeps the one "not yet BleSerial" line). In Renode the
+  stand-in plays a terminal from a script (RX written, TX subscribed), and the same program and script give the same
+  phone lines and console on the PC's stand-in (`host`, `host-c`). New example `nrf52840-ble-serial`: each line a phone's
+  terminal (Serial Bluetooth Terminal, nRF Toolbox) sends comes back with its number, the count kept with Settings
+  (23.2 KB of flash, 2.2 KB of RAM; 28.8 KB and 2.8 KB for `nrf52840-supermini-usb`). Not yet tried on a real board.
+  `chipsharp setup` needs nothing new. Every other program is built as before, byte for byte (docs/hardware/ble.md,
+  "BleSerial on the nRF52840").
 
 - `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
   wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the
