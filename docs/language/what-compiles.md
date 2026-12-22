@@ -17,7 +17,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Tuples | `(1, 2.5)`, `(int Min, int Max)`: `System.ValueTuple` of any number of elements, a struct of its elements as .NET lays it out. Named elements and `Item1`..., deconstruction into new and existing variables (`var (min, max) = Range(a);`, `(a, b) = (b, a)`, nested, with `_`), tuples as locals, parameters (`ref` too), return values, fields, static fields and array elements; `==` and `!=`, `Equals`, `CompareTo` and `GetHashCode` (element by element, as the default comparers compare them), `switch` on a tuple (`(light, waiting) switch { (Light.Red, > 3) => ... }`), `ValueTuple.Create`. Only `ToString()` (`(1, a)`) needs a heap |
 | Generics over values | Generic methods, structs and static classes over numbers, bools, enums and structs, with constraints; interfaces implemented by structs and called through a constraint (`static void Run<T>(ref T device) where T : struct, IDevice`, static abstract members too); generic math (`INumber<T>`: operators, `T.Zero`, `T.One`, `MinValue`, `MaxValue`). Each instance is compiled for its type, like a C++ template, so `Max<int>` costs what a hand-written `int` version costs |
 | Arrays | On the stack: a constant size, made in a method and passed down to the methods it calls. In static fields: `static readonly byte[] Digits = { 0x3F, ... };` is a constant table in flash when nothing writes it; `static int[] buffer = new int[16];` a fixed array in RAM; a table whose elements its initializer computes (`static readonly Step[] Steps = [new(Light.Green, 4), new(Light.Red, 2)];` of record structs, tuples, calls) a fixed array the program fills when it starts. `foreach`, `Length`, bounds checks |
-| Spans | `Span<T>` and `ReadOnlySpan<T>` of arrays, of `stackalloc` (a constant size), of constant data (`static ReadOnlySpan<byte> Table => new byte[] { ... };`, in flash) and of variables; indexer, `Slice`, ranges and indices (`s[2..5]`, `s[^1]`), `CopyTo`, `Fill`, `Clear`; `MemoryExtensions` (`IndexOf`, `SequenceEqual`, `StartsWith`, ...), `BinaryPrimitives`, `MemoryMarshal` (`Read`, `Write`, `Cast`, `AsBytes`) and `BitConverter` (`IsLittleEndian`, `SingleToInt32Bits` and the other bits of floats, `TryWriteBytes`, `ToInt32` and the others of a span or an array; `GetBytes` needs a heap), at any offset, also on a chip that faults on unaligned words; `BinaryPrimitives` give .NET's numbers on a big-endian chip too (the STM8), where `MemoryMarshal` and `BitConverter` have the chip's order, as .NET has on such a processor |
+| Spans | `Span<T>` and `ReadOnlySpan<T>` of arrays, of `stackalloc` (a constant size), of constant data (`static ReadOnlySpan<byte> Table => new byte[] { ... };`, `ReadOnlySpan<byte> table = [1, 2, 3];`, in flash), of collection expressions (`Span<byte> data = [1, 2, count];`, on the stack), of inline arrays (`Bytes16`, `[InlineArray(8)]` structs) and of variables; `params ReadOnlySpan<T>` and `params Span<T>` parameters, whose arguments are on the stack (see [Stack buffers](#stack-buffers)); indexer, `Slice`, ranges and indices (`s[2..5]`, `s[^1]`), `CopyTo`, `Fill`, `Clear`; `MemoryExtensions` (`IndexOf`, `SequenceEqual`, `StartsWith`, ...), `BinaryPrimitives`, `MemoryMarshal` (`Read`, `Write`, `Cast`, `AsBytes`) and `BitConverter` (`IsLittleEndian`, `SingleToInt32Bits` and the other bits of floats, `TryWriteBytes`, `ToInt32` and the others of a span or an array; `GetBytes` needs a heap), at any offset, also on a chip that faults on unaligned words; `BinaryPrimitives` give .NET's numbers on a big-endian chip too (the STM8), where `MemoryMarshal` and `BitConverter` have the chip's order, as .NET has on such a processor |
 | Fixed text | String literals anywhere a string may be: printed, compared, measured and searched (`Length`, `s[i]`, `==`, `IndexOf`, `StartsWith`, `switch`); each is a constant object in flash (8 bytes and 1 byte per char on the Pico) |
 | Printed text | Text built and printed straight away, with no string ever made (also in the body of a `foreach` over a collection or a `using`, where C# makes it otherwise): `Console.WriteLine($"road : {lane}")`, `Console.Write("lane " + lane + '!')`, `x.ToString()` printed, `Console.WriteLine("{0,4} {1:X2}", a, b)`. Holes of numbers, bools, chars, text, enums (by name, `[Flags]` combined), structs (their `ToString`) and nullables; alignments (`{x,5}`, `{x,-5}`); the formats `D`, `D<n>`, `X<n>`, `x<n>` and `G` of whole numbers, `G` and `R` of floats; dates with every format of theirs (`$"{now:HH:mm:ss}"`, `now.ToString("d")`, `Console.WriteLine(now)`, see [Date and time](date-and-time.md)) |
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
@@ -154,6 +154,64 @@ generators. The other ways were dearer for these chips: LLVM's zero-cost excepti
 that an exception may pass through, an unwinder and a personality routine (tens of KB of flash, before the tables), which
 LLVM does not have for the AVR or for Xtensa's windowed calls and C (SDCC) has not at all; and an error code checked after
 every call costs flash and time in every function of every program, a catch or not.
+
+## Stack buffers
+
+A buffer of a fixed size can live on the stack of the method that uses it, with no heap and no `stackalloc`, on every
+chip. Plain C# does it:
+
+```csharp
+Span<byte> command = [register, 0, level];      // a collection expression: the bytes on the stack
+ReadOnlySpan<byte> digits = [63, 6, 91, 79];    // constants only: a table in flash, never copied
+I2c.Write(bus, address, register, level);       // a params span: the arguments on the stack
+
+Bytes16 reply = default;                        // a ready-made buffer of ChipSharp.Hardware
+I2c.Read(bus, address, reply);                  // passed where a Span<byte> is wanted
+Console.WriteLine(reply[0] + reply[^1]);
+
+Text16 line = default;                          // 16 chars, a line of a 16x2 LCD
+now.TryFormat(line, out var written, "HH:mm:ss");
+Lcd.Line(0, line[..written]);
+```
+
+| C# | What it is |
+|---|---|
+| `Span<T> s = [a, b, c];`, `ReadOnlySpan<T> s = [a, b, c];` | C# keeps the elements in a local of the method (an inline array, .NET's `InlineArray3<T>`, or one of its own past 16 elements) and the span views it, as it would a `stackalloc`. Of numbers that are all constants, a `ReadOnlySpan<T>` is constant data instead, in flash. `[x]` views the variable C# keeps `x` in, `[]` is an empty span. A spread (`[.. head, 4]`) has a length known only when the program runs: C# makes it an array, which needs a heap |
+| `params ReadOnlySpan<T>`, `params Span<T>` | A call passes its arguments the same way: `Send(1, 2, value)` for `static void Send(params ReadOnlySpan<byte> data)`. ChipSharp.Hardware's `I2c.Write(bus, address, register, value)` and `Spi.Write(bus, command, value)` take their bytes so |
+| `Bytes8`, `Bytes16`, `Bytes32`, `Bytes64`, `Bytes128`, `Bytes256`, `Text16`, `Text32` | ChipSharp.Hardware's buffers of bytes and of chars: index them (`reply[3]`, `reply[^1]`), slice them (`line[..written]`), run `foreach` over them, pass them where a span is wanted; `Bytes16.Length` is their size. `default` is all zeros |
+| `[InlineArray(8)] struct Samples { private ushort _first; }` | The program's own: N elements of a value type (numbers, bools, chars, enums, structs; on a chip with a heap objects too) in a row, as .NET lays them out, used as the ones above |
+| A struct as bytes | `MemoryMarshal.AsBytes(new Span<Reading>(ref reading))` is the struct's own memory as bytes, to send it whole or fill it from a port; `MemoryMarshal.Write(packet[1..], in reading)` and `MemoryMarshal.Read<Reading>(packet[1..])` copy it into and out of a buffer at any offset. The bytes are in the chip's order (the STM8's is big-endian) |
+
+**What they cost.** A buffer takes its elements in the method's stack frame and nothing else: a `Bytes16` 16 bytes,
+`[a, b, c]` of bytes 3; the C compiler or LLVM keeps fewer when it can (in registers, or none when the values are
+known). It is zeroed where C# zeroes it. `chipsharp build` says how much a program's buffers take at most, inline arrays
+and stackallocs together, along the deepest chain of calls from `Main` (with an interrupt handler's on top):
+
+```
+flash 3.8 KB of 31.5 KB (12.2%), RAM 75 bytes of 2 KB (stack 512 bytes reserved); stack buffers up to 70 bytes (70 bytes in Program.Main)
+```
+
+When that is more than the stack the target keeps, the line says so (", more than the 512 bytes of stack reserved"); a
+method with buffers that calls itself again has no bound, and the line names it ("stack buffers 16 bytes in
+Program.Walk each time it calls itself again: no bound"). A program with no inline array is reported as before. On a
+chip with little RAM (the Uno's 2 KB, the PFS154's 128 bytes) a big buffer is better in a static field (`static Bytes256
+page;`), which the build counts among the variables.
+
+**Where they work.** In the native code of every target (the llvm and c code generators: the PC, every chip, the PFS154
+and the STM8S103 through SDCC), checked against .NET's output on the PC (`host` and `host-c`) and in the simulators of
+the Uno, the Pico, the RP2350, the Blue Pill (Renode), the ESP32-C3, C5, C6, ESP32, ESP32-S3, ESP8266, CH32V003 and
+STM8S103, and on the PFS154 by its pins. The interpreter (`host-vm`, `--engine interpreter`) keeps the C# it had: there
+`chipsharp check` says "inline arrays (a collection expression as a span, ...) are the native code's only, and this
+build of the target 'host-vm' is for the interpreter", and `stackalloc` or an array does the same. As on .NET, an
+inline array's built-in `Equals` and
+`GetHashCode` (a boxed one's, a record struct's `==` over one) stop the program with .NET's NotSupportedException
+("Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid.").
+
+**How it works.** Roslyn writes an inline array as a struct with one field and `[InlineArray(N)]`, and reads and writes
+it only through helpers it puts in the program (`InlineArrayAsSpan`, `InlineArrayElementRef`, ...), whose bodies use
+`Unsafe`. ChipSharp lays the struct out as one field of N elements and takes the helpers for what they do: the span of
+the field, the address of an element (C# checks the index it gives them; any other goes through the span, whose indexer
+checks it), or the field itself (src/ChipSharp.Frontend/InlineArrays.cs). The same TIR serves both code generators.
 
 ## When chipsharp check says no
 

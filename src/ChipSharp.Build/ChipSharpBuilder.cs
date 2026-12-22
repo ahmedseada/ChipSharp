@@ -150,6 +150,10 @@ public static class ChipSharpBuilder
             memory = memory with { Interpreter = InterpreterSizes.Read(binary, bytecodeBytes) };
         }
 
+        // a program with buffers on the stack in inline arrays: how much they take at most (every other program's report
+        // is as it was)
+        memory = memory with { StackBuffers = ChipSharp.Frontend.StackBuffers.Measure(module, linked.PointerSize) };
+
         string output;
         var variants = new List<(string Path, ImageVariant Variant)>();
         if (parts.Image is null)

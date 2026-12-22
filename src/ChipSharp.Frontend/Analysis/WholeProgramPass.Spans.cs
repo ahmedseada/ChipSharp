@@ -12,9 +12,10 @@ public static partial class WholeProgramPass
     /// <summary>
     /// The verdicts on spans for the instructions of <paramref name="method"/> that have one (null: the instruction is
     /// fine, as part of a span): a call of a member ChipSharp compiles itself (its elements must be supported, and
-    /// ToArray needs the heap); a stackalloc into a span, of a constant size, with the instructions of its size and
-    /// initializer; constant data made into a span; a collection expression as a span; and every place a span would
-    /// outlive an array or stackalloc of the method.
+    /// ToArray needs the heap; Roslyn's helpers that view an inline array, which a collection expression as a span and a
+    /// <c>params</c> span's arguments are, are among them: see <see cref="InlineArrays"/>); a stackalloc into a span, of
+    /// a constant size, with the instructions of its size and initializer; constant data made into a span; and every
+    /// place a span would outlive an array or stackalloc of the method.
     /// </summary>
     internal static Dictionary<IlInstruction, Unsupported?> ForSpans(IlMethod method)
     {
@@ -66,13 +67,6 @@ public static partial class WholeProgramPass
                 case { OpCode: IlOpCode.Call or IlOpCode.Newobj, Operand: IlMethodOperand { Method: var callee } }
                     when Spans.Call(callee) is { } call:
                     verdicts[instruction] = ForSpanCall(call, assembly, made.Contains(i));
-                    break;
-
-                case { OpCode: IlOpCode.Call, Operand: IlMethodOperand { Method: { } callee } }
-                    when callee.GenericArguments.Any(Unsupported.IsCollectionExpression):
-                case { OpCode: IlOpCode.Initobj, Operand: IlTypeOperand { Type: var type } }
-                    when Unsupported.IsCollectionExpression(type):
-                    verdicts[instruction] = Unsupported.SpanCollectionExpressions;
                     break;
             }
         }

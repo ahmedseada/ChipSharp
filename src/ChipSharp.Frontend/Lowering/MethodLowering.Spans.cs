@@ -23,6 +23,9 @@ namespace ChipSharp.Frontend.Lowering;
 /// data and <c>new ReadOnlySpan&lt;T&gt;(void*, int)</c>, or <c>RuntimeHelpers.CreateSpan&lt;T&gt;</c>): a constant global
 /// with the elements (<see cref="ProgramFunctions.SpanData"/>), read where it is, in flash on a chip.</item>
 /// <item>MemoryMarshal.Read and Write read and write unaligned (<c>load unaligned</c>), so they work at any offset.</item>
+/// <item>An inline array (<see cref="InlineArrays"/>: a collection expression as a span, a <c>params</c> span's
+/// arguments, ChipSharp.Hardware's <c>Bytes16</c>) is a local's slot like any struct's; Roslyn's helpers that view it
+/// are its address as a span (<c>ChipSharp.Array.Make</c>), an <c>elementaddr</c> of it, or the address itself.</item>
 /// </list>
 /// </summary>
 internal sealed partial class MethodLowering
@@ -334,6 +337,22 @@ internal sealed partial class MethodLowering
                 Push(_ir.Call(spans.Cast, PopSpan(), _ir.SizeOf(from), _ir.SizeOf(to), CastAlignment(from, to)));
                 break;
 
+            case SpanOperation.InlineArraySpan:
+                // a span of the length C# gives, from element 0 (InlineArrays)
+                length = PopNumber();
+                Push(_ir.Call(arrays.Make, InlineArrayElement(call, _ir.Const(TirType.I32, 0)), length));
+                break;
+
+            case SpanOperation.InlineArrayElement:
+                // unchecked, as .NET's Unsafe.Add: C# gives a constant index it has checked, or a foreach's
+                index = PopNumber();
+                Push(InlineArrayElement(call, index));
+                break;
+
+            case SpanOperation.InlineArrayFirstElement:
+                Push(InlineArrayElement(call, _ir.Const(TirType.I32, 0)));
+                break;
+
             default:
                 throw Error($"{CSharpNames.Method(((IlMethodOperand)_instruction.Operand!).Method)} is not supported yet " +
                     (call.Operation == SpanOperation.ToArray
@@ -360,6 +379,30 @@ internal sealed partial class MethodLowering
 
     /// <summary>The span a member is called on: its address is <c>this</c>.</summary>
     private TirValue LoadThis() => _ir.Load(StackArrays.ArrayType, PopAddress());
+
+    /// <summary>
+    /// Pops the address of the inline array a helper of Roslyn's (<paramref name="call"/>, whose target is the inline
+    /// array's type) is given: the address of its element <paramref name="index"/>, in the array of its one field.
+    /// </summary>
+    private TirValue InlineArrayElement(SpanCall call, TirValue index)
+    {
+        var buffer = call.Target!;
+        if (!ValueTypes.TryMapType(buffer, _method.Assembly, out var type) || type is not TirStructType inlineArray
+            || ValueTypes.Definition(buffer, _method.Assembly) is not { } definition || !InlineArrays.IsInlineArray(definition))
+        {
+            throw Error($"{CSharpNames.Type(buffer)} is not an inline array ChipSharp compiles");
+        }
+
+        var elements = InlineArrays.Elements(inlineArray);
+        return _ir.ElementAddress(_ir.FieldAddress(PopAddress(), inlineArray, 0), elements.Element, index);
+    }
+
+    /// <summary>
+    /// The address of element 0 of an inline array whose element field's address <paramref name="field"/> is (IL that
+    /// names the element field itself, in the struct's own members): an element of the array the field is in TIR.
+    /// </summary>
+    private TirElementAddress InlineArrayFirstElement(TirFieldAddress field) =>
+        _ir.ElementAddress(field, InlineArrays.Elements(field.StructType).Element, _ir.Const(TirType.I32, 0));
 
     /// <summary>Pops a span or an array (the same value); C#'s null as an array is an empty span, as in .NET.</summary>
     private TirValue PopSpan()

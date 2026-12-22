@@ -37,9 +37,10 @@ public static class I2c
 
     /// <summary>
     /// Sends <paramref name="data"/> to the device at <paramref name="address"/> (0 to 127), from a start to a stop.
-    /// True when the device answered and took every byte. An empty span sends nothing, and says false.
+    /// True when the device answered and took every byte. An empty span sends nothing, and says false. The bytes may
+    /// be given one by one, <c>I2c.Write(bus, address, register, value)</c>: C# keeps them on the stack, with no heap.
     /// </summary>
-    public static bool Write(int bus, int address, ReadOnlySpan<byte> data) => throw ChipOnly.Method("I2c.Write");
+    public static bool Write(int bus, int address, params ReadOnlySpan<byte> data) => throw ChipOnly.Method("I2c.Write");
 
     /// <summary>
     /// Reads as many bytes as <paramref name="data"/> holds from the device at <paramref name="address"/> (0 to 127).

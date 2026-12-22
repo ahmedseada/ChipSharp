@@ -24,7 +24,7 @@ already know.
   builds it and writes it onto the board.
 - **Native code, no VM.** Your C# becomes native code through LLVM, or through C for the chips LLVM does not know.
 - **Small chips and big ones.** With 2 KB of RAM, as on the Arduino Uno, heap-free C# runs: numbers, structs, arrays,
-  spans, generics, text, interrupts. With more, the whole language runs: classes, strings, collections, exceptions,
+  spans (with collection expressions and `params` spans kept on the stack), generics, text, interrupts. With more, the whole language runs: classes, strings, collections, exceptions,
   and a garbage collector.
 - **Many boards.** Arduino Uno, Nano and Pro Micro, Raspberry Pi Pico and RP2350, ESP32s and the ESP8266, STM32s, the
   nRF52840, the CH32V003, the ATtiny85 and more: [the list](#chips-and-boards).

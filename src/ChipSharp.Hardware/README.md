@@ -53,6 +53,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `PulseCounter` | A pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods | [Pulse counters](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pulse-counter.md) |
 | `Storage` | The flash the program leaves free, or the data EEPROM: bytes that stay without power | [Storage](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/storage.md) |
 | `ExternalFlash` | The board's own flash chip, mapped into memory (the WeAct STM32H743's 8 MB): read, written and erased | [External flash](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/external-flash.md) |
+| `Bytes8` … `Bytes256`, `Text16`, `Text32` | Buffers of bytes and chars on the stack, with no heap, passed where a span is wanted | [Stack buffers](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/what-compiles.md#stack-buffers) |
 | `Registers` | A chip's registers, read and written directly | [Hardware](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/index.md) |
 
 Drivers for parts (LCDs, sensors, motors, ...) are in

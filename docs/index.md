@@ -45,7 +45,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 ## Language
 
-- [What C# compiles today](language/what-compiles.md): on every chip, on the small chips, on a chip with a heap, and when `chipsharp check` says no
+- [What C# compiles today](language/what-compiles.md): on every chip, on the small chips, on a chip with a heap, stack buffers, and when `chipsharp check` says no
 - [Known differences from .NET and gaps](language/differences-and-gaps.md): where a program behaves differently, what does not compile yet, what does not fit, each chip's gaps
 - [Memory](language/memory.md)
 - [Interrupts](language/interrupts.md)
