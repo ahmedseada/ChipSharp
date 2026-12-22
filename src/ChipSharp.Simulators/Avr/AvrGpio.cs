@@ -26,7 +26,8 @@
 // avr8js's exported configs (INT0, PCINT0, portBConfig, ...) are static members of AvrIoPort; PinOverrideMode and
 // ExternalClockListener live in AvrGpioContract.cs (AvrPinOverrideMode, Action<bool>); the port's state is kept in ints,
 // as JavaScript keeps it in numbers; the external clock listeners are an array of 8; an index past the end of a port's
-// external interrupts reads as none, as JavaScript reads undefined.
+// external interrupts reads as none, as JavaScript reads undefined. One block is ChipSharp's own, marked so in
+// UpdatePinRegister: a guard against avr8js's endless recursion there.
 
 namespace ChipSharp.Simulators.Avr;
 
@@ -377,20 +378,49 @@ public sealed class AvrIoPort : IAvrGpioPort
         _cpu.Data[PortConfig.PIN] = (byte)newPin;
         if (_lastPin != newPin)
         {
-            for (var index = 0; index < 8; index++)
+            // ---- ChipSharp's own, not avr8js's: a guard against endless recursion ----
+            // A timer clocked from a pin (T0, T1) whose count updates its compare output on the same port (fast PWM with
+            // TOP 0: at every count) runs this again from inside the loop below, before _lastPin is set: the clock pin is
+            // seen changing again, the timer counts again, updates its output again, without end (avr8js, and
+            // tools/avr-sim, die with a RangeError, the call stack exceeded). Past a depth no real program reaches, the
+            // run stops with a ProgramFault instead of .NET's stack overflow.
+            if (++_updateDepth > MaxUpdateDepth)
             {
-                // _lastPin is read again each time: a listener may change it on the way, as in avr8js
-                if ((newPin & (1 << index)) != (_lastPin & (1 << index)))
+                _updateDepth = 0;
+                throw new ProgramFault("the pins' update ran into itself without end: a timer clocked from a pin (T0, T1) " +
+                    "updates its compare output on that port at each count, which runs the update again before it has " +
+                    "ended, and counts again (avr8js, and tools/avr-sim, stop there with a RangeError)");
+            }
+
+            try
+            {
+                // ---- end of ChipSharp's own (the loop below is avr8js's) ----
+                for (var index = 0; index < 8; index++)
                 {
-                    var value = (newPin & (1 << index)) != 0;
-                    ToggleInterrupt(index, value);
-                    ExternalClockListeners[index]?.Invoke(value);
+                    // _lastPin is read again each time: a listener may change it on the way, as in avr8js
+                    if ((newPin & (1 << index)) != (_lastPin & (1 << index)))
+                    {
+                        var value = (newPin & (1 << index)) != 0;
+                        ToggleInterrupt(index, value);
+                        ExternalClockListeners[index]?.Invoke(value);
+                    }
                 }
+            }
+            finally
+            {
+                // ChipSharp's own: the guard's depth, back out
+                _updateDepth = Math.Max(0, _updateDepth - 1);
             }
 
             _lastPin = newPin;
         }
     }
+
+    // ChipSharp's own (the guard above): how deep UpdatePinRegister runs inside itself, on this thread, and the most
+    // it may.
+    [ThreadStatic]
+    private static int _updateDepth;
+    private const int MaxUpdateDepth = 200;
 
     private void ToggleInterrupt(int pin, bool risingEdge)
     {
