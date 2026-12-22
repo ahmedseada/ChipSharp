@@ -106,6 +106,12 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2350js, M33 instructions | a faulting instruction's cycles are not added; an undecoded Thumb-16 encoding throws; BKPT and UDF call onBreak and go on; BLX LR writes LR before reading Rm; STMIA with Rn in the list does not write the base back; CPS does not check CONTROL.nPRIV | UsageFault (UNDEFINSTR) for an undefined encoding; BKPT halts or faults without a debugger; BLX reads Rm first; CPS is ignored unprivileged | ARMv8-M ARM |
 | rp2350js, the PPB | ICSR's VECTPENDING is the lowest-numbered pending exception, enabled or not, and ISRPENDING counts disabled interrupts; SHPR1 is not modelled; RETTOBASE and ISRPREEMPT read 0; SysTick wraps through 0xffffff after a CVR write or the first enable (the first interrupt after 2^24 ticks) and loads RVR only at that wrap | VECTPENDING is the highest-priority enabled pending exception; SysTick loads RVR at the next tick | ARMv8-M ARM, ICSR and SysTick |
 
+| rp2350js, the FPU's moves | a move of a float register's bits (VMOV, VLDR/VSTR, VLDM/VSTM, VPUSH/VPOP, VSEL, VCVT's bits) goes through a JavaScript number, which sets a signalling NaN's quiet bit | moves the 32 bits as they are | execute-fpu.ts floatToBits, bitsToFloat |
+| rp2350js, VNEG and VABS | set the quiet bit of a signalling NaN | flip or clear the sign bit only | execute-fpu.ts |
+| rp2350js, FPSCR flush-to-zero | read from bit 8 (IOE) | bit 24 (FZ) | fpu-helpers.ts checkInput, postProcess |
+| rp2350js, the FPU's flags and converts | IOC for any NaN in VCMP as in VCMPE, none for an invalid add, subtract or divide; OFC and IXC for any infinite result, no IXC for an inexact normal one; the FMA family rounds twice; VCVTR rounds toward zero without IXC; the fixed-point VCVT takes the size bit as the signedness, its U32 form not decoded; the sticky NOCP makes any later undecoded FPU encoding a UsageFault | the ARMv8-M ARM's FPProcessException and rounding | execute-fpu.ts, fpu-helpers.ts |
+| rp2350js, Thumb-32 | TT gives only the S bit, of the current state; STM with Rn in the list stores the written-back Rn; no exclusive monitor (STREX always succeeds), LDREX/STREX ignore imm8, LDAB/LDAH load a word and STLEXB/STLEXH store one; USAT saturates to sat_imm+1 bits, SSAT16/USAT16 run as SSAT/USAT; BLX (immediate) runs as BL; a load to Rt 15 (PLD/PLI) writes the PC; MRS APSR leaves out GE, IAPSR gives bits 26:24, XPSR bits 31:24 with T read as 1, SYSm 2, 6 and 7 read 0 with a warning; MSR APSR does not write GE, IAPSR writes bits 26:24, SYSm 2 and 3 warn | the ARMv8-M ARM | execute-thumb32.ts |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
@@ -114,6 +120,14 @@ silicon, reaches it.
 The M33's seam has a like one: exception entry writes the return address as rp2350js's `returnAddr & ~1`, a negative
 number from 0x80000000 up, which rp2350js's chip passes to the PPB as it is; the port's bus takes a 32-bit unsigned
 address, so only a frame pushed into the PPB prints another number, in its unimplemented-register warning.
+
+And one that Node itself does not hold to: under V8's TurboFan, where it inlines rp2350js's floatToBits or bitsToFloat
+into fpuExecute, a move (VMOV, VLDR/VSTR, VLDM/VSTM, VPUSH/VPOP, VSEL, VCVT's bits) keeps a signalling NaN's bits, where
+every other tier sets its quiet bit; and hot VFMA-family code returns the addend's NaN when the addend and the product
+are both NaN, where the other tiers return the product's. Node's own output then depends on when V8 optimises. The port
+gives the unoptimised tiers' bits (the interpreter's, Sparkplug's and Maglev's on x64), whatever the host. The integers a
+quieted move changes are 2139095041 to 2143289343 and -8388607 to -4194305 moved into an S register before a VCVT; no
+recorded scenario reaches either case.
 
 More are added as the pieces find them.
 
