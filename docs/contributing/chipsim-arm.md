@@ -72,4 +72,19 @@ runs of the corpus and the examples on ChipSharp's platform and overlay, each pr
 
 ## Where Renode differs from the silicon (kept for now)
 
-(Filled as the ports find them.)
+Each is marked "Kept from Renode" in its port and was checked against Renode 1.17.1; the chip's behaviour is ST's
+reference manual's (RM0008 for the F103, RM0383 for the F411).
+
+| Model | Renode (and chipsim, for now) | The chip |
+|---|---|---|
+| STM32F103's RCC | not modelled: two tags (RCC_CR, RCC_CFGR) read constant values, writes dropped; the rest of the RCC unmapped (reads 0), so the start-up's waits end at once | the clock tree, its ready flags after the oscillators start |
+| STM32F1GPIOPort | CRL and CRH read 0 after reset; ODR drives every pin, inputs too, and reads the lines; BSRR and BRR skip input pins; LCKR not modelled | CRL/CRH reset to floating inputs; ODR drives outputs only; the lock sequence |
+| STM32F1AFIO | a timer reaches its pins only once its remap field has been written; a MAPR2 write fails (no table for TIM12, 15, 16, 17); SWJ_CFG and the other remaps are tags | the default mapping without a write; MAPR2's remaps |
+| STM32_GPIOPort (F2+) | OTYPER is tags (no open-drain); an analog pin reads 0 but its line keeps its level; an output pin takes the outside level once it becomes an input; BRR at offset 40; LCKK reads back the last write once armed | open-drain outputs; the lock's LCKK as RM0383 has it |
+| STM32F4_EXTI | an edge holds the output line up until PR is cleared; a masked line sets no PR bit; SWIER raises lines without PR and reads 0; the F4's line 23 passes its level through | a pending bit per edge; SWIER sets PR |
+| STM32F4_RCC | each ready flag follows its enable at once, SWS follows SW; tag fields keep their reset value; CIR not modelled; each BDCR write sets the RTC's enable from RTCEN | ready flags after the oscillator starts; the clock interrupts |
+| STM32_UART | no overrun (ORE always 0, the queue unbounded); TXE always 1, a byte sent at the DR write, TC at once; M forced to 0; received bytes paced a frame apart, IDLE a frame after the last; the speed from the platform's clock, not the RCC's (USART2 and 3 on the Blue Pill at 8 MHz) | the shift register and its timing; overrun; 9-bit words; the APB clocks |
+
+Renode's own virtual time reads a few nanoseconds late for a model event inside a long `emulation RunFor` (the CPU's
+quantum), and `RunFor`'s decimals can lose a nanosecond to a double's truncation; the recorded runs keep their times at a
+resolution these cannot reach (tests/scenarios/armv7m/README.md).
