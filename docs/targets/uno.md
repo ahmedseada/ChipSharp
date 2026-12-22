@@ -232,6 +232,10 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   and the methods that call them. A program with none of these has no check and is not a byte bigger. The 128
   bytes hold an interrupt and small calls, not the text of a `double`, which takes some 700: a recursion that prints one at
   each level still writes over the static fields before a check finds it out.
+  One small gap is left with big structs: a method that copies them checks once its variables have their room on the stack,
+  so when that room is not there, an interrupt in the few instructions before the check still writes below the stack, over
+  static fields. The program stops with `Stack overflow.` all the same. An array has no such gap: its method asks for the
+  room before it takes it.
 - **How much stack a program has** before that: the RAM, less its static fields, less the 128 bytes. The line `chipsharp
   build` ends with has the first two. A program that keeps 256 readings in a `static readonly short[]` says
 
