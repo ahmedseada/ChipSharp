@@ -31,12 +31,28 @@ internal sealed partial record Unsupported
         "a stackalloc initializer that branches (stackalloc int[] { c ? 1 : 2 })", false,
         "For now, store the elements one by one after the stackalloc.");
 
+    /// <summary>
+    /// A collection expression as a span (or a <c>params</c> span's arguments) whose elements ChipSharp cannot keep in an
+    /// inline array, when what its elements need says nothing (see <see cref="ForCollectionExpression"/>).
+    /// </summary>
     public static readonly Unsupported SpanCollectionExpressions = new(
-        "collection expressions as spans (Span<int> s = [1, 2, 3])", true,
-        "For now, use stackalloc int[] { 1, 2, 3 }, or an array: Span<int> s = new int[] { 1, 2, 3 };");
+        "collection expressions as spans of these elements", true,
+        "For now, use a span of numbers, bools, chars, enums or structs (Span<int> s = [1, 2, count];), or an array.");
 
     public static readonly Unsupported PointerSpans = new("spans of pointers (new Span<T>(void*, int))", true,
         "For now, use stackalloc or an array.");
+
+    /// <summary>
+    /// An inline array (a collection expression as a span, a <c>params</c> span's arguments, ChipSharp.Hardware's
+    /// <c>Bytes16</c>, a struct marked <c>[InlineArray]</c>) in a build for the interpreter (<c>host-vm</c>, or
+    /// <c>--engine interpreter</c>), which keeps the C# it had: see <see cref="StackBufferRules"/>.
+    /// </summary>
+    public static Unsupported StackBuffersInterpreted(string target) => Rule(
+        "inline arrays (a collection expression as a span, Span<byte> data = [1, 2, count];, the arguments of a params " +
+        "span, Bytes16 and the other buffers of ChipSharp.Hardware, a struct marked [InlineArray]) are the native " +
+        $"code's only, and this build of the target '{target}' is for the interpreter",
+        "Build the program to native code (--engine native): the interpreter keeps the C# it had. There, use stackalloc " +
+        "(Span<byte> data = stackalloc byte[] { 1, 2, count };) or an array.");
 
     /// <summary>
     /// MemoryMarshal.Read, Write, AsBytes or Cast of a type that is not plain data: <paramref name="type"/> as C# writes
@@ -61,13 +77,17 @@ internal sealed partial record Unsupported
             : unsupported;
 
     /// <summary>
-    /// True for the types and methods C# makes a collection expression into a span with: the InlineArray structs of
-    /// System.Runtime.CompilerServices and the helpers of &lt;PrivateImplementationDetails&gt; that view them.
+    /// What keeps one of the InlineArray structs of System.Runtime.CompilerServices (<c>InlineArray3&lt;T&gt;</c>, which
+    /// C# makes a collection expression into a span with, and a <c>params</c> span's arguments) from compiling, when
+    /// ChipSharp has no struct for it: what its elements need (a heap for strings or objects, ...), else
+    /// <see cref="SpanCollectionExpressions"/>. Null for any other type.
     /// </summary>
-    public static bool IsCollectionExpression(IlType type) => ValueTypes.WithoutModifiers(type) switch
-    {
-        IlGenericInstanceType { Definition: IlNamedType { Namespace: "System.Runtime.CompilerServices" } named } =>
-            named.Name.StartsWith("InlineArray", StringComparison.Ordinal),
-        _ => false,
-    };
+    public static Unsupported? ForCollectionExpression(IlType type, IlAssembly assembly) =>
+        ValueTypes.WithoutModifiers(type) is IlGenericInstanceType
+        {
+            Definition: IlNamedType { Namespace: "System.Runtime.CompilerServices", IsDefinedInThisAssembly: false } named,
+            Arguments: [var element],
+        } && named.Name.StartsWith("InlineArray", StringComparison.Ordinal)
+            ? ForSpan(StackArrays.Primitive(element), assembly) ?? SpanCollectionExpressions
+            : null;
 }

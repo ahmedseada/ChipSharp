@@ -17,7 +17,8 @@ namespace ChipSharp.Frontend;
 /// <c>Program.Point</c>), with its instance fields in their order (one of a class type is a ref: an object, see
 /// <see cref="ObjectTypes"/>). There is one per struct, made once and shared by
 /// every module, because TIR's struct types are equal only to themselves. So is an instance of a generic struct, one
-/// per list of type arguments (<c>Pair&lt;int&gt;</c>, see <see cref="Generics.Instantiations"/>);</item>
+/// per list of type arguments (<c>Pair&lt;int&gt;</c>, see <see cref="Generics.Instantiations"/>). An inline array
+/// (<c>[InlineArray(N)]</c>) has its one field N times (see <see cref="InlineArrays"/>);</item>
 /// <item>a <c>Span&lt;T&gt;</c> or <c>ReadOnlySpan&lt;T&gt;</c> is an array value, <c>{ ptr, i32 }</c> (see
 /// <see cref="Spans"/>), so a ref struct may hold one;</item>
 /// <item>a reference (<c>ref</c>, <c>out</c>, <c>in</c>, a ref local, a ref return, a struct method's <c>this</c>) to a
@@ -189,6 +190,12 @@ internal static class ValueTypes
             return new StructProblem(StructProblemKind.FixedBuffer, type);
         }
 
+        // an inline array repeats its one field, which C# makes sure it has, a length C# makes sure is above 0
+        if (InlineArrays.Length(type) is { } length && (length < 1 || InlineArrays.ElementField(type) is null))
+        {
+            return new StructProblem(StructProblemKind.InlineArrayShape, type);
+        }
+
         if (!enclosing.Add(type))
         {
             return new StructProblem(StructProblemKind.Cycle, type);
@@ -235,6 +242,13 @@ internal static class ValueTypes
 
         // an empty struct still takes a byte in .NET, and a TIR struct needs a field
         var list = fields.ToList();
+
+        // an inline array ([InlineArray(N)]) has its one field N times: an array of N of them (InlineArrays)
+        if (InlineArrays.Length(type) is { } length && list is [var (name, element)])
+        {
+            list = InlineArrays.Fields(name, element, length);
+        }
+
         return new TirStructType(CSharpNames.Type(type.Type), list.Count > 0 ? list : [("<empty>", TirType.I8)]);
     }
 }
@@ -256,6 +270,12 @@ internal enum StructProblemKind
 
     /// <summary>The struct contains itself, which only broken metadata can say.</summary>
     Cycle,
+
+    /// <summary>
+    /// An <c>[InlineArray(N)]</c> struct with no element to repeat, several, or a length below 1, which only metadata C#
+    /// did not write can say (see <see cref="InlineArrays"/>).
+    /// </summary>
+    InlineArrayShape,
 }
 
 /// <summary>Why <paramref name="Struct"/> cannot be compiled; <paramref name="Field"/> is the field to blame, if one is.</summary>
@@ -274,6 +294,7 @@ internal sealed record StructProblem(StructProblemKind Kind, IlTypeDefinition St
         StructProblemKind.FixedBuffer => $"the struct {StructName} is a fixed buffer",
         StructProblemKind.RefField => $"the struct {StructName} has a ref field, {FieldName}",
         StructProblemKind.FieldType => $"the field {FieldName} has type {CSharpNames.Type(Field!.Type)}",
+        StructProblemKind.InlineArrayShape => $"the struct {StructName} is an inline array without one element field to repeat",
         _ => $"the struct {StructName} contains itself",
     };
 

@@ -104,12 +104,21 @@ internal static class LibrarySubstitutes
     /// <summary>
     /// <paramref name="reference"/>, which <paramref name="owner"/>'s IL makes, linked: to the member of a substitute
     /// that stands for the library method it names, and away from a runtime function of the library, which is then a
-    /// library method, not one to compile. Any other reference as it is.
+    /// library method, not one to compile, and from one of Roslyn's helpers for inline arrays (see
+    /// <see cref="InlineArrays"/>), which is a compiler intrinsic. Any other reference as it is.
     /// </summary>
     public static IlMethodReference Link(IlAssembly owner, IlMethodReference reference)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(reference);
+
+        // Roslyn's helpers for inline arrays are compiler intrinsics (InlineArrays), not methods of the program to compile:
+        // their bodies use Unsafe, which a program does not have
+        if (reference.Definition is not null && InlineArrays.IsHelperName(reference))
+        {
+            return new IlMethodReference(reference.DeclaringType, reference.Name, reference.Signature,
+                reference.GenericArguments, null);
+        }
 
         // double.Sin(x) and the like are Math's (Generics.FloatMath), which are runtime functions or substitutes
         reference = Generics.FloatMath.Link(reference);

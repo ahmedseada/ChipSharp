@@ -32,8 +32,9 @@ internal sealed partial class MethodLowering
                 break;
 
             case IlOpCode.Ldflda:
-                var (structType, index, _) = InstanceField();
-                Push(_ir.FieldAddress(PopAddress(), structType, index));
+                var (structType, index, field) = InstanceField();
+                var fieldAddress = _ir.FieldAddress(PopAddress(), structType, index);
+                Push(InlineArrays.IsInlineArray(field.DeclaringType) ? InlineArrayFirstElement(fieldAddress) : fieldAddress);
                 break;
 
             case IlOpCode.Stfld:
@@ -95,6 +96,14 @@ internal sealed partial class MethodLowering
                 StackName(top.Type));
         }
 
+        if (InlineArrays.IsInlineArray(field.DeclaringType))
+        {
+            // an inline array's element field is its element 0 (a bool as its byte, as ldind.u1 reads it)
+            var element = InlineArrayFirstElement(_ir.FieldAddress(address, structType, index));
+            Push(ToStack(_ir.Load(element.ElementType, element, IsVolatileAccess()), field.Type));
+            return;
+        }
+
         var value = _ir.Load(structType.Fields[index].Type, _ir.FieldAddress(address, structType, index),
             IsVolatileAccess());
         Push(ToStack(value, field.Type));
@@ -103,6 +112,17 @@ internal sealed partial class MethodLowering
     private void StoreField()
     {
         var (structType, index, field) = InstanceField();
+        if (InlineArrays.IsInlineArray(field.DeclaringType)
+            && ValueTypes.TryMapType(field.Type, _method.Assembly, out var elementType))
+        {
+            // element 0 of an inline array (a bool as its byte)
+            var element = FromStack(PopValue(), elementType, field.Type, $"field {structType}.{field.Name}");
+            var first = InlineArrayFirstElement(_ir.FieldAddress(PopAddress(), structType, index));
+            _ir.Store(first, element.Type == first.ElementType ? element : _ir.Convert(element, first.ElementType),
+                IsVolatileAccess());
+            return;
+        }
+
         var fieldType = structType.Fields[index].Type;
         var value = FromStack(PopValue(), fieldType, field.Type, $"field {structType}.{field.Name}");
         _ir.Store(_ir.FieldAddress(PopAddress(), structType, index), value, IsVolatileAccess());

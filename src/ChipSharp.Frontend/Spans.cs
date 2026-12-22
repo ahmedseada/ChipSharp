@@ -151,6 +151,12 @@ internal static class Spans
             return null;
         }
 
+        // Roslyn's helpers for inline arrays, in the program's <PrivateImplementationDetails> (see InlineArrays)
+        if (InlineArrays.Helper(method) is { } helper)
+        {
+            return helper;
+        }
+
         if (IsSpan(method.DeclaringType, out var element, out var isReadOnly))
         {
             return SpanMember(method, element, isReadOnly);
@@ -451,6 +457,21 @@ internal enum SpanOperation
 
     /// <summary><c>MemoryMarshal.Cast&lt;TFrom, TTo&gt;</c>: the same memory as elements of another type.</summary>
     Cast,
+
+    /// <summary>
+    /// <c>&lt;PrivateImplementationDetails&gt;.InlineArrayAsSpan(ref buffer, length)</c> and <c>InlineArrayAsReadOnlySpan</c>:
+    /// the span of an inline array's first <c>length</c> elements (see <see cref="InlineArrays"/>).
+    /// </summary>
+    InlineArraySpan,
+
+    /// <summary>
+    /// <c>&lt;PrivateImplementationDetails&gt;.InlineArrayElementRef(ref buffer, index)</c> and its ReadOnly: a reference to
+    /// an element, unchecked (C# checks the index it gives).
+    /// </summary>
+    InlineArrayElement,
+
+    /// <summary><c>&lt;PrivateImplementationDetails&gt;.InlineArrayFirstElementRef(ref buffer)</c> and its ReadOnly: element 0.</summary>
+    InlineArrayFirstElement,
 }
 
 /// <summary>
