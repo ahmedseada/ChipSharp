@@ -1,0 +1,18 @@
+An instruction the AVR does not have, from the register allocator, and no error from the object writer (no known issue looked for).
+clang 22.1.8 (Zig 0.17.1), ATmega328P. fault7.ll: 130 lines, shrunk with llvm-reduce from a program; no small C was found (45 tried).
+
+    clang --target=avr -mcpu=atmega328p -Os -Xclang -disable-llvm-passes -S fault7.ll          (here: zig cc --target=avr-freestanding-none ...)
+
+    In the assembly, line 148:
+      ldi r13, 3          ; LDI takes r16 to r31 (AVR Instruction Set Manual, DS40002198B, LDI)
+
+    With -mllvm -verify-machineinstrs:
+      # After Greedy Register Allocator
+      *** Bad machine code: Illegal virtual register for instruction ***
+      - instruction: 1960B  %141:gpr8 = LDIRdK 3
+      - operand 0:   %141:gpr8
+    So greedy makes the constant again (LDIRdK, whose result is of class LD8) into a register of class GPR8, the class of its use, a MUL.
+
+    With -c in place of -S there is no error. The register's five-bit number goes into the instruction's four bits, so the object has
+    another register: r21 for r5 and r17 for r1 in the two programs whose bytes were looked at. The assembler refuses the same line:
+      error: invalid operand for instruction

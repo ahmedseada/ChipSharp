@@ -1,0 +1,48 @@
+For llvm/llvm-project issue 240185 ("[AVR] Adding a constant to an integer wider than 64 bits mixes subi/sbci with adc, inverting the
+carry"): the same fault with 32-bit numbers, and a second form of it. clang 22.1.8 (the one in Zig 0.17.1), ATmega328P.
+io.h, avr.ld: start-up, a serial port and a linker script, no C library. Expected: worked out by hand and with 32-bit arithmetic on a PC.
+
+    clang --target=avr -mcpu=atmega328p -Os -ffreestanding -fno-builtin -nostdlib -Wl,-T,avr.ld fault3.c
+    (here: zig cc -target avr-freestanding-none -mcpu=atmega328p -Os -ffreestanding -fno-builtin -fno-sanitize=all -nostdlib ...)
+
+1. fault3.c: the low 16 bits of one operand are a constant, the high 16 are not.
+
+    u32 mix(u32 x, u8 high) { u32 y = ((u32)high << 16) | 1488; return (x * 31 + y) * 31 ^ y; }
+
+              mix(1000, 1)  mix(70000, 200)
+    expected  002f5bc8      1cf32c70
+    -O0       002f5bc8      1cf32c70
+    -O1 -O2 -Os  004c5bc8   1c922c70      (the sum is 65536 too high or too low before the second multiplication)
+
+    After instruction selection (-mllvm -print-before=finalize-isel -mllvm -filter-print-funcs=mix):
+      %8:dldregs = SUBIWRdK %5:dldregs(tied-def 0), -1488, implicit-def $sreg
+      %9:dregs = ADCWRdRr %7:dregs(tied-def 0), %6:dregs, implicit-def dead $sreg, implicit $sreg
+    In the assembly:
+      subi r22, 48
+      sbci r23, 250      ; x - (-1488): the sum's low half, but C is the borrow, the opposite of the carry of x + 1488
+      adc  r24, r14
+      adc  r25, r15
+
+2. fault4.c: one byte of the sum's high half is used, and the other operand is zero-extended. Wrong at every level, -O0 too.
+
+    void third(const u32 *x, u16 y, u8 *out) { *out = (u8)((*x + y) >> 16); }
+
+              third(100000, 60000)  third(65535, 1)
+    expected  02                    01
+    -O0 to -Os  00                  ff
+
+    After instruction selection:
+      %7:dregs = ADDWRdRr %3:dregs(tied-def 0), %1:dregs, implicit-def $sreg
+      %8:ld8 = SBCIRdK %5:ld8(tied-def 0), 0, implicit-def dead $sreg, implicit $sreg
+    In the assembly:
+      add  r24, r22
+      adc  r25, r23
+      sbci r18, 0        ; takes the carry off, where it is to be added
+
+Where it comes from (llvm/lib/Target/AVR/AVRInstrInfo.td, "These patterns convert add (x, -imm) to sub (x, imm)"):
+  - (addc i16 x, imm) -> SUBIWRdK x, -imm, and the same for i8 with SUBIRdK: the result is right, the flag is a borrow, and the
+    ADCWRdRr or ADCRdRr that the glue leads to takes it for a carry.
+  - (adde i8 x, imm) -> SBCIRdK x, -imm: x - (-imm) - C, where x + imm + C is wanted. DAGCombiner::visitTRUNCATE makes the 8-bit
+    adde of a 16-bit one ("trunc adde(X, Y, Carry)"), and with a zero-extended operand imm is 0.
+  An i32 or i64 addition of a whole constant is right only because AVRTargetLowering::ReplaceNodeResults makes it a subtraction first,
+  for these two types; that is why the issue sees it from i96 on.

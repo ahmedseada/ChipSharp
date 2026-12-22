@@ -1,0 +1,23 @@
+A third fault, found on the way (no known issue looked for): a signed 64-bit comparison with a constant whose upper half is 0x7FFFFFFF.
+clang 22.1.8 (Zig 0.17.1), ATmega328P, the same flags as fault3-4.txt.
+
+    u8 clamp(i64 w, u8 b) { return (w & ~(i64)b) > 0x7FFFFFFFFFFFFFFALL ? 0 : (u8)(w >> 48); }
+
+              clamp(0x0011223344556677, 1)  clamp(-1, 1)  clamp(0x7FFFFFFFFFFFFFFF, 0)  clamp(0x7FFFFFFF00000000, 0)
+    expected  11                            ff            00                            ff
+    -O0       the same
+    -O1 -O2 -Os  00                         00            00                            ff
+
+    The 64-bit comparison is split into "high == 0x7FFFFFFF ? low > 0xFFFFFFFA : high > 0x7FFFFFFF". The second is never true, but the
+    assembly has high >= 0x80000000, which always is:
+      ldi  r16, 0
+      ldi  r17, 128
+      cp   r22, r1
+      cpc  r23, r1
+      cpc  r24, r16
+      cpc  r25, r17
+      brge ...
+
+Where it comes from: AVRISelLowering.cpp, getAVRCmp, ISD::SETGT with a constant: "Turn lhs < rhs with lhs constant into rhs >= lhs+1",
+RHS = getSignedConstant(C->getSExtValue() + 1). For the largest signed number that wraps round to the smallest. (ISD::SETUGT has an
+assertion against the same, which a release build leaves out.)

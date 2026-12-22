@@ -1,0 +1,24 @@
+A separate fault of the AVR code generator, found on the way (no known issue looked for): a 32-bit shift left by one whose upper
+half LLVM has marked undefined. clang 22.1.8 (Zig 0.17.1), ATmega328P, the same flags as fault3-4.txt.
+
+    u32 join(u32 x, u32 a, u32 high) { return x - ((high << 16) + (a & 0xFFFF) * 2); }
+
+              join(1000000, 40000, 5)  join(1065535, 100, 5)  join(65536, 0x12345, 0)  join(0, 0x18000, 7)
+    expected  000909c0                 000b4177               0000b976                 fff80000
+    -O0       the same
+    -O1 -O2 -Os  000a09c0              000b4177               0000b976                 fff90000     (bit 16 of the doubled number is lost)
+
+    After instruction selection (-mllvm -print-before=finalize-isel -mllvm -filter-print-funcs=join):
+      %8:dregs = IMPLICIT_DEF
+      %6:dldregs, %7:dldregs = Lsl32 %2:dregs, killed %8:dregs, 1, implicit-def dead $sreg
+      %9:dldregs = ANDIWRdK %7:dldregs(tied-def 0), 1, implicit-def dead $sreg
+    In the assembly:
+      lsl  r18
+      rol  r19
+      adc  r20, r24      ; was to be "rol r20", r20 + r20 + C, whose lowest bit is C whatever r20 is; it is r20 + r24 + C
+      adc  r21, r25
+      andi r20, 1
+
+Where it comes from: only bits 0 to 15 of a are wanted, so its upper half becomes IMPLICIT_DEF; but bit 16 of the result, which is
+wanted, is the carry out of the lower half. AVRISelLowering.cpp's insertMultibyteShift writes the rotate as "ADCRdRr In, In". Both
+operands are undefined, so the register allocator is free to take two different registers, and In + In is no longer even.
