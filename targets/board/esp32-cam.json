@@ -30,7 +30,8 @@
   // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through the
   // MB's CH340; the module's flash is 4 MB
   "image": "esp",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   // chipsharp setup -t esp32-cam: esptool, and the CH340's driver
   "tools": {
     "flash": ["esptool"],

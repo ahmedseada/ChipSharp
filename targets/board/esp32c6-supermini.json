@@ -13,7 +13,8 @@
   // through the USB-C port); the flash in the package is 4 MB (the FH4 of the board's chip; esptool's get_chip_description
   // tells it from the FH8 by its eFuse flash_cap)
   "image": "esp",
-  "flasher": "esptool",
+  // chipsharp flash writes it with ChipSharp's own client of the ROM loader (esp-rom); --flasher esptool: esptool
+  "flasher": "esp-rom",
   "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
   // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
   // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
