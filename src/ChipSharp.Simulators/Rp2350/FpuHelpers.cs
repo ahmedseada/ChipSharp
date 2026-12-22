@@ -1,12 +1,14 @@
 // Ported to C# from c1570/rp2350js src/cortex-m33/fpu-helpers.ts at b0d4cd4494bf80ee5497934113276da66e73f954, changed:
 // C# names and types (a Float32 is a double, as the JavaScript number it is; FPSCR a uint, the same 32 bits as the
 // number the bitwise operators leave; the op name of postProcess an enum, Op); JavaScript's double arithmetic on NaNs
-// done in software, so that a NaN has V8's bits on x64 whatever the host's floating point does (an operation on a NaN
-// gives that NaN with its quiet bit set: a + b and a * b the second operand's when both are NaN, a - b and a / b the
-// first's; an invalid operation, as Infinity - Infinity, gives the negative quiet NaN 0xfff8000000000000; Math.fround
-// of a NaN keeps its sign and the top 22 bits of its fraction); NaN, the literal, is JavaScript's (0x7ff8000000000000);
-// the loads and stores of a Float32Array element as JavaScript does them (Float32ArrayLoad, Float32ArrayStore: a
-// float NaN becomes a quiet double NaN, and back). Nothing else: the same flags, in the same order.
+// done in software, so that a NaN has the bits V8's unoptimised tiers (its interpreter, Sparkplug, Maglev) give on x64,
+// whatever the host's floating point does (an operation on a NaN gives that NaN with its quiet bit set: a + b and a * b
+// the second operand's when both are NaN, a - b and a / b the first's; an invalid operation, as Infinity - Infinity,
+// gives the negative quiet NaN 0xfff8000000000000; Math.fround of a NaN keeps its sign and the top 22 bits of its
+// fraction; TurboFan can give f32fma's sum the other operand's NaN, which is not reproduced:
+// docs/contributing/chipsim-rp2.md lists it as a known difference); NaN, the literal, is JavaScript's
+// (0x7ff8000000000000); the loads and stores of a Float32Array element as JavaScript does them (Float32ArrayLoad,
+// Float32ArrayStore: a float NaN becomes a quiet double NaN, and back). Nothing else: the same flags, in the same order.
 //
 // The MIT License (MIT)
 //
@@ -297,7 +299,7 @@ public static class FpuHelpers
         @out.Fpscr = fpscr;
     }
 
-    // JavaScript's double operations, with a NaN's bits as V8 gives them on x64 (see the header)
+    // JavaScript's double operations, with a NaN's bits as V8's unoptimised tiers give them on x64 (see the header)
 
     private static double Quiet(double nan) =>
         BitConverter.UInt64BitsToDouble(BitConverter.DoubleToUInt64Bits(nan) | 0x0008000000000000);
