@@ -33,6 +33,23 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 | A handler makes no object (`new`, a box, text, a lambda, `+=` on an event); printing numbers, bools, chars, enums, dates and `IpAddress`es makes none: `Console.WriteLine($"{count} at {Wifi.Address}")`, `Console.WriteLine(x)` and `Console.WriteLine("{0}", x)` write them straight to the console, their box never made | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
+**What a `volatile` field promises.** One `volatile` flag hands over everything else, as C# says: what you write before you
+set it is in memory when the handler sees it set, and what you read after you have read it is read then, not earlier. So
+arrays, objects' fields and structs in arrays need nothing more:
+
+```csharp
+data[0] = 11;                // static readonly int[] data: ordinary ints
+ready = true;                // static volatile bool ready: from here on the handler may read data
+while (!done) { }            // static volatile bool done: the handler sets it last
+Console.WriteLine(data[1]);  // what the handler wrote there before it set done
+```
+
+It costs no instruction, but the compiler may keep fewer values in registers across it. `Interrupts.Off` and `Restore`,
+`Registers.Read` and `Write` and every other call of ChipSharp.Hardware keep the same order. It holds between `Main` and
+the handlers, which run on one core on every target: a second core is never started, and in an ESP-IDF build on the ESP32
+or the ESP32-S3 both run on core 1, beside ESP-IDF's own tasks on core 0. C# lets a `volatile` read come before an earlier
+`volatile` write of another field; here they stay in the order you wrote them.
+
 A struct a handler fills goes in an array (`static readonly Packet[] Box = new Packet[1];`) beside a `volatile` flag. A copy
 of it is yours from the statement that makes it, whatever its size and wherever it goes from there:
 

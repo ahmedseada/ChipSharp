@@ -1,0 +1,1 @@
+two-chips.mjs: --input: not 'C1=high' (see the comment at the top of the file).

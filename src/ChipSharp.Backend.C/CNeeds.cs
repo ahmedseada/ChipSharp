@@ -140,6 +140,32 @@ internal sealed class CNeeds(CTypes types, ISet<string> names, bool reentrant)
     }
 
     /// <summary>
+    /// The helper that keeps ordinary reads and writes on their side of a volatile one, <c>cs_fence</c>, called before each
+    /// volatile write and after each volatile read. C orders volatile accesses among themselves only: of
+    /// <c>data[0] = 11; ready = 1; data[0] = 22;</c> SDCC dropped the first write, on the STM8 and the Padauk chips, and gcc and
+    /// clang may. For those two it is an empty __asm__ with a memory clobber. SDCC takes no __asm__ for one; it takes a call to
+    /// read and write any variable, so it is a function there that does nothing, and the toolchain's peephole rules
+    /// (ChipSharp.Toolchain.Sdcc's SdccPeepholes) take the calls out again once SDCC has optimized. Its ret is in assembly
+    /// (__naked): into an empty function SDCC looks, and leaves its calls out before it optimizes.
+    /// </summary>
+    public string Fence()
+    {
+        const string Wanted = "cs_fence";
+        if (_helpers.TryGetValue(Wanted, out var name))
+        {
+            return name;
+        }
+
+        name = CTypes.Unique(names, Wanted);
+        _helpers[Wanted] = name;
+        _helperDefinitions.Add("/* keeps ordinary reads and writes on their side of a volatile one: C orders the volatile ones alone. A call,\n" +
+            "   as SDCC takes a call to use any variable; ChipSharp's peephole rules take the call out again */\n" +
+            $"#ifdef __SDCC\nstatic void {name}(void) __naked\n{{\n    __asm__(\"ret\");\n}}\n#else\nstatic inline void {name}(void)\n{{\n" +
+            "    __asm__ volatile(\"\" : : : \"memory\");\n}\n#endif\n");
+        return name;
+    }
+
+    /// <summary>
     /// The helper that copies <c>count</c> bytes one by one, <c>cs_copy</c>: a load or store at an address that may not be
     /// aligned for its type, which a chip that cannot read a misaligned word would fault on.
     /// </summary>
