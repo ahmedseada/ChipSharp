@@ -13,7 +13,7 @@ internal sealed class CCopies
 {
     /// <summary>
     /// The bytes from which a struct or an array counts as large. On the STM8 a zero of 16 bytes made in place takes 9
-    /// bytes of code (and <see cref="CNeeds.Clear"/> 13, once), an initializer 2 bytes for every byte it clears. A smaller
+    /// bytes of code (and <see cref="CNeeds.Clear"/> 13, once), an initializer up to 2 for every byte it clears. A smaller
     /// value (a span has 6 bytes) is among those the margin of the stack checks takes.
     /// </summary>
     public const long Large = 16;

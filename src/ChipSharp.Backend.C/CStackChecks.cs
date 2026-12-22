@@ -22,7 +22,8 @@ namespace ChipSharp.Backend.C;
 /// generator: one under its own symbol, with no frame to speak of, which checks, and the one with the frame,
 /// <see cref="FrameSuffix"/>, which it then calls, a large struct it takes by value passed on by its address. One that
 /// passes such a struct straight on to another call stays one function (SDCC 4.6 passes a struct at an address wrong, see
-/// <see cref="CCopies.Forwarded"/>); it checks before it clears its large slots.
+/// <see cref="CCopies.Forwarded"/>), and one with a parameter so far behind such a struct that SDCC does not reach it from
+/// a small frame (<see cref="ReachesParameters"/>); it checks before it clears its large slots.
 /// </para>
 /// </summary>
 /// <remarks>
@@ -85,7 +86,8 @@ internal static class CStackChecks
             if (isLarge || recursive.Contains(function))
             {
                 checks[function] = new Check(limit, FrameBytes(function, types, copies[function], limit.Up, framesOnStack),
-                    BeforeFrame: isLarge && !PassesOn(function, copies[function]));
+                    BeforeFrame: isLarge && !PassesOn(function, copies[function])
+                        && ReachesParameters(function, types, copies[function], settings.LargeFrame));
             }
         }
 
@@ -105,6 +107,37 @@ internal static class CStackChecks
     private static bool PassesOn(TirFunction function, CCopies copies) => copies.Liveness.Live
         .Any(instruction => instruction is TirCall or TirCallIndirect
             && instruction.Operands.Any(operand => copies.IsLarge(operand.Type) && function.Parameters.Contains(operand)));
+
+    /// <summary>
+    /// Whether the part of <paramref name="function"/> that checks could pass its parameters on: SDCC's STM8 port, which
+    /// reaches <paramref name="reach"/> bytes from the stack pointer (<see cref="CSettings.LargeFrame"/>), stops with an
+    /// internal error on a parameter past them in a function with a small frame ("Extended stack access, but y not
+    /// prepared for extended stack access"). The stack pointer moves as the arguments are pushed; a large struct is passed
+    /// by its address, which is worked out, at any distance.
+    /// </summary>
+    private static bool ReachesParameters(TirFunction function, CTypes types, CCopies copies, int? reach)
+    {
+        var passed = function.Parameters.Sum(parameter => copies.IsLarge(parameter.Type)
+            ? types.Layout.PointerSize
+            : types.Layout.SizeOf(parameter.Type));
+        var end = CheckingFrame + passed;
+        foreach (var parameter in function.Parameters)
+        {
+            end += types.Layout.SizeOf(parameter.Type);
+            if (end > reach && !copies.IsLarge(parameter.Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The bytes between the stack pointer and the parameters in the part of a function that checks: the byte, the return
+    /// address, and what comes in registers (an address or an int, a byte), with some to spare.
+    /// </summary>
+    private const long CheckingFrame = 8;
 
     /// <summary>
     /// A function's check: it stops the program when the byte whose address it takes is past <paramref name="Limit"/>
