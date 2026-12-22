@@ -1,12 +1,12 @@
 // A table and a boot count kept in the WeAct H743's own flash chip: the W25Q64 (8 MB) on QUADSPI, which ExternalFlash
-// maps into memory at 0x90000000.
+// maps into memory (at ExternalFlash.Address).
 //
 // The first run finds the flash erased: it writes a table of 256 sine steps (0-255, a byte each) after a "SINE" mark in
 // its first 4 KB sector. Every run then reads the table back and draws a quarter of the wave on the console, and counts
-// itself: one byte a boot in the second sector, written in the first place that still reads 0xFF (a write needs no
-// erase there), so the count goes on across power cycles and new programs. The QUADSPI's pins are the board's: CLK
-// PB2, NCS PB6, IO0-IO3 PD11, PD12, PE2, PD13. The console is USART1 at 115200 baud on PA9 (TX), through a USB-UART
-// adapter (see README.md).
+// itself: one byte a boot in the second sector, written in the first place that still reads ExternalFlash.Erased (a
+// write needs no erase there), so the count goes on across power cycles and new programs. The QUADSPI's pins are the
+// board's: CLK PB2, NCS PB6, IO0-IO3 PD11, PD12, PE2, PD13. The console is USART1 at 115200 baud on PA9 (TX), through a
+// USB-UART adapter (see README.md).
 //
 // Build (after dotnet build -c Release of the repository), in this folder:
 //   dotnet build -c Release
@@ -50,14 +50,14 @@ for (var i = 0; i <= Steps / 4; i += 8)
     Console.WriteLine(table[i].ToString().PadLeft(3) + " " + new string('#', table[i] / 8));
 }
 
-// the boot count: the first byte still 0xFF in the second sector takes this boot
+// the boot count: the first byte still erased in the second sector takes this boot
 var counts = ExternalFlash.EraseSize;
 Span<byte> mark = stackalloc byte[1];
 var boots = 0;
 for (; boots < ExternalFlash.EraseSize; boots++)
 {
     ExternalFlash.Read(counts + boots, mark);
-    if (mark[0] == 0xFF)
+    if (mark[0] == ExternalFlash.Erased)
     {
         break;
     }

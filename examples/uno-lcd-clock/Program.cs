@@ -25,8 +25,8 @@
 //   chipsharp build bin\Release\net10.0\UnoLcdClock.dll -t uno
 //   chipsharp flash bin\Release\net10.0\UnoLcdClock.dll -t uno
 // and run it in the simulator with a simulated LCD and a simulated DS1307 (from the PC's time, or from a date):
-//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoLcdClock.hex --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307 --ms 3500
-//   ... --i2c 0:0x68=ds1307@2026-11-27T18:00:00
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoLcdClock.hex --i2c 0:39=lcd1602 --i2c 0:104=ds1307 --ms 3500
+//   ... --i2c 0:104=ds1307@2026-11-27T18:00:00
 
 using System;
 using ChipSharp.Components;
@@ -35,9 +35,9 @@ using ChipSharp.Hardware;
 const int Bus = 0;                  // the Uno's one I2C bus: SDA A4 (pin 18), SCL A5 (pin 19)
 
 I2c.Open(Bus, sda: 18, scl: 19, frequency: 100_000);
-if (!Lcd.Open(Bus, 0x27, columns: 16, rows: 2))
+if (!Lcd.Open(Bus))                 // a 16x2 behind the usual backpack: LcdAddress.Pcf8574
 {
-    Console.WriteLine("No LCD answers at 0x27: check its wiring.");
+    Console.WriteLine("No LCD answers at address 39: check its wiring.");
     return;
 }
 

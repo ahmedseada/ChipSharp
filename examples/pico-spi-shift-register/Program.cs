@@ -32,11 +32,9 @@ const int Latch = 17;
 Spi.Open(Bus, sck: 18, tx: 19, rx: -1, frequency: 1_000_000, mode: 0);
 Pin.Output(Latch);
 
-Span<byte> segments = stackalloc byte[1];
 for (var number = 0; ; number = (number + 1) % 10)
 {
-    segments[0] = Digits[number];
-    Spi.Write(Bus, segments);       // into the shift register, bit by bit
+    Spi.WriteByte(Bus, Digits[number]);   // into the shift register, bit by bit
     Pin.Write(Latch, true);         // onto its outputs, all at once
     Pin.Write(Latch, false);
     Console.WriteLine($"digit {number}");
@@ -45,6 +43,14 @@ for (var number = 0; ; number = (number + 1) % 10)
 
 partial class Program
 {
-    // The segments each digit lights: bit 0 = A, ..., bit 6 = G (bit 7, the decimal point, off). In flash.
-    static ReadOnlySpan<byte> Digits => new byte[] { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
+    // the segments' bits: A the top, B and C down the right, D the bottom, E and F up the left, G the middle
+    // (bit 7, the decimal point, off)
+    const int A = 1 << 0, B = 1 << 1, C = 1 << 2, D = 1 << 3, E = 1 << 4, F = 1 << 5, G = 1 << 6;
+
+    // The segments each digit lights, 0 to 9. In flash.
+    static ReadOnlySpan<byte> Digits => new byte[]
+    {
+        A | B | C | D | E | F, B | C, A | B | D | E | G, A | B | C | D | G, B | C | F | G, A | C | D | F | G,
+        A | C | D | E | F | G, A | B | C, A | B | C | D | E | F | G, A | B | C | D | F | G,
+    };
 }

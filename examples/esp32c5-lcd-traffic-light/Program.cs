@@ -19,7 +19,7 @@
 //   lights      red 6, yellow 8, green 9 (each LED's anode through 220 ohm, the cathode to GND): plain pins
 //   button      between 10 and 3V3 (Pull.Down: the pin reads low until it is pressed): a plain pin, as a button held
 //               down at reset on a strapping pin could pick another boot mode
-//   LCD         I2C backpack at 0x27 on I2C bus 0: SDA to 4, SCL to 5, VCC to 5V (3V3 if the module works on it),
+//   LCD         I2C backpack at 39 on I2C bus 0: SDA to 4, SCL to 5, VCC to 5V (3V3 if the module works on it),
 //               GND to GND: 4 and 5 are the JTAG pins MTCK and MTDO, free while JTAG is on USB (its default)
 //   heartbeat   an LED on 23 (the Pico blinks its own LED; the C5's is an RGB LED on GPIO 27, not a pin to toggle)
 //   7-segment   segments A to G on 0, 1, 2, 3, 11, 12 and 24 (common cathode, each segment through 220 ohm to the
@@ -33,7 +33,7 @@
 //
 // Build:     dotnet build -c Release
 //            chipsharp build bin\Release\net10.0\Esp32c5LcdTrafficLight.dll -t esp32c5-devkitc
-// Simulate:  chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdTrafficLight.bin --ms 16000 --i2c 0:0x27=lcd1602
+// Simulate:  chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5LcdTrafficLight.bin --ms 16000 --i2c 0:39=lcd1602
 //            --input GPIO10=high@2500ms --input GPIO10=low@2700ms      (the button is pressed at 2.5 s)
 
 using System;
@@ -44,7 +44,7 @@ using ChipSharp.Hardware;
 List<Lane> lanes = [new(1), new(2)];
 
 var signal = new Signal(red: 6, yellow: 8, green: 9);
-var screen = new Screen(bus: 0, sda: 4, scl: 5, address: 0x27);
+var screen = new Screen(bus: 0, sda: 4, scl: 5, address: LcdAddress.Pcf8574);
 var crossing = new Crossing(lanes, signal, turnDisplay: new(a: 0, b: 1, c: 2, d: 3, e: 11, f: 12, g: 24), screen);
 crossing.Interrupted += (lane, next) =>
     Console.WriteLine($"lane : {lane.Number} interrupted, move to lane {next.Number}");
@@ -94,10 +94,10 @@ sealed class Screen
 {
     const int SecondsColumn = 14;        // "...8s": the digit in column 14, the "s" in column 15
 
-    public Screen(int bus, int sda, int scl, int address)
+    public Screen(int bus, int sda, int scl, LcdAddress address)
     {
         I2c.Open(bus, sda, scl, frequency: 100_000);
-        Lcd.Open(bus, address, columns: 16, rows: 2);   // false when no LCD answers: the Lcd calls then do nothing
+        Lcd.Open(bus, address);   // a 16x2; false when no LCD answers: the Lcd calls then do nothing
     }
 
     public void Road(int lane, int turnLeft) => Lcd.Line(0, $"Road {lane}   turn {turnLeft}s");

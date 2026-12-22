@@ -17,7 +17,7 @@
 // the month taken from fixed text in flash, and the LCD shows the span; the console's line is a span too, written a
 // char at a time.
 //
-// Wiring (README.md has it pin by pin): the LCD's backpack (address 0x27) and the DS1307 (0x68) both on the chip's
+// Wiring (README.md has it pin by pin): the LCD's backpack (address 39) and the DS1307 (104) both on the chip's
 // I2C bus, SDA to PC1 and SCL to PC2, their VCC to the board's VCC and GND to GND, the board on 5 V (a DS1307 needs
 // 4.5 to 5.5 V; the chip runs on 2.7 to 5.5 V). The chip has no pull-ups on I2C's pins: the backpack's resistors (to
 // its VCC) pull SDA and SCL up for both.
@@ -27,8 +27,8 @@
 //   chipsharp build bin\Release\net10.0\Ch32v003LcdClock.dll -t ch32v003-evt
 //   chipsharp flash bin\Release\net10.0\Ch32v003LcdClock.dll -t ch32v003-evt
 // Simulate (a simulated LCD and a simulated DS1307, from the PC's time, from a date, or halted):
-//   chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003LcdClock.bin --ms 3500 --i2c 0:0x27=lcd1602
-//     --i2c 0:0x68=ds1307@2026-11-27T18:59:58
+//   chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003LcdClock.bin --ms 3500 --i2c 0:39=lcd1602
+//     --i2c 0:104=ds1307@2026-11-27T18:59:58
 
 using System;
 using ChipSharp.Components;
@@ -37,9 +37,9 @@ using ChipSharp.Hardware;
 const int Bus = 0;                  // the chip's I2C bus, I2C1: SDA PC1 (pin 17), SCL PC2 (pin 18)
 
 I2c.Open(Bus, sda: 17, scl: 18, frequency: 100_000);
-if (!Lcd.Open(Bus, 0x27, columns: 16, rows: 2))
+if (!Lcd.Open(Bus))                 // a 16x2 behind the usual backpack: LcdAddress.Pcf8574
 {
-    Console.WriteLine("No LCD answers at 0x27: check its wiring.");
+    Console.WriteLine("No LCD answers at address 39: check its wiring.");
     return;
 }
 

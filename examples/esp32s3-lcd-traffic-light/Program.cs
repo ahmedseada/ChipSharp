@@ -20,7 +20,7 @@
 // plain ones (1, 2, 4-18, 21 and 47), so every one is a plain pin, all on the header that starts with 3V3, 3V3, RST:
 //   lights      red 6, yellow 8, green 9 (each LED's anode through 220 ohm, the cathode to GND): the C5's pins
 //   button      between 10 and 3V3 (Pull.Down: the pin reads low until it is pressed): the C5's pin
-//   LCD         I2C backpack at 0x27 on I2C bus 0: SDA to 4, SCL to 5 (the C5's pins), VCC to 5V (3V3 if the module
+//   LCD         I2C backpack at 39 on I2C bus 0: SDA to 4, SCL to 5 (the C5's pins), VCC to 5V (3V3 if the module
 //               works on it), GND to GND
 //   heartbeat   an LED on 7 (the Pico blinks its own LED; the S3's is an RGB LED on GPIO 38, not a pin to toggle)
 //   7-segment   segments A to G on 15, 16, 17, 18, 11, 12 and 13 (common cathode, each segment through 220 ohm to the
@@ -35,7 +35,7 @@
 //   ..\..\src\ChipSharp.Cli\bin\Release\net10.0\chipsharp.exe build bin\Release\net10.0\Esp32s3LcdTrafficLight.dll -t esp32s3-devkitc
 // Flash:     chipsharp flash bin\Release\net10.0\Esp32s3LcdTrafficLight.dll -t esp32s3-devkitc (see README.md)
 // Simulate (the button pressed at 2.5 s, during lane 1's green):
-//   chipsim esp32s3 chipsharp-output\esp32s3-devkitc\Esp32s3LcdTrafficLight.rom.bin --ms 15500 --i2c 0:0x27=lcd1602 --input GPIO10=high@2500ms --input GPIO10=low@2700ms
+//   chipsim esp32s3 chipsharp-output\esp32s3-devkitc\Esp32s3LcdTrafficLight.rom.bin --ms 15500 --i2c 0:39=lcd1602 --input GPIO10=high@2500ms --input GPIO10=low@2700ms
 
 using System;
 using System.Collections.Generic;
@@ -45,7 +45,7 @@ using ChipSharp.Hardware;
 List<Lane> lanes = [new(1), new(2)];
 
 var signal = new Signal(red: 6, yellow: 8, green: 9);
-var screen = new Screen(bus: 0, sda: 4, scl: 5, address: 0x27);
+var screen = new Screen(bus: 0, sda: 4, scl: 5, address: LcdAddress.Pcf8574);
 var crossing = new Crossing(lanes, signal, turnDisplay: new(a: 15, b: 16, c: 17, d: 18, e: 11, f: 12, g: 13), screen);
 crossing.Interrupted += (lane, next) =>
     Console.WriteLine($"lane : {lane.Number} interrupted, move to lane {next.Number}");
@@ -95,10 +95,10 @@ sealed class Screen
 {
     const int SecondsColumn = 14;        // "...8s": the digit in column 14, the "s" in column 15
 
-    public Screen(int bus, int sda, int scl, int address)
+    public Screen(int bus, int sda, int scl, LcdAddress address)
     {
         I2c.Open(bus, sda, scl, frequency: 100_000);
-        Lcd.Open(bus, address, columns: 16, rows: 2);   // false when no LCD answers: the Lcd calls then do nothing
+        Lcd.Open(bus, address);   // a 16x2; false when no LCD answers: the Lcd calls then do nothing
     }
 
     public void Road(int lane, int turnLeft) => Lcd.Line(0, $"Road {lane}   turn {turnLeft}s");

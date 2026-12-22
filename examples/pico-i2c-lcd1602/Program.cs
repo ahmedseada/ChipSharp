@@ -1,4 +1,4 @@
-// Shows a title and a count on a 16x2 character LCD, an HD44780 behind a PCF8574 I2C backpack at address 0x27, the
+// Shows a title and a count on a 16x2 character LCD, an HD44780 behind a PCF8574 I2C backpack at address 39, the
 // count going up once a second:
 //
 //   +----------------+
@@ -24,24 +24,23 @@
 // chipsharp build finds it):
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\PicoI2cLcd1602.dll -t pico
-// and run it in the simulator with a simulated LCD at 0x27 on I2C1, which prints what it shows:
-//   node tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoI2cLcd1602.uf2 --i2c 1:0x27=lcd1602 --ms 3500
+// and run it in the simulator with a simulated LCD at address 39 on I2C1, which prints what it shows:
+//   node tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoI2cLcd1602.uf2 --i2c 1:39=lcd1602 --ms 3500
 
 using System;
 using ChipSharp.Components;
 using ChipSharp.Hardware;
 
 const int Bus = 1;
-const int Address = 0x27;
 
 I2c.Open(Bus, sda: 26, scl: 27, frequency: 100_000);
-if (!Lcd.Open(Bus, Address, columns: 16, rows: 2))
+if (!Lcd.Open(Bus))                 // a 16x2 behind the usual backpack: LcdAddress.Pcf8574
 {
-    Console.WriteLine("No LCD answers at 0x27: check its wiring.");
+    Console.WriteLine("No LCD answers at address 39: check its wiring.");
     return;
 }
 
-Console.WriteLine("LCD 16x2 at 0x27 on I2C1");
+Console.WriteLine("LCD 16x2 at address 39 on I2C1");
 Lcd.Line(0, "Hello, ChipSharp");
 Lcd.Line(1, "count");
 for (var count = 0; ; count++)
