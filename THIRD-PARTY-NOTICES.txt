@@ -846,8 +846,9 @@ peripherals; not its Hazard3 RISC-V cores), rp2350js's src (github.com/c1570/rp2
 b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins) ported to C#, each file naming
 what it changed, the six fixes setup.mjs applies among them. Each file keeps rp2350js's license text. chipsim contains
 them; no program ChipSharp builds does. The RP2350's boot ROM, which the simulator runs, is not part of ChipSharp:
-setup/tools.json lists it (rp2350-bootrom, Raspberry Pi's release A2, pinned by its SHA-256), and chipsim takes the
-file CHIPSHARP_RP2350_BOOTROM names or setup's copy; it is BSD-3-Clause but for two mufplib files its LICENSE.TXT says
+chipsharp setup --with-emulators fetches it for the RP2350 boards (setup/tools.json's rp2350-bootrom: Raspberry Pi's
+release A2, pinned by its SHA-256, the same bytes as rp2350js's copy), and chipsim takes setup's copy or the file
+CHIPSHARP_RP2350_BOOTROM names; it is BSD-3-Clause but for two mufplib files its LICENSE.TXT says
 are licensed separately.
 License: MIT (SPDX: MIT).
 

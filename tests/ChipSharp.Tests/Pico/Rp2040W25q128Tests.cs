@@ -282,13 +282,13 @@ public sealed class Rp2040W25q128Tests : IDisposable
     [Theory]
     [InlineData(Board)]
     [InlineData(UsbBoard)]
-    public void Setup_builds_with_LLVM_flashes_with_nothing_and_runs_in_Node(string name)
+    public void Setup_builds_with_LLVM_flashes_with_nothing_and_runs_in_chipsim(string name)
     {
         var tools = TargetTools.Read(Shipped.Load(name));
 
         Assert.Equal(["llvm"], tools.Build);
         Assert.Empty(tools.Flash);
-        Assert.Equal(["node"], tools.Emulate);
+        Assert.Empty(tools.Emulate);                  // chipsim rp2040, built with ChipSharp
         Assert.Empty(tools.Drivers);
     }
 
@@ -298,8 +298,7 @@ public sealed class Rp2040W25q128Tests : IDisposable
         using var setup = new SetupScratch();
         var clang = SetupScratch.Installed(setup.Root, "llvm", "23.1.6", Path.Combine("bin", "clang.exe"));
         var manifest = setup.Manifest(
-            ("llvm", SetupScratch.Tool("LLVM", "23.1.6", Path.Combine("bin", "clang.exe"), null, "CHIPSHARP_LLVM")),
-            ("node", SetupScratch.Tool("Node.js", "24.23.0", "node.exe", null)));
+            ("llvm", SetupScratch.Tool("LLVM", "23.1.6", Path.Combine("bin", "clang.exe"), null, "CHIPSHARP_LLVM")));
         var request = new SetupRequest
         {
             What = Board, Command = $"chipsharp setup -t {Board}", Targets = [Shipped.Load(Board)], Manifest = manifest,

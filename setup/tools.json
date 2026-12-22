@@ -684,7 +684,7 @@
         "archive": "file",
         "root": "",
         "size": 32768,
-        "note": "The asset bootrom-combined.bin of the release A2 (published 2024-08-13), a bare file, which chipsim rp2350 runs as rp2350js runs it (CHIPSHARP_RP2350_BOOTROM names another copy). The release has no checksum file and predates GitHub's asset digests, so the hash is ours, and it is not yet that of a download: it is the SHA-256 of rp2350js's embedded copy of this asset (src/bootroms/bootrom-rp2350-a2.ts at the commit tools/rp2350-sim/setup.mjs pins: 8192 words, little-endian, 32768 bytes, whose SHA-1 is the one its header gives for this file, 73d193dceddbd82d2235ef42d9173de8d353e703). It is to be confirmed against the downloaded asset when the entry first joins a board's list (W6e's P6) and setup downloads it; setup refuses a download whose SHA-256 differs. The repository's LICENSE.TXT: the licence (BSD-3-Clause) applies to its contents \"EXCLUDING the contents of the files bootrom/mufplib.S and bootrom/mufplib-double.S, which are licensed separately\"; the repository does not say under what licence. As with the GPL bootloaders of arduino-avr-core, setup fetches the binary from Raspberry Pi's release: ChipSharp never commits or redistributes it. In no board's or chip's list yet: it joins the RP2350's emulate list in P6, when chipsim rp2350 replaces tools/rp2350-sim."
+        "note": "The asset bootrom-combined.bin of the release A2 (published 2024-08-13), a bare file, which chipsim rp2350 runs as rp2350js runs it (CHIPSHARP_RP2350_BOOTROM names another copy). The release has no checksum file and predates GitHub's asset digests, so the hash is ours: the asset, downloaded from this URL on 2026-12-22, is 32768 bytes and the same bytes as rp2350js's embedded copy (src/bootroms/bootrom-rp2350-a2.ts at the commit tools/rp2350-sim/setup.mjs pins: 8192 words, little-endian), the same SHA-256, and its SHA-1, 73d193dceddbd82d2235ef42d9173de8d353e703, is the one rp2350js's header gives for this file. Setup refuses a download whose SHA-256 differs. The repository's LICENSE.TXT: the licence (BSD-3-Clause) applies to its contents \"EXCLUDING the contents of the files bootrom/mufplib.S and bootrom/mufplib-double.S, which are licensed separately\"; the repository does not say under what licence. As with the GPL bootloaders of arduino-avr-core, setup fetches the binary from Raspberry Pi's release: ChipSharp never commits or redistributes it. The RP2350 boards' emulators' tool (targets/chip/rp2350.json): chipsharp setup --with-emulators installs it."
       },
       "linux-x64": {
         "url": "https://github.com/raspberrypi/pico-bootrom-rp2350/releases/download/A2/bootrom-combined.bin",
@@ -693,7 +693,7 @@
         "archive": "file",
         "root": "",
         "size": 32768,
-        "note": "The same file as on Windows, with the same pinned hash (rp2350js's embedded copy's, to be confirmed against the download in P6)."
+        "note": "The same file as on Windows, with the same pinned hash (the asset as downloaded on 2026-12-22, the same bytes as rp2350js's embedded copy)."
       },
       "exe": "bootrom-combined.bin",
       "env": "CHIPSHARP_RP2350_BOOTROM",

@@ -21,8 +21,8 @@ public sealed class PicoFactAttribute : FactAttribute
 }
 
 /// <summary>
-/// A test that builds a program for the Pico and runs it in the rp2040js simulator (tools/rp2040-sim). It is
-/// skipped, with the reason, when LLVM, Node.js or the simulator's packages are missing.
+/// A test that builds a program for the Pico and runs it in chipsim's RP2040 (<see cref="Rp2040Simulator"/>), which
+/// is built with the tests. It is skipped, with the reason, on a machine without LLVM.
 /// </summary>
 [XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionFactDiscoverer", "ChipSharp.Tests")]
 public sealed class SimulatorFactAttribute : FactAttribute
@@ -67,26 +67,16 @@ internal static class PicoTools
         }
     });
 
-    /// <summary>Null when the simulator can run; otherwise why not.</summary>
-    public static readonly Lazy<string?> MissingSimulator = new(() =>
-    {
-        if (MissingLlvm.Value is { } llvm)
-        {
-            return llvm;
-        }
+    /// <summary>
+    /// Null when the simulator can run; otherwise why not. chipsim, which runs the RP2040, is built with the tests, so
+    /// only LLVM, which builds the programs, can be missing.
+    /// </summary>
+    public static readonly Lazy<string?> MissingSimulator = new(() => MissingLlvm.Value);
 
-        if (Node is null)
-        {
-            return "Node.js (node) is not on the PATH; the rp2040js simulator runs on it. Install Node.js 18 or later.";
-        }
-
-        var package = Path.Combine(Repository.Simulator, "node_modules", "rp2040js", "package.json");
-        return File.Exists(package)
-            ? null
-            : $"The simulator's packages are not installed: run 'npm ci' in '{Repository.Simulator}' once.";
-    });
-
-    /// <summary>node on the PATH, else the one chipsharp setup installed (--with-emulators), or null.</summary>
+    /// <summary>
+    /// node on the PATH, else the one chipsharp setup installed (--with-emulators), or null: for the Node.js simulators
+    /// some tests still run (the Uno's measurements, tools/stm32-sim).
+    /// </summary>
     public static string? Node { get; } = OnPath(OperatingSystem.IsWindows() ? "node.exe" : "node")
         ?? ChipSharp.Abstractions.InstalledTools.Program("node", OperatingSystem.IsWindows() ? "node.exe" : "node",
             Environment.GetEnvironmentVariable);
@@ -113,6 +103,7 @@ internal static class Repository
 
     public static string Samples => Path.Combine(Root, "samples");
 
+    /// <summary>tools/rp2040-sim, the Node.js simulator chipsim's RP2040 follows.</summary>
     public static string Simulator => Path.Combine(Root, "tools", "rp2040-sim");
 
     public static string Examples => Path.Combine(Root, "examples");

@@ -159,7 +159,7 @@ public sealed partial class UsbClassSimulatorTests : IDisposable
 
     [SimulatorTheory]
     [InlineData("pico-usb")]
-    [InlineData("rp2350-zero-usb")]
+    [Rp2350InlineData("rp2350-zero-usb")]
     public async Task A_line_the_PC_does_not_take_blocks_100_ms_at_most_and_the_later_ones_none(string board)
     {
         var uf2 = await ChipBuilds.CliBuildAsync(Lines, "Lines", board, _scratch);

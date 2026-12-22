@@ -18,7 +18,7 @@ cd examples\pico-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\PicoBlink.dll -t pico      # chipsharp-output\pico\PicoBlink.uf2
 chipsharp flash bin\Release\net10.0\PicoBlink.dll -t pico      # builds, then copies the .uf2 to the RPI-RP2 drive
-node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoBlink.uf2 --ms 3000   # or run it in the simulator
+chipsim rp2040 chipsharp-output\pico\PicoBlink.uf2 --ms 3000   # or run it in the simulator
 ```
 
 `chipsharp build` prints what the program takes; for the README's `Hello`:
@@ -53,24 +53,27 @@ flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
 
 ## Setting up for the RP2040
 
-From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) installs LLVM, and with
-`--with-emulators` Node.js: [Setting up the tools](../tools/setup.md).
+From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) installs LLVM, and nothing more with
+`--with-emulators`: chipsim, which runs the Pico's programs, is built with ChipSharp.
+[Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
 | LLVM (clang and ld.lld) | The `llvm` code generator's toolchain; where ChipSharp finds it is in the README's [What you need](../../README.md#what-you-need) |
 | Nothing to flash with | `chipsharp flash` copies the `.uf2` to the Pico's `RPI-RP2` drive (or the one `--port E:\` gives) |
 | A 3.3 V USB-to-serial adapter | For the console: its RX to GPIO 0, GND to GND, at 115200 baud |
-| [Node.js](https://nodejs.org) 18 or later | Only for the simulator: `cd tools\rp2040-sim; npm ci`, once |
+| The simulator | chipsim needs nothing more: it is built with ChipSharp (`src\ChipSharp.Simulators`). `tools\rp2040-sim`, rp2040js in Node.js, which chipsim is checked against and new scenarios are recorded from: [Node.js](https://nodejs.org) 18 or later, and once `cd tools\rp2040-sim; npm ci` |
 
 ## Build, simulate and flash
 
 - **Build.** `chipsharp build -t pico` writes `chipsharp-output\pico\<Name>.uf2` and prints what the program takes of
   the flash and the RAM ([The same program, on a Pico](../../README.md#the-same-program-on-a-pico)).
-- **In the simulator.** `node tools\rp2040-sim\run.mjs <Name>.uf2 --ms 3000` runs it in rp2040js; the README's
+- **In the simulator.** `chipsim rp2040 <Name>.uf2 --ms 3000` runs it in chipsim, rp2040js ported to .NET ([The RP2040
+  and RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)); the README's
   [Run it](../../README.md#run-it) has what it prints and its options for the pins and the serial ports, and
   [Hardware in the simulators](../hardware/simulator.md) its devices on the buses (`--i2c`, `--spi`), its serial ports,
-  analog inputs and PWM.
+  analog inputs and PWM. `node tools\rp2040-sim\run.mjs <Name>.uf2 --ms 3000` runs it in rp2040js itself, in Node.js,
+  with the same options and lines: the reference chipsim is checked against and new scenarios are recorded from.
 - **In Wokwi.** A Raspberry Pi Pico project, an example's `diagram.json` and the `.uf2`: the README's
   [Run it](../../README.md#run-it).
 - **On a board.** `chipsharp flash <Name>.dll -t pico` builds the program and copies the `.uf2` to the `RPI-RP2` drive
@@ -178,6 +181,9 @@ The Pico's examples (`examples/pico-*`), what each does and what it takes of the
 [Hardware in the simulators](../hardware/simulator.md) for its devices on the buses, serial ports, analog inputs and PWM.
 rp2040js 1.4.1 has one known fault, the overflow flag of `SBCS` (see [Tests](../contributing/tests.md)); how it times
 interrupts and pulses is in [Interrupts off, open-drain lines and pulses](../hardware/interrupts-open-drain-pulses.md).
+`chipsim rp2040` is rp2040js 1.4.1 and run.mjs ported to C#: it keeps that fault and rp2040js's other ways, so that a
+program prints what it prints in Node.js ([The RP2040 and RP2350 simulators in
+chipsim](../contributing/chipsim-rp2.md) lists them).
 
 ## The RP2040 limits
 

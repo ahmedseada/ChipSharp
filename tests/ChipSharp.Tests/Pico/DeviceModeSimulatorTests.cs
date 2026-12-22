@@ -1,15 +1,14 @@
-using System.Diagnostics;
 using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Pico;
 
 /// <summary>
-/// Device mode (P1) between two simulated Picos (tools/rp2040-sim/two-chips.mjs, whose device side device-mode.mjs is,
-/// written from the datasheet: it shows the runtime and the model agree, not that a chip does): one Pico the bus's
-/// controller (I2c, Spi), the other its device (I2cTarget, SpiPeripheral), each built as chipsharp build builds it. An I2C
-/// write the device keeps and the reply a read then gets; an SPI transfer the device echoes one transfer later, in mode 1
-/// and in mode 3; and an Uno (tools/avr-sim's device-mode.mjs) as the device of a Pico, I2C and SPI in modes 0 to 3.
-/// Never on a real board.
+/// Device mode (P1) between two simulated Picos (chipsim two-chips, tools/rp2040-sim/two-chips.mjs in C#, whose device
+/// side device-mode.mjs is, written from the datasheet: it shows the runtime and the model agree, not that a chip does):
+/// one Pico the bus's controller (I2c, Spi), the other its device (I2cTarget, SpiPeripheral), each built as chipsharp
+/// build builds it. An I2C write the device keeps and the reply a read then gets; an SPI transfer the device echoes one
+/// transfer later, in mode 1 and in mode 3; and an Uno (tools/avr-sim's device-mode.mjs, in chipsim) as the device of a
+/// Pico, I2C and SPI in modes 0 to 3. Never on a real board.
 /// </summary>
 public sealed class DeviceModeSimulatorTests : IDisposable
 {
@@ -207,7 +206,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
     }
 }
 
-/// <summary>Builds programs as chipsharp build does and runs tools/rp2040-sim's scripts on them.</summary>
+/// <summary>Builds programs as chipsharp build does, and runs two of them together in chipsim's two chips.</summary>
 internal static class ChipBuilds
 {
     /// <summary>
@@ -234,34 +233,10 @@ internal static class ChipBuilds
         return Path.Combine(output, Path.GetFileNameWithoutExtension(dll) + extension);
     }
 
-    /// <summary>tools/rp2040-sim/two-chips.mjs on the controller's and the device's images: its exit code and output.</summary>
-    public static async Task<(int ExitCode, string Output)> TwoChipsAsync(string controller, string device, int milliseconds,
-        params string[] options)
-    {
-        var start = new ProcessStartInfo(PicoTools.Node ?? "node")
-        {
-            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
-        };
-        foreach (var argument in (string[])[Path.Combine(Repository.Simulator, "two-chips.mjs"), controller, device, "--ms",
-                     milliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture), .. options])
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("node did not start.");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException("two-chips.mjs ran for more than 5 minutes.");
-        }
-
-        return (process.ExitCode, (await output + await errors).ReplaceLineEndings("\n"));
-    }
+    /// <summary>
+    /// chipsim two-chips (tools/rp2040-sim/two-chips.mjs in C#) on the controller's and the device's images, in this process
+    /// (<see cref="TwoChipsSimulator"/>): its exit code and output.
+    /// </summary>
+    public static Task<(int ExitCode, string Output)> TwoChipsAsync(string controller, string device, int milliseconds,
+        params string[] options) => TwoChipsSimulator.RunAsync(controller, device, milliseconds, options);
 }

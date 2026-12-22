@@ -502,12 +502,12 @@ public static partial class Simulation
         the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host; a part chipsim's shared devices do not
         have yet stops the run with a message.
 
-        chipsim rp2350 <image.uf2> runs an RP2350 board's image (the RP2350-Zero's) as tools/rp2350-sim/run.mjs runs it on
-        rp2350js, booted by Raspberry Pi's RP2350 boot ROM (A2's bootrom-combined.bin, which ChipSharp does not include:
-        the file CHIPSHARP_RP2350_BOOTROM names; chipsharp setup will fetch it in a later release), with run.mjs's options
-        (--ms, --uart0, --input 15=high, --send, --flash-file, --break, --uart-timing, --lcd) and run.mjs's lines. An option
-        that needs a block of the chip not ported yet (--i2c, --spi, --adc, --pin, --wave, --loop, --psram, the --usb-*
-        options, a --padauk with a supply from a pin or a measurement) stops the run with a message.
+        chipsim rp2350 <image.uf2> runs an RP2350 board's image (the RP2350-Zero's, the Pico Plus 2's) as
+        tools/rp2350-sim/run.mjs runs it on rp2350js, booted by Raspberry Pi's RP2350 boot ROM (A2's bootrom-combined.bin,
+        which ChipSharp does not include: chipsharp setup -t rp2350-zero --with-emulators fetches it, or the file
+        CHIPSHARP_RP2350_BOOTROM names), with every one of run.mjs's options (--ms, --uart0, --input 15=high, --send,
+        --flash-file, --break, --uart-timing, --i2c, --spi, --adc, --pin, --lcd, --wave, --loop, --padauk, --psram,
+        --no-psram, the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host.
 
         chipsim two-chips <controller's image> <device's image> runs two programs at once and wires them together, as
         tools/rp2040-sim/two-chips.mjs does: a .uf2 on an RP2040 or an RP2350 (by its UF2 family), a .hex on an Uno; the
