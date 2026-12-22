@@ -3,8 +3,10 @@ namespace ChipSharp.Frontend.Analysis;
 /// <summary>What a target does not have of the USB device classes (see <see cref="UsbClassRules"/>), in C# words.</summary>
 internal sealed partial record Unsupported
 {
-    private const string UsbBoards = "pico-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, weact-h743-usb or " +
-        "nrf52840-supermini-usb";
+    // every board with "usbClasses": true, and below those of them with room for every class at once; a test holds both to the
+    // target files, which the check of one target does not read
+    private const string UsbBoards = "pico-usb, rp2040-w25q128-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, " +
+        "weact-h743-usb or nrf52840-supermini-usb";
 
     /// <summary>
     /// A call of a USB class on a target without them (no <c>"usbClasses": true</c> in its file): the chip has no USB
@@ -30,8 +32,8 @@ internal sealed partial record Unsupported
     public static Unsupported TooFewUsbEndpoints(string name, string others, string target, int endpoints) => Rule(
         $"{name} does not fit beside {others} on the target '{target}': its chip has {endpoints} USB endpoints beside " +
         $"endpoint 0, the console's serial port takes most of them, and {others} the last",
-        "Use one of them in the program, or build it for a chip with more endpoints (pico-usb, rp2350-zero-usb, " +
-        "bluepill-usb, weact-h743-usb and nrf52840-supermini-usb have room for all). UsbKeyboard, UsbMouse and " +
+        "Use one of them in the program, or build it for a chip with more endpoints (pico-usb, rp2040-w25q128-usb, " +
+        "rp2350-zero-usb, bluepill-usb, weact-h743-usb and nrf52840-supermini-usb have room for all). UsbKeyboard, UsbMouse and " +
         "UsbGamepad share one endpoint: they fit together on every one of these boards.");
 
     /// <summary>A call of a USB class's member that waits for the PC, in what an interrupt handler runs.</summary>

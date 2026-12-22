@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ChipSharp.Abstractions;
 using ChipSharp.Backend.Llvm;
 using ChipSharp.Ir;
 
@@ -12,7 +13,8 @@ internal sealed record ToolResult(int ExitCode, string Output, string Errors)
 
 /// <summary>
 /// Finds clang and the LLVM tools next to it, runs them, and builds TIR into a Windows program with no C runtime.
-/// clang is the one in <c>CHIPSHARP_CLANG</c>, else <c>C:\Program Files\LLVM\bin\clang.exe</c>, else clang on PATH.
+/// clang is the one in <c>CHIPSHARP_CLANG</c>, else <c>C:\Program Files\LLVM\bin\clang.exe</c>, else clang on PATH, else the
+/// one <c>chipsharp setup</c> installed.
 /// </summary>
 internal static class LlvmTools
 {
@@ -167,7 +169,9 @@ internal static class LlvmTools
             return InstalledClang;
         }
 
-        return OnPath(OperatingSystem.IsWindows() ? "clang.exe" : "clang") ?? throw new InvalidOperationException(
+        var clang = OperatingSystem.IsWindows() ? "clang.exe" : "clang";
+        return OnPath(clang) ?? InstalledTools.Program("llvm", clang, Environment.GetEnvironmentVariable)
+            ?? throw new InvalidOperationException(
             "clang was not found, so the generated LLVM IR cannot be checked. Install LLVM (e.g. 'winget install " +
             $"LLVM.LLVM', which puts clang at '{InstalledClang}'), put clang on PATH, or set CHIPSHARP_CLANG to it.");
     }

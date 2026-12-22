@@ -73,7 +73,7 @@ internal static class WholeProgram
           Enumerable.ToList and Enumerable.ToArray of System.Collections.Generic.IEnumerable<TSource>
           KeyCollection: GetEnumerator, CopyTo, Contains, its constructors and properties
           ValueCollection: GetEnumerator, CopyTo, its constructors and properties
-          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bits, Bitstream, Ble, BleSerial, CameraBus, Can, CanFrame, Clock, ConsolePort, Dac, EspNow, ExternalFlash, I2c, I2cTarget, I2s, IpAddress, IpEndPoint, MacAddress, Memory, Net, PulseCounter, Pwm, SdBus, Spi, SpiPeripheral, Storage, Uart, UsbDisk, UsbGamepad, UsbKeyboard, UsbMidi, MidiMessage, UsbMouse, Wifi, WifiAccessPoint (see the README)
+          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bits, Bitstream, Ble, BleSerial, CameraBus, Can, CanFrame, Clock, ConsolePort, Dac, EspNow, ExternalFlash, I2c, I2cTarget, I2s, IpAddress, IpEndPoint, MacAddress, Memory, Net, PulseCounter, Pwm, SdBus, Spi, SpiFrames, SpiPeripheral, Storage, Uart, UsbDisk, UsbGamepad, UsbKeyboard, UsbMidi, MidiMessage, UsbMouse, Wifi, WifiAccessPoint (see the README)
         """.ReplaceLineEndings("\n");
 
     /// <summary>The lines the details end with when the program calls a library method ChipSharp does not have.</summary>
@@ -186,6 +186,7 @@ internal static class WholeProgram
           ChipSharp.Hardware.Pwm: Output(int, int), Duty(int, double), PulseMicroseconds(int, int), Stop(int)
           ChipSharp.Hardware.SdBus: Open(int, int, int, int, int, int), Close(), Clock(int), Width(int), Command(int, uint, ChipSharp.Hardware.SdResponse), Response(int), Read(int, uint, System.Span<byte>), Write(int, uint, System.ReadOnlySpan<byte>)
           ChipSharp.Hardware.Spi: Open(int, int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), Transfer(int, System.ReadOnlySpan<byte>, System.Span<byte>), WriteByte(int, byte), ReadByte(int), TransferByte(int, byte)
+          ChipSharp.Hardware.SpiFrames: new SpiFrames(int, int, System.Span<byte>), new SpiFrames(int, int, System.Span<byte>, ChipSharp.Hardware.SpareBits, int), Pack(int, System.ReadOnlySpan<ushort>, System.Span<byte>, ChipSharp.Hardware.SpareBits), Write(int), Write(System.ReadOnlySpan<ushort>), End()
           ChipSharp.Hardware.SpiPeripheral: Open(int, int, int, int, int, int, System.Span<byte>, System.Span<byte>), Read(int, System.Span<byte>), Reply(int, System.ReadOnlySpan<byte>), Close(int)
           ChipSharp.Hardware.Storage: Size, EraseSize, WriteSize, Read(int, System.Span<byte>), Write(int, System.ReadOnlySpan<byte>), Erase(int, int)
           ChipSharp.Hardware.Uart: Open(int, int, int, int), Open(int, int, int, int, ChipSharp.Hardware.UartParity, int, ChipSharp.Hardware.UartStopBits), Write(int, System.ReadOnlySpan<byte>), WriteByte(int, byte), Read(int, System.Span<byte>), ReadByte(int), Available(int), Watch(int), Unwatch(int), Close(int), DetectBaud(int, int), WaitSent(int), Sending(int), SendBreak(int, int, int), BreakReceived(int), DriverEnable(int, int)

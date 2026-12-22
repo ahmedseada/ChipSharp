@@ -68,9 +68,15 @@ internal sealed record QemuOptions
     public bool PsramOctal { get; init; }
 
     /// <summary>
-    /// The chip's eFuses (the esp32 machine's nvram.esp32.efuse, from a file given with -drive): null for QEMU's own, all
-    /// zero, which with APB_CTRL_DATE's bit 31 set makes an ESP32 of revision 0 (ESP-IDF's efuse_hal_get_major_chip_version);
-    /// <see cref="Esp32Revision3Efuse"/> for revision 3.
+    /// The SD card in the machine's slot, the esp32's and the esp32s3's SD host's (<c>-drive if=sd</c>): the file with its
+    /// blocks, a power of two of them, which the program writes to. Null: no card.
+    /// </summary>
+    public string? SdCard { get; init; }
+
+    /// <summary>
+    /// The chip's eFuses (the esp32 machine's nvram.esp32.efuse and the esp32s3's nvram.esp32s3.efuse, from a file given with
+    /// -drive): null for QEMU's own, all zero, a chip without a MAC, and with APB_CTRL_DATE's bit 31 set an ESP32 of revision
+    /// 0 (ESP-IDF's efuse_hal_get_major_chip_version); <see cref="Esp32Revision3Efuse"/> for revision 3.
     /// </summary>
     public byte[]? Efuse { get; init; }
 
@@ -134,13 +140,6 @@ internal sealed record QemuOptions
     /// program (docs/hardware/net.md, "On the ESP32-S3 and ESP32": the listener reached through QEMU's hostfwd).
     /// </summary>
     public IReadOnlyList<(int Host, int Guest)> NicForwards { get; init; } = [];
-
-    /// <summary>
-    /// An SD card: the path of its disk image (<c>-drive if=sd,format=raw,file=...</c>), which QEMU's SD card model (hw/sd/sd.c)
-    /// serves behind the machine's SD/MMC host, writing to the file as the card is written; its size a power of 2. Null for
-    /// none, the slot empty.
-    /// </summary>
-    public string? SdCard { get; init; }
 
     /// <summary>
     /// An ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: a program that uses Wifi): both CPUs run (ESP-IDF starts

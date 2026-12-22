@@ -367,6 +367,11 @@
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
     { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+    // the protocols' examples on the Pico with runs of their own: a DMX sender, a TFT on three wires, and a page and a
+    // request over an ESP-AT modem and over a W5500; and the lists of the Pico's examples
+    { "paths": ["examples/pico-dmx-sender/**", "examples/pico-espat-web/**", "examples/pico-ethernet-page/**",
+        "examples/pico-tft-3wire/**"], "tests": ["ProtocolExampleTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
+        "LiveExampleTests", "PinWarningCheckTests"] },
     // wave 3's parts examples on the Pico (pack A's I2C parts, pack B's SPI parts, pack C's serial and bus parts): their
     // builds and runs with the simulated parts their READMEs give
     { "paths": ["examples/pico-battery-clock/**", "examples/pico-compass/**", "examples/pico-distance-light/**",
@@ -478,6 +483,8 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c3ChipSimulator.cs"], "tests": ["esp32c3", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
+    // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own
+    { "paths": ["tests/ChipSharp.Clocked/**"], "tests": ["components:"] },
     { "paths": ["tests/**"], "full": true },
 
     // how everything builds: every test
