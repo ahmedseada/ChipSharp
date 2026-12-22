@@ -501,6 +501,13 @@ public static partial class Simulation
         the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host; a part chipsim's shared devices do not
         have yet stops the run with a message.
 
+        chipsim rp2350 <image.uf2> runs an RP2350 board's image (the RP2350-Zero's) as tools/rp2350-sim/run.mjs runs it on
+        rp2350js, booted by Raspberry Pi's RP2350 boot ROM (A2's bootrom-combined.bin, which ChipSharp does not include:
+        the file CHIPSHARP_RP2350_BOOTROM names; chipsharp setup will fetch it in a later release), with run.mjs's options
+        (--ms, --uart0, --input 15=high, --send, --flash-file, --break, --uart-timing, --lcd) and run.mjs's lines. An option
+        that needs a block of the chip not ported yet (--i2c, --spi, --adc, --pin, --wave, --loop, --psram, the --usb-*
+        options, a --padauk with a supply from a pin or a measurement) stops the run with a message.
+
         chipsim attiny85 <image.hex> runs an ATtiny85 image (the chip on its own at 8 MHz, or --board digispark at
         16.5 MHz) as run.mjs --chip attiny85 runs it (tools/avr-sim/attiny85.mjs), with its options (--board, --clock,
         --console, --ms, --usart0, --input PB2=low, --adc PB4=2.5V, --i2c, --spi, --pin, --eeprom-file) and its lines:
@@ -845,6 +852,14 @@ public static partial class Simulation
                 using var utf8 = ReferenceEquals(output, Console.Out)
                     ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
                 return Rp2.Rp2040Run.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
+            }
+
+            if (arguments[0] == "rp2350")
+            {
+                // the RP2350: tools/rp2350-sim/run.mjs's options and lines (Rp2/Rp2350Run.cs), its standard output in UTF-8
+                using var utf8 = ReferenceEquals(output, Console.Out)
+                    ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
+                return Rp2.Rp2350Run.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
             }
 
             if (arguments[0] == "attiny85")
