@@ -196,7 +196,7 @@ ChipSharp.Hardware.Net needs the network's sockets, and ChipSharp has Wifi on th
    `Wifi`.
 3. **HTTP/1.1, MQTT 3.1.1 and SNTP clients** in `ChipSharp.Components`, in plain C# over `INetwork`, so they run over
    every backend.
-4. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md), whose API and check are already here.
+4. The Wi-Fi [access point](wifi-access-point.md) and [ESP-NOW](esp-now.md): on the PC as stand-ins so far; the ESP32-S3 and ESP32 boards next.
 5. `Net` on the PC under Linux, over the kernel's own sockets.
 
 Not in this round: TLS (HTTPS, MQTTS), which needs a certificate check, the time for it, and 25 to 32 KB of heap a
