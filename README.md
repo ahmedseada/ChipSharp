@@ -79,7 +79,7 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
   - **Components** ([`ChipSharp.Components`](docs/index.md#components)): [Displays](docs/components/displays.md) ·
     [LCD](docs/components/lcd.md) · [7-segment](docs/components/seven-segment.md) ·
     [I2C sensors](docs/components/i2c-sensors.md) · [I2C and SPI parts](docs/components/i2c-spi-parts.md) · [Multiplexers](docs/components/multiplexers.md) ·
-    [Clock (DS1307)](docs/components/ds1307.md) · [Clock (DS1302)](docs/components/ds1302.md) · [SD card and FAT](docs/components/sd-card-fat.md) ·
+    [Clock (DS1307)](docs/components/ds1307.md) · [Clock (DS1302)](docs/components/ds1302.md) · [SD card, FAT and exFAT](docs/components/sd-card-fat.md) ·
     [Pin, PWM and serial parts](docs/components/pin-pwm-serial-parts.md) · [Radio parts](docs/components/radio-parts.md) · [Bluetooth modules](docs/components/bluetooth-modules.md) ·
     [Timing-protocol parts](docs/components/timing-protocol-parts.md)
   - **Tools:** [The chipsharp command](docs/tools/chipsharp-command.md) · [Setting up the tools](docs/tools/setup.md) ·

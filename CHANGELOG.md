@@ -278,6 +278,19 @@
   (docs/hardware/names.md).
 - `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it
   took the digit's shape from `SevenSegment.Pattern(int)`, which stops at 9. Only programs that call `Digit` change.
+- `LcdPins` (new): a character LCD (HD44780) with no I2C backpack, its RS, E and D4 to D7 on six of the chip's pins, RW
+  on GND, and an optional pin for the backlight. It has `Lcd`'s members (`Write`, `Line`, `Clear`, `Character`,
+  `WriteCharacter`, `Backlight`), is a struct of 9 bytes with no heap, and waits by the datasheet's times at its slowest
+  oscillator, as the busy flag cannot be read. 4.4 KB on the Uno for text and a number. Checked in the simulated Uno,
+  Pico and RP2350; not yet tried on a real board. `Lcd` and every program that uses it are built as before, byte for
+  byte (docs/components/lcd.md#without-a-backpack-lcdpins).
+- `ExFat` (new): reads exFAT, what SD cards of 64 GB and more come formatted with and `Fat` refuses: mount, list, find,
+  open, read and seek, with long names, files over 4 GB and volumes up to 2 TB, over any `IBlockDevice` and a buffer of
+  512 bytes, with no heap. It never writes: `Create`, `Append`, `Write`, `Delete` and `CreateDirectory` are refused with
+  `FatError.ReadOnly`. A damaged volume gives `FatError.Damaged`, with no hang and no read outside it. Written from
+  Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
+  reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
+  volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
 
 - `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
   `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
@@ -857,6 +870,11 @@
 
 **Simulators**
 
+- `--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>` (new) in `tools/rp2040-sim`, `tools/rp2350-sim` and
+  `tools/avr-sim`: a character LCD on pins of its own, with no backpack. It prints its rows, a byte lost because the
+  display was busy, and a pulse shorter than the datasheet's (docs/hardware/simulator.md#pins-in-the-simulator).
+- `--spi <bus>=sdcard@<chip select pin>=<disk image>` (new) in the same three: an SD card in its SPI mode over a file, which
+  `SdCard`, `Fat` and `ExFat` run on (docs/hardware/simulator.md#buses-in-the-simulator).
 - chipsim's PFS154 is now one PDK14 chip of several to come: `Pdk14Chip` runs what a chip's model says
   (`Pdk14ChipModel`, one file a chip in `src/ChipSharp.Simulators/Pdk14/Models`: the PFS154's first): its program
   memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,

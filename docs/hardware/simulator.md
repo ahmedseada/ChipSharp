@@ -18,6 +18,7 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 1:0x68=ds1307`, `ds1307@2026-11-27T18:00:00`, `ds1307@halted` | A DS1307 real-time clock: its registers, RAM and clock-halt bit, counting with the simulated time from the PC's local time, from a date, or halted as a new one is; a write of the time prints `DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running` |
 | `--i2c 0:0x48=ads1115` | An ADS1115 16-bit analog-to-digital converter (`devices/ads1115.mjs`): its four registers, single-shot and continuous conversions at the data rate's time (8 to 860 a second), the six ranges, single and differential inputs; its inputs' voltages from `--adc` (below). Not in chipsim |
 | `--spi 0=mcp4822@17` | An MCP4822 two-channel 12-bit DAC with its chip select on GPIO 17 (`devices/mcp4822.mjs`): each write a line, `SPI0 MCP4822 A: code 2048, gain 2x, on: 2.048 V` or `SPI0 MCP4822 B: code 0, gain 1x, shut down`. Not in chipsim |
+| `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written. Not in chipsim |
 
 An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
 chip's analog pins: `--adc 0x48:A0=1.25V`, or `--adc 0x48:A1=0.6V@100ms` from a time on (printed then, `input: ADS1115
@@ -237,6 +238,7 @@ AVR's loop counted in cycles:
 | `--pin 16=ws2812` | WS2812B LEDs, 24 bits each (green, red, blue), held to the WS2812B-V5's table and the SK6812's |
 | `--pin 4=ws2812-classic` | The earlier WS2812B's, held to its table (a 1's low 600 ns at most) |
 | `--pin 3=sk6812rgbw` | SK6812RGBW LEDs, 32 bits each (red, green, blue, white) |
+| `--lcd 12,11,5,4,3,2=lcd1602` | In the three `run.mjs` (not `--chip attiny85`, not chipsim): a 16x2 (`lcd2004`: 20x4) character LCD with no backpack, its RS, E and D4 to D7 on those pins and RW on GND ([LcdPins](../components/lcd.md#without-a-backpack-lcdpins)); a seventh pin lights the backlight when high. It prints its rows as the LCD on a backpack does, as `LCD pins`, and once for each kind a pulse shorter than the HD44780's bus timing at 2.7 to 4.5 V: `LCD pins E high 125 ns: PWEH is at least 450 ns` (`tools/rp2040-sim/devices/lcd-pins.mjs`) |
 
 A bit is read by its high, as the LED does (longer than the middle between the longest 0 and the shortest 1: a 1); a
 low longer than the table's reset ends the frame, and the colours of the LEDs, the first first, are a line. With each
