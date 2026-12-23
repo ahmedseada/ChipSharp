@@ -97,7 +97,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         }
         """;
 
-    [EspIdfFact]
+    [EspIdfRiscvFact]
     [RunsLong]
     public async Task A_board_makes_its_network_leads_it_and_has_it_after_a_restart()
     {
@@ -128,7 +128,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
             "while Interrupts.Off holds the interrupts off: call it after Interrupts.Restore."], Program(two));
     }
 
-    [EspIdfFact]
+    [EspIdfRiscvFact]
     [RunsLong]
     public async Task An_end_devices_image_has_no_router_and_no_joiner_and_starts()
     {
@@ -155,7 +155,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         Assert.Equal(["kept False", "join False NoNetwork"], Program(run));
     }
 
-    [EspIdfFact]
+    [EspIdfRiscvFact]
     [RunsLong]
     public void A_program_with_Wifi_Bluetooth_LE_and_Thread_builds_with_the_radio_shared_and_fits()
     {

@@ -178,3 +178,33 @@ public sealed class EspIdfTheoryAttribute : TheoryAttribute
         }
     }
 }
+
+/// <summary>
+/// Like <see cref="EspIdfFactAttribute"/>, for an app of a RISC-V chip (the ESP32-C3, C5 and C6): skipped, with the build's
+/// reason, without Espressif's GCC for RISC-V too (<see cref="EspIdfRiscv.Missing"/>; chipsharp setup -t esp32c3-supermini
+/// --with-wifi installs it).
+/// </summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionFactDiscoverer", "ChipSharp.Tests")]
+public sealed class EspIdfRiscvFactAttribute : FactAttribute
+{
+    public EspIdfRiscvFactAttribute()
+    {
+        if (EspIdfRiscv.Missing is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}
+
+/// <summary>Like <see cref="EspIdfRiscvFactAttribute"/>, once per case, each case in a collection of its own.</summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
+public sealed class EspIdfRiscvTheoryAttribute : TheoryAttribute
+{
+    public EspIdfRiscvTheoryAttribute()
+    {
+        if (EspIdfRiscv.Missing is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}

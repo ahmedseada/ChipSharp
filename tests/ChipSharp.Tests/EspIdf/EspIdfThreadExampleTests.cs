@@ -49,7 +49,7 @@ public sealed partial class EspIdfThreadExampleTests(ITestOutputHelper output) :
         }
     }
 
-    [EspIdfFact]
+    [EspIdfRiscvFact]
     [RunsLong]
     public async Task The_example_builds_through_the_CLI_with_the_size_its_README_says()
     {
@@ -66,7 +66,7 @@ public sealed partial class EspIdfThreadExampleTests(ITestOutputHelper output) :
         Assert.True(Math.Abs(said - built) <= built * 0.05, $"the README says {said} KB, the build {built} KB");
     }
 
-    [EspIdfFact]
+    [EspIdfRiscvFact]
     [RunsLong]
     public async Task The_example_makes_a_network_hands_out_its_credentials_and_forgets_it_on_QEMUs_C6()
     {

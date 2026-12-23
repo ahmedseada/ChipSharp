@@ -104,7 +104,7 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
     /// says: the four images, the line that says it is an ESP-IDF app at 160 MHz, and the README's size that of this build
     /// within 5%.
     /// </summary>
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [MemberData(nameof(Names))]
     public async Task Each_example_builds_through_the_CLI_as_an_ESP_IDF_app_at_160_MHz_as_its_README_says(string example)
@@ -142,7 +142,7 @@ public sealed partial class EspIdfRiscvExampleTests(ITestOutputHelper output) : 
     /// prints the status from the timer event every 10 s. QEMU runs on the PC's clock, as the S3's example test does
     /// (Esp32s3ExampleTests.Wifi.cs says why).
     /// </summary>
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]

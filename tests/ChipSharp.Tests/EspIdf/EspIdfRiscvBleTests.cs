@@ -182,7 +182,7 @@ public sealed class EspIdfRiscvBleTests(ITestOutputHelper output) : IDisposable
     /// with the 64 KB heap beside Wi-Fi's and NimBLE's static memory (the ESP32's controller needed "heapWithWifi"; these
     /// chips' do not), within the 1.5 MB partition.
     /// </summary>
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]
