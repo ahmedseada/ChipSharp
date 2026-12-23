@@ -51,5 +51,7 @@
     <!-- the arithmetic helpers of ChipSharp's own code generator (the toolchain "padauk" only): their cells, and the
          product, quotient, remainder and shifts of 8, 16, 32 and 64 bits -->
     <EmbeddedResource Include="padauk_cs_*.s" LogicalName="%(Filename)%(Extension)" />
+    <!-- padauk_startup.c's start and stop in assembly, for the toolchain "padauk" -->
+    <EmbeddedResource Include="padauk_chip_init.s" LogicalName="padauk_chip_init.s" />
   </ItemGroup>
 </Project>

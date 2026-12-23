@@ -1,25 +1,19 @@
-using System.Diagnostics;
 using System.Globalization;
-using System.Text.RegularExpressions;
-using ChipSharp.Image.Hex;
 using ChipSharp.Runtime.Padauk;
 using ChipSharp.Simulators.Pdk14;
-using ChipSharp.Tests.Sdcc;
-using ChipSharp.Tests.Simulators;
-using ChipSharp.Tests.Support;
-using ChipSharp.Toolchain.Sdcc;
+using ChipSharp.Toolchain.Padauk;
 using Xunit.Abstractions;
 
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
 /// The arithmetic helpers of ChipSharp's own Padauk code generator (padauk_cs_*.s, docs/contributing/padauk-backend.md,
-/// "The arithmetic helpers"), on each core: every helper of 8, 16, 32 and 64 bits, assembled and linked with SDCC's
-/// sdaspdk13/14/15 and sdldpdk (stand-ins for ChipSharp's own assembler, which reads the same language), then called
-/// in chipsim's core with edge and random operands, against .NET's own result; and the stack each takes, as the
-/// document says. The words and cycles of each are written to the test's output.
+/// "The arithmetic helpers"), on each core: every helper of 8, 16, 32 and 64 bits, assembled and linked with ChipSharp's
+/// own assembler and linker (src/ChipSharp.Toolchain.Padauk), then called in chipsim's core with edge and random
+/// operands, against .NET's own result; and the stack each takes, as the document says. The words and cycles of each
+/// are written to the test's output.
 /// </summary>
-public sealed partial class PadaukHelperTests(ITestOutputHelper output) : IDisposable
+public sealed class PadaukHelperTests(ITestOutputHelper output)
 {
     /// <summary>The operations, each a helper of 8, 16, 32 and 64 bits: __cs_&lt;operation&gt;&lt;bits&gt;.</summary>
     private static readonly string[] Operations = ["mul", "divu", "modu", "divs", "mods", "shl", "shru", "shrs"];
@@ -29,13 +23,6 @@ public sealed partial class PadaukHelperTests(ITestOutputHelper output) : IDispo
     {
         ["mul"] = 2, ["divu"] = 2, ["modu"] = 4, ["divs"] = 8, ["mods"] = 8, ["shl"] = 2, ["shru"] = 2, ["shrs"] = 2,
     };
-
-    private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
-
-    public void Dispose()
-    {
-        Scratch.Delete(_scratch);
-    }
 
     [Fact]
     public void The_helpers_are_in_the_library_for_the_toolchain_padauk_only()
@@ -56,7 +43,7 @@ public sealed partial class PadaukHelperTests(ITestOutputHelper output) : IDispo
     /// every count for the shifts. The result in __cs_x is .NET's, the bytes of x above the width are untouched, and the
     /// stack never goes deeper than the document says.
     /// </summary>
-    [SdccTheory]
+    [Theory]
     [InlineData(13)]
     [InlineData(14)]
     [InlineData(15)]
@@ -141,98 +128,45 @@ public sealed partial class PadaukHelperTests(ITestOutputHelper output) : IDispo
     }
 
     /// <summary>
-    /// Every helper file and a harness of p (SDCC's pseudo-register, at RAM 0) assembled with sdaspdk&lt;core&gt; as a
-    /// build assembles (-plosgffw), linked with sdldpdk (code from word 1, RAM from byte 2), and loaded into chipsim's
-    /// core.
+    /// Every helper file and a harness of p (the pseudo-register, at RAM 0, which the start-up defines) assembled with
+    /// ChipSharp's own assembler for <paramref name="core"/> and linked with its linker, then loaded into chipsim's core.
     /// </summary>
-    private HelperImage Build(int core)
+    private static HelperImage Build(int core)
     {
-        var folder = Path.Combine(_scratch, "pdk" + core.ToString(CultureInfo.InvariantCulture));
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "harness.s"), """
-                .module harness
-                .globl p
-                .area PREG (ABS)
-                .org 0x00
-            p::
-                .ds 2
-                .area HEADER (ABS)
-                .org 0x0000
-                stopsys
-                .area CODE
-                .area DATA
-
-            """);
-        List<string> objects = ["harness.rel"];
-        foreach (var name in PadaukRuntime.HelperFileNames)
-        {
-            File.WriteAllText(Path.Combine(folder, name), PadaukRuntime.Source(name).Content);
-            objects.Add(Path.ChangeExtension(name, ".rel"));
-        }
-
-        foreach (var source in objects.Select(rel => Path.ChangeExtension(rel, ".s")))
-        {
-            Run(folder, "sdaspdk" + core.ToString(CultureInfo.InvariantCulture), "-plosgffw", Path.ChangeExtension(source, ".rel"),
-                source);
-        }
-
-        Run(folder, "sdldpdk", ["-muwx", "-i", "helpers.ihx", "-b", "CODE=0x0002", "-b", "DATA=0x0002", .. objects, "-e"]);
-        var symbols = SdccPrograms.MapSymbols(Path.Combine(folder, "helpers.map"));
         var pdk = PdkCore.All.Single(each => each.Number == core);
+        var assembler = new PdkAssembler(pdk);
+        List<PdkLinkInput> inputs =
+        [
+            new(assembler.Assemble("harness.s", "    .module harness\n    .area PREG\np::\n    .ds 2\n")),
+            .. PadaukRuntime.HelperFileNames.Select(name => new PdkLinkInput(assembler.Assemble(name, PadaukRuntime.Source(name).Content))),
+        ];
+        var program = new PdkLinker(pdk).Link(inputs);
         var rom = Enumerable.Repeat(pdk.BlankWord, pdk.ProgramWords).ToArray();
-        foreach (var (address, data) in IntelHexFile.Read(Path.Combine(folder, "helpers.ihx")).Blocks)
+        for (var i = 0; i < program.Image.Count; i++)
         {
-            for (var i = 0; i + 1 < data.Length; i += 2)
-            {
-                rom[(address + i) / 2] = (ushort)(data[i] | data[i + 1] << 8);
-            }
+            rom[i] = program.Image[i] ?? pdk.BlankWord;
         }
 
-        // each helper's words: its file's CODE, as the assembler's symbol table gives it (hexadecimal bytes)
+        // each helper's words: its file's CODE
         var words = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var name in PadaukRuntime.HelperFileNames.Where(name => name != "padauk_cs_cells.s"))
+        foreach (var placement in program.Placements.Where(placement => placement.Area == "CODE"))
         {
-            var size = CodeSize().Match(File.ReadAllText(Path.Combine(folder, Path.ChangeExtension(name, ".sym"))));
-            var bytes = int.Parse(size.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            var bits = name[(name.IndexOfAny("0123456789".ToCharArray()))..^2];
-            foreach (var operation in Operations.Where(operation => name.Contains("_" + operation, StringComparison.Ordinal)
-                || (operation == "modu" && name.Contains("_divu", StringComparison.Ordinal))
-                || (operation == "mods" && name.Contains("_divs", StringComparison.Ordinal))))
+            var name = Path.GetFileNameWithoutExtension(placement.File);
+            var bits = name[name.IndexOfAny("0123456789".ToCharArray())..];
+            foreach (var operation in Operations.Where(operation => name.EndsWith("_" + operation + bits, StringComparison.Ordinal)
+                || (operation == "modu" && name.EndsWith("_divu" + bits, StringComparison.Ordinal))
+                || (operation == "mods" && name.EndsWith("_divs" + bits, StringComparison.Ordinal))))
             {
-                words["__cs_" + operation + bits] = bytes / 2;
+                words["__cs_" + operation + bits] = placement.Size;
             }
         }
 
-        return new HelperImage(new Pdk14Cpu(rom, new byte[pdk.RamBytes], new NoIo(), pdk), symbols, words);
+        return new HelperImage(new Pdk14Cpu(rom, new byte[pdk.RamBytes], new NoIo(), pdk),
+            program.Symbols.ToDictionary(symbol => symbol.Key, symbol => symbol.Value.Address), words);
     }
-
-    /// <summary>Runs one of SDCC's tools in <paramref name="folder"/>; fails the test with what it printed if it fails.</summary>
-    private static void Run(string folder, string tool, params string[] arguments)
-    {
-        var bin = Path.GetDirectoryName(new SdccToolchain().FindSdcc())!;
-        var start = new ProcessStartInfo(Path.Combine(bin, tool + (OperatingSystem.IsWindows() ? ".exe" : "")))
-        {
-            WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
-        };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start)!;
-        var printed = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0 && !printed.Result.Contains("Undefined", StringComparison.Ordinal),
-            $"{tool} {string.Join(' ', arguments)}:\n{printed.Result}{errors}");
-    }
-
-    /// <summary>"   2 CODE       size     3A   flags    0": an area's size in a .sym file.</summary>
-    [GeneratedRegex(@"\bCODE\s+size\s+([0-9A-F]+)")]
-    private static partial Regex CodeSize();
 
     /// <summary>The helpers linked, in chipsim's core, called one at a time as the code generator calls them.</summary>
-    private sealed class HelperImage(Pdk14Cpu cpu, IReadOnlyDictionary<string, ulong> symbols, IReadOnlyDictionary<string, int> words)
+    private sealed class HelperImage(Pdk14Cpu cpu, IReadOnlyDictionary<string, int> symbols, IReadOnlyDictionary<string, int> words)
     {
         /// <summary>Where the stack starts for a call: above the cells, room for the deepest helper below the RAM's end.</summary>
         private const int StackBase = 32;
@@ -247,7 +181,7 @@ public sealed partial class PadaukHelperTests(ITestOutputHelper output) : IDispo
         public (ulong Result, int Cycles, int Depth) Call(string helper, ulong x, ulong y, int count, int bits)
         {
             var ram = cpu.Ram;
-            int cellX = (int)symbols["__cs_x"], cellY = (int)symbols["__cs_y"];
+            int cellX = symbols["__cs_x"], cellY = symbols["__cs_y"];
             var keep = bits == 64 ? 0 : 0x9C9C9C9C9C9C9C9CUL & ~((1UL << bits) - 1);
             for (var i = 0; i < 8; i++)
             {
@@ -259,7 +193,7 @@ public sealed partial class PadaukHelperTests(ITestOutputHelper output) : IDispo
             ram[StackBase] = 0;
             ram[StackBase + 1] = 0;
             cpu.Sp = (byte)(StackBase + 2);
-            cpu.Pc = (int)(symbols[helper] / 2);
+            cpu.Pc = symbols[helper];
             cpu.A = (byte)count;
             cpu.Flags = 0x0f;
             int cycles = 2, depth = 2;
