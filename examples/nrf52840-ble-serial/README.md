@@ -38,7 +38,7 @@ chipsharp flash bin\Release\net10.0\Nrf52840BleSerial.dll -t nrf52840-supermini
 (or `-t nrf52840-supermini-usb` in both, for the console on the USB port). The program calls `BleSerial`, so `build`
 links it for the SoftDevice (`nrf52840-supermini: linked for Nordic's SoftDevice S140 6.1.1, as the program uses
 Bluetooth LE ...`): its RAM starts at 0x20003000, above the SoftDevice's. It writes
-`chipsharp-output\nrf52840-supermini\Nrf52840BleSerial.uf2` and says what it takes: **23.2 KB** of the 784 KB of flash
+`chipsharp-output\nrf52840-supermini\Nrf52840BleSerial.uf2` and says what it takes: **22.8 KB** of the 784 KB of flash
 the bootloader leaves and **2.2 KB** of the 244 KB of RAM the SoftDevice leaves (28.8 KB and 2.8 KB for
 `nrf52840-supermini-usb`, its USB console among them). `flash` builds it and copies the .uf2 onto the board's `NICENANO`
 drive (double-tap the reset button first; a ChipSharp program built for the USB console board is rebooted into the

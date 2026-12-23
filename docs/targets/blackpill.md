@@ -246,7 +246,7 @@ blackpill-f411` (`-t blackpill-f411-usb` for `blackpill-usb-serial`) in their fo
 | `blackpill-adc-pwm` | a knob on PA1 (ADC1) sets an LED's brightness on PA8 (TIM1's PWM) | 9.9 KB, 108 bytes |
 | `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.8 KB, 280 bytes + heap |
 | `blackpill-spi-shift-register` | a 74HC595 on SPI1 counts 0 to 9 on a 7-segment digit | 6.7 KB, 64 bytes |
-| `blackpill-storage` | a boot count kept in the chip's flash (sectors 6 and 7) with Settings | 11.0 KB, 64 bytes |
+| `blackpill-storage` | a boot count kept in the chip's flash (sectors 6 and 7) with Settings | 10.3 KB, 64 bytes |
 | `blackpill-usb-serial` | a command prompt on the board's own USB-C port (`-t blackpill-f411-usb`): on, off, status | 9.9 KB, 808 bytes |
 
 In Renode, `blackpill-storage` counts its starts across resets of the core (the STM32F4's flash interface), and

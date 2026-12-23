@@ -31,11 +31,11 @@ chipsharp build bin\Release\net10.0\Ch32v003Storage.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003Storage.dll -t ch32v003-evt
 ```
 
-It takes **9.0 KB** of the 16 KB of flash and **48 bytes** of the 2 KB of SRAM; `build` says where the area is:
+It takes **8.4 KB** of the 16 KB of flash and **48 bytes** of the 2 KB of SRAM; `build` says where the area is:
 
 ```
-flash 9.0 KB of 16 KB (56.0%), SRAM 48 bytes of 2 KB (stack 512 bytes reserved)
-storage 7 KB: flash 0x8002400-0x8003fff, erased 64 bytes at a time
+flash 8.4 KB of 16 KB (52.3%), SRAM 48 bytes of 2 KB (stack 512 bytes reserved)
+storage 7.6 KB: flash 0x8002180-0x8003fff, erased 64 bytes at a time
 ```
 
 `flash` writes it through a WCH-LinkE with ChipSharp's own client (`wch-link`; `--flasher wlink` runs wlink instead),

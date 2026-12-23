@@ -34,11 +34,11 @@ chipsharp build bin\Release\net10.0\PicoStorage.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoStorage.dll -t pico
 ```
 
-It takes **10.1 KB** of the Pico's 2 MB of flash and **640 bytes** of its 264 KB of RAM; `build` says where the area
+It takes **9.3 KB** of the Pico's 2 MB of flash and **640 bytes** of its 264 KB of RAM; `build` says where the area
 is:
 
 ```
-flash 10.1 KB of 2048 KB (0.5%), RAM 640 bytes of 264 KB (stack 8 KB reserved)
+flash 9.3 KB of 2048 KB (0.5%), RAM 640 bytes of 264 KB (stack 8 KB reserved)
 storage 2036 KB: flash 0x10003000-0x101fffff, erased 4096 bytes at a time
 ```
 

@@ -24,7 +24,7 @@ chipsharp build bin\Release\net10.0\ProMicroStorage.dll -t promicro
 chipsharp flash bin\Release\net10.0\ProMicroStorage.dll -t promicro
 ```
 
-It takes **17.0 KB** of the Pro Micro's 28 KB of flash and **599 bytes** of its 2.5 KB of RAM (`build` says `flash 17.0 KB of 28 KB (60.8%), RAM 599 bytes of 2.5 KB (stack 512 bytes reserved)`), most of both `Settings`' and the USB console's. `build` prints a third line too, where the data is kept: the whole 1 KB EEPROM, a byte at a time. `flash` resets the board into Caterina through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial), as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes Caterina's port as it appears. Caterina writes the flash only, so flashing again leaves the count as it was.
+It takes **15.5 KB** of the Pro Micro's 28 KB of flash and **599 bytes** of its 2.5 KB of RAM (`build` says `flash 15.5 KB of 28 KB (55.2%), RAM 599 bytes of 2.5 KB (stack 512 bytes reserved)`), most of both `Settings`' and the USB console's. `build` prints a third line too, where the data is kept: the whole 1 KB EEPROM, a byte at a time. `flash` resets the board into Caterina through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial), as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes Caterina's port as it appears. Caterina writes the flash only, so flashing again leaves the count as it was.
 
 ## On the board
 

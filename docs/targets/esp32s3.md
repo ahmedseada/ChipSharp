@@ -235,7 +235,7 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 | `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 25.1 KB, 31.3 KB + heap |
 | `esp32s3-adc-pwm` | A potentiometer on GPIO 2 (ADC1) sets the brightness of the LED on GPIO 4 (`Pwm.Duty` at 1 kHz) and prints each change of 0.1 V (`Adc.Volts`); `pico-adc-pwm` with the S3's pins | 17.3 KB, 19.2 KB |
 | `esp32s3-spi-shift-register` | A 74HC595 on GP-SPI2 (SCK 12, MOSI 11, the latch on 10) counts 0 to 9 on a 7-segment digit; `pico-spi-shift-register` with the S3's pins | 7.6 KB, 9.1 KB |
-| `esp32s3-storage` | A boot count kept in the flash with `Settings.GetInt` and `SetInt`, printed at each start; run in Espressif's QEMU, booted twice from one flash file (chipsim's S3 does not have the ROM's flash functions) | 13.6 KB, 15.4 KB |
+| `esp32s3-storage` | A boot count kept in the flash with `Settings.GetInt` and `SetInt`, printed at each start; run in Espressif's QEMU, booted twice from one flash file (chipsim's S3 does not have the ROM's flash functions) | 13.1 KB, 14.8 KB |
 
 The last three run as their READMEs show: `esp32s3-adc-pwm` and `esp32s3-spi-shift-register` in chipsim (the knob given
 with `--adc GPIO2=...`, the 74HC595 with `--spi 0=74hc595@GPIO10`), `esp32s3-storage` in Espressif's QEMU, where two

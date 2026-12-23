@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\Attiny85Storage.dll -t attiny85
 chipsharp flash bin\Release\net10.0\Attiny85Storage.dll -t attiny85 --port COM5
 ```
 
-It takes **4.8 KB** of the ATtiny85's 8 KB of flash and **67 bytes** of its 512 bytes of RAM (`build` says `flash 4.8 KB of 8 KB (60.6%), RAM 67 bytes of 512 bytes (stack 256 bytes reserved)`). `build` prints a third line too, where the data is kept: the whole 512-byte EEPROM, a byte at a time. `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says; through a USBASP, `--programmer usbasp` in place of `--port COM5`. Through ISP the chip is erased before it is written, and the chip erase takes the EEPROM with it (unless the EESAVE fuse is set, which ChipSharp never writes): after each upload the count starts again at 1.
+It takes **4.5 KB** of the ATtiny85's 8 KB of flash and **67 bytes** of its 512 bytes of RAM (`build` says `flash 4.5 KB of 8 KB (56.7%), RAM 67 bytes of 512 bytes (stack 256 bytes reserved)`). `build` prints a third line too, where the data is kept: the whole 512-byte EEPROM, a byte at a time. `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says; through a USBASP, `--programmer usbasp` in place of `--port COM5`. Through ISP the chip is erased before it is written, and the chip erase takes the EEPROM with it (unless the EESAVE fuse is set, which ChipSharp never writes): after each upload the count starts again at 1.
 
 ## On the chip
 
@@ -62,7 +62,7 @@ chipsharp build bin\Release\net10.0\Attiny85Storage.dll -t digispark
 chipsharp flash bin\Release\net10.0\Attiny85Storage.dll -t digispark
 ```
 
-It takes **5.0 KB** of the Digispark's 5.9 KB of flash and **68 bytes** of its 512 bytes of RAM (`build` says `flash 5.0 KB of 5.9 KB (85.5%), RAM 68 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it with ChipSharp's own client of the micronucleus bootloader: **unplug the Digispark, run `flash`, then plug it in** (within 60 s), as `examples/digispark-blink` says. micronucleus writes the flash only, so the count goes on across uploads. Each plug-in is a start-up: micronucleus waits some 6 s, then the program blinks the new count. In the simulator, at the Digispark's 16.5 MHz, twice:
+It takes **4.7 KB** of the Digispark's 5.9 KB of flash and **68 bytes** of its 512 bytes of RAM (`build` says `flash 4.7 KB of 5.9 KB (80.2%), RAM 68 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it with ChipSharp's own client of the micronucleus bootloader: **unplug the Digispark, run `flash`, then plug it in** (within 60 s), as `examples/digispark-blink` says. micronucleus writes the flash only, so the count goes on across uploads. Each plug-in is a start-up: micronucleus waits some 6 s, then the program blinks the new count. In the simulator, at the Digispark's 16.5 MHz, twice:
 
 ```
 chipsim attiny85 chipsharp-output\digispark\Attiny85Storage.hex --board digispark --ms 1500 --eeprom-file chipsharp-output\digispark\eeprom.bin

@@ -272,7 +272,7 @@ so three of its segments go on 2 and 12 (strapping pins pulled down at reset, wh
 | `esp32-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 21 and 22), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 27.4 KB, 6.7 KB + heap |
 | `esp32-adc-pwm` | A potentiometer on GPIO 32 (ADC1) sets the brightness of the LED on GPIO 23 (`Pwm.Duty` at 1 kHz) and prints each change of 0.1 V (`Adc.Volts`); `pico-adc-pwm` with the ESP32's pins | 17.0 KB, 2.2 KB |
 | `esp32-spi-shift-register` | A 74HC595 on SPI3 (SCK 18, MOSI 23, the latch on 19) counts 0 to 9 on a 7-segment digit; `pico-spi-shift-register` with the ESP32's pins | 7.5 KB, 1.8 KB |
-| `esp32-storage` | A boot count kept in the flash with `Settings.GetInt` and `SetInt`, printed at each start; run in Espressif's QEMU, booted twice from one flash file (chipsim's ESP32 does not have the ROM's flash functions) | 12.9 KB, 1.8 KB |
+| `esp32-storage` | A boot count kept in the flash with `Settings.GetInt` and `SetInt`, printed at each start; run in Espressif's QEMU, booted twice from one flash file (chipsim's ESP32 does not have the ROM's flash functions) | 12.4 KB, 1.6 KB |
 
 The heap is 256 KB of DRAM beside what the table says. The first ten are each proved in chipsim's `esp32` by its test
 (`tests/ChipSharp.Tests/Xtensa/Esp32ExampleTests.cs`): the pins' times, the button's presses, the console's lines and

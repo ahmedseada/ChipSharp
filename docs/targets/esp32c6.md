@@ -184,7 +184,7 @@ own RGB LED; the last three are the standard set's knob, shift register and boot
 | `esp32c6-rgb-led` | The board's own WS2812 RGB LED (GPIO 8) cycles six colours, through the RMT (`Ws2812Pin`); a 16-LED ring with two numbers changed | 5.0 KB, 5.3 KB |
 | `esp32c6-adc-pwm` | A potentiometer on GPIO 3 (ADC1) sets an LED's brightness on GPIO 18 (PWM at 1 kHz); each 0.1 V on the console | 13.5 KB, 13.9 KB |
 | `esp32c6-spi-shift-register` | A 74HC595 on SPI (SCK 7, data 6, latch 2) counts 0-9 on a 7-segment digit | 5.8 KB, 6.0 KB |
-| `esp32c6-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 10.3 KB, 10.8 KB |
+| `esp32c6-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 9.6 KB, 10.1 KB |
 
 ## The ESP32-C6 in chipsim
 

@@ -19,7 +19,7 @@ chipsharp flash bin\Release\net10.0\BluePillStorage.dll -t bluepill
 `build` writes `chipsharp-output\bluepill\BluePillStorage.elf` and says what it takes, and where Storage's area is (the flash after the program, to the end of the 64 KB):
 
 ```
-flash 10.8 KB of 64 KB (16.9%), SRAM 64 bytes of 20 KB (stack 4 KB reserved)
+flash 10.4 KB of 64 KB (16.2%), SRAM 64 bytes of 20 KB (stack 4 KB reserved)
 storage 53 KB: flash 0x8002c00-0x800ffff, erased 1024 bytes at a time
 ```
 

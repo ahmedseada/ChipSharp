@@ -357,7 +357,7 @@ both targets, its README with a section for each, the LED on PB1 (the Digispark'
 | `attiny85-adc-pwm` | a potentiometer on PB2 (ADC1) sets the LED's brightness on PB1 (Timer1's PWM): the reading is the pulse in microseconds of a 1024 us period; nothing printed, as a console line would not fit the Digispark | 5.3 KB, 32 bytes | 5.6 KB, 33 bytes |
 | `attiny85-i2c-lcd1602` | a title and a count on a 16x2 LCD at address 39, I2C on the USI (SDA PB0, SCL PB2) | 6.8 KB, 74 bytes | does not fit: 7.0 KB asked, 1.2 KB more than 5.9 KB |
 | `attiny85-spi-shift-register` | 0 to 9 on a 7-segment digit through a 74HC595 on the USI's SPI (DS PB1, SHCP PB2), the latch on PB0 | 4.7 KB, 25 bytes | 4.8 KB, 26 bytes |
-| `attiny85-storage` | the start-ups counted in a byte of the EEPROM (`Storage` on its own) and blinked on the LED; an ISP upload erases the EEPROM, a micronucleus upload does not | 4.8 KB, 67 bytes | 5.0 KB, 68 bytes |
+| `attiny85-storage` | the start-ups counted in a byte of the EEPROM (`Storage` on its own) and blinked on the LED; an ISP upload erases the EEPROM, a micronucleus upload does not | 4.5 KB, 67 bytes | 4.7 KB, 68 bytes |
 
 ## The ATtiny85 in the simulator
 

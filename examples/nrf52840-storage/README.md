@@ -19,7 +19,7 @@ chipsharp flash bin\Release\net10.0\Nrf52840Storage.dll -t nrf52840-supermini
 `build` writes `chipsharp-output\nrf52840-supermini\Nrf52840Storage.uf2` and says what it takes, and where Storage's area is (the flash after the program, to the bootloader):
 
 ```
-flash 10.5 KB of 784 KB (1.3%), RAM 64 bytes of 256.0 KB (stack 8 KB reserved)
+flash 10.1 KB of 784 KB (1.3%), RAM 64 bytes of 256.0 KB (stack 8 KB reserved)
 storage 812 KB: flash 0x29000-0xf3fff, erased 4096 bytes at a time
 ```
 

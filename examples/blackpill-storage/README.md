@@ -19,7 +19,7 @@ chipsharp flash bin\Release\net10.0\BlackPillStorage.dll -t blackpill-f411
 `build` writes `chipsharp-output\blackpill-f411\BlackPillStorage.elf` and says what it takes, and where Storage's area is (the 128 KB sectors 5 to 7):
 
 ```
-flash 11.0 KB of 512 KB (2.1%), SRAM 64 bytes of 128 KB (stack 8 KB reserved)
+flash 10.3 KB of 512 KB (2.0%), SRAM 64 bytes of 128 KB (stack 8 KB reserved)
 storage 384 KB: flash 0x8020000-0x807ffff, erased 131072 bytes at a time
 ```
 

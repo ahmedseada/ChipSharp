@@ -22,7 +22,7 @@ chipsharp build bin\Release\net10.0\NanoStorage.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoStorage.dll -t nano
 ```
 
-It takes **14.8 KB** of the Nano's 30 KB of flash and **578 bytes** of its 2 KB of RAM (`build` says `flash 14.8 KB of 30 KB (49.3%), RAM 578 bytes of 2 KB (stack 512 bytes reserved)`), most of both `Settings`'. `build` prints a third line too, where the data is kept: the whole 1 KB EEPROM, a byte at a time. `flash` uploads `NanoStorage.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **13.2 KB** of the Nano's 30 KB of flash and **578 bytes** of its 2 KB of RAM (`build` says `flash 13.2 KB of 30 KB (44.1%), RAM 578 bytes of 2 KB (stack 512 bytes reserved)`), most of both `Settings`'. `build` prints a third line too, where the data is kept: the whole 1 KB EEPROM, a byte at a time. `flash` uploads `NanoStorage.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoStorage.dll -t nano-old-bootloader

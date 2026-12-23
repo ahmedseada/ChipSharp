@@ -32,7 +32,7 @@ What each takes, over the program's own calls of `Spi` or `Uart`:
 |---|---|---|---|---|---|---|---|
 | `Rc522` | 4556 | 5986 | 4244 | 4368 | 5708 (316) | 5656 (304) | does not fit |
 | `Nrf24` | 3528 | 3346 | 3448 | 3480 | 4448 (132) | 4456 (120) | does not fit |
-| `EspAt`, joining only | 3496 | 7564 (91) | 4156 (48) | 4608 (48) | 4780 (500) | 4780 (500) | does not fit |
+| `EspAt`, joining only | 3060 | 6716 (83) | 3864 (40) | 3920 (40) | 4088 (492) | 4088 (480) | does not fit |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
@@ -326,13 +326,13 @@ More than joining only, in the table [above](#radio-parts-what-they-share):
 
 | A program that also has | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | nRF52840 |
 |---|---|---|---|---|---|---|---|
-| A TCP connection by name, one `Write` and one `Read` | 5340 | 7390 (80) | 6204 (104) | 6060 (100) | 6348 (456) | 6344 (440) | 5624 (96) |
-| And a server, UDP and `Remote` | 10492 | 10888 (83) | does not fit | 11372 (100) | 12956 (616) | 12972 (604) | 11320 (104) |
+| A TCP connection by name, one `Write` and one `Read` | 5352 | 7418 (80) | 6176 (96) | 6052 (92) | 6352 (456) | 6308 (460) | 5520 (96) |
+| And a server, UDP and `Remote` | 10512 | 10922 (83) | does not fit | 11344 (96) | 12992 (612) | 12956 (620) | 11296 (96) |
 
-With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 23.8 KB, `HttpClient`
-with three GETs and a POST 29.7 KB, `MqttClient` with a subscription 31.0 KB, each with under 300 bytes of static RAM
+With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 23.2 KB, `HttpClient`
+with three GETs and a POST 29.1 KB, `MqttClient` with a subscription 30.4 KB, each with under 300 bytes of static RAM
 and at most 770 bytes of stack. Printing the whole date (`Console.WriteLine(DateTime.UtcNow)`) after `Sntp.Sync`
-makes that 26.5 KB. So one of them fits an Uno, with little beside it; a Pico has room for all.
+makes that 25.9 KB. So one of them fits an Uno, with little beside it; a Pico has room for all.
 
 Only what a program calls is compiled: one that only joins has nothing of networking, and one with connections of its own
 alone nothing of UDP or a server.

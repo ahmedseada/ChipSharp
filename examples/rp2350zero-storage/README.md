@@ -29,7 +29,7 @@ chipsharp flash bin\Release\net10.0\Rp2350ZeroStorage.dll -t rp2350-zero
 `build` writes `chipsharp-output\rp2350-zero\Rp2350ZeroStorage.uf2` and says where the area is:
 
 ```
-flash 11.9 KB of 4096 KB (0.3%), RAM 680 bytes of 520 KB (stack 8 KB reserved)
+flash 11.3 KB of 4096 KB (0.3%), RAM 680 bytes of 520 KB (stack 8 KB reserved)
 storage 4084 KB: flash 0x10003000-0x103fffff, erased 4096 bytes at a time
 ```
 
