@@ -140,7 +140,7 @@ public static partial class OpenThreadSources
             // smaller than the program's -O2: it is most of the program, and nothing in it is in a hurry but the radio driver
             "-Os", "-w",
             $"-DOPENTHREAD_FTD={(parts.Router ? 1 : 0)}", $"-DOPENTHREAD_MTD={(parts.Router ? 0 : 1)}", "-DOPENTHREAD_RADIO=0",
-            $"-DCHIPSHARP_THREAD_CODES={(parts.Codes ? 1 : 0)}",
+            $"-DCHIPSHARP_THREAD_CODES={(parts.Codes ? 1 : 0)}", $"-DCHIPSHARP_THREAD_ADDS={(parts.Adds ? 1 : 0)}",
             "-DPACKAGE_NAME=\"OPENTHREAD\"", "-DPACKAGE_VERSION=\"cbb66cc0\"",
             // instance_api.cpp puts the day and the time of the build here when nothing says otherwise: the same program would
             // be another image each time

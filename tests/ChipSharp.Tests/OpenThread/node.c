@@ -12,13 +12,14 @@
 //
 //   has | state | error | address | leave | forget | close | export
 //   create <name> <ms> | join <role> <ms> | code <code> <role> <ms> | import <hex> | open <port>
+//   add <code> <ms>
 //   send <address> <port> [hex]      the address, or "all" and "routers"
 //   receive <ms>                     waits that long for a message: its length, address, port and bytes; -1 for none
 //   wait <ms>                        lets that time pass on OpenThread's clock
 //   until <state> <ms>               waits that long for the state: the state it is in at the end
 //
 // And what no ChipSharp program can do, for the other side of a test, with OpenThread's own functions:
-//   admit <code>                     lets in every board with this joining code, as someone's commissioner
+//   admit <code>                     lets in every board with this joining code, as someone's app does, until the program ends
 //   hurry                            becomes a router within a second when the network wants one (it takes up to two minutes)
 
 #define _GNU_SOURCE
@@ -45,6 +46,7 @@ int32_t ChipSharp_Runtime_ThreadHasNetwork(void);
 int32_t ChipSharp_Runtime_ThreadCreate(const uint8_t *name, int32_t count, int32_t timeout);
 int32_t ChipSharp_Runtime_ThreadJoin(int32_t role, int32_t timeout);
 int32_t ChipSharp_Runtime_ThreadJoinWithCode(const uint8_t *code, int32_t count, int32_t role, int32_t timeout);
+int32_t ChipSharp_Runtime_ThreadAddWithCode(const uint8_t *code, int32_t count, int32_t timeout);
 int32_t ChipSharp_Runtime_ThreadImport(const uint8_t *credentials, int32_t count);
 int32_t ChipSharp_Runtime_ThreadExport(uint8_t *credentials, int32_t count);
 void ChipSharp_Runtime_ThreadLeave(void);
@@ -364,6 +366,10 @@ static void command(char *line)
     {
         result(ChipSharp_Runtime_ThreadJoinWithCode((const uint8_t *)words[1], (int32_t)strlen(words[1]), number(words[2]),
             number(words[3])));
+    }
+    else if (strcmp(name, "add") == 0 && count == 3)
+    {
+        result(ChipSharp_Runtime_ThreadAddWithCode((const uint8_t *)words[1], (int32_t)strlen(words[1]), number(words[2])));
     }
     else if (strcmp(name, "import") == 0 && count == 2)
     {

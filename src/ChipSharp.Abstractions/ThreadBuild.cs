@@ -91,6 +91,7 @@ public static class ThreadBuild
         var block = settings[Key]!.AsObject();
         block["router"] = parts.Router ? "true" : "false";
         block["codes"] = parts.Codes ? "true" : "false";
+        block["adds"] = parts.Adds ? "true" : "false";
         settings["storage"]!["to"] = Hex(from);
         if (settings["link"] is not JsonObject link || link["flags"] is not JsonArray flags)
         {
@@ -141,7 +142,8 @@ public static class ThreadBuild
 
     /// <summary>What of OpenThread <paramref name="target"/>'s copy (<see cref="On"/>) was made for.</summary>
     public static EspIdfThread Parts(TargetDescription target) =>
-        new(Text(target, "router") is not "false", Text(target, "codes") is not "false");
+        new(Text(target, "router") is not "false", Text(target, "codes") is not "false",
+            Text(target, "adds") is not "false");
 
     /// <summary>
     /// The flash OpenThread keeps its settings in: from <c>"thread.settings"</c> to the end of the target's Storage area

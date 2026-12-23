@@ -1088,6 +1088,10 @@ chipsharp_i32 ChipSharp_Runtime_ThreadJoin(chipsharp_i32 role, chipsharp_i32 tim
 // text that is no code), then joined in this role; 1 once in it.
 chipsharp_i32 ChipSharp_Runtime_ThreadJoinWithCode(const chipsharp_u8 *code, chipsharp_i32 code_count, chipsharp_i32 role, chipsharp_i32 timeout);
 
+// ThreadNetwork.AddWithCode: a board that joins by this code (as above) let into the network this board is in, one, within
+// timeout milliseconds; 1 once it has the network's credentials.
+chipsharp_i32 ChipSharp_Runtime_ThreadAddWithCode(const chipsharp_u8 *code, chipsharp_i32 code_count, chipsharp_i32 timeout);
+
 // ThreadNetwork.HasNetwork: 1 when the board keeps a network's credentials.
 chipsharp_i32 ChipSharp_Runtime_ThreadHasNetwork(void);
 

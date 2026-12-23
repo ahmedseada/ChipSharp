@@ -65,11 +65,11 @@ internal static class ThreadRules
     }
 
     /// <summary>
-    /// A warning for each place in the program's own <paramref name="methods"/> that gives ThreadNetwork.Import or
-    /// JoinWithCode a text written in the program (<see cref="WrittenTexts"/>).
+    /// A warning for each place in the program's own <paramref name="methods"/> that gives ThreadNetwork.Import, JoinWithCode or
+    /// AddWithCode a text written in the program (<see cref="WrittenTexts"/>).
     /// </summary>
     public static IReadOnlyList<Note> WrittenKeys(IReadOnlyList<IlMethod> methods) => WrittenTexts.Find(methods, ThreadNetwork,
-        member => member switch { "Import" => Credentials, "JoinWithCode" => Code, _ => null });
+        member => member switch { "Import" => Credentials, "JoinWithCode" => Code, "AddWithCode" => OthersCode, _ => null });
 
     /// <summary>
     /// A warning for each place in the program's own <paramref name="methods"/> that makes the board a router of a Thread
@@ -97,4 +97,9 @@ internal static class ThreadRules
         "ThreadNetwork.JoinWithCode gets a joining code written in the program",
         "Every board with this program then has the same code, and whoever has the program knows it. Give each board its own, " +
         "typed in once at the console (after that the board keeps the network: ThreadNetwork.HasNetwork).");
+
+    private static readonly Difference OthersCode = new("ThreadNetwork.AddWithCode",
+        "ThreadNetwork.AddWithCode gets a joining code written in the program",
+        "Whoever has the program then knows a code that gets a board into the network whenever this call runs. Type in the " +
+        "new board's own code at the console instead, once for each board.");
 }

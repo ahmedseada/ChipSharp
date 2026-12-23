@@ -664,6 +664,13 @@ internal static class ChipRuntime
     public static bool ThreadJoinWithCode(in byte code, int codeCount, int role, int timeout) =>
         throw ChipOnly("ThreadNetwork.JoinWithCode");
 
+    /// <summary>
+    /// ThreadNetwork.AddWithCode: a board that joins by the <paramref name="codeCount"/> characters from <paramref name="code"/>
+    /// on (upper case; 0 for text that is no code) let into the network this board is in; true once it has its credentials.
+    /// </summary>
+    public static bool ThreadAddWithCode(in byte code, int codeCount, int timeout) =>
+        throw ChipOnly("ThreadNetwork.AddWithCode");
+
     /// <summary>ThreadNetwork.HasNetwork: the board keeps a network's credentials.</summary>
     public static bool ThreadHasNetwork() => throw ChipOnly("ThreadNetwork.HasNetwork");
 

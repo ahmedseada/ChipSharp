@@ -237,7 +237,8 @@ public static class ChipSharpBuilder
     {
         var parts = ThreadBuild.Parts(linked);
         return $"{target.Name}: built with OpenThread as {(parts.Router ? "a router" : "an end device")}" +
-            $"{(parts.Codes ? " that joins by code too" : "")}, as the program uses ThreadNetwork" +
+            (parts.Codes && parts.Adds ? " that joins by code and adds boards by theirs too" : parts.Codes ? " that joins by code too"
+                : parts.Adds ? " that adds boards by code too" : "") + ", as the program uses ThreadNetwork" +
             (linked.HeapSize is { } heap ? $" (its heap at most {heap / 1024} KB)" : "");
     }
 

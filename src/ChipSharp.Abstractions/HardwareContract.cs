@@ -606,6 +606,8 @@ public static class HardwareContract
             with { Interpreter = false },
         Wait("Thread", "thread", "ThreadJoinWithCode", $"{ChipRuntime}.ThreadJoinWithCode", I32,
             ("code", HardwareType.Bytes), ("code_count", I32), ("role", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Thread", "thread", "ThreadAddWithCode", $"{ChipRuntime}.ThreadAddWithCode", I32,
+            ("code", HardwareType.Bytes), ("code_count", I32), ("timeout", I32)) with { Interpreter = false },
         Wait("Thread", "thread", "ThreadHasNetwork", $"{ChipRuntime}.ThreadHasNetwork", I32) with { Interpreter = false },
         Wait("Thread", "thread", "ThreadImport", $"{ChipRuntime}.ThreadImport", I32, ("credentials", HardwareType.Bytes),
             ("count", I32)) with { Interpreter = false },

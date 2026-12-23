@@ -10,7 +10,7 @@ namespace ChipSharp.Runtime.EspIdf;
 /// (<see cref="PortFileName"/>), which ESP-IDF's component openthread is, and what that needs of ESP-IDF
 /// (<see cref="FileName"/>);</item>
 /// <item><see cref="Sdkconfig"/>: OpenThread's lines (<see cref="SdkconfigFileName"/>), then one file for each choice of
-/// <see cref="EspIdfThread"/> (a router's OpenThread or the smaller one of end devices; the joining codes) and one for the
+/// <see cref="EspIdfThread"/> (a router's OpenThread or the smaller one of end devices; joining by code; adding boards by code) and one for the
 /// radio, shared with Wi-Fi or Bluetooth LE or Thread's alone.</item>
 /// </list>
 /// </summary>
@@ -31,6 +31,9 @@ internal static class EspIdfThreadRuntime
     /// <summary>What <see cref="PortFileName"/> starts with in a program without joining codes, whose OpenThread has no joiner.</summary>
     internal const string WithoutCodes = "#define CHIPSHARP_THREAD_CODES 0 // no JoinWithCode in this program (EspIdfThreadRuntime.cs)\n";
 
+    /// <summary>What <see cref="PortFileName"/> starts with in a program that adds no boards, whose OpenThread has no commissioner.</summary>
+    internal const string WithoutAdds = "#define CHIPSHARP_THREAD_ADDS 0 // no AddWithCode in this program (EspIdfThreadRuntime.cs)\n";
+
     /// <summary>
     /// What <see cref="FileName"/> starts with in a program that uses Wi-Fi too: it tells ESP-IDF's sharing of the radio that
     /// IEEE 802.15.4 is there beside Wi-Fi, as ESP-IDF's two examples of the pair do, and only they. Beside Bluetooth LE
@@ -46,12 +49,14 @@ internal static class EspIdfThreadRuntime
             return [];
         }
 
+        var parts = EspIdfThread.Of(target);
         var port = EspIdfRiscvRuntime.Source(PortFileName);
+        var without = (parts.Codes ? "" : WithoutCodes) + (parts.Adds ? "" : WithoutAdds);
         var chip = EspIdfRiscvRuntime.Source(FileName);
         return
         [
             EspIdfRiscvRuntime.Source(CoreFileName),
-            EspIdfThread.Of(target).Codes ? port : new GeneratedFile(PortFileName, WithoutCodes + port.Content),
+            without.Length == 0 ? port : new GeneratedFile(PortFileName, without + port.Content),
             UsesWifi(features) ? new GeneratedFile(FileName, WithWifi + chip.Content) : chip,
         ];
     }
@@ -70,6 +75,7 @@ internal static class EspIdfThreadRuntime
         [
             SdkconfigFileName, SdkconfigFileName + (parts.Router ? ".router" : ".end"),
             .. parts.Codes ? new[] { SdkconfigFileName + ".codes" } : [],
+            .. parts.Adds ? new[] { SdkconfigFileName + ".adds" } : [],
             SdkconfigFileName + (shared ? ".shared" : ".alone"),
         ];
     }

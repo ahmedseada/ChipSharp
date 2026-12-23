@@ -61,6 +61,22 @@ internal static class ThreadNetwork
         CheckTimeout(timeoutMilliseconds);
         code = Trimmed(code);
         Span<byte> bytes = stackalloc byte[CodeMaximum];
+        var count = Letters(code, bytes);
+        return ChipRuntime.ThreadJoinWithCode(in bytes[0], count, (int)role, timeoutMilliseconds);
+    }
+
+    public static bool AddWithCode(ReadOnlySpan<char> code, int timeoutMilliseconds)
+    {
+        CheckTimeout(timeoutMilliseconds);
+        code = Trimmed(code);
+        Span<byte> bytes = stackalloc byte[CodeMaximum];
+        var count = Letters(code, bytes);
+        return ChipRuntime.ThreadAddWithCode(in bytes[0], count, timeoutMilliseconds);
+    }
+
+    /// <summary>A joining code's characters into <paramref name="bytes"/>, in upper case: how many, 0 for text that is no code.</summary>
+    private static int Letters(ReadOnlySpan<char> code, Span<byte> bytes)
+    {
         var count = code.Length >= CodeMinimum && code.Length <= CodeMaximum ? code.Length : 0;
         for (var i = 0; i < count; i++)
         {
@@ -79,7 +95,7 @@ internal static class ThreadNetwork
             bytes[i] = (byte)c;
         }
 
-        return ChipRuntime.ThreadJoinWithCode(in bytes[0], count, (int)role, timeoutMilliseconds);
+        return count;
     }
 
     public static bool Import(ReadOnlySpan<char> credentials)

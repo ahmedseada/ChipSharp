@@ -19,13 +19,21 @@
 //                                    nothing
 //
 // And CHIPSHARP_THREAD_CODES, which a platform defines as 0 for a program that never calls JoinWithCode, when its OpenThread
-// is built without a joiner (OPENTHREAD_CONFIG_JOINER_ENABLE, which no public header tells).
+// is built without a joiner (OPENTHREAD_CONFIG_JOINER_ENABLE, which no public header tells). CHIPSHARP_THREAD_ADDS is the
+// same for AddWithCode and OpenThread's commissioner (OPENTHREAD_CONFIG_COMMISSIONER_ENABLE), which only the OpenThread of a
+// router has (OPENTHREAD_FTD); with it an end device adds boards too.
 //
 // ---- What OpenThread does that a reader may not expect -----------------------------------------------------------------
 //
 //   - A board that joined by code keeps only a key, a channel and a PAN ID until it is in the network, whose router then
 //     gives it the rest. Such a board keeps a network (it joins again after a restart), but there is nothing whole to export.
 //   - The joiner gives up after one look around when nobody lets the board in yet, so the wait starts it again.
+//   - A network lets one board at a time add others, its commissioner: the leader gives that role to who asks first, and
+//     takes the next one's word for the first's when both have the same name. Every OpenThread has the same one until it is
+//     told another, so a second board would end the first one's wait without a word: each board here has a name of its own.
+//     The role ends 50 seconds after its board was last heard, so a board that lost its power keeps it that long.
+//   - The commissioner's last answer to a new board goes out after it says that the board has the credentials, and stopping
+//     drops what has not gone: the stop waits until the new board has hung up.
 //   - Erasing what a board keeps leaves in memory what it was in the old network. The next network overwrites that, but a
 //     former leader first looks for its old one: Create takes about 15 seconds then, and 7 on a new board.
 //   - It says a message to all boards is on its way and then drops it when it has more than 1224 bytes (its multicast option
@@ -33,6 +41,7 @@
 //   - Credentials with no active timestamp (a hand-made dataset; every network's own have one) join a network, and never
 //     lead one.
 
+#include <openthread/commissioner.h>
 #include <openthread/dataset.h>
 #include <openthread/dataset_ftd.h>
 #include <openthread/instance.h>
@@ -61,10 +70,15 @@ void chipsharp_openthread_wait(void);
 // The shared core's functions for its port (chipsharp_thread.c).
 void chipsharp_thread_changed(s32 state, const u8 *address);
 void chipsharp_thread_admitted(s32 taken);
+void chipsharp_thread_added(s32 what);
 void chipsharp_thread_received(const u8 *from, s32 port, const u8 *data, s32 count);
 
 #ifndef CHIPSHARP_THREAD_CODES
 #define CHIPSHARP_THREAD_CODES 1
+#endif
+
+#ifndef CHIPSHARP_THREAD_ADDS
+#define CHIPSHARP_THREAD_ADDS 1
 #endif
 
 // ThreadRole's numbers.
@@ -88,6 +102,22 @@ static u8 taken[MESSAGE_BYTES];           // the message being taken, only ever 
 #if CHIPSHARP_THREAD_CODES
 static char joining_code[CODE_MAXIMUM + 1]; // and these two
 static s32 admitting;                     // a code is being tried: 1 the joiner runs, 2 it found nobody and starts again
+#endif
+#if CHIPSHARP_THREAD_ADDS
+// What chipsharp_thread_added says (the core's ADDED_...).
+#define ADDED_ONE 1
+#define ADDED_REFUSED 2
+#define ADDED_BUSY 3
+
+// How long a new board that has the credentials gets to hang up, in milliseconds.
+#define GOODBYE 2000
+
+// OpenThread forgets the code of its own after so many seconds, unless it is told to earlier: the longest its timers take.
+#define CODE_SECONDS 2147483
+
+static char adding_code[CODE_MAXIMUM + 1]; // these three with the lock held too
+static s32 adding;                        // 1 the leader was asked for the role, 2 this board has it and the code is in, 0 neither
+static s32 handed;                        // the board it talks with: 1 has the credentials now, 0 not yet
 #endif
 
 // The lock given back after something was started or stopped: OpenThread's loop has work now, or sleeps for another time.
@@ -144,6 +174,40 @@ static void on_joiner(otError result, void *context)
 }
 #endif
 
+#if CHIPSHARP_THREAD_ADDS
+static void on_new_board(otCommissionerJoinerEvent event, const otJoinerInfo *info, const otExtAddress *id, void *context)
+{
+    (void)info;
+    (void)id;
+    (void)context;
+    if (adding == 0)
+    {
+        return; // stopped
+    }
+
+    if (event == OT_COMMISSIONER_JOINER_START)
+    {
+        handed = 0;
+    }
+    else if (event == OT_COMMISSIONER_JOINER_FINALIZE)
+    {
+        handed = 1;
+        chipsharp_thread_added(ADDED_ONE);
+    }
+    else if (event == OT_COMMISSIONER_JOINER_END)
+    {
+        if (handed)
+        {
+            adding = 0; // it hung up: the stop need not wait
+        }
+        else
+        {
+            chipsharp_thread_added(ADDED_REFUSED);
+        }
+    }
+}
+#endif
+
 // ---- The network ------------------------------------------------------------------------------------------------------
 
 void chipsharp_thread_port_begin(void)
@@ -173,8 +237,65 @@ static s32 start_joiner(void)
 }
 #endif
 
+#if CHIPSHARP_THREAD_ADDS
+// Asks the leader for the role, under a name of this board's own (see the top).
+static s32 ask_to_add(void)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    char name[] = "ChipSharp 0123456789ABCDEF";
+    const u8 *own = otLinkGetExtendedAddress(thread)->m8;
+    for (s32 i = 0; i < 8; i++)
+    {
+        name[10 + i * 2] = digits[own[i] >> 4];
+        name[11 + i * 2] = digits[own[i] & 15];
+    }
+
+    adding = 1;
+    if (otCommissionerSetId(thread, name) == OT_ERROR_NONE
+        && otCommissionerStart(thread, 0, on_new_board, 0) == OT_ERROR_NONE)
+    {
+        return 1;
+    }
+
+    adding = 0;
+    return 0;
+}
+
+// Looks what the leader said: the code goes in once this board has the role.
+static void go_on_adding(void)
+{
+    otCommissionerState now = otCommissionerGetState(thread);
+    if (adding == 1 && now == OT_COMMISSIONER_STATE_ACTIVE)
+    {
+        // any board that has the code: its own number is not asked for
+        adding = otCommissionerAddJoiner(thread, 0, adding_code, CODE_SECONDS) == OT_ERROR_NONE ? 2 : 1;
+        otTaskletsSignalPending(thread);
+    }
+    else if (adding == 1 && now == OT_COMMISSIONER_STATE_DISABLED)
+    {
+        adding = 0;
+        chipsharp_thread_added(ADDED_BUSY);
+    }
+    else if (adding == 2 && now == OT_COMMISSIONER_STATE_DISABLED)
+    {
+        // the role was lost, with the leader maybe: the new one is asked, now or at the next wait
+        adding = ask_to_add() ? 1 : 2;
+        otTaskletsSignalPending(thread);
+    }
+}
+#endif
+
 void chipsharp_thread_port_wait(void)
 {
+#if CHIPSHARP_THREAD_ADDS
+    chipsharp_openthread_lock();
+    if (adding != 0 && !handed)
+    {
+        go_on_adding();
+    }
+
+    chipsharp_openthread_unlock();
+#endif
 #if CHIPSHARP_THREAD_CODES
     chipsharp_openthread_lock();
     if (admitting == 2)
@@ -331,6 +452,57 @@ s32 chipsharp_thread_port_admit(const u8 *code, s32 count)
 }
 
 void chipsharp_thread_port_admit_stop(void)
+{
+}
+#endif
+
+#if CHIPSHARP_THREAD_ADDS
+s32 chipsharp_thread_port_add(const u8 *code, s32 count)
+{
+    if (count < 1 || count > CODE_MAXIMUM)
+    {
+        return 0;
+    }
+
+    chipsharp_openthread_lock();
+    memcpy(adding_code, code, (size_t)count);
+    adding_code[count] = 0;
+    handed = 0;
+    s32 ok = ask_to_add();
+    unlock_and_wake();
+    return ok;
+}
+
+void chipsharp_thread_port_add_stop(void)
+{
+    u32 start = otPlatAlarmMilliGetNow();
+    for (;;)
+    {
+        chipsharp_openthread_lock();
+        if (!handed || adding == 0 || otPlatAlarmMilliGetNow() - start >= GOODBYE)
+        {
+            break;
+        }
+
+        chipsharp_openthread_unlock();
+        chipsharp_openthread_wait();
+    }
+
+    adding = 0;
+    (void)otCommissionerStop(thread);
+    memset(adding_code, 0, sizeof adding_code);
+    unlock_and_wake();
+}
+#else
+// and these two for AddWithCode alone
+s32 chipsharp_thread_port_add(const u8 *code, s32 count)
+{
+    (void)code;
+    (void)count;
+    return 0;
+}
+
+void chipsharp_thread_port_add_stop(void)
 {
 }
 #endif
