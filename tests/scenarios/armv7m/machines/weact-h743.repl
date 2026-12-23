@@ -1,0 +1,62 @@
+using "platforms/cpus/stm32h743.repl"
+
+rcc:
+    hseFrequency: 25000000
+
+usart1:
+    frequency: 100000000
+
+timer1:
+    frequency: 200000000
+
+timer2:
+    frequency: 200000000
+
+timer3:
+    frequency: 200000000
+
+timer4:
+    frequency: 200000000
+
+timer5:
+    frequency: 200000000
+
+spi1: SPI.STM32H7_SPI @ {
+        sysbus 0x40013000;
+        rcc RegistrationPeripheralAlias.SPI1
+    }
+
+dac1: Python.PythonPeripheral @ sysbus 0x40007400
+    size: 0x400
+    initable: true
+    script: '''
+if request.IsInit:
+    regs = {}
+    steps = [0, 0]
+elif request.IsWrite:
+    regs[request.Offset] = request.Value
+    if request.Offset == 0x08:
+        steps[0] = request.Value & 0xFFF
+    elif request.Offset == 0x14:
+        steps[1] = request.Value & 0xFFF
+    elif request.Offset == 0x20:
+        steps[0] = request.Value & 0xFFF
+        steps[1] = (request.Value >> 16) & 0xFFF
+elif request.Offset in (0x08, 0x2C):
+    request.Value = steps[0]
+elif request.Offset in (0x14, 0x30):
+    request.Value = steps[1]
+elif request.Offset in (0x48, 0x4C):
+    request.Value = regs.get(request.Offset, 0x00010001)
+else:
+    request.Value = regs.get(request.Offset, 0)
+'''
+
+qspiFlashMemory: Memory.MappedMemory @ sysbus 0x90000000
+    size: 0x800000
+
+qspiFlash: SPI.GenericSpiFlash @ qspi
+    underlyingMemory: qspiFlashMemory
+    manufacturerId: 0xEF
+    memoryType: 0x40
+    capacityCode: 0x17
