@@ -18,12 +18,14 @@ messages on for each other, so the network reaches further than one radio does, 
 the time.
 
 **Where it runs**: on the ESP32-C6 (`-t esp32c6-supermini`), on the chip's own radio through ESP-IDF's OpenThread ([On the
-ESP32-C6](#on-the-esp32-c6)): built, and run in an emulator without the radio. **Not yet tried on a real board.** And on the PC,
-`-t host` and `host-c`, on Windows and on Linux, as a stand-in: nothing is on the air, a script plays the network, and a trace
+ESP32-C6](#on-the-esp32-c6)): built, and run in an emulator without the radio. On the nRF52840 SuperMini (`-t
+nrf52840-supermini` and `nrf52840-supermini-usb`), on the chip's own radio through OpenThread that ChipSharp builds in ([On the
+nRF52840](#on-the-nrf52840)): built, and run in an emulator, two boards on one air. **Neither has been tried on a real board
+yet.** And on the PC, `-t host` and `host-c`, on Windows and on Linux, as a stand-in: nothing is on the air, a script plays the network, and a trace
 says what the program did and what came of it ([On the PC](#on-the-pc)). On every other target `chipsharp check` refuses it:
 
 ```
-ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target 'pico' has none: 2 places in Program.Main() (IL_0006 and IL_0011). Thread runs on the ESP32-C6 (-t esp32c6-supermini), and on the PC (-t host) as a stand-in whose network a script plays (docs/hardware/thread.md).
+ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target 'pico' has none: 2 places in Program.Main() (IL_0006 and IL_0011). Thread runs on the ESP32-C6 (-t esp32c6-supermini), on the nRF52840 SuperMini (-t nrf52840-supermini), and on the PC (-t host) as a stand-in whose network a script plays (docs/hardware/thread.md).
 ```
 
 It is native code's only: a build for the interpreter (`host-vm`, or `--engine interpreter`) refuses it too.
@@ -187,11 +189,76 @@ warning: this board is a router of its Thread network in a program that uses Wi-
 ESP-IDF does not support a router beside a Bluetooth scan either. ChipSharp's `Ble` advertises and connects but never
 scans, so no program can do that.
 
+## On the nRF52840
+
+A program that uses `ThreadNetwork` on an nRF52840 SuperMini is built with OpenThread by itself, on Nordic's open driver for
+the chip's IEEE 802.15.4 radio. There is no SDK and no SoftDevice in it. Every other program is built as before, byte for
+byte. The sources, 18.6 MB, come with `chipsharp setup -t nrf52840-supermini`: OpenThread, mbedTLS for its cryptography, and
+OpenThread's own files for this chip. The example, with the checklist for two boards, is
+[nrf52840-thread-button](../../examples/nrf52840-thread-button/README.md). It can share a network with the ESP32-C6's.
+
+What it takes, measured on 2026-12-23 (the RAM without the 8 KB stack):
+
+| Program | Flash, of 784 KB | RAM, of 256 KB |
+|---|---|---|
+| An end device | 127.2 KB | 17.1 KB |
+| An end device that joins by a code | 169.2 KB | 23.8 KB |
+| The example: a router, no codes | 190.4 KB | 22.1 KB |
+| A router that joins by a code too | 224.6 KB | 25.4 KB |
+
+- **The build takes only what the program can ask for**, as on the ESP32-C6: give `Join` its role as a constant. A program
+  that makes objects has a heap of 192 KB, not 224.
+- **`JoinWithCode` stops your program for up to 2 seconds at a time** while it works out its keys: 1.85 seconds in the
+  emulator, and a real chip is somewhat slower. Interrupt handlers and the clock go on. The other members have no such stop,
+  so join by a code before you start something that must not wait.
+- **The board's 32.768 kHz crystal must work.** The radio's times are counted on it, and no other ChipSharp program without
+  `Ble` uses it. When it does not start within 3 seconds, the program stops and says so. A board of your own that has one says
+  it in its target file, `"thread": { "clock": "crystal" }`; without that `chipsharp check` refuses the program.
+- **Erasing flash loses messages.** `Storage.Erase` stops the whole chip for up to 85 ms for each 4 KB, and what is on the air
+  then is lost. OpenThread erases a page itself now and then, when it writes the network down. Write rarely, and let the other
+  board answer when a message matters.
+- **The credentials are in the flash**, in the four pages below the bootloader, not encrypted. They stay when you flash another
+  program, so the next one that uses `ThreadNetwork` finds the network. `Storage` ends below them in such a program: it is
+  16 KB smaller, so what an earlier program kept at the end of its `Storage` is lost, and a program without `ThreadNetwork` may
+  write over the network. `Forget` is the way to be sure the credentials are gone.
+- **The keys `Create` makes** come from the chip's random number generator, which takes them from thermal noise.
+- **One core.** OpenThread runs in an interrupt of the lowest level, above the program and below every handler of yours. So a
+  loop that never waits does not hold the network up, and a long handler does. A call of `ThreadNetwork` between
+  `Interrupts.Off` and `Interrupts.Restore` stops the program with a message, as on the ESP32-C6.
+- **Not beside Bluetooth LE.** `Ble` and `BleSerial` need Nordic's SoftDevice, which keeps the one radio to itself.
+  `chipsharp check` refuses both in one program:
+
+  ```
+  ChipSharp.Hardware.ThreadNetwork and Bluetooth LE (Ble, BleSerial) cannot be in one program on the target 'nrf52840-supermini': 1 place in Program.Main() (IL_0006). The chip has one radio, and what runs Bluetooth LE there (Nordic's SoftDevice) keeps it to itself. Use one of the two in a program, or the ESP32-C6 (-t esp32c6-supermini), where both share the radio (docs/hardware/thread.md).
+  ```
+
+- **It takes some of the chip**: TIMER0, TIMER3, TIMER4, RTC2, RNG, ECB, SWI0, SWI3 and PPI channels 6 to 14. ChipSharp uses
+  none of them; a program that does so through `Registers` must leave them alone.
+
+**What has been shown, and what has not.** In Renode two emulated boards talk to each other: a router and an end device that
+joined with the first board's credentials get every answer, and after a restart a board is back in its network by itself.
+Joining by a code was run there once by hand, against a test board that lets others in, which `ThreadNetwork` has no call for.
+Renode has none of the radio's or the crystal's real times and loses nothing on the air, and it has no USB for this chip: so
+range, lost messages, a real crystal, the USB console beside Thread and a battery's life are for a real board to show.
+
+### Whose code is in it
+
+Such a program contains OpenThread, Nordic's radio driver and nrfx, and Arm's CMSIS (BSD-3-Clause), and mbedTLS (Apache-2.0).
+Whoever gives its firmware to others must give their notices along: `THIRD-PARTY-NOTICES.txt`, entries 30 to 32.
+
+OpenThread's repository for this chip also has files of Nordic's SDK, whose license allows them on Nordic's chips only.
+**None of them is used.** `chipsharp setup` does not unpack them, ChipSharp has small headers of its own in their places
+(`src/ChipSharp.Runtime.Nrf52840/thread`), and a build that finds a file with that license stops and names it.
+
+One word of the sources is changed for clang: CMSIS's `cmsis_gcc.h` names a register only GCC knows (`"vfpcc"`, in
+`__set_FPSCR`, which nothing here calls). The build writes its own copy of the five CMSIS headers without that word
+(`Nrf52840Thread.ForClang`). Everything else is compiled as it was downloaded.
+
 ## On the PC
 
 `-t host` and `host-c` have `ThreadNetwork` as a stand-in (`"thread": true` in `host.json`;
 `src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c`, the same file on Windows and on Linux). What the program sees of
-the network, the waits, the credentials' check and the queue are the code the ESP32-C6 runs
+the network, the waits, the credentials' check and the queue are the code the chips run
 (`src/ChipSharp.Runtime.Shared/chipsharp_thread.c`). It shows that a program's own logic works. It shows nothing of a radio:
 no range, no lost messages, no other traffic, and none of the times above.
 
@@ -316,6 +383,10 @@ the two networks find each other and settle that themselves.
 
 ## Where the facts come from
 
+What the nRF52840's radio driver uses of the chip is in its own `nrf_802154_peripherals.h` and `nrf_802154_config.h`
+(github.com/openthread/ot-nrf528xx, commit c102353f). The crystal's start, the flash's erase time and the random number
+generator's source are Nordic's nRF52840 Product Specification's ("CLOCK", "NVMC", "RNG").
+
 Thread's limits are OpenThread's, the open implementation of Thread that ESP-IDF 6.1.1 carries (BSD-3-Clause; commit
 43cc05a): a name of at most 16 bytes and credentials of at most 254 (`include/openthread/dataset.h`), the code's letters
 (`src/core/meshcop/meshcop.hpp`, `JoinerPskd`), an IPv6 message of at most 1280 bytes less 56 of headers (8 of them only in
@@ -325,5 +396,6 @@ one to every board, which OpenThread drops when it is longer), and its own ports
 the address's text is RFC 5952's. What works beside Wi-Fi and Bluetooth LE is ESP-IDF 6.1.1's
 `docs/en/api-guides/coexist.rst`.
 
-ChipSharp has no code of OpenThread's in it. An ESP32-C6 program that uses Thread has: ESP-IDF's copy is built into its image,
+ChipSharp's repository has no code of OpenThread's in it. A program that uses Thread has. On the nRF52840: [Whose code is in
+it](#whose-code-is-in-it). On the ESP32-C6: ESP-IDF's copy is built into its image,
 and its licence asks whoever gives the image to others to give its notice along (`components/openthread/openthread/LICENSE`).

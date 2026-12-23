@@ -101,6 +101,18 @@ public sealed class TestMapTests
     [InlineData("src/ChipSharp.Simulators/Avr/AvrDeviceMode.cs", "DeviceModeSimulatorTests")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs", "esp32s3-devkitc")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "Esp32s3StrictPeripheralTests")]
+    // wave 7's examples: each folder's own rule, before its board's (the first rule that matches maps a file)
+    [InlineData("examples/pico-storage/Program.cs", "PicoStorageExampleTests")]
+    [InlineData("examples/pico-servo/Program.cs", "PicoReadmeTests")]
+    [InlineData("examples/stm8-storage/Program.cs", "BytecodeEmitterTests")]
+    [InlineData("examples/ch32v003-storage/Program.cs", "Ch32v003CoreBoardTests")]
+    [InlineData("examples/esp32c5-storage/Program.cs", "LiveExampleTests")]
+    [InlineData("examples/esp32c5mini-blink/Program.cs", "Esp32c5MiniBoardTests")]
+    [InlineData("examples/esp32-wifi/Program.cs", "EspIdfEsp32ExampleTests")]
+    [InlineData("examples/uno-storage/Program.cs", "BytecodeEmitterTests")]
+    [InlineData("examples/atmega328p-blink/Program.cs", "Atmega328pBareBoardTests")]
+    [InlineData("examples/nucleo-h743zi2-blink/Program.cs", "H743ExampleTests")]
+    [InlineData("examples/d1mini-storage/Program.cs", "Esp8266ChipsimTests")]
     public async Task A_file_runs_the_tests_its_rule_names(string file, string text)
     {
         Assert.Contains(text, (await Explain(file)).Texts ?? []);

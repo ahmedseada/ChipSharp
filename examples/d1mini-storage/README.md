@@ -34,11 +34,14 @@ On the board, the checklist:
 
 **Not yet tried on a real board**: the program is built and checked on the PC only, in ChipSharp's simulator (`chipsim esp8266`), which models the ESP8266 from Espressif's documents and SDK headers, not from a board.
 
-Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the first boot:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), twice with the same flash file, which keeps the simulated flash from one run to the next as the board keeps its flash through a reset:
 
 ```
-chipsim esp8266 chipsharp-output\d1-mini\D1MiniStorage.bin --ms 500
+chipsim esp8266 chipsharp-output\d1-mini\D1MiniStorage.bin --ms 500 --flash-file boots.bin
+chipsim esp8266 chipsharp-output\d1-mini\D1MiniStorage.bin --ms 500 --flash-file boots.bin
 ```
+
+The first run, on a new flash (no `boots.bin` yet):
 
 ```
 [    46.648 ms] UART0 baud 115299
@@ -47,6 +50,15 @@ chipsim esp8266 chipsharp-output\d1-mini\D1MiniStorage.bin --ms 500
 [    53.425 ms] stopped: the program has finished: ...
 ```
 
-The 46 ms before the first line are `Settings` setting up its first sector on a new flash, most of it one sector's erase (45 ms in chipsim, as a W25Q32-class part takes it). chipsim runs the ROM's flash functions as the ROM's code does them, but each run starts from the image: it cannot keep the flash from one run for the next (`--flash-file` is not there for the ESP8266 yet), so the second boot, `boot 2`, is the board's to show. `Settings` finding its values again on the next boot of the same flash has been checked through chipsim's own API ([Storage](../../docs/hardware/storage.md#settings-and-storageblocks)).
+The second, on the flash the first left:
+
+```
+[     0.500 ms] UART0 baud 115299
+[     1.194 ms] UART0: boot 2
+[     7.266 ms] UART0: kept in the flash's storage area (4016 KB): press RST to count again
+[     7.277 ms] stopped: the program has finished: ...
+```
+
+The 46 ms before the first run's first line are `Settings` setting up its first sector on a new flash, most of it one sector's erase (45 ms in chipsim, as a W25Q32-class part takes it); the second run finds the sector set up and adds a record after the last. chipsim runs the ROM's flash functions as the ROM's code does them, and `--flash-file` writes the module's whole 4 MB to the file at the end of each run; at the start of the next, the image's own bytes come from the image, as `flash` writes it over the flash, so a program built again counts on too. Delete `boots.bin` to start again from `boot 1`.
 
 Wokwi has no ESP8266, so there is no `diagram.json` here.

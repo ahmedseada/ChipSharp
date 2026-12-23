@@ -361,6 +361,94 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
     }
 
     /// <summary>
+    /// The knob on GPIO 1 at 0 V, then 1.65 V at 100 ms and 3.3 V at 300 ms, as the README's chipsim command turns it: one
+    /// console line for each voltage (the C5's nominal 4.4 V scale, the knob's 3.3 V its top), and the LED's PWM on GPIO 4
+    /// (the LEDC at 1 kHz) steady low, then half, then all but the last count, each a few milliseconds after its turn.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_knob_on_GPIO1_sets_the_PWM_duty_of_the_LED_on_GPIO4()
+    {
+        var example = await BuildAsync("esp32c5-adc-pwm");
+
+        var run = Run(example, ReadmeOptions(example));
+
+        Assert.Equal("knob 0.000 V, LED 0%\r\nknob 1.649 V, LED 50%\r\nknob 3.299 V, LED 100%\r\n", Text(run));
+        Assert.Equal("GPIO4 PWM steady low", run.After("GPIO4 PWM")[0]);
+        var periods = Xtensa.XtensaExamples.PwmPeriods(run, 4);
+        Assert.Equal(["49.97", "99.97"], periods.Select(p => p.Duty).Distinct());
+        Assert.All(periods, p => Assert.Equal("1000.00", p.Hz));
+        Assert.InRange(periods.First(p => p.Duty == "49.97").At, 100, 110);
+        Assert.InRange(periods.First(p => p.Duty == "99.97").At, 300, 310);
+        Assert.Contains($"`{example.Size}`", Readme(example), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The counter on GP-SPI2 (chipsim's bus 0: SCK 8, MOSI 9) with chipsim's 74HC595, its latch on GPIO 10, as the README's
+    /// command runs it for 2 s: mode 0 at 1 MHz; each digit, half a second apart, is on the shift register's outputs (Q0
+    /// to Q6 the segments A to G) when the console says it, and the latch pulses once for each.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_counter_puts_each_digit_on_the_74HC595_every_half_second()
+    {
+        var example = await BuildAsync("esp32c5-spi-shift-register");
+
+        var run = Run(example, ReadmeOptions(example));
+
+        Assert.Equal(["SPI0 mode 0, 1000000 Hz"], run.After("SPI0 mode"));
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\ndigit 3\r\n", Text(run));
+        var digits = Xtensa.XtensaExamples.ShiftRegisterDigits(run, "USB");
+        Assert.Equal(Enumerable.Range(0, 4).Select(n => (n, Xtensa.XtensaExamples.DigitSegments[n])), digits.Select(d => (d.Digit, d.Outputs)));
+        Assert.All(digits.Zip(digits.Skip(1)), pair => Assert.InRange(pair.Second.At - pair.First.At, 499.9, 500.2));
+        Assert.Equal(["low", "high", "low", "high", "low", "high", "low", "high", "low"], Led(run, 10).Select(p => p.State));
+        Assert.Contains($"`{example.Size}`", Readme(example), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The storage example as the README runs it: twice with the same --flash-file, 500 ms each: the first boot erases
+    /// Settings' first sector (at the end of the DevKitC-1's 8 MB) and prints boot 1, the second finds the count and prints
+    /// boot 2, with no erase. The README quotes the build's memory and Storage's lines.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_one_more_boot_on_the_same_flash_file()
+    {
+        var example = await BuildAsync("esp32c5-storage");
+        var flash = Path.Combine(_scratch, "boots.bin");
+        string[] options = [.. ReadmeOptions(example).Select(option => option == "boots.bin" ? flash : option)];
+
+        var first = Run(example, options);
+        var second = Run(example, options);
+
+        Assert.Equal("storage 8172 KB: SPI flash 0x5000-0x7fffff, erased 4096 bytes at a time", example.Storage);
+        Assert.Equal("boot 1\r\n", Text(first));
+        Assert.Equal(["flash: erased 4096 bytes at 0x007fe000"], first.After("flash: erased"));
+        Assert.Equal("boot 2\r\n", Text(second));
+        Assert.Empty(second.After("flash: erased"));
+        Assert.Equal(8 << 20, new FileInfo(flash).Length);
+        Assert.Contains($"`{example.Size}`", Readme(example), StringComparison.Ordinal);
+        Assert.Contains($"`{example.Storage}`", Readme(example), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The options of the README's chipsim command (the line of its code block that starts with "chipsim esp32c5
+    /// chipsharp-output", which the program's header gives too) after its image, which must be the ROM-direct one the
+    /// build writes.
+    /// </summary>
+    private static string[] ReadmeOptions(BuiltExample example)
+    {
+        var command = Readme(example).Split('\n').Select(line => line.Trim())
+            .Where(line => line.StartsWith("chipsim esp32c5 chipsharp-output", StringComparison.Ordinal)).Distinct().Single();
+        Assert.Contains(command, File.ReadAllText(Path.Combine(Repository.Examples, example.Name, "Program.cs")), StringComparison.Ordinal);
+        var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal($@"chipsharp-output\esp32c5-devkitc\{Path.GetFileName(example.Rom)}", words[2]);
+        return words[3..];
+    }
+
+    private static string Readme(BuiltExample example) => File.ReadAllText(Path.Combine(Repository.Examples, example.Name, "README.md"));
+
+    /// <summary>
     /// Each example has a README with the build, flash and chipsim commands, a Wokwi circuit that wires only the pins
     /// the program uses (directly: LEDs from their pin to GND), and a program of the portable API alone on pins the
     /// board leaves a program.
@@ -368,7 +456,9 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
     [Fact]
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_free_pins()
     {
-        Assert.Equal(["esp32c5-blink", "esp32c5-button", "esp32c5-classes", "esp32c5-lcd-clock", "esp32c5-lcd-traffic-light", "esp32c5-serial", "esp32c5-servo", "esp32c5-timer-blink"],
+        Assert.Equal(["esp32c5-adc-pwm", "esp32c5-blink", "esp32c5-button", "esp32c5-classes", "esp32c5-lcd-clock",
+                "esp32c5-lcd-traffic-light", "esp32c5-serial", "esp32c5-servo", "esp32c5-spi-shift-register", "esp32c5-storage",
+                "esp32c5-timer-blink"],
             Examples());
         foreach (var example in Examples())
         {
@@ -427,7 +517,10 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
         /// <summary>The ROM-direct image, Name.rom.bin; <see cref="Bin"/> is the ESP-IDF app.</summary>
         public string Rom { get; init; } = "";
 
-        public override string ToString() => $"{Name}: {Size}, {Bytes} bytes of flash";
+        /// <summary>Where Storage's area is ("storage 8172 KB: SPI flash ..."), for a program that uses it; null otherwise.</summary>
+        public string? Storage { get; init; }
+
+        public override string ToString() => $"{Name}: {Size}, {Bytes} bytes of flash" + (Storage is null ? "" : "; " + Storage);
     }
 
     /// <summary>
@@ -450,6 +543,9 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
             StringComparison.Ordinal));
         lines = [.. lines.Where(line => !line.Contains(": the freestanding build, as the program uses no ESP-IDF feature",
             StringComparison.Ordinal))];
+        // a program that uses Storage (Settings) gets the line that says where its area is after the memory line
+        var storage = lines.SingleOrDefault(line => line.StartsWith("storage ", StringComparison.Ordinal));
+        lines = [.. lines.Where(line => line != storage)];
         Assert.Equal(4, lines.Length);
         // Name.bin, the ESP-IDF app (Wokwi); Name.rom.bin, the ROM-direct image chipsharp flash writes; the memory; which is which
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".bin", Path.GetFileName(lines[0]));
@@ -463,7 +559,7 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
 
         // behind ESP-IDF's bootloader too (Wokwi, a devkit with its factory bootloader): every rule it checks holds
         Assert.Equal([], EspIdfBootloaderRules.Check(File.ReadAllBytes(lines[0])));
-        var built = new BuiltExample(example, lines[0], lines[2], new FileInfo(lines[0]).Length) { Rom = lines[1] };
+        var built = new BuiltExample(example, lines[0], lines[2], new FileInfo(lines[0]).Length) { Rom = lines[1], Storage = storage };
         output.WriteLine(built.ToString());
         return built;
     }
@@ -472,10 +568,16 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
     /// Runs the example in chipsim's ESP32-C5 with the command line's options; it must still be running when the time
     /// is up (each loops forever, or waits for a line), never stopped by a failure.
     /// </summary>
-    private static SimulationResult Run(BuiltExample example, double milliseconds, params string[] options)
+    private static SimulationResult Run(BuiltExample example, double milliseconds, params string[] options) =>
+        Run(example, ["--ms", milliseconds.ToString(CultureInfo.InvariantCulture), .. options]);
+
+    /// <summary>
+    /// Runs the example in chipsim's ESP32-C5 with these options (chipsim's own, after the image: the ROM-direct one, the
+    /// app with --idf-bootloader).
+    /// </summary>
+    private static SimulationResult Run(BuiltExample example, IReadOnlyList<string> options)
     {
-        var run = Simulation.Run(SimulationOptions.Parse("esp32c5",
-            [options.Contains("--idf-bootloader") ? example.Bin : example.Rom, "--ms", milliseconds.ToString(CultureInfo.InvariantCulture), .. options]));
+        var run = Simulation.Run(SimulationOptions.Parse("esp32c5", [options.Contains("--idf-bootloader") ? example.Bin : example.Rom, .. options]));
         Assert.True(run.ExitCode == 0, $"{example}\n{run}");
         Assert.DoesNotContain("failed", run.Stopped, StringComparison.Ordinal);
         return run;

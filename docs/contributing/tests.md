@@ -168,6 +168,13 @@ commands: make a network, join by credentials and by code, send and receive, cut
 - **What they show**: OpenThread's own rules, keys and times with ChipSharp's calls, and a program and OpenThread running
   side by side with a lock, as on a chip. **What they do not**: a real radio, a chip's flash and memory, or its ESP-IDF glue.
 
+## Two boards on one air: Thread on the nRF52840
+
+`Nrf52840ThreadRenodeTests` and `Nrf52840ThreadExampleTests` run the nRF52840's own images in Renode, two boards on its
+802.15.4 medium. They need Renode and OpenThread's sources (`chipsharp setup -t nrf52840-supermini --with-emulators`), and are
+skipped without them, saying why. Renode's radio, timer and PPI models did not send such a frame to its end, so changed copies
+of the three are in `Renode/Models`, which Renode compiles when it loads them; each file's head says what was changed.
+
 ## Measurements
 
 The size tables in `docs/components` come from one command, with 35 short programs beside it (not in the solution, so

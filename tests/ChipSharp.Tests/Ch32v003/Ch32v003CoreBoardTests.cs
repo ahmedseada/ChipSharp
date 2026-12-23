@@ -141,7 +141,8 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
     /// <summary>
     /// Each CH32V003 example, built as its README says (dotnet build, then chipsharp build of its .dll) for the core board
     /// and for the evaluation board: the same .bin, byte for byte, as the two boards differ in what chipsharp check
-    /// allows alone; the memory report the same; the traffic light, whose red light is PC0, warned of the button there.
+    /// allows alone; the memory report the same, and the boot count's storage line (its area in the flash after the
+    /// program); the traffic light, whose red light is PC0, warned of the button there.
     /// </summary>
     [PicoFact]
     [RunsLong]
@@ -160,6 +161,8 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
 
             Assert.True(File.ReadAllBytes(evaluation.Bin).AsSpan().SequenceEqual(File.ReadAllBytes(core.Bin)), example);
             Assert.Equal(evaluation.Report, core.Report);
+            Assert.Equal(evaluation.Storage, core.Storage);
+            Assert.Equal(example == "ch32v003-storage", core.Storage is not null);
             Assert.Equal("", evaluation.Warnings);
             if (example == "ch32v003-traffic-light")
             {
@@ -196,8 +199,11 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
         }
     }
 
-    /// <summary>What chipsharp build made and printed: the .bin, the memory report, the warnings (standard error).</summary>
-    private sealed record Built(string Bin, string Report, string Warnings);
+    /// <summary>
+    /// What chipsharp build made and printed: the .bin, the memory report, the storage line of a program that uses Storage
+    /// (where its area is) or null, the warnings (standard error).
+    /// </summary>
+    private sealed record Built(string Bin, string Report, string? Storage, string Warnings);
 
     private async Task<Built> BuildAsync(string dll, string board, string example)
     {
@@ -206,8 +212,10 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(2, lines.Length);
+        // the storage line comes after the memory report
+        var storage = lines.Length == 3 && lines[2].StartsWith("storage ", StringComparison.Ordinal) ? lines[2] : null;
+        Assert.True(lines.Length == (storage is null ? 2 : 3), printed);
         Assert.Equal(".bin", Path.GetExtension(lines[0]));
-        return new Built(lines[0], lines[1], error.Trim());
+        return new Built(lines[0], lines[1], storage, error.Trim());
     }
 }

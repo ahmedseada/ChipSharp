@@ -166,6 +166,7 @@ public sealed class ClangToolchain : IToolchain
             throw new ChipSharpException($"Target '{target.Name}': the toolchain \"zig\" does not compile for another linker.");
         }
 
+        NoLibraries(code, target);
         var settings = ChipSettings.Read(target);
         var sources = Sources(code);
         var compiler = _tools.Clang(settings.Llvm);
@@ -181,6 +182,7 @@ public sealed class ClangToolchain : IToolchain
 
     private LinkedBinary BuildPcProgram(GeneratedCode code, TargetDescription target)
     {
+        NoLibraries(code, target);
         var settings = HostSettings.Read(target);
         var sources = Sources(code);
         var clang = FindClang();
@@ -226,6 +228,11 @@ public sealed class ClangToolchain : IToolchain
     {
         var settings = ChipSettings.Read(target);
         var zig = Options.Driver == ClangDriver.Zig;
+        if (zig)
+        {
+            NoLibraries(code, target);
+        }
+
         var zigTarget = !zig || settings.ZigTarget is not null
             ? settings.ZigTarget
             : throw new ChipSharpException($"Target '{target.Name}': 'zig.target' is missing; the toolchain \"zig\" " +
@@ -264,6 +271,12 @@ public sealed class ClangToolchain : IToolchain
             objects = zig
                 ? throw new ChipSharpException($"Target '{target.Name}': the toolchain \"zig\" does not run code from the flash ('link.flash').")
                 : FlashObjects(compiler, sources, objects, folder);
+        }
+
+        if (code.Libraries.Count > 0)
+        {
+            objects = [.. objects, .. SourceLibraries.Compile(compiler, [.. flags, NoUnusedArguments], code, folder, name, _cache,
+                Compiles, RunAsync)];
         }
 
         List<string> arguments = zig
@@ -326,6 +339,16 @@ public sealed class ClangToolchain : IToolchain
         }
 
         return result;
+    }
+
+    /// <summary>Only a chip program built with clang takes source trees (<see cref="SourceLibraries"/>).</summary>
+    private static void NoLibraries(GeneratedCode code, TargetDescription target)
+    {
+        if (code.Libraries.Count > 0)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': a program with {code.Libraries[0].Name}'s sources is built by " +
+                "the toolchain \"clang\" for a chip only.");
+        }
     }
 
     /// <summary>The files clang compiles; checks the names of all of them first.</summary>

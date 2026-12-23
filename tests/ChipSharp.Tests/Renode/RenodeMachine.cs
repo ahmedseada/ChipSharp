@@ -30,7 +30,7 @@ internal sealed record RenodeUart(int Port, string Peripheral, ulong BaudRegiste
 /// <summary>An SPI bus of a Renode machine whose bytes the run watches: ChipSharp's bus number, the controller, its transmit register.</summary>
 /// <param name="Bus">ChipSharp's SPI bus number (the STM32H743's 1: SPI4, its LCD's).</param>
 /// <param name="Peripheral">The controller's name in the platform, e.g. "spi4".</param>
-/// <param name="TransmitRegister">The register each byte sent is written to (the H7's TXDR, a byte at a time).</param>
+/// <param name="TransmitRegister">The register each byte sent is written to (the H7's TXDR, a byte at a time; the STM32F4's DR, 32 bits).</param>
 internal sealed record RenodeSpi(int Bus, string Peripheral, ulong TransmitRegister);
 
 /// <summary>An analog input of a Renode machine: the target's pin, the ADC that reads it and its channel there.</summary>
@@ -166,7 +166,9 @@ internal sealed record RenodeMachine(
     /// 2 MB and 256 KB), SysTick's 96 MHz (the platform says 72), and the clocks the start-up sets: TIM1-TIM5 count
     /// 96 MHz (TIM1's PCLK2; TIM2-TIM5's PCLK1 * 2) and USART1 is clocked by PCLK2's 96 MHz (Renode's UART takes BRR's speed
     /// from it). The platform has no SYSCFG (every port's pin n reaches EXTI's line n): the overlay puts plain memory where
-    /// it is, so that SYSCFG_EXTICR reads back the port the runtime wrote, which the pin event looks at.
+    /// it is, so that SYSCFG_EXTICR reads back the port the runtime wrote, which the pin event looks at. SPI1's bytes are
+    /// watched (RM0383's SPI_DR, at 0x4001300C, which the runtime writes as the whole 32-bit register): nothing is on
+    /// its bus, but what the program sends is seen (examples/blackpill-spi-shift-register).
     /// </summary>
     public static RenodeMachine BlackPill { get; } = new(
         "blackpill-f411",
@@ -217,7 +219,10 @@ internal sealed record RenodeMachine(
             ["adc"] = "Renode's STM32F412 platform has no ADC: the Black Pill's ADC1 is built and linked, not run.",
             ["i2c"] = "Renode's STM32F4 has the I2C controller but none of the simulators' shared devices (the MPU-6050), " +
                 "and says nothing of the bus's transfers: the Black Pill's I2C1 is built and linked, not run against a device.",
-        });
+        })
+    {
+        Spis = [new(0, "spi1", 0x4001300C)],
+    };
 
     /// The nRF52840 SuperMini on Renode's nRF52840 (platforms/cpus/nrf52840.repl: the Cortex-M4 with its NVIC, UARTE0
     /// and UARTE1 with EasyDMA, GPIO P0 and P1 with their pulls, GPIOTE, TIMER0-4, RTC0-2, the legacy TWI0 and TWI1,
@@ -410,6 +415,12 @@ internal sealed record RenodeMachine(
 
     /// <summary>The SPI buses whose bytes the run watches (<see cref="RenodeScript.SpiWatch"/>); none by default.</summary>
     public IReadOnlyList<RenodeSpi> Spis { get; init; } = [];
+
+    /// <summary>
+    /// Models a run brings for the platform, C# files Renode compiles before it loads the description that names them (its
+    /// monitor's <c>include</c>); none by default.
+    /// </summary>
+    public IReadOnlyList<string> Models { get; init; } = [];
 
     /// <summary>The analog inputs a run can give voltages to (<see cref="RenodeVoltage"/>); none by default.</summary>
     public IReadOnlyList<RenodeAnalogInput> AnalogInputs { get; init; } = [];

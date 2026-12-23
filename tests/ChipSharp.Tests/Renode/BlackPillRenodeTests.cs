@@ -9,8 +9,10 @@ namespace ChipSharp.Tests.Renode;
 /// The Black Pill's examples (examples/blackpill-*), built as their READMEs say and run in Renode's STM32F412 with the
 /// STM32F411CE's memory (<see cref="RenodeMachine.BlackPill"/>) and what their circuit gives them (the KEY button
 /// pressed, commands typed): the board's LED and the other pins as the F4 GPIO's registers drive them (the Stm32Gpio
-/// model), what USART1 (the console) sends, the PWM pulses TIM1 makes. The LCD clock runs with nothing on its bus, which
-/// Renode's I2C controller answers with a NACK: it says so and ends.
+/// model), what USART1 (the console) sends, the PWM pulses TIM1 makes, the bytes SPI1 sends. The LCD clock runs with
+/// nothing on its bus, which Renode's I2C controller answers with a NACK: it says so and ends. The boot count runs across
+/// resets of the core, its count kept by the STM32F4's flash interface; the knob is built only (Renode's STM32F412 has no
+/// ADC).
 /// </summary>
 public sealed class BlackPillRenodeTests(ITestOutputHelper output) : IDisposable
 {
@@ -171,8 +173,55 @@ public sealed class BlackPillRenodeTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(["input", "low", "input", "alternate"], run.Pins.Where(p => p.Pin == 23).Select(p => p.State));
     }
 
+    /// <summary>
+    /// The 74HC595's digits with nothing on SPI1's bus (Renode has no 74HC595), for 1.2 s: the console says digit 0, 1
+    /// and 2; SPI1 (SCK PA5, MOSI PA7) sends each digit's segments, 63, 6 and 91, a byte each half second, and after each
+    /// PB0, the latch, goes high, then low again.
+    /// </summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_shift_register_example_sends_each_digits_segments_on_SPI1_and_latches_them()
+    {
+        const int Latch = 16;
+        var run = await RunAsync("blackpill-spi-shift-register", 1200);
+
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\n", run.Text());
+        Assert.All(new[] { 5, 7 }, pin => Assert.Equal("alternate", run.Pins.Last(p => p.Pin == pin).State));
+        var sent = run.Events.Where(e => e.Kind == "spi").ToList();
+        Assert.Equal(["3f", "06", "5b"], sent.Select(e => e.Value));
+        Assert.All(sent, e => Assert.Equal(0, e.Number));
+        for (var i = 0; i < sent.Count; i++)
+        {
+            if (i > 0)
+            {
+                Assert.InRange(sent[i].Milliseconds - sent[i - 1].Milliseconds, 500, 500.1);
+            }
+
+            var until = i + 1 < sent.Count ? sent[i + 1].Milliseconds : double.MaxValue;
+            Assert.Equal(["high", "low"], run.Pins.Where(p => p.Pin == Latch && p.Milliseconds > sent[i].Milliseconds
+                && p.Milliseconds < until).Select(p => p.State));
+        }
+    }
+
+    /// <summary>
+    /// The boot count, the core reset at 200 and 400 ms as the board's reset button does it: each start reads the count
+    /// kept in the flash's storage area (Renode's STM32F4 flash interface erases its sectors and writes its bytes), adds
+    /// one, keeps it there again and says it, then ends: boot 1, boot 2, boot 3, each start setting the console up again.
+    /// </summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_its_starts_in_the_flash_across_resets()
+    {
+        var run = await RunAsync("blackpill-storage", 600, resets: [200, 400]);
+
+        Assert.Equal("boot 1\r\nboot 2\r\nboot 3\r\n", run.Text());
+        Assert.Equal([200.0, 400.0], run.Events.Where(e => e.Kind == "reset").Select(e => Math.Round(e.Milliseconds, 3)));
+        Assert.Equal(3, run.Events.Count(e => e.Kind == "baud"));
+        Assert.Equal(RenodeStop.Finished, run.Stop);
+    }
+
     private async Task<RenodeResult> RunAsync(string example, double milliseconds, IReadOnlyList<RenodeInput>? inputs = null,
-        IReadOnlyList<RenodeSend>? sends = null)
+        IReadOnlyList<RenodeSend>? sends = null, IReadOnlyList<double>? resets = null)
     {
         var built = await BlackPillExampleTests.BuildAsync(example, _scratch);
         output.WriteLine(built.ToString());
@@ -180,6 +229,7 @@ public sealed class BlackPillRenodeTests(ITestOutputHelper output) : IDisposable
         {
             Inputs = inputs ?? [],
             Sends = sends ?? [],
+            Resets = resets ?? [],
         }, Path.Combine(_scratch, example, "renode"));
         output.WriteLine(run.ToString());
         return run;
