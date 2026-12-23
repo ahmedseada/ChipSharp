@@ -1,0 +1,188 @@
+# ChipSharp's own Padauk back end (W6f): the contracts
+
+For contributors. Padauk programs can be built two ways:
+
+- **`own`**: ChipSharp's own code generator, assembler and linker. No SDCC.
+- **`sdcc`**: today's route: TIR → the C back end → SDCC → `.ihx`. It stays exactly as it is: the same images, byte for
+  byte.
+
+This page fixes what the pieces of `own` agree on, so that they can be written apart. The study behind the choice
+(an LLVM target, an own generator, or something in between) is summed up at the end.
+
+## The pieces and their names
+
+| Piece | Project | Name a target gives it | What it does |
+|---|---|---|---|
+| The instruction set | `src/ChipSharp.Isa.Padauk` (new) | none | The PDK13, PDK14 and PDK15 cores: their opcodes, encode and decode. Moved out of chipsim's `Simulators/Pdk14/PdkCore.cs`, which then uses it. |
+| The code generator | `src/ChipSharp.Backend.Padauk` (new) | backend `"padauk"` | TIR → one assembly file, `<Program>.s`. |
+| The assembler and linker | `src/ChipSharp.Toolchain.Padauk` (new) | toolchain `"padauk"` | Every `.s` file of a build (the program's and the runtime's) → one image → `<Program>.ihx`, and the size report. |
+| The runtime | `src/ChipSharp.Runtime.Pdk14`, `src/ChipSharp.Runtime.Padauk` | runtimes `"pdk14"`, `"padauk"` | The same `.s` files on both routes. Under toolchain `"padauk"`, new `.s` files take the place of the C files, which only SDCC can compile. |
+
+## Choosing the back end
+
+- **Per build:** `chipsharp build` and `chipsharp check` take `--backend own` or `--backend sdcc`, on a Padauk target
+  only. On any other target the option is refused.
+- **Per chip or board:** `"padauk": { "backend": "own" }` or `"sdcc"`.
+  - **The flash chips' files say `own`:** PFS122, PFS154, PFS172, PFS173, and their boards by inheritance.
+  - **The OTP chips' files say `sdcc`:** PMS150C, PMS150G, PMS152, PMS154C, PMS171B. A part written once cannot be
+    written again, so SDCC stays their default until the new back end has been tried on real flash chips. On them,
+    `own` is opt-in, per build or per board.
+- **What the switch does:** one step at the start of a build or a check (`src/ChipSharp.Build/PadaukBackends.cs`):
+  - For `own`, it sets the target's `"backend"` and `"toolchain"` to `"padauk"`.
+  - For `sdcc`, it changes nothing.
+  - So the files keep `"backend": "c"` and `"toolchain": "sdcc"`, and the SDCC route sees exactly the target it sees
+    today.
+- **The OTP check** (`OtpRunCheck`: the image runs 1 s in chipsim before any OTP write) applies to both back ends.
+
+## What `own` refuses, for now
+
+`chipsharp check` refuses these under `own`, and each message names `--backend sdcc`, which builds them as today:
+
+- **Recursion**: a function that may call itself, through others or not.
+- **A function's address** (a delegate is refused already; a function pointer is not reachable from C# today).
+- **`float`**: `double` is refused on Padauk already.
+
+Both recursion and floats come after the new back end has run on real chips. Without recursion, the stack holds
+only return addresses and the interrupt's saved registers. Its exact depth is then known at build time, so the build
+checks it, and the code carries no stack check. The SDCC route keeps its run-time check (`CStackChecks`) exactly as
+it is.
+
+## The assembly language
+
+It is the language the runtime's `.s` files are written in today, a small part of the ASxxxx assemblers' (SDCC's
+`sdaspdk13/14/15`). The generator writes it, and the assembler reads it. Everything the runtime's 4,598 lines use is
+in it:
+
+- **Labels:**
+  - `name:` is local to its file; `name::` is global.
+  - `12345$` is a numeric local label. It is known between two ordinary labels (ASxxxx's rule).
+- **Directives:**
+  - `.module name`, `.globl name`;
+  - `.area NAME` or `.area NAME (CODE)`;
+  - `.ds n` (n bytes of RAM in a RAM area);
+  - `.include "file"`: a file of the build, by name;
+  - `.if expr`, `.ifdef SYM`, `.ifgt expr`, `.else`, `.endif`;
+  - `.even`, for the generator: aligns the location counter to an even address.
+- **Assignments:** `SYM = expr`, as the generated `padauk_io.inc` has them (`PDK_CORE = 14`, the I/O addresses).
+- **Expressions:**
+  - numbers in decimal, or in hex as `0x..`;
+  - symbols, `+ - * / & | ^ << >> ~`, and parentheses;
+  - `<` for an expression's low byte and `>` for its high byte, as in `#<label`.
+- **Instructions:**
+  - free-pdk's and sdaspdk's mnemonics, `mov.io`, `t0sn.io` and the like included, with `#k` immediates and
+    `m.bit` / `io, #bit` forms;
+  - only what the target's core has: the PDK13 has no `cneqsn` and no `swapc`; the PDK15 has no `xor io, a`;
+  - `ldtabl` and `ldtabh` only on the PDK15.
+- **Comments:** from `;` to the end of the line.
+- **Predefined:** `PDK_CORE` (13, 14 or 15) comes from the generated `padauk_io.inc`. The assembler predefines
+  nothing.
+
+## The linker's layout
+
+**ROM** is counted in words. The image's last 16 words are the chip's own (its calibration, checksum and options), so
+a target's `"memory"` already leaves them out.
+
+| Where | Area(s) | What |
+|---|---|---|
+| Word 0 | `RESET` | The startup's first words (at most 16), then padding to word 0x10 |
+| Word 0x10 | `INTHEAD`, every `INTSRC` in link order, `INTTAIL` | The interrupt's code, right at its vector. A program with no interrupt has a single `reti` there |
+| Then | `GSINIT`, `GSFINAL` | The start-up's steps: the variables' starting values, then the jump to the entry |
+| Then | `CODE`, `CONST` | Everything else |
+
+**RAM** is counted in bytes.
+
+| Where | Area | What |
+|---|---|---|
+| Byte 0 | `PREG` | `p`, 2 bytes: the pseudo-register the runtime uses as SDCC does. Even, inside every core's `idxm` and bit-operation reach |
+| From byte 2 | `DATA` | Every linked module's `.ds`, in link order: the program's frames and fields, the runtime's variables and parameter cells |
+| After it | the stack | From the first even address after DATA to the end of RAM, growing up. The linker defines `__cs_stack_start`, which the startup writes to `sp` |
+
+**Linking:**
+
+- **Program first:** the program's file comes first, then the runtime's.
+- **Libraries:** a file marked `Library` (`GeneratedFile.Library`) is linked only when it defines a symbol that a
+  linked file uses, as SDCC's libraries are, so that a program carries only the runtime it calls.
+- **Errors:** an undefined symbol is an error, and so is a symbol defined twice.
+- **The size report:** the same lines as `SdccMap`'s:
+  `program N words of M words (x%), RAM r bytes of R bytes (stack s bytes ...)`. With `own`, `s` is the build's
+  computed bound.
+
+## Calling the runtime
+
+The runtime's functions keep SDCC's pdk calling convention, so not a line of the runtime changes. These are protocol
+facts, from the runtime's own `.s` files and from SDCC's manual:
+
+- **Reentrant functions.** A function the hardware contract marks `Reentrant`
+  (`HardwareContract.Find(name).Reentrant`) takes its arguments on the stack. The caller pushes them, in the order and
+  sizes the C declaration gives (a `uint32_t` is 4 bytes). The function reads them below `sp`. `PinToggle`, for
+  instance, reads its pin at `sp - 5`.
+- **Other functions** take their arguments in RAM cells named `_<Name>_PARM_<n>`.
+- **Results:** 8 bits come back in `a`, 16 bits in `p` and `a`. A larger result goes through an address the caller
+  gives.
+- **The exact rules** (byte order, push order, who pops the arguments, `p`'s byte order) are written here by the
+  generator's author once they are checked against the runtime and against SDCC's own output for today's builds.
+- **Names:** C names with a leading `_`, as SDCC gives them: `_ChipSharp_Runtime_PinToggle`, `_chipsharp_entry` (the
+  program's entry, which the startup calls) and the interrupt handlers' exported names.
+
+## The program's code
+
+- **Values and frames:**
+  - Values live in RAM cells. Padauk's instructions take a RAM byte as an operand, so every byte works as a register.
+  - Each value is as wide as TIR's narrowing (`TirNarrowing`, `TirRangeAnalysis`) makes it: a pin is one byte.
+  - Frames are static: each function has fixed cells. Two functions that can never be running at the same time share
+    cells, which the whole program's call graph decides. Code an interrupt runs has cells of its own.
+- **Calls between the program's functions:** the caller writes the arguments into the callee's parameter cells.
+  Results come back in `a`, or in the callee's result cells.
+- **Constants in ROM:** tables of `ret k`; on the PDK15, `ldtabl` and `ldtabh`.
+- **Initial values:** GSINIT code writes the fields' starting values. The startup clears the rest of RAM first.
+
+## The runtime's new files (toolchain `"padauk"` only)
+
+- **The startup**, replacing `pdk14_startup.c` and `padauk_startup.c`:
+  - the RESET area;
+  - `sp` from `__cs_stack_start`;
+  - clearing RAM;
+  - the IHRC trim and `CLKMD`, easypdkprog's calibration marker, `ROP`, T16 at 1 µs and `PADIER`, as
+    `padauk_startup.c` does them;
+  - interrupts on;
+  - `call _chipsharp_entry`;
+  - the halt.
+- **The C default stubs**, replacing the `pdk14_*.c` defaults.
+- **Arithmetic helpers** for 16, 32 and 64 bits: multiply, divide and remainder (signed and unsigned), and shifts by
+  a variable count.
+
+## The missing console routines (both routes)
+
+`WriteLineInt64`, `WriteInt64`, `WriteLineUInt64`, `WriteUInt64` and `WriteFloat32` (the last for SDCC builds only,
+since `own` refuses floats). Each goes in a new library file, so that a program that does not call it links exactly
+what it links today.
+
+## How it is proven
+
+SDCC's images cannot be byte-identical to another code generator's, so **behaviour is the gate**:
+
+- **Every program the Padauk tests run, on both back ends in chipsim:** the six examples, the runtime tests'
+  programs, the conformance samples and peripheral cases on the PFS154, and the PMS150C and PFS173 runs. The console
+  text and the pin and timing traces must match.
+- **Every TIR operation** at 8, 16, 32 and 64 bits runs in chipsim against .NET's own result, with edge and random
+  operands.
+- **The assembler:** every runtime `.s` file, on each core, gives the same words as `sdaspdk`. SDCC is only an oracle
+  here; without it the test is skipped.
+- **The SDCC route and every other chip:** the image comparison shows their images unchanged.
+
+## Why not LLVM (the study, 2026-12-23)
+
+- **No LLVM or GCC backend for Padauk exists**, in any fork.
+- **LLVM removed PIC16**, an 8-bit accumulator target, as "incomplete and unmaintained". Its developers said LLVM
+  cannot stop promoting memory to registers "without shutting down large parts of itself".
+- **llvm-mos (6502)** needed:
+  - a fork, since Clang has no out-of-tree targets;
+  - four core people;
+  - imaginary registers in RAM.
+
+  Its code size against cc65 is mixed. A one-target release is 115 MB (Linux) and 208 MB (Windows).
+- **The middle way** (LLVM's optimizer, then an own Padauk back end) needs the 860 MB LLVM on every Padauk user's PC,
+  and still the same back end.
+
+ChipSharp's own generator needs no new tool, and it reads TIR's narrowing directly. Padauk's memory operands suit a
+simple allocator.
