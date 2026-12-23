@@ -13,8 +13,53 @@ internal static class ArmV7MInstructions
     /// A 16-bit instruction (DDI 0403E, A5.2): the shared executor's, its quirks switched off by the profile. Kept from
     /// Renode: BX and BLX run whatever their bits 2:0 hold (which the architecture requires 000).
     /// </summary>
-    public static int ExecuteThumb16(CortexM33Core core, uint opcodePC, uint opcode) =>
-        CortexM.ExecuteThumb16.Execute(core, opcodePC, (opcode & 0xff00) == 0x4700 ? opcode & ~7u : opcode);
+    public static int ExecuteThumb16(CortexM33Core core, uint opcodePC, uint opcode)
+    {
+        if ((opcode & 0xfc00) == 0x4400 && (opcode & 0x0300) != 0x0300)
+        {
+            // ADD, CMP and MOV (register) with a high register: the PC as an operand reads its address plus 4, not
+            // aligned (DDI 0403E, A7.7.4, A7.7.28, A7.7.77), where the shared executor keeps rp2350js's reads
+            var rm = (int)((opcode >> 3) & 0xf);
+            var rdn = (int)(((opcode >> 4) & 0x8) | (opcode & 0x7));
+            if (rm == 15 || (rdn == 15 && (opcode & 0x0300) != 0x0200))
+            {
+                return HighRegisterWithPc(core, opcodePC, opcode, rm, rdn);
+            }
+        }
+
+        return CortexM.ExecuteThumb16.Execute(core, opcodePC, (opcode & 0xff00) == 0x4700 ? opcode & ~7u : opcode);
+    }
+
+    private static int HighRegisterWithPc(CortexM33Core core, uint opcodePC, uint opcode, int rm, int rdn)
+    {
+        var regs = core.Regs;
+        var pc = opcodePC + 4;
+        var right = rm == 15 ? pc : regs.R[rm];
+        switch ((opcode >> 8) & 3)
+        {
+            case 0:
+            {
+                // ADD: to the PC, a branch (BranchWritePC)
+                var result = (rdn == 15 ? pc : regs.R[rdn]) + right;
+                regs.R[rdn] = rdn == 15 ? result & ~1u : result;
+                return 1;
+            }
+
+            case 1:
+            {
+                // CMP: the shared executor's, with the PC read as it should be
+                regs.Pc = pc;
+                CortexM.ExecuteThumb16.Execute(core, opcodePC, opcode);
+                regs.Pc = opcodePC + 2;
+                return 1;
+            }
+
+            default:
+                // MOV from the PC (to the PC is the shared executor's)
+                regs.R[rdn] = right;
+                return 1;
+        }
+    }
 
     /// <summary>A 32-bit instruction (DDI 0403E, A5.3): -1 for an UNDEFINED encoding.</summary>
     public static int ExecuteThumb32(CortexM33Core core, uint opcodePC, uint hw0, uint hw1)
@@ -34,6 +79,26 @@ internal static class ArmV7MInstructions
             var offset = (uint)((int)((s << 24 | i1 << 23 | i2 << 22 | (hw0 & 0x3ff) << 12 | (hw1 & 0x7fe) << 1) << 7) >> 7);
             core.BlxImmediateArmV7(((opcodePC + 4) & ~3u) + offset);
             return 1;
+        }
+
+        if ((hw0 & 0xfff0) == 0xf3c0 && (hw1 & 0xd000) == 0x8000)
+        {
+            // BXJ (not ARMv7-M's: UNDEFINED); kept from Renode, it runs as BX Rm
+            core.BxWritePC(core.Regs.R[hw0 & 0xf]);
+            return 1;
+        }
+
+        if ((hw0 & 0xfa10) == 0xf210 && (hw1 & 0x8000) == 0)
+        {
+            // data processing, plain binary immediate (A5.3.3), op's bit 0 set (unallocated, UNDEFINED); kept from
+            // Renode, that bit is ignored
+            hw0 &= ~0x10u;
+        }
+
+        if ((hw0 & 0xfe40) == 0xe800 && (hw0 & 0x20) != 0 && ((hw1 >> (int)(hw0 & 0xf)) & 1) != 0
+            && ((hw0 >> 7) & 3) is 1 or 2)
+        {
+            return MultipleWithListedBase(core, hw0, hw1);
         }
 
         if (Undefined32(core.Profile.Dsp, hw0, hw1))
@@ -117,6 +182,43 @@ internal static class ArmV7MInstructions
         return result;
     }
 
+    // An LDM or STM (A7.7.41, A7.7.42, A7.7.159, A7.7.160) that writes back a base in its list: UNPREDICTABLE. Kept
+    // from Renode: the transfers are made from the base as it was, the base is not written back, and then the
+    // instruction is UNDEFINED, the registers it loaded kept.
+    private static int MultipleWithListedBase(CortexM33Core core, uint hw0, uint hw1)
+    {
+        var regs = core.Regs;
+        var load = (hw0 & 0x10) != 0;
+        var list = hw1 & 0xffff;
+        var count = (uint)System.Numerics.BitOperations.PopCount(list);
+        var address = ((hw0 >> 7) & 3) == 1 ? regs.R[hw0 & 0xf] : regs.R[hw0 & 0xf] - 4 * count;
+        for (var i = 0; i < 16; i++)
+        {
+            if (((list >> i) & 1) == 0)
+            {
+                continue;
+            }
+
+            if (load)
+            {
+                var value = core.Chip.ReadUint32(address);
+                if (i != 15)
+                {
+                    regs.R[i] = value;
+                }
+            }
+            else
+            {
+                core.Chip.WriteUint32(address, regs.R[i]);
+            }
+
+            address += 4;
+        }
+
+        core.UndefinedKeepingRegistersArmV7();
+        return 1;
+    }
+
     // ---- the coprocessor space (A5.3.18) ----
 
     // CP10 and CP11 are the FPU's (A6), when the profile has one and CPACR lets the code use it (NOCP otherwise); kept
@@ -158,9 +260,11 @@ internal static class ArmV7MInstructions
             case 1:
                 if ((op2 & 0x64) == 0x00)
                 {
-                    // load/store multiple (A5.3.5): SRS and RFE are not ARMv7-M's
+                    // load/store multiple (A5.3.5): SRS and RFE are not ARMv7-M's; kept from Renode, an LDM or STM
+                    // that writes back a base in its list (UNPREDICTABLE) is UNDEFINED
                     var pu = (hw0 >> 7) & 3;
-                    return pu is 0 or 3;
+                    var writesBackListedBase = (hw0 & 0x20) != 0 && ((hw1 >> (int)(hw0 & 0xf)) & 1) != 0;
+                    return pu is 0 or 3 || writesBackListedBase;
                 }
 
                 if ((op2 & 0x64) == 0x04)

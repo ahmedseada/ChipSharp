@@ -44,7 +44,7 @@ public sealed partial class CortexM33Core : ICortexM
     private bool blxImmediate; // the instruction was a BLX (immediate), which leaves Thumb for the next one to fault
     private bool lockedUp;
     private bool itStateWritten; // the instruction took or returned from an exception, which set the IT state
-    private bool nocpAdvancesIt; // the instruction's fault is NOCP, its IT state stacked advanced (Renode's)
+    private bool faultKeepsRegisters; // the instruction's fault comes after its work, which stays (Renode's)
     private bool exclusiveOpen; // the local exclusive monitor (DDI 0403E, A3.4)
     private uint exclusiveAddress;
     private uint exclusiveValue;
@@ -90,8 +90,9 @@ public sealed partial class CortexM33Core : ICortexM
         if (Waiting)
         {
             // WFI wakes for an exception that would preempt, PRIMASK aside (the NVIC's MaskedInterruptPresent); WFE for
-            // that or the event register (DDI 0403E, B1.5.18, B1.5.19)
-            var wake = Nvic.MaskedInterruptPresent || (waitingForEvent && EventRegistered);
+            // the event register or an exception the NVIC holds ready (kept from Renode: not one PRIMASK masks, which
+            // the architecture's WFE wakes for too; DDI 0403E, B1.5.18, B1.5.19)
+            var wake = waitingForEvent ? EventRegistered || Nvic.IRQ.IsSet : Nvic.MaskedInterruptPresent;
             if (!wake)
             {
                 return 1;
@@ -171,7 +172,8 @@ public sealed partial class CortexM33Core : ICortexM
         var itState = regs.ItState;
         // kept from Renode: an IT, CBZ or CBNZ in an IT block runs whatever the block's condition (UNPREDICTABLE)
         var unconditional = !wide && ((opcode & 0xff00) == 0xbf00 || (opcode & 0xf500) == 0xb100);
-        var pass = itState == 0 || unconditional || Conditions.ConditionPassed(regs, (itState >> 4) & 0xf);
+        // in an IT block when IT[3:0] is not 0 (A7.3.3: MSR can leave IT[7:4] set without it)
+        var pass = (itState & 0xf) == 0 || unconditional || Conditions.ConditionPassed(regs, (itState >> 4) & 0xf);
         Array.Copy(regs.R, savedRegisters, 16);
         savedXpsr = regs.Xpsr;
         regs.Pc = opcodePC + (wide ? 4u : 2u);
@@ -190,11 +192,15 @@ public sealed partial class CortexM33Core : ICortexM
             }
         }
 
+        // kept from Renode: a fault the instruction raises (UNDEFINED, NOCP, BKPT's DebugMonitor, ...) stacks the IT
+        // state of the next instruction, as if the faulting one had run; the architecture stacks its own
+        var nextItState = (itState & 0x7) == 0 ? 0 : (itState & 0xe0) | ((itState << 1) & 0x1f);
         if (pendingDebugMonitor)
         {
             pendingDebugMonitor = false;
             Array.Copy(savedRegisters, regs.R, 16);
             regs.Xpsr = savedXpsr;
+            regs.ItState = nextItState;
             PendFaultArmV7(EXC_DEBUGMON);
             return;
         }
@@ -203,13 +209,18 @@ public sealed partial class CortexM33Core : ICortexM
         {
             var fault = (Fault)PendingFault;
             PendingFault = NO_PENDING_FAULT;
-            Array.Copy(savedRegisters, regs.R, 16);
-            regs.Xpsr = savedXpsr;
-            if (nocpAdvancesIt)
+            if (faultKeepsRegisters)
             {
-                nocpAdvancesIt = false;
-                regs.ItState = (itState & 0x7) == 0 ? 0 : (itState & 0xe0) | ((itState << 1) & 0x1f);
+                faultKeepsRegisters = false;
+                regs.Pc = savedRegisters[15];
             }
+            else
+            {
+                Array.Copy(savedRegisters, regs.R, 16);
+            }
+
+            regs.Xpsr = savedXpsr;
+            regs.ItState = nextItState;
 
             PendFaultArmV7(fault switch
             {
@@ -249,6 +260,8 @@ public sealed partial class CortexM33Core : ICortexM
             return;
         }
 
+        // SP's bits 1 and 0 are always 0: a write to them is ignored (DDI 0403E, B1.4.1)
+        regs.R[13] &= ~3u;
         if (PendingSVCall)
         {
             // SVC is a synchronous exception: taken at once, or escalated to HardFault when it cannot be (DDI 0403E,
@@ -335,14 +348,14 @@ public sealed partial class CortexM33Core : ICortexM
         return true;
     }
 
-    /// <summary>
-    /// NOCP from CPACR (B3.2.20). Kept from Renode: the IT state stacked is the next instruction's, as if the FPU
-    /// instruction had run; the architecture stacks the faulting instruction's own.
-    /// </summary>
-    internal void NoCoprocessorArmV7()
+    /// <summary>NOCP from CPACR (B3.2.20).</summary>
+    internal void NoCoprocessorArmV7() => FaultArmV7(CfsrNocp);
+
+    /// <summary>UNDEFINED after the instruction's work (kept from Renode): the registers it wrote stay, but the PC.</summary>
+    internal void UndefinedKeepingRegistersArmV7()
     {
-        FaultArmV7(CfsrNocp);
-        nocpAdvancesIt = true;
+        FaultArmV7(CfsrUndefinstr);
+        faultKeepsRegisters = true;
     }
 
     // Kept from Renode: no access is an alignment fault. An LDM, STM, PUSH, POP, LDRD, STRD, exclusive or FP load or
@@ -445,16 +458,16 @@ public sealed partial class CortexM33Core : ICortexM
     // return (B1.5.8); else the PC takes the address, bit 0 the Thumb bit (clear: the next instruction is a UsageFault).
     private void BxWritePCArmV7(uint address)
     {
-        if (address >> 28 == 0xf)
+        if (address >> 28 == 0xf && CurrentMode == ExecutionModeM33.Handler)
         {
-            if (CurrentMode == ExecutionModeM33.Handler)
-            {
-                ExceptionReturnArmV7(address);
-                return;
-            }
+            ExceptionReturnArmV7(address);
+            return;
+        }
 
-            // kept from Renode: in Thread mode the PC keeps such an address whole, bit 0 included (which still sets
-            // the T bit)
+        if (address >> 8 == 0xffffff)
+        {
+            // kept from Renode: in Thread mode the PC keeps an address from FFFFFF00 (hexadecimal) up whole, bit 0
+            // included (which still sets the T bit)
             Regs.Pc = address;
             Regs.Xpsr = (Regs.Xpsr & ~M33Registers.XPSR_T) | ((address & 1) << 24);
             return;
@@ -480,24 +493,36 @@ public sealed partial class CortexM33Core : ICortexM
 
         var wasActive = Nvic.CompleteIRQ(returning);
         var mode = excReturn & 0xf;
-        if (!wasActive || (mode != 0x1 && mode != 0x9 && mode != 0xd))
+        if (!wasActive)
         {
-            // an inactive exception, or an EXC_RETURN with no return to it: a UsageFault (INVPC), taken with the frame
-            // where it is and LR the EXC_RETURN
-            State.Cfsr |= CfsrInvpc;
-            regs.Lr = excReturn;
-            PendFaultArmV7(EXC_USAGEFAULT);
-            TakeTailChainedArmV7();
+            // an inactive exception: a UsageFault (INVPC), taken with the frame where it is and LR the EXC_RETURN
+            TailChainedFaultArmV7(excReturn, CfsrInvpc);
             return;
         }
 
-        // CONTROL.SPSEL as EXC_RETURN says, a return to Handler mode clearing it (kept from Renode: only here; the
-        // entry kept it)
-        regs.Control = mode == 0xd ? regs.Control | 0x2 : regs.Control & ~0x2;
+        // CONTROL.SPSEL as EXC_RETURN's bit 2 says, a return to Handler mode clearing it (kept from Renode: only here,
+        // the entry kept it; and before the EXC_RETURN is checked)
+        regs.Control = (excReturn & 0x4) != 0 ? regs.Control | 0x2 : regs.Control & ~0x2;
         if (Nvic.IRQ.IsSet)
         {
             regs.Lr = excReturn;
             TakeTailChainedArmV7();
+            return;
+        }
+
+        if (mode != 0x1 && mode != 0x9 && mode != 0xd)
+        {
+            // an EXC_RETURN with no return to it: INVPC, the same way (kept from Renode: after a tail-chain, which
+            // does not check it)
+            TailChainedFaultArmV7(excReturn, CfsrInvpc);
+            return;
+        }
+
+        if ((excReturn & 0x10) == 0 && (State.Fpccr & FPCCR_LSPACT) == 0 && !FpuAccessAllowed())
+        {
+            // FP registers to restore from the frame (no lazy state pending) with the FPU's access denied by CPACR: a
+            // UsageFault (NOCP), the same way (kept from Renode: taken as a tail-chain)
+            TailChainedFaultArmV7(excReturn, CfsrNocp);
             return;
         }
 
@@ -508,10 +533,7 @@ public sealed partial class CortexM33Core : ICortexM
             // the frame's IPSR does not fit the mode returned to: a UsageFault (INVPC). Kept from Renode: taken as a
             // tail-chain, nothing popped (the registers as they were, LR the EXC_RETURN), where the architecture pops
             // the frame and pushes it again (B1.5.8)
-            State.Cfsr |= CfsrInvpc;
-            regs.Lr = excReturn;
-            PendFaultArmV7(EXC_USAGEFAULT);
-            TakeTailChainedArmV7();
+            TailChainedFaultArmV7(excReturn, CfsrInvpc);
             return;
         }
 
@@ -528,6 +550,16 @@ public sealed partial class CortexM33Core : ICortexM
         }
 
         Nvic.FindPendingInterrupt();
+    }
+
+    // A UsageFault an exception return raises (its UFSR bit), taken as a tail-chain: the frame where it is, the
+    // registers as they were, LR the EXC_RETURN.
+    private void TailChainedFaultArmV7(uint excReturn, uint cfsrBits)
+    {
+        State.Cfsr |= cfsrBits;
+        Regs.Lr = excReturn;
+        PendFaultArmV7(EXC_USAGEFAULT);
+        TakeTailChainedArmV7();
     }
 
     // The exception the NVIC holds ready, taken without pushing a frame: the one on the stack is the returning
