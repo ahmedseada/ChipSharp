@@ -132,8 +132,8 @@ behaviour; the code marks each place "Kept from Renode". Each was found by this 
   R3, R12 and LR keep the handler's values), before the EXC_RETURN is checked; CONTROL.SPSEL takes its bit 2 first. An
   EXC_RETURN with no return to it, a frame whose IPSR does not fit the mode returned to (INVPC), and FP registers to
   restore with CPACR denying the FPU (NOCP) are UsageFaults taken the same way, nothing popped. Not quite every
-  EXC_RETURN with no return to it: see "Where the core and Renode differ" (an EXC_RETURN to Handler mode from a
-  handler nested in another).
+  EXC_RETURN with no return to it: one whose bits 3:0 are 0101 (Handler mode with bit 2 set, which the architecture
+  reserves) returns to Handler mode on the main stack as 0001 does, CONTROL.SPSEL set (`fault-1-44`).
 - The Cortex-M3 stacks and restores FP frames when CONTROL.FPCA is set (its S registers are 0).
 - A branch to itself (B or B.W, unconditional) runs once, then sleeps as WFI does until an exception would preempt.
 - WFE wakes for the event register or an exception the NVIC can take, not for one PRIMASK masks.
@@ -178,7 +178,6 @@ hand-made EXC_RETURN), so the recorded runs do not reach them.
 | `fpu-3-16`: PKH with Rd the PC and bit 15 set | branches | UNDEFINED |
 | `fpu-3-25`: VCVT to 32-bit fixed point, 10 fraction bits, saturating | adds OFC | IOC only |
 | `fpu-3-27`: a write to FPCCR's ready bits | keeps bits 4 and 6 | writes them |
-| `fault-1-44` (found at 50 cases): PendSV, nested in an interrupt, returns with EXC_RETURN FFFFFFF5 (hexadecimal) | pops the frame and returns to Handler mode | INVPC, escalated to HardFault |
 
 Also: Renode's cortex-m4f runs double-precision instructions (and has D16 to D31), which the profile makes UNDEFINED
 until the H743's double FPU; and an instruction fetch from unmapped memory, a BusFault (IBUSERR) in Renode, reads 0

@@ -510,7 +510,9 @@ public sealed partial class CortexM33Core : ICortexM
             return;
         }
 
-        if (mode != 0x1 && mode != 0x9 && mode != 0xd)
+        // kept from Renode: bits 3:0 of 0x5, Handler mode with bit 2 set (reserved, B1.5.8), return to Handler mode on
+        // the main stack, CONTROL.SPSEL set as above
+        if (mode != 0x1 && mode != 0x5 && mode != 0x9 && mode != 0xd)
         {
             // an EXC_RETURN with no return to it: INVPC, the same way (kept from Renode: after a tail-chain, which
             // does not check it)
@@ -518,9 +520,10 @@ public sealed partial class CortexM33Core : ICortexM
             return;
         }
 
+        var toHandler = (excReturn & 0x8) == 0;
         var frame = unchecked((uint)(mode == 0xd ? regs.Psp : regs.Msp));
         var framedIpsr = Chip.ReadUint32(frame + 28) & 0x1ff;
-        if (mode == 0x1 ? framedIpsr == 0 : framedIpsr != 0)
+        if (toHandler ? framedIpsr == 0 : framedIpsr != 0)
         {
             // the frame's IPSR does not fit the mode returned to: a UsageFault (INVPC). Kept from Renode: taken as a
             // tail-chain, nothing popped (the registers as they were, LR the EXC_RETURN), where the architecture pops
