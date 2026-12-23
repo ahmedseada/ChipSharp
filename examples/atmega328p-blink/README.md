@@ -4,7 +4,7 @@ Blinks an LED on an ATmega328P on its own, on a breadboard: half a second on, ha
 
 **Not yet tried on a real chip.** It is built and checked on the PC and in the simulators only.
 
-This is the Arduino Uno's chip without the Uno: an ATmega328P-PU in its DIP-28, with no bootloader, flashed through ISP by a **USBASP** or an **Arduino Uno running ArduinoISP**. It has two targets, one for each clock: `atmega328p-bare`, 8 MHz from the chip's own oscillator, with the chip as it comes (no fuse changed), and `atmega328p-bare-16mhz`, 16 MHz from a crystal, once its low fuse has been written by hand (below). The pins are the Uno's numbers, so this is `examples/uno-blink`'s program, the LED's pin named: D13 is PB5, the DIP-28's pin 19 (`docs/targets/atmega328p.md`).
+This is the Arduino Uno's chip without the Uno: an ATmega328P-PU in its DIP-28, with no bootloader, flashed through ISP by a **USBASP** or an **Arduino Uno running ArduinoISP**. It has two targets, one for each clock: `atmega328p-bare`, 8 MHz from the chip's own oscillator, with the chip as it comes (no fuse changed), and `atmega328p-bare-16mhz`, 16 MHz from a crystal, once `chipsharp fuses` has written its fuses (below). The pins are the Uno's numbers, so this is `examples/uno-blink`'s program, the LED's pin named: D13 is PB5, the DIP-28's pin 19 (`docs/targets/atmega328p.md`).
 
 ## Wiring
 
@@ -89,7 +89,7 @@ Wokwi has no ATmega328P on its own (the 16 MHz board's `.hex` runs on Wokwi's Ar
 
 ## On the 16 MHz board
 
-The same chip with a 16 MHz crystal between pins 9 and 10 (XTAL1, XTAL2) and a 22 pF capacitor from each of them to GND; the rest of the wiring as above. It runs at 16 MHz, as the Uno does, once its low fuse picks the crystal. Build and flash it for `atmega328p-bare-16mhz`:
+The same chip with a 16 MHz crystal between pins 9 and 10 (XTAL1, XTAL2) and a 22 pF capacitor from each of them to GND; the rest of the wiring as above. It runs at 16 MHz, as the Uno does, once its fuses pick the crystal. Build and flash it for `atmega328p-bare-16mhz`:
 
 ```
 chipsharp build bin\Release\net10.0\Atmega328pBlink.dll -t atmega328p-bare-16mhz
@@ -98,13 +98,13 @@ chipsharp flash bin\Release\net10.0\Atmega328pBlink.dll -t atmega328p-bare-16mhz
 
 (or `--port COM5` through the Uno as ISP). It takes `flash 1.2 KB of 32 KB (3.6%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)`.
 
-**The low fuse, once, by hand (optional until you want 16 MHz).** ChipSharp writes no fuse yet; a `chipsharp fuses` command is planned to take this step's place. Until then avrdude writes it, with the crystal and its two capacitors already on the breadboard (`docs/targets/atmega328p.md`, "The fuses"):
+**The fuses, once (optional until you want 16 MHz).** With the crystal and its two capacitors already on the breadboard, `chipsharp fuses` writes the fuses the board file states (the crystal, CKDIV8 off; `docs/targets/atmega328p.md`, "The fuses"):
 
 ```
-avrdude -c usbasp -p atmega328p -B 10 -U lfuse:w:0xFF:m
+chipsharp fuses -t atmega328p-bare-16mhz --programmer usbasp
 ```
 
-(through the Uno as ISP: `avrdude -c stk500v1 -p atmega328p -P COM5 -b 19200 -U lfuse:w:0xFF:m`). From then on the chip runs, and answers ISP, only with the crystal in place. A program built for `atmega328p-bare` on such a chip runs twice as fast; one built for `atmega328p-bare-16mhz` on a chip without the fuse runs at half speed. **Never write a high fuse** with RSTDISBL or DWEN programmed: both take the reset pin, and with it ISP. Nothing here writes the high fuse.
+(or `--port COM5` through the Uno as ISP). It reads the chip's fuses first, says by name what will change and asks before it writes (`--yes` for a script), then reads them back. `chipsharp fuses -t atmega328p-bare-16mhz --programmer usbasp --read` only says what the fuses are. From then on the chip runs, and answers ISP, only with the crystal in place; `chipsharp fuses -t atmega328p-bare` (with the crystal still in place) puts the factory's back. A program built for `atmega328p-bare` on a chip with the crystal's fuses runs twice as fast; one built for `atmega328p-bare-16mhz` on a chip without them runs at half speed. `chipsharp fuses` never writes SPIEN off, RSTDISBL on or DWEN on, which take ISP away, whatever a board file asks.
 
 In the simulator the 16 MHz board is the default clock:
 

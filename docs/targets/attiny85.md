@@ -64,7 +64,7 @@ core for both (whose bootloaders chipsim's bootloader scenarios run; chipsim its
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
-| avrdude | only for `chipsharp flash --flasher avrdude` (and the fuses, by hand): the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`. `chipsharp flash` itself writes the chip with ChipSharp's own flashers, avr-serial and usbasp (`attiny85.json`: `"flasher": "avr-serial"`) |
+| avrdude | only for `chipsharp flash --flasher avrdude` (and micronucleus's bootloader, by hand, below): the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`. `chipsharp flash` itself writes the chip with ChipSharp's own flashers, avr-serial and usbasp (`attiny85.json`: `"flasher": "avr-serial"`) |
 | An Arduino Uno as ISP | only to flash the chip on its own: the Uno runs Arduino's ArduinoISP sketch ([below](#the-uno-as-isp)) |
 | Or a USBASP | only to flash the chip on its own, in place of the Uno: a USBASP on USB, with WinUSB installed once with [Zadig](https://zadig.akeo.ie) (a udev rule on Linux) ([below](#the-usbasp)) |
 | micronucleus | only for `--flasher micronucleus` (a Digispark with micronucleus 1.x, or one with the libusb-win32 driver): micronucleus's command-line tool ([releases](https://github.com/micronucleus/micronucleus/releases): v2.6's `micronucleus-cli-...-x86_64-MINGW64_NT-...zip` for Windows; it publishes no checksum), or Digistump's Arduino core's copy; ChipSharp finds it on the PATH, in `D:\Tools\micronucleus` or where `CHIPSHARP_MICRONUCLEUS` says |
@@ -100,8 +100,8 @@ erased first), writes the pages and reads each one back. It writes what avrdude 
 avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Attiny85Blink.hex:i
 ```
 
-with no `-D`. `--port` is needed (ChipSharp never guesses which serial port is a programmer), and nothing writes a
-fuse. avr-serial has not been tried with a real ArduinoISP yet: only with a model of its command loop
+with no `-D`. `--port` is needed (ChipSharp never guesses which serial port is a programmer), and `flash` writes no
+fuse ([The fuses](#the-fuses): `chipsharp fuses`). avr-serial has not been tried with a real ArduinoISP yet: only with a model of its command loop
 ([avr-serial](../tools/avr-serial.md#what-has-been-tried)). PB3 and PB4 are free of the ISP wires, so the console (PB3)
 and the examples' LED (PB4) can stay wired while the Uno does.
 
@@ -156,42 +156,47 @@ avrdude -c usbasp -p attiny85 -B 10 -U flash:w:Attiny85Blink.hex:i
 
 ## The fuses
 
-| Fuse | A new chip | The chip on its own, 8 MHz | A Digispark (micronucleus's `t85_default`) |
+| Fuse field | A new chip | The chip on its own, 8 MHz (`attiny85`) | A Digispark (micronucleus's `t85_default`) |
 |---|---|---|---|
-| low | 0x62: the internal 8 MHz RC (CKSEL 0010), SUT 10, CKDIV8 programmed: **1 MHz** (DS 6.2.7) | **0xE2**: the same without CKDIV8, 8 MHz | 0xE1: the PLL (CKSEL 0001), 16 MHz, tuned to 16.5 |
-| high | 0xDF: SPIEN programmed (ISP on), reset on, no brown-out | 0xDF, as it came | **0xDD**: brown-out at 2.7 V (BODLEVEL 101), reset kept |
-| extended | 0xFF | 0xFF | 0xFE: SELFPRGEN, so that micronucleus can write the flash |
+| clock | the internal 8 MHz RC (CKSEL 0010), slowly rising power (SUT 10) | as it came | the PLL (CKSEL 0001), 16 MHz, tuned to 16.5 by micronucleus |
+| CKDIV8 | on: **1 MHz** (DS 6.2.7) | **off**: 8 MHz from reset | off |
+| brown-out (BODLEVEL) | off | off | **2.7 V** |
+| SELFPRGEN | off | off | on, so that micronucleus can write the flash |
+| SPIEN, RSTDISBL, DWEN | ISP on, the reset kept, no debugWIRE | as they came: `chipsharp fuses` never changes them | as they came |
 
-(avr-libc's `iotn85.h`: `LFUSE_DEFAULT`, `HFUSE_DEFAULT`, `EFUSE_DEFAULT`; the datasheet's Tables 20-4 and 20-5 and 21-7.)
-The runtime sets the clock prescaler to 1 at start-up, so a program built for `attiny85` runs at 8 MHz on a chip with
-its factory fuses too, and this step is optional. To have 8 MHz from reset on, write the low fuse once, by hand
-(ChipSharp never writes a fuse yet; a `chipsharp fuses` command is planned to take this step's place):
-
-```
-avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m
-avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h     # reads them
-```
-
-or, through the USBASP:
+(avr-libc's `iotn85.h`: `LFUSE_DEFAULT`, `HFUSE_DEFAULT`, `EFUSE_DEFAULT`; the datasheet's Tables 20-3, 20-4 and 20-5 and
+21-7. Each field's bits and its source are in `targets/chip/attiny85.json`'s `"fuseFields"`; the boards' choices in their
+`"fuses"`.) The runtime sets the clock prescaler to 1 at start-up, so a program built for `attiny85` runs at 8 MHz on a
+chip with its factory fuses too, and this step is optional. To have 8 MHz from reset on, write the board's fuses once
+([chipsharp fuses](../tools/chipsharp-command.md#chipsharp-fuses)):
 
 ```
-avrdude -c usbasp -p attiny85 -B 10 -U lfuse:w:0xE2:m
-avrdude -c usbasp -p attiny85 -B 10 -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h     # reads them
+chipsharp fuses -t attiny85 --port COM5
+chipsharp fuses -t attiny85 --port COM5 --read     # only says what they are
 ```
 
-**Never write the high fuse with RSTDISBL programmed** (bit 7 clear: 0x5D, 0x5F, 0x7F and the like). PB5 then stops
-being the reset, and with it ISP: "After this fuse has been programmed device can be programmed via high-voltage serial
-mode, only" (DS Table 20-4, note 2). Only a high-voltage programmer brings such a chip back. The same note is DWEN's
-(bit 6 clear: debugWIRE on, which takes the reset pin too). The safe high fuse is the factory's, **0xDF**, or 0xDD for
-micronucleus.
+or, through the USBASP, `--programmer usbasp` in place of `--port COM5`. It reads the chip's fuses, says by name what
+will change (`CKDIV8 on -> off`) and asks before it writes (`--yes` for a script), then reads them back. `--read` says:
+
+```
+attiny85: the ATtiny85's fuses, through ArduinoISP on COM5: clock: internal RC 8 MHz, CKDIV8 on, CKOUT off, BOD off, EESAVE off, WDTON off, SELFPRGEN off, SPIEN on, RSTDISBL off, DWEN off
+  bytes: low 0x62, high 0xDF, extended 0xFF
+  the board file wants CKDIV8 off: chipsharp fuses -t attiny85 writes them
+```
+
+**`chipsharp fuses` never writes RSTDISBL on.** PB5 then stops being the reset, and with it ISP: "After this fuse has
+been programmed device can be programmed via high-voltage serial mode, only" (DS Table 20-4, note 2). Only a
+high-voltage programmer brings such a chip back. The same holds for DWEN (debugWIRE takes the reset pin too) and for SPIEN
+off, which ends ISP itself: it refuses a board file that asks for one, and says why. It refuses the Digispark too, whose
+micronucleus can neither read nor write fuses.
 
 ## Putting the Digispark bootloader on a bare ATtiny85 (for an HW-260 socket board)
 
 The HW-260 board, like AOKIN's "pluggable Digispark", is a Digispark with a DIP-8 socket in place of a soldered chip.
 A bare ATtiny85 in it does nothing over USB until it has micronucleus, the Digispark's bootloader, and micronucleus's
 fuses. That is a one-time job for the USBASP (or the Uno as ISP), with the chip on the breadboard wired as in
-[The USBASP](#the-usbasp). This is documentation only: ChipSharp does not ship micronucleus and never writes a fuse;
-these are commands to run by hand.
+[The USBASP](#the-usbasp). This is documentation only: ChipSharp does not ship micronucleus, and `chipsharp fuses` does not write a
+bootloader board's fuses; these are commands to run by hand.
 
 1. Download micronucleus's released bootloader for the ATtiny85, `t85_default.hex`, from its official repository:
    [`firmware/releases/t85_default.hex`](https://github.com/micronucleus/micronucleus/blob/master/firmware/releases/t85_default.hex)
