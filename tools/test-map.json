@@ -138,6 +138,12 @@
     // the C code generator and SDCC: the SDCC chips, the PC through C
     { "paths": ["src/ChipSharp.Backend.C/**"], "tests": ["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c", "measurements:"] },
     { "paths": ["src/ChipSharp.Toolchain.Sdcc/**"], "tests": ["sdcc", "cbackend:", "padauk", "pfs154", "stm8", "chips:", "measurements:"] },
+    // ChipSharp's own Padauk back end (W6f, docs/contributing/padauk-backend.md): the instruction sets (which chipsim runs
+    // too), the assembler and linker, the code generator, the switch and the check's rules for it
+    { "paths": ["src/ChipSharp.Isa.Padauk/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:", "EasyPdkProgOtpTests"] },
+    { "paths": ["src/ChipSharp.Toolchain.Padauk/**", "src/ChipSharp.Backend.Padauk/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
+    { "paths": ["src/ChipSharp.Abstractions/PadaukBackends.cs", "src/ChipSharp.Frontend/Analysis/PadaukOwnRules.cs",
+        "src/ChipSharp.Frontend/Analysis/Unsupported.Padauk.cs"], "tests": ["padauk", "pfs154", "PadaukBackendSwitchTests"] },
 
     // the chips' runtimes: each chip's tests everywhere (its group, its conformance and backend cases, its examples)
     { "paths": ["src/ChipSharp.Runtime.Rp2040/**"], "tests": ["pico", "rp2040", "analysis:", "build:", "heap:", "host:", "library:", "llvm:", "measurements:"] },
