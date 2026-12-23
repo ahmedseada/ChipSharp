@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\Esp32CamSdCard.dll -t esp32-cam
 chipsharp flash bin\Release\net10.0\Esp32CamSdCard.dll -t esp32-cam
 ```
 
-It takes **34.2 KB** of IRAM, where the code runs, and **5.2 KB** of DRAM (`build` says `iram 34.2 KB of 128 KB (26.7%), dram 5.2 KB of 192 KB (stack 16 KB reserved)`), and no heap, so it does not need the board's PSRAM. `build` warns of GPIO 2, 4, 12 and 15: what it says is what the points above and the table below are about. Flashing the board through its ESP32-CAM-MB, and what to do when esptool cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
+It takes **34.2 KB** of IRAM, where the code runs, and **5.2 KB** of DRAM (`build` says `iram 34.2 KB of 128 KB (26.7%), dram 5.2 KB of 192 KB (stack 16 KB reserved)`), and no heap, so it does not need the board's PSRAM. `build` warns of GPIO 2, 4, 12 and 15: what it says is what the points above and the table below are about. Flashing the board through its ESP32-CAM-MB, and what to do when `flash` cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
 
 Then open the MB's serial port in any terminal at **115200 baud**, 8 data bits, no parity, 1 stop bit. This is what it should print, with your card's size and files:
 
@@ -50,7 +50,7 @@ The first line needs no card. The program times one command at the bus's slowest
 | `No FAT16 or FAT32 volume on it` | The card works; its format is not one this program reads | Format it FAT32 on a PC, or read it with `ExFat` |
 | `The list stops here: Device (the card: Crc)` | The card is found, and its blocks come damaged | A slower clock, `frequency: 5_000_000` in `new SdCardSdio(...)`: if that helps, it is the signal and not the program |
 | nothing at all, with a card in | The board did not start: the card may hold `IO12` high, from a reset in the middle of a block | Take the power off and on. Pressing **RST** is not enough: the card keeps its power |
-| esptool cannot connect, with a card in | The card may hold `IO2` high | Take the card out to flash |
+| `flash` cannot connect, with a card in | The card may hold `IO2` high | Take the card out to flash |
 
 ## How far it is proven
 
