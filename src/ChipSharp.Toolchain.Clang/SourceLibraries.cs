@@ -21,9 +21,15 @@ internal static class SourceLibraries
 
     /// <summary>
     /// The linker's inputs for <paramref name="code"/>'s trees, after the program's own objects: a response file each,
-    /// <c>@&lt;program&gt;.&lt;tree&gt;.rsp</c> in <paramref name="folder"/>, as hundreds of paths are longer than a Windows
+    /// <c>&lt;program&gt;.&lt;tree&gt;.rsp</c> in <paramref name="folder"/>, as hundreds of paths are longer than a Windows
     /// command line may be. In it ChipSharp's own files' objects come first, linked whole, then the tree's between lld's
     /// <c>--start-lib</c> and <c>--end-lib</c>: taken like a static library's members, only for what is still missing.
+    /// <para>
+    /// lld reads it, not clang (<c>-Wl,@file</c>, which clang hands on): clang would put its lines on lld's command line, and
+    /// that is too long on Windows, so clang would write a response file of its own for lld, in the PC's ANSI code page
+    /// (ResponseFileSupport::AtFileCurCP in its BareMetal.cpp), which lld reads as UTF-8: a user's folder with an accent in its
+    /// name would not be found.
+    /// </para>
     /// </summary>
     /// <param name="flags">Clang's for the target, which come before each part's.</param>
     /// <param name="run">Runs clang in the build's folder.</param>
@@ -91,23 +97,23 @@ internal static class SourceLibraries
                 list.Append(Quoted(objects[i])).Append('\n');
             }
 
-            list.Append("-Xlinker --start-lib\n");
+            list.Append("--start-lib\n");
             foreach (var i in Enumerable.Range(0, jobs.Count).Where(i => !jobs[i].Whole))
             {
                 list.Append(Quoted(objects[i])).Append('\n');
             }
 
-            list.Append("-Xlinker --end-lib\n");
-            var response = $"{program}.{library.Name}.rsp";
+            list.Append("--end-lib\n");
+            var response = $"{program.Replace(',', '_')}.{library.Name}.rsp";      // -Wl, splits its arguments at a comma
             File.WriteAllText(Path.Combine(folder, response), list.ToString());
-            inputs.Add("@" + response);
+            inputs.Add("-Wl,@" + response);
         }
 
         return inputs;
     }
 
     /// <summary>
-    /// A path as clang reads it from a response file, by Windows' rules or by a Unix shell's: in quotes, with forward slashes
+    /// A path as lld reads it from a response file, by Windows' rules or by a Unix shell's: in quotes, with forward slashes
     /// (which Windows takes too), so that nothing in it needs an escape.
     /// </summary>
     private static string Quoted(string path) => $"\"{(OperatingSystem.IsWindows() ? path.Replace('\\', '/') : path)}\"";
