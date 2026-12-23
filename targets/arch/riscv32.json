@@ -19,6 +19,9 @@
   "mabi": "ilp32",
   "pointerSize": 4,
   "endian": "little",
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in espressif_runtime.c, espidf_riscv.c, ch32v003_runtime.c); native code has the number itself
+  "clockFrequency": 1000000,
   "capabilities": {
     "hwMultiply": true,   // M: mul, mulh, mulhu (a 64-bit product is three of them)
     "hwDivide": true,     // M: div, divu, rem, remu on 32 bits; 64-bit division calls the runtime's __udivdi3 and friends

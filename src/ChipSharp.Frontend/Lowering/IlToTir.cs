@@ -69,6 +69,7 @@ public static class IlToTir
             HeapArrays = program.HeapArrays,
             UnalignedAccess = program.UnalignedAccess,
             Endian = program.Endian,
+            Constants = program.Constants,
             Program = program.Assembly,
             Catches = program.Catches,
         };

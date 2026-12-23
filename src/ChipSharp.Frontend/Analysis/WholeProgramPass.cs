@@ -142,6 +142,9 @@ public static partial class WholeProgramPass
             Narrowing = TargetNarrowing.For(target),
             LineEnd = lineEnd,
             Endian = target?.Endian,
+            Constants = target is not null && ExceptionFrames.Compiles(target, engine)
+                ? TargetConstants.Of(target)
+                : new Dictionary<string, long>(),
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
             Warnings = [.. PinWarnings.Find(target, methods), .. ThreadRules.WrittenKeys(methods), .. ThreadRules.RoutersBesideWifi(target, methods), .. ZigbeeRules.WrittenCodes(methods), .. ZigbeeRules.RoutersBesideWifi(target, methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
             Hints = NameHints.Find(assembly, methods),

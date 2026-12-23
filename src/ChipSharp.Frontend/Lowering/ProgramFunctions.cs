@@ -167,6 +167,16 @@ internal sealed partial class ProgramFunctions(TirModule module)
             $"of the library, ChipSharp can call {known}");
     }
 
+    /// <summary>
+    /// The number a call to <paramref name="reference"/> gives when it is a runtime function that is a constant of the
+    /// target (<see cref="IlProgram.Constants"/>); null for any other method.
+    /// </summary>
+    public (TirType Type, long Value)? Constant(IlMethodReference reference) =>
+        Constants.Count > 0 && KnownExternals.TryMap(reference, out var external)
+            && Constants.TryGetValue(external.DisplayName, out var number)
+            ? (external.ReturnType, number)
+            : null;
+
     private TirFunction External(ExternalFunction external)
     {
         if (!_externals.TryGetValue(external.DisplayName, out var function))

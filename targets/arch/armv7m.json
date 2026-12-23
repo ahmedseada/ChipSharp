@@ -27,6 +27,9 @@
   "mfloatAbi": "soft",
   "pointerSize": 4,
   "endian": "little",
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in armv7m_time.c, whose microseconds every chip on it counts); native code has the number itself
+  "clockFrequency": 1000000,
   // "vectors" and "nvicPriorityBits" are the chip's to say (the runtime asks for them)
   "capabilities": {
     "hwMultiply": true,   // MUL, and UMULL and SMULL for a 64-bit product (ARMv7-M ARM A5.3.16)

@@ -70,6 +70,13 @@ public sealed class IlProgram
     public Endianness? Endian { get; init; }
 
     /// <summary>
+    /// The runtime functions that are constants of the target, with their numbers (<see cref="TargetConstants"/>): the
+    /// translation writes the number in place of a call. None when the program is not for one target, or is for the
+    /// interpreter, which calls them.
+    /// </summary>
+    public IReadOnlyDictionary<string, long> Constants { get; init; } = new Dictionary<string, long>();
+
+    /// <summary>
     /// The line end of the text the library makes (<see cref="LineEnds"/>), the target's: "\r\n" unless its file says
     /// "lineEnd": "lf". The translation folds the bodies with it, as the whole-program pass did.
     /// </summary>

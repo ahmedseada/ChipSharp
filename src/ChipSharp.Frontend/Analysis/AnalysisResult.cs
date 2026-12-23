@@ -54,6 +54,9 @@ public sealed class AnalysisResult
     /// <summary>The order of a number's bytes on the target (see <see cref="IlProgram.Endian"/>).</summary>
     internal Endianness? Endian { get; init; }
 
+    /// <summary>The runtime functions that are constants of the target (see <see cref="IlProgram.Constants"/>).</summary>
+    internal IReadOnlyDictionary<string, long> Constants { get; init; } = new Dictionary<string, long>();
+
     /// <summary>The narrowing the target asks for (see <see cref="IlProgram.Narrowing"/>).</summary>
     internal Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
 
@@ -143,6 +146,7 @@ public sealed class AnalysisResult
         {
             InterruptHandlers = InterruptHandlers, UnalignedAccess = UnalignedAccess, Narrowing = Narrowing,
             Catches = Catches, Failures = Failures, LineEnd = LineEnd, Endian = Endian,
+            Constants = Constants,
         }
         : throw new ChipSharpException(Summary);
 

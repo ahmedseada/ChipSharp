@@ -20,6 +20,9 @@
   "zig": { "target": "avr-freestanding-none" },   // zig cc's name of the target (--target)
   "pointerSize": 2,       // data addresses (RAM) are 16 bits; C#'s int stays 32 bits, double 64
   "endian": "little",
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in atmega328p_runtime.c, atmega32u4_runtime.c, attiny85_runtime.c); native code has the number itself
+  "clockFrequency": 1000000,
   "capabilities": {
     "hwMultiply": false,  // an 8 x 8-bit multiply (mul) at most: 16- and 32-bit products call a helper
     "hwDivide": false,    // no divide instruction: a / b calls a software routine
