@@ -516,6 +516,12 @@ public static partial class Simulation
         two-chips.mjs's --low, --show, --input, --wire, --late and --ms and its lines ("A: " and "B: " each chip's, "line: "
         the serial line's): chipsim two-chips --help says more.
 
+        chipsim stm32f103 <program.elf> and chipsim stm32f411 <program.elf> run a Blue Pill's or a Black Pill's program as
+        Renode 1.17.1 runs it on ChipSharp's machines for those boards (Renode's peripheral models, ported to C#; the
+        recorded runs of tests/scenarios/armv7m), with --board, --ms, --input PB12=low@20ms, --send, --send-file, --events
+        and --serial: they print where the core stopped and write the watches' events and the serial ports' bytes, as
+        ChipSharp's Renode runs do. chipsim stm32f103 --help says more.
+
         chipsim attiny85 <image.hex> runs an ATtiny85 image (the chip on its own at 8 MHz, or --board digispark at
         16.5 MHz) as run.mjs --chip attiny85 runs it (tools/avr-sim/attiny85.mjs), with its options (--board, --clock,
         --console, --ms, --usart0, --input PB2=low, --adc PB4=2.5V, --i2c, --spi, --pin, --eeprom-file) and its lines:
@@ -883,6 +889,13 @@ public static partial class Simulation
                 using var utf8 = ReferenceEquals(output, Console.Out)
                     ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
                 return Rp2.TwoChips.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
+            }
+
+            if (Stm32.Stm32Run.IsCommand(arguments[0]))
+            {
+                // the STM32 chips as ChipSharp's Renode machines run them (Stm32/Stm32Run.cs): the stop line on the
+                // standard output, the events and the serial ports' bytes in files
+                return Stm32.Stm32Run.Run(arguments, output, errors);
             }
 
             if (arguments[0] == "attiny85")

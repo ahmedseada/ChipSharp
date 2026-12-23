@@ -1,15 +1,25 @@
 namespace ChipSharp.Simulators.CortexM;
 
-/// <summary>The architecture a <see cref="CortexMProfile"/> runs.</summary>
+/// <summary>
+/// The architecture a <see cref="CortexMProfile"/> runs, which picks the core's decoder, its step and how the step's
+/// time is counted, and where its coprocessor instructions go.
+/// </summary>
 public enum CortexMArchitecture
 {
-    /// <summary>ARMv8-M Mainline with the Security Extension (the RP2350's Cortex-M33).</summary>
+    /// <summary>
+    /// ARMv8-M Mainline with the Security Extension (the RP2350's Cortex-M33), as rp2350js runs it: rp2350js's cycle
+    /// table (each instruction its cycles, 12 for an exception taken); CP10 and CP11 to the FPU, any other coprocessor
+    /// the chip has to the chip (the RP2350's GPIOC, DCP and RCP).
+    /// </summary>
     ArmV8MMainline,
 
     /// <summary>
     /// ARMv7-M (the Cortex-M3), or ARMv7E-M with <see cref="CortexMProfile.Dsp"/> (the Cortex-M4): no Secure state, no
     /// SAU, TT, SG, BXNS or BLXNS, no stack limits, no banked Non-secure registers, no LDA or STL (ARMv7-M Architecture
-    /// Reference Manual, Arm DDI 0403E).
+    /// Reference Manual, Arm DDI 0403E). Its time is Renode's: one unit a step, which Renode's machines (100 MIPS)
+    /// count as 10 ns whatever the clock (docs/contributing/chipsim-arm.md, Renode's time model). CP10 and CP11 go to
+    /// the FPU; any other coprocessor is a UsageFault (the architecture's NOCP, DDI 0403E B3.2.20; kept from Renode,
+    /// UNDEFINSTR).
     /// </summary>
     ArmV7M,
 }
@@ -30,19 +40,6 @@ public enum CortexMFpu
     DoublePrecision,
 }
 
-/// <summary>Where a <see cref="CortexMProfile"/> sends coprocessor instructions.</summary>
-public enum CortexMCoprocessors
-{
-    /// <summary>CP10 and CP11 to the FPU, any other the chip has to the chip (the RP2350's GPIOC, DCP and RCP).</summary>
-    FpuAndChip,
-
-    /// <summary>
-    /// CP10 and CP11 to the FPU; any other coprocessor is a UsageFault (the architecture's NOCP, DDI 0403E B3.2.20; kept
-    /// from Renode, UNDEFINSTR).
-    /// </summary>
-    FpuOnly,
-}
-
 /// <summary>Where a <see cref="CortexMProfile"/>'s exceptions come from and go.</summary>
 public enum CortexMExceptionModel
 {
@@ -56,29 +53,21 @@ public enum CortexMExceptionModel
     RenodeNvic,
 }
 
-/// <summary>How a <see cref="CortexMProfile"/> counts the time its instructions take.</summary>
-public enum CortexMTiming
-{
-    /// <summary>rp2350js's cycle table: each instruction its cycles, 12 for an exception taken.</summary>
-    Rp2350jsCycles,
-
-    /// <summary>
-    /// Renode's: one unit for each instruction, which Renode's machines (100 MIPS) count as 10 ns, whatever the clock
-    /// (docs/contributing/chipsim-arm.md, Renode's time model).
-    /// </summary>
-    RenodeInstructions,
-}
-
 /// <summary>
-/// What a <see cref="CortexM33Core"/> is: its architecture, the rp2350js quirks it keeps, its FPU, its coprocessors, its
-/// NVIC's size, where its exceptions come from, and how its time is counted. The core is given one when it is made and
-/// keeps it. ChipSharp's own (docs/contributing/chipsim-arm.md, the core paragraph): <see cref="Rp2350"/> is the
-/// RP2350's, which does exactly what rp2350js does; <see cref="CortexM3"/> and <see cref="CortexM4F"/> are the
-/// ARMv7-M chips', which behave as Renode 1.17.1's CPU does (tools/chipsim-diff/armv7m-core).
+/// What a <see cref="CortexM33Core"/> is: its architecture (which also decides how its time is counted and where its
+/// coprocessor instructions go), the rp2350js quirks it keeps, its FPU, its NVIC's lines and priority bits, and where
+/// its exceptions come from. The core is given one when it is made and keeps it. ChipSharp's own
+/// (docs/contributing/chipsim-arm.md, the core paragraph): <see cref="Rp2350"/> is the RP2350's, which does exactly
+/// what rp2350js does; <see cref="CortexM3"/> and <see cref="CortexM4F"/> are the ARMv7-M chips', which behave as
+/// Renode 1.17.1's CPU does (tools/chipsim-diff/armv7m-core).
 /// </summary>
 public sealed class CortexMProfile
 {
-    /// <summary>The RP2350's Cortex-M33, as rp2350js runs it: its quirks kept, its PPB, its cycle table.</summary>
+    /// <summary>
+    /// The RP2350's Cortex-M33, as rp2350js runs it: its quirks kept, its PPB, its cycle table, its 52 interrupt lines,
+    /// and the 3 priority bits it compares (kept from rp2350js: the RP2350's M33 has 4, RP2350 datasheet 3.7;
+    /// docs/contributing/chipsim-rp2.md).
+    /// </summary>
     public static CortexMProfile Rp2350 { get; } = new()
     {
         Model = "cortex-m33",
@@ -87,11 +76,9 @@ public sealed class CortexMProfile
         Dsp = true,
         Rp2350jsQuirks = true,
         Fpu = CortexMFpu.SinglePrecision,
-        Coprocessors = CortexMCoprocessors.FpuAndChip,
         InterruptLines = 52,
-        PriorityBits = 4,
+        PriorityBits = 3,
         Exceptions = CortexMExceptionModel.Rp2350js,
-        Timing = CortexMTiming.Rp2350jsCycles,
     };
 
     /// <summary>
@@ -107,11 +94,9 @@ public sealed class CortexMProfile
         Dsp = true,
         Rp2350jsQuirks = false,
         Fpu = CortexMFpu.None,
-        Coprocessors = CortexMCoprocessors.FpuOnly,
         InterruptLines = 496,
         PriorityBits = 4,
         Exceptions = CortexMExceptionModel.RenodeNvic,
-        Timing = CortexMTiming.RenodeInstructions,
     };
 
     /// <summary>
@@ -126,11 +111,9 @@ public sealed class CortexMProfile
         Dsp = true,
         Rp2350jsQuirks = false,
         Fpu = CortexMFpu.SinglePrecision,
-        Coprocessors = CortexMCoprocessors.FpuOnly,
         InterruptLines = 496,
         PriorityBits = 4,
         Exceptions = CortexMExceptionModel.RenodeNvic,
-        Timing = CortexMTiming.RenodeInstructions,
     };
 
     /// <summary>The core's name, as Renode's cpuType ("cortex-m3", "cortex-m4f"; "cortex-m33" for the RP2350).</summary>
@@ -144,6 +127,10 @@ public sealed class CortexMProfile
     /// </summary>
     public required uint CpuId { get; init; }
 
+    /// <summary>
+    /// The architecture, which picks the core's decoder, its step, its time and its coprocessors
+    /// (<see cref="CortexMArchitecture"/>).
+    /// </summary>
     public required CortexMArchitecture Architecture { get; init; }
 
     /// <summary>Whether the core has the DSP extension (ARMv7E-M's, DDI 0403E A4.1): the SIMD, saturating and packing instructions.</summary>
@@ -157,44 +144,46 @@ public sealed class CortexMProfile
 
     public required CortexMFpu Fpu { get; init; }
 
-    public required CortexMCoprocessors Coprocessors { get; init; }
-
     /// <summary>
-    /// The NVIC's external interrupt lines: rp2350js's 52 for the RP2350; for the ARMv7-M profiles the 496 of Renode's
-    /// NVIC (src/ChipSharp.Simulators/Renode/Cores/Arm-M/NVIC.cs, whose ICTR reads 7), whatever the chip wires.
+    /// The NVIC's external interrupt lines: rp2350js's 52 for the RP2350, which its exceptions take (the core's
+    /// rp2350js logic reads them); for the ARMv7-M profiles the 496 of Renode's NVIC
+    /// (src/ChipSharp.Simulators/Renode/Cores/Arm-M/NVIC.cs, whose ICTR reads 7), whatever the chip wires.
     /// </summary>
     public required int InterruptLines { get; init; }
 
-    /// <summary>The priority bits the NVIC implements (the top bits of each priority byte).</summary>
+    /// <summary>
+    /// The priority bits compared (the top bits of each priority byte): for the RP2350 the 3 rp2350js compares, which
+    /// the core's rp2350js logic reads (<see cref="PriorityMask"/>); for the ARMv7-M profiles the 4 of their chips'
+    /// NVIC, which the chip gives Renode's NVIC as its priorityMask.
+    /// </summary>
     public required int PriorityBits { get; init; }
 
     public required CortexMExceptionModel Exceptions { get; init; }
 
-    public required CortexMTiming Timing { get; init; }
-
-    /// <summary>The mask of the priority bits the NVIC keeps, as Renode's NVIC takes it (priorityMask: 0xF0 for 4 bits).</summary>
+    /// <summary>
+    /// The mask of the priority bits, as Renode's NVIC takes it (priorityMask: 0xF0 for 4 bits) and the core's rp2350js
+    /// logic compares with it (0xE0 for 3).
+    /// </summary>
     public byte PriorityMask => (byte)(0xff << (8 - PriorityBits));
 
     /// <summary>Whether the profile is ARMv7-M's.</summary>
     public bool IsArmV7M => Architecture == CortexMArchitecture.ArmV7M;
 
     /// <summary>
-    /// Throws for a profile the core cannot run: rp2350js's exception logic goes with ARMv8-M, its quirks, its cycle
-    /// table and the RP2350's coprocessors; Renode's NVIC with ARMv7-M, no quirks, Renode's timing and the FPU alone;
-    /// no double-precision FPU yet.
+    /// Throws for a profile the core cannot run: rp2350js's exception logic goes with ARMv8-M, its quirks and its
+    /// single-precision FPU, and keeps 64 interrupt lines at most (two banks of 32); Renode's NVIC with ARMv7-M and no
+    /// quirks; no double-precision FPU yet.
     /// </summary>
     public void Validate()
     {
         var rp2350 = Exceptions == CortexMExceptionModel.Rp2350js;
         var consistent = rp2350
-            ? Architecture == CortexMArchitecture.ArmV8MMainline && Rp2350jsQuirks && Timing == CortexMTiming.Rp2350jsCycles
-              && Coprocessors == CortexMCoprocessors.FpuAndChip && Fpu == CortexMFpu.SinglePrecision
-            : Architecture == CortexMArchitecture.ArmV7M && !Rp2350jsQuirks && Timing == CortexMTiming.RenodeInstructions
-              && Coprocessors == CortexMCoprocessors.FpuOnly && Fpu != CortexMFpu.DoublePrecision;
-        if (!consistent || PriorityBits is < 2 or > 8 || InterruptLines is < 1 or > 496)
+            ? Architecture == CortexMArchitecture.ArmV8MMainline && Rp2350jsQuirks && Fpu == CortexMFpu.SinglePrecision
+            : Architecture == CortexMArchitecture.ArmV7M && !Rp2350jsQuirks && Fpu != CortexMFpu.DoublePrecision;
+        if (!consistent || PriorityBits is < 2 or > 8 || InterruptLines < 1 || InterruptLines > (rp2350 ? 64 : 496))
         {
             throw new ArgumentException($"The core cannot run the profile {Model}: {Architecture}, quirks {Rp2350jsQuirks}, " +
-                $"{Fpu}, {Coprocessors}, {Exceptions}, {Timing}, {PriorityBits} priority bits, {InterruptLines} lines.");
+                $"{Fpu}, {Exceptions}, {PriorityBits} priority bits, {InterruptLines} lines.");
         }
     }
 }

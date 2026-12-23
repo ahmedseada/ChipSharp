@@ -29,9 +29,8 @@
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespace
 // (ChipSharp.Simulators.Renode for Antmicro.Renode) and the usings with it; nullable annotations off for the file
 // (#nullable disable), as Renode's code has none; the endpoint gives the pipes' master time source
-// (IUSBPipeRead.TimeSource, ChipSharp's member: the machine's USBTimeSources.Master); Misc's DequeueRange is the
-// model's (DesignWare_USB_OTG.cs); and the comments starting "Kept from Renode" (ChipSharp's), which mark where the
-// model differs from ST's reference manual. Nothing else.
+// (IUSBPipeRead.TimeSource, ChipSharp's member: the machine's USBTimeSources.Master); and the comments starting "Kept
+// from Renode" (ChipSharp's), which mark where the model differs from ST's reference manual. Nothing else.
 //
 
 #nullable disable
@@ -103,7 +102,7 @@ public partial class DesignWare_USB_OTG
             {
                 return false;
             }
-            data = DequeueRange(fifo, (int)transferSizeField.Value);
+            data = fifo.DequeueRange((int)transferSizeField.Value);
             if(fifo.Count == 0)
             {
                 txFifoEmptyInterruptFlag.Value = true;
