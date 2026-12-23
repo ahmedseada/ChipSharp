@@ -1,5 +1,6 @@
 using System.Numerics;
 using ChipSharp.Ir;
+using ChipSharp.Ir.Optimizations;
 
 namespace ChipSharp.Backend.Padauk;
 
@@ -97,8 +98,7 @@ internal sealed partial class PadaukFunctionWriter
             {
                 TirStore store when store.Value == binary && !store.Slot.IsVolatile => SlotCells(store.Slot),
                 TirPointerStore { IsVolatile: false } store when store.Value == binary
-                    && _values.TryGetValue(store.Address, out var address)
-                    && address.Address is { Root: RamRoot root, Index: null, Offset: var offset }
+                    && Early(store.Address) is { Address: { Root: RamRoot root, Index: null, Offset: var offset } }
                     => [.. Enumerable.Range(0, size).Select(j => root.Base.At(offset + j))],
                 TirCall call when call.Arguments.Count(argument => argument == value) == 1
                     && ArgumentCells(call, call.Arguments.ToList().IndexOf(value)) is { } argument
@@ -130,6 +130,28 @@ internal sealed partial class PadaukFunctionWriter
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The value of an address the block makes later without code (a silent instruction: a global's, a field's), worked
+    /// out now; null for any other.
+    /// </summary>
+    private Val? Early(TirValue value)
+    {
+        if (_values.TryGetValue(value, out var known))
+        {
+            return known;
+        }
+
+        if (value is not TirInstruction instruction || !IsSilent(instruction) || instruction.Block?.Instructions != _block
+            || instruction.Operands.Any(operand => Early(operand) is null && operand is not TirParameter))
+        {
+            return null;
+        }
+
+        Write(instruction, null);
+        _done.Add(instruction);
+        return _values.GetValueOrDefault(instruction);
     }
 
     /// <summary>True when no byte of <paramref name="value"/> is one of <paramref name="cells"/> but at its own place.</summary>
@@ -468,6 +490,18 @@ internal sealed partial class PadaukFunctionWriter
                 result[i] = new BConst(0);
             }
 
+            if (n - whole == 1 && bits <= 2 && moved[whole] is BMem same && same.Cell == dest[whole])
+            {
+                // one byte, in place: sl on it
+                for (var b = 0; b < bits; b++)
+                {
+                    _e.Op(K.SlM, dest[whole]);
+                }
+
+                result[whole] = new BMem(dest[whole]);
+                return result;
+            }
+
             if (n - whole == 1)
             {
                 // one byte: in A
@@ -512,6 +546,17 @@ internal sealed partial class PadaukFunctionWriter
             for (var i = high + 1; i < n; i++)
             {
                 result[i] = new BConst(0);
+            }
+
+            if (high == 0 && bits <= 2 && moved[0] is BMem same && same.Cell == dest[0])
+            {
+                for (var b = 0; b < bits; b++)
+                {
+                    _e.Op(K.SrM, dest[0]);
+                }
+
+                result[0] = new BMem(dest[0]);
+                return result;
             }
 
             if (high == 0)
@@ -803,6 +848,63 @@ internal sealed partial class PadaukFunctionWriter
     }
 
     /// <summary>
+    /// A comparison made smaller where its operands allow: top bytes that are the same constant on both sides decide
+    /// nothing (what is left of a signed comparison is then an unsigned one), and an unsigned one against 0 or 1 is an
+    /// equality. Null when the comparison's result is known (<paramref name="known"/>).
+    /// </summary>
+    private static (TirCompareOp Op, B[] Left, B[] Right)? Simplify(TirCompareOp op, B[] left, B[] right, out bool known)
+    {
+        known = false;
+        var n = left.Length;
+        while (n > 1 && left[n - 1] is BConst a && right[n - 1] is BConst b && a.Value == b.Value)
+        {
+            n--;
+            op = op switch
+            {
+                TirCompareOp.Lt => TirCompareOp.LtUnsigned,
+                TirCompareOp.Le => TirCompareOp.LeUnsigned,
+                TirCompareOp.Gt => TirCompareOp.GtUnsigned,
+                TirCompareOp.Ge => TirCompareOp.GeUnsigned,
+                _ => op,
+            };
+        }
+
+        left = left[..n];
+        right = right[..n];
+        if (left.All(b => b is BConst) && !right.All(b => b is BConst))
+        {
+            (left, right) = (right, left);
+            op = Mirror(op);
+        }
+
+        if (right.All(b => b is BConst))
+        {
+            var k = new Val(right).ConstantValue;
+            var unsignedK = n >= 8 ? (ulong)k : (ulong)k & ((1UL << (8 * n)) - 1);
+            TirCompareOp? equality = (op, unsignedK) switch
+            {
+                (TirCompareOp.GtUnsigned, 0) => TirCompareOp.Ne,
+                (TirCompareOp.LeUnsigned, 0) => TirCompareOp.Eq,
+                (TirCompareOp.LtUnsigned, 1) => TirCompareOp.Eq,
+                (TirCompareOp.GeUnsigned, 1) => TirCompareOp.Ne,
+                _ => null,
+            };
+            if (equality is { } newOp)
+            {
+                return (newOp, left, Val.Constant(0, n).Bytes);
+            }
+
+            if ((op, unsignedK) is (TirCompareOp.LtUnsigned, 0) or (TirCompareOp.GeUnsigned, 0))
+            {
+                known = op == TirCompareOp.GeUnsigned;
+                return null;
+            }
+        }
+
+        return (op, left, right);
+    }
+
+    /// <summary>
     /// Jumps to <paramref name="target"/> when the comparison is <paramref name="when"/>, else goes on. Padauk's
     /// conditions are skips (ceqsn skips the next instruction when A equals its operand, t0sn and t1sn on a bit), so each
     /// jump is a skip and a goto; the peephole pass turns a skip over a goto that a goto follows the other way round.
@@ -821,12 +923,17 @@ internal sealed partial class PadaukFunctionWriter
             return;
         }
 
-        if (left.All(b => b is BConst))
+        if (Simplify(op, left, right, out var always) is not { } simple)
         {
-            (left, right) = (right, left);
-            op = Mirror(op);
+            if (always == when)
+            {
+                _e.Goto(target);
+            }
+
+            return;
         }
 
+        (op, left, right) = simple;
         if (op is TirCompareOp.Eq or TirCompareOp.Ne)
         {
             JumpIfEqual(left, right, target, (op == TirCompareOp.Eq) == when);
@@ -890,41 +997,47 @@ internal sealed partial class PadaukFunctionWriter
             return;
         }
 
-        if (places.All(i => right[i] is BConst { Value: 0 }) && places.Count > 1)
+        // the bytes against zero or'd together, one test; each other byte a test of its own
+        var zeros = places.Where(i => right[i] is BConst { Value: 0 }).ToList();
+        var others = places.Where(i => right[i] is not BConst { Value: 0 }).ToList();
+        var groups = new List<List<int>>();
+        if (zeros.Count > 1)
         {
-            // against zero: or the bytes together
-            LoadA(left[places[0]]);
-            foreach (var i in places.Skip(1))
-            {
-                OpA(K.OrAK, K.OrAM, left[i]);
-            }
-
-            JumpIfA(0, target, jumpIfEqual);
-            return;
+            groups.Add(zeros);
+        }
+        else
+        {
+            others.AddRange(zeros);
         }
 
-        if (!jumpIfEqual)
+        groups.AddRange(others.Select(i => new List<int> { i }));
+        var different = jumpIfEqual ? NewLabel() : target;
+        foreach (var group in groups)
         {
-            foreach (var i in places)
+            LoadA(left[group[0]]);
+            if (group.Count > 1)
             {
-                LoadA(left[i]);
-                OpA(K.CeqsnAK, K.CeqsnAM, right[i]);
-                _e.Goto(target);
+                foreach (var i in group.Skip(1))
+                {
+                    OpA(K.OrAK, K.OrAM, left[i]);
+                }
+
+                _e.Op(K.CeqsnAK, imm: Imm.Of(0));
+            }
+            else
+            {
+                OpA(K.CeqsnAK, K.CeqsnAM, right[group[0]]);
             }
 
-            return;
-        }
-
-        var different = NewLabel();
-        foreach (var i in places)
-        {
-            LoadA(left[i]);
-            OpA(K.CeqsnAK, K.CeqsnAM, right[i]);
+            // skipped when equal: a difference goes on to the goto
             _e.Goto(different);
         }
 
-        _e.Goto(target);
-        _e.Label(different);
+        if (jumpIfEqual)
+        {
+            _e.Goto(target);
+            _e.Label(different);
+        }
     }
 
     /// <summary>Jumps when A equals (or, <paramref name="equal"/> false, differs from) <paramref name="k"/>.</summary>
@@ -1073,10 +1186,19 @@ internal sealed partial class PadaukFunctionWriter
             return Val.Constant(Compare(op, new Val(left).ConstantValue, new Val(right).ConstantValue, left.Length) ? 1 : 0, 1);
         }
 
-        if (left.All(b => b is BConst))
+        if (Simplify(op, left, right, out var always) is not { } simple)
         {
-            (left, right) = (right, left);
-            op = Mirror(op);
+            return Val.Constant(always ? 1 : 0, 1);
+        }
+
+        (op, left, right) = simple;
+
+        // a value that is 0 or 1 (TIR's ranges say so) compared with 0: itself
+        if (op is TirCompareOp.Ne && right.All(b => b is BConst { Value: 0 }) && _program.Ranges is { } ranges
+            && TirRange.BitsOf(compare.Left.Type) > 0 && ranges.RangeOf(compare.Left) is { IsEmpty: false } range
+            && range.Min >= 0 && range.Max <= 1 && left[0] is BMem)
+        {
+            return new Val([left[0]]);
         }
 
         var dest = TempFor(compare, 1)[0];
