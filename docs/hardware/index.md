@@ -67,4 +67,4 @@ no chip's registers: `chipsharp check -t host` refuses `Pin`'s `Output`, `Input`
 `Release` and `Registers.Read` and `Write` (`ChipSharp.Hardware.Pin needs a chip's pins, and the target 'host' has
 none`), as it refuses interrupt handlers there (before, such a program passed the check and failed to link).
 
-See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).
+See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; [Registers](registers.md) for a DMA's buffer and the order of memory and registers; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).
