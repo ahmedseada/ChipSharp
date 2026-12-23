@@ -154,7 +154,7 @@ same.
 | `padauk-button` | 423 | 12 bytes | PA0 and PA4: S08 or larger |
 | `padauk-timer-blink` | 600 | 23 bytes | PA4: every package |
 | `padauk-pwm-fade` | 866 | 47 bytes | PA3 (TM2's PWM): every package |
-| `padauk-traffic-light` | 1420 | 72 bytes | PA0, PA3, PA4, PA6, PA7, PB1-PB7: S16 or D16 |
+| `padauk-traffic-light` | 1421 | 72 bytes | PA0, PA3, PA4, PA6, PA7, PB1-PB7: S16 or D16 |
 | `padauk-hello` (`-t pms154c-bare-8mhz`) | 419 | 21 bytes | PA7: S08 or larger |
 
 All six run in chipsim; none has been tried on a real PMS154C.

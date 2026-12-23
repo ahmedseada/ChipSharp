@@ -226,13 +226,13 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 |---|---|---|
 | `esp32s3-blink` | Blinks an external LED on GPIO 4 with a delay loop | 3.8 KB, 4.2 KB |
 | `esp32s3-button` | A button between GPIO 5 and GND (`Pull.Up`) toggles the LED on GPIO 4 through the pin event | 3.8 KB, 4.2 KB |
-| `esp32s3-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>`, typed on either port, answered on both | 23.1 KB, 29.6 KB + heap |
-| `esp32s3-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` (SYSTIMER) | 16.9 KB, 18.3 KB + heap |
-| `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 15.5 KB, 19.9 KB + heap |
+| `esp32s3-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>`, typed on either port, answered on both | 25.5 KB, 32.0 KB + heap |
+| `esp32s3-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` (SYSTIMER) | 19.2 KB, 20.6 KB + heap |
+| `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 17.9 KB, 22.4 KB + heap |
 | `esp32s3-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 4-6, a heartbeat on GPIO 7 from the timer event, a pedestrian button on GPIO 9), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.6 KB, 8.3 KB |
 | `esp32s3-servo` | `esp32c5-servo` as it is: a servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC, 13 bits from the crystal) | 9.0 KB, 10.6 KB |
-| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.7 KB, 32.8 KB + heap |
-| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.6 KB, 28.7 KB + heap |
+| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 31.1 KB, 35.2 KB + heap |
+| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 25.1 KB, 31.3 KB + heap |
 
 One example is the ESP32-S3 N16R8 board's (`-t esp32s3-n16r8`): `esp32s3n16r8-rgb-led` cycles the colours of the
 board's own WS2812 on GPIO 48 with `Ws2812Pin` on the RMT. Not yet tried on a real board; its README has the commands.

@@ -52,7 +52,11 @@ internal static partial class AvrProducts
         /// <summary>"withoutCoalescer": compile everything without it.</summary>
         WithoutCoalescer,
 
-        /// <summary>"ignore": compile as LLVM does, to see whether it still loses them.</summary>
+        /// <summary>
+        /// "ignore": compile as LLVM does, with its wrong carries (<see cref="AvrCarries"/>), comparisons
+        /// (<see cref="AvrComparisons"/>) and shifts (<see cref="AvrRotates"/>) and the instructions the chip does not have
+        /// (<see cref="AvrOperands"/>), to see whether it still has them.
+        /// </summary>
         Ignore,
     }
 
@@ -68,7 +72,7 @@ internal static partial class AvrProducts
         };
 
     /// <summary>Part of the build cache's key: objects of builds that did not look for lost products are not taken.</summary>
-    public static string CacheKey(Mode mode) => $"avr products 2 {mode}";
+    public static string CacheKey(Mode mode) => $"avr products 6 {mode}";
 
     /// <summary>
     /// What an object compiled without the coalescer is marked with, before the method's symbol, in bytes after the end of the
@@ -131,7 +135,7 @@ internal static partial class AvrProducts
             return false;
         }
 
-        method = code.Take(lost.Min()).LastOrDefault(step => step?.Label is { } label && !label.StartsWith(".L", StringComparison.Ordinal))?.Label;
+        method = MethodAt(code, lost.Min());
 
         // the accesses that store the product itself: through r24, which is kept and put back, and so is the product
         var stores = new Dictionary<int, int>();
@@ -192,18 +196,27 @@ internal static partial class AvrProducts
         // the proof that it is right: no read of a product is left that the flags reach
         if (Lost(Parse(result)).Count == 0)
         {
-            // LLVM writes a function's other name as "name = pm(function)", which its own assembler does not read
-            repaired = OtherName().Replace(string.Join('\n', result), "$1 = $2");
+            repaired = string.Join('\n', result);
         }
 
         return true;
     }
 
+    /// <summary>The symbol of the function line <paramref name="line"/> of <paramref name="code"/> is in.</summary>
+    public static string? MethodAt(Instruction?[] code, int line) => code.Take(line)
+        .LastOrDefault(step => step?.Label is { } label && !label.StartsWith(".L", StringComparison.Ordinal))?.Label;
+
+    /// <summary>
+    /// <paramref name="assembly"/>, LLVM's, as its own assembler reads it: LLVM writes a function's other name as
+    /// "name = pm(function)", which that does not.
+    /// </summary>
+    public static string ForAssembler(string assembly) => OtherName().Replace(assembly, "$1 = $2");
+
     /// <summary>
     /// The instructions of <paramref name="lines"/>, and the labels something jumps to: a local label nothing names (one of
     /// the debug information's) is no way in.
     /// </summary>
-    private static Instruction?[] Parse(IEnumerable<string> lines)
+    public static Instruction?[] Parse(IEnumerable<string> lines)
     {
         Instruction?[] code = [.. lines.Select(Instruction.Parse)];
         if (!code.Any(step => step is { JumpsAnywhere: true }))
@@ -319,7 +332,7 @@ internal static partial class AvrProducts
     private static partial Regex ProductOperand();
 
     /// <summary>One line of assembly that is an instruction or a label.</summary>
-    private sealed partial record Instruction(string? Label, string Name, string[] Operands)
+    internal sealed partial record Instruction(string? Label, string Name, string[] Operands)
     {
         private static readonly HashSet<string> Products =
             new(StringComparer.Ordinal) { "mul", "muls", "mulsu", "fmul", "fmuls", "fmulsu" };
@@ -409,7 +422,7 @@ internal static partial class AvrProducts
         private int? Number(int operand) => operand < Operands.Length
             && int.TryParse(Operands[operand], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
-        private static int? Register(string operand) => RegisterName().Match(operand) is { Success: true } name
+        public static int? Register(string operand) => RegisterName().Match(operand) is { Success: true } name
             ? int.Parse(name.Groups[1].Value, CultureInfo.InvariantCulture)
             : operand == "__tmp_reg__" ? 0 : null;
 

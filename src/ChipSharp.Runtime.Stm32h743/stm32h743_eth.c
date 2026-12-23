@@ -189,6 +189,10 @@ static void descriptors(void)
         TX[i].des3 = 0;
     }
 
+    // the descriptors in RAM before the DMA's registers point it at them: the RAM's stores and the registers' are not
+    // ordered (Normal and Device memory; the store buffer), and Arm asks for a DMB before a DMA is started (AN321, 4.18;
+    // docs/hardware/registers.md)
+    __asm__ volatile("dmb 0xf" ::: "memory");
     next_rx = 0;
     next_tx = 0;
     Ethernet_DMA_DMACTxDLAR = (u32)TX;
@@ -359,6 +363,10 @@ chipsharp_i32 chipsharp_eth_receive(chipsharp_u8 *frame, chipsharp_i32 capacity)
         {
             return 0; // still the DMA's: nothing more has come
         }
+
+        // its OWN read before the frame's bytes and its other words: without the barrier the core may read the buffer
+        // before the descriptor that says the DMA has finished it (DDI 0403E.e, A3.7.3; AN321, 4.18)
+        __asm__ volatile("dmb 0xf" ::: "memory");
 
         chipsharp_i32 length = (chipsharp_i32)(status & RDES3_PL);
         int whole = (status & (RDES3_FD | RDES3_LD)) == (RDES3_FD | RDES3_LD) && (status & RDES3_ES) == 0

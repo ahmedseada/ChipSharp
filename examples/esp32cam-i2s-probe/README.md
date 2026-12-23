@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\Esp32CamI2sProbe.dll -t esp32-cam
 chipsharp flash bin\Release\net10.0\Esp32CamI2sProbe.dll -t esp32-cam
 ```
 
-It takes **12.0 KB** of IRAM, where the code runs, and **23.6 KB** of DRAM, most of it the I2S buses' buffers (`build` says `iram 12.0 KB of 128 KB (9.3%), dram 23.6 KB of 192 KB (stack 16 KB reserved)`). Flashing the board through its ESP32-CAM-MB, and what to do when esptool cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
+It takes **12.1 KB** of IRAM, where the code runs, and **23.6 KB** of DRAM, most of it the I2S buses' buffers (`build` says `iram 12.1 KB of 128 KB (9.5%), dram 23.6 KB of 192 KB (stack 16 KB reserved)`). Flashing the board through its ESP32-CAM-MB, and what to do when esptool cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
 
 Then open the MB's serial port in any terminal at **115200 baud**, 8 data bits, no parity, 1 stop bit. The result comes again every five seconds or so. This is what a good board prints (the counts may be off by a few):
 

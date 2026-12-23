@@ -279,9 +279,10 @@ of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`). One with 256 bytes
 is written. The C code generator does the same for the STM8 (`src/ChipSharp.Backend.C/CStackChecks.cs`; see
 [its page](../targets/pfs154-stm8s103.md)).
 
-A struct or an array of 1 KB or more (32 bytes on an AVR) is no value of LLVM's in the `.ll` but bytes in memory
+A struct or an array of 128 bytes or more (32 on an AVR) is no value of LLVM's in the `.ll` but bytes in memory
 (`src/ChipSharp.Backend.Llvm/LlvmMemoryValues.cs`): copied with `memcpy`, passed and returned by its address, as a copy of
-the caller's. As a value LLVM would have a register for each element, and clang takes minutes over a few KB. A copy from or to
+the caller's. As a value LLVM would have a register for each element: a struct of 128 bytes with a text in it, passed around,
+took eight times the flash, and clang takes minutes over one of a few KB. A copy from or to
 memory that others can reach (a static field, an array, an object, a `ref`) has a fence on both sides, inline assembly with no
 instruction: LLVM drops copies it finds needless, and cannot see that an interrupt handler may write the original next.
 

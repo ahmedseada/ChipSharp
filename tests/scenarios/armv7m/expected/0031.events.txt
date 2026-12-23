@@ -1,0 +1,33 @@
+0.003260 pin 16 input
+0.003260 pin 17 input
+0.003260 pin 18 input
+0.003260 pin 19 input
+0.003260 pin 20 input
+0.003260 pin 21 input
+0.003260 pin 22 input
+0.003260 pin 23 input
+0.003260 pin 24 input analog
+0.003260 pin 25 input analog
+0.003260 pin 26 input analog
+0.003260 pin 27 input analog
+0.003260 pin 28 input analog
+0.003260 pin 29 input analog
+0.003260 pin 30 input analog
+0.003260 pin 31 low
+0.003770 pin 16 input analog
+0.003770 pin 17 input analog
+0.003770 pin 18 input analog
+0.003770 pin 19 input analog
+0.003770 pin 20 input analog
+0.003770 pin 21 low
+0.003770 pin 22 input analog
+0.003770 pin 23 input analog
+0.004200 pin 29 low
+5.004280 pin 29 high
+10.004350 pin 29 low
+15.004420 pin 29 high
+20.004490 pin 29 low
+20.005320 pin 31 high
+30.009380 pin 31 low
+45.014070 pin 31 high
+45.016730 pin 31 low

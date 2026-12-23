@@ -1,0 +1,3 @@
+# The recorded runs are kept byte for byte: no line-end normalization (the programs are named by the SHA-256 of their
+# bytes, the serial output holds CR LF as the programs sent it, and the sources are the tests' strings as compiled)
+* -text

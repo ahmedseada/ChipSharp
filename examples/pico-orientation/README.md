@@ -41,7 +41,7 @@ chipsharp build bin\Release\net10.0\PicoOrientation.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoOrientation.dll -t pico
 ```
 
-It takes 10.1 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
+It takes 10.2 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
 
 ## Simulate
 

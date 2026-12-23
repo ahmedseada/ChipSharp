@@ -38,7 +38,7 @@ chipsharp build bin\Release\net10.0\PicoNfcReader.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoNfcReader.dll -t pico
 ```
 
-It takes 11.3 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
+It takes 11.4 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
 
 ## Simulate
 

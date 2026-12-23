@@ -292,12 +292,32 @@ void ChipSharp_Runtime_InterruptsRestore(chipsharp_i32 state)
 
 // ---- Registers ---------------------------------------------------------------------------------------------------
 
+// The memory written before a register's write is written when the register is, and what is read from memory after a
+// register's read is read after it: a program fills a buffer and then starts a DMA, or sees that the DMA is done and then
+// reads the buffer. The architecture does not order Normal memory with Device memory (ARMv7-M ARM A3.7.2, Figure A3-8;
+// PM0253 Table 15), and a Cortex-M7 does not either: a store to memory waits in the store buffer, for up to a line of
+// others to go with it, and one to a register on the AHBP bus does not go through that buffer (Cortex-M7 TRM, ARM DDI
+// 0489D, 5.8.2 and 5.5; on the STM32H743 AHBP has DMA1's and DMA2's registers, RM0433 2.1.5). A DMB before the write and
+// one after the read order them: it empties the store buffer (TRM 5.8.2), and a DMA needs no more than a DMB before its
+// start (Arm's AN321, 4.18; a DSB is for what is not a memory access: WFI, SEV, the system control space).
+//
+// Only on a Cortex-M7 (armv7m_config.h): the M0, M0+, M3 and M4 do not reorder memory transfers (AN321 4.18,
+// "Implementation requirements"), so their code has no barrier.
+#if defined(CHIPSHARP_ARMV7M_REORDERS_MEMORY)
+#define REGISTER_BARRIER() __asm__ volatile("dmb 0xf" ::: "memory")
+#else
+#define REGISTER_BARRIER() ((void)0)
+#endif
+
 chipsharp_u32 ChipSharp_Runtime_RegisterRead(chipsharp_u32 address)
 {
-    return *(volatile chipsharp_u32 *)(__UINTPTR_TYPE__)address;
+    chipsharp_u32 value = *(volatile chipsharp_u32 *)(__UINTPTR_TYPE__)address;
+    REGISTER_BARRIER();
+    return value;
 }
 
 void ChipSharp_Runtime_RegisterWrite(chipsharp_u32 address, chipsharp_u32 value)
 {
+    REGISTER_BARRIER();
     *(volatile chipsharp_u32 *)(__UINTPTR_TYPE__)address = value;
 }

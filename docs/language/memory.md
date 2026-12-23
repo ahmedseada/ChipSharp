@@ -6,7 +6,7 @@ heap region and none of the collector's code, on the PC no memory taken from Win
 
 ```
 flash 5.1 KB of 2048 KB (0.2%), RAM 20 bytes of 264 KB (stack 8 KB reserved)                    examples/pico-traffic-light
-flash 16.9 KB of 2048 KB (0.8%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)        examples/pico-traffic-light-m3
+flash 17.2 KB of 2048 KB (0.8%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)        examples/pico-traffic-light-m3
 ```
 
 Flash holds the code, the constants (string literals, constant tables, type descriptors and type objects) and the
@@ -167,8 +167,8 @@ and the heap as they were. A method that copies big structs checks too, and so d
 
 What the check does not catch, on a chip:
 
-- **The first instructions of a method with big structs**: one that copies a struct of 1 KB or more (32 bytes on the AVR
-  boards), or takes or returns one of 256 bytes or more. How much stack such a method needs is known only once the compiler
+- **The first instructions of a method with big structs**: one that copies, takes or returns structs of 128 bytes or more, from
+  256 bytes of them on (32 and 64 bytes on the AVR boards). How much stack such a method needs is known only once the compiler
   has left out the copies the program can do without, so it checks when its variables have their room already. When that
   room is not there, an interrupt in the few instructions before the check still writes below the stack, over static fields
   or the end of the heap; so may the method, which can put an argument or two away first (4 to 20 bytes where it was seen).
@@ -176,6 +176,35 @@ What the check does not catch, on a chip:
 - **Methods that do not check**: those that do not call themselves and have less than 256 bytes of arrays and structs (64 on
   the AVR boards). The check keeps 1 KB of the stack free for them, for the runtime and for an interrupt (128 bytes on the Uno and the CH32V003, 2 KB
   in an ESP-IDF app). Calls that go deeper than that after the last check write below the stack unseen.
+
+**Big structs by value.** A struct of 128 bytes or more (32 on the AVR boards) that a program copies, passes or returns stays
+in memory: a copy is one block of bytes, and a method gets the address of its caller's copy. Smaller ones go field by field.
+That saves flash and stack: a program that passes a line of text of 128 bytes around takes 4.3 KB of flash and 0.9 KB of stack
+on the Pico, where field by field it took 34 KB and 3.4 KB. It can cost time. Of ten programs tried on the Pico, the ESP32-C3 and
+the ESP32 (simulated, the time of the whole program), five that mostly copy arrays in structs took no longer than field by
+field, and a tenth to a quarter less on average. The other five took:
+
+| Struct | Time against field by field, mean of the 15 runs | Longest |
+| --- | --- | --- |
+| 128 bytes | 1.00 times | 1.4 times |
+| 192 bytes | 0.97 times | 1.3 times |
+| 256 bytes | 1.02 times | 1.8 times |
+| 512 bytes | 1.04 times (14 runs) | 2.5 times |
+
+Two kinds of program lose most:
+
+- **A struct of nearly all zeros** (`new State { Mode = 3 }`, with 30 more fields). Field by field, the compiler worked most of
+  such a program out while it built it. The longest times from 192 bytes on are this program's, on the Pico. It takes more flash
+  and stack too: 0.8 KB and 136 bytes there, with 128 bytes.
+- **Loops that work on single fields of a struct they copy**, up to 1.4 times at 128 bytes and 1.2 times at 512, on the ESP32-C3.
+
+What helps:
+
+- **Pass a big struct by `in`, or by `ref` to a method that changes it**: then nothing is copied. The four programs tried so
+  took 5 to 54 % less time at 128 bytes on the Pico and the ESP32-C3, two of them 13 and 18 % less on the Uno.
+- **Make the methods and properties of a big struct `readonly`** when they change nothing. When one without
+  `readonly` is called on an `in` parameter, C# copies the struct first, at each call: a program with a loop over 32 elements
+  that reads each through `int At(int i)` takes 0.17 ms on the Pico, and 0.09 with `readonly int At(int i)`.
 
 **Stack buffers.** A collection expression as a span (`Span<byte> data = [1, 2, count];`), the arguments of a `params`
 span and ChipSharp.Hardware's `Bytes16` and the other buffers keep their elements on the stack of the method, like a

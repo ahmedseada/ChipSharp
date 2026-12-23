@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Reflection;
-using ChipSharp.Simulators;
-using ChipSharp.Simulators.Rp2;
+using ChipSharp.Tests.Rp2350;
 using Xunit.Sdk;
 
 namespace ChipSharp.Tests.Pico;
@@ -28,38 +27,17 @@ internal static class TwoChipsSimulator
             "two-chips", controller, device, "--ms", milliseconds.ToString(CultureInfo.InvariantCulture), .. options,
         ];
 
-        // chipsim's two-chips command, as `chipsim two-chips` runs it; its lines end in \n, as Node writes two-chips.mjs's,
-        // on every system
-        var run = Task.Run(() =>
-        {
-            using var output = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
-            using var errors = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
-            var exitCode = Simulation.Command(arguments, output, errors);
-            return (ExitCode: exitCode, Output: output.ToString() + errors.ToString());
-        });
-        (int ExitCode, string Output) result;
-        try
-        {
-            result = await run.WaitAsync(TimeSpan.FromMinutes(5));
-        }
-        catch (TimeoutException)
-        {
-            throw new TimeoutException("chipsim two-chips ran for more than 5 minutes.");
-        }
-
-        return (result.ExitCode, result.Output.ReplaceLineEndings("\n"));
+        // chipsim's two-chips command, as `chipsim two-chips` runs it, through the RP2 helpers' own launcher (ChipsimRun:
+        // a worker thread, lines ending in \n as Node writes two-chips.mjs's, on every system)
+        var (exitCode, output, errors) = await ChipsimRun.RunAsync(arguments, $"{controller} and {device}", TimeSpan.FromMinutes(5));
+        return (exitCode, (output + errors).ReplaceLineEndings("\n"));
     }
 
     /// <summary>
-    /// Null when chipsim can boot an RP2350: its boot ROM is where chipsim looks for it (Rp2350BootRom: the file
-    /// CHIPSHARP_RP2350_BOOTROM names, else setup's tool rp2350-bootrom in the tools folder) and is that file, by its
-    /// SHA-256; otherwise why not.
+    /// Null when chipsim can boot an RP2350 (its boot ROM where chipsim looks for it, by its SHA-256); otherwise why not:
+    /// the RP2350 tests' own check (<see cref="Rp2350Tools.MissingBootRom"/>), so both say the same.
     /// </summary>
-    public static readonly Lazy<string?> MissingRp2350BootRom = new(() =>
-        Rp2350BootRom.Load(Environment.GetEnvironmentVariable, out var error) is null
-            ? $"An RP2350 in the pair needs its boot ROM: setup's tool {Rp2350BootRom.ToolId} or {Rp2350BootRom.Variable}. " +
-              error
-            : null);
+    public static Lazy<string?> MissingRp2350BootRom => Rp2350Tools.MissingBootRom;
 }
 
 /// <summary>

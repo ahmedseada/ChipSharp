@@ -1,0 +1,11 @@
+turn 1   signal: green 4
+turn 1   signal: green 3
+turn 1   signal: green 2
+turn 1 : green cut short
+turn 1   signal: yellow 1
+turn 1   signal: red 2
+turn 1   signal: red 1
+turn 2   signal: green 4
+turn 2   signal: green 3
+turn 2   signal: green 2
+turn 2   signal: green 1

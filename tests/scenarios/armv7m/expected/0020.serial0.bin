@@ -1,0 +1,7 @@
+
+ChipSharp on a Black Pill, over USB. Commands: on, off, status
+> on
+LED on
+> status
+LED on, 2 commands
+> 

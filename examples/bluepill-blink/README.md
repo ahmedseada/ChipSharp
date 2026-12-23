@@ -16,7 +16,7 @@ chipsharp build bin\Release\net10.0\BluePillBlink.dll -t bluepill
 chipsharp flash bin\Release\net10.0\BluePillBlink.dll -t bluepill
 ```
 
-`build` writes `chipsharp-output\bluepill\BluePillBlink.elf` and says what it takes: **2.4 KB** of the 64 KB of flash and **52 bytes** of the 20 KB of SRAM. `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
+`build` writes `chipsharp-output\bluepill\BluePillBlink.elf` and says what it takes: **2.4 KB** of the 64 KB of flash and **60 bytes** of the 20 KB of SRAM. `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
 
 ## In Renode
 

@@ -33,12 +33,15 @@ internal sealed class LlvmTypes
     private readonly long _memoryValueBytes;
 
     /// <summary>
-    /// The bytes from which a struct or an array is a value in memory on every chip but an AVR, and on the PC: LLVM's own value
-    /// of one has a register for each element, which costs clang more and more time the larger it is (a program that copies,
-    /// returns and passes a struct of 4 KB took it 65 seconds on the Pico, for 380 KB of code). Smaller ones are LLVM's own
-    /// values.
+    /// The bytes from which a struct or an array is a value in memory on every chip but an AVR, and on the PC. LLVM's own value
+    /// of one has a register for each element, and it copies them one by one: a program that passes a line of 124 chars and
+    /// their count around took 34 KB of flash on the Pico, and takes 4.2 in memory; one with a struct of 4 KB took clang 65
+    /// seconds for 380 KB. From here on every program tried takes less flash and stack but two: a struct whose fields are nearly
+    /// all known zeros, which LLVM computes away as a value of its own, and one read from an array for one of its fields. Below,
+    /// a struct of named fields begins to take more in memory (0.35 KB at 96 bytes, 0.6 at 64), which one with an array still
+    /// does not. About half take longer in memory, the more the larger the struct is (docs/language/memory.md).
     /// </summary>
-    private const long MemoryValueBytes = 1024;
+    private const long MemoryValueBytes = 128;
 
     /// <summary>
     /// The bytes from which a struct or an array is a value in memory on an AVR: more than its 32 registers of a byte hold,

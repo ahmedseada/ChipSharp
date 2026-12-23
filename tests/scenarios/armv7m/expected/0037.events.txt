@@ -1,0 +1,25 @@
+0.003650 baud 0 115200
+0.004150 pin 0 input
+0.004150 pin 1 input
+0.004150 pin 2 input
+0.004150 pin 3 input
+0.004150 pin 4 input
+0.004150 pin 5 input
+0.004150 pin 6 input
+0.004150 pin 7 input
+0.004150 pin 8 input
+0.004150 pin 9 input
+0.004150 pin 10 input
+0.004150 pin 11 input
+0.004150 pin 12 input
+0.004150 pin 13 input
+0.004150 pin 14 input
+0.004150 pin 15 input
+0.004250 pin 8 input analog
+0.004250 pin 9 alternate
+0.004250 pin 10 input pull-up
+0.004250 pin 11 input analog
+0.004250 pin 12 input analog
+0.004250 pin 13 input analog
+0.004250 pin 14 input analog
+0.004250 pin 15 input analog

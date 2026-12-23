@@ -35,7 +35,7 @@ chipsharp build bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb
 chipsharp flash bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb
 ```
 
-It takes **8.6 KB** of the Pico's 2 MB of flash and **608 bytes** of its 264 KB of RAM (`build` says `flash 8.6 KB of 2048 KB (0.4%), RAM 608 bytes of 264 KB (stack 8 KB reserved)`). `flash` reboots the Pico into BOOTSEL through this very port (opened at 1200 baud and closed), waits for the `RPI-RP2` drive and copies the .uf2 there; close the terminal first. When no port answers (the first upload, or a program that does not answer USB), hold BOOTSEL while plugging the Pico in, and `flash` takes the drive as it appears.
+It takes **8.7 KB** of the Pico's 2 MB of flash and **608 bytes** of its 264 KB of RAM (`build` says `flash 8.7 KB of 2048 KB (0.4%), RAM 608 bytes of 264 KB (stack 8 KB reserved)`). `flash` reboots the Pico into BOOTSEL through this very port (opened at 1200 baud and closed), waits for the `RPI-RP2` drive and copies the .uf2 there; close the terminal first. When no port answers (the first upload, or a program that does not answer USB), hold BOOTSEL while plugging the Pico in, and `flash` takes the drive as it appears.
 
 ## Simulate
 

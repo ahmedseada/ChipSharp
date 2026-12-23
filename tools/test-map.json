@@ -73,7 +73,12 @@
         "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
         "tests": ["BleCheckTests", "BleNamesCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "BleNamesHostTests", "analysis:",
-        "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests"] },
+        "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests", "Nrf52840GattRenodeTests", "EspIdfXtensaBleTests",
+        "EspIdfRiscvBleTests"] },
+    // the camera's bus in the whole-program pass (the ESP32-CAM's OV2640 on I2S0): its check, the board's tests (its camera
+    // part), the pin warnings of its examples, the analysis group
+    { "paths": ["src/ChipSharp.Frontend/Analysis/CameraBusRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Camera.cs"],
+        "tests": ["CameraBusCheckTests", "Esp32CamTests", "PinWarningCheckTests", "analysis:"] },
     // Zigbee on the ESP32-C6, through Espressif's Zigbee stack: which of it a program gets, its files and lines, its runs in QEMU
     { "paths": ["src/ChipSharp.Abstractions/EspIdfZigbee.cs", "src/ChipSharp.Runtime.EspIdf/EspIdfZigbeeRuntime.cs",
         "src/ChipSharp.Runtime.EspIdf/espidf_zigbee.c", "src/ChipSharp.Runtime.EspIdf/sdkconfig.zigbee*"], "tests": ["EspIdfZigbee"] },
@@ -164,6 +169,10 @@
     { "paths": ["src/ChipSharp.Runtime.Esp8266/**"], "tests": ["esp8266", "d1mini"] },
     // the RISC-V runtime's helpers are the Xtensa runtime's too
     { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "xtensa", "measurements:"] },
+    // the ESP32's camera bus (I2S0 in its camera mode), compiled only into a program that uses CameraBus: the ESP32-CAM's
+    // tests (the frame's C code on the PC, the RAM it keeps, the examples, QEMU), the camera's check, the contract's
+    { "paths": ["src/ChipSharp.Runtime.Esp32/esp32_camera.h", "src/ChipSharp.Runtime.Esp32/esp32_camera_frame.h"],
+        "tests": ["Esp32CamTests", "CameraBusCheckTests", "contract:"] },
     // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
       "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:", "esp8266", "d1mini"] },
@@ -219,6 +228,23 @@
     // measurements, and the recorded runs of tests/scenarios
     { "paths": ["src/ChipSharp.Simulators/Rp2/**", "src/ChipSharp.Simulators/Rp2040/**", "src/ChipSharp.Simulators/Rp2350/**"],
       "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+    // chipsim's Cortex-M core (rp2350js's Cortex-M33, moved from Rp2350/ in W6g to share it with the ARMv7-M chips):
+    // the RP2350 runs it, so it runs the tests of chipsim's RP2350, as the rule above
+    { "paths": ["src/ChipSharp.Simulators/CortexM/**"],
+      "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+    // the models of wave 3's parts packs B, C, D and E2, which chipsim's RP2040 and AVR chips attach: the packs' runs on the
+    // simulated Pico and Uno, the parts examples' runs, and what every other file of the simulators runs
+    { "paths": ["src/ChipSharp.Simulators/Devices/Thermocouples.cs", "src/ChipSharp.Simulators/Devices/Xpt2046.cs",
+        "src/ChipSharp.Simulators/Devices/Pcd8544.cs", "src/ChipSharp.Simulators/Devices/Ssd1680.cs",
+        "src/ChipSharp.Simulators/Devices/Gc9a01.cs", "src/ChipSharp.Simulators/Devices/DfPlayer.cs",
+        "src/ChipSharp.Simulators/Devices/Tmc2209.cs", "src/ChipSharp.Simulators/Devices/Mcp2515.cs",
+        "src/ChipSharp.Simulators/Devices/Sx1276.cs", "src/ChipSharp.Simulators/Devices/Air.cs",
+        "src/ChipSharp.Simulators/Devices/AirSerial.cs", "src/ChipSharp.Simulators/Devices/LightHeat.cs",
+        "src/ChipSharp.Simulators/Devices/MotionFusion.cs", "src/ChipSharp.Simulators/Devices/Pn532.cs",
+        "src/ChipSharp.Simulators/Devices/LargeTft.cs", "src/ChipSharp.Simulators/Devices/Sx1262.cs"],
+      "tests": ["PackBPartsProgramTests", "PackCPartsProgramTests", "PackDPartsProgramTests", "PackE2PartsProgramTests", "PartsPackExampleTests",
+        "simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
+        "Rp2ScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
       "Rp2ScenarioTests"] },
 
@@ -229,6 +255,11 @@
     // Uart, the example on two Picos), the live firmware's examples
     { "paths": ["src/ChipSharp.Components/Lin.cs", "src/ChipSharp.Components/LinCommander.cs",
         "src/ChipSharp.Components/LinResponder.cs"], "tests": ["components:", "UartLinSimulatorTests", "LiveExampleTests"] },
+    // the OV2640 camera's driver and what it stands on (its module, the JPEG frame's check): its logic over a camera in the
+    // test, the camera's check, the ESP32-CAM's tests (its snapshot example), the components group
+    { "paths": ["src/ChipSharp.Components/Ov2640.cs", "src/ChipSharp.Components/Ov2640Settings.cs",
+        "src/ChipSharp.Components/ICameraModule.cs", "src/ChipSharp.Components/JpegFrame.cs"],
+        "tests": ["Ov2640LogicTests", "CameraBusCheckTests", "Esp32CamTests", "components:"] },
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "PartsPackExampleTests", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
@@ -448,12 +479,17 @@
     // interpreter's), and the live firmware's
     { "paths": ["examples/pico-lin/**"], "tests": ["UartLinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
         "LiveExampleTests", "PinWarningCheckTests"] },
-    // the networking's and packs D and E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples
-    // (the RP2350-Zero's twins, the interpreter's), and the live firmware's
-    { "paths": ["examples/pico-air-quality/**", "examples/pico-apa102/**", "examples/pico-dmx-sender/**",
-        "examples/pico-espat-web/**", "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-large-tft/**",
-        "examples/pico-led-keys/**", "examples/pico-light-heat/**", "examples/pico-lora-sx1262/**",
-        "examples/pico-nfc-reader/**", "examples/pico-oleds/**", "examples/pico-orientation/**"],
+    // packs D's and E2's examples on the Pico: their runs with the simulated parts their READMEs give (PartsPackExampleTests;
+    // pico-lora-sx1262's messages, its Program.cs with a frequency put in, PackE2PartsProgramTests), the lists of the Pico's
+    // examples (the RP2350-Zero's twins, the interpreter's), and the live firmware's
+    { "paths": ["examples/pico-air-quality/**", "examples/pico-light-heat/**", "examples/pico-nfc-reader/**",
+        "examples/pico-orientation/**", "examples/pico-large-tft/**", "examples/pico-lora-sx1262/**"],
+      "tests": ["PartsPackExampleTests", "PackE2PartsProgramTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests",
+        "PinWarningCheckTests"] },
+    // the networking's and pack E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples (the
+    // RP2350-Zero's twins, the interpreter's), and the live firmware's
+    { "paths": ["examples/pico-apa102/**", "examples/pico-dmx-sender/**", "examples/pico-espat-web/**",
+        "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-led-keys/**", "examples/pico-oleds/**"],
       "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
     // the PC's network example (MQTT over Net)
     { "paths": ["examples/pc-network/**"], "tests": ["host:"] },
@@ -492,6 +528,8 @@
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     // the Ethernet boards' examples (native Ethernet A): ESP-IDF apps, their own tests
     { "paths": ["examples/wt32-eth01-*/**", "examples/olimex-esp32-poe-*/**"], "tests": ["EspIdfEthernetExampleTests"] },
+    // the Bluetooth LE example (an ESP-IDF app of BleSerial): the S3's examples' list, and its builds for the S3 and the ESP32
+    { "paths": ["examples/esp32s3-ble-serial/**"], "tests": ["Esp32s3ExampleTests", "EspIdfXtensaBleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
     { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
@@ -525,6 +563,9 @@
     // two-chips), as their READMEs say, and the recordings run the scenario classes below
     { "paths": ["tools/avr-sim/**", "tools/rp2040-sim/**"], "tests": ["measurements:"] },
     { "paths": ["tools/rp2350-sim/**"], "tests": [] },
+    // the differentials of chipsim's ports against the Node libraries (tools/chipsim-diff/m33: the RP2350's Cortex-M33
+    // and its chip against rp2350js): a dev tool, built and run by hand as its README says, which no test builds or runs
+    { "paths": ["tools/chipsim-diff/**"], "tests": [] },
     // the recorded runs chipsim's AVR chips are checked against
     { "paths": ["tests/scenarios/avr/**"], "tests": ["AvrScenarioTests"] },
     { "paths": ["tests/scenarios/avr-boot/**"], "tests": ["AvrBootScenarioTests"] },
@@ -541,6 +582,15 @@
     // (the shared helpers, the project) every test
     { "paths": ["tests/ChipSharp.Tests/Support/Runner/**"], "tests": ["runner:"] },
     { "paths": ["tests/ChipSharp.Tests/Support/**"], "full": true },
+    // the tests of one change each (SPI frames in one call, the stack checks, struct copies, volatile order): their own class
+    { "paths": ["tests/ChipSharp.Tests/Pico/SpiFrameCallTests.cs"], "tests": ["SpiFrameCallTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Memory/StackCheckFirstTests.cs"], "tests": ["StackCheckFirstTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Memory/BigStructCopyTests.cs"], "tests": ["BigStructCopyTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Memory/StructSnapshotTests.cs"], "tests": ["StructSnapshotTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Memory/VolatileOrderTests.cs"], "tests": ["VolatileOrderTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Stm8/Stm8StackCopyTests.cs"], "tests": ["Stm8StackCopyTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Memory/ChipRuns.cs"], "tests": ["StackCheckFirstTests", "BigStructCopyTests", "StructSnapshotTests",
+        "VolatileOrderTests"] },
     // Espressif's QEMU, the ESP32's and the ESP32-S3's simulator: its own tests, and every test that runs in it (the
     // conformance and backend cases on the two boards, "QEMU" in their names, the images it boots)
     { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:",
@@ -555,6 +605,18 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c6ChipSimulator.cs"], "tests": ["esp32c6", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Rp2350ChipSimulator.cs"], "tests": ["rp2350", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c3ChipSimulator.cs"], "tests": ["esp32c3", "ChipSimulatorTests"] },
+    // the tests of the AVR fixes of December 2026 (big structs by address, the lost products in r0, Structs/Large, the frame
+    // pointer's byte): each class its own file; the programs and the builds and runs they share, every class that runs one;
+    // AvrBigStructTests' .ll of a C# program is the stack and frame pointer tests' too
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrProductsTests.cs"], "tests": ["AvrProductsTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrLostProductTests.cs"], "tests": ["AvrLostProductTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrStructStackTests.cs"], "tests": ["AvrStructStackTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrFramePointerTests.cs"], "tests": ["AvrFramePointerTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrBigStructTests.cs"], "tests": ["AvrBigStructTests", "AvrStructStackTests",
+        "AvrFramePointerTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrStructPrograms.cs", "tests/ChipSharp.Tests/Avr/AvrProductPrograms.cs",
+        "tests/ChipSharp.Tests/Avr/AvrFixRuns.cs"], "tests": ["AvrBigStructTests", "AvrLostProductTests", "AvrStructStackTests",
+        "AvrFramePointerTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own

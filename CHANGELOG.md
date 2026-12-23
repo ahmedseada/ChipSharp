@@ -900,6 +900,11 @@
 
 **Chips and boards**
 
+- On the STM32H743 `Registers.Write` waits until what the program wrote to memory before it is there, and `Registers.Read`
+  reads its register before anything the program reads after it: a program that fills a buffer and then starts a DMA. The
+  Cortex-M7 may reorder the two by Arm's and ST's manuals, though nobody has seen it go wrong; a `dmb` instruction in each
+  keeps the order, 8 bytes in all. The D-cache, which is off, is another matter. Other chips' programs do not change. New
+  page: docs/hardware/registers.md, with an example of a DMA's buffer (and docs/targets/h743.md, with the sources).
 - `bluepill-usb` (new): the Blue Pill with its console on its own USB port. The program makes the STM32F103's USB a
   CDC serial port, a "USB Serial Device" that Windows 10 and 11 drive themselves (USB 1209:0001), so `Console.Write`,
   `Console.Read`, the failures' messages and `ConsolePort` need no USB-UART adapter, and USART1 (PA9, PA10) is the
@@ -1473,6 +1478,31 @@
   variables far in the frame. `chipsharp build` now looks for that in the assembly of every file it compiles for an AVR and
   puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
   built again (docs/targets/uno.md).
+- Fixed: on the AVR boards (the Uno, the Nano, the Pro Micro, the ATtiny85 and the others) a sum of `int`, `uint`, `long` or
+  `ulong` could come out wrong, without a message, in every version so far. Two forms are hit. Only one byte of a sum's upper
+  part is kept, and the other number is small, a `ushort` say: `high[i] = (byte)((total + more) >> 16)` was 2 too low
+  whenever the lower half carried. And a number is added whose lower 16 bits are a constant while its upper ones are not:
+  `x + ((high << 16) | 1488)` was 65536 too high or too low, always. LLVM 22 adds a constant by subtracting its negative there
+  and takes the borrow for the carry. `chipsharp build` now finds that in the assembly and puts it right, for 2 to 8 bytes of
+  flash where it is; every other program is the same. Programs built before should be built again (docs/targets/uno.md).
+- Fixed: on the AVR boards a number, mostly a `long` or `ulong`, compared with some constants gave the wrong answer, without
+  a message, in every version so far, where the comparison chooses a `byte`, a `bool` or another number of 8 or 16 bits: those whose lower 32
+  bits are all ones or all zeros, `(byte)(v > uint.MaxValue ? 1 : 2)` was 1 for 5, and those near the largest number,
+  `v > long.MaxValue - 5`. LLVM 22 compares the halves and turns "more than the largest" into "at least the smallest".
+  `chipsharp build` finds such a comparison in what LLVM makes of the program and has it compiled in another form; every other
+  program is the same. A comparison that LLVM keeps as a branch was right. Smaller numbers were wrong only in
+  `x < y ? -1 : x > y ? 1 : 0` with the largest number as y, where LLVM finds that out late, as for the first of a loop's
+  values. Programs built before should be built again (docs/targets/uno.md).
+- Fixed: on the AVR boards an `int`, a `uint`, a `long` or a `ulong` put together of an upper part and a lower one that is
+  shifted left could lose the bit that goes from one into the other, without a message, in every version so far:
+  `x - ((high << 16) + (a & 0xFFFF) * 2)`. LLVM 22 takes the upper half of `a` for undefined there and adds two registers that
+  have nothing to do with it. `chipsharp build` finds such an addition in what LLVM prints of its code and writes the
+  instruction it was to be, of the same size; every other program is the same. Programs built before should be built again
+  (docs/targets/uno.md).
+- Fixed: on the AVR boards LLVM 22 can write an instruction with a constant for a register it does not take, in a method with
+  many variables, and then names another register without a word (1 of 487 generated programs, where it did no harm).
+  `chipsharp build` looks for those too, and for loads and stores out of reach, puts them right for 6 bytes, and stops with a
+  message that names the method where it cannot (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
   (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code.
   A struct of 32 bytes or more now goes by its address, as a copy of the caller's, which also takes much less flash (10.2 to
@@ -1487,18 +1517,32 @@
   recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
   program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
   call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- Fixed: what a program writes before it sets a `volatile` field is in memory by then, and what it reads after it has read one
+  is read after it. LLVM kept only the `volatile` accesses in order, and could move or drop the others around them:
+  `data[0] = 11; ready = true; ... data[0] = 22;` never wrote the 11, so a handler that saw `ready` read what was there
+  before, without a message. Every release has this (0.1.0 and 0.2.0), on every chip and the PC; on the STM8 and the Padauk
+  chips SDCC did it only to what a program reaches through a `ref`. Build a program again if it shares an array, an object's field or anything else that is not `volatile` with an
+  interrupt handler beside a `volatile` flag (docs/language/interrupts.md).
 - Fixed: a struct copied from an array, a static field, an object or a `ref` stays as it was copied when an interrupt handler
   then writes the original. For the big structs that are copied in memory (32 bytes or more on the AVR boards, 1 KB or more on
   the others), LLVM could drop the copy and read the original later: `var p = Box[0]; full = false; Handle(p);` could give
   `Handle` the next packet, or half of each, without a message. No release has this: only programs built from the repository
   between 22 December 2026 (commit b06b544f on the AVR boards, d342712e on the others) and this change, which should be built
   again if a handler writes such a struct (docs/language/interrupts.md).
-- A program that copies, passes or returns structs of 1 KB or more by value builds fast and small, on every chip and the PC:
-  such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
+- A program that copies, passes or returns structs of 128 bytes or more by value builds fast and small, on every chip and the
+  PC: such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
   of its bytes. One that passes and returns a struct of 4 KB took clang 65 to 77 s and 330 to 590 KB of code on the Pico, the
-  ESP32 and the ESP32-C3; now it takes 0.1 s and about 1 KB. The copies take about half the stack or less, so programs that stopped
-  with `Stack overflow.` run, and one that made Espressif's clang fail builds. What the stack check does not catch in such a
-  program is in docs/language/memory.md. Every other program is the same to the byte.
+  ESP32 and the ESP32-C3; now it takes 0.1 s and about 1 KB. One that passes a line of text of 128 bytes around takes 4.3 KB of
+  flash on the Pico, not 34. The copies take less stack in most programs, often half of it, so programs that stopped with
+  `Stack overflow.` run, and one that made Espressif's clang fail builds. Some run longer, up to 1.4 times with 128 bytes and 2.5
+  times with 512, and a struct of nearly all zeros takes more flash and stack: docs/language/memory.md has the numbers, what
+  helps (`in` and `ref`), and what the stack check does not catch in such a program.
+- Copies of memory are faster on the Pico and the ESP32 family (ESP32, S3, C3, C5 and C6): arrays, spans, strings and big
+  structs. The Pico copied byte by byte: 4 bytes take 23 cycles now, not 35, 64 bytes 84, not 350, and 256 bytes 240, not 1358.
+  The others copied one word at a time, and only between addresses that are multiples of 4; from 16 bytes on they go four words
+  at a time, also where both addresses are off by as much: 256 bytes take 245 cycles on the ESP32, not 522, and 226 on the
+  ESP32-C3, not 458. Clearing memory gains as much. A program that copies or clears memory takes up to 0.4 KB more
+  for it (0.2 on the Pico). ESP-IDF apps have Espressif's own functions, as before.
 - On the STM8S103 an array or a struct on the stack takes its room once, and one too big for the stack stops the program
   with `Stack overflow.`, the static fields as they were. The C for SDCC made the zeros of a `new byte[400]`, a
   `stackalloc` or a struct's `default` in a second copy on the stack, which the stack check did not count: beside 200
@@ -1507,6 +1551,12 @@
   the 400-byte array takes 1 KB less flash. The check counts a struct copied, returned or passed by value too, and comes
   before the method has its locals, from 128 bytes of them (it was 256). On a Padauk a method that can call itself makes
   its zeros in place as well, so a recursion with a struct goes deeper in the same RAM.
+- On the Padauk chips a recursion too deep for the RAM stops the program, with the static fields as they were. The check
+  of a method that can call itself guessed how much stack SDCC's code takes, often too little, so on the PFS154 the stack
+  could run past the end of the RAM. The PFS173's 256 bytes are all that its 8-bit stack pointer reaches: there the
+  pointer went round to 0, the calls wrote over the static fields or their own return addresses, and a program could start
+  again and again and never stop. The check now reads the stack pointer itself, and most recursions go deeper than before
+  in the same RAM.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
