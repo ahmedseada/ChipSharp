@@ -69,6 +69,8 @@ public sealed class CCodeGenerator : ICodeGenerator
         var symbols = CSymbols.Assign(module);
         symbols.Taken.Add(ReentrantMacro);
         symbols.Taken.Add(CFunctionWriter.ResultName);
+        symbols.Taken.Add(CStackChecks.StackPointer);
+        symbols.Taken.Add(CStackChecks.PlaceName);
         var tags = new HashSet<string>(StringComparer.Ordinal);
         types.Name(module, tags);
         var usesDouble = CheckDouble(module, reachable, settings, target);
@@ -81,7 +83,7 @@ public sealed class CCodeGenerator : ICodeGenerator
         var copies = module.Functions.Where(f => f.Kind == TirFunctionKind.Defined && reachable.Functions.Contains(f))
             .ToDictionary(f => f, f => new CCopies(f, types, CLiveness.Find(f), pointerReturns.Contains(f),
                 clearsInPlace: checksStack && (settings.Reentrant is null || reentrant.Contains(f))));
-        var (stackChecks, stackLimit) = CStackChecks.Find(module, target, reachable, types, settings, copies);
+        var (stackChecks, stackLimit) = CStackChecks.Find(module, target, reachable, types, settings, copies, reentrant);
         var needs = new CNeeds(types, symbols.Taken, settings.Reentrant is not null);
 
         // the parts in the order they are worked out: the data (which adds the structs of constant objects), then the
@@ -129,6 +131,7 @@ public sealed class CCodeGenerator : ICodeGenerator
                 LoopsTestFirst = settings.LoopsTestFirst,
                 FloatCalls = settings.FloatCalls,
                 StackCheck = check,
+                StackChecks = stackChecks,
                 FrameSymbol = check is { BeforeFrame: true }
                     ? CTypes.Unique(symbols.Taken, symbols.Functions[function] + CStackChecks.FrameSuffix)
                     : null,
@@ -206,7 +209,8 @@ public sealed class CCodeGenerator : ICodeGenerator
             {
                 text.Append(CFunctionWriter.Signature(function, types, symbols.Functions[function],
                     CFunctionWriter.ParameterNames(function, symbols.Taken), reentrant.Contains(function),
-                    pointerReturns.Contains(function))).Append(";\n");
+                    pointerReturns.Contains(function),
+                    takesPlace: stackChecks.GetValueOrDefault(function) is { TakesPlace: true })).Append(";\n");
             }
 
             text.Append('\n');

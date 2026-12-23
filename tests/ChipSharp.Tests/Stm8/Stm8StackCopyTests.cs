@@ -27,7 +27,8 @@ namespace ChipSharp.Tests.Stm8;
 /// place only in its __reentrant functions and never splits, host-c never. On the simulated STM8S103 a static of 200 bytes
 /// below the stack stays whole: an array in a method, in Main and in an interrupt handler, a struct passed or copied, fit to
 /// a byte or two and then stop with "Stack overflow."; so does an endless recursion. Structs/Large and a 118-byte struct
-/// taken and returned compile, and on the PFS173 a recursion four deep with a 20-byte struct finishes.
+/// taken and returned compile. On the simulated PFS173, whose 8-bit stack pointer goes round at the end of its 256 bytes, a
+/// recursion with a 20-byte struct finishes where it fits and stops with the variables whole where it does not.
 /// </summary>
 public sealed class Stm8StackCopyTests(ITestOutputHelper output) : IDisposable
 {
@@ -199,7 +200,7 @@ public sealed class Stm8StackCopyTests(ITestOutputHelper output) : IDisposable
         Assert.DoesNotContain("cs_clear((", Definition(plain, "Program_F"));
         Assert.Contains("CS_REENTRANT", recursive);
         Assert.Matches(@"cs_clear\(\(uint8_t \*\)&s_\w+, 64\);", Definition(recursive, "Program_F"));
-        Assert.Contains("cs_frame", Definition(recursive, "Program_F"));
+        Assert.Contains("cs_sp >=", Definition(recursive, "Program_F"));
         Assert.DoesNotContain("_frame(", recursive);
     }
 
@@ -368,42 +369,160 @@ public sealed class Stm8StackCopyTests(ITestOutputHelper output) : IDisposable
         Assert.True(File.Exists(taken.Hex), taken.Hex);
     }
 
+    // ---- on the simulated PFS173
+
     /// <summary>
-    /// PA4 high while it runs, its result on PA5: high when it is right (no console, whose variables would take the RAM the
-    /// recursion needs: the PFS173 has 256 bytes). Skipped: in chipsim it hangs from Deep(2) on (three calls), the stack 164
-    /// bytes deep with 18 of the 256 left, neither finishing nor stopping with the stack check; Deep(1) finishes.
+    /// A program for the PFS173, whose 256 bytes of RAM are all that an 8-bit stack pointer reaches: PA4 high while it runs,
+    /// PA6 high when <paramref name="call"/> gives <paramref name="want"/>, and six static bytes of 165, the variables an
+    /// overflow writes first. No console, whose variables would take the RAM the recursions need.
     /// </summary>
-    [SdccFact(Skip = "hangs in chipsim's PFS173 from Deep(2) on: 164 bytes deep, 18 of 256 left, no stack check stop (reported)")]
-    public void On_the_PFS173_a_recursion_four_deep_with_a_20_byte_struct_finishes()
-    {
-        var (ihx, _) = PadaukCoreBuild.Build("""
-            using System.Runtime.CompilerServices;
-            using ChipSharp.Hardware;
+    private static string OnThePfs173(string call, int want) => $$"""
+        using System;
+        using System.Runtime.CompilerServices;
+        using ChipSharp.Hardware;
 
-            Pin.Output(4);
-            Pin.Output(5);
-            Pin.Write(4, true);
-            Pin.Write(5, Deep(4) == 57);
-            Pin.Write(4, false);
+        Pin.Output(4);
+        Pin.Output(6);
+        Kept.A = 165; Kept.B = 165; Kept.C = 165; Kept.D = 165; Kept.E = 165; Kept.F = 165;
+        Pin.Write(4, true);
+        Pin.Write(6, {{call}} == {{want}});
+        Pin.Write(4, false);
 
-            static int Deep(int n)
+        // 48 bytes of stack a call
+        static byte Bytes(byte n)
+        {
+            Fields s = default;
+            s.T = n;
+            if (n == 0)
             {
-                Small s = default;
-                s[n] = (byte)(n + 1);
-                return n == 0 ? s[0] : Deep(n - 1) * 2 + s[n];
+                return 1;
             }
 
-            [InlineArray(20)]
-            struct Small { byte e; }
-            """, "Deep", PadaukBoards.Targets.Load("pfs173-bare"), _scratch);
+            var below = Bytes((byte)(n - 1));
+            return (byte)(below * 2 + s.T);
+        }
 
+        // 66 bytes a call: an int and a span's index checks
+        static int Ints(int n)
+        {
+            Small s = default;
+            s[n] = (byte)(n + 1);
+            return n == 0 ? s[0] : Ints(n - 1) * 2 + s[n];
+        }
+
+        // no parameter below the frame, whose address would show that the stack pointer went round
+        static void Down()
+        {
+            Fields s = default;
+            s.B = Kept.Left;
+            if (Kept.Left == 0)
+            {
+                return;
+            }
+
+            Kept.Left--;
+            Down();
+            Kept.Count += s.B;
+        }
+
+        static int CountDown(byte n)
+        {
+            Kept.Left = n;
+            Down();
+            return Kept.Count;
+        }
+
+        struct Fields { public byte A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T; }
+
+        [InlineArray(20)]
+        struct Small { byte e; }
+
+        static class Kept { public static volatile byte A, B, C, D, E, F; public static byte Left, Count; }
+        """;
+
+    private SimulationResult RunOnThePfs173(string call, int want)
+    {
+        var (ihx, _) = PadaukCoreBuild.Build(OnThePfs173(call, want), "Deep", PadaukBoards.Targets.Load("pfs173-bare"), _scratch);
         var run = Simulation.Run(SimulationOptions.Parse("pfs173", [ihx, "--ms", "200", "--stack"]));
         output.WriteLine(run.Output);
+        return run;
+    }
+
+    /// <summary>The changes of PA4 and PA6 in a run: "PA4 low", ...</summary>
+    private static string[] PinsOf(SimulationResult run) => [.. run.Lines.Where(line => line.Contains("] PA", StringComparison.Ordinal))
+        .Select(line => line[(line.IndexOf("] ", StringComparison.Ordinal) + 2)..])];
+
+    private static bool HasWholeVariables(SimulationResult run) =>
+        run.Chip.Ram.AsSpan().IndexOf(Enumerable.Repeat((byte)165, 6).ToArray()) >= 0;
+
+    /// <summary>Four calls with a struct of 20 bytes, 48 bytes of stack each, fit beside 27 bytes of variables; so do two of 66.</summary>
+    [SdccTheory]
+    [InlineData("Bytes(3)", 19)]                                                      // ((1 * 2 + 1) * 2 + 2) * 2 + 3
+    [InlineData("Ints(1)", 4)]                                                        // 1 * 2 + 2
+    [InlineData("CountDown(2)", 3)]                                                   // 1 + 2
+    public void On_the_PFS173_a_recursion_with_a_20_byte_struct_that_fits_finishes(string call, int want)
+    {
+        var run = RunOnThePfs173(call, want);
 
         Assert.Equal(0, run.ExitCode);
-        Assert.Equal(["PA4 low", "PA5 low", "PA4 high", "PA5 high", "PA4 low"],
-            [.. run.Lines.Where(line => line.Contains("] PA", StringComparison.Ordinal)).Select(line => line[(line.IndexOf("] ", StringComparison.Ordinal) + 2)..])]);
+        Assert.Equal(["PA4 low", "PA6 low", "PA4 high", "PA6 high", "PA4 low"], PinsOf(run));
         Assert.Contains("the program has finished", run.Stopped);
+        Assert.True(HasWholeVariables(run), "the six bytes of 165 are not whole in the RAM");
+    }
+
+    /// <summary>
+    /// One level more, and many more: the frame would end past the 256 bytes, where SP goes round to 0 and the calls would
+    /// write over the variables and their own return addresses (the program started again and again, and never ended). The
+    /// check stops it: the failure stop, a reset, which chipsim names; the variables are as they were.
+    /// </summary>
+    [SdccTheory]
+    [InlineData("Bytes(4)", 42)]
+    [InlineData("Bytes(200)", 0)]
+    [InlineData("Ints(2)", 11)]
+    [InlineData("Ints(4)", 57)]
+    [InlineData("CountDown(9)", 45)]
+    public void On_the_PFS173_a_recursion_too_deep_stops_with_the_variables_whole(string call, int want)
+    {
+        var run = RunOnThePfs173(call, want);
+
+        Assert.Equal(3, run.ExitCode);
+        Assert.Equal(["PA4 low", "PA6 low", "PA4 high"], PinsOf(run));                // once: it did not start again
+        Assert.Contains("the program reset the chip (reset)", run.Stopped);
+        Assert.True(HasWholeVariables(run), "the six bytes of 165 are not whole in the RAM");
+    }
+
+    /// <summary>
+    /// The check there: SP itself, before any slot is made zero, written with >= (of a > SDCC makes a sub that reads the RAM,
+    /// not the register), and against the first parameter where SP could go round, which it cannot in the PFS154's 128 bytes.
+    /// </summary>
+    [Fact]
+    public void The_PDK14_and_15_check_the_stack_pointer_before_the_slots()
+    {
+        const string Source = """
+            class Program
+            {
+                static byte s_kept;
+
+                static void Main() => s_kept = Sum(3);
+
+                static byte Sum(byte n)
+                {
+                    Fields s = default;
+                    s.T = n;
+                    return n == 0 ? (byte)1 : (byte)(Sum((byte)(n - 1)) + s.T);
+                }
+            }
+
+            struct Fields { public byte A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T; }
+            """;
+        var pfs154 = C(Source, CSdcc.Pfs154);
+        var pfs173 = C(Source, PadaukBoards.Targets.Load("pfs173-bare"));
+
+        Assert.Contains("#define CS_STACK_LIMIT 0x0074u\n__sfr __at(0x02) cs_sp;\n", pfs154);
+        Assert.Matches(@"CS_REENTRANT\n\{\n    if \(cs_sp >= CS_STACK_LIMIT - \d+u\)\n    \{\n" +
+            @"        __asm__\(""disgint""\);\n        cs_sp = CS_STACK_LIMIT & 0xFEu;\n        chipsharp_stack_overflow\(\);\n    \}\n    struct Fields ", Definition(pfs154, "Program_Sum"));
+        Assert.Contains("#define CS_STACK_LIMIT 0x00F4u\n__sfr __at(0x02) cs_sp;\n", pfs173);
+        Assert.Matches(@"if \(cs_sp >= CS_STACK_LIMIT - \d+u \|\| cs_sp < \(uint8_t\)\(uintptr_t\)&p_n\)", Definition(pfs173, "Program_Sum"));
     }
 
     // ---- helpers
