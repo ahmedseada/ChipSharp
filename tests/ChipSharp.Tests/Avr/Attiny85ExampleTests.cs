@@ -97,14 +97,16 @@ public sealed partial class Attiny85ExampleTests : IDisposable
             }
         }
 
-        // the ISP: the Uno's wiring, the capacitor, the avrdude line, and the fuses never written but by hand
+        // the ISP: the Uno's wiring, the capacitor, the avrdude line, and the fuses written by chipsharp fuses
         var blink = Readme("attiny85-blink");
         Assert.Contains("| pin 1 (`RESET`) | the Uno's `D10` (ISP) |", blink, StringComparison.Ordinal);
         Assert.Contains("**10 uF capacitor**", blink, StringComparison.Ordinal);
         Assert.Contains("avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Attiny85Blink.hex:i", blink,
             StringComparison.Ordinal);
-        Assert.Contains("avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m", blink, StringComparison.Ordinal);
-        Assert.Contains("**Never write a high fuse with RSTDISBL programmed**", blink, StringComparison.Ordinal);
+        Assert.Contains("chipsharp fuses -t attiny85 --port COM5\n", blink.Replace("\r\n", "\n", StringComparison.Ordinal),
+            StringComparison.Ordinal);
+        Assert.Contains("It never writes RSTDISBL on", blink, StringComparison.Ordinal);
+        Assert.DoesNotContain("-U lfuse", blink, StringComparison.Ordinal);
         // micronucleus: the plug-in, the driver
         var digispark = Readme("digispark-blink");
         Assert.Contains("micronucleus --run --timeout 60 DigisparkBlink.hex", digispark, StringComparison.Ordinal);

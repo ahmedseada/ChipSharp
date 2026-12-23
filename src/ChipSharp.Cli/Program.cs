@@ -643,9 +643,9 @@ try
                                           too for wlink); by
                                           default the one there is that looks like the board's; run: the serial port
                                           of the board's console; fuses: ArduinoISP's port (needed, but with a USBASP)
-                  --programmer usbasp     flash, fuses: write a chip with no bootloader (attiny85, atmega328p-bare,
+                  --programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,
                                           atmega328p-bare-16mhz) through a USBASP on USB, in place of the target's
-                                          own ISP programmer (an Uno running ArduinoISP); no --port
+                                          own ISP programmer (an Uno running ArduinoISP); no --port; fuses: the same
                   --read                  fuses: read the chip's fuses and say what they are, by name; write nothing
                   --yes                   fuses: write the board file's fuses without asking (for scripts)
                   --flasher <name>        flash: another flasher in place of the target's: the outside tool its own
