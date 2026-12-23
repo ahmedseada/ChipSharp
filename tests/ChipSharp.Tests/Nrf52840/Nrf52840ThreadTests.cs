@@ -42,6 +42,7 @@ public sealed class Nrf52840ThreadTests(ITestOutputHelper output) : IDisposable
         Assert.True(ThreadBuild.IsOn(thread));
         Assert.False(ThreadBuild.Available(thread));
         Assert.Equal(new EspIdfThread(Router: false, Codes: true), ThreadBuild.Parts(thread));
+        Assert.Equal(new EspIdfThread(true, false, true), ThreadBuild.Parts(ThreadBuild.On(target, new EspIdfThread(true, false, true))));
         Assert.Equal((192ul * 1024, 224ul * 1024), (thread.HeapSize, target.HeapSize));
         Assert.Equal((0xF0000ul, 0xF4000ul), ThreadBuild.Settings(target));     // four pages, where Storage's area ended
         Assert.Equal(("0xF0000", "0xF4000"), (thread.Setting("storage.to"), target.Setting("storage.to")));
@@ -125,26 +126,49 @@ public sealed class Nrf52840ThreadTests(ITestOutputHelper output) : IDisposable
         }
         """;
 
+    /// <summary>An end device as well, by its role: what adds boards is in a router's OpenThread alone.</summary>
+    private const string Adds = """
+        using System;
+        using ChipSharp.Hardware;
+
+        Span<char> code = stackalloc char[32];
+        var count = 0;
+        while (count < code.Length && Console.Read() is var key and not ('\r' or '\n'))
+        {
+            code[count++] = (char)key;
+        }
+
+        ThreadNetwork.Join();
+        ThreadNetwork.AddWithCode(code[..count]);
+        """;
+
     /// <summary>
-    /// A router and an end device that joins by code: each has what it needs of OpenThread and nothing of the other's, the
+    /// A router, an end device that joins by code and a board that adds others by theirs: each has what it needs of OpenThread and nothing of the other's, the
     /// radio's, its timers', the random numbers' and the loop's vectors go to the port, and the sizes are about
     /// those docs/hardware/thread.md has for programs that use the console too.
     /// </summary>
     [ThreadSourcesFact]
-    public void A_router_and_an_end_device_each_link_what_they_need_in_the_size_the_docs_say()
+    public void Each_kind_of_board_links_what_it_needs_in_the_size_the_docs_say()
     {
         var router = Build(Router, "Router");
         var device = Build(EndDevice, "EndDevice");
-        output.WriteLine($"{router.Result.BuildLine}\n{router.Result.Memory}\n{device.Result.BuildLine}\n{device.Result.Memory}");
+        var adds = Build(Adds, "Adds");
+        output.WriteLine($"{router.Result.BuildLine}\n{router.Result.Memory}\n{device.Result.BuildLine}\n{device.Result.Memory}\n" +
+            $"{adds.Result.BuildLine}\n{adds.Result.Memory}");
 
         Assert.Equal("nrf52840-supermini: built with OpenThread as a router, as the program uses ThreadNetwork", router.Result.BuildLine);
         Assert.Equal("nrf52840-supermini: built with OpenThread as an end device that joins by code too, as the program uses " +
             "ThreadNetwork", device.Result.BuildLine);
+        Assert.Equal("nrf52840-supermini: built with OpenThread as a router that adds boards by code too, as the program uses " +
+            "ThreadNetwork", adds.Result.BuildLine);
         const string joiner = "MeshCoP6Joiner";      // the class Joiner; a router has JoinerRouter, which passes a joiner's messages on
         bool Has(ElfFile elf, string part) => elf.Symbols.Keys.Any(name => name.Contains(part, StringComparison.Ordinal));
         Assert.True(Has(router.Elf, "RouterTable") && !Has(router.Elf, joiner));
         Assert.True(Has(device.Elf, joiner) && !Has(device.Elf, "RouterTable"));
-        Assert.All((ElfFile[])[router.Elf, device.Elf], elf =>
+        const string commissioner = "MeshCoP12Commissioner";
+        Assert.True(Has(adds.Elf, commissioner) && Has(adds.Elf, "RouterTable") && !Has(adds.Elf, joiner));
+        Assert.True(!Has(router.Elf, commissioner) && !Has(device.Elf, commissioner));
+        Assert.All((ElfFile[])[router.Elf, device.Elf, adds.Elf], elf =>
         {
             Assert.True(Has(elf, "nrf_802154_core_init"));
             Assert.All((int[])[1, 13, 20, 36], irq => Assert.Contains($"chipsharp_isr_irq{irq}", elf.Symbols.Keys));
@@ -162,6 +186,8 @@ public sealed class Nrf52840ThreadTests(ITestOutputHelper output) : IDisposable
         Assert.InRange(Kilobytes(router.Elf).Ram, 17, 25);
         Assert.InRange(Kilobytes(device.Elf).Flash, 155, 185);
         Assert.InRange(Kilobytes(device.Elf).Ram, 19, 27);
+        Assert.InRange(Kilobytes(adds.Elf).Flash, 215, 245);
+        Assert.InRange(Kilobytes(adds.Elf).Ram, 24, 33);
     }
 
     /// <summary>

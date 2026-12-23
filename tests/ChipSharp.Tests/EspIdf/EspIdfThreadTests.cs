@@ -24,12 +24,14 @@ public sealed class EspIdfThreadTests
     private static TargetDescription Board => Shipped.Load("esp32c6-supermini");
 
     /// <summary>The board's ESP-IDF copy for a program that uses these of OpenThread.</summary>
-    private static TargetDescription On(bool router, bool codes, params EspIdfFeature[] others)
+    private static TargetDescription On(EspIdfThread parts, params EspIdfFeature[] others)
     {
         var target = EspIdfBuild.On(Board, [.. others, EspIdfBuild.Thread]);
-        new EspIdfThread(router, codes).Mark(target);
+        parts.Mark(target);
         return target;
     }
+
+    private static TargetDescription On(bool router, bool codes, params EspIdfFeature[] others) => On(new EspIdfThread(router, codes), others);
 
     /// <summary>The program translated, as the build looks at it.</summary>
     private static TirModule Translate(string statements, string members = "") =>
@@ -60,7 +62,7 @@ public sealed class EspIdfThreadTests
         Assert.Contains("openthread", thread.Components);
         Assert.Contains("ieee802154", thread.Components);
         var functions = HardwareContract.Functions.Where(function => function.Section == "Thread").ToList();
-        Assert.Equal(17, functions.Count);
+        Assert.Equal(18, functions.Count);
         Assert.Equal(functions, HardwareContract.Functions.Where(function =>
             function.ExternalName?.StartsWith(thread.FunctionPrefix, StringComparison.Ordinal) == true));
     }
@@ -102,6 +104,15 @@ public sealed class EspIdfThreadTests
         Assert.Equal(new EspIdfThread(router, codes), EspIdfThread.UsedBy(Translate(statements)));
     }
 
+    /// <summary>Only a router's OpenThread has what AddWithCode needs, so an end device that calls it gets that one too.</summary>
+    [Theory]
+    [InlineData("on = ThreadNetwork.Join(); on = ThreadNetwork.AddWithCode(Console.ReadLine());", false)]
+    [InlineData("on = ThreadNetwork.JoinWithCode(Console.ReadLine()); on = ThreadNetwork.AddWithCode(Console.ReadLine(), 5000);", true)]
+    public void A_program_that_adds_boards_by_code_has_a_routers_OpenThread_that_can(string statements, bool codes)
+    {
+        Assert.Equal(new EspIdfThread(true, codes, true), EspIdfThread.UsedBy(Translate(statements)));
+    }
+
     [Fact]
     public void A_role_that_goes_through_the_programs_own_method_a_field_or_a_delegate_may_be_a_routers()
     {
@@ -122,6 +133,8 @@ public sealed class EspIdfThreadTests
             Assert.Equal(new EspIdfThread(router, codes), EspIdfThread.Of(On(router, codes)));
         }
 
+        Assert.Equal(new EspIdfThread(true, false, true), EspIdfThread.Of(On(new EspIdfThread(true, false, true))));
+
         Assert.Throws<ArgumentException>(() => EspIdfThread.Whole.Mark(Board));
     }
 
@@ -138,18 +151,22 @@ public sealed class EspIdfThreadTests
         Assert.DoesNotContain(with, file => file.FileName == EspIdfXtensaRuntime.WifiFileName);
         Assert.DoesNotContain(without, file => file.FileName.Contains("thread", StringComparison.Ordinal));
 
-        // the port as it is, but told so where OpenThread has no joiner
-        string Port(bool codes) => runtime.Glue(On(false, codes), [EspIdfBuild.Thread]).Files
+        // the port as it is, but told so where OpenThread has no joiner and where it has no commissioner
+        string Port(bool codes, bool adds) => runtime.Glue(On(new EspIdfThread(true, codes, adds)), [EspIdfBuild.Thread]).Files
             .Single(file => file.FileName == "chipsharp_thread_openthread.c").Content;
-        Assert.StartsWith("#define CHIPSHARP_THREAD_CODES 0 ", Port(false), StringComparison.Ordinal);
-        Assert.EndsWith(Port(true), Port(false), StringComparison.Ordinal);
-        Assert.DoesNotContain("#define CHIPSHARP_THREAD_CODES 0", Port(true), StringComparison.Ordinal);
+        string[] parts = ["#define CHIPSHARP_THREAD_CODES 0 ", "#define CHIPSHARP_THREAD_ADDS 0 "];
+        foreach (var (codes, adds) in ((bool, bool)[])[(false, false), (false, true), (true, false), (true, true)])
+        {
+            var port = Port(codes, adds);
+            Assert.EndsWith(Port(true, true), port, StringComparison.Ordinal);
+            Assert.Equal([!codes, !adds], parts.Select(part => port.Contains(part, StringComparison.Ordinal)));
+        }
     }
 
     [Fact]
     public void One_file_of_the_glue_defines_each_of_the_contracts_functions()
     {
-        var target = On(true, true, EspIdfBuild.Wifi, EspIdfBuild.Net);
+        var target = On(EspIdfThread.Whole, EspIdfBuild.Wifi, EspIdfBuild.Net);
         var runtime = new EspIdfRiscvRuntime();
         var files = runtime.Glue(target, EspIdfBuild.FeaturesOf(target)).Files.Concat(runtime.Startup(target).Files)
             .Where(file => file.FileName.EndsWith(".c", StringComparison.Ordinal)).ToList();
@@ -163,17 +180,20 @@ public sealed class EspIdfThreadTests
     }
 
     [Theory]
-    [InlineData(true, true, "OPENTHREAD_FTD")]
-    [InlineData(true, false, "OPENTHREAD_FTD")]
-    [InlineData(false, true, "OPENTHREAD_MTD")]
-    [InlineData(false, false, "OPENTHREAD_MTD")]
-    public void The_sdkconfig_lines_pick_the_OpenThread_the_program_needs(bool router, bool codes, string kind)
+    [InlineData(true, true, false, "OPENTHREAD_FTD")]
+    [InlineData(true, false, false, "OPENTHREAD_FTD")]
+    [InlineData(true, false, true, "OPENTHREAD_FTD")]
+    [InlineData(true, true, true, "OPENTHREAD_FTD")]
+    [InlineData(false, true, false, "OPENTHREAD_MTD")]
+    [InlineData(false, false, false, "OPENTHREAD_MTD")]
+    public void The_sdkconfig_lines_pick_the_OpenThread_the_program_needs(bool router, bool codes, bool adds, string kind)
     {
-        var lines = Lines(On(router, codes));
+        var lines = Lines(On(new EspIdfThread(router, codes, adds)));
 
         Assert.Equal([$"CONFIG_{kind}=y"], lines.Where(line => line is "CONFIG_OPENTHREAD_FTD=y" or "CONFIG_OPENTHREAD_MTD=y"));
         Assert.Equal(codes, lines.Contains("CONFIG_OPENTHREAD_JOINER=y"));
-        Assert.Equal(codes, lines.Contains("CONFIG_MBEDTLS_ECJPAKE_C=y"));
+        Assert.Equal(adds, lines.Contains("CONFIG_OPENTHREAD_COMMISSIONER=y"));
+        Assert.Equal(codes || adds, lines.Contains("CONFIG_MBEDTLS_ECJPAKE_C=y"));
 
         // above the program's task, whose priority the chip's file gives, on the one core
         var own = int.Parse(On(router, codes).Setting("espIdf.priority")!, System.Globalization.CultureInfo.InvariantCulture);

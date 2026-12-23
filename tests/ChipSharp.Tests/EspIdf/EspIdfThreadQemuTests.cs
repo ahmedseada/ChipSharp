@@ -65,6 +65,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
                     Console.WriteLine("join " + ThreadNetwork.Join() + " " + ThreadNetwork.Error);
                     Console.WriteLine("code " + ThreadNetwork.JoinWithCode("J01NME", ThreadRole.EndDevice, 3000) + " " + ThreadNetwork.Error);
                     Console.WriteLine("create " + ThreadNetwork.Create("Workshop") + " " + ThreadNetwork.Error);
+                    Console.WriteLine("add " + ThreadNetwork.AddWithCode("J01NME", 3000) + " " + ThreadNetwork.Error);
                 }
 
                 Console.WriteLine("state " + ThreadNetwork.State + " " + (ThreadNetwork.Address != Ipv6Address.None));
@@ -106,6 +107,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         NoSampleKeys(build);
         Assert.Contains("otDatasetCreateNewNetwork", Symbols(build));
         Assert.Contains("otJoinerStart", Symbols(build));
+        Assert.Contains("otCommissionerStart", Symbols(build));
 
         var options = EspIdfRiscv.Options(build, "esp32c6", nic: false, milliseconds: 60_000) with { Flash = WithoutPhy(build, _scratch) };
         var one = await EspQemu.RunAsync(options with { Folder = Path.Combine(_scratch, "run1") });
@@ -117,7 +119,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         output.WriteLine(two.ToString());
 
         Assert.True(one.Stop == QemuStop.Finished, one.ToString());
-        Assert.Equal(["kept False", "join False NoNetwork", "code False Timeout", "create True None", "state Leader True",
+        Assert.Equal(["kept False", "join False NoNetwork", "code False Timeout", "create True None", "add False Timeout", "state Leader True",
             "export True open True", "send True", "receive 1 42 True", "ticks True"], Program(one));
 
         // and with the interrupts held off the program stops with a message instead of waiting for ever
@@ -143,6 +145,7 @@ public sealed class EspIdfThreadQemuTests(ITestOutputHelper output) : IDisposabl
         NoSampleKeys(build);
         Assert.DoesNotContain("otDatasetCreateNewNetwork", Symbols(build));
         Assert.DoesNotContain("otJoinerStart", Symbols(build));
+        Assert.DoesNotContain("otCommissionerStart", Symbols(build));
         Assert.DoesNotContain("esp_coex_wifi_i154_enable", Symbols(build));
 
         // 502 KB on 2026-12-22 with the heap this program's strings need; a router's with codes is 200 KB more
