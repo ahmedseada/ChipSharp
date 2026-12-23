@@ -267,10 +267,124 @@ public sealed class Esp8266ChipsimTests : IDisposable
                 Assert.Contains("turn 1 : green cut short", said);
                 Assert.Contains("turn 2   signal: green 4", said);
                 break;
+            case "d1mini-pwm-fade":
+                FadesInSoftwarePwm(run);
+                break;
+            case "d1mini-lcd-clock":
+                // chipsim's LCD plugs into an I2C controller, and the ESP8266's bus is software: nobody answers its address
+                Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", said);
+                Assert.StartsWith("stopped: the program has finished", run.Stopped, StringComparison.Ordinal);
+                Assert.Contains(run.Pins, p => p is { Pin: "GPIO5", State: "input pull-up" });
+                Assert.Contains(run.Pins, p => p is { Pin: "GPIO4", State: "input pull-up" });
+                break;
+            case "d1mini-spi-shift-register":
+                ShiftsEachDigitOutInSoftwareSpi(run, said);
+                break;
+            case "d1mini-storage":
+                // the first boot of a new flash: Settings sets up its first sector (one erase, 45 ms here), then the count
+                Assert.Equal("boot 1\r\nkept in the flash's storage area (4016 KB): press RST to count again\r\n", said);
+                Assert.InRange(run.Times("UART0: boot 1").Single(), Esp8266Chip.SectorEraseMilliseconds, 60);
+                break;
             default:
                 Assert.Fail($"{example} has no expectation here");
                 break;
         }
+    }
+
+    /// <summary>
+    /// d1mini-storage's second boot: chipsim cannot keep the ESP8266's flash from one run for the next (no --flash-file
+    /// there yet), so the flash the first run left, image and all, is booted again through chipsim's API, as
+    /// Settings_keeps_its_values_from_one_run_to_the_next does: boot 1, then boot 2, with no erase the second time.
+    /// </summary>
+    [XtensaFact]
+    public async Task The_storage_example_counts_boot_2_on_the_flash_its_first_boot_left()
+    {
+        var project = ExampleProjects.Project("d1mini-storage");
+        var dll = await ExampleProjects.DotnetBuildAsync(project, _scratch);
+        var (exitCode, _, error) = await ChipSharpCli.RunAsync("build", dll, "-t", "d1-mini", "-o", Path.Combine(_scratch, "d1-mini"));
+        Assert.True(exitCode == 0, error);
+        var bin = Path.Combine(_scratch, "d1-mini", Path.GetFileNameWithoutExtension(project) + ".bin");
+
+        Esp8266Chip? chip = null;
+        var first = Simulation.Run(new SimulationOptions { Chip = "esp8266", Image = bin, Milliseconds = 500 }, setUp: c => chip = (Esp8266Chip)c);
+        var again = Path.Combine(_scratch, "D1MiniStorageAgain.bin");
+        File.WriteAllBytes(again, chip!.Flash);
+        var second = Simulation.Run(new SimulationOptions { Chip = "esp8266", Image = again, Milliseconds = 500 });
+
+        Assert.True(first.ExitCode == 0, first.ToString());
+        Assert.Equal("boot 1\r\nkept in the flash's storage area (4016 KB): press RST to count again\r\n", Encoding.UTF8.GetString(first.Serial));
+        Assert.True(second.ExitCode == 0, second.ToString());
+        Assert.Equal("boot 2\r\nkept in the flash's storage area (4016 KB): press RST to count again\r\n", Encoding.UTF8.GetString(second.Serial));
+        Assert.InRange(second.Times("UART0: boot 2").Single(), 0, Esp8266Chip.SectorEraseMilliseconds);
+    }
+
+    /// <summary>
+    /// d1mini-pwm-fade's 2.1 s on GPIO2 (software PWM on FRC1 at 1 kHz): low until the first step at 20 ms, then each
+    /// period's high 20 us longer every 20 ms, 980 us at 1 s, the whole period for the next 20 ms (pulse 1000: steady high),
+    /// shrinking again to 20 us at 2 s, low for 20 ms (pulse 0), and growing again, 80 us at 2.1 s.
+    /// </summary>
+    private static void FadesInSoftwarePwm(SimulationResult run)
+    {
+        var levels = run.Pins.Where(p => p.Pin == "GPIO2" && p.State is "high" or "low").ToList();
+        Assert.Equal("low", levels[0].State);
+        Assert.True(levels.Count > 4000, $"{levels.Count} changes of GPIO2");
+        var highs = levels.Zip(levels.Skip(1)).Where(pair => pair.First.State == "high" && pair.Second.State == "low")
+            .Select(pair => (At: pair.First.Milliseconds, Microseconds: (pair.Second.Milliseconds - pair.First.Milliseconds) * 1000))
+            .ToList();
+        double Pulse(double at) => highs.Single(high => Math.Abs(high.At - at) < 0.5).Microseconds;
+
+        Assert.InRange(highs[0].At, 21.1, 21.3);
+        Assert.InRange(highs[0].Microseconds, 19, 22);
+        foreach (var (at, pulse) in new[] { (41.18, 40), (61.18, 60), (500.18, 480), (1001.18, 980), (1500.18, 520), (1981.18, 40),
+            (2001.18, 20), (2099.18, 80) })
+        {
+            Assert.InRange(Pulse(at), pulse - 1.5, pulse + 1.5);
+        }
+
+        // the whole period at the top (high from 1002.2 ms for 21 ms) and nothing at the bottom (low from 2001.2 ms for 21 ms)
+        var top = highs.Single(high => high.Microseconds > 1000);
+        Assert.InRange(top.At, 1001.5, 1003);
+        Assert.InRange(top.Microseconds, 20_000, 21_500);
+        var rises = highs.Select(high => high.At).ToList();
+        Assert.Single(rises.Zip(rises.Skip(1)), pair => pair.Second - pair.First is > 20 and < 22.5 && pair.First > 2000);
+        Assert.All(rises.Zip(rises.Skip(1)).Where(pair => pair.Second - pair.First < 2), pair => Assert.InRange(pair.Second - pair.First, 0.99, 1.01));
+    }
+
+    /// <summary>
+    /// d1mini-spi-shift-register's 1.1 s: the software SPI (mode 0, MSB first) clocks each digit's byte out on GPIO14 (SCK)
+    /// with its bits on GPIO13 (MOSI), eight rises a byte, then pulses the latch on GPIO12 once; the bytes are the digits'
+    /// segments, 0, 1 and 2, the console saying each just after, half a second apart.
+    /// </summary>
+    private static void ShiftsEachDigitOutInSoftwareSpi(SimulationResult run, string said)
+    {
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\n", said);
+        var bytes = new List<int>();
+        var mosi = false;
+        var bits = 0;
+        var count = 0;
+        foreach (var change in run.Pins.Where(p => p.State is "high" or "low"))
+        {
+            var high = change.State == "high";
+            switch (change.Pin)
+            {
+                case "GPIO13":
+                    mosi = high;
+                    break;
+                case "GPIO14" when high:
+                    bits = (bits << 1) | (mosi ? 1 : 0);
+                    count++;
+                    break;
+                case "GPIO12" when high:
+                    Assert.Equal(8, count);
+                    bytes.Add(bits & 0xFF);
+                    (bits, count) = (0, 0);
+                    break;
+            }
+        }
+
+        Assert.Equal(XtensaExamples.DigitSegments.Take(3), bytes);
+        var times = run.Times("UART0: digit");
+        Assert.All(times.Zip(new[] { 0.0, 500.0, 1000.0 }), pair => Assert.InRange(pair.First - pair.Second, 0.5, 1.5));
     }
 
     /// <summary>The seconds between a pin's changes.</summary>
