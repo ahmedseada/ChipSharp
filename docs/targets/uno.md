@@ -326,7 +326,9 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     number, it was 0 for -1. ChipSharp 0.2.0 has the fault, and every version before 0.3.0.
     LLVM prints the instructions it chooses, and there it shows for certain. `chipsharp build` asks for that print where the
     assembly may have one, takes the program in the form LLVM has optimized it to, and compiles it with the comparisons of
-    that method written with 32-bit ones. A program without one is the same to the byte.
+    that method written with 32-bit ones. A program without one is the same to the byte. Seven of the runtime's own files may
+    have such a comparison or the shift below, though none does, so the first build takes some 1.3 seconds longer, and one
+    with the build cache no longer.
   - *Twice the lower half of a number.* Where only the lower half of a number counts, LLVM takes the upper one for undefined.
     Shifted left, the lower half still puts its highest bit into the upper one:
 
