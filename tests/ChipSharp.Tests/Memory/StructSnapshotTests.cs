@@ -21,7 +21,7 @@ namespace ChipSharp.Tests.Memory;
 /// volatile or a plain flag after the copy or in the callee, no flag, returned from the array or after the flag, static to
 /// static, through a ref, more arguments than the AVR's registers, through two calls, written to memory the handler reads),
 /// no round sees the handler's bytes: on the simulated Uno at 40 bytes, the handler entered after the n-th instruction of
-/// round n (the harness every1.sh ran, inj-avr.mjs, in the test's own loop); on the simulated ESP32-C3 at 1100 bytes, the
+/// round n (the harness every1.sh ran, inj-avr.mjs, in the test's own loop); on the simulated ESP32-C3 at 128 and 1100 bytes, the
 /// timer's own tick moved a little further into the shape each round. And Structs/Large keeps under 200 bytes of the Uno's
 /// stack.
 /// </summary>
@@ -305,11 +305,13 @@ public sealed class StructSnapshotTests(ITestOutputHelper output) : IDisposable
     private const int SweepRounds = 200;
 
     [SimulatorTheory]
-    [InlineData(4)]
-    [InlineData(6)]
-    public async Task On_the_ESP32_C3_at_1100_bytes_no_round_sees_the_handlers_bytes_with_the_tick_moved_over_the_shape(int shape)
+    [InlineData(4, 1_100)]
+    [InlineData(6, 1_100)]
+    [InlineData(4, 128)]
+    [InlineData(6, 128)]
+    public async Task On_the_ESP32_C3_no_round_sees_the_handlers_bytes_with_the_tick_moved_over_the_shape(int shape, int size)
     {
-        var image = await ChipRuns.BuildAsync(Every(shape, 1_100, SweepRounds, SweepRounds + 20, 1, sweep: true), $"Sweep{shape}x1100",
+        var image = await ChipRuns.BuildAsync(Every(shape, size, SweepRounds, SweepRounds + 20, 1, sweep: true), $"Sweep{shape}x{size}",
             "esp32c3", _scratch);
 
         var run = await ChipRuns.RunAsync("esp32c3", image, 4_000);
