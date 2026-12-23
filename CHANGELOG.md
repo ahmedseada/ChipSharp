@@ -900,6 +900,11 @@
 
 **Chips and boards**
 
+- On the STM32H743 `Registers.Write` waits until what the program wrote to memory before it is there, and `Registers.Read`
+  reads its register before anything the program reads after it: a program that fills a buffer and then starts a DMA. The
+  Cortex-M7 may reorder the two by Arm's and ST's manuals, though nobody has seen it go wrong; a `dmb` instruction in each
+  keeps the order, 8 bytes in all. The D-cache, which is off, is another matter. Other chips' programs do not change. New
+  page: docs/hardware/registers.md, with an example of a DMA's buffer (and docs/targets/h743.md, with the sources).
 - `bluepill-usb` (new): the Blue Pill with its console on its own USB port. The program makes the STM32F103's USB a
   CDC serial port, a "USB Serial Device" that Windows 10 and 11 drive themselves (USB 1209:0001), so `Console.Write`,
   `Console.Read`, the failures' messages and `ConsolePort` need no USB-UART adapter, and USART1 (PA9, PA10) is the
