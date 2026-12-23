@@ -767,8 +767,8 @@ public sealed class CCodeGeneratorTests
     /// checks the address of a byte of its frame against the end of the variables (the program has none here, and 64
     /// bytes are the runtime's), a margin of 64 bytes, and room for one more call of it (its 4 bytes of argument, the
     /// return address, the byte, 8 bytes of values): 0x80 + 15; on the PDK14 (128 bytes, the stack growing up to their
-    /// end) against the end of RAM less 4 bytes, and room for one more call (each byte of argument 2 on its stack). A
-    /// function that does not recurse checks nothing.
+    /// end) the stack pointer itself, with room for the 8 bytes the next call pushes (its argument, the address of its
+    /// result, the return address), against the end of RAM less 12 bytes. A function that does not recurse checks nothing.
     /// </summary>
     [Fact]
     public void A_function_that_calls_itself_checks_the_stack_where_it_starts_on_both_SDCC_chips()
@@ -791,7 +791,7 @@ public sealed class CCodeGeneratorTests
 
         var pdk14 = CSdcc.Required(source, "Checks", CSdcc.Pfs154).C;
         Assert.Contains("#define CS_STACK_LIMIT 0x0074u", pdk14);
-        Assert.Contains("if ((uintptr_t)&cs_frame > CS_STACK_LIMIT - 19u)", pdk14);
+        Assert.Contains("static uint32_t Program_Depth(uint32_t p_n) CS_REENTRANT\n{\n    if (cs_sp >= CS_STACK_LIMIT - 7u)\n", pdk14);
     }
 
     [Fact]
