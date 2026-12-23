@@ -742,8 +742,13 @@ internal static class Vfp32
                 fpscr |= Ioc;
             }
 
-            // kept from Renode: a signalling NaN becomes the default NaN (its sign and payload dropped)
-            return Dn(fpscr) || ka == Kind.SignallingNaN ? 0x7e00u : sign | 0x7e00 | ((a >> 13) & 0x3ff);
+            // kept from Renode: a signalling NaN is quietened without its sign
+            if (Dn(fpscr))
+            {
+                return 0x7e00;
+            }
+
+            return (ka == Kind.SignallingNaN ? 0 : sign) | 0x7e00 | ((a >> 13) & 0x3ff);
         }
 
         if (ka == Kind.Infinity)

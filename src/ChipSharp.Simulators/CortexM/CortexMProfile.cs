@@ -17,7 +17,10 @@ public enum CortexMArchitecture
 /// <summary>The floating-point unit a <see cref="CortexMProfile"/> has.</summary>
 public enum CortexMFpu
 {
-    /// <summary>None: an FPU instruction is a UsageFault (NOCP), as on the Cortex-M3.</summary>
+    /// <summary>
+    /// None, as on the Cortex-M3: an FPU instruction is a UsageFault (the architecture's NOCP; kept from Renode, the
+    /// ARMv7-M profiles make it UNDEFINSTR).
+    /// </summary>
     None,
 
     /// <summary>Single precision: the RP2350's FPv5-SP, the Cortex-M4F's FPv4-SP (DDI 0403E, A2.5).</summary>
@@ -33,7 +36,10 @@ public enum CortexMCoprocessors
     /// <summary>CP10 and CP11 to the FPU, any other the chip has to the chip (the RP2350's GPIOC, DCP and RCP).</summary>
     FpuAndChip,
 
-    /// <summary>CP10 and CP11 to the FPU; any other coprocessor is a UsageFault (NOCP), as ARMv7-M has (DDI 0403E, B3.2.20).</summary>
+    /// <summary>
+    /// CP10 and CP11 to the FPU; any other coprocessor is a UsageFault (the architecture's NOCP, DDI 0403E B3.2.20; kept
+    /// from Renode, UNDEFINSTR).
+    /// </summary>
     FpuOnly,
 }
 

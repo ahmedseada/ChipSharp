@@ -148,12 +148,28 @@ internal static class ArmV7MInstructions
 
                 break;
             case 0xfa00:
-                if (Dsp.DataProcessing(core, hw0, hw1) is int dp)
+            {
+                // kept from Renode: a parallel addition or subtraction (A5.3.13, A5.3.14) reads the PC (UNPREDICTABLE)
+                // as its address plus 6
+                var pcOperand = (hw0 & 0xff80) == 0xfa80 && (hw1 & 0xf000) == 0xf000 && ((hw0 & 0xf) == 0xf || (hw1 & 0xf) == 0xf);
+                if (pcOperand)
                 {
-                    return dp;
+                    regs.Pc = opcodePC + 6;
+                }
+
+                var dp = Dsp.DataProcessing(core, hw0, hw1);
+                if (pcOperand)
+                {
+                    regs.Pc = opcodePC + 4;
+                }
+
+                if (dp is int dpResult)
+                {
+                    return dpResult;
                 }
 
                 break;
+            }
             case 0xfb00:
                 return (hw0 & 0x80) == 0 ? Multiply(core, hw0, hw1) : LongMultiply(core, hw0, hw1);
         }

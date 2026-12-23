@@ -189,6 +189,14 @@ internal static class ExecuteFpuArmV7
                 var sd = S(regs, d);
                 if ((opc2 & 4) != 0)
                 {
+                    if (width == 16 && fractionBits == 0 && (sd & 0x7f800000) == 0 && (sd & 0x7fffff) != 0
+                        && (fpscr & (1u << 24)) == 0)
+                    {
+                        // kept from Renode: to a 16-bit fixed-point value with no fraction bits, a subnormal operand
+                        // raises UFC
+                        fpscr |= Vfp32.Ufc;
+                    }
+
                     var value = Vfp32.ToFixed(sd, width, fractionBits, unsigned, true, ref fpscr);
                     S(regs, d, width == 16 ? unsigned ? value & 0xffff : (uint)(short)value : value);
                 }

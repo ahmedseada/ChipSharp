@@ -96,6 +96,7 @@ behaviour; the code marks each place "Kept from Renode". Each was found by this 
 - BX and BLX ignore their encoding's three low bits; BLX with an immediate switches to the Arm state (a UsageFault,
   INVSTATE, at the next step), and with its H bit set is UNDEFINED.
 - A store of the PC is UNDEFINED; a store with Rn 15 runs, its base the aligned PC, with no writeback.
+- A parallel addition or subtraction reads the PC as its address plus 6.
 - Data processing with Rn 15 (shifted register or modified immediate) reads it as 0; ORR and MOV (shifted register)
   with the second halfword's bit 15 set are UNDEFINED, the others run as if it were clear.
 - The multiply spaces are decoded leniently: no encoding in them is UNDEFINED; in the plain binary immediate space, the
@@ -146,12 +147,13 @@ behaviour; the code marks each place "Kept from Renode". Each was found by this 
 - VMSR writes all 32 bits of the FPSCR.
 - Lazy stacking sets neither FPCCR.THREAD nor FPCCR.USER; the ready bits are those Renode's NVIC gives (UFRDY too).
 - An FP frame stacked at once (LSPEN clear) has a marker word in its reserved slot after the FPSCR.
-- VCVT to an integer raises IXC with IOC when it saturates a value with a fraction.
+- VCVT to an integer raises IXC with IOC when it saturates a value with a fraction; VCVT to a 16-bit fixed-point value
+  with no fraction bits raises UFC for a subnormal operand.
 - Half precision (VCVTB, VCVTT from single precision): the value is rounded in the FPSCR's mode to the alternative
   format's range, and IEEE half precision reads that format's top exponent as an infinity; a value below 2^-25 is a zero
   in every mode; a single-precision subnormal is a zero. Any inexact result raises UFC alone; an IEEE infinity from a
-  finite value raises OFC and IXC with it. A signalling NaN becomes the default NaN; in the alternative format a quiet
-  NaN is a zero with no flag.
+  finite value raises OFC and IXC with it. A signalling NaN is quietened without its sign; in the alternative format a
+  quiet NaN is a zero with no flag.
 
 **The known difference**
 - Renode's cortex-m4f runs the double-precision instructions and has D16 to D31. FPv4-SP and the profile have neither:
