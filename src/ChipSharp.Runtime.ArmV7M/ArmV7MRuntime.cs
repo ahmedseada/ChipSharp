@@ -45,6 +45,9 @@ public sealed class ArmV7MRuntime : IArchRuntime
 {
     public const string HeaderFileName = "armv7m.h";
     public const string ConfigFileName = "armv7m_config.h";
+
+    /// <summary>The "cpu" of a target whose core reorders memory accesses (armv7m_time.c, "Registers", has the sources).</summary>
+    private const string ReorderingCpu = "cortex-m7";
     public const string StartupFileName = "armv7m_startup.c";
     public const string VectorsFileName = "armv7m_vectors.c";
     public const string SysTickFileName = "armv7m_systick.c";
@@ -197,8 +200,9 @@ public sealed class ArmV7MRuntime : IArchRuntime
     public static bool IsHardFloatAbi(TargetDescription target) => target.Setting("mfloatAbi") == "hard";
 
     /// <summary>
-    /// armv7m_config.h for <paramref name="target"/>: the chip's interrupts, its NVIC's bits of priority, and the entry of
-    /// the timer event's method (the target's "interrupts.timer.irq"), which armv7m_time.c calls.
+    /// armv7m_config.h for <paramref name="target"/>: the chip's interrupts, its NVIC's bits of priority, the entry of
+    /// the timer event's method (the target's "interrupts.timer.irq"), which armv7m_time.c calls, and on a Cortex-M7 (the
+    /// target's "cpu") that the core reorders memory accesses, for armv7m_time.c's barriers of <c>Registers</c>.
     /// </summary>
     public static string ConfigHeader(TargetDescription target) => ConfigHeader(target, null);
 
@@ -226,6 +230,12 @@ public sealed class ArmV7MRuntime : IArchRuntime
         {
             text.Append("\n// the entry of the program's [Interrupt(Event.Timer)] method (its \"interrupts.timer.irq\")\n")
                 .Append("#define CHIPSHARP_ARMV7M_TIMER_EVENT chipsharp_isr_irq").Append(timer).Append('\n');
+        }
+
+        if (target.Setting("cpu") == ReorderingCpu)
+        {
+            text.Append("\n// a ").Append(ReorderingCpu).Append(" (its \"cpu\") may reorder an access to memory and one to a register\n")
+                .Append("#define CHIPSHARP_ARMV7M_REORDERS_MEMORY 1\n");
         }
 
         if (supervisor is not null)
