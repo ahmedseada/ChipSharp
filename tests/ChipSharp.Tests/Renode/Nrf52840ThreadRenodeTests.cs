@@ -141,7 +141,7 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
     private async Task JoinedAsync(string role, string built)
     {
         var (one, two) = await TwoBoardsAsync(Build(First, "First", "a router"),
-            Build(Second.Replace("ROLE", role, StringComparison.Ordinal), "Second", built), 12_000);
+            Build(Second.Replace("ROLE", role, StringComparison.Ordinal), "Second", built), 20_000);
 
         Assert.StartsWith("create True None Leader\r\n", one, StringComparison.Ordinal);
         Assert.Equal("join True None\r\nsent 10, answers 10, connected True\r\n", two);
@@ -152,13 +152,16 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
     public async Task One_board_adds_another_by_its_code_and_they_talk()
     {
         var (one, two) = await TwoBoardsAsync(Build(Adds, "Adds", "a router that adds boards by code too"),
-            Build(Joins, "Joins", "an end device that joins by code too"), 30_000);
+            Build(Joins, "Joins", "an end device that joins by code too"), 40_000);
 
         Assert.Equal("create True None Leader\r\nadd True None\r\n", one);
         Assert.Equal("join True None\r\nsent 10, answers 10, connected True\r\n", two);
     }
 
-    /// <summary>Runs two boards on one air for <paramref name="milliseconds"/> of their time: what each said.</summary>
+    /// <summary>
+    /// Runs two boards on one air for <paramref name="milliseconds"/> of their time: what each said. Joining takes a second,
+    /// and 7 in about one run of 50, when OpenThread finds no router at its first look and looks again: the time has room for it.
+    /// </summary>
     private async Task<(string First, string Second)> TwoBoardsAsync(string first, string second, int milliseconds)
     {
         var said = Path.Combine(_scratch, "second.txt");
