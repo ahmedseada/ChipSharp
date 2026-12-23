@@ -30,3 +30,15 @@ machine. They override summaries, briefs and older notes.
 - Never flash a board, never open a real serial or USB port, never commit secrets or real network credentials.
 - MIT, BSD or Apache code may be ported with its copyright, licence and a THIRD-PARTY-NOTICES entry. GPL code: protocol
   facts only. An unclear licence: ask.
+
+## Timing and profiling: dotnet-trace
+- Measure the time of .NET work with Microsoft's dotnet-trace, not by guessing or stopwatch prints. Install it once if it
+  is missing (`dotnet tool install --global dotnet-trace`; the owner allows fetching and installing it).
+- Trace the product command itself: `dotnet-trace collect --format Speedscope -o <scratch>/<name>.nettrace -- dotnet
+  <path>/chipsharp.dll build ...` (or chipsim, or a tool runner). For a slow test, trace the command it runs, or attach
+  to the test host by name (`dotnet-trace collect -n testhost ...`) while it runs.
+- Report timings from the trace: the wall time and `dotnet-trace report <file> topN -n 15` (inclusive and exclusive).
+  Name the waits on outside programs (clang, Zig, SDCC, ESP-IDF's tools, QEMU, Renode), which a .NET trace shows only
+  as waiting. A change made for speed gives a trace before and after.
+- Traces stay in your scratch folder; never commit them (`*.nettrace`, `*.speedscope.json`, `*.chromium.json` are
+  ignored). Tracing never widens the test rules above.
