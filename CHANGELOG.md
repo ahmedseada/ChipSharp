@@ -1730,6 +1730,10 @@
   1.1 ms, 10 ms at most), as `Ina226.Open` does since pack A: a `Read` right after it gave 0 mA and 0 mW, worked out
   with the chip's calibration of 0 from power-up, and said true. Only programs that use `Ina219` change (212 to
   820 bytes more, with the wait) (docs/components/i2c-sensors.md).
+- chipsim's ESP8266 keeps its flash with `--flash-file`, as its CH32V003 and ESP32-C3 do: the first run wrote nothing
+  to the file and the next stopped with `the ESP8266 keeps nothing the simulator writes, for --flash-file.` Now each run
+  writes the module's 4 MB to the file and the next starts from it, the image's own bytes taken from the image, so
+  `examples/d1mini-storage` says `boot 1`, then `boot 2` (docs/hardware/simulator.md, "Storage in the simulators").
 
 **ChipSharp.Components: serial and bus parts**
 

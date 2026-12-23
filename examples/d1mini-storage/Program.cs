@@ -21,8 +21,8 @@
 //   dotnet build -c Release
 //   ..\..\src\ChipSharp.Cli\bin\Release\net10.0\chipsharp.exe build bin\Release\net10.0\D1MiniStorage.dll -t d1-mini
 // Flash:     chipsharp flash bin\Release\net10.0\D1MiniStorage.dll -t d1-mini (see README.md)
-// Simulate (the first boot; the simulator starts each run from the image, so the second boot is the board's):
-//   chipsim esp8266 chipsharp-output\d1-mini\D1MiniStorage.bin --ms 500
+// Simulate, twice with the same flash file (boot 1, then boot 2; delete boots.bin to start again):
+//   chipsim esp8266 chipsharp-output\d1-mini\D1MiniStorage.bin --ms 500 --flash-file boots.bin
 
 using System;
 using ChipSharp.Components;
