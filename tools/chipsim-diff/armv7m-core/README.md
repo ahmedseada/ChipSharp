@@ -88,7 +88,8 @@ behaviour; the code marks each place "Kept from Renode". Each was found by this 
 **The CPUs**
 - The Cortex-M3 runs the DSP extension's instructions (ARMv7E-M), as Renode's cortex-m3 does.
 - Renode's cortex-m4f reads a Cortex-M7's CPUID (r1p2).
-- At reset, CCR reads 0, FPCCR has ASPEN and LSPEN, and xPSR has the Z flag besides T.
+- At reset, CCR reads 0 and xPSR has the Z flag besides T. (FPCCR's ASPEN and LSPEN are set too, which is the
+  architecture's reset value.)
 
 **Decoding**
 - An IT, CBZ or CBNZ inside an IT block runs whatever the block's condition.
