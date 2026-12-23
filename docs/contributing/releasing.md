@@ -44,8 +44,9 @@ workflow, with nuget.org's Trusted Publishing). Both pack with `tools\pack.ps1`.
    around it, so a relative link leads nowhere), the `PackageReference` lines showing the new version, and each sample
    still built by `chipsharp` for the board it names. `tools\pack.ps1` checks the links and, for a release, the
    version.
-3. **The tests**: `tools\test.ps1 -Full` passes on the commit to release ([Tests](tests.md)). The Release workflow
-   runs none (below).
+3. **The tests**: every piece in the release has run its own new and changed tests ([Tests](tests.md)), and the
+   real-board tries pass. The full suite (`tools\test.ps1 -Full`) runs on the commit to release only if the owner asks
+   for it, after its cost has been stated (the repository's CLAUDE.md). The Release workflow runs none (below).
 4. **The tag**: the commit on `main`, tagged `v<version>` and pushed (`git tag v0.1.0`,
    `git push origin v0.1.0`).
 
@@ -130,7 +131,8 @@ can create the three ids. This has not been tried here. The first release is pus
 **No tests in the workflow.** Every test that compiles a program needs LLVM (clang and ld.lld), and most also need
 Zig, Node.js and its simulators, Espressif's LLVM and QEMU, Renode or SDCC, which a GitHub runner does not have; a
 filtered run of the few that need none would prove little. The workflow's build compiles every project, example and
-test with warnings as errors, and the tests run on the release's commit before it is tagged (`tools\test.ps1 -Full`).
+test with warnings as errors; the tests are each piece's own, and the full suite runs on the release's commit only if
+the owner asks for it.
 
 ## Reserving the id prefix (optional)
 

@@ -489,3 +489,8 @@ test-output/
 
 # The measurement command's output (dotnet tests\ChipSharp.Tests\bin\Release\net10.0\ChipSharp.Tests.dll measure)
 /measurements/
+
+# dotnet-trace output (CLAUDE.md: traces are never committed)
+*.nettrace
+*.speedscope.json
+*.chromium.json
