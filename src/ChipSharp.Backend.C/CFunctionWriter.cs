@@ -109,6 +109,10 @@ internal sealed class CFunctionWriter
     /// <summary>The check of the stack the function starts with (see <see cref="CStackChecks"/>); null for none.</summary>
     public CStackChecks.Check? StackCheck { get; init; }
 
+    /// <summary>The checks of the file's functions: a call of one that <see cref="CStackChecks.Check.TakesPlace"/> gives it.</summary>
+    public IReadOnlyDictionary<TirFunction, CStackChecks.Check> StackChecks { get; init; } =
+        new Dictionary<TirFunction, CStackChecks.Check>();
+
     /// <summary>
     /// The symbol of the part that has the function's frame, when the check comes before it
     /// (<see cref="CStackChecks.Check.BeforeFrame"/>): the function itself then only checks the stack and calls it. Else null.
@@ -147,10 +151,10 @@ internal sealed class CFunctionWriter
     /// The head of a function: <c>static uint32_t Program_Square(uint32_t p_n)</c>, with <c>static</c> unless it is
     /// exported or external, and <see cref="CCodeGenerator.ReentrantMacro"/> after it when it is reentrant. The part with a
     /// function's frame (<paramref name="isFrame"/>, see <see cref="FrameSymbol"/>) is static, and takes the address of a
-    /// large struct where the function takes the struct.
+    /// large struct where the function takes the struct. <paramref name="takesPlace"/>: <see cref="CStackChecks.PlaceName"/>.
     /// </summary>
     public static string Signature(TirFunction function, CTypes types, string symbol, IReadOnlyList<string> names,
-        bool reentrant, bool resultPointer = false, bool isFrame = false)
+        bool reentrant, bool resultPointer = false, bool isFrame = false, bool takesPlace = false)
     {
         List<string> list = [.. function.Parameters.Select((parameter, i) => isFrame && CCopies.IsLarge(parameter.Type, types)
             ? CTypes.Declare(types.Of(parameter.Type) + " *", names[i])
@@ -158,6 +162,11 @@ internal sealed class CFunctionWriter
         if (resultPointer)
         {
             list.Insert(0, CTypes.Declare(types.Of(function.ReturnType) + " *", ResultName));
+        }
+
+        if (takesPlace)
+        {
+            list.Add($"uint8_t {CStackChecks.PlaceName}");
         }
 
         var parameters = list.Count == 0 ? "void" : string.Join(", ", list);
@@ -206,10 +215,18 @@ internal sealed class CFunctionWriter
         }
 
         text.Append(Signature(_function, _types, FrameSymbol ?? _symbols.Functions[_function], parameterNames, IsReentrant,
-            PointerReturns.Contains(_function), FrameSymbol is not null)).Append("\n{\n");
+            PointerReturns.Contains(_function), FrameSymbol is not null, StackCheck is { TakesPlace: true })).Append("\n{\n");
         var usedSlots = UsedSlots();
         var storedFirst = StoredFirst();
         var cleared = new List<TirSlot>();
+
+        // where the stack grows up the check reads the stack pointer, before the slots: their zeros would be written first
+        var checksFirst = StackCheck is { Limit.Up: true };
+        if (checksFirst)
+        {
+            WriteStackCheck(text, parameterNames);
+        }
+
         foreach (var slot in _function.Slots.Where(usedSlots.Contains))
         {
             // every slot starts at zero, like the locals of IL's ".locals init", but one the function stores to before
@@ -231,9 +248,9 @@ internal sealed class CFunctionWriter
                 : slot.Type.IsAggregate ? $" = {CTypes.ZeroInitializer(slot.Type)};\n" : $" = {Zero(slot.Type).Text};\n");
         }
 
-        if (FrameSymbol is null)
+        if (FrameSymbol is null && !checksFirst)
         {
-            WriteStackCheck(text);
+            WriteStackCheck(text, parameterNames);
         }
 
         foreach (var slot in cleared)
@@ -298,9 +315,9 @@ internal sealed class CFunctionWriter
     }
 
     /// <summary>The lines of the function's check of the stack, if it has one.</summary>
-    private void WriteStackCheck(StringBuilder text)
+    private void WriteStackCheck(StringBuilder text, IReadOnlyList<string> parameterNames)
     {
-        foreach (var line in StackCheck?.Lines(CTypes.Unique(_names, CStackChecks.FrameName)) ?? [])
+        foreach (var line in StackCheck?.Lines(CTypes.Unique(_names, CStackChecks.FrameName), parameterNames.FirstOrDefault()) ?? [])
         {
             text.Append("    ").Append(line).Append('\n');
         }
@@ -316,7 +333,7 @@ internal sealed class CFunctionWriter
         text.Append("\n/* asks for the stack that ").Append(frame).Append(" takes, before it has it */\n")
             .Append(Signature(_function, _types, _symbols.Functions[_function], parameterNames, IsReentrant, resultPointer))
             .Append("\n{\n");
-        WriteStackCheck(text);
+        WriteStackCheck(text, parameterNames);
         var arguments = parameterNames.Select((name, i) => Copies.IsLarge(_function.Parameters[i].Type) ? "&" + name : name);
         if (resultPointer)
         {
@@ -551,7 +568,8 @@ internal sealed class CFunctionWriter
                     break;
                 }
 
-                Call(call, $"{_symbols.Functions[call.Callee]}({Arguments(call.Arguments)})");
+                Call(call, $"{_symbols.Functions[call.Callee]}(" +
+                    (StackChecks.GetValueOrDefault(call.Callee) is { TakesPlace: true } ? "0" : Arguments(call.Arguments)) + ")");
                 break;
 
             case TirCallIndirect call when StructReturnPointer

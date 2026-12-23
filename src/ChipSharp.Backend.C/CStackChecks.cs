@@ -25,6 +25,15 @@ namespace ChipSharp.Backend.C;
 /// <see cref="CCopies.Forwarded"/>), and one with a parameter so far behind such a struct that SDCC does not reach it from
 /// a small frame (<see cref="ReachesParameters"/>); it checks before it clears its large slots.
 /// </para>
+/// <para>
+/// Where the stack grows up (the PDK14) a function compares the stack pointer itself, <see cref="StackPointer"/>, a register
+/// C can read there: the end of its frame, whatever SDCC keeps in it, first thing, before a slot's zero is written. It has
+/// to be below the limit by what the calls it makes take, down to one that checks again, and an interrupt on top
+/// (<see cref="CStackDepth"/>). SP has 8 bits: on a chip with 256 bytes of RAM a frame past their end takes it round to
+/// the variables, a small number again, which a parameter's address, below the frame, shows; a function without one gets a
+/// byte for it, <see cref="PlaceName"/>. The program then stops with the pointer back at the limit and interrupts off, so
+/// that nothing is written over the variables.
+/// </para>
 /// </summary>
 /// <remarks>
 /// The limit comes from the target file: the region of the variables and the stack ("link.data", RAM by default), the
@@ -56,16 +65,23 @@ internal static class CStackChecks
     /// <summary>The name of the byte whose address a checking function compares.</summary>
     public const string FrameName = "cs_frame";
 
+    /// <summary>The stack pointer as the C reads and writes it where the stack grows up: SDCC's <c>__sfr</c> at "ioRegisters.sp".</summary>
+    public const string StackPointer = "cs_sp";
+
+    /// <summary>The parameter of a function that has none and needs an address below its frame (<see cref="CStackDepth.TakesPlace"/>).</summary>
+    public const string PlaceName = "cs_place";
+
     /// <summary>What follows a function's symbol in that of the part with its frame (<see cref="Check.BeforeFrame"/>).</summary>
     public const string FrameSuffix = "_frame";
 
     /// <summary>
     /// The functions of <paramref name="module"/> that check the stack, each with its check, and the limit they check
     /// against, or none when <paramref name="target"/> does not ask for checks. <paramref name="copies"/> has every
-    /// function that is written.
+    /// function that is written, <paramref name="reentrant"/> those that are <c>__reentrant</c>.
     /// </summary>
     public static (Dictionary<TirFunction, Check> Checks, Limit? Limit) Find(TirModule module, TargetDescription target,
-        CReachable reachable, CTypes types, CSettings settings, IReadOnlyDictionary<TirFunction, CCopies> copies)
+        CReachable reachable, CTypes types, CSettings settings, IReadOnlyDictionary<TirFunction, CCopies> copies,
+        IReadOnlySet<TirFunction> reentrant)
     {
         if (!target.HasCapability(Capability))
         {
@@ -78,6 +94,22 @@ internal static class CStackChecks
         var recursive = CCallGraph.Recursive(module);
         var framesOnStack = settings.Reentrant is null;
         var checks = new Dictionary<TirFunction, Check>();
+        if (limit.Up)
+        {
+            var depth = new CStackDepth(module, types, copies, framesOnStack ? null : reentrant, recursive, limit);
+            foreach (var function in recursive.Where(copies.ContainsKey))
+            {
+                checks[function] = new Check(limit, Math.Min((long)limit.Address, depth.Below(function) + depth.Interrupts),
+                    BeforeFrame: false)
+                {
+                    Lowest = depth.CouldGoRound(function) ? limit.Start + variables : null,
+                    TakesPlace = depth.TakesPlace(function),
+                };
+            }
+
+            return (checks, limit);
+        }
+
         foreach (var function in module.Functions.Where(copies.ContainsKey))
         {
             var parameters = function.Parameters.Sum(parameter => types.Layout.SizeOf(parameter.Type));
@@ -85,7 +117,7 @@ internal static class CStackChecks
                 + copies[function].StackBytes(pushesArguments: true), limit, recursive.Contains(function));
             if (isLarge || recursive.Contains(function))
             {
-                checks[function] = new Check(limit, FrameBytes(function, types, copies[function], limit.Up, framesOnStack),
+                checks[function] = new Check(limit, FrameBytes(function, types, copies[function], framesOnStack),
                     BeforeFrame: isLarge && !PassesOn(function, copies[function])
                         && ReachesParameters(function, types, copies[function], settings.LargeFrame));
             }
@@ -140,34 +172,61 @@ internal static class CStackChecks
     private const long CheckingFrame = 8;
 
     /// <summary>
-    /// A function's check: it stops the program when the byte whose address it takes is past <paramref name="Limit"/>
-    /// less <paramref name="Bytes"/>; in a function of its own when <paramref name="BeforeFrame"/>.
+    /// A function's check: it stops the program when the byte whose address it takes, or the stack pointer, is past
+    /// <paramref name="Limit"/> less <paramref name="Bytes"/>; in a function of its own when <paramref name="BeforeFrame"/>.
     /// </summary>
     internal sealed record Check(Limit Limit, long Bytes, bool BeforeFrame)
     {
-        /// <summary>Its lines, after the slots: the byte, <paramref name="frame"/>, and the call that stops the program.</summary>
-        public IEnumerable<string> Lines(string frame)
+        /// <summary>
+        /// Where the stack pointer could have gone past 255 and round to 0: the lowest address it can have if it has not, the
+        /// end of the program's variables. Null where it cannot have.
+        /// </summary>
+        public long? Lowest { get; init; }
+
+        /// <summary>Whether the function takes <see cref="PlaceName"/>, which each call gives as 0.</summary>
+        public bool TakesPlace { get; init; }
+
+        /// <summary>
+        /// Its lines: the byte, <paramref name="frame"/>, and the call that stops the program; or, where the stack grows up,
+        /// the stack pointer's two tests, against the limit and against <paramref name="parameter"/>, the function's first
+        /// (null for none).
+        /// </summary>
+        public IEnumerable<string> Lines(string frame, string? parameter)
         {
-            var bytes = Bytes.ToString(CultureInfo.InvariantCulture);
-            var bound = Limit.Up ? $"{LimitMacro} - {bytes}u" : $"{LimitMacro} + {bytes}u";
-            yield return $"uint8_t {frame};";
-            yield return $"if ((uintptr_t)&{frame} {(Limit.Up ? ">" : "<")} {bound})";
+            if (!Limit.Up)
+            {
+                yield return $"uint8_t {frame};";
+                yield return $"if ((uintptr_t)&{frame} < {LimitMacro} + {Bytes.ToString(CultureInfo.InvariantCulture)}u)";
+                yield return $"    {OverflowSymbol}();";
+                yield break;
+            }
+
+            var round = Lowest is not { } lowest ? ""
+                : (TakesPlace ? PlaceName : parameter) is { } place ? $" || {StackPointer} < (uint8_t)(uintptr_t)&{place}"
+                : lowest > 0 ? $" || {StackPointer} < {lowest.ToString(CultureInfo.InvariantCulture)}u" : "";
+
+            // past the limit less the bytes, written with >=: of a > SDCC 4.6 makes "sub a, _cs_sp", which has no form for
+            // an I/O register and reads the RAM at its address
+            yield return $"if ({StackPointer} >= {LimitMacro} - {(Bytes - 1).ToString(CultureInfo.InvariantCulture)}u{round})";
+            yield return "{";
+            yield return "    __asm__(\"disgint\");";
+            yield return $"    {StackPointer} = {LimitMacro} & 0xFEu;";
             yield return $"    {OverflowSymbol}();";
+            yield return "}";
         }
     }
 
     /// <summary>
-    /// What one more call of <paramref name="function"/> takes of the stack: its arguments (two bytes each byte where the
-    /// stack grows up: SDCC's PDK14 pushes A and the flags), the return address, its slots, the byte the check reads, its
-    /// large copies, and what the compiler keeps of the other values it computes there, a byte for each byte of them up to
-    /// <see cref="Temporaries"/> (most stay in registers; the margin takes the rest). Where every call's arguments go on the
+    /// What one more call of <paramref name="function"/> takes of a stack that grows down: its arguments, the return
+    /// address, its slots, the byte the check reads, its large copies, and what the compiler keeps of the other values it
+    /// computes there, a byte for each byte of them up to <see cref="Temporaries"/> (most stay in registers; the margin takes the rest). Where every call's arguments go on the
     /// stack (<paramref name="pushesArguments"/>), those of the calls it makes are among its large copies, and a large
     /// struct of its own is not counted again: it is there already when the function checks.
     /// </summary>
-    public static long FrameBytes(TirFunction function, CTypes types, CCopies copies, bool up, bool pushesArguments)
+    public static long FrameBytes(TirFunction function, CTypes types, CCopies copies, bool pushesArguments)
     {
         var arguments = function.Parameters.Where(parameter => !pushesArguments || !copies.IsLarge(parameter.Type))
-            .Sum(parameter => types.Layout.SizeOf(parameter.Type)) * (up ? 2 : 1);
+            .Sum(parameter => types.Layout.SizeOf(parameter.Type));
         var values = copies.Liveness.Live.Where(instruction => instruction.HasResult && instruction is not TirConst
             && !copies.IsLarge(instruction.Type)).Sum(instruction => types.Layout.SizeOf(instruction.Type));
         return arguments + 2 + function.Slots.Sum(slot => types.Layout.SizeOf(slot.Type)) + 1
@@ -177,12 +236,19 @@ internal static class CStackChecks
     /// <summary>The most bytes of a frame's values below <see cref="CCopies.Large"/> that <see cref="FrameBytes"/> counts.</summary>
     private const long Temporaries = 8;
 
-    /// <summary>Where the stack's room ends, less the margin, and which way it grows.</summary>
-    internal sealed record Limit(ulong Address, bool Up, ulong Margin)
+    /// <summary>
+    /// Where the stack's room ends, less the margin, and which way it grows; <paramref name="Start"/>, where its region
+    /// does, and <paramref name="StackPointerAddress"/>, the I/O address of the stack pointer where it grows up.
+    /// </summary>
+    internal sealed record Limit(ulong Address, bool Up, ulong Margin, long Start, string? StackPointerAddress = null)
     {
-        /// <summary>The definition of <see cref="LimitMacro"/>: <c>#define CS_STACK_LIMIT 0x0340u</c>.</summary>
+        /// <summary>
+        /// The definition of <see cref="LimitMacro"/>: <c>#define CS_STACK_LIMIT 0x0340u</c>, and where the stack grows up
+        /// that of <see cref="StackPointer"/>: <c>__sfr __at(0x02) cs_sp;</c>.
+        /// </summary>
         public string Definition =>
-            $"#define {LimitMacro} 0x{Address.ToString("X4", CultureInfo.InvariantCulture)}u";
+            $"#define {LimitMacro} 0x{Address.ToString("X4", CultureInfo.InvariantCulture)}u" +
+            (Up ? $"\n__sfr __at({StackPointerAddress}) {StackPointer};" : "");
     }
 
     /// <summary>
@@ -212,7 +278,8 @@ internal static class CStackChecks
         var margin = Math.Max(4UL, Math.Min(1024UL, stack / 4));
         var end = region.Origin + region.Size;
         return settings.StackGrowsUp
-            ? new Limit(end - margin, Up: true, margin)
-            : new Limit(Math.Min(region.Origin + variables + 2 * margin, end - margin), Up: false, margin);
+            ? new Limit(end - margin, Up: true, margin, (long)region.Origin, target.Setting("ioRegisters.sp")
+                ?? throw Missing("say where the stack pointer is, in \"ioRegisters.sp\" (e.g. \"0x02\")"))
+            : new Limit(Math.Min(region.Origin + variables + 2 * margin, end - margin), Up: false, margin, (long)region.Origin);
     }
 }
