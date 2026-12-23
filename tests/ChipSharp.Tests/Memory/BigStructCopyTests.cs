@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ChipSharp.Backend.Llvm;
 using ChipSharp.Frontend.Analysis;
@@ -16,8 +17,8 @@ namespace ChipSharp.Tests.Memory;
 /// <summary>
 /// Structs of 128 bytes or more are bytes in memory, copied with memcpy and passed and returned by the address of a copy
 /// (LlvmMemoryValues): taken and returned, swapped, through a try block, a delegate, an interface and a list, they print on
-/// the simulated Pico and ESP32-C3, and on the PC, what .NET prints; Main, which copies them, stays out of chipsharp_entry in
-/// a program with a heap, and a struct too big for the Pico's stack in it says "Stack overflow."; Structs/Large at 2 KB
+/// the simulated Pico and ESP32-C3, and on the PC, what .NET prints, just at the limit too; Main, which copies them, stays
+/// out of chipsharp_entry in a program with a heap, and a struct too big for the Pico's stack in it says "Stack overflow."; Structs/Large at 2 KB
 /// builds for the ESP32, and runs as on .NET.
 /// </summary>
 public sealed class BigStructCopyTests(ITestOutputHelper output) : IDisposable
@@ -66,6 +67,37 @@ public sealed class BigStructCopyTests(ITestOutputHelper output) : IDisposable
         // both check the stack in their frame, before they clear their slots
         Assert.Contains("br i1 %stack.low, label %stack_overflow, label %slots", withHeap);
         Assert.Contains("br i1 %stack.low, label %stack_overflow, label %slots", without);
+    }
+
+    /// <summary>The limit on every chip but an AVR: a struct of 127 bytes is a value of LLVM's, one of 128 goes by its address.</summary>
+    [Theory]
+    [InlineData("pico")]
+    [InlineData("esp32c3-supermini")]
+    [InlineData("esp32-devkitc")]
+    public void A_struct_of_127_bytes_is_a_value_and_one_of_128_goes_by_its_address(string target)
+    {
+        var ll = Generate("""
+            using System;
+            using System.Runtime.CompilerServices;
+
+            Console.WriteLine(P.Take127(P.Make127(3)) + P.Take128(P.Make128(4)));
+
+            static class P
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)] public static S127 Make127(int k) { S127 s = default; s[k] = 7; return s; }
+                [MethodImpl(MethodImplOptions.NoInlining)] public static int Take127(S127 x) => x[3] + x[126];
+                [MethodImpl(MethodImplOptions.NoInlining)] public static S128 Make128(int k) { S128 s = default; s[k] = 7; return s; }
+                [MethodImpl(MethodImplOptions.NoInlining)] public static int Take128(S128 x) => x[4] + x[127];
+            }
+
+            [InlineArray(127)] struct S127 { byte e; }
+            [InlineArray(128)] struct S128 { byte e; }
+            """, target);
+
+        Assert.Contains("define internal %struct.S127 @P_Make127(i32 %p.k) ", ll, StringComparison.Ordinal);
+        Assert.Contains("define internal i32 @P_Take127(%struct.S127 %p.x) ", ll, StringComparison.Ordinal);
+        Assert.Contains("define internal void @P_Make128(ptr noalias %result, i32 %p.k) ", ll, StringComparison.Ordinal);
+        Assert.Contains("define internal i32 @P_Take128(ptr noalias readonly captures(none) %p.x) ", ll, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -162,6 +194,60 @@ public sealed class BigStructCopyTests(ITestOutputHelper output) : IDisposable
 
         var run = await ChipRuns.RunAsync(chip, image, 4_000);
         output.WriteLine(run.ToString());
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(dotnet, run.Console);
+    }
+
+    /// <summary>The same with a struct of 128 bytes, the first that goes by its address, and of 256.</summary>
+    [SimulatorTheory]
+    [InlineData("pico", 128)]
+    [InlineData("pico", 256)]
+    [InlineData("esp32c3", 128)]
+    [InlineData("esp32c3", 256)]
+    [InlineData("esp32", 128)]
+    public async Task A_struct_at_the_limit_through_a_try_block_a_delegate_an_interface_and_a_list_prints_what_dotnet_prints(
+        string chip, int size)
+    {
+        var source = Through.Replace("1100", (size - 16).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        var dotnet = await DotnetAsync(source, "Through");
+        var image = await ChipRuns.BuildAsync(source, "Through", chip, Path.Combine(_scratch, chip));
+
+        var run = await ChipRuns.RunAsync(chip, image, 4_000);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(dotnet, run.Console);
+    }
+
+    /// <summary>
+    /// A line of text of SIZE bytes, passed, changed, joined and kept in an array (r/memcpy-256's mid.cs): as LLVM's values
+    /// Espressif's clang did not compile it for the ESP32 at 384 bytes and more.
+    /// </summary>
+    private const string TextLines = """
+        using System;
+        // structs of 128 bytes as programs pass them today: a line of text with its length, a small matrix, a page of a chip's memory
+        using System.Runtime.CompilerServices;
+        var line = Line.Of(Kept.Seed + 7); line = Upper(line); Console.WriteLine(line.Length); Console.WriteLine(Hash(line)); line = Joined(line, Line.Of(3)); Console.WriteLine(Hash(line)); Console.WriteLine(Longer(line, Line.Of(99)).Length);
+        for (var i = 0; i < 4; i++) { Kept.Lines[i] = Line.Of(i * 1000); if (Hash(Kept.Lines[i]) > Hash(line)) line = Kept.Lines[i]; } Console.WriteLine(Hash(line)); Kept.Lines[0] = line; Console.WriteLine(Hash(Kept.Lines[0]) - Hash(Kept.Lines[1]));
+        static Line Upper(Line l) { for (var i = 0; i < l.Length; i++) if (l.Text[i] >= 'a') l.Text[i] -= 32; return l; }
+        static Line Joined(Line a, Line b) { for (var i = 0; i < b.Length && a.Length < Line.Room; i++) a.Text[a.Length++] = b.Text[i]; return a; }
+        static Line Longer(Line a, Line b) => a.Length >= b.Length ? a : b;
+        static int Hash(Line l) { var h = l.Length; for (var i = 0; i < l.Length; i++) h = h * 31 + l.Text[i]; return h; }
+        struct Line { public const int Room = SIZE - 4; public int Length; public Chars Text; public static Line Of(int n) { Line l = default; "value of "u8.CopyTo(((Span<byte>)l.Text)); l.Length = 9; do { l.Text[l.Length++] = (byte)('a' + n % 10); n /= 10; } while (n > 0); return l; } }
+        [InlineArray(Line.Room)] struct Chars { byte e; }
+        static class Kept { public static readonly Line[] Lines = new Line[4]; public static volatile int Seed; }
+        """;
+
+    [SimulatorTheory]
+    [InlineData("esp32", 384)]
+    [InlineData("pico", 128)]
+    public async Task Lines_of_text_passed_around_print_what_dotnet_prints(string chip, int size)
+    {
+        var source = TextLines.Replace("SIZE", size.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        var dotnet = await DotnetAsync(source, "TextLines");
+        var image = await ChipRuns.BuildAsync(source, "TextLines", chip, Path.Combine(_scratch, chip));
+
+        var run = await ChipRuns.RunAsync(chip, image, 4_000);
 
         Assert.True(run.ExitCode == 0, run.ToString());
         Assert.Equal(dotnet, run.Console);
