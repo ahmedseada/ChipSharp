@@ -154,6 +154,27 @@ internal sealed partial class PadaukFunctionWriter
     /// <summary>The cells whose writes the peephole pass may drop when nothing reads them after (see <see cref="PadaukPeephole"/>).</summary>
     public HashSet<Cell> DeadStoreCandidates { get; } = [];
 
+    /// <summary>True when the first block's first mention of <paramref name="slot"/> is a store, and no call comes before it.</summary>
+    private bool StoredFirst(TirSlot slot)
+    {
+        foreach (var instruction in _function.EntryBlock?.Instructions ?? [])
+        {
+            switch (instruction)
+            {
+                case TirStore store when store.Slot == slot:
+                    return true;
+                case TirLoad load when load.Slot == slot:
+                    return false;
+                case TirSlotAddress address when address.Slot == slot:
+                    return false;
+                case TirCall or TirPointerStore:
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
     private readonly Dictionary<TirSlot, TirValue> _aliases = [];
 
     private void FindAliases(HashSet<TirSlot> used)
@@ -226,7 +247,9 @@ internal sealed partial class PadaukFunctionWriter
             }
         }
 
-        var cleared = new HashSet<TirSlot>(used.Where(_addressTaken.Contains));
+        // a slot whose address is taken is cleared whole, unless the first block stores it whole before anything
+        // else names it (a struct parameter's copy)
+        var cleared = new HashSet<TirSlot>(used.Where(slot => _addressTaken.Contains(slot) && !StoredFirst(slot)));
         foreach (var block in _function.Blocks)
         {
             var state = (bool[])entryState[block].Clone();

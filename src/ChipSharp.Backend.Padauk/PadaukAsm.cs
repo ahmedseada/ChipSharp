@@ -34,10 +34,13 @@ internal sealed record Cell(CellBase Base, int Offset)
 }
 
 /// <summary>
-/// An immediate: a number (0-255), the low or high byte of a symbol's expression (<c>#&lt;(cs_k_text+8)</c>), or the
-/// address of a RAM cell (<c>#&lt;(cs_frames+12)</c>), which the overlay places.
+/// An immediate: a number (0-255), the low or high byte of a program-memory label's expression
+/// (<c>#&lt;(cs_k_text+8)</c>), or the address of a RAM byte, written plain as SDCC writes one (<c>#cs_frames+12</c>,
+/// <c>#_cs_counter</c>): sdaspdk's &lt; and &gt; count a label in bytes and halve it, which is right for program memory
+/// (a word a byte of the table) and wrong for RAM. A RAM cell's address is placed by the overlay.
 /// </summary>
-internal sealed record Imm(int? Value, string? Expression = null, bool High = false, Cell? CellAddress = null)
+internal sealed record Imm(int? Value, string? Expression = null, bool High = false, Cell? CellAddress = null,
+    bool Plain = false)
 {
     public static Imm Of(int value) => new(value & 0xff);
 
@@ -45,7 +48,10 @@ internal sealed record Imm(int? Value, string? Expression = null, bool High = fa
 
     public static Imm HighOf(string expression) => new(null, expression, true);
 
-    public static Imm AddressOf(Cell cell) => new(null, null, false, cell);
+    public static Imm AddressOf(Cell cell) => new(null, null, false, cell, Plain: true);
+
+    /// <summary>The address of the RAM a symbol names: <c>#_cs_counter</c>.</summary>
+    public static Imm Ram(string symbol) => new(null, symbol, Plain: true);
 }
 
 /// <summary>The instructions the generator writes, free-pdk's mnemonics (sdaspdk's forms).</summary>
@@ -218,6 +224,11 @@ internal sealed class Ins
         }
 
         var expression = imm.CellAddress is { } cell ? place(cell) : imm.Expression!;
+        if (imm.Plain)
+        {
+            return "#" + expression;
+        }
+
         return (imm.High ? "#>(" : "#<(") + expression + ")";
     }
 

@@ -91,23 +91,9 @@ internal static class PadaukOwnBuild
     /// </summary>
     public static IReadOnlyList<GeneratedFile> StandInHelpers()
     {
-        var files = new List<GeneratedFile>
-        {
-            new("cs_standin_cells.s", """
-                ; stand-ins for the arithmetic helpers (tests only): their own cells (the program's file defines
-                ; __cs_x, __cs_y and __cs_t)
-                    .module cs_standin_cells
-                    .globl sh_count
-                    .globl sh_sign
-
-                    .area DATA
-                sh_count::
-                    .ds 1
-                sh_sign::
-                    .ds 1
-
-                """),
-        };
+        // the helpers' ABI: they change A, p (both bytes), the flags and __cs_t, nothing else; the program's file
+        // defines __cs_x, __cs_y and __cs_t, so the count of a loop is in p and a sign in p + 1
+        var files = new List<GeneratedFile>();
 
         foreach (var bits in new[] { 8, 16, 32, 64 })
         {
@@ -121,7 +107,7 @@ internal static class PadaukOwnBuild
             {
                 text = new StringBuilder();
                 text.Append("; a stand-in for the arithmetic helpers (tests only)\n    .module ").Append(module).Append('\n');
-                foreach (var global in globals.Concat(["__cs_x", "__cs_y", "__cs_t", "sh_count", "sh_sign"]))
+                foreach (var global in globals.Concat(["__cs_x", "__cs_y", "__cs_t"]))
                 {
                     text.Append("    .globl ").Append(global).Append('\n');
                 }
@@ -150,14 +136,14 @@ internal static class PadaukOwnBuild
                 var name = $"__cs_{kind}{bits}";
                 Start("cs_standin_" + kind + bits, name);
                 Global(name);
-                Line("mov sh_count, a");
+                Line("mov p, a");
                 Label($"{name}_loop");
-                Line("mov a, sh_count");
+                Line("mov a, p");
                 Line("ceqsn a, #0");
                 Line($"goto {name}_step");
                 Line("ret");
                 Label($"{name}_step");
-                Line("dec sh_count");
+                Line("dec p");
                 if (kind == "shl")
                 {
                     Line("sl __cs_x");
@@ -199,7 +185,7 @@ internal static class PadaukOwnBuild
             }
 
             Line($"mov a, #{bits}");
-            Line("mov sh_count, a");
+            Line("mov p, a");
             Label($"{mul}_loop");
             Line($"sr {Cells("__cs_y", n - 1)}");
             for (var i = n - 2; i >= 0; i--)
@@ -222,7 +208,7 @@ internal static class PadaukOwnBuild
                 Line($"slc {Cells("__cs_x", i)}");
             }
 
-            Line("dzsn sh_count");
+            Line("dzsn p");
             Line($"goto {mul}_loop");
             for (var i = 0; i < n; i++)
             {
@@ -243,7 +229,7 @@ internal static class PadaukOwnBuild
             }
 
             Line($"mov a, #{bits}");
-            Line("mov sh_count, a");
+            Line("mov p, a");
             Label($"{core}_loop");
             Line("sl __cs_x");
             for (var i = 1; i < n; i++)
@@ -277,7 +263,7 @@ internal static class PadaukOwnBuild
 
             Line("inc __cs_x");
             Label($"{core}_next");
-            Line("dzsn sh_count");
+            Line("dzsn p");
             Line($"goto {core}_loop");
             Line("ret");
             Global($"sh_remainder{bits}");
@@ -306,13 +292,13 @@ internal static class PadaukOwnBuild
                 var name = quotient ? $"__cs_divs{bits}" : $"__cs_mods{bits}";
                 Start("cs_standin_" + name[5..], name, core, $"sh_remainder{bits}");
                 Global(name);
-                Line("clear sh_sign");
+                Line("clear p+1");
                 Line($"mov a, {Cells("__cs_x", n - 1)}");
                 Line("sl a");
                 Line("t1sn.io 0x00, #1");
                 Line($"goto {name}_y");
                 Negate("__cs_x");
-                Line("inc sh_sign");
+                Line("inc p+1");
                 Label($"{name}_y");
                 Line($"mov a, {Cells("__cs_y", n - 1)}");
                 Line("sl a");
@@ -322,7 +308,7 @@ internal static class PadaukOwnBuild
                 if (quotient)
                 {
                     Line("mov a, #1");
-                    Line("xor sh_sign, a");
+                    Line("xor p+1, a");
                 }
 
                 Label($"{name}_divide");
@@ -332,7 +318,7 @@ internal static class PadaukOwnBuild
                     Line($"call sh_remainder{bits}");
                 }
 
-                Line("mov a, sh_sign");
+                Line("mov a, p+1");
                 Line("ceqsn a, #0");
                 Line($"goto {name}_negate");
                 Line("ret");

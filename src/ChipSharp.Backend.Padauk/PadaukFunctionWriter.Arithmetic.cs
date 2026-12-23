@@ -25,7 +25,7 @@ internal sealed partial class PadaukFunctionWriter
         var size = Size(binary.Type);
         var left = ValueOf(binary.Left);
         var right = ValueOf(binary.Right);
-        var target = FusedStore(binary, left, right);
+        var target = _chained.TryGetValue(binary, out var chained) ? chained : FusedStore(binary, left, right);
         var l = Bytes(left);
         var r = Bytes(right);
         if (l.All(b => b is BConst) && r.All(b => b is BConst)
@@ -35,7 +35,15 @@ internal sealed partial class PadaukFunctionWriter
             return;
         }
 
-        var dest = target ?? TempFor(binary, size);
+        // only the low bytes every use keeps, when the low bytes of the result need only the operands' low bytes
+        var demand = target is null ? Demanded(binary) : size;
+        if (demand < size)
+        {
+            l = l[..demand];
+            r = binary.Op == TirBinaryOp.Shl ? r : r[..demand];
+        }
+
+        var dest = target ?? TempFor(binary, demand);
         var result = binary.Op switch
         {
             TirBinaryOp.Add => AddSub(false, l, r, dest),
@@ -45,7 +53,42 @@ internal sealed partial class PadaukFunctionWriter
             TirBinaryOp.Mul => Multiply(l, r, dest),
             _ => Divide(binary.Op, l, r, dest),
         };
+        if (result.Length < size)
+        {
+            // bytes no use reads
+            result = [.. result, .. Enumerable.Repeat<B>(new BConst(0), size - result.Length)];
+        }
+
         Finish(binary, target, result, dest);
+    }
+
+    /// <summary>
+    /// The low bytes of <paramref name="binary"/>'s result its uses keep: fewer than its size when every use is a
+    /// conversion to a narrower type, for an operation whose low bytes come from its operands' low bytes alone (add,
+    /// sub, and, or, xor, mul, a shift left by a constant).
+    /// </summary>
+    private int Demanded(TirBinary binary)
+    {
+        var size = Size(binary.Type);
+        if (binary.Op is not (TirBinaryOp.Add or TirBinaryOp.Sub or TirBinaryOp.And or TirBinaryOp.Or or TirBinaryOp.Xor
+            or TirBinaryOp.Mul or TirBinaryOp.Shl) || (binary.Op == TirBinaryOp.Shl && binary.Right is not TirConst))
+        {
+            return size;
+        }
+
+        var demand = 0;
+        foreach (var use in _block.Where(instruction => instruction.Operands.Contains(binary)))
+        {
+            if (use is not TirConvert convert || Size(convert.Type) >= size)
+            {
+                return size;
+            }
+
+            demand = Math.Max(demand, Size(convert.Type));
+        }
+
+        // a shift left by as many bits as the bytes kept, or more, leaves them 0: not worth a case of its own
+        return demand == 0 || (binary.Right is TirConst amount && amount.IntegerValue >= 8 * demand) ? size : demand;
     }
 
     /// <summary>The value of <paramref name="binary"/>: its fused store's cells, written whole, or its own bytes.</summary>
@@ -96,6 +139,12 @@ internal sealed partial class PadaukFunctionWriter
 
             Cell[]? cells = instruction switch
             {
+                // into the destination of the next operation, which then works in place on it (x + y + z)
+                TirBinary next when value == binary && next.Left == binary && next.Right != binary && next.Op is
+                    TirBinaryOp.Add or TirBinaryOp.Sub or TirBinaryOp.And or TirBinaryOp.Or or TirBinaryOp.Xor
+                    && Size(next.Type) == size && Demanded(next) == size && _values.ContainsKey(next.Right)
+                    && !_fusing.Contains(next) && Chained(next) is { } chained
+                    && Disjoint(chained, ValueOf(next.Right)) => chained,
                 TirStore store when store.Value == binary && !store.Slot.IsVolatile => SlotCells(store.Slot),
                 TirPointerStore { IsVolatile: false } store when store.Value == binary
                     && Early(store.Address) is { Address: { Root: RamRoot root, Index: null, Offset: var offset } }
@@ -130,6 +179,31 @@ internal sealed partial class PadaukFunctionWriter
         }
 
         return null;
+    }
+
+    private readonly HashSet<TirBinary> _fusing = [];
+    private readonly Dictionary<TirBinary, Cell[]> _chained = [];
+
+    /// <summary>The cells <paramref name="next"/> will be written into (its own fused store's), kept for it; null for none.</summary>
+    private Cell[]? Chained(TirBinary next)
+    {
+        if (_chained.TryGetValue(next, out var known))
+        {
+            return known;
+        }
+
+        _fusing.Add(next);
+        var saved = _index;
+        _index = _block.ToList().IndexOf(next);
+        var cells = FusedStore(next, Val.Constant(0, Size(next.Type)), ValueOf(next.Right));
+        _index = saved;
+        _fusing.Remove(next);
+        if (cells is not null)
+        {
+            _chained[next] = cells;
+        }
+
+        return cells;
     }
 
     /// <summary>

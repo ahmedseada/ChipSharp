@@ -97,7 +97,7 @@ internal static class PadaukData
                     bytes[offset + 1] = new BImm(Imm.HighOf(program.GlobalSymbols[target] + "+0x8000"));
                     break;
                 case TirGlobalAddress address:
-                    bytes[offset] = new BImm(Imm.Low(program.GlobalSymbols[address.Global]));
+                    bytes[offset] = new BImm(Imm.Ram(program.GlobalSymbols[address.Global]));
                     break;
                 case TirTypeAddress type when type.TypeDescriptor.ExternalSymbol is { } symbol:
                     // as SDCC writes a string's header: the descriptor's low byte, the high byte 0 (the runtime tells
