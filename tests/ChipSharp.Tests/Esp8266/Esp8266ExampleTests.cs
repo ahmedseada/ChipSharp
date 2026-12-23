@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ChipSharp.Flasher.Esptool;
 using ChipSharp.Image.Esp;
@@ -34,9 +35,14 @@ public sealed partial class Esp8266ExampleTests(ITestOutputHelper output) : IDis
     public static TheoryData<string> Examples => new(Names());
 
     [Fact]
-    public void There_are_the_five_examples_and_each_has_a_README_with_its_commands_and_says_it_is_not_yet_tried()
+    public void There_are_the_nine_examples_and_each_has_a_README_with_its_commands_and_says_it_is_not_yet_tried()
     {
-        Assert.Equal(["d1mini-blink", "d1mini-button", "d1mini-classes", "d1mini-serial", "d1mini-timer-blink"], Names());
+        Assert.Equal(
+            [
+                "d1mini-blink", "d1mini-button", "d1mini-classes", "d1mini-lcd-clock", "d1mini-pwm-fade", "d1mini-serial",
+                "d1mini-spi-shift-register", "d1mini-storage", "d1mini-timer-blink",
+            ],
+            Names());
         foreach (var example in Names())
         {
             var folder = Path.Combine(Repository.Examples, example);
@@ -52,15 +58,31 @@ public sealed partial class Esp8266ExampleTests(ITestOutputHelper output) : IDis
         }
     }
 
+    /// <summary>
+    /// The example builds to the flash image, its entry in IRAM, and its README quotes what the build says: the memory
+    /// line, and for a program that uses Storage (Settings) the line that says where its area is, from the first sector
+    /// after the image to the end of the module's 4 MB.
+    /// </summary>
     [XtensaTheory]
     [MemberData(nameof(Examples))]
     public async Task An_example_builds_as_its_README_says(string example)
     {
-        var (bin, size) = await BuildAsync(example);
+        var (bin, size, storage) = await BuildAsync(example);
 
         Assert.Matches(MemoryLine(), size);
         var image = Esp8266Image.Read(File.ReadAllBytes(bin));
         Assert.InRange(image.Entry, 0x40100000u, 0x40107FFFu);
+        var readme = File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md"));
+        Assert.Contains($"`{size}`", readme, StringComparison.Ordinal);
+        Assert.Equal(example == "d1mini-storage", storage is not null);
+        if (storage is not null)
+        {
+            var start = (new FileInfo(bin).Length + 4095) / 4096 * 4096;
+            Assert.Equal(string.Create(CultureInfo.InvariantCulture,
+                $"storage {(0x400000 - start) / 1024} KB: SPI flash 0x{start:x}-0x3fffff, erased 4096 bytes at a time"), storage);
+            Assert.Contains($"`{storage}`", readme, StringComparison.Ordinal);
+        }
+
         output.WriteLine($"{example}: {size}, {new FileInfo(bin).Length} bytes from flash offset 0");
     }
 
@@ -68,7 +90,7 @@ public sealed partial class Esp8266ExampleTests(ITestOutputHelper output) : IDis
     [MemberData(nameof(Examples))]
     public async Task An_examples_image_is_esptools_elf2image_byte_for_byte(string example)
     {
-        var (bin, _) = await BuildAsync(example);
+        var (bin, _, _) = await BuildAsync(example);
         var elf = Path.Combine(Path.GetDirectoryName(bin)!, Path.GetFileNameWithoutExtension(bin) + ".elf");
         Assert.True(File.Exists(elf), elf);
 
@@ -86,8 +108,11 @@ public sealed partial class Esp8266ExampleTests(ITestOutputHelper output) : IDis
         Assert.Equal(ElfFile.Read(elf).Entry, Esp8266Image.Read(rom).Entry);
     }
 
-    /// <summary>examples/<paramref name="example"/> built as its README does; the flash image, and the memory line.</summary>
-    private async Task<(string Bin, string Size)> BuildAsync(string example)
+    /// <summary>
+    /// examples/<paramref name="example"/> built as its README does; the flash image, the memory line ("irom ..."), and
+    /// Storage's line after it ("storage ..."), null for a program that does not use Storage.
+    /// </summary>
+    private async Task<(string Bin, string Size, string? Storage)> BuildAsync(string example)
     {
         var project = ExampleProjects.Project(example);
         var dll = await ExampleProjects.DotnetBuildAsync(project, _scratch);
@@ -98,7 +123,9 @@ public sealed partial class Esp8266ExampleTests(ITestOutputHelper output) : IDis
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         var name = Path.GetFileNameWithoutExtension(project);
         var bin = Assert.Single(lines, line => Path.GetFileName(line) == name + ".bin");
-        return (bin, lines[^1]);
+        var size = Assert.Single(lines, line => line.StartsWith("irom ", StringComparison.Ordinal));
+        var storage = lines.SingleOrDefault(line => line.StartsWith("storage ", StringComparison.Ordinal));
+        return (bin, size, storage);
     }
 
     private static void Run(EsptoolTool tool, params string[] arguments)
