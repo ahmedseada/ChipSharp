@@ -5,8 +5,9 @@ using ChipSharp.Tests.Pico;
 namespace ChipSharp.Tests.Conformance;
 
 /// <summary>
-/// The Raspberry Pi Pico in rp2040js (tools/rp2040-sim/run.mjs, through <see cref="Rp2040Simulator"/>): GPIO numbers
-/// are the target's pin numbers, UART0 is port 0 and the console, the buses' devices are run.mjs's --i2c and --spi.
+/// The Raspberry Pi Pico in chipsim's RP2040 (the port of rp2040js, with tools/rp2040-sim/run.mjs's options, through
+/// <see cref="Rp2040Simulator"/>): GPIO numbers are the target's pin numbers, UART0 is port 0 and the console, the buses'
+/// devices are run.mjs's --i2c and --spi.
 /// </summary>
 internal sealed partial class PicoChipSimulator() : ChipSimulator("pico")
 {

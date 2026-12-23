@@ -54,7 +54,7 @@ public sealed class EspIdfThreadTests
     {
         var thread = EspIdfBuild.Thread;
 
-        Assert.Same(thread, EspIdfBuild.Features[^2]);                   // before Ethernet (native Ethernet A), the last
+        Assert.Contains(thread, EspIdfBuild.Features);
         Assert.Equal(("thread", "thread", false), (thread.Name, thread.Capability, thread.UsesWifiRadio));
         Assert.Equal(typeof(ChipSharp.Hardware.ThreadNetwork).FullName, thread.HardwareClass);
         Assert.Contains("openthread", thread.Components);

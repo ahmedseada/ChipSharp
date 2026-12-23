@@ -67,12 +67,13 @@ public sealed class TestGroupTests
 
     /// <summary>
     /// A minute at most. Each Padauk chip adds three cases (its chip file's facts, its kept headers, the hardware
-    /// contract's link on its board): room for the five new ones.
+    /// contract's link on its board): room for the five new ones. 2026-12-22: 251 after the day's new boards and
+    /// sections (rp2040-w25q128, the Ethernet boards, Thread and Zigbee); the bound is 300, still well under a minute.
     /// </summary>
     [Fact]
     public void The_smoke_tests_are_few()
     {
         var smoke = AllTests.Found.Count(test => test.KeptBy(Map.Smoke));
-        Assert.InRange(smoke, 20, 250);
+        Assert.InRange(smoke, 20, 300);
     }
 }

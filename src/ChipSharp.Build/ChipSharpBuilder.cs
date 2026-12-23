@@ -110,6 +110,11 @@ public static class ChipSharpBuilder
                 EspIdfThread.UsedBy(module).Mark(linked);
             }
 
+            if (espIdf.Contains(EspIdfBuild.Zigbee))
+            {
+                EspIdfZigbee.UsedBy(module).Mark(linked);
+            }
+
             parts = Parts.Find(registry, linked, engine);
         }
 

@@ -315,7 +315,8 @@ public sealed partial class EspIdfRiscvRuntimeTests : IDisposable
         foreach (var board in (string[])["esp32c3-supermini", "esp32c6-supermini", "esp32c5-devkitc", "esp32c5-mini"])
         {
             var target = Shipped.Load(board);
-            Assert.Equal(["esp-idf", "riscv32-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"],
+            string[] zigbee = board == "esp32c6-supermini" ? [EspIdfTools.ZigbeeTool] : [];     // the one with Zigbee's radio
+            Assert.Equal(["esp-idf", "riscv32-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool", .. zigbee],
                 target.Settings["tools"]?["wifi"]?.AsArray().Select(tool => (string?)tool));
         }
 

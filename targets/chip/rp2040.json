@@ -3,9 +3,10 @@
   "name": "rp2040",
   "inherits": "armv6m",
   "runtime": "rp2040",
-  // chipsharp setup: a flash needs no tool (a copy onto the boot drive); the simulator, tools/rp2040-sim, runs on
-  // Node.js
-  "tools": { "emulate": ["node"] },
+  // chipsharp setup: a flash needs no tool (a copy onto the boot drive), and the emulators none either: chipsim runs the
+  // RP2040's programs (chipsim rp2040, chipsim two-chips), in .NET, as tools/rp2040-sim (Node.js) runs them, and it is
+  // built with ChipSharp, with no file to fetch (docs/contributing/chipsim-rp2.md)
+  "tools": { "emulate": [] },
   "cpu": "cortex-m0plus",
   "memory": {
     "flash": { "origin": "0x10000000" },   // size comes from the board

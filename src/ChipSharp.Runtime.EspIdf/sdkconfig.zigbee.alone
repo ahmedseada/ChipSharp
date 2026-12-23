@@ -1,0 +1,3 @@
+# A program that uses Zigbee without Wi-Fi or Bluetooth LE: no sharing of the radio (default y, whether the program calls the
+# others or not: components/esp_coex/Kconfig, ESP_COEX_SW_COEXIST_ENABLE)
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=n

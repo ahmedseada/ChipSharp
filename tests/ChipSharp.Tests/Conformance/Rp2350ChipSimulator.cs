@@ -5,10 +5,10 @@ using ChipSharp.Tests.Rp2350;
 namespace ChipSharp.Tests.Conformance;
 
 /// <summary>
-/// The Waveshare RP2350-Zero (the RP2350's Arm cores) in rp2350js (tools/rp2350-sim/run.mjs, through
-/// <see cref="Rp2350Simulator"/>), which runs Raspberry Pi's bootrom: GPIO numbers are the target's pin numbers, UART0 is
-/// port 0 and the console, the buses' devices are run.mjs's --i2c and --spi (the Pico simulator's catalog). The pins are
-/// the Pico's adapter's but SPI0's RX, GPIO 20: GPIO 16 is the board's WS2812.
+/// The Waveshare RP2350-Zero (the RP2350's Arm cores) in chipsim's RP2350 (the port of rp2350js, with
+/// tools/rp2350-sim/run.mjs's options, through <see cref="Rp2350Simulator"/>), which runs Raspberry Pi's bootrom: GPIO
+/// numbers are the target's pin numbers, UART0 is port 0 and the console, the buses' devices are run.mjs's --i2c and --spi
+/// (the Pico simulator's catalog). The pins are the Pico's adapter's but SPI0's RX, GPIO 20: GPIO 16 is the board's WS2812.
 /// </summary>
 internal sealed partial class Rp2350ChipSimulator() : ChipSimulator("rp2350-zero")
 {

@@ -44,7 +44,9 @@ public static class Rp2350BootRom
     {
         ArgumentNullException.ThrowIfNull(environment);
 
-        const string Fetch = "chipsharp setup will fetch it in a later release";
+        // what fetches it: setup, for the RP2350 boards with --with-emulators (targets/chip/rp2350.json)
+        const string Fetch = "or let chipsharp setup -t rp2350-zero --with-emulators fetch it (chipsim takes setup's copy when " +
+            $"{Variable} is not set)";
         var wanted = $"Raspberry Pi's RP2350 boot ROM (the asset {FileName} of the release A2 of pico-bootrom-rp2350)";
         string path;
         string where;
@@ -56,7 +58,7 @@ public static class Rp2350BootRom
             if (!File.Exists(path))
             {
                 error = $"chipsim's RP2350 simulator runs {wanted}, and '{path}' ({where}) is not there. Set {Variable} to " +
-                    $"that file ({Size} bytes); {Fetch}.";
+                    $"that file ({Size} bytes), {Fetch}.";
                 return null;
             }
         }
@@ -69,7 +71,7 @@ public static class Rp2350BootRom
         {
             var place = InstalledTools.Place(ToolId, environment) is { } inTools ? $", nor is it in {inTools}" : "";
             error = $"chipsim's RP2350 simulator runs {wanted}, which ChipSharp does not include: {Variable} is not set" +
-                $"{place}. Set {Variable} to that file ({Size} bytes); {Fetch}.";
+                $"{place}. Set {Variable} to that file ({Size} bytes), {Fetch}.";
             return null;
         }
 
@@ -81,7 +83,7 @@ public static class Rp2350BootRom
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             error = $"chipsim's RP2350 simulator runs {wanted}, and '{path}' ({where}) cannot be read: {e.Message} Set " +
-                $"{Variable} to that file; {Fetch}.";
+                $"{Variable} to that file, {Fetch}.";
             return null;
         }
 
@@ -91,7 +93,7 @@ public static class Rp2350BootRom
             error = $"chipsim's RP2350 simulator runs {wanted}, and '{path}' ({where}) is not that file: it is " +
                 $"{bytes.Length.ToString(CultureInfo.InvariantCulture)} bytes with the SHA-256 {sha256}, where the boot ROM is {Size} bytes " +
                 $"with the SHA-256 {Sha256}. " +
-                $"Set {Variable} to that file; {Fetch}.";
+                $"Set {Variable} to that file, {Fetch}.";
             return null;
         }
 

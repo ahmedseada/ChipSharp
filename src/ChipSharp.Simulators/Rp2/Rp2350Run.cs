@@ -20,7 +20,7 @@ using ChipSharp.Simulators.Devices;
 using ChipSharp.Simulators.Rp2040;
 using static ChipSharp.Simulators.Rp2.Rp2Options;
 using static ChipSharp.Simulators.Rp2.Rp2Text;
-using CortexM33Core = ChipSharp.Simulators.Rp2350.CortexM33Core;
+using CortexM33Core = ChipSharp.Simulators.CortexM.CortexM33Core;
 using GPIOPin = ChipSharp.Simulators.Rp2350.GPIOPin;
 using GPIOPinState = ChipSharp.Simulators.Rp2350.GPIOPinState;
 using IPeripheral = ChipSharp.Simulators.Rp2350.IPeripheral;
