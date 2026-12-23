@@ -52,7 +52,7 @@ internal enum LlvmStackCheck
 /// program has the margin.
 /// </para>
 /// <para>
-/// Copies of large structs (<see cref="LlvmMemoryValues"/>, a struct taken or returned by value) are another matter: LLVM
+/// Copies of large structs (<see cref="LlvmMemoryValues"/>) are another matter: LLVM
 /// removes most of them, once it has inlined the function into the one that calls it. Kept out of line, a program whose
 /// struct of 321 bytes is passed and returned took 1200 bytes of stack for 141, and four times the flash; counted before, they
 /// stop a program that fits. So such a function stays one, may be inlined, and compares the stack pointer its frame gave it,
@@ -173,13 +173,11 @@ internal static class LlvmStackChecks
 
         foreach (var function in defined.Where(function => FrameBytes(function, types) >= large))
         {
-            // on an AVR also one that takes arguments on the stack: LLVM 22 can get such a call wrong (a struct of 96 bytes
+            // on an AVR one that takes arguments on the stack stays one: LLVM 22 can get such a call wrong (a struct of 96 bytes
             // came out changed), so none is added
-            var byValue = function.Parameters.Select(parameter => parameter.Type).Append(function.ReturnType)
-                .Any(type => type.IsAggregate && layout.SizeOf(type) >= large && !types.IsInMemory(type))
-                || (isAvr && LlvmAvrCalls.PassesOnStack(function.ReturnType, [.. function.Parameters], types)
-                    && !LlvmAvrCalls.TakesBlock(function, types));
-            checks[function] = byValue ? LlvmStackCheck.BeforeSlots
+            var passesOnStack = isAvr && LlvmAvrCalls.PassesOnStack(function.ReturnType, [.. function.Parameters], types)
+                && !LlvmAvrCalls.TakesBlock(function, types);
+            checks[function] = passesOnStack ? LlvmStackCheck.BeforeSlots
                 : copies.Contains(function) ? LlvmStackCheck.BeforeFrameAndSlots : LlvmStackCheck.BeforeFrame;
         }
 

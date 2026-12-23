@@ -148,7 +148,8 @@ public sealed class AvrStructStackTests : IDisposable
         Assert.DoesNotContain(".frame", uno, StringComparison.Ordinal);
         var twice = Define(uno, "Program_Twice");
         Assert.StartsWith(
-            "define internal void @Program_Twice(ptr noalias %result, ptr noalias %p.block, i32 %p.times) nounwind ",
+            "define internal void @Program_Twice(ptr noalias %result, ptr noalias readonly captures(none) %p.block, " +
+            "i32 %p.times) nounwind ",
             twice, StringComparison.Ordinal);
         Assert.DoesNotContain("noinline", twice.Split('\n')[0], StringComparison.Ordinal);
         Assert.Contains(Text("""
