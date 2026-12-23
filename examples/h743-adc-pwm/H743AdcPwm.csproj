@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A potentiometer on PA0 (Adc) sets an LED's brightness on PB0 (TIM3's Pwm), and the voltage goes to the console:
+       build with ChipSharp for the target "weact-h743" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Adc, Pwm and Timing: the STM32H743's hardware from C# -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>
