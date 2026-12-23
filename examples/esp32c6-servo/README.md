@@ -2,7 +2,7 @@
 
 A servo sweeps: its arm turns from 0 to 180 degrees and back, two degrees every 20 ms. A hobby servo reads the length of a pulse that comes 50 times a second (1 ms one end, 2 ms the other); `Pwm.Output(18, 50)` makes the pulses on the chip's LEDC and `Pwm.PulseMicroseconds` sets their length. Each 30 degrees go to the console with the pulse's length.
 
-> **Not yet tried on a real board.** The ESP32-C6 SuperMini is on order, so this example has not yet been tried on a real board. The board's status LED on GPIO 15 is probably lit when the pin is high (medium confidence: the board's sources show it only by example).
+> **Not yet tried on a real board.** This example has not yet been tried on a real board. The board's status LED on GPIO 15 is probably lit when the pin is high (medium confidence: the board's sources show it only by example).
 
 ## Wiring
 
@@ -28,7 +28,7 @@ chipsharp build bin\Release\net10.0\Esp32c6Servo.dll -t esp32c6-supermini
 chipsharp flash bin\Release\net10.0\Esp32c6Servo.dll -t esp32c6-supermini
 ```
 
-It takes **7.2 KB** of the 4 MB of flash (`build` says `SRAM 7.5 KB of 508.5 KB`). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6Servo.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6Servo.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader, with esptool through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge). If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset.
+It takes **7.2 KB** of the 4 MB of flash (`build` says `SRAM 7.5 KB of 508.5 KB`). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6Servo.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6Servo.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader. `flash` writes it with ChipSharp's own flasher, `esp-rom` (its own client of the chip's ROM loader: no esptool, no Python), through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge, and Windows needs no driver for it). If it cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset. `--flasher esptool` writes it with esptool instead, the fallback (`chipsharp setup -t esp32c6-supermini --with-fallback` installs it).
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its ESP32-C6, like the board, has not been checked against a real chip):
 

@@ -5,7 +5,7 @@ Zicsr and Zifencei (no float hardware), up to 240 MHz, 384 KB of SRAM, flash and
 way the Pico is, through the `llvm` code generator, whose `riscv32` output (triple `riscv32-unknown-elf`, the ilp32 ABI,
 4-byte pointers) clang compiles with the chip's `"march"` and `"mabi"` (`-march=rv32imac_zicsr_zifencei -mabi=ilp32`,
 ESP-IDF's own: the core's Zcmp is faulty and not used), and ld.lld links. It builds to a linked `.elf`, which
-`chipsim esp32c5` runs, and to the ESP image (`.bin`), which esptool flashes. On it run the whole language, the heap and
+`chipsim esp32c5` runs, and to the ESP image (`.bin`), which ChipSharp's own flasher (`esp-rom`) writes. On it run the whole language, the heap and
 the garbage collector, and `ChipSharp.Hardware`'s pins with pulls, events, timers, the clock, the console, a serial
 port, I2C, SPI, the ADC and PWM; every program of the backend conformance suite prints what .NET prints on the simulated
 chip. What is not there, and what has not been tried on a real board, is listed in [The ESP32-C5 limits](#the-esp32-c5-limits).
@@ -15,7 +15,7 @@ A second board, the small ESP32-C5 Mini (`esp32c5-mini`), has [its own section](
 cd examples\esp32c5-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\Esp32c5Blink.dll -t esp32c5-devkitc      # chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin
-chipsharp flash bin\Release\net10.0\Esp32c5Blink.dll -t esp32c5-devkitc      # builds, then esptool writes it
+chipsharp flash bin\Release\net10.0\Esp32c5Blink.dll -t esp32c5-devkitc      # builds, then ChipSharp's own flasher (esp-rom) writes it
 chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # or run it in the simulator
 ```
 
@@ -26,7 +26,7 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   packet's bytes from the terminal until a shorter packet ends the transfer). The one marked **UART** is a bridge (CP2102N) on UART0, GPIO 11 (TX) and GPIO 12 (RX),
   which is `Uart.Open(0, 11, 12, baud)` (the only port, 100 to 3,000,000 baud, from the crystal). Either port flashes the
   board; plug in **USB** to see the program's text and **UART** for a serial device on `Uart`. The program has both. If
-  esptool cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**.
+  it cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**.
 - **The clock.** The CPU runs at the crystal's **48 MHz**, as the ROM leaves it (`"clockHz": 48000000` in the board
   file); the runtime does not change the CPU's clock. Behind ESP-IDF's bootloader (`Name.bin` at `0x10000`, Wokwi) it
   stays at that bootloader's **80 MHz** (`CONFIG_BOOTLOADER_CPU_CLK_FREQ_MHZ`: PLL_F160M over 2). The build refuses
@@ -85,17 +85,18 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   `0x40800000-0x4085c59f` is a build error. The values are the target's `"esp"` settings; `EspImage.Read` parses and
   verifies an image. `esptool image-info` shows it valid, with its three segments (the two mapped ones empty); it prints
   an "Application information" only for a flash-mapped segment with data, which this image does not have. The memory report reads `SRAM 5.2 KB of 369.4 KB (1.4%) (stack 16 KB reserved)`.
-- **Flashing.** `chipsharp flash Name.dll -t esp32c5-devkitc` (or the `Name.rom.bin`) runs
-  `esptool --chip esp32c5 -p <port> -b 460800 write-flash 0x2000 Name.rom.bin` (`write_flash` for esptool 4: `esptool
-  version` says which). esptool is found through `CHIPSHARP_ESPTOOL` (the file or its folder), the PATH (`esptool`,
+- **Flashing.** `chipsharp flash Name.dll -t esp32c5-devkitc` (or the `Name.rom.bin`) writes `Name.rom.bin` at `0x2000` with
+  ChipSharp's own flasher, `esp-rom` ([esp-rom](../tools/esp-rom.md)), which needs no tool; `--flasher esptool` runs
+  `esptool --chip esp32c5 -p <port> -b 460800 write-flash 0x2000 Name.rom.bin` instead (`write_flash` for esptool 4:
+  `esptool version` says which). esptool is found through `CHIPSHARP_ESPTOOL` (the file or its folder), the PATH (`esptool`,
   `esptool.py`), `D:\Tools\esptool\Scripts`, then Python's module (`py -m esptool`); install it with `py -m pip install esptool`. Plug in either
   USB-C port of the board: the one marked **USB** (the chip's own USB Serial/JTAG, `303A:1001`, which `chipsharp
   flash` takes first) or the one marked **UART** (the CP2102N bridge, `10C4:EA60`; CH343 `1A86:55D3` and CH340
-  `1A86:7523` too); say which with `--port COM6` when both are plugged in. esptool puts the chip into the ROM's
+  `1A86:7523` too); say which with `--port COM6` when both are plugged in. The flasher puts the chip into the ROM's
   download mode itself; if it cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**, and flash
   again. The chip then runs the program from reset. Flashing at `0x2000` replaces ESP-IDF's bootloader; to keep one,
   write `Name.bin` at `0x10000` of a flash that has the bootloader and the partition table. `chipsharp flash Name.bin`
-  is refused before esptool runs (the app's flash-mapped segments say which image it is), with an error that names
+  is refused before anything is written (the app's flash-mapped segments say which image it is), with an error that names
   `Name.rom.bin`; so is a file that is not an ESP image.
 - **Wokwi.** Upload `Name.bin`, not the `.rom.bin` ("Upload Firmware and Start Simulation..."): Wokwi's C5 board always runs it as
   an app at `0x10000` behind ESP-IDF's own bootloader, so a merged whole-flash image gains nothing. The bootloader's log
@@ -196,13 +197,16 @@ on a real board.**
   and 12 are UART0's, free when no adapter is on them: `Uart.Open(0, 11, 12, baud)`.
 - **The LED.** It is wired from 3V3 to GPIO 23: `Pin.Write(23, false)` lights it, `true` puts it out. `Pin.Toggle`
   blinks it either way.
-- **Flashing.** `chipsharp flash Name.dll -t esp32c5-mini` writes `Name.rom.bin` at `0x2000` through the USB-C port.
-  If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again. The messages
+- **Flashing.** `chipsharp flash Name.dll -t esp32c5-mini` writes `Name.rom.bin` at `0x2000` through the USB-C port,
+  with ChipSharp's own flasher. If it cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and
+  flash again. The messages
   name the Mini's own buttons and its one USB-C port, and only the chip's USB Serial/JTAG is taken as the board's port
   (a USB-to-UART bridge is another board's).
 - **The examples.** The ESP32-C5 examples below build for `-t esp32c5-mini` as they are, and run in chipsim as on the
   DevKitC. In `esp32c5-lcd-traffic-light` the heartbeat on GPIO 23 is the Mini's own LED (lit when low). To blink the
-  Mini's LED instead of one on GPIO 4, set `Led` to 23 in `esp32c5-blink`. `esp32c5-classes` has lane 2's green on
+  Mini's own LED, with nothing to wire, flash `esp32c5mini-blink` (or set `Led` to 23 in `esp32c5-blink`). Each
+  example that runs on the Mini as it is has a section "On the ESP32-C5 Mini" in its README, with its build line
+  and the Mini's header pins: all but `esp32c5-classes` and `esp32c5-lcd-traffic-light`. `esp32c5-classes` has lane 2's green on
   GPIO 24, which the Mini does not bring out: on a real Mini, change it to 15. (`check` does not refuse it, because
   that pin comes from a list, not a constant.)
 
@@ -230,7 +234,7 @@ proven in QEMU, not yet on a board.
 ## Examples for the ESP32-C5
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c5-devkitc` in their folders, or flashed with
-`chipsharp flash ... -t esp32c5-devkitc` (through the USB-C port marked **USB** or **UART**, BOOT and RESET if esptool
+`chipsharp flash ... -t esp32c5-devkitc` (through the USB-C port marked **USB** or **UART**, BOOT and RESET if it
 cannot connect); each has a README with its wiring and a `chipsim esp32c5` command. They use the portable API alone
 (`Pin`, `Timing`, `[Interrupt]`, `Console`), so the same C# builds for the Pico by changing the pin numbers and `-t`, on
 pins the board leaves a program (the board's own LED is a WS2812, not a pin to switch; the LCD traffic light also uses pins 0, 1, 2, 3, 11 and 12 for its 7-segment display, as its README explains).
@@ -245,6 +249,10 @@ pins the board leaves a program (the board's own LED is a WS2812, not a pin to s
 | `esp32c5-lcd-traffic-light` | The `PicoTrafficLightLcd` traffic light as it is (only pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; same console and LCD text as on the Pico | 20.8 KB, 22.2 KB + heap |
 | `esp32c5-servo` | A servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz | 7.3 KB, 7.6 KB |
 | `esp32c5-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 25.3 KB, 25.7 KB + heap |
+| `esp32c5-adc-pwm` | A potentiometer on GPIO 1 (ADC1) sets an LED's brightness on GPIO 4 (PWM at 1 kHz); each 0.1 V on the console | 13.6 KB, 13.9 KB |
+| `esp32c5-spi-shift-register` | A 74HC595 on SPI (SCK 8, data 9, latch 10) counts 0-9 on a 7-segment digit | 5.7 KB, 6.0 KB |
+| `esp32c5-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 10.2 KB, 10.7 KB |
+| `esp32c5mini-blink` | The ESP32-C5 Mini's own red LED (GPIO 23, lit when low) every half second: `-t esp32c5-mini` | 2.1 KB, 2.3 KB |
 
 Wokwi has a part for the board (`board-esp32-c5-devkitc-1`, beta), so each example has a `diagram.json`, wired directly;
 their circuits have not been tried in Wokwi (upload the example's `.bin`, see the Wokwi line of the ESP32-C5 chapter).

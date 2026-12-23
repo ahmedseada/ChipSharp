@@ -2,7 +2,7 @@
 
 The ESP32-C6 SuperMini's own RGB LED cycles colours: red, yellow, green, cyan, blue and magenta, half a second each, at an eighth of its brightness. The LED is the board's WS2812 on GPIO 8 (the board file's `RGB_LED`; arduino-esp32's variant for the board says `PIN_RGB_LED 8`), which takes its colour as 24 timed pulses that a plain pin cannot make: `Ws2812Pin` (ChipSharp.Components) makes them with one of the ESP32-C6's two RMT TX channels (`Bitstream` in ChipSharp.Hardware), at the WS2812B-V5's times (300 and 625 ns of a 1250 ns bit: 12, 25 and 50 ticks of the RMT's 40 MHz).
 
-> **Not yet tried on a real board.** The ESP32-C6 SuperMini is on order, so this example has not yet been tried on a real board: it has run in chipsim only (below).
+> **Not yet tried on a real board.** This example has not yet been tried on a real board: it has run in chipsim only (below).
 
 ## Wiring
 
@@ -34,7 +34,7 @@ chipsharp build bin\Release\net10.0\Esp32c6RgbLed.dll -t esp32c6-supermini
 chipsharp flash bin\Release\net10.0\Esp32c6RgbLed.dll -t esp32c6-supermini
 ```
 
-It takes **5.0 KB** of the 4 MB of flash (`build` says `SRAM 5.3 KB of 508.5 KB`); the program makes no objects. `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6RgbLed.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6RgbLed.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader, with esptool through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge). If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset. [The ESP32-C6's page](../../docs/targets/esp32c6.md) has the rest, and [Bit streams](../../docs/hardware/bitstream.md) how the RMT makes the pulses.
+It takes **5.0 KB** of the 4 MB of flash (`build` says `SRAM 5.3 KB of 508.5 KB`); the program makes no objects. `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6RgbLed.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6RgbLed.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader. `flash` writes it with ChipSharp's own flasher, `esp-rom` (its own client of the chip's ROM loader: no esptool, no Python), through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge, and Windows needs no driver for it). If it cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset. `--flasher esptool` writes it with esptool instead, the fallback (`chipsharp setup -t esp32c6-supermini --with-fallback` installs it). [The ESP32-C6's page](../../docs/targets/esp32c6.md) has the rest, and [Bit streams](../../docs/hardware/bitstream.md) how the RMT makes the pulses.
 
 ## In the simulator
 

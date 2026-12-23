@@ -65,7 +65,7 @@ ESP-IDF app 892.9 KB of its 1536 KB partition (58.1%): code 678.9 KB and constan
 chipsharp flash bin\Release\net10.0\Esp32c5Wifi.dll -t esp32c5-devkitc
 ```
 
-It builds the program again (seconds) and writes three files: the bootloader at `0x2000`, the partition table at `0x8000` and the app at `0x10000`, then resets the board. `--port COM5` picks the port when there are several. If it cannot connect: hold **BOOT**, press and release **RESET** (`RST`), release **BOOT**, and flash again (then press **RESET** to run). Close the serial monitor before you flash: only one program can have the port open.
+It builds the program again (seconds) and writes three files with ChipSharp's own flasher, `esp-rom` (its own client of the chip's ROM loader: no esptool, no Python): the bootloader at `0x2000`, the partition table at `0x8000` and the app at `0x10000`, then resets the board. `--flasher esptool` writes them with esptool instead, the fallback (`chipsharp setup -t esp32c5-devkitc --with-fallback` installs it). `--port COM5` picks the port when there are several. If it cannot connect: hold **BOOT**, press and release **RESET** (`RST`), release **BOOT**, and flash again (then press **RESET** to run). Close the serial monitor before you flash: only one program can have the port open.
 
 **5. Open a serial monitor and press RESET.** Any serial terminal on the same COM port, 8N1 (at 115200 baud on the bridge; the chip's own USB port does not mind the speed): PuTTY (Connection type "Serial"), the Arduino IDE's Serial Monitor, or `pyserial-miniterm COM5 115200` from esptool's Python (Ctrl+] quits). Press **RESET**. The chip's ROM lines may come first (`ESP-ROM:esp32c5-...`, `rst:...`, `load:...`, `entry ...`): ESP-IDF itself prints only warnings and errors. Then the program:
 
@@ -120,3 +120,16 @@ Keys: c connects again, d disconnects, s prints the status
 ```
 
 The radio's own join (WPA2, WPA3, a wrong password, an open network, the times on a real network) is the board's, above.
+
+## On the ESP32-C5 Mini
+
+The same program runs on the ESP32-C5 Mini (`esp32c5-mini`, [its section](../../docs/targets/esp32c5.md#the-esp32-c5-mini-esp32c5-mini)): the heartbeat LED on `IO4` and `GND` (optional), or the Mini's own red LED with nothing to wire: set `Led` to 23 in `Program.cs` (lit when the pin is low; a toggle does not mind). The console, the status lines and the keys are on its one USB-C port, the chip's USB Serial/JTAG. The checklist above holds, with `-t esp32c5-mini` in its commands:
+
+```
+chipsharp setup -t esp32c5-mini --with-wifi
+chipsharp setup -t esp32c5-mini --with-wifi --check
+chipsharp build bin\Release\net10.0\Esp32c5Wifi.dll -t esp32c5-mini
+chipsharp flash bin\Release\net10.0\Esp32c5Wifi.dll -t esp32c5-mini
+```
+
+`build` must say `esp32c5-mini: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)`. The Mini's size line is **to be measured**: this build has not been run yet, so send its two lines back with the log (it should be within a few KB of the DevKitC-1's above; the app's partition is the same 1.5 MB in the Mini's 4 MB). `flash` writes the same three files with ChipSharp's own flasher through the Mini's one USB-C port; if it cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again (then press **RST** to run). Step 5's monitor is on that port; on step 6, the Mini joins 5 GHz networks too.
