@@ -256,6 +256,7 @@
     <Project Path="src/ChipSharp.Targets/ChipSharp.Targets.csproj" />
     <Project Path="src/ChipSharp.Toolchain.Clang/ChipSharp.Toolchain.Clang.csproj" />
     <Project Path="src/ChipSharp.Toolchain.EspIdf/ChipSharp.Toolchain.EspIdf.csproj" />
+    <Project Path="src/ChipSharp.Toolchain.Padauk/ChipSharp.Toolchain.Padauk.csproj" />
     <Project Path="src/ChipSharp.Toolchain.Sdcc/ChipSharp.Toolchain.Sdcc.csproj" />
   </Folder>
   <Folder Name="/tests/">
