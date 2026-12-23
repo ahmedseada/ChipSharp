@@ -69,7 +69,8 @@ runs of the corpus and the examples on ChipSharp's platform and overlay, each pr
 | 1 | W1 | the recorder and tests/scenarios/armv7m (Blue Pill, Black Pill) | Renode 1.17.1 (setup's) |
 | 1 | W2 | Renode's framework subset; NVIC with SysTick (its peripheral side) | |
 | 1 | W3 | RCC (the F4's model; the F103's tags), GPIO and AFIO (F1, F2+), EXTI, USART | W2's framework |
-| 2 | | the core shared behind the ARMv7-M switch; the STM32F103 and F411 chips; timers, I2C, SPI, IWDG, the F4's PWR, flash controller and RTC (every Black Pill start-up waits on PWR's VOSRDY and the flash's latency, and Storage erases and writes the flash), the F103's flash controller (ChipSharp's overlay model), the F412's SYSCFG as memory, the F1's ADC (RM0008), USB FS and OTG FS, the shared device layer on their buses; the NVIC's CPU-side behaviour proven with the core (phase 1 drove it as Renode's monitor does); the model differentials committed under tools/chipsim-diff/renode; test-map rules for Renode/** and tests/scenarios/armv7m/**; the scenarios compared | phase 1, Cloud-2's answer |
+| 2a | W5, W6, W7 | done: the core's ARMv7-M profile (tools/chipsim-diff/armv7m-core); Renode's timers, I2C, SPI, IWDG, PWR, F4 flash controller and RTC, both DMAs, the Black Pill's USB (tools/chipsim-diff/renode); ArrayMemory; ChipSharp's own F103 flash interface and F1 ADC | phase 1 |
+| 2b | | the STM32F103 and F411 chips (their buses accept unaligned accesses; the 100 microsecond sync points; the deferred reset; the memories the platforms map), their chipsim commands; Armv7mScenarioTests over tests/scenarios/armv7m; test-map rules for Renode/**, Stm32/** and tests/scenarios/armv7m/**, and the STM32 class on CortexM/**; the F1 ADC's checks as a test class; the profile's unread fields read or removed; the one test run | 2a |
 | 3 | | the nRF52840; the H743 (the M7's double-precision FPU); the Renode tests moved to chipsim, emulate switched | phase 2 |
 
 ## The core's ARMv7-M profile
