@@ -1,0 +1,29 @@
+using "platforms/cpus/nrf52840.repl"
+
+cpu:
+    cpuType: "cortex-m4f"
+
+sysbus:
+    init:
+        Tag <0x10000000, 0x10000FFF> "FICR"
+        Tag <0x10001200, 0x10001203> "PSELRESET"
+
+nvmc: Python.PythonPeripheral @ sysbus 0x4001E000
+    size: 0x1000
+    initable: true
+    script: '''
+if request.IsInit:
+    regs = {}
+elif request.IsWrite:
+    regs[request.Offset] = request.Value
+    if request.Offset == 0x508 and (regs.get(0x504, 0) & 3) == 2:
+        from Antmicro.Renode.Core import EmulationManager
+        bus = list(EmulationManager.Instance.CurrentEmulation.Machines)[0].SystemBus
+        page = request.Value & ~0xFFF
+        for address in range(page, page + 0x1000, 4):
+            bus.WriteDoubleWord(address, 0xFFFFFFFF)
+elif request.Offset == 0x400:
+    request.Value = 1
+else:
+    request.Value = regs.get(request.Offset, 0)
+'''

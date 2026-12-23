@@ -114,3 +114,10 @@ class Stm32Gpio:
 chipsharp_ports.append(Stm32Gpio('gpioPortA', 0x40020000, 0, 16))
 chipsharp_ports.append(Stm32Gpio('gpioPortB', 0x40020400, 16, 16))
 chipsharp_ports.append(Stm32Gpio('gpioPortC', 0x40020800, 32, 16))
+def chipsharp_watch_spi(bus, address):
+    def written(cpu, at, width, value):
+        chipsharp_emit('spi %d %02x' % (bus, value & 0xFF))
+    for width in (SysbusAccessWidth.Byte, SysbusAccessWidth.Word, SysbusAccessWidth.DoubleWord):
+        chipsharp_bus.AddWatchpointHook(address, width, Access.Write, written)
+
+chipsharp_watch_spi(0, 0x4001300c)
