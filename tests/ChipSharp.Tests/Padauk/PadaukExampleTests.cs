@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using ChipSharp.Abstractions;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -169,8 +170,18 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".hex", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
-        // the stack the board's file keeps (link.stack): 48 bytes on the PDK14 and PDK15 chips, 36 of the PMS150C's 64
-        Assert.Equal(PadaukBoards.Targets.Load(board).Setting("link.stack"), size.Groups["stack"].Value);
+        // the stack: on the SDCC route (the OTP chips' default) what the board's file keeps (link.stack): 48 bytes on the
+        // PDK14 and PDK15 chips, 36 of the PMS150C's 64; with the own back end (the flash chips') the build's bound, which
+        // the RAM the variables leave must hold
+        var target = PadaukBoards.Targets.Load(board);
+        if (PadaukBackends.IsOwn(PadaukBackends.Apply(target, null)))
+        {
+            Assert.InRange(Number(size.Groups["stack"].Value), 2, Number(size.Groups["ramSize"].Value) - Number(size.Groups["ram"].Value));
+        }
+        else
+        {
+            Assert.Equal(target.Setting("link.stack"), size.Groups["stack"].Value);
+        }
         var built = new BuiltExample(example, board, lines[0], lines[1], Number(size.Groups["words"].Value),
             Number(size.Groups["ram"].Value), Number(size.Groups["ramSize"].Value), Clock(board));
         output.WriteLine(built.ToString());

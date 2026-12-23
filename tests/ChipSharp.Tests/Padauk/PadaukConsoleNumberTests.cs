@@ -168,8 +168,9 @@ public sealed class PadaukConsoleNumberTests(ITestOutputHelper output) : IDispos
     public async Task A_program_that_writes_no_long_and_no_float_builds_to_the_same_image_as_before(string example, string board,
         string expected)
     {
+        // the SDCC route's image, which the flash chips build with --backend sdcc since they build with the own back end
         var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", await PadaukCoreBuild.ExampleDll(example), "-t",
-            board, "-o", Path.Combine(_scratch, board, example), "--no-cache");
+            board, "-o", Path.Combine(_scratch, board, example), "--no-cache", "--backend", "sdcc");
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);

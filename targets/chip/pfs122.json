@@ -19,6 +19,9 @@
   "runtime": "padauk",
   // what the Padauk runtime's start-up does on this chip (src/ChipSharp.Runtime.Padauk/padauk_startup.c)
   "padauk": {
+    // which back end builds a program by default (docs/contributing/padauk-backend.md): ChipSharp's own code generator,
+    // assembler and linker on this flash chip, which can be written again; --backend sdcc builds it through C and SDCC
+    "backend": "own",
     // the factory's IHRC trim, a "ret k" at this word, which the start-up calls and writes into IHRCR before the clock:
     // ASSUMED from the PFS172 (free-pdk's pfs172.h, FACTORY_IHRCR_ADDR; easypdkprog leaves 0x7E0-0x7EF of both alone)
     "factoryIhrcTrim": "0x7ed",

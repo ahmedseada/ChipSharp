@@ -7,10 +7,11 @@
 ;                    (__cs_stack_start, the linker's: the stack grows up from there); the chip's start (the clock, the
 ;                    factory's trim, easypdkprog's calibration marker, the code options: a chip runtime's
 ;                    chipsharp_pdk14_reset_init, padauk_chip_init.s; an empty one in pdk14_reset_init.s), before
-;                    anything else as SDCC's start-up calls __sdcc_external_startup first; then every byte of RAM from 2 up
-;                    to its end 0 (__cs_ram_end, the linker's: SDCC's start-up clears its variables only); then the jump to
-;                    GSINIT's first word (__cs_gsinit, the linker's: the program's file is linked first, so its starting
-;                    values come first in GSINIT, and no file can label that word). 14 of RESET's 16 words.
+;                    anything else as SDCC's start-up calls __sdcc_external_startup first; then every byte of the
+;                    variables, from 2 up to the stack's start (__cs_stack_start), as SDCC's start-up clears its
+;                    variables only: the stack needs no clearing, and a chip with more RAM starts no later; then the jump
+;                    to GSINIT's first word (__cs_gsinit, the linker's: the program's file is linked first, so its
+;                    starting values come first in GSINIT, and no file can label that word). 15 of RESET's 16 words.
 ;   GSINIT           every file's starting values, in link order (none here)
 ;   GSFINAL          after them, as pdk14_startup.c's main(): chipsharp_chip_init (the chip runtime's, or the empty one
 ;                    of pdk14_chip_init.s), interrupts on (none comes before the program or the runtime enables one),
@@ -36,7 +37,6 @@
     .globl _chipsharp_entry
     .globl _chipsharp_halt
     .globl __cs_stack_start
-    .globl __cs_ram_end
     .globl __cs_gsinit
 
     .area PREG
@@ -52,13 +52,15 @@ p::
     mov a, #2
     mov p, a
 00001$:
+    mov a, p
+    ceqsn a, #__cs_stack_start      ; the variables' end: the stack needs no clearing
+    goto 00002$
+    goto __cs_gsinit
+00002$:
     mov a, #0
     idxm p, a
     inc p
-    mov a, p
-    ceqsn a, #<__cs_ram_end         ; the RAM's end, its low byte: 256 on the PDK15 is 0, where p wraps from 255
     goto 00001$
-    goto __cs_gsinit
 
     .area GSFINAL (CODE)
     call _chipsharp_chip_init

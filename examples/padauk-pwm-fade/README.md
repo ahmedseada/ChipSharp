@@ -62,12 +62,12 @@ chip yet.
 
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
-| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 868 of 2016 words | 47 of 128 bytes | every package | runs in chipsim |
-| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 870 of 2016 words | 47 of 128 bytes | every package | runs in chipsim |
-| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 870 of 2016 words | 47 of 128 bytes | every package | runs in chipsim |
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 786 of 2016 words | 31 of 128 bytes | every package | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 788 of 2016 words | 31 of 128 bytes | every package | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 788 of 2016 words | 31 of 128 bytes | every package | runs in chipsim |
 | [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 866 of 2024 words | 47 of 128 bytes | every package | runs in chipsim |
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 868 of 1512 words | 47 of 96 bytes | every package | runs in chipsim |
-| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 870 of 3008 words | 47 of 256 bytes | every package | runs in chipsim |
+| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 788 of 3008 words | 31 of 256 bytes | every package | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | fits | 45 + 48 = 93 of 80 bytes, 13 too many | | **does not fit** |
 | [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | fits | 45 + 36 = 81 of 64 bytes, 17 too many | | **does not fit** |
 | [PMS150G](../../docs/targets/pms150g.md) | `pms150g-bare` | fits | 45 + 36 = 81 of 64 bytes, 17 too many | | **does not fit** |

@@ -104,7 +104,8 @@ public sealed class Pms150cPfs173Tests(ITestOutputHelper output) : IDisposable
     public async Task Chipsims_stack_line_says_how_deep_each_example_went_on_the_new_chips(string board, string example,
         int milliseconds, string inputs, string line)
     {
-        var (hex, _) = await PadaukCoreBuild.Example(example, board, _scratch);
+        // the SDCC route's builds, whose stack "link.stack" reserves room for (the own back end's has the build's bound)
+        var (hex, _) = await PadaukCoreBuild.Example(example, board, _scratch, PadaukBackends.Sdcc);
         List<string> arguments = [hex, "--ms", milliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture), "--stack"];
         foreach (var input in inputs.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -209,7 +210,8 @@ public sealed class Pms150cPfs173Tests(ITestOutputHelper output) : IDisposable
     [SdccFact]
     public async Task The_PFS173s_blink_fails_the_PMS150Cs_check_and_the_PFS173_has_none()
     {
-        var (hex, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs173-bare", _scratch);
+        // the SDCC route's image, whose failure the message below describes (the own back end's fails too, elsewhere)
+        var (hex, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs173-bare", _scratch, PadaukBackends.Sdcc);
 
         var refused = Assert.Throws<ChipSharpException>(() => OtpRunCheck.Run(hex, PadaukBoards.Targets.Load("pms150c-bare"))).Message;
 

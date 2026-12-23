@@ -45,15 +45,15 @@ runs in chipsim; none has been tried on a real chip yet.
 
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
-| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 602 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
-| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 604 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
-| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 604 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 566 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 568 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 568 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
 | [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 600 of 2024 words | 23 of 128 bytes | every package | runs in chipsim |
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 602 of 1512 words | 23 of 96 bytes | every package | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 602 of 1254 words | 23 of 80 bytes | every package | runs in chipsim |
 | [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | 585 of 1008 words | 23 of 64 bytes | every package | runs in chipsim |
 | [PMS150G](../../docs/targets/pms150g.md) | `pms150g-bare` | 585 of 1008 words | 23 of 64 bytes | every package | runs in chipsim |
-| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 612 of 3008 words | 23 of 256 bytes | every package | runs in chipsim |
+| [PFS173](../../docs/targets/pfs173.md) | `pfs173-bare` | 576 of 3008 words | 23 of 256 bytes | every package | runs in chipsim |
 
 At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, `pms171b-bare-8mhz`, ...: the chip's page says what the
 clock changes), it takes the same and runs the same in chipsim.
