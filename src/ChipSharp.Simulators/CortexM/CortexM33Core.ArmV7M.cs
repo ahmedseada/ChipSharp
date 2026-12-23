@@ -737,8 +737,9 @@ public sealed partial class CortexM33Core : ICortexM
     // ---- reset ----
 
     // Reset (DDI 0403E, B1.5.5): the registers cleared, MSP and the PC (its bit 0 the Thumb bit) from the vector table
-    // at InitVectorTableOffset. Kept from Renode: xPSR's Z reads set after the reset (APSR is UNKNOWN on the silicon),
-    // CCR reads 0 (STKALIGN clear; a Cortex-M3 r2p0 or M4 resets it set), FPCCR reads ASPEN and LSPEN set.
+    // at InitVectorTableOffset; FPCCR reads ASPEN and LSPEN set, their reset values (B3.2.38), as Renode's do. Kept from
+    // Renode: xPSR's Z reads set after the reset (APSR is UNKNOWN on the silicon), CCR reads 0 (STKALIGN clear; a
+    // Cortex-M3 r2p0 or M4 resets it set).
     private void ResetArmV7()
     {
         var regs = Regs;
