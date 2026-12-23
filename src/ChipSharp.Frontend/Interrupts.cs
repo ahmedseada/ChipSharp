@@ -125,6 +125,7 @@ public static class Interrupts
         // ThreadNetwork, every member: each waits for Thread's software or takes its lock, which an interrupt may not
         // (HardwareContract's "Thread": none reentrant)
         "ChipSharp.Runtime.ThreadCreate", "ChipSharp.Runtime.ThreadJoin", "ChipSharp.Runtime.ThreadJoinWithCode",
+        "ChipSharp.Runtime.ThreadAddWithCode",
         "ChipSharp.Runtime.ThreadHasNetwork", "ChipSharp.Runtime.ThreadImport", "ChipSharp.Runtime.ThreadExport",
         "ChipSharp.Runtime.ThreadForget", "ChipSharp.Runtime.ThreadLeave", "ChipSharp.Runtime.ThreadState",
         "ChipSharp.Runtime.ThreadAddress", "ChipSharp.Runtime.ThreadOpen", "ChipSharp.Runtime.ThreadClose",

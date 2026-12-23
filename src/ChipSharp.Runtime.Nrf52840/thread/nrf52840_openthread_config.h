@@ -35,4 +35,8 @@
 // JoinWithCode's part, in a program that calls it
 #define OPENTHREAD_CONFIG_JOINER_ENABLE CHIPSHARP_THREAD_CODES
 
+// AddWithCode's part, in a program that calls it: a call lets one board in, so one code is enough
+#define OPENTHREAD_CONFIG_COMMISSIONER_ENABLE CHIPSHARP_THREAD_ADDS
+#define OPENTHREAD_CONFIG_COMMISSIONER_MAX_JOINER_ENTRIES 1
+
 #endif

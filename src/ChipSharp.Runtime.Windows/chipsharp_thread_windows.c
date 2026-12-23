@@ -26,6 +26,7 @@
 //   up                         the network is in reach from then on: who looks for it finds it
 //   down                       it is not any more: an end device looks for it again, a router leads alone
 //   accept <code>              someone lets in the board with this joining code (once the network is up)
+//   joiner <code>              a board with this joining code comes, and looks for a network that lets it in until one answers
 //   become child|router|leader the network makes a connected Router that
 //   message <board> <from> <to> [bytes]
 //                              board number <board>, 2 to 254, sends this board a message from its port <from> to the port <to>:
@@ -33,10 +34,10 @@
 //   end                        the program ends there, exit code 0
 //
 // The trace: "<ms> <event>" a line, UTF-8, LF; a byte as two upper-case hex digits. What the program does: create "<name>",
-// import <n> bytes, code of <n> characters, join as a sleepy end device|an end device|a router, leave, forget, open <port>,
+// import <n> bytes, code of <n> characters, add a code of <n> characters, join as a sleepy end device|an end device|a router, leave, forget, open <port>,
 // close, send <to> <port> [bytes]; what comes of it: state off|searching|child|router|leader; what the network does:
 // "network " and the step (a code as its number of characters), with " refused (...)" or " dropped (...)" when it was;
-// network took the code, network refused the code; end. Credentials and codes never show, only their lengths. An address is
+// network took the code, network refused the code; board added, board refused (another code), no board added; end. Credentials and codes never show, only their lengths. An address is
 // "board <n>" (this one is board 1), "all nodes", "all routers", or eight groups of hex digits.
 //
 // The boards' addresses are the stand-in's own: a mesh-local prefix (a unique local one, RFC 4193) of the letters "CSHARP",
@@ -73,6 +74,7 @@ __declspec(noreturn) void chipsharp_fail(const char *message);
 // The shared core's functions for its port (chipsharp_thread.c).
 void chipsharp_thread_changed(s32 state, const u8 *address);
 void chipsharp_thread_admitted(s32 taken);
+void chipsharp_thread_added(s32 what);
 void chipsharp_thread_received(const u8 *from, s32 port, const u8 *data, s32 count);
 
 // ThreadNetworkState's numbers, and ThreadRole's.
@@ -106,6 +108,7 @@ typedef enum
     STEP_UP,
     STEP_DOWN,
     STEP_ACCEPT,
+    STEP_JOINER,
     STEP_BECOME,
     STEP_MESSAGE,
     STEP_END,
@@ -119,7 +122,7 @@ typedef struct
     s32 board;                // message: who, from which of its ports, to which of this board's
     s32 from_port;
     s32 to_port;
-    u8 bytes[MESSAGE_BYTES];  // a message's, or accept's code in upper case
+    u8 bytes[MESSAGE_BYTES];  // a message's, or accept's and joiner's code in upper case
     s32 count;
 } step;
 
@@ -143,6 +146,11 @@ static u8 asked_code[CODE_MAXIMUM];
 static s32 asked_count;
 static u8 accepted_code[CODE_MAXIMUM];
 static s32 accepted_count;           // 0: nobody lets a board in
+static int adding;                   // this board lets one in
+static u8 added_code[CODE_MAXIMUM];
+static s32 added_count;
+static u8 joiner_code[CODE_MAXIMUM];
+static s32 joiner_count;             // 0: no board looks for a network that lets it in
 static s32 open_port;                // 0 with none open
 
 static u8 credentials[CREDENTIAL_BYTES];
@@ -430,7 +438,7 @@ static int same_word(const char *word, unsigned int count, const char *text)
     return i == count && text[i] == 0;
 }
 
-static const char *const step_names[] = { "keep", "up", "down", "accept", "become", "message", "end" };
+static const char *const step_names[] = { "keep", "up", "down", "accept", "joiner", "become", "message", "end" };
 static const char *const state_names[] = { "off", "searching", "child", "router", "leader" };
 
 // The number the word is, whole and in decimal; -1 for any other word, or one over 65535.
@@ -450,7 +458,7 @@ static s32 parse_number(const char *word, unsigned int count)
     return count == 0 || number > 65535 ? -1 : number;
 }
 
-// accept's code, in upper case, as ThreadNetwork.JoinWithCode takes one.
+// accept's or joiner's code, in upper case, as ThreadNetwork.JoinWithCode takes one.
 static int parse_code(const char *word, unsigned int count, step *s)
 {
     if (count < CODE_MINIMUM || count > CODE_MAXIMUM)
@@ -570,16 +578,16 @@ static int parse_step(const char *text, unsigned int count, step *s, line *why)
     }
 
     int kind = 0;
-    while (kind < 7 && !same_word(word, length, step_names[kind]))
+    while (kind < 8 && !same_word(word, length, step_names[kind]))
     {
         kind++;
     }
 
-    if (kind == 7)
+    if (kind == 8)
     {
         put(why, "there is no step \"");
         put_shown(why, word, length, 40);
-        put(why, "\" (the steps are keep, up, down, accept, become, message and end)");
+        put(why, "\" (the steps are keep, up, down, accept, joiner, become, message and end)");
         return 0;
     }
 
@@ -592,12 +600,13 @@ static int parse_step(const char *text, unsigned int count, step *s, line *why)
         return 0;
     }
 
-    if (s->kind == STEP_ACCEPT)
+    if (s->kind == STEP_ACCEPT || s->kind == STEP_JOINER)
     {
         length = next_word(text, count, &at, &word);
         if (!parse_code(word, length, s))
         {
-            put(why, "accept takes a joining code: 6 to 32 letters and digits, without I, O, Q and Z");
+            put(why, step_names[kind]);
+            put(why, " takes a joining code: 6 to 32 letters and digits, without I, O, Q and Z");
             return 0;
         }
     }
@@ -637,7 +646,7 @@ static int parse_step(const char *text, unsigned int count, step *s, line *why)
     if (next_word(text, count, &at, &word) != 0)
     {
         put(why, step_names[kind]);
-        put(why, s->kind == STEP_ACCEPT || s->kind == STEP_BECOME ? " takes nothing after that" : " takes nothing after it");
+        put(why, s->kind == STEP_ACCEPT || s->kind == STEP_JOINER || s->kind == STEP_BECOME ? " takes nothing after that" : " takes nothing after it");
         return 0;
     }
 
@@ -883,6 +892,17 @@ static const u8 *record(const u8 *data, s32 count, u8 type)
     return 0;
 }
 
+static int same_code(const u8 *a, s32 a_count, const u8 *b, s32 b_count)
+{
+    int same = a_count == b_count;
+    for (s32 i = 0; same && i < a_count; i++)
+    {
+        same = a[i] == b[i];
+    }
+
+    return same;
+}
+
 static void take(const step *s)
 {
     if (s->kind == STEP_MESSAGE)
@@ -921,6 +941,18 @@ static void take(const step *s)
         }
 
         accepted_count = s->count;
+        return;
+    }
+
+    if (s->kind == STEP_JOINER)
+    {
+        trace_number("network joiner with a code of ", s->count, " characters");
+        for (s32 i = 0; i < s->count; i++)
+        {
+            joiner_code[i] = s->bytes[i];
+        }
+
+        joiner_count = s->count;
         return;
     }
 
@@ -1047,12 +1079,7 @@ void chipsharp_thread_port_poll(void)
     }
     else if (asking && in_reach && accepted_count > 0)
     {
-        int same = asked_count == accepted_count;
-        for (s32 i = 0; same && i < asked_count; i++)
-        {
-            same = asked_code[i] == accepted_code[i];
-        }
-
+        int same = same_code(asked_code, asked_count, accepted_code, accepted_count);
         asking = 0;
         trace_text(same ? "network took the code" : "network refused the code");
         if (same)
@@ -1061,6 +1088,16 @@ void chipsharp_thread_port_poll(void)
         }
 
         chipsharp_thread_admitted(same);
+    }
+
+    if (adding && state >= STATE_CHILD && joiner_count > 0)
+    {
+        // the board that came has its answer either way, and is gone
+        int same = same_code(joiner_code, joiner_count, added_code, added_count);
+        joiner_count = 0;
+        adding = !same;
+        trace_text(same ? "board added" : "board refused (another code)");
+        chipsharp_thread_added(same ? 1 : 2);
     }
 }
 
@@ -1184,6 +1221,29 @@ void chipsharp_thread_port_admit_stop(void)
 {
     asking = 0;
     become(STATE_OFF);
+}
+
+s32 chipsharp_thread_port_add(const u8 *code, s32 count)
+{
+    trace_number("add a code of ", count, " characters");
+    for (s32 i = 0; i < count; i++)
+    {
+        added_code[i] = code[i];
+    }
+
+    added_count = count;
+    adding = 1;
+    return 1;
+}
+
+void chipsharp_thread_port_add_stop(void)
+{
+    if (adding)
+    {
+        trace_text("no board added");
+    }
+
+    adding = 0;
 }
 
 s32 chipsharp_thread_port_open(s32 port)

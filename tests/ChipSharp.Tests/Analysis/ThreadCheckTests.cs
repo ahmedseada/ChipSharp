@@ -19,7 +19,7 @@ public sealed class ThreadCheckTests
 {
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
-    /// <summary>A program that uses each of ThreadNetwork's members once: 17 places.</summary>
+    /// <summary>A program that uses each of ThreadNetwork's members once: 18 places.</summary>
     private const string Uses = """
         using System;
         using ChipSharp.Hardware;
@@ -37,6 +37,7 @@ public sealed class ThreadCheckTests
                 on = ThreadNetwork.Create("Workshop");
                 on = ThreadNetwork.Join();
                 on = ThreadNetwork.JoinWithCode(text[..8]);
+                on = ThreadNetwork.AddWithCode(text[..8]);
                 on = ThreadNetwork.Import(text);
                 got = ThreadNetwork.Export(text);
                 ThreadNetwork.Forget();
@@ -66,7 +67,7 @@ public sealed class ThreadCheckTests
 
         Assert.True(analysis.IsSupported, analysis.Summary);
         Assert.Empty(analysis.Warnings);                             // text that comes in at run time gives none
-        Assert.Equal(["ThreadCreate", "ThreadJoin", "ThreadJoinWithCode", "ThreadHasNetwork", "ThreadImport", "ThreadExport",
+        Assert.Equal(["ThreadCreate", "ThreadJoin", "ThreadJoinWithCode", "ThreadAddWithCode", "ThreadHasNetwork", "ThreadImport", "ThreadExport",
                 "ThreadForget", "ThreadLeave", "ThreadState", "ThreadAddress", "ThreadOpen", "ThreadClose", "ThreadSend",
                 "ThreadReceive", "ThreadSender", "ThreadSenderPort", "ThreadError"],
             HardwareContract.For(description).Where(f => f.Guard == "thread").Select(f => f.Name["ChipSharp_Runtime_".Length..]));
@@ -79,7 +80,7 @@ public sealed class ThreadCheckTests
         var contract = HardwareContract.Functions.Where(f => f.Guard == "thread").ToList();
         var declared = HardwareHeader.Functions(HardwareHeader.Text).Where(f => f.Guard == "thread").ToList();
 
-        Assert.Equal(17, contract.Count);
+        Assert.Equal(18, contract.Count);
         Assert.Equal(contract.Select(f => (f.Name, f.Returns, f.Section, f.Reentrant)),
             declared.Select(f => (f.Name, f.Returns, f.Section, f.Reentrant)));
         Assert.All(contract.Zip(declared), pair => Assert.Equal(pair.First.Parameters, pair.Second.Parameters));
@@ -273,7 +274,7 @@ public sealed class ThreadCheckTests
         Assert.False(analysis.IsSupported);
         var line = Assert.Single(analysis.Groups).Line;
         Assert.StartsWith($"ChipSharp.Hardware.ThreadNetwork is the native code's only, and this build of the target '{target}' " +
-            "is for the interpreter: 17 places in Program.Main", line);
+            "is for the interpreter: 18 places in Program.Main", line);
         Assert.Contains("--engine native", line, StringComparison.Ordinal);
         Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load("host"), "native").IsSupported);
     }
@@ -340,6 +341,20 @@ public sealed class ThreadCheckTests
         Assert.DoesNotContain("J01NME", line, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("", "ThreadNetwork.AddWithCode(\"J01NME\");")]
+    [InlineData("const string Code = \"J01NME\";", "ThreadNetwork.AddWithCode(Code, 10_000);")]
+    public void Another_boards_joining_code_written_in_the_program_gets_a_warning_of_its_own(string field, string statements)
+    {
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Program(field, statements)), Targets.Load("host"));
+
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        var line = Assert.Single(analysis.WarningGroups).Line;
+        Assert.StartsWith("ThreadNetwork.AddWithCode gets a joining code written in the program: 1 place in Program.Main", line);
+        Assert.Contains("Type in the new board's own code at the console instead", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("J01NME", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Text_typed_in_at_run_time_and_a_networks_name_get_no_warning()
     {
@@ -351,7 +366,7 @@ public sealed class ThreadCheckTests
                 text[length++] = (char)c;
             }
 
-            if (!ThreadNetwork.Import(text[..length]) && !ThreadNetwork.JoinWithCode(text[..length]))
+            if (!ThreadNetwork.Import(text[..length]) && !ThreadNetwork.JoinWithCode(text[..length]) && !ThreadNetwork.AddWithCode(text[..length]))
             {
                 ThreadNetwork.Create("Workshop");
             }

@@ -41,6 +41,11 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
         }
 
         Console.WriteLine();
+
+        """ + Echo;
+
+    /// <summary>The first board's rest: each message back to whoever sent it.</summary>
+    private const string Echo = """
         Span<byte> data = stackalloc byte[64];
         while (true)
         {
@@ -76,6 +81,11 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
         while (count <= 40 || !ThreadNetwork.Import(text[..count]));
 
         Console.WriteLine($"join {ThreadNetwork.Join(ThreadRole.ROLE)} {ThreadNetwork.Error}");
+
+        """ + Ask;
+
+    /// <summary>The second board's rest: ten messages to everyone, and how many came back.</summary>
+    private const string Ask = """
         Span<byte> data = stackalloc byte[20];
         var sent = 0;
         var back = 0;
@@ -101,21 +111,64 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
         Console.WriteLine($"sent {sent}, answers {back}, connected {ThreadNetwork.IsConnected}");
         """;
 
-    [ThreadRenodeFact]
-    public Task Two_boards_talk_the_second_a_router_that_joined_with_the_firsts_credentials() => TwoBoardsAsync("Router", "a router");
+    /// <summary>Makes a network and lets one board in by its code; then as <see cref="First"/>.</summary>
+    private const string Adds = """
+        using System;
+        using ChipSharp.Hardware;
+
+        ThreadNetwork.Open(5683);
+        Console.WriteLine($"create {ThreadNetwork.Create("ChipSharp")} {ThreadNetwork.Error} {ThreadNetwork.State}");
+        Console.WriteLine($"add {ThreadNetwork.AddWithCode("J01NME", 60_000)} {ThreadNetwork.Error}");
+
+        """ + Echo;
+
+    /// <summary>Joins by that code, and nothing else of the network's is given to it; then as <see cref="Second"/>.</summary>
+    private const string Joins = """
+        using System;
+        using ChipSharp.Hardware;
+
+        ThreadNetwork.Open(5683);
+        Console.WriteLine($"join {ThreadNetwork.JoinWithCode("J01NME", ThreadRole.EndDevice, 60_000)} {ThreadNetwork.Error}");
+
+        """ + Ask;
 
     [ThreadRenodeFact]
-    public Task Two_boards_talk_the_second_an_end_device() => TwoBoardsAsync("EndDevice", "an end device");
+    public Task Two_boards_talk_the_second_a_router_that_joined_with_the_firsts_credentials() => JoinedAsync("Router", "a router");
 
-    private async Task TwoBoardsAsync(string role, string built)
+    [ThreadRenodeFact]
+    public Task Two_boards_talk_the_second_an_end_device() => JoinedAsync("EndDevice", "an end device");
+
+    private async Task JoinedAsync(string role, string built)
     {
-        var first = Build(First, "First", "a router");
-        var second = Build(Second.Replace("ROLE", role, StringComparison.Ordinal), "Second", built);
+        var (one, two) = await TwoBoardsAsync(Build(First, "First", "a router"),
+            Build(Second.Replace("ROLE", role, StringComparison.Ordinal), "Second", built), 20_000);
+
+        Assert.StartsWith("create True None Leader\r\n", one, StringComparison.Ordinal);
+        Assert.Equal("join True None\r\nsent 10, answers 10, connected True\r\n", two);
+    }
+
+    /// <summary>One code on both boards and nothing else: AddWithCode on the first, JoinWithCode on the second, and they talk.</summary>
+    [ThreadRenodeFact]
+    public async Task One_board_adds_another_by_its_code_and_they_talk()
+    {
+        var (one, two) = await TwoBoardsAsync(Build(Adds, "Adds", "a router that adds boards by code too"),
+            Build(Joins, "Joins", "an end device that joins by code too"), 40_000);
+
+        Assert.Equal("create True None Leader\r\nadd True None\r\n", one);
+        Assert.Equal("join True None\r\nsent 10, answers 10, connected True\r\n", two);
+    }
+
+    /// <summary>
+    /// Runs two boards on one air for <paramref name="milliseconds"/> of their time: what each said. Joining takes a second,
+    /// and 7 in about one run of 50, when OpenThread finds no router at its first look and looks again: the time has room for it.
+    /// </summary>
+    private async Task<(string First, string Second)> TwoBoardsAsync(string first, string second, int milliseconds)
+    {
         var said = Path.Combine(_scratch, "second.txt");
         var folder = Path.Combine(_scratch, "renode");
 
         // the second board on the same air, its console's input the first one's output (a wire from TX to RX)
-        var run = await RenodeRun.RunAsync(new RenodeOptions(Machine(folder), first, 12_000)
+        var run = await RenodeRun.RunAsync(new RenodeOptions(Machine(folder), first, milliseconds)
         {
             Commands =
             [
@@ -132,9 +185,7 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
         var answers = await File.ReadAllTextAsync(said);
         output.WriteLine(Credentials().Replace(run.Text(), "(credentials)"));
         output.WriteLine(answers);
-
-        Assert.StartsWith("create True None Leader\r\n", run.Text(), StringComparison.Ordinal);
-        Assert.Equal("join True None\r\nsent 10, answers 10, connected True\r\n", answers);
+        return (run.Text(), answers);
     }
 
     /// <summary>

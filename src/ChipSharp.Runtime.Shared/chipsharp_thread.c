@@ -16,7 +16,8 @@
 //   the one network        a board keeps one: Create, JoinWithCode and Import give 0 while it keeps a network, so a program
 //                          that starts with one of them never replaces it after a restart
 //   the waits              Create, Join and JoinWithCode look at the state again and again until it is what they wait for
-//                          or their time is over; the port says what the time is and how to wait
+//                          or their time is over, and AddWithCode at what became of its code; the port says what the time
+//                          is and how to wait
 //   the credentials        an active operational dataset's TLVs, 254 bytes at most (OpenThread's include/openthread/dataset.h,
 //                          OT_OPERATIONAL_DATASET_MAX_LENGTH), checked here as far as OpenThread's own IsCommissioned and
 //                          ValidateTlvs do (src/core/meshcop/dataset_manager.cpp, dataset.cpp): each record whole, none
@@ -53,6 +54,11 @@
 //                                             answers (chipsharp_thread_admitted) or chipsharp_thread_port_admit_stop: 1, or 0
 //                                             when the radio did not start
 //   chipsharp_thread_port_admit_stop()        that search over, the radio off
+//   chipsharp_thread_port_add(code, n)        in the network: a board with this joining code is let into it from now on, until
+//                                             chipsharp_thread_port_add_stop: 1, or 0 when that did not start. What comes of
+//                                             it, chipsharp_thread_added says
+//   chipsharp_thread_port_add_stop()          no board is let in any more. One that just got the credentials gets the rest of
+//                                             its answers first
 //   chipsharp_thread_port_open(port)          messages to this UDP port come from now on: 1, or 0 when it is not free
 //   chipsharp_thread_port_close()             they do not any more
 //   chipsharp_thread_port_send(to, port,      these bytes from the open port to that address (16 bytes) and port: 1 once they
@@ -66,6 +72,9 @@
 //                                             looked at while it is not connected)
 //   chipsharp_thread_admitted(taken)          the network answered the joining code: 1, and the board keeps the credentials it
 //                                             got; or 0, it did not take it
+//   chipsharp_thread_added(what)              between chipsharp_thread_port_add and its stop: 1, a board with the code got the
+//                                             network's credentials; 2, one came and did not get them, its code is another
+//                                             one; 3, the network does not let this board add any, another one does
 //   chipsharp_thread_received(from, port,     a message came to the open port from that address (16 bytes) and port
 //       data, count)
 
@@ -88,6 +97,8 @@ s32 chipsharp_thread_port_start(s32 role);
 void chipsharp_thread_port_stop(void);
 s32 chipsharp_thread_port_admit(const u8 *code, s32 count);
 void chipsharp_thread_port_admit_stop(void);
+s32 chipsharp_thread_port_add(const u8 *code, s32 count);
+void chipsharp_thread_port_add_stop(void);
 s32 chipsharp_thread_port_open(s32 port);
 void chipsharp_thread_port_close(void);
 s32 chipsharp_thread_port_send(const u8 *to, s32 port, const u8 *data, s32 count);
@@ -116,6 +127,12 @@ void chipsharp_thread_port_unlock(void);
 #define ERROR_IN_USE 8
 #define ERROR_BUSY 9
 #define ERROR_FAILED 10
+
+// What chipsharp_thread_added says.
+#define ADDED_NONE 0
+#define ADDED_ONE 1
+#define ADDED_REFUSED 2
+#define ADDED_BUSY 3
 
 #define ADDRESS_BYTES 16
 #define CREDENTIAL_BYTES 254
@@ -147,9 +164,10 @@ static s32 role = ROLE_NONE;      // the one asked for; none while the radio is 
 static s32 open_port;             // 0 with none open
 static s32 error;
 
-// The port may write these two from another task while the program reads them: only with __atomic_load_n and __atomic_store_n.
+// The port may write these three from another task while the program reads them: only with __atomic_load_n and __atomic_store_n.
 static s32 state;                 // as the port last said
 static s32 answer;                // to the joining code: 0 none yet, 1 taken, 2 refused
+static s32 added;                 // what came of adding a board: 0 nothing yet, or what chipsharp_thread_added said last
 static u8 address[ADDRESS_BYTES];
 static u8 shown[ADDRESS_BYTES];   // the address as it was when the program asked for its part 0
 
@@ -358,6 +376,49 @@ s32 ChipSharp_Runtime_ThreadJoinWithCode(const u8 *code, s32 code_count, s32 wan
     return join(wanted, start, timeout);
 }
 
+s32 ChipSharp_Runtime_ThreadAddWithCode(const u8 *code, s32 code_count, s32 timeout)
+{
+    begin();
+    if (chipsharp_thread_port_credentials(0) == 0)
+    {
+        return done(ERROR_NO_NETWORK);
+    }
+
+    if (!connected())
+    {
+        return done(ERROR_NOT_CONNECTED);
+    }
+
+    if (code_count < CODE_MINIMUM || code_count > CODE_MAXIMUM)
+    {
+        return done(ERROR_BAD_CODE);
+    }
+
+    u32 start = chipsharp_thread_port_now();
+    __atomic_store_n(&added, ADDED_NONE, __ATOMIC_RELAXED);
+    if (!chipsharp_thread_port_add(code, code_count))
+    {
+        return done(ERROR_FAILED);
+    }
+
+    // a board with another code ends nothing: the one that is meant may still come
+    s32 what = ADDED_NONE;
+    s32 inside = 1;
+    while (what != ADDED_ONE && what != ADDED_BUSY && inside && !time_is_over(start, timeout))
+    {
+        chipsharp_thread_port_wait();
+        inside = connected();
+        what = __atomic_load_n(&added, __ATOMIC_RELAXED);
+    }
+
+    chipsharp_thread_port_add_stop();
+    what = __atomic_load_n(&added, __ATOMIC_RELAXED); // the last word: a board may have come in the last moment
+    return done(what == ADDED_ONE ? ERROR_NONE
+        : what == ADDED_BUSY ? ERROR_BUSY
+        : !inside ? ERROR_NOT_CONNECTED
+        : what == ADDED_REFUSED ? ERROR_CODE_REFUSED : ERROR_TIMEOUT);
+}
+
 s32 ChipSharp_Runtime_ThreadImport(const u8 *credentials, s32 count)
 {
     begin();
@@ -550,6 +611,11 @@ void chipsharp_thread_changed(s32 now, const u8 *own)
 void chipsharp_thread_admitted(s32 taken)
 {
     __atomic_store_n(&answer, taken ? 1 : 2, __ATOMIC_RELAXED);
+}
+
+void chipsharp_thread_added(s32 what)
+{
+    __atomic_store_n(&added, what, __ATOMIC_RELAXED);
 }
 
 void chipsharp_thread_received(const u8 *from, s32 port, const u8 *data, s32 count)

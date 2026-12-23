@@ -97,6 +97,7 @@
     <EmbeddedResource Include="sdkconfig.thread.router" LogicalName="sdkconfig.thread.router" />
     <EmbeddedResource Include="sdkconfig.thread.end" LogicalName="sdkconfig.thread.end" />
     <EmbeddedResource Include="sdkconfig.thread.codes" LogicalName="sdkconfig.thread.codes" />
+    <EmbeddedResource Include="sdkconfig.thread.adds" LogicalName="sdkconfig.thread.adds" />
     <EmbeddedResource Include="sdkconfig.thread.alone" LogicalName="sdkconfig.thread.alone" />
     <EmbeddedResource Include="sdkconfig.thread.shared" LogicalName="sdkconfig.thread.shared" />
     <!-- Zigbee (the ESP32-C6's IEEE 802.15.4 radio): the core every radio shares, with the PC's stand-in; its port over

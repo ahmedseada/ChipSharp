@@ -1,0 +1,8 @@
+# A program that uses ThreadNetwork.AddWithCode: OpenThread's commissioner (components/openthread/Kconfig,
+# OPENTHREAD_COMMISSIONER, "checks the pre-shared key from a joining device"), with the joiner's key exchange, EC-JPAKE over
+# DTLS (sdkconfig.thread.codes). A call lets one board in, so one code is enough (OPENTHREAD_COMM_MAX_JOINER_ENTRIES)
+CONFIG_OPENTHREAD_COMMISSIONER=y
+CONFIG_OPENTHREAD_COMM_MAX_JOINER_ENTRIES=1
+CONFIG_MBEDTLS_SSL_PROTO_DTLS=y
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECJPAKE=y
+CONFIG_MBEDTLS_ECJPAKE_C=y

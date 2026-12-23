@@ -192,6 +192,71 @@ public sealed class ThreadHostTests : IDisposable
         Assert.DoesNotContain("wrkshp", run.TraceText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// The other side of a joining code: one board a call, whichever comes with the code, and why none did. That another board
+    /// adds one at the moment (Busy) is the simulated radio's to show (ThreadSimulationTests).
+    /// </summary>
+    [PcTheory]
+    [InlineData("host")]
+    [InlineData("host-c")]
+    public async Task A_board_is_added_by_its_code_or_the_reason_said(string target)
+    {
+        var run = await RunAsync("""
+            Console.WriteLine($"{ThreadNetwork.AddWithCode("WRKSHP01")} {(int)ThreadNetwork.Error}");
+            ThreadNetwork.Create("Workshop");
+            ThreadNetwork.Leave();
+            Console.WriteLine($"{ThreadNetwork.AddWithCode("WRKSHP01")} {(int)ThreadNetwork.Error}");
+            ThreadNetwork.Join(ThreadRole.Router);
+            ReadOnlySpan<string> wrong = ["", "ABCDE", "ABCDEFGHJKLMNPRSTUVWXY0123456789A", "ABCDEI", "ABC-DEF"];
+            foreach (var code in wrong)
+            {
+                Console.WriteLine($"{ThreadNetwork.AddWithCode(code)} {(int)ThreadNetwork.Error}");
+            }
+
+            Console.WriteLine($"{ThreadNetwork.AddWithCode("WRKSHP01", 50)} {(int)ThreadNetwork.Error}");
+            Show("nobody");
+            Console.WriteLine($"{ThreadNetwork.AddWithCode("  wrkshp01\r\n", 100)} {(int)ThreadNetwork.Error}");
+            Show("another");
+            Console.WriteLine($"{ThreadNetwork.AddWithCode("WRKSHP01")} {(int)ThreadNetwork.Error}");
+            Show("added");
+            """, "Add", target, """
+            100 joiner WRKSHP02
+            200 joiner WRKSHP02
+            210 joiner wrkshp01
+            """);
+
+        Assert.Equal($"""
+            False 2
+            False 7
+            {string.Concat(Enumerable.Repeat("False 5\n", 5))}False 1
+            nobody: 4 True True Timeout {Board}1
+            False 6
+            another: 4 True True CodeRefused {Board}1
+            True 0
+            added: 4 True True None {Board}1
+
+            """.ReplaceLineEndings("\n"), run.Output);
+        Assert.Equal(["add a code of 8 characters", "no board added", "add a code of 8 characters", "network joiner with a code of 8 characters",
+            "board refused (another code)", "no board added", "add a code of 8 characters", "network joiner with a code of 8 characters",
+            "board refused (another code)", "network joiner with a code of 8 characters", "board added"],
+            run.Events.SkipWhile(line => !line.StartsWith("add", StringComparison.Ordinal)));
+        Assert.DoesNotContain("wrkshp", run.TraceText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [PcTheory]
+    [InlineData("host")]
+    [InlineData("host-c")]
+    public async Task A_program_that_stops_being_connected_while_it_adds_a_board_is_told(string target)
+    {
+        var run = await RunAsync("""
+            ThreadNetwork.Join();
+            Console.WriteLine($"{ThreadNetwork.AddWithCode("WRKSHP01", 5000)} {(int)ThreadNetwork.Error}");
+            """, "AddLost", target, "0 keep\n0 up\n50 down\n");
+
+        Assert.Equal("False 7\n", run.Output);
+        Assert.Equal(["add a code of 8 characters", "network down", "state searching", "no board added"], run.Events.TakeLast(4));
+    }
+
     [PcTheory]
     [InlineData("host")]
     [InlineData("host-c")]
@@ -408,13 +473,15 @@ public sealed class ThreadHostTests : IDisposable
         ("-1 up", 1, "it does not start with a time"),
         ("\n# a comment\n5", 3, "it has a time and no step"),
         ("1234567890123456789 up", 1, "its time is not a whole number"),
-        ("5 connect", 1, "there is no step \"connect\" (the steps are keep, up, down, accept, become, message and end)"),
+        ("5 connect", 1, "there is no step \"connect\" (the steps are keep, up, down, accept, joiner, become, message and end)"),
         ("5 up\r\n4 down\r\n", 2, "its time is before the step above's: the steps go in order"),
         ("1 keep", 1, "keep says what the board kept before this run, so its time is 0"),
         ("5 up now", 1, "up takes nothing after it"),
         ("5 accept", 1, "accept takes a joining code: 6 to 32 letters and digits, without I, O, Q and Z"),
         ("5 accept ABCDEO", 1, "accept takes a joining code"),
         ("5 accept ABCDEF GH", 1, "accept takes nothing after that"),
+        ("5 joiner ABCDEO", 1, "joiner takes a joining code: 6 to 32 letters and digits, without I, O, Q and Z"),
+        ("5 joiner ABCDEF GH", 1, "joiner takes nothing after that"),
         ("5 become searching", 1, "become takes child, router or leader"),
         ("5 become router 2", 1, "become takes nothing after that"),
         ("5 message", 1, "message takes a board's number, 2 to 254"),

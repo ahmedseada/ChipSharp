@@ -18,8 +18,9 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it runs</b>: on the ESP32-C6, on the chip's own radio through ESP-IDF's OpenThread (a program that uses
-/// ThreadNetwork is built as an ESP-IDF app by itself), not yet tried on a real board; and on the PC (<c>-t host</c> and
+/// <b>Where it runs</b>: on the ESP32-C6 through ESP-IDF's OpenThread (a program that uses ThreadNetwork is built as an
+/// ESP-IDF app by itself) and on the nRF52840 through OpenThread's own sources, each on the chip's own radio and neither yet
+/// tried on a real board; and on the PC (<c>-t host</c> and
 /// <c>host-c</c>, on Windows and on Linux) as a stand-in: nothing is on the air, a script plays the network (the environment
 /// variable <c>CHIPSHARP_THREAD_SCRIPT</c>) and a trace says what the program and the network did
 /// (<c>CHIPSHARP_THREAD_TRACE</c>). <c>chipsharp check</c> refuses ThreadNetwork on every other target and says why
@@ -28,10 +29,10 @@ namespace ChipSharp.Hardware;
 /// <para>
 /// <b>The network's keys never belong in a program's source.</b> <see cref="Create"/> makes them on the board,
 /// <see cref="Import"/> takes them as text someone types or pastes in once, and <see cref="JoinWithCode"/> takes the code on
-/// a device's label. The board keeps them, so each is needed once: <see cref="HasNetwork"/> is true after a restart.
-/// <c>chipsharp check</c> warns where Import or JoinWithCode gets a text written in the program. Whoever has the credentials
-/// can join the network, read every message in it and send any: treat them as a password. The flash they are kept in is not
-/// encrypted, so whoever holds the board can read them.
+/// a device's label, which another board gives <see cref="AddWithCode"/>. The board keeps them, so each is needed once:
+/// <see cref="HasNetwork"/> is true after a restart. <c>chipsharp check</c> warns where Import, JoinWithCode or AddWithCode
+/// gets a text written in the program. Whoever has the credentials can join the network, read every message in it and send
+/// any: treat them as a password. The flash they are kept in is not encrypted, so whoever holds the board can read them.
 /// </para>
 /// <para>
 /// A board keeps one network and opens one UDP port. Messages that come wait in a small queue (2 KB: each takes its bytes and
@@ -91,8 +92,8 @@ public static class ThreadNetwork
 
     /// <summary>
     /// Joins a network that lets this board in by its joining code (6 to 32 letters and digits, without I, O, Q and Z; lower
-    /// case is taken as upper case): someone gives the network the same code meanwhile, in a border router's app say. The board
-    /// keeps the credentials it gets, and is in the network when this is true; after a restart <see cref="Join"/> is enough.
+    /// case is taken as upper case): someone gives the network the same code meanwhile, another board with
+    /// <see cref="AddWithCode"/> or a border router's app. The board keeps the credentials it gets, and is in the network when this is true; after a restart <see cref="Join"/> is enough.
     /// </summary>
     /// <remarks>
     /// Read the code from where each board has its own, typed in once, and not from the program's source. False, with
@@ -104,6 +105,24 @@ public static class ThreadNetwork
     /// </remarks>
     public static bool JoinWithCode(ReadOnlySpan<char> code, ThreadRole role = ThreadRole.EndDevice,
         int timeoutMilliseconds = 60_000) => throw ChipOnly.Method("ThreadNetwork.JoinWithCode");
+
+    /// <summary>
+    /// Lets one board into the network this board is in, by its joining code: the other board calls <see cref="JoinWithCode"/>
+    /// with the same code meanwhile (the same letters and digits as there). True once it has the network's credentials, which it
+    /// keeps; whether it then got into the network, its own JoinWithCode says.
+    /// </summary>
+    /// <remarks>
+    /// Nobody gets in before the call or after it, and each call lets one board in: call it again for the next. Any member can,
+    /// an end device too. The code never goes over the air; read it in once, and not from the program's source. False, with
+    /// <see cref="Error"/>: <see cref="ThreadError.NoNetwork"/> or <see cref="ThreadError.NotConnected"/> when this board is in
+    /// none (Create or Join comes first), <see cref="ThreadError.BadCode"/>, <see cref="ThreadError.Busy"/> when another board or
+    /// an app is adding boards to the network now (one at a time can), and after <paramref name="timeoutMilliseconds"/> (two
+    /// minutes, unless the call says: time to go to the other board) <see cref="ThreadError.CodeRefused"/> when a board came with
+    /// another code, or <see cref="ThreadError.Timeout"/> when none came. The program waits here meanwhile, and messages that
+    /// come wait for it. A timeout of 0 or less stops the program with an <see cref="ArgumentOutOfRangeException"/>'s message.
+    /// </remarks>
+    public static bool AddWithCode(ReadOnlySpan<char> code, int timeoutMilliseconds = 120_000) =>
+        throw ChipOnly.Method("ThreadNetwork.AddWithCode");
 
     /// <summary>
     /// Keeps the network whose credentials are <paramref name="credentials"/>, the text another board's <see cref="Export"/> or a
@@ -193,7 +212,7 @@ public static class ThreadNetwork
         throw ChipOnly.Method("ThreadNetwork.Receive");
 
     /// <summary>
-    /// Why the last call that can fail did (Create, Join, JoinWithCode, Import, Export, Open, Send);
+    /// Why the last call that can fail did (Create, Join, JoinWithCode, AddWithCode, Import, Export, Open, Send);
     /// <see cref="ThreadError.None"/> when it did what it was asked.
     /// </summary>
     public static ThreadError Error => throw ChipOnly.Method("ThreadNetwork.Error");

@@ -90,6 +90,68 @@ public sealed class ThreadSimulationTests
     }
 
     [OpenThreadFact]
+    public async Task A_board_adds_another_by_its_code_and_nobody_after_that()
+    {
+        await using var air = new Air();
+        var (first, second, third) = (await air.RouterBoardAsync(1), await air.EndDeviceBoardAsync(2), await air.EndDeviceBoardAsync(3));
+        Assert.Equal("0 2", await first.AskAsync("add J01NME 1000"));
+        var credentials = Records(await first.CreateAsync());
+        Assert.Equal("0 5", await first.AskAsync("add J01N 1000"));
+
+        var adding = first.AskAsync("add J01NME 90000");
+        Assert.Equal("1 0", await second.AskAsync("code J01NME 1 90000"));
+        Assert.Equal("1 0", await adding);
+        Assert.Equal(credentials, Records(await second.ExportAsync()));
+        Assert.Equal(Child, await second.AskAsync("state"));
+
+        // the call is over, and nobody gets in any more
+        Assert.Equal(("0 1", "0"), (await third.AskAsync("code J01NME 1 10000"), await third.AskAsync("has")));
+
+        // a board with another code is told so, and the one that adds waits on for the right one until its time is over
+        adding = first.AskAsync("add J01NME 25000");
+        Assert.Equal("0 6", await third.AskAsync("code WR0NGC0DE 1 20000"));
+        Assert.Equal("0 6", await adding);
+        adding = first.AskAsync("add J01NME 90000");
+        Assert.Equal("0 6", await third.AskAsync("code WR0NGC0DE 1 60000"));
+        Assert.Equal("1 0", await third.AskAsync("code J01NME 0 90000"));
+        Assert.Equal("1 0", await adding);
+
+        // nobody came at all; and a board that left its network adds none
+        Assert.Equal("0 1", await first.AskAsync("add J01NME 3000"));
+        Assert.Equal((Leader, "done"), (await first.AskAsync("state"), await first.AskAsync("leave")));
+        Assert.Equal("0 7", await first.AskAsync("add J01NME 3000"));
+    }
+
+    /// <summary>
+    /// The leader has one commissioner at a time (OpenThread's src/core/meshcop/meshcop_leader.cpp), and knows two of the same
+    /// name for one: the boards' names are their own (chipsharp_thread_openthread.c), so the second is refused, and not the
+    /// first one ended.
+    /// </summary>
+    [OpenThreadFact]
+    public async Task While_one_board_adds_another_is_busy_and_an_end_device_adds_too()
+    {
+        await using var air = new Air();
+        var (first, second, third) = (await air.RouterBoardAsync(1), await air.RouterBoardAsync(2), await air.EndDeviceBoardAsync(3));
+        await second.JoinAsync(await first.CreateAsync(), EndDevice);
+
+        // the end device has the role, and the network's own leader is refused
+        var adding = second.AskAsync("add J01NME 90000");
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        Assert.Equal("0 9", await first.AskAsync("add J01NME 90000"));
+        Assert.Equal("1 0", await third.AskAsync("code J01NME 1 90000"));
+        Assert.Equal("1 0", await adding);
+        Assert.Equal((Child, Leader), (await second.AskAsync("state"), await first.AskAsync("state")));
+
+        // the role is free again once the leader heard that the first is done with it
+        Assert.Equal("done", await first.AskAsync("wait 2000"));
+        Assert.Equal("0 1", await first.AskAsync("add J01NME 3000"));
+
+        // someone's app adds boards: a ChipSharp board is refused beside it as well
+        Assert.Equal("1 0", await first.AskAsync("admit J01NME"));
+        Assert.Equal("0 9", await second.AskAsync("add J01NME 90000"));
+    }
+
+    [OpenThreadFact]
     public async Task A_network_outlives_a_power_cut_of_each_board()
     {
         await using var air = new Air();

@@ -704,6 +704,13 @@ method with some 64 bytes of variables on the stack, and a struct of 65 bytes or
   themselves. A new example, `nrf52840-thread-button`, whose boards can share a network with `esp32c6-thread-button`'s. Two
   emulated boards talk to each other in Renode. Not yet tried on a real board. Programs that do not use it are unchanged
   (docs/hardware/thread.md, On the nRF52840; THIRD-PARTY-NOTICES.txt, entries 30 to 33).
+- `ThreadNetwork.AddWithCode` (new): a board in a Thread network lets one new board in, by the code that board's
+  `JoinWithCode` has, so two boards need nothing in common but a code typed into both, and no border router and no copied
+  credentials. One board for each call; `false` with `Timeout`, `CodeRefused` or `Busy` (another board or an app is adding
+  boards now) says why. On the ESP32-C6, the nRF52840 and, as a stand-in, the PC, whose script has a new step, `joiner`.
+  `chipsharp check` warns of a code written in the program. Two emulated nRF52840 boards with nothing else in common join and talk
+  in Renode. Not yet tried on a real board. Programs that do not call it are unchanged (docs/hardware/thread.md, "Two boards,
+  one code").
 - Zigbee, the radio network of many homes' lamps and sensors, on the ESP32-C6 and on the PC (new): `Zigbee` makes the board
   one or more of its standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
   install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the

@@ -10,21 +10,26 @@ namespace ChipSharp.Abstractions;
 /// (<see cref="Of"/>).
 /// </summary>
 /// <param name="Router">
-/// The OpenThread that can carry other boards' messages and lead a network (ESP-IDF's OPENTHREAD_FTD), which Create and
-/// ThreadRole.Router need; false for the smaller one of end devices (OPENTHREAD_MTD).
+/// The OpenThread that can carry other boards' messages and lead a network (ESP-IDF's OPENTHREAD_FTD), which Create,
+/// ThreadRole.Router and AddWithCode need; false for the smaller one of end devices (OPENTHREAD_MTD).
 /// </param>
 /// <param name="Codes">OpenThread's joiner, with the DTLS and the EC-JPAKE it needs, which JoinWithCode alone uses.</param>
-public sealed record EspIdfThread(bool Router, bool Codes)
+/// <param name="Adds">
+/// OpenThread's commissioner, with the same DTLS and EC-JPAKE, which AddWithCode alone uses. Only a router's OpenThread has one
+/// (its src/core/meshcop/commissioner.cpp), so a program with it has <paramref name="Router"/> too, whatever its role.
+/// </param>
+public sealed record EspIdfThread(bool Router, bool Codes, bool Adds = false)
 {
     private const string Create = "ChipSharp.Runtime.ThreadCreate";
     private const string Join = "ChipSharp.Runtime.ThreadJoin";
     private const string JoinWithCode = "ChipSharp.Runtime.ThreadJoinWithCode";
+    private const string AddWithCode = "ChipSharp.Runtime.ThreadAddWithCode";
 
     /// <summary>What the library's ThreadNetwork starts its functions' names with: the C# methods that pass a role on.</summary>
     private const string Library = "ChipSharp.Library.ThreadNetwork.";
 
     /// <summary>All of it: what a target's copy has that no program was looked at for.</summary>
-    public static EspIdfThread Whole { get; } = new(true, true);
+    public static EspIdfThread Whole { get; } = new(true, true, true);
 
     /// <summary>
     /// What <paramref name="module"/> needs. A role that is not a constant where the program gives it (a variable, a parameter
@@ -33,8 +38,9 @@ public sealed record EspIdfThread(bool Router, bool Codes)
     public static EspIdfThread UsedBy(TirModule module)
     {
         ArgumentNullException.ThrowIfNull(module);
-        return new EspIdfThread(Calls(Create) || EspIdfRoles.MayBeRouter(module, [Join, JoinWithCode], Library),
-            Calls(JoinWithCode));
+        return new EspIdfThread(
+            Calls(Create) || Calls(AddWithCode) || EspIdfRoles.MayBeRouter(module, [Join, JoinWithCode], Library),
+            Calls(JoinWithCode), Calls(AddWithCode));
 
         bool Calls(string name) => module.Functions.SelectMany(function => function.Blocks)
             .SelectMany(block => block.Instructions).OfType<TirCall>().Any(call => call.Callee.Name == name);
@@ -45,12 +51,12 @@ public sealed record EspIdfThread(bool Router, bool Codes)
     {
         ArgumentNullException.ThrowIfNull(target);
         bool Has(string part) => target.Setting($"{EspIdfBuild.Key}.thread.{part}") is not "false";
-        return new EspIdfThread(Has("router"), Has("codes"));
+        return new EspIdfThread(Has("router"), Has("codes"), Has("adds"));
     }
 
     /// <summary>
     /// Writes it into <paramref name="target"/>, a copy <see cref="EspIdfBuild.On"/> made for a program that uses
-    /// ThreadNetwork: <c>"espIdf.thread": { "router": false, "codes": false }</c>.
+    /// ThreadNetwork: <c>"espIdf.thread": { "router": false, "codes": false, "adds": false }</c>.
     /// </summary>
     public void Mark(TargetDescription target)
     {
@@ -61,6 +67,9 @@ public sealed record EspIdfThread(bool Router, bool Codes)
         }
 
         // as text, the way a target's settings are read
-        block["thread"] = new JsonObject { ["router"] = Router ? "true" : "false", ["codes"] = Codes ? "true" : "false" };
+        block["thread"] = new JsonObject
+        {
+            ["router"] = Router ? "true" : "false", ["codes"] = Codes ? "true" : "false", ["adds"] = Adds ? "true" : "false",
+        };
     }
 }
