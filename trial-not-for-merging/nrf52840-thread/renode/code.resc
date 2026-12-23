@@ -1,0 +1,37 @@
+include @{HERE}/renode/ThreadPpi.cs
+include @{HERE}/renode/ThreadTimer.cs
+include @{HERE}/renode/ThreadRadio.cs
+include @{HERE}/renode/stack.py
+emulation CreateIEEE802_15_4Medium "air"
+mach create "a"
+machine LoadPlatformDescription @{WORK}/board.repl
+sysbus LoadELF @{WORK}/img/two_a-ftdjcomm/two_a.elf
+cpu VectorTableOffset 0x26000
+connector Connect sysbus.radio air
+uart0 CreateFileBackend @{WORK}/{CASE}_a.txt true
+logLevel 3
+mach create "b"
+machine LoadPlatformDescription @{WORK}/board.repl
+sysbus LoadELF @{WORK}/img/{B}.elf
+cpu VectorTableOffset 0x26000
+connector Connect sysbus.radio air
+uart0 CreateFileBackend @{WORK}/{CASE}_b.txt true
+logLevel 3
+mach set "a"
+cpu PerformanceInMips 64
+mach set "b"
+cpu PerformanceInMips 64
+emulation SetGlobalQuantum "0.0001"
+emulation SetAdvanceImmediately true
+emulation RunFor "9"
+sysbus.uart0 WriteLine "J01NME"
+emulation RunFor "18"
+stack_used
+sysbus ReadDoubleWord {LONGEST_B}
+emulation RunFor "18"
+stack_used
+sysbus ReadDoubleWord {LONGEST_B}
+mach set "a"
+stack_used
+sysbus ReadDoubleWord {LONGEST_A}
+quit

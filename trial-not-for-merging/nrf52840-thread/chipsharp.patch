@@ -1,0 +1,44 @@
+diff -ru a/src/ChipSharp.Runtime.ArmV7M/armv7m.h b/src/ChipSharp.Runtime.ArmV7M/armv7m.h
+--- a/src/ChipSharp.Runtime.ArmV7M/armv7m.h
++++ b/src/ChipSharp.Runtime.ArmV7M/armv7m.h
+@@ -59,7 +59,8 @@
+ 
+ // The priority of every interrupt the runtime turns on: the lowest of the chip's (the highest number), its bits at the
+ // top of the byte (B1.5.4: the bits a chip does not implement are the low ones, and read 0)
+-#define ARMV7M_EVENT_PRIORITY ((0xffu << (8u - CHIPSHARP_ARMV7M_PRIORITY_BITS)) & 0xffu)
++// trial (Thread): level 6, so that OpenThread's loop has 7, the lowest, for itself
++#define ARMV7M_EVENT_PRIORITY ((0xfeu << (8u - CHIPSHARP_ARMV7M_PRIORITY_BITS)) & 0xffu)
+ 
+ static inline void armv7m_enable_irq(u32 irq)
+ {
+diff -ru a/targets/chip/nrf52840.json b/targets/chip/nrf52840.json
+--- a/targets/chip/nrf52840.json
++++ b/targets/chip/nrf52840.json
+@@ -113,7 +113,7 @@
+     // passed to ld.lld: drops every function and variable nothing uses; and 4-byte pages (as xtensa.json has them), so
+     // that ld.lld never maps the ELF's own headers into a loaded segment in the page below the lowest section: with its
+     // 64 KB pages for Arm, 0x26000 is mid-page, and the headers would load at 0x20000, over the SoftDevice
+-    "flags": ["--gc-sections", "-z", "max-page-size=4"]
++    "flags": ["--gc-sections", "-z", "max-page-size=4", "--defsym=__start_ot_flash_data=0xF0000", "--defsym=__stop_ot_flash_data=0xF4000", "{WORK}/link.a"]
+   },
+   // the NVIC's interrupts (PS "CPU": 48 vectors; "Memory", Instantiation: a peripheral's ID is its IRQ, "the interrupt
+   // number follows the peripheral ID", PS "Peripheral interface"): IRQ 0 (CLOCK_POWER) to 47 (SPIM3); the vector
+@@ -152,7 +152,8 @@
+     "storage": true,
+     // the chip as it is built for a program without Bluetooth LE; a program that uses ChipSharp.Hardware.Ble is linked
+     // for the SoftDevice instead, and that build has it ("ble" below)
+-    "ble": false
++    "ble": false,
++    "thread": true
+   },
+   // The chip's own 2.4 GHz radio, Bluetooth 5 LE (PS "Key features": "Bluetooth 5, IEEE 802.15.4-2006, 2.4 GHz
+   // transceiver"; PS "RADIO": Bluetooth LE at 1 and 2 Mbps and Long Range), which ChipSharp drives through Nordic's
+@@ -188,7 +189,7 @@
+   // ChipSharp.Hardware.Storage's area: the flash from the first 4 KB page after the program to 0xF4000: past the
+   // program's region (0xEA000) the 40 KB the board's UF2 bootloader keeps for an application's data (it never writes
+   // them; its own flash is above), erased a page at a time, written a word at a time (NVMC)
+-  "storage": { "memory": "flash", "erase": 4096, "write": 4, "to": "0xF4000" },
++  "storage": { "memory": "flash", "erase": 4096, "write": 4, "to": "0xF0000" },
+   "pinFunctions": {
+     // the pins a program may use as plain pins and watch, on a chip whose UICR is as it leaves the factory: every one
+     // but P0.09 and P0.10, the NFC antenna's until UICR's NFCPINS makes them GPIOs (P0.18 is a GPIO until PSELRESET
