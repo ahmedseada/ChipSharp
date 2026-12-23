@@ -680,6 +680,93 @@
       "env": "CHIPSHARP_LWIP",
       "envPoints": ""
     },
+    "openthread": {
+      "name": "OpenThread (its sources, which a program that uses ThreadNetwork on an nRF52840 board is built with)",
+      "version": "20261220-cbb66cc0",
+      "homepage": "https://openthread.io",
+      "license": "BSD-3-Clause (OpenThread's LICENSE: Copyright (c) 2016, The OpenThread Authors)",
+      "windows-x64": {
+        "url": "https://github.com/openthread/openthread/archive/cbb66cc04bd31a7f5472cae748a2714cd4e594e8.zip",
+        "sha256": "f3fa993b9afec4e94abda33f083ff2881504118a459b8bfffb34110f79d9f197",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "openthread-cbb66cc04bd31a7f5472cae748a2714cd4e594e8",
+        "size": 8828823,
+        "exclude": ["doc", "tests", "tools", "script", "etc", "zephyr", "third_party/jlink", "third_party/tcplp"],
+        "note": "The commit ot-nrf528xx has as its openthread submodule (2026-12-20), as GitHub's archive of it, for which no checksum is published: downloaded once (2026-12-23), its files compared with a clone of that commit, and its SHA-256 fixed here. Sources only: ChipSharp's build compiles them with the program (src/ChipSharp.Abstractions/OpenThreadSources.cs), so nothing in it runs on the PC. Left out: its documentation, tests and tools, and two libraries it carries that are not used."
+      },
+      "linux-x64": {
+        "url": "https://github.com/openthread/openthread/archive/cbb66cc04bd31a7f5472cae748a2714cd4e594e8.zip",
+        "sha256": "f3fa993b9afec4e94abda33f083ff2881504118a459b8bfffb34110f79d9f197",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "openthread-cbb66cc04bd31a7f5472cae748a2714cd4e594e8",
+        "size": 8828823,
+        "exclude": ["doc", "tests", "tools", "script", "etc", "zephyr", "third_party/jlink", "third_party/tcplp"],
+        "note": "The same archive as Windows' (the same SHA-256 and size)."
+      },
+      "exe": "src/core/CMakeLists.txt",
+      "env": "CHIPSHARP_OPENTHREAD",
+      "envPoints": ""
+    },
+    "mbedtls": {
+      "name": "mbedTLS (its sources, the cryptography OpenThread is built with)",
+      "version": "3.6.8",
+      "homepage": "https://github.com/Mbed-TLS/mbedtls",
+      "license": "Apache-2.0 (of the two it offers: Apache-2.0 OR GPL-2.0-or-later)",
+      "windows-x64": {
+        "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2",
+        "sha256": "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b",
+        "hashSource": "pinned",
+        "archive": "tar.bz2",
+        "root": "mbedtls-3.6.8",
+        "size": 5558127,
+        "exclude": ["ChangeLog.d", "docs", "doxygen", "framework", "programs", "scripts", "tests", "visualc"],
+        "note": "mbedTLS's own release archive, the version OpenThread's commit has as its third_party/mbedtls/repo: downloaded once (2026-12-23), its library/ and include/ compared with a clone of that commit (82e69999), and its SHA-256 fixed here. Sources only, as OpenThread's. Left out: its documentation, tests, programs and project files."
+      },
+      "linux-x64": {
+        "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2",
+        "sha256": "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b",
+        "hashSource": "pinned",
+        "archive": "tar.bz2",
+        "root": "mbedtls-3.6.8",
+        "size": 5558127,
+        "exclude": ["ChangeLog.d", "docs", "doxygen", "framework", "programs", "scripts", "tests", "visualc"],
+        "note": "The same archive as Windows' (the same SHA-256 and size)."
+      },
+      "exe": "library/bignum.c",
+      "env": "CHIPSHARP_MBEDTLS",
+      "envPoints": ""
+    },
+    "ot-nrf528xx": {
+      "name": "OpenThread's platform files for the nRF528xx chips, with Nordic's IEEE 802.15.4 radio driver",
+      "version": "20261221-c102353f",
+      "homepage": "https://github.com/openthread/ot-nrf528xx",
+      "license": "BSD-3-Clause (its LICENSE: The OpenThread Authors; the radio driver and nrfx: Nordic Semiconductor ASA; CMSIS: ARM Limited); what it has under Nordic's own licence is not unpacked",
+      "windows-x64": {
+        "url": "https://github.com/openthread/ot-nrf528xx/archive/c102353f37488017c3095993142764a24f81a0e2.zip",
+        "sha256": "84f870b43739019a6873afd8f725778b46e97e8d64e5180cce39cfd9aa92760b",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "ot-nrf528xx-c102353f37488017c3095993142764a24f81a0e2",
+        "size": 5151478,
+        "exclude": ["openthread", "third_party/jlink", "third_party/NordicSemiconductor/config", "third_party/NordicSemiconductor/dependencies", "third_party/NordicSemiconductor/drivers/clock", "third_party/NordicSemiconductor/drivers/common", "third_party/NordicSemiconductor/drivers/power", "third_party/NordicSemiconductor/drivers/systick", "third_party/NordicSemiconductor/drivers/usbd", "third_party/NordicSemiconductor/libraries", "third_party/NordicSemiconductor/segger_rtt", "third_party/NordicSemiconductor/softdevice", "third_party/NordicSemiconductor/nrfx/doc"],
+        "note": "GitHub's archive of the commit (2026-12-21), for which no checksum is published: downloaded once (2026-12-23), its files compared with a clone of that commit, and its SHA-256 fixed here. Sources only: ChipSharp's build compiles the platform files and the radio driver with a program that uses ThreadNetwork (src/ChipSharp.Runtime.Nrf52840/Nrf52840Thread.cs). Left out, so that they can never get into a program: the files of Nordic's SDK, whose licence allows them on Nordic's chips only (config, dependencies, the drivers beside the radio's, libraries, softdevice), and SEGGER's."
+      },
+      "linux-x64": {
+        "url": "https://github.com/openthread/ot-nrf528xx/archive/c102353f37488017c3095993142764a24f81a0e2.zip",
+        "sha256": "84f870b43739019a6873afd8f725778b46e97e8d64e5180cce39cfd9aa92760b",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "ot-nrf528xx-c102353f37488017c3095993142764a24f81a0e2",
+        "size": 5151478,
+        "exclude": ["openthread", "third_party/jlink", "third_party/NordicSemiconductor/config", "third_party/NordicSemiconductor/dependencies", "third_party/NordicSemiconductor/drivers/clock", "third_party/NordicSemiconductor/drivers/common", "third_party/NordicSemiconductor/drivers/power", "third_party/NordicSemiconductor/drivers/systick", "third_party/NordicSemiconductor/drivers/usbd", "third_party/NordicSemiconductor/libraries", "third_party/NordicSemiconductor/segger_rtt", "third_party/NordicSemiconductor/softdevice", "third_party/NordicSemiconductor/nrfx/doc"],
+        "note": "The same archive as Windows' (the same SHA-256 and size)."
+      },
+      "exe": "third_party/NordicSemiconductor/drivers/radio/nrf_802154.c",
+      "env": "CHIPSHARP_OT_NRF528XX",
+      "envPoints": ""
+    },
     "arduino-avr-core": {
       "name": "Arduino's AVR core (its bootloaders only: Optiboot and ATmegaBOOT, which the AVR bootloader scenarios run)",
       "version": "1.8.8",
