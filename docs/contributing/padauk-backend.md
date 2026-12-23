@@ -62,6 +62,8 @@ What each back end takes on a chip of each core is in [Two back ends](../targets
 - **Recursion**: a function that may call itself, through others or not.
 - **A function's address** (a delegate is refused already; a function pointer is not reachable from C# today).
 - **`float`**: `double` is refused on Padauk already.
+- **`Registers.Write` to the stack pointer** (its address, 2, as a constant): the build proves the stack's depth from
+  the program's words, which a program that moves sp itself would leave behind.
 
 Both recursion and floats come after the new back end has run on real chips. Without recursion, the stack holds
 only return addresses and the interrupt's saved registers. Its exact depth is then known at build time, so the build
@@ -76,7 +78,8 @@ moved. Each refusal names `--backend sdcc`. It assumes three things that hold to
 
 - **Interrupts do not nest.** The core masks them during an interrupt, but an `Interrupts.Restore` inside an
   `[Interrupt]` method would let another one come.
-- **A program does not move its own stack pointer**, as `Registers.Write` of sp's I/O address would.
+- **A program does not move its own stack pointer.** `chipsharp check` refuses `Registers.Write` to sp's address (2)
+  under own, naming `--backend sdcc`; a computed address is not known at the check, and is the one way left.
 - **A `pcadd` table's entries take no stack** when they are not goto or ret k words. The Registers tables' entries are
   each an I/O access and a ret; `PadaukBackendParityTests` checks that shape, so a change that would break this fails
   there.
