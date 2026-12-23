@@ -1624,6 +1624,11 @@
 
 **Examples and docs**
 
+- Wave 7, the ARM boards: `bluepill-`, `blackpill-` and `nrf52840-` each get `-adc-pwm` (a knob sets an LED's
+  brightness), `-spi-shift-register` (a 74HC595 counts 0 to 9) and `-storage` (a boot count kept with Settings);
+  `h743-adc-pwm`, `h743-lcd-clock`, `h743-storage`, and `nucleo-h743zi2-blink`. Each README is the board's checklist; the
+  storage examples, the H743's three and the Black Pill's shift register run in Renode, the rest are built only there (no
+  ADC, SPI or PWM model). The servo rows of docs/targets/bluepill.md, blackpill.md and nrf52840.md give what the build prints.
 - No hex where a program is written or read: the examples give parts their addresses by name (`Lcd.Open(bus)`,
   `Mpu6050.Address`, `LcdAddress.Pcf8574` in the traffic lights' `Screen`), the MPU-6050 examples read and write their
   registers with `I2c.ReadByte`, `WriteByte` and `ReadRegisters`, the 7-segment tables name their segments (`A | B | C`),

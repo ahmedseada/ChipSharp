@@ -229,8 +229,8 @@ against there ([The Black Pill in Renode](#the-black-pill-in-renode)).
 
 ## Examples for the Black Pill
 
-The Blue Pill's eight, on the Black Pill: the same programs, the board's own KEY button in place of a button on PB12;
-and a command prompt on the board's own USB-C port. Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t
+The Blue Pill's examples, on the Black Pill: the same programs, the board's own KEY button in place of a button on
+PB12; and a command prompt on the board's own USB-C port. Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t
 blackpill-f411` (`-t blackpill-f411-usb` for `blackpill-usb-serial`) in their folders, or flashed with `chipsharp flash
 ...`; each has a `README.md` with its wiring.
 
@@ -242,9 +242,16 @@ blackpill-f411` (`-t blackpill-f411-usb` for `blackpill-usb-serial`) in their fo
 | `blackpill-serial` | a command prompt on the console: on, off, blink, status | 27.8 KB, 1.2 KB + heap |
 | `blackpill-traffic-light` | a traffic light, the KEY as the pedestrian button, a heartbeat, no heap | 7.1 KB, 76 bytes |
 | `blackpill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
-| `blackpill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.5 KB, 96 bytes |
+| `blackpill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.9 KB, 100 bytes |
+| `blackpill-adc-pwm` | a knob on PA1 (ADC1) sets an LED's brightness on PA8 (TIM1's PWM) | 9.9 KB, 108 bytes |
 | `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.9 KB, 280 bytes + heap |
+| `blackpill-spi-shift-register` | a 74HC595 on SPI1 counts 0 to 9 on a 7-segment digit | 6.7 KB, 64 bytes |
+| `blackpill-storage` | a boot count kept in the chip's flash (sectors 6 and 7) with Settings | 11.0 KB, 64 bytes |
 | `blackpill-usb-serial` | a command prompt on the board's own USB-C port (`-t blackpill-f411-usb`): on, off, status | 9.9 KB, 808 bytes |
+
+In Renode, `blackpill-storage` counts its starts across resets of the core (the STM32F4's flash interface), and
+`blackpill-spi-shift-register` sends each digit's byte on SPI1 and pulses its latch, with nothing on the bus;
+`blackpill-adc-pwm` is built only, as the platform has no ADC ([The Black Pill in Renode](#the-black-pill-in-renode)).
 
 ## The Black Pill in Renode
 
