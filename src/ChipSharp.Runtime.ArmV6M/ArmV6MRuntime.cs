@@ -12,8 +12,8 @@ namespace ChipSharp.Runtime.ArmV6M;
 /// calls <c>chipsharp_chip_init</c> (empty unless the chip's runtime defines it), runs <c>chipsharp_entry</c> and
 /// then sleeps forever; and the contract's <c>chipsharp_halt</c> and <c>chipsharp_before_halt</c> (weak).</item>
 /// <item><see cref="HelpersFileName"/> and <see cref="DivModFileName"/>: the functions LLVM calls for what ARMv6-M
-/// has no instruction for (32- and 64-bit division, 64-bit multiply and shifts, memory copies), written with
-/// 32-bit operations only.</item>
+/// has no instruction for (32- and 64-bit division, 64-bit multiply and shifts), written with 32-bit operations only;
+/// and <see cref="MemoryFileName"/>: memory copied and filled.</item>
 /// <item>Float math in software, as ARMv6-M has no float hardware: <see cref="CompilerRt"/> for the arithmetic and
 /// conversions LLVM calls (__aeabi_fadd, __aeabi_dmul, __aeabi_d2iz, ...), <see cref="FloatCompareFileName"/> for its
 /// comparisons, and <see cref="FloatMathFileName"/> and <see cref="MathFileNames"/> (shared with the other runtimes)
@@ -37,6 +37,7 @@ public sealed class ArmV6MRuntime : IArchRuntime
     public const string StartupFileName = "armv6m_startup.c";
     public const string HelpersFileName = "armv6m_helpers.c";
     public const string DivModFileName = "armv6m_divmod.S";
+    public const string MemoryFileName = "armv6m_memory.S";
     public const string VectorsFileName = "armv6m_vectors.c";
 
     /// <summary>The C file with the float and double comparisons LLVM calls (__aeabi_fcmplt and friends).</summary>
@@ -82,7 +83,8 @@ public sealed class ArmV6MRuntime : IArchRuntime
         return new RuntimeSources(
         [
             Source(HardwareContract.HeaderFileName),
-            Source(StartupFileName), Source(HelpersFileName), Source(DivModFileName), Source(FloatCompareFileName),
+            Source(StartupFileName), Source(HelpersFileName), Source(DivModFileName), Source(MemoryFileName),
+            Source(FloatCompareFileName),
             Source(FloatMathFileName), .. MathFileNames.Select(Source), .. CompilerRt.Sources(), Source(FailuresFileName), Source(StringFileName),
             Source(ExceptionsFileName),
             .. target.HasHeap

@@ -109,9 +109,17 @@ s64 __moddi3(s64 dividend, s64 divisor)
 }
 
 // ---- Memory -------------------------------------------------------------------------------------------------------
+//
+// By words where both addresses are as far from a multiple of 4 as each other, else by bytes: a RISC-V core may trap on a
+// word at an address that is no multiple of 4, and part of an ESP32's RAM takes whole words only. Memory only: nothing here
+// may be used on a peripheral's registers or FIFO, whose width and order matter (the drivers there have loops of their own).
+// In C, the Xtensa's too: ESP32 boards with PSRAM build with -mfix-esp32-psram-cache-issue, which keeps the stores of
+// compiled code clear of a bug of the chip's revisions 0 to 2, and would not touch assembly.
 
-// Word by word where both addresses are word-aligned (RV32 may trap on a word at an address that is not), else byte
-// by byte.
+#if defined(__riscv_32e) || defined(__XTENSA_CALL0_ABI__)
+
+// The CH32V003 and the ESP8266: small. The CH32V003 has 16 KB of flash, of which the functions below would take 200 bytes
+// more, and 2 KB of RAM, so few copies long enough to gain by them.
 void *memcpy(void *destination, const void *source, size_t count)
 {
     unsigned char *to = destination;
@@ -170,6 +178,181 @@ void *memset(void *destination, int value, size_t count)
 
     return destination;
 }
+
+#else
+
+// Four words at a time from 16 bytes on, which takes half the time of one by one from about 128 bytes on. Most copies are
+// small, so those come first: the tests below are in the order that keeps 1 to 15 bytes as fast as a plain loop has them.
+#define OFTEN(condition) __builtin_expect(condition, 1)
+#define RARELY(condition) __builtin_expect(condition, 0)
+
+// The pointer as it is now, in a register: without, clang keeps a second copy of it in step, one more instruction a byte.
+#define SETTLED(pointer) __asm__("" : "+r"(pointer))
+
+static inline __attribute__((always_inline)) void *copy_up(void *destination, const void *source, size_t count)
+{
+    unsigned char *to = destination;
+    const unsigned char *from = source;
+    if (RARELY(count >= 16) && (((uintptr_t)to ^ (uintptr_t)from) & 3) == 0)
+    {
+        for (; ((uintptr_t)to & 3) != 0; count--)
+        {
+            *to++ = *from++;
+        }
+
+        // the bytes up to a multiple of 4 may leave fewer than 16
+        for (; count >= 16; count -= 16, to += 16, from += 16)
+        {
+            u32 a = ((const u32 *)from)[0], b = ((const u32 *)from)[1], c = ((const u32 *)from)[2], d = ((const u32 *)from)[3];
+            ((u32 *)to)[0] = a;
+            ((u32 *)to)[1] = b;
+            ((u32 *)to)[2] = c;
+            ((u32 *)to)[3] = d;
+        }
+    }
+
+    unsigned char *end = to + count;
+    if ((((uintptr_t)to | (uintptr_t)from) & 3) == 0 && count >= 4)
+    {
+        unsigned char *last = end - 3;
+        do
+        {
+            u32 word = *(const u32 *)from;
+            from += 4;
+            *(u32 *)to = word;
+            to += 4;
+        }
+        while (to < last);
+    }
+
+    while (to != end)
+    {
+        unsigned char byte = *from;
+        from++;
+        *to = byte;
+        to++;
+        SETTLED(to);
+    }
+
+    return destination;
+}
+
+// noinline: memmove would have a copy of it
+__attribute__((noinline)) void *memcpy(void *destination, const void *source, size_t count)
+{
+    return copy_up(destination, source, count);
+}
+
+void *memmove(void *destination, const void *source, size_t count)
+{
+    // the destination before the source, or the two apart: from the start on never writes a byte still to be read
+    if (OFTEN((uintptr_t)destination - (uintptr_t)source >= count))
+    {
+#ifdef __riscv
+        __attribute__((musttail)) return memcpy(destination, source, count);
+#else
+        return copy_up(destination, source, count); // the windowed ABI has no such jump, and a call takes 10 cycles
+#endif
+    }
+
+    // they overlap and the destination is after the source: from the end, back
+    unsigned char *to = destination;
+    const unsigned char *from = source;
+    if (count >= 8 && (((uintptr_t)to ^ (uintptr_t)from) & 3) == 0)
+    {
+        while (((uintptr_t)(to + count) & 3) != 0)
+        {
+            count--;
+            to[count] = from[count];
+        }
+
+        do
+        {
+            count -= 4;
+            *(u32 *)(to + count) = *(const u32 *)(from + count);
+        }
+        while (count >= 4);
+    }
+
+    while (count-- > 0)
+    {
+        to[count] = from[count];
+    }
+
+    return destination;
+}
+
+// Words from to on, four at a time, then one; returns where fewer than 4 bytes are left before end.
+static inline __attribute__((always_inline)) unsigned char *fill_words(unsigned char *to, unsigned char *end, u32 word)
+{
+    for (unsigned char *last = end - 15; to < last; to += 16)
+    {
+        ((u32 *)to)[0] = word;
+        ((u32 *)to)[1] = word;
+        ((u32 *)to)[2] = word;
+        ((u32 *)to)[3] = word;
+    }
+
+    for (unsigned char *last = end - 3; to < last; to += 4)
+    {
+        *(u32 *)to = word;
+    }
+
+    return to;
+}
+
+void *memset(void *destination, int value, size_t count)
+{
+    unsigned char *to = destination;
+    unsigned char *end = to + count;
+    if (OFTEN(((uintptr_t)to & 3) == 0))
+    {
+        if (count >= 4)
+        {
+            // one word after the other as long as there are any: the size is looked at once for each
+            u32 word = (unsigned char)value * 0x01010101u;
+            ((u32 *)to)[0] = word;
+            if (count < 8)
+            {
+                to += 4;
+            }
+            else
+            {
+                ((u32 *)to)[1] = word;
+                if (count < 12)
+                {
+                    to += 8;
+                }
+                else
+                {
+                    ((u32 *)to)[2] = word;
+                    to = count < 16 ? to + 12 : fill_words(to + 12, end, word);
+                }
+            }
+        }
+    }
+    else if (count >= 16)
+    {
+        do
+        {
+            *to++ = (unsigned char)value;
+        }
+        while (((uintptr_t)to & 3) != 0);
+
+        to = fill_words(to, end, (unsigned char)value * 0x01010101u);
+    }
+
+    while (to != end)
+    {
+        *to = (unsigned char)value;
+        to++;
+        SETTLED(to);
+    }
+
+    return destination;
+}
+
+#endif
 
 int memcmp(const void *left, const void *right, size_t count)
 {
