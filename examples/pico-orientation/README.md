@@ -45,7 +45,13 @@ It takes 10.2 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once):
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoOrientation.uf2 --ms 2200 --i2c 0:40=bno055
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoOrientation.uf2 --ms 2200 --i2c 0:40=bno055

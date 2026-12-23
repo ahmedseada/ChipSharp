@@ -39,7 +39,13 @@ The console prints `Open this address in a browser:` and the address.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once): the simulated module's sockets are the PC's own, on 127.0.0.1 only, and port 80 of the program is port 8080 of the PC:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`): the simulated module's sockets are the PC's own, on 127.0.0.1 only, and port 80 of the program is port 8080 of the PC:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoEthernetPage.uf2 --ms 60000 --spi 0=w5500@17,20=80:8080
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoEthernetPage.uf2 --ms 60000 --spi 0=w5500@17,20=80:8080

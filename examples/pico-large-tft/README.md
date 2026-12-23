@@ -42,7 +42,13 @@ It takes 12.0 KB of the Pico's flash and 28 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with the chip warming up, and the picture in a file at the end:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with the chip warming up, and the picture in a file at the end:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoLargeTft.uf2 --ms 90000 --adc temp=20C --adc temp=24C@20000ms --adc temp=31C@50000ms --spi 0=st7796@17,20,21=screen.png
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoLargeTft.uf2 --ms 90000 --adc temp=20C --adc temp=24C@20000ms --adc temp=31C@50000ms --spi 0=st7796@17,20,21=screen.png

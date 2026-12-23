@@ -46,7 +46,13 @@ It takes 7.6 KB of flash and 960 bytes of RAM. The console (UART0 on GPIO 0, 115
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once). Two Picos, both with this program, on one line; the first one's button is pressed at 40 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`). Two Picos, both with this program, on one line; the first one's button is pressed at 40 ms:
+
+```
+chipsim two-chips chipsharp-output\pico\PicoDmxSender.uf2 chipsharp-output\pico\PicoDmxSender.uf2 --uart 1=1 --input A15=high --input A15=low@40ms --ms 80
+```
+
+The same run in two-chips.mjs, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\two-chips.mjs chipsharp-output\pico\PicoDmxSender.uf2 chipsharp-output\pico\PicoDmxSender.uf2 --uart 1=1 --input A15=high --input A15=low@40ms --ms 80

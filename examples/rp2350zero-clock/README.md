@@ -20,7 +20,13 @@ chipsharp flash bin\Release\net10.0\Rp2350ZeroClock.dll -t rp2350-zero
 
 ## In the simulator
 
-rp2350js runs it through the RP2350's own bootrom (tools/rp2350-sim: `npm ci` there once):
+chipsim runs it through the RP2350's own bootrom (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; the RP2350's boot ROM comes from `chipsharp setup -t rp2350-zero --with-emulators`, or the file `CHIPSHARP_RP2350_BOOTROM` names):
+
+```
+chipsim rp2350 chipsharp-output\rp2350-zero\Rp2350ZeroClock.uf2 --ms 2500 --i2c 1:39=lcd1602 --i2c 1:104=ds1307@2026-11-27T18:00:00
+```
+
+The same run in rp2350js, the reference (Node.js, and `npm ci` in `tools\rp2350-sim` once), which chipsim's RP2350 is ported from:
 
 ```
 node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroClock.uf2 --ms 2500 --i2c 1:39=lcd1602 --i2c 1:104=ds1307@2026-11-27T18:00:00
@@ -28,4 +34,4 @@ node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroClock
 
 `LCD 0x27: |Fri 27 Nov 2026 |` and `|18:00:00        |`, then a second more each second (`Rp2350SimulatorTests`).
 
-**Not yet tried on a real board**: the RP2350 support is built from Raspberry Pi's datasheet and pico-sdk, and has run in rp2350js only, not on an RP2350-Zero yet.
+**Not yet tried on a real board**: the RP2350 support is built from Raspberry Pi's datasheet and pico-sdk, and has run in the simulators only (chipsim and rp2350js), not on an RP2350-Zero yet.

@@ -34,7 +34,13 @@ chipsharp flash bin\Release\net10.0\PicoEspAtWeb.dll -t pico
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with any name for the network, `lab` say. The simulated modem's connections are the PC's own, to the PC itself alone: here `example.com` stands for a web server on this PC, on port 8080, and the program's page is at `http://127.0.0.1/` while it runs.
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with any name for the network, `lab` say. The simulated modem's connections are the PC's own, to the PC itself alone: here `example.com` stands for a web server on this PC, on port 8080, and the program's page is at `http://127.0.0.1/` while it runs.
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoEspAtWeb.uf2 --ms 60000 --serial 1=espat@example.com=127.0.0.1:8080
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoEspAtWeb.uf2 --ms 60000 --serial 1=espat@example.com=127.0.0.1:8080
