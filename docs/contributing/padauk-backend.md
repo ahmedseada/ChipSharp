@@ -129,20 +129,88 @@ What they do where this page leaves room, or where sdaspdk differs (`PdkAssemble
 
 ## Calling the runtime
 
-The runtime's functions keep SDCC's pdk calling convention, so not a line of the runtime changes. These are protocol
-facts, from the runtime's own `.s` files and from SDCC's manual:
+The runtime's functions keep SDCC's pdk calling convention, so not a line of the runtime changes. The rules below are
+protocol facts, checked against the runtime's own `.s` files (`pdk14_arguments.s`, `padauk_pin.s`, `padauk_console_text.s`,
+`padauk_console.s`, `pdk14_startup.c`) and against what SDCC 4.6.0 writes for today's builds (`sdcc -mpdk14
+--opt-code-size -S` of the C code generator's file, and of a file of calls of every shape). The code generator `padauk`
+calls the runtime this way (`PadaukFunctionWriter.Calls.cs`), and the tests run the six examples both ways in chipsim.
 
-- **Reentrant functions.** A function the hardware contract marks `Reentrant`
-  (`HardwareContract.Find(name).Reentrant`) takes its arguments on the stack. The caller pushes them, in the order and
-  sizes the C declaration gives (a `uint32_t` is 4 bytes). The function reads them below `sp`. `PinToggle`, for
-  instance, reads its pin at `sp - 5`.
-- **Other functions** take their arguments in RAM cells named `_<Name>_PARM_<n>`.
-- **Results:** 8 bits come back in `a`, 16 bits in `p` and `a`. A larger result goes through an address the caller
-  gives.
-- **The exact rules** (byte order, push order, who pops the arguments, `p`'s byte order) are written here by the
-  generator's author once they are checked against the runtime and against SDCC's own output for today's builds.
-- **Names:** C names with a leading `_`, as SDCC gives them: `_ChipSharp_Runtime_PinToggle`, `_chipsharp_entry` (the
-  program's entry, which the startup calls) and the interrupt handlers' exported names.
+**Names.** A runtime function's C name with a leading `_`: `ChipSharp.Runtime.PinToggle` is
+`_ChipSharp_Runtime_PinToggle`. The same for `_chipsharp_entry` (the program's entry) and the interrupt handlers'
+exported names (`_chipsharp_isr_irq6`).
+
+**Sizes.** Each parameter and result has the size of its C type, which follows its TIR type, as in the C code
+generator's declarations:
+
+- bool and `i8`: 1 byte (a bool is 0 or 1);
+- `i16`: 2; `i32`: 4 (a C# char or bool the hardware contract takes as `chipsharp_i32` is 4); `i64`: 8;
+- `nint`, `ptr` and `ref`: 2, SDCC's generic pointer. RAM is its low byte, the high byte 0. Program memory has bit 15
+  set and the word address below it: a string literal is a table of `ret k`, one word a byte, and its pointer is
+  `#<(label)` and `#>(label + 0x8000)`.
+- No struct or array is passed or returned.
+
+**Byte order.** Little-endian everywhere: the low byte first, in cells and on the stack.
+
+**A function that is not reentrant** takes its arguments in RAM cells:
+
+- Argument n (from 1) goes into `_<Name>_PARM_<n>`, all its bytes, the low byte first. The caller writes the
+  extension bytes too: a pin of one byte is written as 4 (the pin, then three zeros).
+- The cells of different functions may be the same bytes (`padauk_console_text.s` gives five functions one place), so
+  the caller writes them right before the call.
+
+**A reentrant function** (`HardwareContract.Find(name).Reentrant`) takes its arguments on the stack:
+
+- The caller pushes the last argument first, so the first is nearest the return address.
+- Each argument is pushed low byte first, two bytes a `push af`. `push af` writes A at `[sp]` and FLAG at `[sp + 1]`,
+  then adds 2 to `sp`, so the caller writes the second byte over FLAG's, through `p` and `idxm`:
+
+  ```
+  mov a, #0x04        ; the pin's low byte
+  push af
+  mov.io a, sp
+  add a, #0xff
+  mov p, a            ; p: the FLAG byte just pushed
+  mov a, #0x00
+  idxm p, a           ; byte 1
+  push af             ; byte 2 (A is still 0)
+  inc p
+  inc p
+  idxm p, a           ; byte 3
+  call _ChipSharp_Runtime_PinToggle
+  ```
+
+- An argument of odd size takes a whole `push af`. A bool's second byte is FLAG's, which the function does not read.
+- At the function's start its return address is at `sp - 2` and `sp - 1`, and the first argument's last byte at `sp - 3`.
+  (`PinToggle` passes `sp - 5` to `pfs154_pin_of`, one call deeper.)
+
+**Results:**
+
+- 1 byte comes back in A.
+- 2 bytes: the low byte in A, the high byte in `p` (the RAM byte at 0, `p`'s first byte).
+- More than 2 bytes (an int, a long) go through RAM the caller gives. After every argument, the caller pushes the
+  buffer's RAM address with one `push af` (the address, then FLAG's byte), so it is nearest the return address. The
+  function writes the result there, low byte first. This is so for reentrant functions and the others alike; for a
+  function that is not reentrant it is all that is on the stack, at `sp - 4` when it starts.
+- The caller takes a result out of A and `p` before anything else, as popping changes A.
+
+**Who pops:** the caller, after the call, all it pushed (the arguments and a result's address): a `pop af` for 2 bytes,
+up to 6 bytes, else `mov.io a, sp`, `add a, #-n`, `mov.io sp, a`. The stack bound (`PdkStackBound`) follows both.
+
+**What a call changes:** A, the flags, both bytes of `p`, and any cell of the runtime. The generator keeps nothing in
+them across a call.
+
+**The program's entry.** The startup pushes room for a 4-byte result and its address, then calls `_chipsharp_entry`,
+as SDCC's `pdk14_startup.c` does. A `void` Main is `_chipsharp_entry` itself and writes no result; nothing reads it (SDCC's
+entry writes a 0 there). A Main that returns an int gets a few words that write its result through that address.
+
+**The interrupt handlers.** The runtime's interrupt entry (`pdk14_interrupt.s`) saves A, FLAG and both bytes of `p`, then
+each source's part (`INTSRC`) `call`s the handler of its event, `_chipsharp_isr_<irq>`, which takes nothing, returns
+nothing and ends with `ret`. When both the handlers' code and Main's call the arithmetic helpers, a handler saves and
+puts back the low bytes of `__cs_x`, `__cs_y` and `__cs_t` that its helpers touch.
+
+**The arithmetic helpers' cells.** The program's file defines `__cs_x`, `__cs_y` and `__cs_t` itself, each as wide as the
+widest helper it calls (a helper of W bits touches only their low W / 8 bytes), so that `padauk_cs_cells.s`'s 24 bytes
+are never linked; a program that calls no helper has none.
 
 ## The program's code
 
