@@ -183,8 +183,8 @@ test runs as written.
 |---|---|---|
 | `esp32cam-blink` | Blinks the board's red LED (GPIO 33, lit when low) with a delay loop. Nothing to wire | 3.8 KB, 568 bytes |
 | `esp32cam-snapshot` | Takes a JPEG picture every five seconds and prints its size and its first and last bytes, or why there is none. Nothing to wire | 24.3 KB, 69.5 KB + the picture in the PSRAM |
-| `esp32cam-i2s-probe` | Checks that the I2S clock, which audio and the camera need, runs and at the right speed, and prints `PASSED` or which check failed. Nothing to wire; no card in the slot. The first thing to run on a new board | 12.0 KB, 23.6 KB |
-| `esp32cam-sd-card` | Reads the card in the board's slot over the 4-bit SD bus: times the bus's clock, says what card it is and lists its files. It writes only when you type `w`: one line, to `CAM.TXT`. Nothing to wire | 33.8 KB, 5.2 KB |
+| `esp32cam-i2s-probe` | Checks that the I2S clock, which audio and the camera need, runs and at the right speed, and prints `PASSED` or which check failed. Nothing to wire; no card in the slot. The first thing to run on a new board | 12.1 KB, 23.6 KB |
+| `esp32cam-sd-card` | Reads the card in the board's slot over the 4-bit SD bus: times the bus's clock, says what card it is and lists its files. It writes only when you type `w`: one line, to `CAM.TXT`. Nothing to wire | 34.2 KB, 5.2 KB |
 
 How the blink is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
 

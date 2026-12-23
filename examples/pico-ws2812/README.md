@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\PicoWs2812.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoWs2812.dll -t pico
 ```
 
-`build` writes `chipsharp-output\pico\PicoWs2812.uf2` (6.2 KB of flash, 208 bytes of RAM). To flash, hold BOOTSEL while
+`build` writes `chipsharp-output\pico\PicoWs2812.uf2` (6.4 KB of flash, 208 bytes of RAM). To flash, hold BOOTSEL while
 plugging the Pico in: it shows a drive named `RPI-RP2`, and `flash` copies the .uf2 there.
 
 ## In the simulator

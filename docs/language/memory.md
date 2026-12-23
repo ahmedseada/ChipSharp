@@ -6,7 +6,7 @@ heap region and none of the collector's code, on the PC no memory taken from Win
 
 ```
 flash 5.1 KB of 2048 KB (0.2%), RAM 20 bytes of 264 KB (stack 8 KB reserved)                    examples/pico-traffic-light
-flash 16.9 KB of 2048 KB (0.8%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)        examples/pico-traffic-light-m3
+flash 17.2 KB of 2048 KB (0.8%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)        examples/pico-traffic-light-m3
 ```
 
 Flash holds the code, the constants (string literals, constant tables, type descriptors and type objects) and the
@@ -179,33 +179,32 @@ What the check does not catch, on a chip:
 
 **Big structs by value.** A struct of 128 bytes or more (32 on the AVR boards) that a program copies, passes or returns stays
 in memory: a copy is one block of bytes, and a method gets the address of its caller's copy. Smaller ones go field by field.
-That saves flash and stack: a program that passes a line of text of 128 bytes around takes 4.2 KB of flash and 0.9 KB of stack
+That saves flash and stack: a program that passes a line of text of 128 bytes around takes 4.3 KB of flash and 0.9 KB of stack
 on the Pico, where field by field it took 34 KB and 3.4 KB. It can cost time. Of ten programs tried on the Pico, the ESP32-C3 and
-the ESP32 (simulated, the time of the whole program), five that mostly copy arrays in structs took about as long as field by
-field, 1.2 times at worst and at 512 bytes no longer. The other five took:
+the ESP32 (simulated, the time of the whole program), five that mostly copy arrays in structs took no longer than field by
+field, and a tenth to a quarter less on average. The other five took:
 
 | Struct | Time against field by field, mean of the 15 runs | Longest |
 | --- | --- | --- |
-| 128 bytes | 1.15 times | 1.8 times |
-| 192 bytes | 1.21 times | 2.5 times |
-| 256 bytes | 1.37 times | 3.9 times |
-| 512 bytes | 1.67 times (14 runs) | 7 times |
+| 128 bytes | 1.00 times | 1.4 times |
+| 192 bytes | 0.97 times | 1.3 times |
+| 256 bytes | 1.02 times | 1.8 times |
+| 512 bytes | 1.04 times (14 runs) | 2.5 times |
 
 Two kinds of program lose most:
 
 - **A struct of nearly all zeros** (`new State { Mode = 3 }`, with 30 more fields). Field by field, the compiler worked most of
-  such a program out while it built it. The longest times are all this program's, on the Pico. It takes more flash and stack
-  too: 0.7 KB and 136 bytes there, with 128 bytes.
-- **Loops that work on single fields of a struct they copy**, up to 1.7 times at 128 bytes and 2.2 times at 512.
+  such a program out while it built it. The longest times from 192 bytes on are this program's, on the Pico. It takes more flash
+  and stack too: 0.8 KB and 136 bytes there, with 128 bytes.
+- **Loops that work on single fields of a struct they copy**, up to 1.4 times at 128 bytes and 1.2 times at 512, on the ESP32-C3.
 
 What helps:
 
 - **Pass a big struct by `in`, or by `ref` to a method that changes it**: then nothing is copied. The four programs tried so
-  took 8 to 48 % less time at 128 bytes on the Pico and the ESP32-C3, two of them 13 and 18 % less on the Uno. The one of nearly
-  all zeros takes 0.06 ms at 256 bytes on the Pico, not 0.14.
+  took 5 to 54 % less time at 128 bytes on the Pico and the ESP32-C3, two of them 13 and 18 % less on the Uno.
 - **Make the methods and properties of a big struct `readonly`** when they change nothing. When one without
   `readonly` is called on an `in` parameter, C# copies the struct first, at each call: a program with a loop over 32 elements
-  that reads each through `int At(int i)` takes 0.45 ms on the Pico, and 0.10 with `readonly int At(int i)`.
+  that reads each through `int At(int i)` takes 0.17 ms on the Pico, and 0.09 with `readonly int At(int i)`.
 
 **Stack buffers.** A collection expression as a span (`Span<byte> data = [1, 2, count];`), the arguments of a `params`
 span and ChipSharp.Hardware's `Bytes16` and the other buffers keep their elements on the stack of the method, like a

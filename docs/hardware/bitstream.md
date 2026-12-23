@@ -97,7 +97,7 @@ period, reset) first.`).
 **What it costs**: `Open` and `Write` are 1.7 KB of the RP2040's flash (1.9 KB of the RP2350's; `Open`, with its search
 for the divider, two thirds of it) and 196 bytes of RAM, the eight state machines' table, and bring the runtime's
 failure output with them: a program of the snippet above is 5.1 KB on the Pico and 6.0 KB on the RP2350-Zero (a blink:
-1.2 and 2.8 KB). The examples with `Ws2812Pin`: `pico-ws2812` 6.2 KB and 208 bytes of RAM, `rp2350zero-rgb-led` 6.1 KB
+1.2 and 2.8 KB). The examples with `Ws2812Pin`: `pico-ws2812` 6.4 KB and 208 bytes of RAM, `rp2350zero-rgb-led` 6.1 KB
 and 236 bytes. A program that does not use it is byte for byte as it was.
 
 **How it is tested**, not yet on a real board: on the PC, the divider and parts each chip makes for each timing,
@@ -168,7 +168,7 @@ write of shorter bits stops the program, saying how many bytes fit at once.
 
 **What it costs.** `Open` and `Write` are 1.8 KB of IRAM and 225 bytes of RAM (the 8 channels' table), with the
 runtime's failure output. The snippet at the top of this page is 5.9 KB of IRAM and 1.9 KB of DRAM on the DevKitC (a
-blink: 3.7 KB and 568 bytes). The example `pico-ws2812`, built for `esp32-devkitc` unchanged (GPIO 2), is 6.9 KB and
+blink: 3.7 KB and 568 bytes). The example `pico-ws2812`, built for `esp32-devkitc` unchanged (GPIO 2), is 7.0 KB and
 2.2 KB. A program that does not use it is byte for byte as it was: the code is in the PWM file's object
 (`esp32_bitstream.h`, included by `esp32_pwm.c`), as the pulse counters are.
 

@@ -46,7 +46,7 @@ chipsharp build bin\Release\net10.0\PicoTouchPaint.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoTouchPaint.dll -t pico
 ```
 
-It takes 10.8 KB of the Pico's flash and 24 bytes of its RAM, with no heap and no picture in RAM.
+It takes 10.9 KB of the Pico's flash and 24 bytes of its RAM, with no heap and no picture in RAM.
 
 ## Simulate
 
