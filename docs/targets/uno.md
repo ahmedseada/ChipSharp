@@ -204,7 +204,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 | A serial echo (`Uart.Open`, `Console.Read`, `Uart.WriteByte`), the receive buffer's 64 bytes among its RAM | 2.9 KB | 90 bytes |
 | A 74HC595 over SPI | 3.8 KB | 20 bytes |
 | `Lcd` showing a line and a number | 5.8 KB | 76 bytes |
-| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 10.1 KB | 48; 98 bytes |
+| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 7.2 KB; 10.1 KB | 48; 98 bytes |
 | The time from a `Ds1307` into `Clock.Start` | 5.5 KB | 42 bytes |
 | The traffic light with an LCD, a 7-segment display and a button (`examples/uno-traffic-light`) | 13.0 KB | 136 bytes |
 | The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 23.7 KB | 96 bytes |
