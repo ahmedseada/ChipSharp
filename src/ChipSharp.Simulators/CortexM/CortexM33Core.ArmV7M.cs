@@ -518,14 +518,6 @@ public sealed partial class CortexM33Core : ICortexM
             return;
         }
 
-        if ((excReturn & 0x10) == 0 && (State.Fpccr & FPCCR_LSPACT) == 0 && !FpuAccessAllowed())
-        {
-            // FP registers to restore from the frame (no lazy state pending) with the FPU's access denied by CPACR: a
-            // UsageFault (NOCP), the same way (kept from Renode: taken as a tail-chain)
-            TailChainedFaultArmV7(excReturn, CfsrNocp);
-            return;
-        }
-
         var frame = unchecked((uint)(mode == 0xd ? regs.Psp : regs.Msp));
         var framedIpsr = Chip.ReadUint32(frame + 28) & 0x1ff;
         if (mode == 0x1 ? framedIpsr == 0 : framedIpsr != 0)
@@ -534,6 +526,14 @@ public sealed partial class CortexM33Core : ICortexM
             // tail-chain, nothing popped (the registers as they were, LR the EXC_RETURN), where the architecture pops
             // the frame and pushes it again (B1.5.8)
             TailChainedFaultArmV7(excReturn, CfsrInvpc);
+            return;
+        }
+
+        if ((excReturn & 0x10) == 0 && (State.Fpccr & FPCCR_LSPACT) == 0 && !FpuAccessAllowed())
+        {
+            // FP registers to restore from the frame (no lazy state pending) with the FPU's access denied by CPACR: a
+            // UsageFault (NOCP), the same way (kept from Renode: taken as a tail-chain)
+            TailChainedFaultArmV7(excReturn, CfsrNocp);
             return;
         }
 
