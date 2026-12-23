@@ -266,7 +266,7 @@ public sealed class AvrFuseLayout
                 var name = value is JsonValue named && named.TryGetValue<string>(out var text) ? text : null;
                 code = field.Values.FirstOrDefault(known => known.Name == name)?.Code ?? throw new ChipSharpException(
                     $"Target '{board.Name}': \"fuses\".\"{key}\" must be one of {string.Join(", ", field.Values.Select(v => v.Name))}, " +
-                    $"not '{value?.ToJsonString()}'.");
+                    $"not '{name ?? value?.ToJsonString()}'.");
             }
 
             if (field.Keep is { } why && code != field.FactoryCode)

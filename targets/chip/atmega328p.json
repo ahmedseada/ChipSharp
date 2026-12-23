@@ -126,9 +126,9 @@
       "values": {
         "rc-8mhz": ["100010", "internal RC 8 MHz"],
         "crystal-8-16mhz": ["111111", "crystal 8 to 16 MHz (low power oscillator)",
-          "the chip then runs, and answers ISP, only with its crystal in place"],
+          "the chip runs, and answers ISP, only with its crystal in place"],
         "full-swing-crystal": ["110111", "crystal (full swing oscillator)",
-          "the chip then runs, and answers ISP, only with its crystal in place"]
+          "the chip runs, and answers ISP, only with its crystal in place"]
       }
     },
     // CKDIV8 (low bit 7): the clock divided by 8 from reset (DS 13.12.2); the runtime sets the prescaler at start-up

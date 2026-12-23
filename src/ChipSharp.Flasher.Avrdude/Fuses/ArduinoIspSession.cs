@@ -25,7 +25,13 @@ internal sealed class ArduinoIspSession : IAvrIspSession
         _link = link;
         _stk500 = new Stk500Client(link);
         _port = port;
-        Chip = chip.Part;
+        Chip = chip.Part switch
+        {
+            "atmega328p" => "ATmega328P",
+            "atmega32u4" => "ATmega32U4",
+            "attiny85" => "ATtiny85",
+            var part => part,
+        };
         _wait = wait;
     }
 

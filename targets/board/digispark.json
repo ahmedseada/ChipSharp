@@ -60,5 +60,10 @@
       "Digispark Bootloader, USB 16d0:0753: WinUSB with Zadig for ChipSharp's own flasher (libusb-win32, or Digistump's drivers, only for --flasher micronucleus)"
     ]
   },
-  "micronucleus": { "timeout": 60 }
+  "micronucleus": { "timeout": 60 },
+  // its fuses by name (attiny85.json's "fuseFields"), micronucleus's t85_default (low 0xE1, high 0xDD, extended 0xFE, above):
+  // the PLL, CKDIV8 off, brown-out at 2.7 V, SELFPRGEN for the bootloader's own writes. In place of the ATtiny85 board's
+  // own, which this file would inherit; chipsharp fuses never writes them (the board is reached through micronucleus, which
+  // can neither read nor write fuses), and its --read refuses the board too
+  "fuses": { "clock": "pll-16mhz", "ckdiv8": false, "brownOut": "2.7V", "selfProgramming": true }
 }
