@@ -381,7 +381,7 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
         var first = Run(example, 100, "--flash-file", flash);
         var second = Run(example, 100, "--flash-file", flash);
 
-        Assert.Matches(@"^storage \d+ KB: flash 0x80[0-9a-f]{5}-0x8003fff, erased 64 bytes at a time$", example.Storage);
+        Assert.Matches(@"^storage \d+(\.\d)? KB: flash 0x80[0-9a-f]{5}-0x8003fff, erased 64 bytes at a time$", example.Storage);
         Assert.Equal("boot 1\r\n", Encoding.ASCII.GetString(first.SerialOf("USART1")));
         Assert.Equal("boot 2\r\n", Encoding.ASCII.GetString(second.SerialOf("USART1")));
         // the first run erases Settings' pages before it writes; the second only adds a record

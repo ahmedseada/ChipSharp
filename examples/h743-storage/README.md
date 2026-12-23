@@ -19,7 +19,7 @@ chipsharp flash bin\Release\net10.0\H743Storage.dll -t weact-h743
 `build` writes `chipsharp-output\weact-h743\H743Storage.elf` and says what it takes, and where Storage's area is (the 128 KB sectors after the program, to the end of the 2 MB):
 
 ```
-flash 11.1 KB of 2048 KB (0.5%), dtcm 64 bytes of 128 KB (stack 16 KB reserved)
+flash 10.6 KB of 2048 KB (0.5%), dtcm 64 bytes of 128 KB (stack 16 KB reserved)
 storage 1920 KB: flash 0x8020000-0x81fffff, erased 131072 bytes at a time
 ```
 

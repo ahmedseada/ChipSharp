@@ -33,7 +33,7 @@ chipsharp flash bin\Release\net10.0\Stm8Storage.dll -t stm8s103-board
 It takes **6.1 KB** of the 8 KB of flash and **19 bytes** of the 1 KB of RAM; `build` says where the area is:
 
 ```
-flash 6.1 KB of 8 KB (76.5%), RAM 19 bytes of 1 KB (stack 256 bytes reserved)
+flash 6.1 KB of 8 KB (76.0%), RAM 19 bytes of 1 KB (stack 256 bytes reserved)
 storage 640 bytes: eeprom 0x4000-0x427f, erased 1 byte at a time
 ```
 

@@ -14,6 +14,9 @@
   // instructions); a pointer to RAM alone (__near) is 1 byte. C#'s nint follows the generic pointer; int stays 32 bits
   "pointerSize": 2,
   "endian": "little",     // SDCC keeps the low byte of a multi-byte value first
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in padauk_clock.s: T16's microseconds); native code has the number itself
+  "clockFrequency": 1000000,
   // the core, as its instruction set reaches things (free-pdk's PDK14 instruction set,
   // https://free-pdk.github.io/instruction-sets/PDK14: 14-bit words, goto and call with an 11-bit address, mov.io with
   // a 6-bit one, the byte instructions on RAM with a 7-bit one). The Padauk runtime and easypdkprog's flasher read it,

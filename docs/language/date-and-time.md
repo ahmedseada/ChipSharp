@@ -66,8 +66,8 @@ to nothing.
 An interrupt handler may read the clock (it does not wait). On a target without a clock, `chipsharp check` names each
 place: `System.DateTime.get_Now() needs a clock, and the target 'tiny' has none: ...`.
 
-**Measuring.** `Stopwatch.GetTimestamp()`, `Stopwatch.Frequency` (1,000,000 on a chip; the performance counter's on
-a PC, 10 MHz), `Stopwatch.IsHighResolution`, `Stopwatch.GetElapsedTime(start)` and `GetElapsedTime(start, end)` (a
+**Measuring.** `Stopwatch.GetTimestamp()`, `Stopwatch.Frequency` (1,000,000 on a chip, a
+constant of its target's file; the performance counter's on a PC, 10 MHz), `Stopwatch.IsHighResolution`, `Stopwatch.GetElapsedTime(start)` and `GetElapsedTime(start, end)` (a
 `TimeSpan`), `Environment.TickCount` and `TickCount64` (milliseconds since start-up; on a PC since Windows started, as
 in .NET) need no heap; a `Stopwatch` object (`Stopwatch.StartNew()`, `Elapsed`, `ElapsedMilliseconds`, `Restart()`)
 is a class, which needs one. Timing a pulse on a pin, such as an HC-SR04's echo:

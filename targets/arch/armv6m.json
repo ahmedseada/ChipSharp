@@ -10,6 +10,9 @@
   "triple": "thumbv6m-none-eabi",
   "pointerSize": 4,
   "endian": "little",
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in rp2040_runtime.c); native code has the number itself
+  "clockFrequency": 1000000,
   "capabilities": {
     "hwMultiply": true,   // 32-bit integer multiply instruction (muls)
     "hwDivide": false,    // no divide instruction: a / b calls a software routine

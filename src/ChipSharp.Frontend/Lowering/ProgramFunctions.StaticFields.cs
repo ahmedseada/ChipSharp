@@ -1,3 +1,4 @@
+using System.Reflection;
 using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Ir;
@@ -23,8 +24,12 @@ internal sealed partial class ProgramFunctions
     /// <summary>The order of a number's bytes on the target (see <see cref="IlProgram.Endian"/>).</summary>
     public Endianness? Endian { get; init; }
 
+    /// <summary>The runtime functions that are constants of the target (see <see cref="IlProgram.Constants"/>).</summary>
+    public IReadOnlyDictionary<string, long> Constants { get; init; } = new Dictionary<string, long>();
+
     private readonly Dictionary<IlField, LoweredField> _fields = [];
     private readonly Dictionary<IlTypeDefinition, IReadOnlyDictionary<IlField, TirConst>> _foldedInitializers = [];
+    private readonly HashSet<IlField> _targetNumbers = [];
 
     /// <summary>
     /// When <paramref name="method"/> is a type initializer that only sets static fields of its own type to constants
@@ -41,16 +46,24 @@ internal sealed partial class ProgramFunctions
 
         if (!_foldedInitializers.ContainsKey(method.DeclaringType))
         {
-            if (FindConstants(method, StaticArrays, Endian) is not { } constants)
+            if (FindConstants(method) is not { } constants)
             {
                 return false;
             }
 
             _foldedInitializers.Add(method.DeclaringType, constants);
+            _targetNumbers.UnionWith(FieldsOfTargetNumbers(method));
         }
 
         return true;
     }
+
+    /// <summary>
+    /// The value of a readonly field that holds a constant of the target (<see cref="Constants"/>), Stopwatch.Frequency:
+    /// what a read of it becomes, as SDCC does not see that nothing writes the field's global. Null for any other field.
+    /// </summary>
+    public TirConst? TargetNumber(IlField? field) =>
+        field is not null && _targetNumbers.Contains(field) ? _foldedInitializers[field.DeclaringType][field] : null;
 
     /// <summary>The static field that the <c>ldsfld</c> or <c>stsfld</c> at <paramref name="instruction"/> in <paramref name="user"/> names.</summary>
     public LoweredField StaticField(IlMethod user, IlInstruction instruction)
@@ -127,10 +140,11 @@ internal sealed partial class ProgramFunctions
     /// nop, a constant (ldc, then maybe a conversion to int64 or native int) and the stsfld that stores it, over and
     /// over, then ret. Null for any other code. What makes a static array (see <see cref="Frontend.StaticArrays"/>) is
     /// in its global already, and counts for nothing. The library's <c>BitConverter.LowByteFirst()</c> is a constant too,
-    /// when the target's <paramref name="endian"/> is known: LLVM does not find it out where a function with a big frame
-    /// reads the field, and kept BinaryPrimitives' code for both orders.
+    /// when the target's <see cref="Endian"/> is known: LLVM does not find it out where a function with a big frame
+    /// reads the field, and kept BinaryPrimitives' code for both orders. And so is a runtime function that is a constant of the
+    /// target (<see cref="Constants"/>): Stopwatch.Frequency.
     /// </summary>
-    private static Dictionary<IlField, TirConst>? FindConstants(IlMethod initializer, StaticArrays arrays, Endianness? endian)
+    private Dictionary<IlField, TirConst>? FindConstants(IlMethod initializer)
     {
         if (initializer.Body is not { ExceptionRegions.Count: 0 } body)
         {
@@ -142,7 +156,7 @@ internal sealed partial class ProgramFunctions
         for (var index = 0; index < body.Instructions.Count; index++)
         {
             var instruction = body.Instructions[index];
-            if (arrays.IsFolded(initializer, index))
+            if (StaticArrays.IsFolded(initializer, index))
             {
                 continue;
             }
@@ -160,10 +174,14 @@ internal sealed partial class ProgramFunctions
                     pending = (TirType.I32, ((IlInt32Operand)instruction.Operand!).Value);
                     break;
 
-                case IlOpCode.Call when pending is null && endian is { } order
+                case IlOpCode.Call when pending is null && Endian is { } order
                     && instruction.Operand is IlMethodOperand { Method.Definition: { Name: "LowByteFirst" } called }
                     && called.DeclaringType.FullName == "ChipSharp.Library.BitConverter":
                     pending = (TirType.I32, order == Endianness.Little ? 1 : 0);
+                    break;
+
+                case IlOpCode.Call when pending is null && Constant(((IlMethodOperand)instruction.Operand!).Method) is { } number:
+                    pending = number;
                     break;
 
                 case IlOpCode.Ldc_I8 when pending is null:
@@ -204,6 +222,15 @@ internal sealed partial class ProgramFunctions
 
         return null;
     }
+
+    /// <summary>The readonly fields that the folded <paramref name="initializer"/> sets to what a call gives that is a constant of the target.</summary>
+    private IEnumerable<IlField> FieldsOfTargetNumbers(IlMethod initializer) =>
+        from pair in initializer.Body!.Instructions.Zip(initializer.Body.Instructions.Skip(1))
+        where pair.First is { OpCode: IlOpCode.Call, Operand: IlMethodOperand call } && Constant(call.Method) is not null
+            && pair.Second.OpCode == IlOpCode.Stsfld
+        let field = ((IlFieldOperand)pair.Second.Operand!).Field.Definition
+        where field is not null && (field.Attributes & FieldAttributes.InitOnly) != 0
+        select field;
 
     /// <summary>
     /// A constant of IL stack type <paramref name="stackType"/> as <c>stsfld</c> stores it into <paramref name="field"/>

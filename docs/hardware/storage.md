@@ -26,8 +26,8 @@ the area (see [Settings and StorageBlocks](#settings-and-storageblocks)).
 | Member | What it does |
 |---|---|
 | `int Size` | The bytes in the area. A multiple of `EraseSize`. 0 when the program fills the flash. |
-| `int EraseSize` | The bytes `Erase` works in: 4096 on most chips, 1 on an EEPROM. |
-| `int WriteSize` | The bytes `Write` works in: 1 on most chips, 2, 4 or 32 on some (table below). |
+| `int EraseSize` | The bytes `Erase` works in: 4096 on most chips, 1 on an EEPROM. The compiler puts the number of the target's file (`"storage"`) in the program, and works out what depends on it. |
+| `int WriteSize` | The bytes `Write` works in: 1 on most chips, 2, 4 or 32 on some (table below). A number in the program too. |
 | `bool Read(int offset, Span<byte> buffer)` | Copies bytes from the area. True; false only when the memory did not answer. |
 | `bool Write(int offset, ReadOnlySpan<byte> data)` | Writes bytes, then reads them back. False when they did not read back as written. |
 | `bool Erase(int offset, int length)` | Sets whole erase units to `Storage.Erased` (255, every bit 1), then reads them back. False when a byte is not. |
@@ -52,7 +52,7 @@ end. `Settings` keeps its data in the area's last two units for this reason.
 `chipsharp build` says where the area is, for a program that uses Storage:
 
 ```
-flash 7.4 KB of 2048 KB (0.4%), RAM 1.1 KB of 264 KB (stack 8 KB reserved)
+flash 6.5 KB of 2048 KB (0.3%), RAM 640 bytes of 264 KB (stack 8 KB reserved)
 storage 2040 KB: flash 0x10002000-0x101fffff, erased 4096 bytes at a time
 ```
 
@@ -184,7 +184,7 @@ is the rest of the first megabyte and all of the 3 MB above it: 4 MB less the im
 program. `chipsharp build` says where it is:
 
 ```
-irom 8.8 KB of 960 KB (0.9%), dram 1.9 KB of 96 KB (stack 8 KB reserved)
+irom 8.1 KB of 960 KB (0.8%), dram 1.5 KB of 96 KB (stack 8 KB reserved)
 storage 4020 KB: SPI flash 0x13000-0x3fffff, erased 4096 bytes at a time
 ```
 

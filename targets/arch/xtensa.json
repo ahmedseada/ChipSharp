@@ -29,6 +29,9 @@
   "triple": "xtensa-esp-unknown-elf",
   "pointerSize": 4,
   "endian": "little",
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in esp32_runtime.c, espidf_xtensa.c, esp8266_runtime.c); native code has the number itself
+  "clockFrequency": 1000000,
   "capabilities": {
     "hwMultiply": true,   // MUL32 and MUL32_HIGH (mull, muluh, mulsh): a 64-bit product is four of them
     "hwDivide": true,     // DIV32 (quos, quou, rems, remu) on 32 bits; 64-bit division calls the runtime's __udivdi3 and friends

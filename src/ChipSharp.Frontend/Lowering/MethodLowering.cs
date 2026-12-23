@@ -471,6 +471,13 @@ internal sealed partial class MethodLowering
 
     private void Call()
     {
+        // (such a function takes nothing: there is nothing to pop)
+        if (_program.Constant(((IlMethodOperand)_instruction.Operand!).Method) is { } constant)
+        {
+            Push(StackValue.OfConstant(constant.Type, constant.Value));
+            return;
+        }
+
         var callee = _program.Callee(_method, _instruction);
         var parameters = callee.Function.Parameters;
         var values = new StackValue[parameters.Count];

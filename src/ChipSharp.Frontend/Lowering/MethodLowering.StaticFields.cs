@@ -13,6 +13,12 @@ internal sealed partial class MethodLowering
 {
     private void LoadStaticField()
     {
+        if (_program.TargetNumber(((IlFieldOperand)_instruction.Operand!).Field.Definition) is { } number)
+        {
+            Push(StackValue.OfConstant(number.Type, number.IntegerValue));
+            return;
+        }
+
         if (FixedText.IsEmpty(((IlFieldOperand)_instruction.Operand!).Field))
         {
             Push(Text(""));

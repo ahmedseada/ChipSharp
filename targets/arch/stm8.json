@@ -13,6 +13,9 @@
   "tools": { "build": ["sdcc"] },
   "pointerSize": 2,       // data and code addresses are 16 bits (the medium model); C#'s int stays 32 bits
   "endian": "big",        // the STM8 keeps the high byte of a 16-bit value first (ldw, the vectors), and SDCC too
+  // Stopwatch.Frequency: the runtimes' clock counts microseconds on every chip of this architecture
+  // (ChipSharp_Runtime_ClockFrequency in stm8s103f3_clock.c); native code has the number itself
+  "clockFrequency": 1000000,
   "capabilities": {
     "hwMultiply": false,  // an 8 x 8-bit multiply (mul) at most: 16- and 32-bit products call SDCC's helpers
     "hwDivide": false,    // 16 / 8 and 16 / 16-bit divides (div, divw); C#'s 32-bit divides call SDCC's helpers

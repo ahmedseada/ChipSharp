@@ -20,7 +20,7 @@ chipsharp build bin\Release\net10.0\UnoStorage.dll -t uno
 chipsharp flash bin\Release\net10.0\UnoStorage.dll -t uno
 ```
 
-It takes **14.8 KB** of the Uno's 31.5 KB of flash and **578 bytes** of its 2 KB of RAM (`build` says `flash 14.8 KB of 31.5 KB (47.0%), RAM 578 bytes of 2 KB (stack 512 bytes reserved)`), most of both `Settings`'. `build` prints a third line too, where the data is kept: the whole 1 KB EEPROM, a byte at a time. `flash` uploads `UnoStorage.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead. The bootloader writes the flash only, so flashing again leaves the count as it was. Close the serial monitor before flashing: `flash` needs the port.
+It takes **13.2 KB** of the Uno's 31.5 KB of flash and **578 bytes** of its 2 KB of RAM (`build` says `flash 13.2 KB of 31.5 KB (42.0%), RAM 578 bytes of 2 KB (stack 512 bytes reserved)`), most of both `Settings`'. `build` prints a third line too, where the data is kept: the whole 1 KB EEPROM, a byte at a time. `flash` uploads `UnoStorage.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead. The bootloader writes the flash only, so flashing again leaves the count as it was. Close the serial monitor before flashing: `flash` needs the port.
 
 ## On the board
 

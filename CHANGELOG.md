@@ -170,6 +170,10 @@ method with some 64 bytes of variables on the stack, and a struct of 65 bytes or
   "Pictures drawn as text").
 - `BitConverter.IsLittleEndian` is a constant of the target: programs that read numbers with `BinaryPrimitives` beside a big
   array are smaller (`Fat`: up to 1.9 KB), and it takes no RAM.
+- So are `Storage.EraseSize`, `Storage.WriteSize` and `Stopwatch.Frequency`, from the target's file (`"storage"`, and
+  `"clockFrequency"`, new): the storage examples are up to 1.6 KB smaller (the Uno's: 14.8 KB before, 13.2 now), the part
+  `EspAt` 0.3 to 0.8 KB, and a program that divides by `Stopwatch.Frequency` 0.2 to 0.7 KB on most chips. The
+  interpreter's programs and the PC's still ask the runtime.
 
 ### The chipsharp command
 

@@ -251,7 +251,7 @@ pins the board leaves a program (the board's own LED is a WS2812, not a pin to s
 | `esp32c5-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 25.2 KB, 25.6 KB + heap |
 | `esp32c5-adc-pwm` | A potentiometer on GPIO 1 (ADC1) sets an LED's brightness on GPIO 4 (PWM at 1 kHz); each 0.1 V on the console | 13.6 KB, 13.9 KB |
 | `esp32c5-spi-shift-register` | A 74HC595 on SPI (SCK 8, data 9, latch 10) counts 0-9 on a 7-segment digit | 5.7 KB, 6.0 KB |
-| `esp32c5-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 10.2 KB, 10.7 KB |
+| `esp32c5-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 9.5 KB, 9.9 KB |
 | `esp32c5mini-blink` | The ESP32-C5 Mini's own red LED (GPIO 23, lit when low) every half second: `-t esp32c5-mini` | 2.1 KB, 2.3 KB |
 
 Wokwi has a part for the board (`board-esp32-c5-devkitc-1`, beta), so each example has a `diagram.json`, wired directly;

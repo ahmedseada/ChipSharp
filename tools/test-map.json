@@ -682,6 +682,8 @@
         "AvrFramePointerTests", "AvrArithmeticTests"] },
     // the runtimes' memcpy on three chips, and the Cortex-M7's barrier at the registers: a class each
     { "paths": ["tests/ChipSharp.Tests/Contract/CopyRoutineTests.cs"], "tests": ["CopyRoutineTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Contract/TargetConstantTests.cs", "src/ChipSharp.Abstractions/TargetConstants.cs"],
+      "tests": ["TargetConstantTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own

@@ -87,7 +87,7 @@ The sizes are `chipsharp build -t nano`'s, of the Nano's 30 KB of flash and 2 KB
 | `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | 10.1 KB, 98 bytes of RAM |
 | `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | 5.3 KB, 68 bytes of RAM |
 | `nano-pwm-fade` | An LED on D9 fades up and down, a second each way (`Pwm.Output(9, 1000)`, then `Pwm.PulseMicroseconds` 20 us longer or shorter every 20 ms) | 6.9 KB, 48 bytes of RAM |
-| `nano-storage` | Counts the start-ups in the EEPROM with `Settings.GetInt` and `SetInt` and says `boot 1`, `boot 2`, ... on the console; the Nano resets when the serial monitor opens, so each opening counts one | 14.8 KB, 578 bytes of RAM |
+| `nano-storage` | Counts the start-ups in the EEPROM with `Settings.GetInt` and `SetInt` and says `boot 1`, `boot 2`, ... on the console; the Nano resets when the serial monitor opens, so each opening counts one | 13.2 KB, 578 bytes of RAM |
 
 All but `nano-analog` are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's
 name in the serial example's first line: a test compares them, and checks that each README's wiring table, its
