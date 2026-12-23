@@ -705,7 +705,7 @@
         "exclude": ["doc", "tests", "tools", "script", "etc", "zephyr", "third_party/jlink", "third_party/tcplp"],
         "note": "The same archive as Windows' (the same SHA-256 and size)."
       },
-      "exe": "src/core/CMakeLists.txt",
+      "exe": "src/core/instance/instance.cpp",
       "env": "CHIPSHARP_OPENTHREAD",
       "envPoints": ""
     },

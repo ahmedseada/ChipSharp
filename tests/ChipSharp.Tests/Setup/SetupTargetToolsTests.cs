@@ -20,7 +20,7 @@ public sealed class SetupTargetToolsTests
         "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
         "easypdkprog", "node", "arduino-avr-core", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "riscv32-esp-elf", "cmake",
         "ninja", "esp-idf-python", "lwip", "rp2350-bootrom",
-        "esp-zigbee-lib",
+        "esp-zigbee-lib", "openthread", "mbedtls", "ot-nrf528xx",
     ];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
@@ -136,8 +136,10 @@ public sealed class SetupTargetToolsTests
             {
                 "zig" => ["zig"],
                 "sdcc" => ["sdcc"],
-                // a board with an Ethernet port of its own under lwIP (native Ethernet B) builds with lwIP's sources too
-                "clang" => [TargetLlvm.Read(target)?.Tool ?? "llvm", .. target.HasCapability("ethernet") ? ["lwip"] : (string[])[]],
+                // a board with an Ethernet port of its own under lwIP (native Ethernet B) builds with lwIP's sources too, and
+                // one whose chip has Thread under ChipSharp's port of OpenThread with OpenThread's, mbedTLS's and the radio's
+                "clang" => [TargetLlvm.Read(target)?.Tool ?? "llvm", .. target.HasCapability("ethernet") ? ["lwip"] : (string[])[],
+                    .. ThreadBuild.Available(target) ? ["openthread", "mbedtls", "ot-nrf528xx"] : (string[])[]],
                 _ => [],
             };
             // an outside tool to flash with (a tool of setup/tools.json by the flasher's name), or none: ChipSharp's own

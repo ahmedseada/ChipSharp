@@ -10,7 +10,8 @@ namespace ChipSharp.Tests.Analysis;
 /// <summary>
 /// <c>chipsharp check</c> on a program that uses ChipSharp.Hardware's ThreadNetwork: the PC lets it use every member, on
 /// Windows and on Linux (<c>"thread": true</c> in host.json, the stand-in of <see cref="ThreadHostTests"/>), and so does the
-/// ESP32-C6, whose ESP-IDF build has OpenThread; every other target refuses it with its reason; a build for the interpreter and
+/// ESP32-C6, whose ESP-IDF build has OpenThread, and the nRF52840 SuperMini, which ChipSharp builds with OpenThread itself (but
+/// not beside Bluetooth LE, nor without the board's crystal); every other target refuses it with its reason; a build for the interpreter and
 /// an interrupt handler refuse it; a network's credentials or a joining code written in the program get a warning, which does
 /// not repeat them; and so does a router on the C6 in a program that uses Wi-Fi.
 /// </summary>
@@ -153,7 +154,6 @@ public sealed class ThreadCheckTests
     [InlineData("esp32c3-supermini")]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32-devkitc")]
-    [InlineData("nrf52840-supermini")]
     [InlineData("pico")]
     [InlineData("uno")]
     [InlineData("ch32v003-evt")]
@@ -179,7 +179,67 @@ public sealed class ThreadCheckTests
         Assert.StartsWith("ChipSharp.Hardware.ThreadNetwork needs an IEEE 802.15.4 radio that ChipSharp drives, and the target " +
             $"'{target}' has none: 2 places in Program.Main", line);
         Assert.Contains("(-t esp32c6-supermini)", line, StringComparison.Ordinal);
+        Assert.Contains("(-t nrf52840-supermini)", line, StringComparison.Ordinal);
         Assert.Contains("(-t host)", line, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("nrf52840-supermini")]
+    [InlineData("nrf52840-supermini-usb")]
+    public void The_nRF52840_SuperMini_lets_a_program_use_every_member_and_a_handler_none(string board)
+    {
+        var target = Targets.Load(board);
+
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), target);
+
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        Assert.Empty(analysis.Warnings);
+        var handler = WholeProgramPass.Check(InterruptCheckTests.Load("""
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main() => Timing.EveryMilliseconds(100);
+
+                [Interrupt(Event.Timer)]
+                static void Tick() => ThreadNetwork.Leave();
+            }
+            """), target);
+        Assert.StartsWith("an interrupt handler cannot use the Thread network", Assert.Single(handler.Groups).Line);
+    }
+
+    [Fact]
+    public void A_board_of_the_nRF52840_that_does_not_name_its_crystal_says_how_to()
+    {
+        // the chip's own target: its file knows the port, and nothing of a board
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Program("", "ThreadNetwork.Join();")), Targets.Load("nrf52840"));
+
+        Assert.False(analysis.IsSupported);
+        var line = Assert.Single(analysis.Groups).Line;
+        Assert.StartsWith("ChipSharp.Hardware.ThreadNetwork needs a 32.768 kHz crystal on the board, and the target 'nrf52840' does " +
+            "not say it has one: 1 place in Program.Main", line);
+        Assert.Contains("\"thread\": { \"clock\": \"crystal\" }", line, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Ble.Stop();", false)]
+    [InlineData("BleSerial.Open(\"ChipSharp\");", false)]
+    [InlineData("Console.WriteLine();", true)]
+    public void On_the_nRF52840_Thread_and_Bluetooth_LE_do_not_go_into_one_program(string other, bool builds)
+    {
+        var program = InterruptCheckTests.Load(Program("", $"ThreadNetwork.Join(); {other}"));
+
+        var analysis = WholeProgramPass.Check(program, Targets.Load("nrf52840-supermini"));
+
+        Assert.Equal(builds, analysis.IsSupported);
+        if (!builds)
+        {
+            Assert.StartsWith("ChipSharp.Hardware.ThreadNetwork and Bluetooth LE (Ble, BleSerial) cannot be in one program on the " +
+                "target 'nrf52840-supermini': 1 place in Program.Main", Assert.Single(analysis.Groups).Line);
+        }
+
+        // the ESP32-C6's one radio is shared between the two
+        Assert.True(WholeProgramPass.Check(program, Targets.Load("esp32c6-supermini")).IsSupported);
     }
 
     [Fact]

@@ -89,7 +89,15 @@
     // and their check
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread.c", "src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c"],
         "tests": ["ThreadHostTests", "ThreadCheckTests", "openthread:", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
-    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread"] },
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread", "Nrf52840Thread"] },
+    // Thread on the nRF52840, with OpenThread's own sources: the target's copy, the sources' lists and flags, the C library's
+    // part, the chip's files; Renode's models its runs have; and the source trees a clang build takes
+    { "paths": ["src/ChipSharp.Abstractions/ThreadBuild.cs", "src/ChipSharp.Abstractions/ThreadRuntime.cs",
+        "src/ChipSharp.Abstractions/OpenThreadSources.cs", "src/ChipSharp.Runtime.Shared/chipsharp_openthread_libc.*",
+        "src/ChipSharp.Runtime.Nrf52840/Nrf52840Thread.cs", "src/ChipSharp.Runtime.Nrf52840/nrf52840_thread.*",
+        "src/ChipSharp.Runtime.Nrf52840/thread/*", "tests/ChipSharp.Tests/Renode/Models/*"], "tests": ["Nrf52840Thread"] },
+    { "paths": ["src/ChipSharp.Abstractions/SourceLibrary.cs", "src/ChipSharp.Toolchain.Clang/SourceLibraries.cs"],
+        "tests": ["SourceLibraryTests", "Nrf52840Thread"] },
     // native Ethernet B: the lwIP port, its options and headers, the MAC driver's interface, and how a build adds them and
     // lwIP's files (the PC test of the port, the STM32H743 boards' tests, Renode's two Nucleos)
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_lwip.c", "src/ChipSharp.Runtime.Shared/chipsharp_lwip_arch.h",

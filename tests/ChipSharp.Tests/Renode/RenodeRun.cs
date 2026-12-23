@@ -171,6 +171,11 @@ internal static partial class RenodeRun
                 return answer;
             }
 
+            foreach (var model in machine.Models)
+            {
+                await Do($"include @{Slashes(model)}");
+            }
+
             await Do($"mach create \"{machine.Target}\"");
             await Do($"machine LoadPlatformDescription @{Slashes(platform)}");
             await Do("logLevel 3");

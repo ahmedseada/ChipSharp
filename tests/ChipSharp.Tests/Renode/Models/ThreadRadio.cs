@@ -4,10 +4,10 @@
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
 //
-// Changed for ChipSharp's Thread trial, 2026. The original is NRF52840_Radio.cs of
+// Changed for ChipSharp's Thread tests (Nrf52840ThreadRenodeTests), 2026. The original is NRF52840_Radio.cs of
 // github.com/renode/renode-infrastructure at commit
 // 307cda72ddfeb8580518d87586cc0facb73740f5 (src/Emulator/Peripherals/Peripherals/Wireless/NRF52840_Radio.cs).
-// The licence's text is in THIRD-PARTY-NOTICES.txt, one folder up. The changes:
+// The licence's text is in THIRD-PARTY-NOTICES.txt, entry 33. The changes:
 // - 802.15.4 only, at 250 kbit/s, in place of Bluetooth's frames and times: ramp-up, start of frame, bit count, end
 // - PHYEND, FRAMESTART, MHRMATCH, the channel check (CCA) and the energy scan (always quiet), with their shortcuts
 // - a frame is lost when the receiver is not listening; the original keeps it for later

@@ -411,6 +411,12 @@ internal sealed record RenodeMachine(
     /// <summary>The SPI buses whose bytes the run watches (<see cref="RenodeScript.SpiWatch"/>); none by default.</summary>
     public IReadOnlyList<RenodeSpi> Spis { get; init; } = [];
 
+    /// <summary>
+    /// Models a run brings for the platform, C# files Renode compiles before it loads the description that names them (its
+    /// monitor's <c>include</c>); none by default.
+    /// </summary>
+    public IReadOnlyList<string> Models { get; init; } = [];
+
     /// <summary>The analog inputs a run can give voltages to (<see cref="RenodeVoltage"/>); none by default.</summary>
     public IReadOnlyList<RenodeAnalogInput> AnalogInputs { get; init; } = [];
 

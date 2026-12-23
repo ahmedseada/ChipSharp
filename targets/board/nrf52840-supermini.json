@@ -86,7 +86,7 @@
   // of your own without one says "thread": { "clock": null }
   "thread": { "clock": "crystal" },
   // Setup: LLVM (the chip's, inherited lists being replaced, not added to) and the three source trees a program that uses
-  // ThreadNetwork is built with, 19.5 MB together (setup downloads them; never in the repository)
+  // ThreadNetwork is built with, 18.6 MB together (setup downloads them; never in the repository)
   "tools": { "build": ["llvm", "openthread", "mbedtls", "ot-nrf528xx"] },
   // The SoftDevice the bootloader keeps at 0x1000-0x26000, as its INFO_UF2.TXT names it ("SoftDevice: S140 6.1.1": double-
   // tap reset and open it on the NICENANO drive): a program that uses ChipSharp.Hardware.Ble runs on it (the chip's "ble"

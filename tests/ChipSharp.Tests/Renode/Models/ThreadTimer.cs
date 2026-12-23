@@ -1,13 +1,13 @@
-﻿//
+//
 // Copyright (c) 2010-2025 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
 //
-// Changed for ChipSharp's Thread trial, 2026. The original is NRF52840_Timer.cs of
+// Changed for ChipSharp's Thread tests (Nrf52840ThreadRenodeTests), 2026. The original is NRF52840_Timer.cs of
 // github.com/renode/renode-infrastructure at commit
 // 307cda72ddfeb8580518d87586cc0facb73740f5 (src/Emulator/Peripherals/Peripherals/Timers/NRF52840_Timer.cs).
-// The licence's text is in THIRD-PARTY-NOTICES.txt, one folder up. The changes:
+// The licence's text is in THIRD-PARTY-NOTICES.txt, entry 33. The changes:
 // - TASKS_SHUTDOWN, and the shortcuts from a compare to clear and to stop
 // - a log of every step (Trace)
 //
