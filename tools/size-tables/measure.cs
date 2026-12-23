@@ -17,6 +17,9 @@
 //   // rows: Mpr121 Mcp4725 over NONE: uno pico          what each program takes more than the program NONE, on these boards
 //   // rows: Mpr121 Mcp4725: uno pico                    the whole program
 //   // rows: examples/pico-ws2812: pico                  the whole of an example
+//   // held: Mpr121 uno: | `Mpr121` | ... | #            the row that a test (SizeTableTests) holds the page to: a program, a
+//                                                        board and the page's words, once on it, with # for the number
+//                                                        (in KB when it has a decimal point) and ... for any others
 //
 // Board.cs has each board's pins. To add a part: a line in "rows" and an #elif; to add a board: its pins in Board.cs.
 

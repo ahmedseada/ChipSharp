@@ -29,7 +29,7 @@ every standard and custom format; three ways, of which only the last needs a hea
 
 | Way | Example | Heap |
 |---|---|---|
-| Printed straight away | `$"{now:HH:mm:ss}"`, `$"{today,12:d}"`, `Console.WriteLine(now.ToString("yyyy-MM-dd"))`, `Console.WriteLine(now)`, `Console.WriteLine("{0:t}", now)`, `"at " + now.ToShortTimeString()` | none: the text goes to the console 32 chars at a time |
+| Printed straight away | `$"{now:HH:mm:ss}"`, `$"{today,12:d}"`, `Console.WriteLine(now.ToString("yyyy-MM-dd"))`, `Console.WriteLine(now)`, `Console.WriteLine("{0:t}", now)`, `"at " + now.ToShortTimeString()` | none: the text goes to the console 24 chars at a time |
 | Into a span | `now.TryFormat(buffer, out int written, "HH:mm")`, `date.TryFormat(...)`: false (and 0) when it does not fit | none |
 | Kept | `string s = now.ToString("D");`, `string t = $"{now:t}";` | a string |
 
@@ -44,9 +44,12 @@ every standard and custom format; three ways, of which only the last needs a hea
 Custom formats: `yyyy`, `yy`, `y`, `MMMM`, `MMM`, `MM`, `M`, `dddd`, `ddd`, `dd`, `d`, `HH`, `H`, `hh`, `h`, `mm`, `ss`,
 `f` to `fffffff`, `F` to `FFFFFFF` (which take a `.` before them back when they write nothing), `tt`, `t`, `z`, `zz`,
 `zzz`, `K`, `g`, `:` and `/`, text in quotes, `\` before a char, `%` before a lone one. A DateOnly takes `d D m o r y`
-and custom formats without a time, a TimeOnly `t T o r` and ones without a date. The formatter costs about 6.7 KB of
-flash on the Pico (a program that prints `$"{now:HH:mm:ss}"` is 9.1 KB, one that prints a number 2.4 KB), and nothing
-in a program that writes no date as text; dates themselves, their parts and arithmetic, add next to nothing.
+and custom formats without a time, a TimeOnly `t T o r` and ones without a date. A program that writes its dates in one
+format has only that one's code: the default, `d`, `g`, `G`, `t`, `T`, `s`, `u` or `o` costs 2 to 3 KB of flash on the
+Pico (`Console.WriteLine(DateTime.Now)` is 4.8 KB, one that prints a number 2.4 KB; on the Uno 6.0 KB and 1.5 KB), a
+custom one about 8 KB (`$"{now:HH:mm:ss}"` is 10.3 KB, and `$"{now:T}"`, which prints the same, 4.3 KB). With several it
+has them all. A program that writes no date as text pays nothing; dates themselves, their parts and arithmetic, add next
+to nothing.
 
 **The clock.** `DateTime.Now`, `UtcNow` and `Today` read the target's clock (`"clock": true` in its file):
 

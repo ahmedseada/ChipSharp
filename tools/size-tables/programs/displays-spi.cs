@@ -1,6 +1,8 @@
 // page: docs/components/displays.md
 // counts: image
 // rows: Pcd8544Text Pcd8544Picture Ssd1680 Gc9a01 NoDisplay: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Pcd8544Text uno: | `Pcd8544`: text ... | #
+// held: Pcd8544Text pico: | `Pcd8544`: text ... | ... | #
 //
 // "What these three take": the Nokia 5110's LCD, an e-paper and the round TFT, each set up and drawn on, and an LED.
 

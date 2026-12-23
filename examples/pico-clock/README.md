@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\PicoClock.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoClock.dll -t pico
 ```
 
-It takes **19.2 KB** of the Pico's 2 MB of flash and **88 bytes** of its 264 KB of RAM (`build` says `flash 19.2 KB of 2048 KB (0.9%), RAM 88 bytes of 264 KB (stack 8 KB reserved)`). To flash, hold the Pico's BOOTSEL button while plugging it into USB: its boot ROM shows a drive named `RPI-RP2`, and `flash` builds the program and copies `PicoClock.uf2` there (`--port E:\` names the drive); the Pico then runs it. [The Pico's page](../../docs/targets/pico.md) has the rest.
+It takes **19.5 KB** of the Pico's 2 MB of flash and **88 bytes** of its 264 KB of RAM (`build` says `flash 19.5 KB of 2048 KB (1.0%), RAM 88 bytes of 264 KB (stack 8 KB reserved)`). To flash, hold the Pico's BOOTSEL button while plugging it into USB: its boot ROM shows a drive named `RPI-RP2`, and `flash` builds the program and copies `PicoClock.uf2` there (`--port E:\` names the drive); the Pico then runs it. [The Pico's page](../../docs/targets/pico.md) has the rest.
 
 ## On the board
 

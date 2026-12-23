@@ -3,6 +3,8 @@
 // rows: Rc522 Nrf24 over SpiCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: EspAt over UartCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: EspAtTcp EspAtAll over EspAt: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc nrf52840-supermini
+// held: Nrf24 pico: | `Nrf24` | #
+// held: Nrf24 uno: | `Nrf24` | ... | #
 //
 // The RC522, the nRF24L01+ and the ESP-AT modem, which joins a network, then has a TCP connection too, then a server and UDP.
 // Those that the *DriverSizeTests have are their programs (PartSizes).

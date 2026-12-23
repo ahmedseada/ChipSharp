@@ -1527,6 +1527,12 @@
   recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
   program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
   call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- Fixed: a program that prints the date has the code of the format it prints, no longer of every format, on the AVR boards:
+  `Console.WriteLine(DateTime.Now)` takes 6.0 KB on the Uno, it was 15.9 KB. A method with a big array, which checks the
+  stack first, did not get the constants it was called with. A `DateOnly`, a `TimeOnly` and the formats `d`, `g`, `t` and
+  `T` take 5 to 12 KB less in a program that prints only those, on every chip.
+- `BitConverter.IsLittleEndian` is a constant of the target: programs that read numbers with `BinaryPrimitives` beside a big
+  array are smaller (`Fat`: up to 1.9 KB), and it takes no RAM.
 - Fixed: what a program writes before it sets a `volatile` field is in memory by then, and what it reads after it has read one
   is read after it. LLVM kept only the `volatile` accesses in order, and could move or drop the others around them:
   `data[0] = 11; ready = true; ... data[0] = 22;` never wrote the 11, so a handler that saw `ready` read what was there

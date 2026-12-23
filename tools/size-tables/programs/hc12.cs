@@ -1,6 +1,8 @@
 // page: docs/components/radio-parts.md
 // counts: image
 // rows: Hc12 over Calls: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Hc12 uno: | `Open`, `Channel`, `Power` ... | #
+// held: Hc12 pico: | `Open`, `Channel`, `Power` ... | ... | #
 //
 // The HC-12 radio: opened, its channel and power set, then an echo of what it hears.
 

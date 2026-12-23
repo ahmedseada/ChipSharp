@@ -2,6 +2,8 @@
 // counts: flash
 // rows: Digit DigitAll over PinCalls: pico uno
 // rows: FourDigits LedMatrix over PinCalls: uno
+// held: DigitAll pico: a program only shows digits, about # with every method
+// held: DigitAll uno: with every method (370 and # on the Uno;
 //
 // LEDs on the chip's own pins: a 7-segment digit, four of them and a bare 8x8 matrix, lit in turn.
 

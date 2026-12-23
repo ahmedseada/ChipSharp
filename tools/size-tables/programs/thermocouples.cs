@@ -1,6 +1,8 @@
 // page: docs/components/i2c-spi-parts.md
 // counts: image
 // rows: Max6675 Max31855 SpiRead: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Max6675 uno: | `Max6675` | # |
+// held: Max6675 pico: | `Max6675` | ... | # |
 //
 // The thermocouple converters: the bus opened, one read, its result on an LED.
 

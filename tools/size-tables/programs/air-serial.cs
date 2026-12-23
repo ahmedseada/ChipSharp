@@ -1,6 +1,8 @@
 // page: docs/components/serial-bus-parts.md
 // counts: image
 // rows: Pms5003 MhZ19 over Calls: pico uno esp32s3-devkitc nrf52840-supermini
+// held: Pms5003 pico: | `Pms5003` | #
+// held: Pms5003 uno: | `Pms5003` | ... | #
 //
 // The air sensors on a serial port: opened, then read in a loop and what they give printed.
 

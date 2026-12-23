@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\PicoI2cMpu6050.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoI2cMpu6050.dll -t pico
 ```
 
-It takes **8.4 KB** of the Pico's 2 MB of flash and **40 bytes** of its 264 KB of RAM (`build` says `flash 8.4 KB of 2048 KB (0.4%), RAM 40 bytes of 264 KB (stack 8 KB reserved)`). To flash, hold the Pico's BOOTSEL button while plugging it into USB: its boot ROM shows a drive named `RPI-RP2`, and `flash` builds the program and copies `PicoI2cMpu6050.uf2` there (`--port E:\` names the drive); the Pico then runs it. [The Pico's page](../../docs/targets/pico.md) has the rest.
+It takes **8.5 KB** of the Pico's 2 MB of flash and **40 bytes** of its 264 KB of RAM (`build` says `flash 8.5 KB of 2048 KB (0.4%), RAM 40 bytes of 264 KB (stack 8 KB reserved)`). To flash, hold the Pico's BOOTSEL button while plugging it into USB: its boot ROM shows a drive named `RPI-RP2`, and `flash` builds the program and copies `PicoI2cMpu6050.uf2` there (`--port E:\` names the drive); the Pico then runs it. [The Pico's page](../../docs/targets/pico.md) has the rest.
 
 ## On the board
 

@@ -151,7 +151,7 @@ The whole program, on the board's SPI, in KB (the programs are in
 | A server with a fixed address | 10.0 | 10.2 | 11.7 | 15.1 + 17.0 |
 | The same, its address by DHCP | 17.7 | 21.8 | 23.5 | 22.7 + 24.6 |
 | `HttpClient`, a GET by name, with a fixed address | 25.9 | 24.5 | 25.8 | 28.2 + 30.9 |
-| The same, its address by DHCP | 34.3 | 35.5 | 37.6 | 37.0 + 39.7 |
+| The same, its address by DHCP | 34.3 | 35.4 | 37.6 | 37.0 + 39.7 |
 
 RAM: about 70 bytes, and at most 230 of the stack while something is sent.
 

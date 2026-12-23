@@ -1,6 +1,8 @@
 // page: docs/components/sd-card-fat.md
 // counts: flash
 // rows: Reader Logger Everything over Baseline: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc
+// held: Reader pico: | `pico` | # KB of flash | ... | ... | | `uno` (and the Nano, the same chip) |
+// held: Reader uno: | `uno` (and the Nano, the same chip) | # KB of flash
 //
 // Fat over a disk of the program's own, which works its blocks out, so that the sizes are Fat's: a program that reads, one that
 // appends to a log, one that calls every member. The programs of FatBuildTests (FatPrograms).

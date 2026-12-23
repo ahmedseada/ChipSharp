@@ -3,6 +3,8 @@
 // rows: SdCard over SpiCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc
 // rows: ExFat Fat over CardOnly: pico uno esp32s3-devkitc nrf52840-supermini ch32v003-evt
 // rows: ExFat FatThenExFat: pico uno esp32s3-devkitc nrf52840-supermini ch32v003-evt
+// held: SdCard pico: # KB of flash on the Pico, 2.6 KB of IRAM
+// held: SdCard uno: on the ESP32 and the ESP32-S3, and # KB of flash on the Uno
 //
 // The SD card's driver by itself (the program of SdCardBuildTests), and a card's volume read with ExFat, with
 // Fat, and with the one or the other, as the card has it.

@@ -342,7 +342,7 @@ every function. The ESP32-C5's examples build for both boards unchanged where th
 | `esp32c5-serial` | 21.6 KB, 22.9 KB + heap | 25.5 KB, 7.0 KB + heap | 30.9 KB, 32.0 KB + heap |
 | `esp32c5-classes` | 14.0 KB, 15.3 KB + heap | refused: its button is GPIO 9, the ESP32's flash | 21.3 KB, 22.4 KB + heap |
 | `esp32c5-servo` | 7.3 KB, 7.6 KB | refused: GPIO 6, the ESP32's flash | 10.6 KB, 10.6 KB |
-| `esp32c5-lcd-clock` | 25.3 KB, 25.7 KB + heap | 32.6 KB, 4.6 KB + heap | 35.0 KB, 35.2 KB + heap |
+| `esp32c5-lcd-clock` | 25.2 KB, 25.6 KB + heap | 32.5 KB, 4.5 KB + heap | 34.8 KB, 35.1 KB + heap |
 
 **Tests** (`tests/ChipSharp.Tests/Xtensa`, `EspImages`, `Qemu`): the target files and what they inherit; esp-clang's
 discovery; the linker scripts; the `.elf` of a program on both boards (the vectors at IRAM's start, the description the

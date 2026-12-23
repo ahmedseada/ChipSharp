@@ -4,6 +4,8 @@
 // rows: Mpu6050 Ina219 over Registers: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc
 // rows: Aht20 Sht31 over CommandsAndWait: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc
 // rows: Bh1750 over CommandsAndWait: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
+// held: Bme280 pico: | `Bme280` | # |
+// held: Bme280 uno: | `Bme280` | ... | # |
 //
 // The first seven sensors: each opened, read once, and every whole number it gives used. The programs of SensorLibraryTests.
 

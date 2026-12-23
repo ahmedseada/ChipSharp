@@ -35,7 +35,7 @@ chipsharp build bin\Release\net10.0\ProMicroLcdClock.dll -t promicro
 chipsharp flash bin\Release\net10.0\ProMicroLcdClock.dll -t promicro
 ```
 
-It takes **26.4 KB** of the Pro Micro's 28 KB of flash and **109 bytes** of its 2.5 KB of RAM (`build` says `flash 26.4 KB of 28 KB (94.2%), RAM 109 bytes of 2.5 KB (stack 512 bytes reserved)`): the Uno's clock (24.0 KB) and the USB console every Pro Micro program has, 1.6 KB below Caterina. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` resets the board into Caterina through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial), as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes Caterina's port as it appears.
+It takes **26.1 KB** of the Pro Micro's 28 KB of flash and **109 bytes** of its 2.5 KB of RAM (`build` says `flash 26.1 KB of 28 KB (93.3%), RAM 109 bytes of 2.5 KB (stack 512 bytes reserved)`): the Uno's clock (23.7 KB) and the USB console every Pro Micro program has, 1.9 KB below Caterina. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` resets the board into Caterina through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial), as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes Caterina's port as it appears.
 
 ## On the board
 

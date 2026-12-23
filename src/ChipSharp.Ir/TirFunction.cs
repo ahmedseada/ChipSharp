@@ -83,6 +83,13 @@ public sealed class TirFunction
     public bool ReturnsTwice { get; set; }
 
     /// <summary>
+    /// True for a function that only puts its parameters in the fields of the struct it returns, one in each, in order
+    /// (the frontend's <c>ChipSharp.Array.Make</c>): called with constants, it gives a constant, and the LLVM code
+    /// generator writes that in place of the call.
+    /// </summary>
+    public bool MakesStruct { get; set; }
+
+    /// <summary>
     /// The symbol a defined function is exported under, so that the runtime can call it, e.g. <c>chipsharp_isr_irq1</c>
     /// for an interrupt handler the vector table names; it is printed as <c>export chipsharp_isr_irq1</c>. Null (the
     /// default) for a function only the program calls, whose symbol the code generator makes from <see cref="Name"/>.

@@ -1,6 +1,7 @@
 // page: docs/components/radio-parts.md
 // counts: flash
 // rows: Sntp SntpPrintingTheDate HttpClient MqttClient: uno
+// held: Sntp uno: (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` # KB,
 //
 // The clients over an ESP-AT modem on the Uno's one serial port, printing what they do.
 
