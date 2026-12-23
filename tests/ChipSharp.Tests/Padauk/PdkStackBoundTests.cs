@@ -138,6 +138,19 @@ public sealed class PdkStackBoundTests
         Assert.Equal(10, bound.Total);
     }
 
+    /// <summary>A call of the chip's own words at the end of program memory: a calibration value's ret k, not the program's.</summary>
+    [Fact]
+    public void A_call_of_the_chips_reserved_words_takes_its_return_address_alone()
+    {
+        var core = Core(14);
+        var program = new PdkLinker(core).Link([new PdkLinkInput(new PdkAssembler(core).Assemble("p.s",
+            Start + "_main::\n    call 0x7ed\n    ret\n"), false)]);
+
+        Assert.Equal(4, PdkStackBound.Of(core, program.Image, reservedFrom: 2016).Main);
+        Assert.Contains("where the program has nothing",
+            Assert.Throws<ChipSharpException>(() => PdkStackBound.Of(core, program.Image)).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void What_cannot_be_bounded_is_refused_saying_why()
     {
