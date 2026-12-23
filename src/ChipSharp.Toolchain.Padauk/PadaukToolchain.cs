@@ -104,7 +104,7 @@ public sealed class PadaukToolchain : IToolchain
             CodeRegion = memory.CodeRegion,
             DataRegion = memory.DataRegion,
         });
-        var stack = PdkStackBound.Of(core, program.Image).Total;
+        var stack = PdkStackBound.Of(core, program.Image, memory.ProgramWords).Total;
         if (program.StackStart + stack > memory.RamBytes)
         {
             var needed = program.StackStart + stack;

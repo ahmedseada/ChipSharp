@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.ArmV6M;
@@ -93,12 +94,42 @@ public sealed class Pdk14Runtime : IArchRuntime
         ("chipsharp_fatal", "const char *message"),
     ];
 
+    /// <summary>
+    /// The toolchain of ChipSharp's own Padauk assembler and linker (src/ChipSharp.Toolchain.Padauk), which compiles no C:
+    /// for it the runtime gives assembly in place of each C file (<see cref="OwnStartupFileName"/>,
+    /// <see cref="OwnDefaultFileNames"/>, <see cref="ArgumentFailureAssembly"/>), and no header and no fmodf (the own
+    /// back end refuses floats).
+    /// </summary>
+    public const string OwnToolchain = "padauk";
+
+    /// <summary>The start-up in assembly, for <see cref="OwnToolchain"/>, linked whole: RESET, GSFINAL and p.</summary>
+    public const string OwnStartupFileName = "pdk14_startup.s";
+
+    /// <summary>
+    /// <see cref="DefaultFileNames"/> in assembly, for <see cref="OwnToolchain"/>, each a file of its own in the library;
+    /// and first chipsharp_pdk14_reset_init's, what the start-up calls before RAM is cleared (SDCC's start-up calls
+    /// __sdcc_external_startup there), empty.
+    /// </summary>
+    public static IReadOnlyList<string> OwnDefaultFileNames { get; } =
+    [
+        "pdk14_reset_init.s", "pdk14_chip_init.s", "pdk14_before_halt.s", "pdk14_failure_write.s",
+        "pdk14_local_utc_offset.s", "pdk14_hardware_failure.s",
+    ];
+
     public string Name => "pdk14";
 
-    /// <summary>The headers, the start-up, the stops and failures, the parameters' copies and the defaults.</summary>
+    /// <summary>
+    /// The headers, the start-up, the stops and failures, the parameters' copies and the defaults; for
+    /// <see cref="OwnToolchain"/>, their assembly only (<see cref="OwnStartup"/>).
+    /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
+        if (target.Toolchain == OwnToolchain)
+        {
+            return OwnStartup();
+        }
+
         return new RuntimeSources(
         [
             Source(HardwareContract.HeaderFileName),
@@ -111,6 +142,20 @@ public sealed class Pdk14Runtime : IArchRuntime
             Source(FmodfFileName) with { Library = true },
         ]);
     }
+
+    /// <summary>
+    /// What <see cref="Startup"/> gives for <see cref="OwnToolchain"/>: the start-up in assembly (linked whole), the stops,
+    /// the parameters' copies, the defaults in assembly and the failures with parameters in assembly, each in the library,
+    /// in the order of the SDCC route's; no C and no header.
+    /// </summary>
+    public static RuntimeSources OwnStartup() => new(
+    [
+        Source(OwnStartupFileName),
+        Source(StopsFileName) with { Library = true },
+        .. ArgumentsFileNames.Select(name => Source(name) with { Library = true }),
+        .. OwnDefaultFileNames.Select(name => Source(name) with { Library = true }),
+        .. ArgumentFailures.Select(failure => ArgumentFailureAssembly(failure.Name, failure.Parameters)),
+    ]);
 
     /// <summary>The interrupt handler, linked whole (the vector goes there).</summary>
     public RuntimeSources InterruptEntry(TargetDescription target)
@@ -148,6 +193,47 @@ public sealed class Pdk14Runtime : IArchRuntime
 
         text.Append("    chipsharp_halt_failure();\n}\n");
         return new GeneratedFile(FailureFileName(name), text.ToString()) { Library = true };
+    }
+
+    /// <summary>
+    /// <see cref="ArgumentFailure"/> in assembly, for <see cref="OwnToolchain"/>: the failure stop, and the parameters'
+    /// cells where SDCC's calling convention has the caller write them (_name_PARM_1, ...), one cell for all, as large as
+    /// the largest (a pointer 2 bytes, an int or a float 4, a long 8): nothing reads them.
+    /// </summary>
+    /// <exception cref="ArgumentException">A parameter's C type is none of those.</exception>
+    public static GeneratedFile ArgumentFailureAssembly(string name, string parameters)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrEmpty(parameters);
+        var sizes = parameters.Split(',').Select(parameter => parameter.Trim()).Select(parameter =>
+            parameter.Contains('*', StringComparison.Ordinal) ? 2
+            : parameter.StartsWith("chipsharp_i64 ", StringComparison.Ordinal)
+                || parameter.StartsWith("unsigned long long ", StringComparison.Ordinal) ? 8
+            : parameter.StartsWith("chipsharp_i32 ", StringComparison.Ordinal)
+                || parameter.StartsWith("float ", StringComparison.Ordinal) ? 4
+            : throw new ArgumentException($"{name}: no size for the parameter '{parameter}'.", nameof(parameters))).ToList();
+        var module = Path.GetFileNameWithoutExtension(FailureFileName(name));
+        var cells = Enumerable.Range(1, sizes.Count).Select(n => $"_{name}_PARM_{n.ToString(CultureInfo.InvariantCulture)}")
+            .ToList();
+        var text = new StringBuilder()
+            .Append("; ChipSharp runtime for Padauk chips, toolchain \"padauk\": ").Append(name)
+            .Append(", a failure, written by the pdk14\n; runtime: the failure stop. Its parameters (").Append(parameters)
+            .Append(")\n; at a fixed address, as SDCC's calling convention passes them: one cell for all, as nothing reads ")
+            .Append("them.\n\n    .module ").Append(module).Append("\n    .globl _").Append(name).Append('\n');
+        foreach (var cell in cells)
+        {
+            text.Append("    .globl ").Append(cell).Append('\n');
+        }
+
+        text.Append("    .globl _chipsharp_halt_failure\n\n    .area DATA\n");
+        foreach (var cell in cells)
+        {
+            text.Append(cell).Append("::\n");
+        }
+
+        text.Append("    .ds ").Append(sizes.Max().ToString(CultureInfo.InvariantCulture)).Append("\n\n    .area CODE\n_")
+            .Append(name).Append("::\n    goto _chipsharp_halt_failure\n");
+        return new GeneratedFile(Path.ChangeExtension(FailureFileName(name), ".s"), text.ToString()) { Library = true };
     }
 
     /// <summary>The file of a failure with parameters: pdk14_fail_ and its name without ChipSharp_Runtime_.</summary>

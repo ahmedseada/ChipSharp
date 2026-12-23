@@ -29,13 +29,15 @@ public sealed class PdkStackBound
 
     private readonly PdkCore _core;
     private readonly IReadOnlyList<ushort?> _image;
+    private readonly int _reservedFrom;
     private readonly Dictionary<int, int> _depths = [];
     private readonly HashSet<int> _walking = [];
 
-    private PdkStackBound(PdkCore core, IReadOnlyList<ushort?> image)
+    private PdkStackBound(PdkCore core, IReadOnlyList<ushort?> image, int reservedFrom)
     {
         _core = core;
         _image = image;
+        _reservedFrom = reservedFrom;
     }
 
     /// <summary>The deepest the code from word 0 takes the stack, in bytes from its start.</summary>
@@ -47,13 +49,19 @@ public sealed class PdkStackBound
     /// <summary>The stack's bound: <see cref="Main"/> and <see cref="Interrupt"/> on top of it.</summary>
     public int Total => Main + Interrupt;
 
-    /// <summary>The bound of the program whose words are <paramref name="image"/> (word n at index n; null where none).</summary>
+    /// <summary>
+    /// The bound of the program whose words are <paramref name="image"/> (word n at index n; null where none).
+    /// <paramref name="reservedFrom"/>: the first of the chip's own words at the end of its program memory (the target's
+    /// program words; null: none), where a call finds a <c>ret k</c> the factory or the programmer wrote there, a
+    /// calibration value the program reads (free-pdk, "Reserved Area Last 8 Words Of Codemem"): such a call takes only its
+    /// return address.
+    /// </summary>
     /// <exception cref="ChipSharpException">The stack cannot be bounded (see <see cref="PdkStackBound"/>).</exception>
-    public static PdkStackBound Of(PdkCore core, IReadOnlyList<ushort?> image)
+    public static PdkStackBound Of(PdkCore core, IReadOnlyList<ushort?> image, int? reservedFrom = null)
     {
         ArgumentNullException.ThrowIfNull(core);
         ArgumentNullException.ThrowIfNull(image);
-        var bound = new PdkStackBound(core, image);
+        var bound = new PdkStackBound(core, image, reservedFrom ?? int.MaxValue);
         if (image.Count > 0 && image[0] is not null)
         {
             bound.Main = bound.Walk(0, isStart: true);
@@ -142,7 +150,12 @@ public sealed class PdkStackBound
                     work.Push((instruction.Operand, depth, a));
                     continue;
                 case PdkOp.Call:
-                    deepest = Math.Max(deepest, depth + 2 + Walk(instruction.Operand, isStart: false));
+                    // a call of the chip's own words (a calibration value's ret k) takes its return address alone
+                    var callee = instruction.Operand >= _reservedFrom
+                        && (instruction.Operand >= _image.Count || _image[instruction.Operand] is null)
+                            ? 0
+                            : Walk(instruction.Operand, isStart: false);
+                    deepest = Math.Max(deepest, depth + 2 + callee);
                     work.Push((pc + 1, depth, Accumulator.Unknown)); // the callee may change A
                     continue;
                 case PdkOp.PcaddA:
