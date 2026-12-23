@@ -1,9 +1,42 @@
+//
+// Copyright (c) 2010-2026 Antmicro
+//
+// This file is licensed under the MIT License.
+// Full license text is available in 'licenses/MIT.txt'.
+//
+// The MIT License (MIT)
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
+//
+//
+// In part ported to C# from renode-infrastructure src/Emulator/Main/Time/TimeSourceBase.cs at commit
+// 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins): its synced-state queue and sync phase
+// (ExecuteInSyncedState, ExecuteInNearestSyncedState, CancelActionToExecuteInSyncedState, ExecuteSyncPhase), nearly as
+// Renode writes them; changed: the namespaces; only that part, in a class of its own, its time a TimeInterval (Renode's
+// TimeStamp also carries a time domain); the rest of this file is ChipSharp's own.
+//
 using ChipSharp.Simulators.Renode.Time;
 
 namespace ChipSharp.Simulators.Renode.Core.USB;
 
 /// <summary>
-/// ChipSharp's own code, not a port: the part of a Renode time source the USB models use, its actions run "in a synced
+/// In part a port (the header says which part): the part of a Renode time source the USB models use, its actions run "in a synced
 /// state" (renode-infrastructure src/Emulator/Main/Time/TimeSourceBase.cs at commit
 /// 137582ff0564c25f0bf3ea24870018c87a66f88c: ExecuteInSyncedState, ExecuteInNearestSyncedState,
 /// CancelActionToExecuteInSyncedState and ExecuteSyncPhase), with the time in a TimeInterval (Renode's TimeStamp also
