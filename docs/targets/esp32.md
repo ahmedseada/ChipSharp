@@ -270,8 +270,11 @@ so three of its segments go on 2 and 12 (strapping pins pulled down at reset, wh
 | `esp32-dac-triangle` | A triangle wave on GPIO 25 (DAC1) with `Dac.Write`: 0 V to 3.3 V and back, a step every 2 ms, the cycles counted on the console | 6.2 KB, 1.2 KB |
 | `esp32-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 21, SCL 22) show the date and the time, with `DateTime` | 32.6 KB, 4.6 KB + heap |
 | `esp32-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 21 and 22), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 27.4 KB, 6.7 KB + heap |
+| `esp32-adc-pwm` | A potentiometer on GPIO 32 (ADC1) sets the brightness of the LED on GPIO 23 (`Pwm.Duty` at 1 kHz) and prints each change of 0.1 V (`Adc.Volts`); `pico-adc-pwm` with the ESP32's pins | 17.0 KB, 2.2 KB |
+| `esp32-spi-shift-register` | A 74HC595 on SPI3 (SCK 18, MOSI 23, the latch on 19) counts 0 to 9 on a 7-segment digit; `pico-spi-shift-register` with the ESP32's pins | 7.5 KB, 1.8 KB |
+| `esp32-storage` | A boot count kept in the flash with `Settings.GetInt` and `SetInt`, printed at each start; run in Espressif's QEMU, booted twice from one flash file (chipsim's ESP32 does not have the ROM's flash functions) | 12.9 KB, 1.8 KB |
 
-The heap is 256 KB of DRAM beside what the table says. Each is proved in chipsim's `esp32` by its test
+The heap is 256 KB of DRAM beside what the table says. The first ten are each proved in chipsim's `esp32` by its test
 (`tests/ChipSharp.Tests/Xtensa/Esp32ExampleTests.cs`): the pins' times, the button's presses, the console's lines and
 what is typed on it, the servo's pulse widths as measured on its pin, the LCD's text (the clock's from a running and a
 halted DS1307, and without an LCD; the traffic light's screens and lines those of the Pico's), and that the README's
@@ -279,3 +282,16 @@ wiring table, the circuit and the pins the program sets up are the same; the LCD
 the C5's line for line but for the pin numbers. Each example's `diagram.json` is wired directly for Wokwi's
 `board-esp32-devkit-c-v4` (the LCD a `wokwi-lcd1602` in I2C mode, the clock a `wokwi-ds1307`, the servo a
 `wokwi-servo`), UART0 on the serial monitor; they have not been tried in Wokwi.
+
+The last three run as their READMEs show: `esp32-adc-pwm` and `esp32-spi-shift-register` in chipsim (the knob given
+with `--adc GPIO32=...`, the 74HC595 with `--spi 1=74hc595@GPIO19`), `esp32-storage` in Espressif's QEMU, where two
+starts on one flash file say `boot 1` and `boot 2`.
+
+Two more are ESP-IDF apps, built as such because of what they call ([A program that uses
+Wi-Fi](#a-program-that-uses-wi-fi-the-esp-idf-build)); their READMEs are the owner's checklists for a first run on the
+board:
+
+| Example | What it does | ESP-IDF app, internal RAM |
+|---|---|---|
+| `esp32-wifi` | `esp32s3-wifi` on the DevKitC: joins a network, prints its address and the status every 10 s, keys `c`, `d`, `s` on the console, the heartbeat on GPIO 23; run in Espressif's QEMU over its Ethernet card | 762.5 KB, 138.6 KB of 304.5 KB |
+| `esp32-ble-serial` | `esp32s3-ble-serial` on the DevKitC: `BleSerial`'s echo, a characteristic that counts the lines, ESP-IDF's free memory before and after the radio starts, the LED on GPIO 23 while a phone is connected; built, not run (QEMU has no Bluetooth) | 392.6 KB, 192.7 KB of 249.7 KB |

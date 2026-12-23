@@ -19,7 +19,7 @@ what the chips do not do is in [The ESP32 and ESP32-S3 limits](#the-esp32-and-es
 cd examples\esp32-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\Esp32Blink.dll -t esp32-devkitc      # Esp32Blink.rom.bin (ROM-direct) and Esp32Blink.bin (the ESP-IDF app)
-chipsharp flash bin\Release\net10.0\Esp32Blink.dll -t esp32-devkitc      # builds, then esptool writes Esp32Blink.rom.bin at 0x1000
+chipsharp flash bin\Release\net10.0\Esp32Blink.dll -t esp32-devkitc      # builds, then writes Esp32Blink.rom.bin at 0x1000 (esp-rom)
 chipsim esp32 chipsharp-output\esp32-devkitc\Esp32Blink.rom.bin --ms 1600  # or run it in the simulator
 ```
 
@@ -54,13 +54,14 @@ code's bytes too). The two boards, from their target files (`targets/chip/esp32.
 
 ## Setting up for the ESP32 and the ESP32-S3
 
-From ChipSharp 0.2.0, `chipsharp setup -t esp32-devkitc` (or `-t esp32s3-devkitc`) installs Espressif's LLVM and
-esptool, and with `--with-emulators` Espressif's QEMU: [Setting up the tools](../tools/setup.md).
+From ChipSharp 0.2.0, `chipsharp setup -t esp32-devkitc` (or `-t esp32s3-devkitc`) installs Espressif's LLVM, with
+`--with-fallback` esptool (`chipsharp flash` writes the boards with ChipSharp's own [esp-rom](../tools/esp-rom.md), and
+`--flasher esptool` with esptool), and with `--with-emulators` Espressif's QEMU: [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
 | Espressif's LLVM (esp-clang, its esp-22.1.4 release or later) | LLVM's own releases have no Xtensa, so these targets build with Espressif's (the target's `"clang.llvm"`). Download `clang-esp-22.1.4_...-x86_64-w64-mingw32.tar.xz` from [its releases](https://github.com/espressif/llvm-project/releases) and unpack it so that its clang is `D:\Tools\esp-clang\esp-clang\bin\clang.exe`, or anywhere with `CHIPSHARP_ESP_CLANG` set to its clang or its `bin` folder. The build takes clang from the build's ClangPath option, else `CHIPSHARP_ESP_CLANG`, else that folder, never from `CHIPSHARP_CLANG` or the PATH, which are the installed LLVM's; its ld.lld is next to it. The tests that need it are skipped, saying why, without it |
-| [esptool](https://github.com/espressif/esptool) | Only to flash a board: `py -m pip install esptool`. ChipSharp finds it through `CHIPSHARP_ESPTOOL` (the file or its folder), the PATH (`esptool`, `esptool.py`), `D:\Tools\esptool\Scripts`, then Python's module (`py -m esptool`); esptool 4 and 5 both work (`write_flash` for 4, `write-flash` for 5: `esptool version` says which) |
+| [esptool](https://github.com/espressif/esptool) | Only for `chipsharp flash --flasher esptool`, the fallback to ChipSharp's own [esp-rom](../tools/esp-rom.md): `chipsharp setup -t <board> --with-fallback`, or `py -m pip install esptool`. ChipSharp finds it through `CHIPSHARP_ESPTOOL` (the file or its folder), the PATH (`esptool`, `esptool.py`), `D:\Tools\esptool\Scripts`, then Python's module (`py -m esptool`); esptool 4 and 5 both work (`write_flash` for 4, `write-flash` for 5: `esptool version` says which) |
 | The USB-to-UART bridge's driver | The DevKitC's bridge is a CP2102N (Silicon Labs' CP210x driver); other ESP32 boards have a CH340 or CH9102 (WCH's). The S3's port marked **UART** is a CP2102N too (on the USB-C clones, the port marked **COM** is a CH343P: [Other boards with these chips](#other-boards-with-these-chips)) |
 | [Espressif's QEMU](https://github.com/espressif/qemu/releases) | Only for the tests that run in it (`qemu-system-xtensa`, with the chips' ROMs): `CHIPSHARP_ESP_QEMU`, the PATH or `D:\Tools\esp-qemu\qemu\bin` (see [Espressif's QEMU](../contributing/tests.md#espressifs-qemu-the-esp32-and-the-esp32-s3)) |
 
@@ -86,17 +87,19 @@ esptool, and with `--with-emulators` Espressif's QEMU: [Setting up the tools](..
 - **In Espressif's QEMU**, the tests run the same images with the chips' own ROMs, as an independent check; QEMU models
   no GPIO, so it shows the console and the CPU, not the pins (see
   [Espressif's QEMU](../contributing/tests.md#espressifs-qemu-the-esp32-and-the-esp32-s3)).
-- **On a board.** `chipsharp flash Name.dll -t esp32-devkitc` (or the `Name.rom.bin`) builds, then runs `esptool --chip
-  esp32 -p <port> -b 460800 write-flash 0x1000 Name.rom.bin` through the DevKitC's one USB port, its USB-to-UART bridge
-  (the ESP32 has no USB of its own): a CP2102N (`10C4:EA60`) on Espressif's board, a CH340 (`1A86:7523`), a CH9102
-  (`1A86:55D4`) or a CH343 (`1A86:55D3`) on others. esptool puts the chip into the ROM's download mode through the
-  bridge's DTR and RTS lines; if it cannot connect, hold **Boot**, press and release **EN**, release **Boot**, and flash
-  again. On the S3 it is `esptool --chip esp32s3 ... write-flash 0x0 Name.rom.bin`, through the port marked **USB** (the
-  chip's own USB Serial/JTAG, `303A:1001`, which `flash` takes first), else the one marked **UART**; **BOOT** and **RST**
-  if esptool cannot connect. `--port COM6` says which port when there is more than one. The program starts at the next
-  reset (esptool resets the chip when it is done). Writing `Name.rom.bin` replaces ESP-IDF's bootloader; to keep it,
-  write `Name.bin` at `0x10000` instead. `chipsharp flash` refuses `Name.bin`, an image for another chip and a board
-  file whose `"esptool"` chip or offset disagrees with its chip id, before esptool runs.
+- **On a board.** `chipsharp flash Name.dll -t esp32-devkitc` (or the `Name.rom.bin`) builds, then writes
+  `Name.rom.bin` at 0x1000 with ChipSharp's own client of the chip's ROM loader ([esp-rom](../tools/esp-rom.md): no
+  esptool, no Python) through the DevKitC's one USB port, its USB-to-UART bridge (the ESP32 has no USB of its own): a
+  CP2102N (`10C4:EA60`) on Espressif's board, a CH340 (`1A86:7523`), a CH9102 (`1A86:55D4`) or a CH343 (`1A86:55D3`) on
+  others. It puts the chip into the ROM's download mode through the bridge's DTR and RTS lines, checks each write with
+  the ROM's MD5 and resets the chip, which runs the program then; if it cannot connect, hold **Boot**, press and release
+  **EN**, release **Boot**, and flash again. On the S3 it writes at 0x0, through the port marked **USB** (the chip's own
+  USB Serial/JTAG, `303A:1001`, which `flash` takes first), else the one marked **UART**; **BOOT** and **RST** if it
+  cannot connect (esp-rom has not yet written an S3: Espressif's QEMU cannot run the S3's ROM loader). `--port COM6` says
+  which port when there is more than one, and `--flasher esptool` writes the same image with esptool. Writing
+  `Name.rom.bin` replaces ESP-IDF's bootloader; to keep it, write `Name.bin` at `0x10000` instead. `chipsharp flash`
+  refuses `Name.bin`, an image for another chip and a board file whose `"esptool"` chip or offset disagrees with its chip
+  id, before it writes anything.
 - **In Wokwi.** Upload `Name.bin`, not the `.rom.bin` (F1, "Upload Firmware and Start Simulation..."; nothing to
   merge): Wokwi runs a `.bin` as an app at `0x10000` behind ESP-IDF's own bootloader, as Espressif's QEMU does in the
   tests. Wokwi has a part for each board, and every example has a `diagram.json`; they have **not been tried in Wokwi**
