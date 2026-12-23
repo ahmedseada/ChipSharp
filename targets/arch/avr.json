@@ -35,8 +35,9 @@
   "clang": {
     // the products LLVM 22.1.8 loses on an AVR (the toolchain's AvrProducts says how): "repair" puts them right in its
     // assembly; "withoutCoalescer" compiles everything without LLVM's register coalescer, which costs some 11% more flash;
-    // "ignore" leaves the assembly as LLVM writes it, these, the wrong carries (the toolchain's AvrCarries) and the
-    // instructions the chip does not have (AvrOperands), to see whether a later LLVM still has them
+    // "ignore" leaves the assembly as LLVM writes it, these, the wrong carries (the toolchain's AvrCarries), the
+    // comparisons that are always true (AvrComparisons), the shifts of an undefined half (AvrRotates) and the instructions
+    // the chip does not have (AvrOperands), to see whether a later LLVM still has them
     "lostProducts": "repair",
     // passed to clang (zig cc) after --target, -mcpu and -mmcu (the chip's "mmcu"): optimized for size, no C library
     // and none of avr-gcc's start-up files (the runtime is all a program needs); each function and variable in a

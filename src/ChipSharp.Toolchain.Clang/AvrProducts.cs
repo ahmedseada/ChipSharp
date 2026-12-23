@@ -53,8 +53,9 @@ internal static partial class AvrProducts
         WithoutCoalescer,
 
         /// <summary>
-        /// "ignore": compile as LLVM does, with its wrong carries (<see cref="AvrCarries"/>) and the instructions the chip does
-        /// not have (<see cref="AvrOperands"/>), to see whether it still has them.
+        /// "ignore": compile as LLVM does, with its wrong carries (<see cref="AvrCarries"/>), comparisons
+        /// (<see cref="AvrComparisons"/>) and shifts (<see cref="AvrRotates"/>) and the instructions the chip does not have
+        /// (<see cref="AvrOperands"/>), to see whether it still has them.
         /// </summary>
         Ignore,
     }
@@ -71,7 +72,7 @@ internal static partial class AvrProducts
         };
 
     /// <summary>Part of the build cache's key: objects of builds that did not look for lost products are not taken.</summary>
-    public static string CacheKey(Mode mode) => $"avr products 4 {mode}";
+    public static string CacheKey(Mode mode) => $"avr products 6 {mode}";
 
     /// <summary>
     /// What an object compiled without the coalescer is marked with, before the method's symbol, in bytes after the end of the
