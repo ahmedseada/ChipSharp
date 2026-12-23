@@ -93,7 +93,7 @@ abort, identical up to it. The 8 that differ:
 |---|---|---|
 | WFE after an event Renode had registered | wakes at once | sleeps (its event register was clear) |
 | a jump into the middle of an instruction, then BX to an even address in the device region | faults without INVSTATE | faults with INVSTATE |
-| the encoding 0xB616 | runs it as CPS | UNDEFINED |
+| the 16-bit encoding B616 (hexadecimal) | runs it as CPS | UNDEFINED |
 | a plain-immediate data-processing encoding with an odd op and the i bit set | faults | runs it |
 | STREXH | succeeds | fails |
 | PKH with Rd the PC and bit 15 set | branches | UNDEFINED |
