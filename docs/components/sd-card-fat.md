@@ -330,7 +330,7 @@ without it (a RAM disk of the program's own, its two methods and the printing: `
 
 | Board | Reading (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`) | Appending to a log (`Mount`, `Append`, `Write`, `Close`) | Every member |
 |---|---|---|---|
-| `pico` | 6.3 KB of flash | 9.2 KB | 13.0 KB |
+| `pico` | 6.7 KB of flash | 9.9 KB | 13.3 KB |
 | `uno` (and the Nano, the same chip) | 12.9 KB of flash: 32-bit numbers on an 8-bit chip | 18.7 KB | 25.9 KB (the whole program 27.9 KB, of the Uno's 31.5 and the Nano's 30) |
 | `ch32v003-evt` | 7.0 KB of flash | 10.0 KB | does not fit: the whole program needs 16.7 KB of the chip's 16, and the build says so |
 | `esp32c5-devkitc` | 6.6 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.6 KB | 14.3 KB |
