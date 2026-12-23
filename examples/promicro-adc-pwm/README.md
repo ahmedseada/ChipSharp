@@ -33,7 +33,7 @@ chipsharp build bin\Release\net10.0\ProMicroAdcPwm.dll -t promicro
 chipsharp flash bin\Release\net10.0\ProMicroAdcPwm.dll -t promicro
 ```
 
-It takes **13.4 KB** of the Pro Micro's 28 KB of flash and **113 bytes** of its 2.5 KB of RAM (`build` says `flash 13.4 KB of 28 KB (47.8%), RAM 113 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into Caterina through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial), as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes Caterina's port as it appears.
+It takes **13.7 KB** of the Pro Micro's 28 KB of flash and **113 bytes** of its 2.5 KB of RAM (`build` says `flash 13.7 KB of 28 KB (48.8%), RAM 113 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into Caterina through its USB console (opened at 1200 baud and closed) and uploads with ChipSharp's own flasher (avr-serial), as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes Caterina's port as it appears.
 
 ## On the board
 

@@ -23,7 +23,7 @@ chipsharp build bin\Release\net10.0\NanoPwmFade.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoPwmFade.dll -t nano
 ```
 
-It takes **6.6 KB** of the Nano's 30 KB of flash and **48 bytes** of its 2 KB of RAM (`build` says `flash 6.6 KB of 30 KB (22.0%), RAM 48 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoPwmFade.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **6.9 KB** of the Nano's 30 KB of flash and **48 bytes** of its 2 KB of RAM (`build` says `flash 6.9 KB of 30 KB (22.9%), RAM 48 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoPwmFade.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoPwmFade.dll -t nano-old-bootloader
@@ -47,7 +47,7 @@ Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the s
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoPwmFade.hex --ms 2100
 ```
 
-It prints D9's pulse as measured, each time a period differs from the one before: from `D9 PWM 1000.00 Hz, duty 4.96% (49.63 us high)` at 21 ms up through `duty 50.00% (500.00 us high)` at about half a second to some 955 us, `D9 PWM steady high` at the top (1006 ms), then down again, `D9 PWM steady low` at the bottom (2009 ms), and up again. The pulses of 20 and 40 us come out at about 50 us, and those of 960 and 980 us at about 950, as on the Uno (`examples/uno-pwm-fade`).
+It prints D9's pulse as measured, each time a period differs from the one before: from `D9 PWM 1000.00 Hz, duty 2.00% (20.00 us high)` at 21 ms up through `duty 50.00% (500.00 us high)` at about half a second to 980 us, `D9 PWM steady high` at the top (1006 ms), then down again, `D9 PWM steady low` at the bottom (2009 ms), and up again. Every pulse comes out as asked, the shortest (20 us) and the longest (980 us, a gap of 20) too, as on the Uno (`examples/uno-pwm-fade`).
 
 ## Wokwi
 

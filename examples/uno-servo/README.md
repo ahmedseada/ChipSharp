@@ -31,7 +31,7 @@ chipsharp build bin\Release\net10.0\UnoServo.dll -t uno
 chipsharp flash bin\Release\net10.0\UnoServo.dll -t uno
 ```
 
-It takes **9.8 KB** of the Uno's 31.5 KB of flash and **98 bytes** of its 2 KB of RAM (`build` says `flash 9.8 KB of 31.5 KB (31.1%), RAM 98 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `UnoServo.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead.
+It takes **10.1 KB** of the Uno's 31.5 KB of flash and **98 bytes** of its 2 KB of RAM (`build` says `flash 10.1 KB of 31.5 KB (32.0%), RAM 98 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `UnoServo.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead.
 
 ## On the board
 
