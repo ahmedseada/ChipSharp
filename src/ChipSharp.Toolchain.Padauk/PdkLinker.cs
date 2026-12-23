@@ -113,7 +113,7 @@ public sealed class PdkLinkedProgram
 /// them (its .ihx for an interrupt-free pdk14 program has nothing between its start-up's words and word 0x10).</item>
 /// <item>RAM, in bytes: PREG at 0 (p, 2 bytes), DATA from 2, its sections in link order (one that has .even at an even
 /// address), and the stack after them from the first even address to the end of RAM, growing up:
-/// <see cref="StackStartSymbol"/>.</item>
+/// <see cref="StackStartSymbol"/>; <see cref="RamEndSymbol"/> is the first address past RAM.</item>
 /// <item>Link order is the order of the inputs, the program's file first; a library file is linked only when it defines
 /// a symbol a linked file uses (as SDCC's linker takes a library's member), so a program carries only the runtime it
 /// calls. A symbol no file defines, or that two define, is an error.</item>
@@ -126,6 +126,22 @@ public sealed class PdkLinker
 {
     /// <summary>The symbol the linker defines where the stack starts, which the start-up writes to sp.</summary>
     public const string StackStartSymbol = "__cs_stack_start";
+
+    /// <summary>
+    /// The symbol the linker defines at the first address past the chip's RAM (the target's RAM, else the core's), which
+    /// the start-up clears RAM up to.
+    /// </summary>
+    public const string RamEndSymbol = "__cs_ram_end";
+
+    /// <summary>
+    /// The symbol the linker defines at GSINIT's first word (GSFINAL's when no file has GSINIT), which RESET jumps to: the
+    /// program's file is linked first, so its GSINIT (the fields' starting values) comes before the start-up's, and no
+    /// file can label the area's first word.
+    /// </summary>
+    public const string StartUpSymbol = "__cs_gsinit";
+
+    /// <summary>The file the linker's own symbols say they come from.</summary>
+    private const string LinkerFile = "(the linker)";
 
     /// <summary>The words before the interrupt vector, which RESET must fit in.</summary>
     public const int InterruptVector = 0x10;
@@ -214,7 +230,9 @@ public sealed class PdkLinker
 
         var interruptEnd = InterruptAreas.Aggregate(InterruptVector, (at, area) => Place(area, at));
         var reti = interruptEnd == InterruptVector;
-        var codeEnd = AfterInterruptAreas.Aggregate(reti ? InterruptVector + 1 : interruptEnd, (at, area) => Place(area, at));
+        // GSINIT's first word (GSFINAL's when no file has GSINIT: they start at the same word), which RESET jumps to
+        var gsinit = reti ? InterruptVector + 1 : interruptEnd;
+        var codeEnd = AfterInterruptAreas.Aggregate(gsinit, (at, area) => Place(area, at));
         if (codeEnd == InterruptVector + 1 && resetEnd == 0)
         {
             codeEnd = 0; // nothing at all: no vector either
@@ -265,7 +283,10 @@ public sealed class PdkLinker
             }
         }
 
-        Add(new PdkLinkedSymbol(StackStartSymbol, stackStart, PdkSpace.Ram, "(the linker)"), new PdkSource("(the linker)", 0));
+        Add(new PdkLinkedSymbol(StackStartSymbol, stackStart, PdkSpace.Ram, LinkerFile), new PdkSource(LinkerFile, 0));
+        Add(new PdkLinkedSymbol(RamEndSymbol, options.RamBytes ?? Core.RamBytes, PdkSpace.Absolute, LinkerFile),
+            new PdkSource(LinkerFile, 0));
+        Add(new PdkLinkedSymbol(StartUpSymbol, gsinit, PdkSpace.Code, LinkerFile), new PdkSource(LinkerFile, 0));
 
         var undefined = linked.SelectMany(obj => obj.Sections.SelectMany(section => section.Relocations))
             .Where(relocation => relocation.Symbol is { } name && !symbols.ContainsKey(name))
@@ -493,7 +514,9 @@ public sealed class PdkLinker
         List<PdkPlacement> placements, Func<int, string> size)
     {
         var sections = placements.Where(placement => placement.IsCode == (space == PdkSpace.Code) && placement.Size > 0).ToList();
-        var sorted = symbols.Values.Where(symbol => symbol.Space == space).OrderBy(symbol => symbol.Address).ToList();
+        // the files' own symbols: the linker's (where the start-up steps begin, where the stack starts) are no function
+        var sorted = symbols.Values.Where(symbol => symbol.Space == space && symbol.File != LinkerFile)
+            .OrderBy(symbol => symbol.Address).ToList();
         var sizes = sorted.Select((symbol, i) =>
         {
             var end = sections.Where(placement => placement.Start <= symbol.Address && symbol.Address < placement.End)

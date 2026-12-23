@@ -68,6 +68,34 @@ public sealed class PdkLinkerTests
         _w:: .ds 2
         """;
 
+    /// <summary>The start-up clears RAM up to the linker's <c>__cs_ram_end</c>: the core's RAM, or the target's when it says less.</summary>
+    [Theory]
+    [InlineData(13, null, 64)]
+    [InlineData(14, null, 128)]
+    [InlineData(15, null, 256)]
+    [InlineData(14, 96, 96)]
+    public void The_linker_says_where_RAM_ends(int core, int? ramBytes, int end)
+    {
+        var program = new PdkLinker(Core(core)).Link(
+            [File("clear.s", "    .area CODE\n_clear::\n    mov a, #<__cs_ram_end\n    ret\n", core)],
+            ramBytes is { } bytes ? new PdkLinkOptions { RamBytes = bytes } : null);
+
+        Assert.Equal(end, program.Symbols[PdkLinker.RamEndSymbol].Address);
+    }
+
+    /// <summary>RESET jumps to <c>__cs_gsinit</c>: GSINIT's first word, the program's file's (linked first), else GSFINAL's.</summary>
+    [Fact]
+    public void The_linker_says_where_the_start_up_steps_begin()
+    {
+        const string StartUp = "    .area RESET\n    goto __cs_gsinit\n    .area GSFINAL\n_final::\n    stopsys\n";
+        var withInit = Link(14, File("program.s", "    .area GSINIT\n_init::\n    nop\n"), File("startup.s", StartUp));
+        var without = Link(14, File("startup.s", StartUp));
+
+        Assert.Equal(0x11, withInit.Symbols[PdkLinker.StartUpSymbol].Address);   // after the vector's reti
+        Assert.Equal(withInit.Symbols["_init"].Address, withInit.Symbols[PdkLinker.StartUpSymbol].Address);
+        Assert.Equal(without.Symbols["_final"].Address, without.Symbols[PdkLinker.StartUpSymbol].Address);
+    }
+
     [Fact]
     public void Program_memory_has_RESET_at_0_the_interrupts_areas_at_0x10_in_link_order_then_the_rest()
     {
