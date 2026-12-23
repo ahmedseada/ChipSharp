@@ -359,7 +359,9 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 ## Examples for the Uno
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their folders, or flashed with
-`chipsharp flash ... -t uno`; each has a `diagram.json` for Wokwi.
+`chipsharp flash ... -t uno`; each has a README, the checklist for a real Uno (its wiring, the commands, what the board
+does, the simulator's run), and all but `uno-led-keys` and `uno-apa102` a `diagram.json` for Wokwi. The first seven
+ran on a real Uno; `uno-pwm-fade` and `uno-storage` have not been tried on one yet.
 
 | Example | What it does | Uno |
 |---|---|---|
@@ -370,6 +372,8 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their fold
 | `uno-traffic-light` | The Pico traffic light with an LCD brought to the Uno, with no heap: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11, `SevenSegment`), a 16x2 LCD on I2C (`Road 1   turn 8s`, `green         4s`), a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
 | `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 24.0 KB, 96 bytes of RAM |
 | `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.8 KB, 98 bytes of RAM |
+| `uno-pwm-fade` | An LED on D9 fades up and down, a second each way: `Pwm.Output(9, 1000)`, then `Pwm.PulseMicroseconds` 20 us longer or shorter every 20 ms (`examples/stm8-pwm-fade`'s fade); in Wokwi, an LED on D9 and the GND beside D13 | 6.6 KB, 48 bytes of RAM |
+| `uno-storage` | Counts the start-ups in the EEPROM with `Settings.GetInt` and `SetInt` and says `boot 1`, `boot 2`, ... on the console; the Uno resets when the serial monitor opens, so each opening counts one; in the simulators, `--eeprom-file` keeps the EEPROM from one run to the next | 14.8 KB, 578 bytes of RAM |
 | `uno-ws2812-ring` | A ring of 16 WS2812B LEDs on D6 (`Ws2812Pin`, the runtime's loop counted in cycles): a dot runs round it over a dim blue, a lap a second, red, then green, then white; in Wokwi, a `wokwi-led-ring` of 16 | 5.6 KB, 78 bytes of RAM |
 | `uno-led-keys` | A TM1638 LED and key board (`Tm1638`, D2 to D4) counts its buttons' presses and lights its LEDs, and an HT16K33 4-digit backpack on I2C (`Ht16k33`) shows the time with a blinking colon; no `diagram.json` (Wokwi has neither part) | 11.4 KB, 74 bytes of RAM |
 | `uno-apa102` | A rainbow turning round 16 APA102 (or SK9822) LEDs on the SPI bus (`Apa102`, D13 and D11, 4 MHz), dimmed with their own brightness; a button on D2 freezes it in white; no `diagram.json` (Wokwi has no APA102) | 8.7 KB, 68 bytes of RAM |
