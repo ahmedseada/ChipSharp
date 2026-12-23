@@ -28,10 +28,11 @@ A digit outside 0 to 9, or a char it has no shape for, shows as `-`: as with the
 A common-anode display (its COM on 3V3) lights a segment whose pin is low, and the struct turns the levels round. A
 display made with `default` rather than `new` has no pins and drives nothing, nor does a pin number outside 0 to 254.
 The driver is plain C# over `Pin.Output` and `Pin.Write` (`src/ChipSharp.Components/SevenSegment.cs`), a struct of 9
-bytes; the shapes are a table of 16 bytes in flash. Nothing waits, so an interrupt handler can call it. It costs about
-150 bytes of flash with its table where a program only shows digits (the example), about 420 with every method, and
-nothing in a program that does not use it. A real display needs a resistor for each segment (220 ohm on 3.3 V);
-Wokwi's needs none.
+bytes; the shapes are a table of 16 bytes in flash. Nothing waits, so an interrupt handler can call it. It costs on the
+Pico about 120 bytes of flash with its table where a program only shows digits, about 470 with every method (370 and 780
+on the Uno; the programs, written again as the first ones were not kept, are in
+[tools/size-tables](../../tools/size-tables/measure.cs)), and nothing in a program that does not use it. A real display
+needs a resistor for each segment (220 ohm on 3.3 V); Wokwi's needs none.
 
 ## Several digits, lit one at a time: `SevenSegmentDigits`
 
@@ -194,6 +195,6 @@ on a real board.**
 
 Plain C# over `Pin` (`src/ChipSharp.Components/SevenSegmentDigits.cs`; the scan, which the 8x8 matrix shares, in
 `LedScan.cs`). A struct of 27 bytes on a chip; nothing waits and nothing allocates. A program of `Number` and
-`Refresh` (the counter above) adds some 2.9 KB to the Uno's flash over its own pin and timing calls, 0.5 KB of it the
+`Refresh` (the counter above) adds some 2.7 KB to the Uno's flash over its own pin and timing calls, 0.5 KB of it the
 32-bit division of `Number` (shared with `Tm1637`); the letters are a table of 26 bytes in flash. `SevenSegment` and its
 programs are as they were, byte for byte.

@@ -1,0 +1,45 @@
+board blackpill
+# Each model's Reset, the Black Pill's: the RCC, port A with AF and lock, EXTI pending
+w 0x40023800 0x01010001
+w 0x40023808 0x00000002
+w 0x40023824 0x00010000
+w 0x40023870 0x00000001
+en rtc
+reset rcc
+r 0x40023800
+r 0x40023808
+r 0x40023824
+r 0x40023870
+en rtc
+w 0x40020000 0xA8000005
+w 0x40020014 0x00000003
+w 0x4002001C 0x00010001
+w 0x4002001C 0x00000001
+w 0x4002001C 0x00010001
+r 0x4002001C
+w 0x40020020 0x00000700
+w 0x40020000 0xA8000025
+af gpioPortA 2 7 1
+pin gpioPortA 3 1
+w 0x40013C08 0x00000008
+w 0x40013C00 0x00000008
+pin gpioPortB 3 1
+pin gpioPortA 3 0
+pin gpioPortB 3 0
+pin gpioPortA 3 1
+reset gpioPortA
+r 0x40020000
+r 0x40020008
+r 0x4002000C
+r 0x40020010
+r 0x40020014
+r 0x4002001C
+r 0x40020020
+w 0x40020000 0xA8000001
+r 0x40020000
+pin gpioPortA 3 1
+reset exti
+r 0x40013C14
+r 0x40013C00
+pin gpioPortA 3 0
+run 1000

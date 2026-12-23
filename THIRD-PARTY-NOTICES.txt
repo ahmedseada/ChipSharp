@@ -1142,22 +1142,29 @@ Author: Adam Dunkels <adam@sics.se>
 -----------------------------------------------------------------------------------------------------------
 
 Where: src/ChipSharp.Simulators/Renode/, renode-infrastructure's src/Emulator/Main (the register helpers, the bus
-peripherals' interfaces, GPIO lines, time and timers, the machine's scheduling), src/Emulator/Cores/Arm-M/NVIC.cs (the
-NVIC with SysTick) and src/Emulator/Peripherals/Peripherals (the STM32 models: STM32F4_RCC, STM32F1GPIOPort,
-STM32F1AFIO, STM32_GPIOPort, STM32F4_EXTI, STM32_EXTICore, STM32_UART, and those ported after them), from
-github.com/renode/renode-infrastructure at commit 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1
-pins), ported to C#, each under its Renode path, each file naming what it changed (its namespace; time taken from the
-simulated chip instead of Renode's machine; the parts the models do not use left out). Each file keeps its own
-copyright lines and the MIT license text. Files that say "ChipSharp's own (not a port)" (ChipClockSource, SystemBus,
-BusTag, ICortexM, INVIC, the TransientAttribute stand-in) are not Renode's code; ICortexM and INVIC name the members of
-Renode's CortexM.cs that NVIC.cs uses. Renode's CPU (tlib) is not used. chipsim, the simulator the CLI and the tests
-run, contains them; no program ChipSharp builds does.
+peripherals' interfaces, GPIO lines, time and timers, the machine's scheduling, the USB framework, Utilities/Packets),
+src/Emulator/Extensions/Utilities/USB (the USB descriptors), src/Emulator/Cores/Arm-M/NVIC.cs (the NVIC with SysTick)
+and src/Emulator/Peripherals/Peripherals (the STM32 models: STM32F4_RCC, STM32F1GPIOPort, STM32F1AFIO, STM32_GPIOPort,
+STM32F4_EXTI, STM32_EXTICore, STM32_UART, STM32_Timer, STM32F1_I2C, STM32F7_I2C, STM32SPI, STM32_IndependentWatchdog,
+STM32_PWR, STM32F4_FlashController, STM32F4_RTC, STM32DMA, STM32G0DMA; the USB models DesignWare_USB_OTG, USB_UART and
+USBHost; ArrayMemory; and those ported after them), from github.com/renode/renode-infrastructure at commit
+137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), ported to C#, each under its Renode path (the
+USB framework and descriptors under Main/Core/USB), each file naming what it changed (its namespace; time taken from the
+simulated chip instead of Renode's machine; the parts the models do not use left out). Each file keeps its own copyright
+lines and the MIT license text. Files that say "ChipSharp's own (not a port)" (ChipClockSource, BusTag, ICortexM, INVIC,
+USBTimeSources, BusRangeRegistration in SystemBus.cs, the TransientAttribute stand-in) are not Renode's code;
+SystemBus.cs and SyncedStateTimeSource.cs are in part ports (Renode's SystemBus ReadBytes and WriteBytes;
+TimeSourceBase's synced-state queue and sync phase), with their headers and the MIT text, the rest ChipSharp's own;
+ICortexM and INVIC name the members of Renode's CortexM.cs that NVIC.cs uses. Renode's CPU (tlib) is not used. chipsim,
+the simulator the CLI and the tests run, contains them; no program ChipSharp builds does.
 License: MIT (SPDX: MIT), renode-infrastructure's LICENSE, which names no holder; the files name theirs:
 
 Copyright (c) 2010-2026 Antmicro
 Copyright (c) 2011-2015 Realtime Embedded
 Copyright (c) 2020-2021 Microsoft
 Copyright (c) 2023 Western Digital Corporation
+Copyright (c) 2022 SICK AG
+Copyright (c) 2021 Zisis Adamos
 
 The MIT License (MIT)
 

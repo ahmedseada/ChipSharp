@@ -330,6 +330,59 @@ public sealed class Attiny85SimulatorTests : IDisposable
         Assert.Equal("stopped: 10 ms of simulated time have passed", spinning.After("stopped:")[0]);
     }
 
+    /// <summary>
+    /// Spi.Open with RX -1, as the Uno's takes it: the bus only sends, and PB0 (DI) stays the program's. On the chip on its
+    /// own PB0 is a 74HC595's latch, made an output before the bus is opened and left one; on the Digispark P0 is the
+    /// console's, which writes while the bus is open, the latch on P4. An RX that is neither 0 nor -1 stops the program
+    /// with a message that names both.
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task Spi_with_no_RX_leaves_PB0_to_the_program()
+    {
+        var latch = Build("NoRxLatch", "attiny85", """
+            using ChipSharp.Hardware;
+
+            Pin.Output(0);
+            Spi.Open(0, 2, 1, -1, 250000, 0);
+            Spi.WriteByte(0, 60);
+            Pin.Write(0, true);
+            Pin.Write(0, false);
+            """);
+        var console = Build("NoRxConsole", "digispark", """
+            using System;
+            using ChipSharp.Hardware;
+
+            Pin.Output(4);
+            Spi.Open(0, 2, 1, -1, 250000, 0);
+            Console.WriteLine("before");
+            Spi.WriteByte(0, 60);
+            Pin.Write(4, true);
+            Pin.Write(4, false);
+            Console.WriteLine("after");
+            """);
+        var wrong = Build("WrongRx", "attiny85", """
+            using ChipSharp.Hardware;
+
+            Pin.Input(4);
+            Spi.Open(0, 2, 1, Pin.Read(4) ? 3 : 4, 250000, 0);
+            """);
+
+        var latched = await AvrSimulator.RunAsync(latch, 20, "--chip", "attiny85", "--spi", "0=74hc595@PB0");
+        var printed = await AvrSimulator.RunAsync(console, 20, "--chip", "attiny85", "--board", "digispark", "--spi", "0=74hc595@PB4");
+        var refused = await AvrSimulator.RunAsync(wrong, 100, "--chip", "attiny85");
+
+        string[] outputs = ["SPI0 74HC595 Q2 high", "SPI0 74HC595 Q3 high", "SPI0 74HC595 Q4 high", "SPI0 74HC595 Q5 high"];
+        Assert.True(latched.ExitCode == 0, latched.ToString());
+        Assert.Equal(outputs, latched.After("SPI0 74HC595"));
+        Assert.True(printed.ExitCode == 0, printed.ToString());
+        Assert.Equal(["CONSOLE: before", "CONSOLE: after"], printed.After("CONSOLE: "));
+        Assert.Equal(outputs, printed.After("SPI0 74HC595"));
+        Assert.True(refused.ExitCode == 3, refused.ToString());
+        Assert.Contains("CONSOLE: Unhandled exception. System.ArgumentException: the ATtiny85 has one SPI bus, 0, on the USI: SCK " +
+            "on pin 2 (PB2), TX (DO) on pin 1 (PB1), RX (DI) on pin 0 (PB0) or -1 for none, not bus 0 on pins 2, 1 and 4.",
+            refused.After("CONSOLE: "));
+    }
+
     /// <summary>An Intel HEX data record of <paramref name="data"/> at <paramref name="address"/>, with its checksum.</summary>
     private static string Record(int address, byte[] data)
     {

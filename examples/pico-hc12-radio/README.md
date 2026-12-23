@@ -42,7 +42,13 @@ With a channel set it takes 8.7 KB of the Pico's flash (2.0 KB as it is, stoppin
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once). Nothing goes on the air there, so any channel does; with the channel set to 1, the simulated module's partner is on channel 1 too, and the button is pressed at 1.3 s:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`). Nothing goes on the air there, so any channel does; with the channel set to 1, the simulated module's partner is on channel 1 too, and the button is pressed at 1.3 s:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoHc12Radio.uf2 --ms 1800 --serial 1=hc12@6 --input 15=high --input 15=low@1300ms --input 15=high@1400ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoHc12Radio.uf2 --ms 1800 --serial 1=hc12@6 --input 15=high --input 15=low@1300ms --input 15=high@1400ms

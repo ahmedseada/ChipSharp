@@ -65,9 +65,9 @@ ESP-IDF app 764.4 KB of its 1536 KB partition (49.8%): code 562.0 KB and constan
 chipsharp flash bin\Release\net10.0\Esp32s3Wifi.dll -t esp32s3-devkitc --port COM7
 ```
 
-It builds the program again (seconds) and writes three files in one esptool command: the bootloader at `0x0`, the partition table at `0x8000` and the app at `0x10000`. esptool's lines show the three writes, each ending `Hash of data verified.`, then it resets the board. If it cannot connect: hold **BOOT**, press and release **RST**, release **BOOT**, and flash again (then press **RST** to run). Close the serial monitor before you flash: only one program can have the port open.
+It builds the program again (seconds) and writes three files with ChipSharp's own client of the chip's ROM loader (`esp-rom`: no esptool, no Python): the bootloader at `0x0`, the partition table at `0x8000` and the app at `0x10000`, each checked (the ROM's MD5 of what was written), then it resets the board. `esp-rom` has not yet written an ESP32-S3 (Espressif's QEMU cannot run the S3's ROM loader): should it fail, `--flasher esptool` writes the same three files with Espressif's esptool (`chipsharp setup -t esp32s3-devkitc --with-fallback` installs it), whose lines show the three writes, each ending `Hash of data verified.`; send what `esp-rom` printed. If it cannot connect: hold **BOOT**, press and release **RST**, release **BOOT**, and flash again (then press **RST** to run). Close the serial monitor before you flash: only one program can have the port open.
 
-**5. Open a serial monitor at 115200 baud and press RST.** Any serial terminal on the same COM port at **115200** baud, 8N1: PuTTY (Connection type "Serial"), the Arduino IDE's Serial Monitor, or `pyserial-miniterm COM7 115200` from esptool's or ESP-IDF's Python (`D:\Tools\esptool\Scripts\pyserial-miniterm.exe` here; Ctrl+] quits). Press **RST**. First come the chip's ROM lines (`ESP-ROM:esp32s3-...`, `rst:0x1 (POWERON)...`, `load:...`, `entry ...`): ESP-IDF itself prints only warnings and errors. Then the program:
+**5. Open a serial monitor at 115200 baud and press RST.** Any serial terminal on the same COM port at **115200** baud, 8N1: PuTTY (Connection type "Serial"), the Arduino IDE's Serial Monitor, or `pyserial-miniterm COM7 115200` from ESP-IDF's Python (Ctrl+] quits). Press **RST**. First come the chip's ROM lines (`ESP-ROM:esp32s3-...`, `rst:0x1 (POWERON)...`, `load:...`, `entry ...`): ESP-IDF itself prints only warnings and errors. Then the program:
 
 ```
 ChipSharp on an ESP32-S3: Wi-Fi
@@ -108,7 +108,7 @@ The free heap: ChipSharp has no API yet that reads ESP-IDF's free heap, so the e
 | The program stops with `Unhandled exception. System.ArgumentException: ...` | A name of more than 32 bytes or a password of more than 64: the message says which |
 | Nothing after `Wifi.Connect: joining` for more than 30 s | Wait a minute, then send the log: a Connect that never returns is a bug |
 | `chipsharp flash` finds no port, or the COM port is missing in Device Manager | The cable, the CP2102N's driver (Windows Update installs Silicon Labs' CP210x driver; `chipsharp setup -t esp32s3-devkitc --check` says whether it is there), a monitor that still has the port open |
-| esptool: `Failed to connect` | Hold **BOOT**, press and release **RST**, release **BOOT**, flash again |
+| `flash` cannot connect | Hold **BOOT**, press and release **RST**, release **BOOT**, flash again |
 
 ## Any Wi-Fi part: IWifi
 
@@ -171,3 +171,14 @@ Keys: c connects again, d disconnects, s prints the status
 ```
 
 The radio's own join (WPA2, WPA3, a wrong password, an open network, the times on a real network) is the board's, above.
+
+## On the ESP32-S3 N16R8 board
+
+The USB-C ESP32-S3 N16R8 boards (VCC-GND's YD-ESP32-S3 and its kin: [the N16R8](../../docs/targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)) build the same program with their own target, which knows their 16 MB of flash and their 8 MB of PSRAM; the steps above are the same, with `-t esp32s3-n16r8` (the setup too: `chipsharp setup -t esp32s3-n16r8 --with-wifi`):
+
+```
+chipsharp build bin\Release\net10.0\Esp32s3Wifi.dll -t esp32s3-n16r8
+chipsharp flash bin\Release\net10.0\Esp32s3Wifi.dll -t esp32s3-n16r8 --port COM7
+```
+
+`build` says `esp32s3-n16r8: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)` and `ESP-IDF app 773.1 KB of its 1536 KB partition (50.3%): code 564.7 KB and constants 104.7 KB in flash, internal RAM 136.8 KB of 349.8 KB (39.1%) (the program's stack of 16 KB in it)` (measured 2026-12-23). The app's partition is the same 1536 KB, and the 16 MB leave Storage 14784 KB after it; ESP-IDF brings the PSRAM up as it starts. The console of an ESP-IDF build is UART0: on this board the USB-C port marked **COM** (a CH343P bridge, WCH's driver: `chipsharp setup -t esp32s3-n16r8 --check` says whether it is there), where the DevKitC-1 has its port marked **UART**; `flash` writes the board through either port. Its RGB LED is on GPIO 48, which the example leaves alone. **Not yet tried on a real board.**

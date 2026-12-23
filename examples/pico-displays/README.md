@@ -43,7 +43,13 @@ It takes 14.7 KB of the Pico's flash and 28 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with all three displays, each one's picture in a file at the end:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with all three displays, each one's picture in a file at the end:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoDisplays.uf2 --ms 8500 --adc temp=27C --spi 0=pcd8544@17,20,21=lcd.png --spi 0=gc9a01@13,14,15=dial.png --spi 0=ssd1680-213@9,10,11,12=paper.png
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoDisplays.uf2 --ms 8500 --adc temp=27C --spi 0=pcd8544@17,20,21=lcd.png --spi 0=gc9a01@13,14,15=dial.png --spi 0=ssd1680-213@9,10,11,12=paper.png

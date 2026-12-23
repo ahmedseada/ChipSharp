@@ -53,7 +53,13 @@ It takes 13.6 KB of the Pico's flash and 960 bytes of its RAM (the serial ports'
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once):
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoAirQuality.uf2 --ms 32000 --i2c 0:98=scd4x --i2c 0:83=ens160@warm --i2c 0:88=sgp30 --serial 1=pms5003
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoAirQuality.uf2 --ms 32000 --i2c 0:98=scd4x --i2c 0:83=ens160@warm --i2c 0:88=sgp30 --serial 1=pms5003

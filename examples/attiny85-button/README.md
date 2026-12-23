@@ -2,7 +2,7 @@
 
 A push button toggles an LED on an ATtiny85: each press turns it on or off, through the pin event, while `Main` does nothing at all. `Pin.Input(2, Pull.Up)` turns PB2's own pull-up on, so the button needs no resistor, and `Pin.WatchFalling(2)` runs the `[Interrupt(Event.Pin)]` method at each press: PB2 is the chip's INT0, which catches every falling edge.
 
-**Not yet tried on a real chip.** It is built and checked on the PC only; the chips arrive later.
+**Not yet tried on a real chip.** It is built and checked on the PC and in the simulators only.
 
 ## Wiring
 

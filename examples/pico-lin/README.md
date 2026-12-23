@@ -68,7 +68,13 @@ So the responder does not watch the port. It looks at it in the timer event, eve
 
 ## Simulate
 
-Without boards (Node.js, and `npm ci` in `tools\rp2040-sim` once): both Picos on one wire, the second one's GPIO 14 low, the button pressed at 60 ms:
+Without boards (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`): both Picos on one wire, the second one's GPIO 14 low, the button pressed at 60 ms:
+
+```
+chipsim two-chips chipsharp-output\pico\PicoLin.uf2 chipsharp-output\pico\PicoLin.uf2 --lin 1=1 --input A14=high --input B14=low --input A15=high --input A15=low@60ms --show B25 --ms 130
+```
+
+The same run in two-chips.mjs, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\two-chips.mjs chipsharp-output\pico\PicoLin.uf2 chipsharp-output\pico\PicoLin.uf2 --lin 1=1 --input A14=high --input B14=low --input A15=high --input A15=low@60ms --show B25 --ms 130

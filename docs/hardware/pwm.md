@@ -20,7 +20,9 @@ Unhandled exception. System.InvalidOperationException: GPIO 17 shares PWM slice 
 
 The Uno's PWM pins, and the Nano's, are D3, D5, D6 and D11, on two 8-bit timers at a few frequencies (the nearest is
 taken), and D9, whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there
-with `Pwm.Output(9, 50)` (see [Arduino Uno](../targets/uno.md#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's
+with `Pwm.Output(9, 50)` (see [Arduino Uno](../targets/uno.md#the-chips-timers-clock-and-buses)). D9's pulses and gaps
+are made from 20 us on (40 us on an 8 MHz board, where the limit, 40 counts of Timer1, is 40 microseconds); a shorter
+one is not made, the pin left low or high that period. Its timers are shared as the Pico's
 slices: `Pin 6 shares Timer0 with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
 PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses two constant frequencies on one timer
 (see [CH32V003](../targets/ch32v003.md)). The ESP32's are any 16 pins that can drive, on the LEDC's 8 timers: 8 frequencies at

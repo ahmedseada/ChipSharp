@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Blinks an LED on D13 (pin 19) of an ATmega328P on a breadboard: build with ChipSharp for the target
+       "atmega328p-bare" (or "atmega328p-bare-16mhz"), flash the .hex through ISP with chipsharp flash -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

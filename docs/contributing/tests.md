@@ -177,6 +177,10 @@ of the three are in `Renode/Models`, which Renode compiles when it loads them; e
 
 ## Measurements
 
+The size tables in `docs/components` come from one command, with 35 short programs beside it (not in the solution, so
+builds and tests don't grow): `dotnet run -c Release tools/size-tables/measure.cs [tables] [--boards uno,pico]`. It
+measures whole tables, never single rows; all of them take 869 builds, 3.5 to 7 minutes.
+
 The test project is also a command that measures every program of the corpora, and every example on its own chip, on
 the PC, the Pico, the Uno, the STM8S103, the ESP32-C5 and the CH32V003, as `chipsharp build` builds them (each target's
 flags as they are), for an engine (`native`, `interpreter`; the hybrid is not built). It does not measure the ESP32 and

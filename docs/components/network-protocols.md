@@ -271,20 +271,21 @@ subscription, `Full`, `TooLong` and a `Timeout` while waiting for an answer leav
 
 ## What they take
 
-A small program with each, over a network part that is only a serial port, and the same program without the client:
+A small program with each, over a network part that is only a serial port, and the same program without the client
+([tools/size-tables](../../tools/size-tables/measure.cs)):
 
 | Program | Uno | Pico | nRF52840 | ESP32-S3 (IRAM + DRAM) |
 |---|---|---|---|---|
-| None of them | 3.4 KB | 5.6 KB | 5.7 KB | 7.3 + 9.5 KB |
-| `Sntp.Sync` | 8.4 KB | 8.8 KB | 8.8 KB | 10.3 + 12.7 KB |
-| `HttpClient`, a GET | 13.5 KB | 11.4 KB | 11.8 KB | 13.5 + 16.5 KB |
-| `MqttClient`, publishing only | 11.8 KB | 11.2 KB | 11.4 KB | 13.4 + 16.3 KB |
-| `MqttClient`, subscribing too | 14.9 KB | 12.5 KB | 12.5 KB | 15.1 + 18.1 KB |
-| All three | 27.9 KB | 20.6 KB | 20.6 KB | 24.9 + 28.5 KB |
+| None of them | 3.7 KB | 5.6 KB | 5.7 KB | 7.3 + 9.5 KB |
+| `Sntp.Sync` | 8.5 KB | 8.9 KB | 8.8 KB | 10.4 + 12.8 KB |
+| `HttpClient`, a GET | 13.6 KB | 11.7 KB | 11.8 KB | 13.7 + 16.8 KB |
+| `MqttClient`, publishing only | 12.1 KB | 11.4 KB | 11.3 KB | 13.6 + 16.5 KB |
+| `MqttClient`, subscribing too | 15.1 KB | 12.8 KB | 12.5 KB | 15.4 + 18.3 KB |
+| All three | 28.1 KB | 21.0 KB | 20.7 KB | 25.3 + 28.9 KB |
 
 On the Uno (31.5 KB of flash, 2 KB of RAM) each alone leaves 16 KB or more for the rest, a modem's driver among it; all
-three together leave 3.6 KB, too little for one. An `HttpClient` is a struct of about 90 bytes, an `MqttClient` of about 80 and your
-buffer; sending takes 128 bytes of the stack more while it lasts.
+three together leave 3.4 KB, too little for one. An `HttpClient` is a struct of about 90 bytes, an `MqttClient` of about
+80 and your buffer; sending takes 128 bytes of the stack more while it lasts.
 
 ## How they are tested
 

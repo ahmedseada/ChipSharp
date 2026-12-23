@@ -27,10 +27,8 @@
 // Ported to C# from renode-infrastructure src/Emulator/Peripherals/Peripherals/Miscellaneous/STM32F4_RCC.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespace
 // (ChipSharp.Simulators.Renode for Antmicro.Renode) and the usings with it; nullable annotations off for the file
-// (#nullable disable), as Renode's code has none; the RTC the constructor takes is an IPeripheral, not an STM32F4_RTC
-// (Renode's RTC is not ported yet, and the RCC only enables and disables it on the system bus); and the comments
-// starting "Kept from Renode" (ChipSharp's), which mark where the model differs from ST's reference manual. Nothing
-// else.
+// (#nullable disable), as Renode's code has none; and the comments starting "Kept from Renode" (ChipSharp's), which
+// mark where the model differs from ST's reference manual. Nothing else.
 //
 
 #nullable disable
@@ -40,13 +38,14 @@ using System.Collections.Generic;
 using ChipSharp.Simulators.Renode.Core;
 using ChipSharp.Simulators.Renode.Core.Structure.Registers;
 using ChipSharp.Simulators.Renode.Peripherals.Bus;
+using ChipSharp.Simulators.Renode.Peripherals.Timers;
 
 namespace ChipSharp.Simulators.Renode.Peripherals.Miscellaneous
 {
     [AllowedTranslations(AllowedTranslation.ByteToDoubleWord | AllowedTranslation.WordToDoubleWord)]
     public sealed class STM32F4_RCC : IDoubleWordPeripheral, IKnownSize, IProvidesRegisterCollection<DoubleWordRegisterCollection>
     {
-        public STM32F4_RCC(IMachine machine, IPeripheral rtcPeripheral)
+        public STM32F4_RCC(IMachine machine, STM32F4_RTC rtcPeripheral)
         {
             // Renode, in general, does not include clock control peripherals.
             // While this is doable, it seldom benefits real software development

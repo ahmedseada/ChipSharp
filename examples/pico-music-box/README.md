@@ -39,7 +39,13 @@ The target is `pico-usb`, whose console is the USB port, because both UARTs are 
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), the button pressed at 1.2 s:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 1.2 s:
+
+```
+chipsim rp2040 chipsharp-output\pico-usb\PicoMusicBox.uf2 --ms 1700 --serial 1=dfplayer@boot --serial 0=tmc2209 --input 15=high --input 15=low@1200ms --input 15=high@1260ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico-usb\PicoMusicBox.uf2 --ms 1700 --serial 1=dfplayer@boot --serial 0=tmc2209 --input 15=high --input 15=low@1200ms --input 15=high@1260ms

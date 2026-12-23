@@ -28,8 +28,9 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
     {
         Assert.Equal(
             [
-                "blackpill-blink", "blackpill-button", "blackpill-classes", "blackpill-lcd-clock", "blackpill-serial",
-                "blackpill-servo", "blackpill-timer-blink", "blackpill-traffic-light", "blackpill-usb-serial",
+                "blackpill-adc-pwm", "blackpill-blink", "blackpill-button", "blackpill-classes", "blackpill-lcd-clock",
+                "blackpill-serial", "blackpill-servo", "blackpill-spi-shift-register", "blackpill-storage",
+                "blackpill-timer-blink", "blackpill-traffic-light", "blackpill-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -48,7 +49,10 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
         }
     }
 
-    /// <summary>Every example builds for the board, in the chip's memory; the heap only for those that make objects.</summary>
+    /// <summary>
+    /// Every example builds for the board, in the chip's memory; the heap only for those that make objects; the storage
+    /// area (the flash's 128 KB sectors 5 to 7) only for the one that keeps values, as its README says.
+    /// </summary>
     [PicoFact]
     [RunsLong]
     public async Task Every_example_builds_for_the_Black_Pill_in_the_chips_memory()
@@ -71,10 +75,15 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
         Assert.All(built, example => Assert.Equal(withHeap.Contains(example.Name), example.Size.Contains("+ heap 96 KB",
             StringComparison.Ordinal)));
         Assert.InRange(built.Single(e => e.Name == "blackpill-blink").Flash, 1024, 4 * 1024);
+        Assert.All(built, example => Assert.Equal(example.Name == "blackpill-storage", example.Storage is not null));
+        var storage = built.Single(e => e.Name == "blackpill-storage").Storage!;
+        Assert.Equal("storage 384 KB: flash 0x8020000-0x807ffff, erased 131072 bytes at a time", storage);
+        Assert.Contains(storage, File.ReadAllText(Path.Combine(Repository.Examples, "blackpill-storage", "README.md")),
+            StringComparison.Ordinal);
     }
 
-    /// <summary>What a build of an example printed: the .elf, and what it takes of the chip.</summary>
-    internal sealed record BuiltExample(string Name, string Elf, string Size, double Flash)
+    /// <summary>What a build of an example printed: the .elf, what it takes of the chip, and its storage area if it has one.</summary>
+    internal sealed record BuiltExample(string Name, string Elf, string Size, double Flash, string? Storage = null)
     {
         public override string ToString() => $"{Name}: {Size}";
     }
@@ -82,7 +91,7 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t blackpill-f411 (the USB
     /// console's example -t blackpill-f411-usb, as its README says) into <paramref name="scratch"/>; returns its .elf and
-    /// the memory report.
+    /// the memory report, and the line after it, where a program that keeps values keeps them ("storage ...").
     /// </summary>
     internal static async Task<BuiltExample> BuildAsync(string example, string scratch)
     {
@@ -96,13 +105,13 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
             .Where(line => !line.StartsWith("note:", StringComparison.Ordinal)).ToList();
-        Assert.Equal(2, lines.Count);
+        Assert.Equal(lines.Count == 3 && lines[2].StartsWith("storage ", StringComparison.Ordinal) ? 3 : 2, lines.Count);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".elf", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
         var flash = double.Parse(size.Groups["flash"].Value, CultureInfo.InvariantCulture)
             * (size.Groups["unit"].Value == "KB" ? 1024 : 1);
-        return new BuiltExample(example, lines[0], lines[1], flash);
+        return new BuiltExample(example, lines[0], lines[1], flash, lines.Count == 3 ? lines[2] : null);
     }
 
     internal static string[] Examples() =>

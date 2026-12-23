@@ -48,4 +48,12 @@ public interface ICortexMChip
     /// (the core counts a value below 0 as one). A fault it raises is left in the core's PendingFault.
     /// </summary>
     int ExecuteCoprocessor(CortexM33Core core, uint hw0, uint hw1);
+
+    /// <summary>
+    /// Brings the chip's peripherals up to the core's time (Renode's CPU's SyncTime): an ARMv7-M profile's NVIC asks
+    /// it, through the core, before it reads SysTick's counter. The RP2350's time is always current: nothing to do.
+    /// </summary>
+    void SyncTime()
+    {
+    }
 }

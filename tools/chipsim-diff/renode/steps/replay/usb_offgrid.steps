@@ -1,0 +1,53 @@
+replay blackpill-usb
+register
+startup
+run 25000000
+connect
+run 975000000
+isr
+run 1000000000
+isr
+run 30000
+isr
+run 30000
+isr
+run 30000
+isr
+run 30000
+isr
+run 30000
+isr
+run 70000
+isr
+run 70000
+isr
+run 70000
+isr
+run 70000
+isr
+run 70000
+isr
+run 130000
+isr
+run 130000
+isr
+run 130000
+isr
+run 130000
+isr
+run 130000
+isr
+run 250000
+isr
+run 250000
+isr
+rxs usb_uart odd
+run 50000
+isr
+run 50000
+isr
+run 150000
+isr
+run 33333
+isr
+poll 3

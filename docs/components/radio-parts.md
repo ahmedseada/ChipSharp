@@ -30,15 +30,16 @@ What each takes, over the program's own calls of `Spi` or `Uart`:
 
 | Part | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
 |---|---|---|---|---|---|---|---|
-| `Rc522` | 4508 | 5986 | 4244 | 4128 | 5392 (316) | 5336 (312) | does not fit |
-| `Nrf24` | 3464 | 3346 | 3452 | 3320 | 4332 (132) | 4336 (136) | does not fit |
-| `EspAt`, joining only | 3448 | 7496 (91) | 4156 (48) | 4464 | 4660 (500) | 4660 (492) | does not fit |
+| `Rc522` | 4556 | 5986 | 4244 | 4368 | 5708 (316) | 5656 (304) | does not fit |
+| `Nrf24` | 3528 | 3346 | 3448 | 3480 | 4448 (132) | 4456 (120) | does not fit |
+| `EspAt`, joining only | 3496 | 7564 (91) | 4156 (48) | 4608 (48) | 4780 (500) | 4780 (500) | does not fit |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
 beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
-part; the tests hold each within about a tenth more. None of the three fits the STM8S103 (12.6 to 17.5 KB with the
-program's other calls), which the build says in its own words.
+part; the tests hold each within about a tenth more. None of the three fits the STM8S103 (12.6 to 17.8 KB with the
+program's other calls), which the build says in its own words. The programs behind this page's sizes are in
+[tools/size-tables](../../tools/size-tables/measure.cs) (the HC-12's was written again, as the first one was not kept).
 
 ## RFID reader (RC522)
 
@@ -108,9 +109,9 @@ you know), and answering as a card.
 
 | Part, over the program's own calls | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Pn532`, the id | 1652 | 3719 | 1876 | 2048 |
-| `Pn532`, `ReadNdef` and `Ndef` | 4052 | 9029 | 5564 | 3796 |
-| `Pn532Spi`, the id | 2100 | 4369 | 2508 | 2424 |
+| `Pn532`, the id | 1724 | 3719 | 2076 | 2048 |
+| `Pn532`, `ReadNdef` and `Ndef` | 4260 | 9091 | 5860 | 3796 |
+| `Pn532Spi`, the id | 2176 | 4369 | 2708 | 2424 |
 
 **Not yet tried on a real module.** Both ran on the simulated Pico and Uno against a model written from NXP's user manual (UM0701-02), with
 tags whose lengths and checksums are right and wrong. [pico-nfc-reader](../../examples/pico-nfc-reader/README.md) has the wiring. The
@@ -190,7 +191,7 @@ its antenna. Flash, what each adds to a program's flash, in bytes, over the same
 
 | Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Open`, `Channel`, `Power`, `WriteByte`, `ReadByte` | 3,367 | 1,904 | 2,776 | 2,104 |
+| `Open`, `Channel`, `Power`, `WriteByte`, `ReadByte` | 3,311 | 2,032 | 2,712 | 2,208 |
 
 Like the Bluetooth modules', its logic is a core over any `ISerialPort` and `IModulePins` (`Hc12Core<TPort, TPins>`, on
 `ModuleLink`'s readers), which runs on .NET against a model of the module. The simulated Pico runs the driver against one
@@ -325,12 +326,13 @@ More than joining only, in the table [above](#radio-parts-what-they-share):
 
 | A program that also has | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | nRF52840 |
 |---|---|---|---|---|---|---|---|
-| A TCP connection by name, one `Write` and one `Read` | 5340 | 7294 (80) | 6204 (104) | 6060 | 6348 (456) | 6344 (456) | 5624 (96) |
-| And a server, UDP and `Remote` | 10492 | 10802 (83) | does not fit | 11372 | 12956 (616) | 12972 (620) | 11320 (104) |
+| A TCP connection by name, one `Write` and one `Read` | 5340 | 7390 (80) | 6204 (104) | 6060 (100) | 6348 (456) | 6344 (440) | 5624 (96) |
+| And a server, UDP and `Remote` | 10492 | 10888 (83) | does not fit | 11372 (100) | 12956 (616) | 12972 (604) | 11320 (104) |
 
-With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 26.5 KB, `HttpClient` with
-three GETs and a POST 29.5 KB, `MqttClient` with a subscription 30.8 KB, each with under 300 bytes of static RAM and at most
-770 bytes of stack. So one of them fits an Uno, with little beside it; a Pico has room for all.
+With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 23.9 KB, `HttpClient`
+with three GETs and a POST 29.7 KB, `MqttClient` with a subscription 31.0 KB, each with under 300 bytes of static RAM
+and at most 770 bytes of stack. Printing the whole date (`Console.WriteLine(DateTime.UtcNow)`) after `Sntp.Sync` does
+not fit: 34.7 KB. So one of them fits an Uno, with little beside it; a Pico has room for all.
 
 Only what a program calls is compiled: one that only joins has nothing of networking, and one with connections of its own
 alone nothing of UDP or a server.

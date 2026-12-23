@@ -15,7 +15,8 @@ namespace ChipSharp.Simulators.Esp8266;
 /// a runtime needs:
 /// <list type="bullet">
 /// <item>IRAM 0x40100000-0x40107FFF (the next 32 KB the flash cache's) and DRAM 0x3FFE8000-0x3FFFFFFF; the module's 4 MB
-/// of SPI flash (<see cref="Flash"/>, erased but for the image's bytes from offset 0), its first megabyte mapped at
+/// of SPI flash (<see cref="Flash"/>, erased but for the image's bytes from offset 0; --flash-file keeps the rest from
+/// one run to the next), its first megabyte mapped at
 /// 0x40200000-0x402FFFFF while the cache is on, read in whole words only (a byte or halfword load there, or in IRAM, is a
 /// load/store error, EXCCAUSE 3, as on the chip; a store to the flash too); an unaligned access a load/store alignment
 /// error (9: the LX106 has no unaligned access); a fetch from the flash while the cache is off stops the run. Any other
@@ -96,6 +97,7 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
     private readonly byte[] _iram = new byte[IramCacheEnd - IramStart];
     private readonly byte[] _dram = new byte[DramEnd - DramStart];
     private readonly byte[] _flash;
+    private readonly List<(int Start, int Length)> _imageInFlash = []; // the flash's bytes the image has
     private readonly Esp8266Gpio _gpio;
     private readonly EspUart _uart;
     private readonly Dictionary<uint, uint> _registers = [];
@@ -164,6 +166,7 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
             _flash = new byte[FlashBytes];
             Array.Fill(_flash, (byte)0xFF);
             bytes.AsSpan(0, Math.Min(bytes.Length, _flash.Length)).CopyTo(_flash);
+            _imageInFlash.Add((0, Math.Min(bytes.Length, _flash.Length)));
             Entry = LoadVersion1(path, bytes);
             _imageBytes = bytes.Length;
         }
@@ -212,6 +215,24 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
 
     /// <summary>The module's SPI flash, <see cref="FlashBytes"/> from offset 0: what the ROM's flash functions wrote is in it.</summary>
     public byte[] Flash => _flash;
+
+    /// <summary>The module's SPI flash (<see cref="Flash"/>), which the ROM's flash functions write, for --flash-file.</summary>
+    public override byte[]? KeptMemory => _flash;
+
+    /// <summary>
+    /// The flash kept, but for the bytes the image has, which stay the image's (it was flashed over them, as
+    /// <c>chipsharp flash</c> writes the image alone): a program flashed again finds what the one before kept.
+    /// </summary>
+    public override void RestoreKeptMemory(byte[] kept)
+    {
+        ArgumentNullException.ThrowIfNull(kept);
+        var image = _imageInFlash.Select(range => (range.Start, Bytes: _flash.AsSpan(range.Start, range.Length).ToArray())).ToList();
+        kept.AsSpan(0, Math.Min(kept.Length, _flash.Length)).CopyTo(_flash);
+        foreach (var (start, bytes) in image)
+        {
+            bytes.CopyTo(_flash, start);
+        }
+    }
 
     public override IReadOnlyList<GpioPort> Ports => _gpio.Ports;
 
@@ -288,6 +309,7 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
         else if (toFlash && address >= FlashStart && end <= FlashEnd)
         {
             data.CopyTo(_flash, (int)(address - FlashStart));
+            _imageInFlash.Add(((int)(address - FlashStart), data.Length));
         }
         else
         {

@@ -1,0 +1,104 @@
+board bluepill
+# EXTI (0x40010400, 19 lines) behind AFIO's EXTICR: reset values
+r 0x40010400
+r 0x40010404
+r 0x40010408
+r 0x4001040C
+r 0x40010410
+r 0x40010414
+r 0x40010418
+# all ones written and read back
+w 0x40010400 0xFFFFFFFF
+w 0x40010404 0xFFFFFFFF
+w 0x40010408 0xFFFFFFFF
+w 0x4001040C 0xFFFFFFFF
+r 0x40010400
+r 0x40010404
+r 0x40010408
+r 0x4001040C
+r 0x40010414
+w 0x40010400 0x00000000
+w 0x40010404 0x00000000
+w 0x40010408 0x00000000
+w 0x4001040C 0x00000000
+# PA0 as the runtime sets a pin event up: rising edge, its flag cleared, then unmasked
+w 0x40010408 0x00000001
+w 0x40010414 0x00000001
+w 0x40010400 0x00000001
+pin gpioPortA 0 1
+r 0x40010414
+pin gpioPortA 0 0
+r 0x40010414
+# the handler: PR & IMR written back
+w 0x40010414 0x00000001
+r 0x40010414
+pin gpioPortA 0 0
+pin gpioPortA 0 1
+r 0x40010414
+pin gpioPortA 0 0
+w 0x40010414 0x00000001
+# both edges on PA1
+w 0x40010408 0x00000003
+w 0x4001040C 0x00000002
+w 0x40010400 0x00000003
+pin gpioPortA 1 1
+r 0x40010414
+w 0x40010414 0x00000002
+pin gpioPortA 1 0
+r 0x40010414
+w 0x40010414 0x00000002
+r 0x40010414
+# falling only on PA4, rising with the line masked
+w 0x4001040C 0x00000012
+w 0x40010400 0x00000013
+pin gpioPortA 4 1
+r 0x40010414
+pin gpioPortA 4 0
+r 0x40010414
+w 0x40010414 0x00000010
+w 0x40010408 0x00000020
+pin gpioPortA 5 1
+r 0x40010414
+pin gpioPortA 5 0
+# a flag pending while the line is masked: PR keeps it, the line stays up
+pin gpioPortA 0 1
+w 0x40010400 0x00000000
+r 0x40010414
+w 0x40010414 0x00000001
+r 0x40010414
+pin gpioPortA 0 0
+# lines 5-9 and 10-15 (the shared NVIC inputs), port B and C through EXTICR
+w 0x40010C00 0x44444444
+w 0x40010C04 0x44444444
+w 0x40010008 0x00000001
+w 0x4001000C 0x00000010
+w 0x40010010 0x00000200
+w 0x40010014 0x00001000
+w 0x40010408 0x0000FFFF
+w 0x4001040C 0x00000000
+w 0x40010414 0x0007FFFF
+w 0x40010400 0x0000FFFF
+pin gpioPortB 0 1
+pin gpioPortB 5 1
+pin gpioPortC 10 1
+pin gpioPortB 15 1
+pin gpioPortA 15 1
+r 0x40010414
+w 0x40010414 0x00008421
+r 0x40010414
+# SWIER: raises the line of an unmasked line, PR does not show it, SWIER reads 0
+w 0x40010410 0x00000006
+r 0x40010410
+r 0x40010414
+w 0x40010414 0x00000006
+w 0x40010400 0x00000000
+w 0x40010410 0x00000008
+r 0x40010410
+# SWIER past the lines and the last lines (16-18)
+w 0x40010400 0xFFFFFFFF
+w 0x40010410 0xFFF80000
+w 0x40010410 0x00070000
+r 0x40010414
+w 0x40010414 0xFFFFFFFF
+r 0x40010414
+r 0x40010400

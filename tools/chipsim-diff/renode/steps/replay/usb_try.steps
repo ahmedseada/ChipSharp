@@ -1,0 +1,17 @@
+replay blackpill-usb
+register
+startup
+run 25000000
+connect
+run 975000000
+isr
+poll 5
+run 999500000
+isr
+poll 40
+rxs usb_uart hello
+poll 5
+say greeting
+poll 5
+say line
+poll 5

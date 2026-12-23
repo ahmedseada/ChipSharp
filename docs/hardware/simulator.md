@@ -428,6 +428,9 @@ keeps its flash):
   image) or at 0x10000 (an app), and is as big as the image's header says; the ROM's flash chip data is in SRAM, as the
   ROM leaves it. `--flash-file <file>` keeps the flash. chipsim's ESP32 and ESP32-S3 have no ROM functions: run those in
   Espressif's QEMU.
+- **chipsim** (the ESP8266, the D1 Mini): the module's 4 MB of flash, which chipsim's ROM functions (`SPIEraseSector`,
+  `SPIWrite`) erase and program. `--flash-file <file>` keeps it, the image's own bytes taken from the image at the start
+  of each run, as `chipsharp flash` writes it over the flash.
 - **Espressif's QEMU** (the ESP32, S3, C3, C6): the chips' own ROMs on QEMU's flash (`-drive file=flash.bin,if=mtd`),
   which QEMU writes back to the file. Make the file the board's flash size, with the image at its offset. The
   conformance suite boots a program that uses Storage from that flash, not from its .elf.

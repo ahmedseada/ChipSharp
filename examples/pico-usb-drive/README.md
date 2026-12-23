@@ -26,7 +26,13 @@ chipsharp flash bin\Release\net10.0\PicoUsbDrive.dll -t pico-usb
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), the button pressed at 300 ms and the disk read into `disk.img`:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 300 ms and the disk read into `disk.img`:
+
+```
+chipsim rp2040 chipsharp-output\pico-usb\PicoUsbDrive.uf2 --ms 800 --input 15=high --input 15=low@300ms --input 15=high@400ms --usb-scsi "00 00 00 00 00 00@450ms" --usb-disk-read disk.img@500ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico-usb\PicoUsbDrive.uf2 --ms 800 --input 15=high --input 15=low@300ms --input 15=high@400ms --usb-scsi "00 00 00 00 00 00@450ms" --usb-disk-read disk.img@500ms

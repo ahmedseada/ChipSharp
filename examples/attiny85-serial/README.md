@@ -8,7 +8,7 @@ count 0, 25 C
 count 1, 25 C
 ```
 
-**Not yet tried on a real chip.** It is built and checked on the PC only; the chips arrive later.
+**Not yet tried on a real chip.** It is built and checked on the PC and in the simulators only.
 
 The ATtiny85 has no UART: ChipSharp sends the console's text bit by bit on a pin, **PB3** (the chip's pin 2) on the target `attiny85` (its `"consoleTx"`), at **115200 baud, 8N1**: each bit 69 cycles of 8 MHz (115942 baud, 0.6% fast), interrupts held off for a byte (87 us). PB3 is free of the ISP wires, so the Uno can stay wired. A USB-UART adapter reads it on the PC. The console has no input on this chip: `chipsharp check` refuses `Console.Read`.
 

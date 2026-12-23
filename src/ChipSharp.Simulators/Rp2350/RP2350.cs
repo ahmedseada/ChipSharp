@@ -281,7 +281,11 @@ public sealed class RP2350 : IM33Chip
 
         // the constructor's body
         XipQmi.IoQspi = IoQspi; // QMI tracks the bootrom's bitbanged SS chip-select
-        Core = [new CortexM33Core(this, "ARMCore0", 0), new CortexM33Core(this, "ARMCore1", 1)];
+        Core =
+        [
+            new CortexM33Core(this, "ARMCore0", 0, CortexMProfile.Rp2350),
+            new CortexM33Core(this, "ARMCore1", 1, CortexMProfile.Rp2350),
+        ];
         Ppb = new RPPPB2350(this, "PPB");
 
         // OTP ARCHSEL/ARCHSEL_STATUS (0x158/0x15c, bit0=core0, bit1=core1): the

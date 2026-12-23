@@ -32,8 +32,8 @@ already know.
   program as a small Windows `.exe`.
 
 > [!NOTE]
-> **Where it stands.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
-> own. Every other board has so far run in simulators and emulators only.
+> **Where it stands.** The Arduino Uno has run its first seven examples on a real board, and the Arduino Nano most of
+> its first eight; wave 7's new examples have run in simulators only so far. Every other board has so far run in simulators and emulators only.
 
 A blink, for the Uno (`examples\uno-blink`):
 
@@ -114,7 +114,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `weact-h743-usb` the MiniSTM32H743 with its console on its own USB-C port (a CDC serial port, no adapter)
       - 🧪 `weact-h743-lan8720` the MiniSTM32H743 with a LAN8720 Ethernet module wired to it: `Ethernet` and `Net` under lwIP ([Ethernet](docs/hardware/ethernet.md#the-stm32h743-boards); built, run in Renode, not yet tried on a board)
     - 🧪 `nucleo-h743zi2` ST's NUCLEO-H743ZI2 ([STM32H743ZI](docs/targets/h743.md)): the H743 in its LQFP144, an ST-LINK and an Ethernet port on board: `Ethernet` and `Net` under lwIP ([Ethernet](docs/hardware/ethernet.md#the-stm32h743-boards); built, two boards talk in Renode, not yet tried on a board)
-    - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout; Bluetooth LE beacons, a GATT peripheral and BleSerial (the Nordic UART Service) through the board's SoftDevice S140 6.1.1, with Storage, the temperature and the USB console beside them ([Bluetooth LE](docs/hardware/ble.md#the-nrf52840-beacon))
+    - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout; Bluetooth LE beacons, a GATT peripheral and BleSerial (the Nordic UART Service) through the board's SoftDevice S140 6.1.1, with Storage, the temperature and the USB console beside them ([Bluetooth LE](docs/hardware/ble.md#the-nrf52840-beacon)); Thread (`ThreadNetwork`) on the chip's own 802.15.4 radio with OpenThread, not beside Bluetooth LE ([Thread](docs/hardware/thread.md#on-the-nrf52840))
       - 🧪 `nrf52840-supermini-usb` the SuperMini with its console on its own USB port (a CDC serial port, no adapter; a 1200-baud touch for uploads)
     - [RP2350](docs/targets/rp2350.md), its Arm cores: Cortex-M33 at 150 MHz, a 480 KB heap
       - 🧪 `rp2350-zero` Waveshare RP2350-Zero: its only LED is a WS2812, lit through PIO
@@ -122,7 +122,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `pico-plus2` Pimoroni Pico Plus 2 (RP2350B): 16 MB of flash, its 8 MB of PSRAM as the heap
   - **AVR**, through the clang and ld.lld inside Zig; no heap; WS2812 LEDs on any pin (`Ws2812Pin`, a loop counted in cycles at 8, 16 and 16.5 MHz: `uno-ws2812-ring`, in the simulator so far)
     - [ATmega328P](docs/targets/uno.md): 16 MHz, 32 KB of flash, 2 KB of RAM
-      - ✅ `uno` Arduino Uno: all seven of its examples ran on a real Uno
+      - ✅ `uno` Arduino Uno: its first seven examples ran on a real Uno; uno-pwm-fade and uno-storage not yet tried
       - 🟡 `nano` [Arduino Nano](docs/targets/nano.md): the Uno's chip, plus A6 and A7; most examples ran on a real Nano
       - 🟡 `nano-old-bootloader` Arduino Nano with the old bootloader, as many clones have
       - 🧪 `atmega328p-bare` [the chip on its own](docs/targets/atmega328p.md) at 8 MHz (internal oscillator), flashed through a USBASP or an Uno as ISP
@@ -202,8 +202,8 @@ Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use
 | [Zig](https://ziglang.org/download/) 0.17 or later | Only for the AVR boards (the Uno, the Nano, the Pro Micro, the ATtiny85): its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](docs/targets/uno.md#setting-up-for-the-uno)) |
 | avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | With 0.1.0, to flash a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`); a build from source flashes the AVR boards with its own flasher, [avr-serial](docs/tools/avr-serial.md), and runs avrdude only with `--flasher avrdude` ([Build, simulate and flash](docs/targets/uno.md#build-simulate-and-flash)) |
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the Xtensa chips (the ESP32, the ESP32-S3, the ESP8266): LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)) |
-| [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an Espressif board (`chipsharp flash -t esp32-devkitc`) |
-| [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt` or `-t ch32v003-core`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |
+| [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for `chipsharp flash --flasher esptool`, the fallback to ChipSharp's own esp-rom on the Espressif boards (`chipsharp setup -t <board> --with-fallback`) |
+| [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only with `--flasher wlink`: ChipSharp's own wch-link flashes the CH32V003 boards (`chipsharp flash -t ch32v003-evt` or `-t ch32v003-core`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |
 | Other boards' tools | SDCC for the Padauk chips and the STM8S103, and nothing more to flash the STM32 boards, the STM8S103, the CH32V003, the Digispark, the AVR boards (USBASP too), the Padauk chips and the ESP boards: ChipSharp's own flashers (the outside tools with `--flasher <tool>` after `chipsharp setup -t <board> --with-fallback`); each board's page, linked from [the chip tree](#chips-and-boards), says what it needs |
 | A Raspberry Pi Pico, an Arduino Uno or an Arduino Nano | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 

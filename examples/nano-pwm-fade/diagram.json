@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-arduino-nano", "id": "nano", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led", "id": "led", "top": -60, "left": 23.5, "attrs": { "color": "red" } }
+  ],
+  "connections": [
+    ["led:A", "nano:9", "green", []],
+    ["led:C", "nano:GND.2", "black", ["v8", "h86.8", "*"]]
+  ],
+  "dependencies": {}
+}

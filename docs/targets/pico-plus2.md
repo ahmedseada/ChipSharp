@@ -29,7 +29,8 @@ chipsharp flash bin\Release\net10.0\Rp2350ZeroBlink.dll -t pico-plus2     # buil
 chipsim rp2350 chipsharp-output\pico-plus2\Rp2350ZeroBlink.uf2 --ms 1200 --psram
 ```
 
-A program that makes objects reports its heap in both places:
+The READMEs of `rp2350zero-blink` and `rp2350zero-traffic-light-m3` have a section on this board, the M3 traffic light
+with its heap in the PSRAM. A program that makes objects reports its heap in both places:
 
 ```
 flash 13.1 KB of 16384 KB (0.1%), RAM 1.3 KB of 40 KB (stack 8 KB reserved), heap 8192 KB in psram (8192 KB) + 480 KB in SRAM: 8672 KB in all

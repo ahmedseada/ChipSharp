@@ -1,0 +1,150 @@
+board blackpill
+# The STM32F2+ GPIO (port A at 0x40020000, B 0x40020400, C 0x40020800, H 0x40021C00): reset values of every register
+r 0x40020000
+r 0x40020004
+r 0x40020008
+r 0x4002000C
+r 0x40020010
+r 0x40020014
+r 0x40020018
+r 0x4002001C
+r 0x40020020
+r 0x40020024
+r 0x40020028
+r 0x4002002C
+r 0x40020400
+r 0x40020408
+r 0x4002040C
+r 0x40020800
+r 0x40021C00
+# MODER: PA0 output, PA1 input, PA2 AF, PA3 analog, PA4 output, PA5 AF, PA6 input, PA7 AF; keep PA13-15 AF
+w 0x40020000 0xA800A9E1
+r 0x40020000
+# OTYPER (tags), OSPEEDR, PUPDR
+w 0x40020004 0xFFFFFFFF
+r 0x40020004
+w 0x40020008 0xFFFFFFFF
+r 0x40020008
+w 0x40020008 0x5555AAAA
+r 0x40020008
+w 0x4002000C 0xFFFFFFFF
+r 0x4002000C
+w 0x4002000C 0x64000000
+r 0x4002000C
+# ODR: the latch in every mode, the pin only in output mode
+w 0x40020014 0x0000FFFF
+r 0x40020014
+r 0x40020010
+w 0x40020014 0xFFFF0000
+r 0x40020014
+r 0x40020010
+w 0x40020014 0x00000000
+r 0x40020010
+# BSRR: set and reset at once (set wins), reset only, set only
+w 0x40020018 0x00110011
+r 0x40020014
+r 0x40020010
+w 0x40020018 0x00010000
+r 0x40020014
+r 0x40020010
+w 0x40020018 0x00000003
+r 0x40020014
+r 0x40020018
+# BRR (at 0x28 in the model)
+w 0x40020028 0x00000013
+r 0x40020014
+r 0x40020010
+r 0x40020028
+# inputs: PA1 and PA6 (inputs), PA0 (an output: kept for later), PA3 (analog), PA2 (AF: the pin follows)
+pin gpioPortA 1 1
+pin gpioPortA 6 1
+pin gpioPortA 0 1
+pin gpioPortA 3 1
+pin gpioPortA 2 1
+r 0x40020010
+r 0x40020014
+pin gpioPortA 0 0
+pin gpioPortA 0 1
+# PA0 becomes an input: it takes the outside level; back to an output: its latch
+w 0x40020000 0xA800A9E0
+r 0x40020010
+w 0x40020000 0xA800A9E1
+r 0x40020010
+w 0x40020018 0x00000001
+r 0x40020010
+w 0x40020000 0xA800A9E0
+r 0x40020010
+# PA1 to analog: IDR reads 0, the pin's line stays
+w 0x40020000 0xA800A9EC
+r 0x40020010
+pin gpioPortA 1 0
+w 0x40020000 0xA800A9E0
+r 0x40020010
+pin gpioPortA 6 0
+pin gpioPortA 3 0
+pin gpioPortA 2 0
+pin gpioPortA 0 0
+# AF: PA2 AF7 (USART2_TX), PA5 (AF3 inverted), PA7 (AF1 and AF3 inverted)
+r 0x40020020
+w 0x40020020 0x70300700
+r 0x40020020
+af gpioPortA 2 7 1
+af gpioPortA 2 1 1
+r 0x40020010
+af gpioPortA 2 7 0
+w 0x40020020 0x10300300
+af gpioPortA 5 3 0
+af gpioPortA 5 3 1
+af gpioPortA 7 1 0
+af gpioPortA 7 1 1
+r 0x40020010
+w 0x40020020 0x30100300
+af gpioPortA 7 3 0
+af gpioPortA 5 1 0
+r 0x40020010
+# an AF number past the port's 16 and a pin leaving AF mode
+af gpioPortA 7 17 1
+w 0x40020000 0xA80029E0
+r 0x40020010
+af gpioPortA 7 3 1
+r 0x40020010
+# AFRH, all ones
+w 0x40020024 0xFFFFFFFF
+r 0x40020024
+w 0x40020024 0x00000000
+# port B and C: AF reset of PB3, PB4 (MODER 0x280)
+r 0x40020400
+r 0x40020408
+r 0x4002040C
+w 0x40020400 0x00000005
+w 0x40020414 0x00000003
+r 0x40020410
+w 0x40020800 0x00000000
+pin gpioPortC 13 1
+r 0x40020810
+pin gpioPortC 13 0
+# LCKR: the lock sequence on PA0 and PA1 (write 1, 0, 1, read, read), then MODER of a locked pin
+w 0x40020000 0xA8000005
+w 0x4002001C 0x00010003
+w 0x4002001C 0x00000003
+w 0x4002001C 0x00010003
+r 0x4002001C
+r 0x4002001C
+w 0x40020000 0xA8000000
+r 0x40020000
+w 0x40020000 0xA8000050
+r 0x40020000
+w 0x40020008 0x0000000F
+r 0x40020008
+w 0x4002000C 0x0000000F
+r 0x4002000C
+w 0x40020020 0x00000077
+r 0x40020020
+w 0x4002001C 0x00000000
+r 0x4002001C
+# a broken lock sequence on port B
+w 0x4002041C 0x00010001
+w 0x4002041C 0x00010001
+r 0x4002041C
+w 0x40020400 0x00000000
+r 0x40020400

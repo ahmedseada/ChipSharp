@@ -34,14 +34,20 @@ chipsharp build bin\Release\net10.0\PicoOleds.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoOleds.dll -t pico
 ```
 
-It takes 16.3 KB of the Pico's flash and 48 bytes of its RAM, with no heap.
+It takes 15.9 KB of the Pico's flash and 48 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), each panel's picture in a file at the end:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), each panel's picture in a file at the end:
 
 ```
-node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoOleds.uf2 --ms 2500 --adc temp=27C --i2c 0:0x3c=ssd1309=mono.png --i2c 0:0x3d=ssd1327=grey.png
+chipsim rp2040 chipsharp-output\pico\PicoOleds.uf2 --ms 2500 --adc temp=27C --i2c 0:60=ssd1309=mono.png --i2c 0:61=ssd1327=grey.png
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
+
+```
+node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoOleds.uf2 --ms 2500 --adc temp=27C --i2c 0:60=ssd1309=mono.png --i2c 0:61=ssd1327=grey.png
 ```
 
 It prints `UART0: SSD1309: ready`, `UART0: SSD1327: ready`, each panel's state (`SSD1309 0x3c on, contrast 127`), the rows of text the panels show (`SSD1327 0x3d row 13 (grey 15): |brightest            |`, `SSD1309 0x3c row 2: |up 0                 |`, then `up 1` and `up 2`), and where the pictures went.

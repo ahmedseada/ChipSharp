@@ -13,10 +13,11 @@ namespace ChipSharp.Tests.Stm8;
 /// <summary>
 /// The example projects for the blue STM8S103 board (examples/stm8-*), built the way their READMEs say (dotnet build of
 /// the project, then <c>chipsharp build -t stm8s103-board</c> of its .dll) and run in chipsim with what their circuit
-/// gives them (commands typed, a button pressed, an LCD on the I2C bus, a knob turned): each pin's timeline, what each
-/// sends over UART1 and shows on the LCD, and what each takes of the chip's 8 KB and 1 KB, in the test's output and its
-/// messages. They use the portable API alone (Pin, Timing, [Interrupt], Console, Adc, I2c, Pwm and
-/// ChipSharp.Components): no Registers, nothing of the STM8's own.
+/// gives them (commands typed, a button pressed, an LCD on the I2C bus, a knob turned, a 74HC595 on SPI, the EEPROM kept
+/// in a file from one run to the next): each pin's timeline, what each sends over UART1 and shows on the LCD, and what
+/// each takes of the chip's 8 KB and 1 KB, in the test's output and its messages. They use the portable API alone (Pin,
+/// Timing, [Interrupt], Console, Adc, I2c, Pwm, Spi, Storage and ChipSharp.Components): no Registers, nothing of the
+/// STM8's own.
 /// </summary>
 public sealed partial class Stm8ExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -189,10 +190,110 @@ public sealed partial class Stm8ExampleTests(ITestOutputHelper output) : IDispos
         Assert.InRange(times[1], 2000, 2010);
     }
 
+    /// <summary>
+    /// The button on PD4 (its pull-up on: Pull.Up) pressed at 200 ms and again at 600 ms, released between: the pin event
+    /// on its falling edges toggles PB5 (the LED, lit while low) within a few microseconds of each press, and a release
+    /// does nothing, while Main spins in its empty loop.
+    /// </summary>
+    [SdccFact]
+    [RunsLong]
+    public async Task The_button_toggles_the_LED_on_PB5_through_the_pin_event_on_each_press()
+    {
+        var example = await BuildAsync("stm8-button");
+
+        var run = Run(example, 1600, "--input", "PD4=low@200ms", "--input", "PD4=high@400ms", "--input", "PD4=low@600ms",
+            "--input", "PD4=high@800ms");
+
+        Assert.Contains(run.Pins, p => p.Pin == "PD4" && p.State == "input pull-up");
+        var led = run.Pins.Where(p => p.Pin == "PB5").ToList();
+        Assert.True(led.Select(p => p.State).SequenceEqual(["low", "input", "low"]), $"{example}\n{run}");
+        Assert.InRange(led[1].Milliseconds, 200, 200.02);
+        Assert.InRange(led[2].Milliseconds, 600, 600.02);
+        Assert.Empty(run.Serial);
+    }
+
+    /// <summary>
+    /// The timer event toggles PB5 every 500 ms exactly, from 500 ms after Timing.EveryMilliseconds, while Main, in its
+    /// own time, writes over UART1 once a second how many times it has toggled.
+    /// </summary>
+    [SdccFact]
+    [RunsLong]
+    public async Task The_timer_blink_toggles_PB5_from_the_timer_event_while_Main_prints_the_count()
+    {
+        var example = await BuildAsync("stm8-timer-blink");
+
+        var run = Run(example, 2600);
+
+        var toggles = run.Pins.Where(p => p.Pin == "PB5").Skip(1).Select(p => p.Milliseconds).ToList();
+        Assert.True(toggles.Count == 5, $"{example}\n{run}");
+        for (var i = 0; i < toggles.Count; i++)
+        {
+            Assert.InRange(toggles[i] - 500 * (i + 1), 0, 0.2);
+        }
+
+        Assert.Equal("ChipSharp on an STM8S103 board: the LED blinks from the timer event\r\n1 s, 2 toggles\r\n2 s, 4 toggles\r\n",
+            Encoding.ASCII.GetString(run.Serial));
+        Assert.InRange(Assert.Single(run.Times("UART1: 1 s, 2 toggles")), 1000, 1010);
+        Assert.Equal(["UART1 baud 115108"], run.After("UART1 baud"));
+    }
+
+    /// <summary>
+    /// The 74HC595 on SPI (SCK PC5, MOSI PC6) with its latch on PC4: each byte latched shows the next digit on Q0 to Q6
+    /// (the segments A to G), one every half second, and each number goes over UART1 too.
+    /// </summary>
+    [SdccFact]
+    [RunsLong]
+    public async Task The_shift_register_shows_each_digit_on_the_74HC595_through_SPI()
+    {
+        var example = await BuildAsync("stm8-spi-shift-register");
+
+        var run = Run(example, 2000, "--spi", "0=74hc595@PC4");
+
+        Assert.Equal(["SPI0 mode 0, 1000000 Hz"], run.After("SPI0 mode"));
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\ndigit 3\r\n", Encoding.ASCII.GetString(run.Serial));
+        // the latch's rises: each shows the next digit, half a second (and the line's time) after the one before
+        var latched = run.Times("PC4 high");
+        Assert.True(latched.Count == 4, $"{example}\n{run}");
+        Assert.Equal([0, 1, 2, 3], latched.Select(at => ShiftRegisterDigit(run, at)));
+        Assert.All(latched.Zip(latched.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 500, 501));
+    }
+
+    /// <summary>
+    /// The boot count in the data EEPROM: its area the EEPROM's 640 bytes, as the build and the README say; run twice on
+    /// one EEPROM kept in a file, as the README runs it, it prints boot 1, then boot 2, writing only the count's byte that
+    /// changes.
+    /// </summary>
+    [SdccFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_the_start_ups_in_the_EEPROM_from_one_run_to_the_next()
+    {
+        var example = await BuildAsync("stm8-storage");
+        var readme = File.ReadAllText(Path.Combine(Repository.Examples, "stm8-storage", "README.md")).ReplaceLineEndings("\n");
+        Assert.Contains(@"chipsim stm8s103 chipsharp-output\stm8s103-board\Stm8Storage.hex --ms 100 --flash-file eeprom.bin" + "\n",
+            readme, StringComparison.Ordinal);
+        var eeprom = Path.Combine(_scratch, "eeprom.bin");
+
+        var first = Run(example, 100, "--flash-file", eeprom);
+        var second = Run(example, 100, "--flash-file", eeprom);
+
+        Assert.Equal("storage 640 bytes: eeprom 0x4000-0x427f, erased 1 byte at a time", example.Storage);
+        Assert.Contains("\n" + example.Storage + "\n", readme, StringComparison.Ordinal);
+        Assert.Equal("boot 1\r\n", Encoding.ASCII.GetString(first.Serial));
+        Assert.Equal("boot 2\r\n", Encoding.ASCII.GetString(second.Serial));
+        Assert.Equal(["EEPROM: programmed 1 bytes at 0x427e"], first.After("EEPROM: "));
+        Assert.Equal(["EEPROM: programmed 1 bytes at 0x427e"], second.After("EEPROM: "));
+        Assert.Equal(640, new FileInfo(eeprom).Length);
+    }
+
     [Fact]
     public void There_are_examples_for_the_STM8S103_board_each_with_a_README_and_the_portable_API_alone()
     {
-        Assert.Equal(["stm8-blink", "stm8-lcd", "stm8-pwm-fade", "stm8-serial", "stm8-traffic-light"], Examples());
+        Assert.Equal(
+            [
+                "stm8-blink", "stm8-button", "stm8-lcd", "stm8-pwm-fade", "stm8-serial", "stm8-spi-shift-register", "stm8-storage",
+                "stm8-timer-blink", "stm8-traffic-light",
+            ],
+            Examples());
         foreach (var example in Examples())
         {
             var folder = Path.Combine(Repository.Examples, example);
@@ -210,16 +311,19 @@ public sealed partial class Stm8ExampleTests(ITestOutputHelper output) : IDispos
         }
     }
 
-    /// <summary>What a build of an example printed: the .hex, and what it takes of the chip.</summary>
-    private sealed record BuiltExample(string Name, string Hex, string Size, int Ram)
+    /// <summary>
+    /// What a build of an example printed: the .hex, what it takes of the chip, and the storage line of a program that
+    /// uses Storage (where its area is), or null.
+    /// </summary>
+    private sealed record BuiltExample(string Name, string Hex, string Size, int Ram, string? Storage)
     {
-        public override string ToString() => $"{Name}: {Size}";
+        public override string ToString() => $"{Name}: {Size}" + (Storage is null ? "" : $"; {Storage}");
     }
 
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t stm8s103-board; returns its
-    /// .hex and the memory report, which the test's output shows. (A program bigger than the board's memory fails
-    /// the build, saying by how much.)
+    /// .hex and the memory report (and, for a program that uses Storage, the line after it saying where the area is),
+    /// which the test's output shows. (A program bigger than the board's memory fails the build, saying by how much.)
     /// </summary>
     private async Task<BuiltExample> BuildAsync(string example)
     {
@@ -231,12 +335,14 @@ public sealed partial class Stm8ExampleTests(ITestOutputHelper output) : IDispos
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(2, lines.Length);
+        // the storage line comes after the memory report
+        var storage = lines.Length == 3 && lines[2].StartsWith("storage ", StringComparison.Ordinal) ? lines[2] : null;
+        Assert.True(lines.Length == (storage is null ? 2 : 3), printed);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".hex", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
         var built = new BuiltExample(example, lines[0], lines[1],
-            int.Parse(size.Groups["ram"].Value, CultureInfo.InvariantCulture));
+            int.Parse(size.Groups["ram"].Value, CultureInfo.InvariantCulture), storage);
         output.WriteLine(built.ToString());
         return built;
     }
@@ -264,6 +370,23 @@ public sealed partial class Stm8ExampleTests(ITestOutputHelper output) : IDispos
     {
         var segments = Enumerable.Range(0, 7).Select(i => IsHigh(pins, Segments[i], at) ? 1 << i : 0).Sum();
         return Array.IndexOf(Digits, (byte)segments);
+    }
+
+    /// <summary>
+    /// The digit chipsim's 74HC595 on SPI0 shows at <paramref name="at"/> ms (its outputs Q0 to Q7 the segments A to G and
+    /// the point, from its "SPI0 74HC595 Qn high" and "low" lines up to then), or -1.
+    /// </summary>
+    private static int ShiftRegisterDigit(SimulationResult run, double at)
+    {
+        const string Prefix = "SPI0 74HC595 Q";
+        var outputs = 0;
+        foreach (var (_, line) in run.Times(Prefix).Zip(run.After(Prefix)).TakeWhile(change => change.First <= at))
+        {
+            var bit = 1 << (line[Prefix.Length] - '0');
+            outputs = line.EndsWith(" high", StringComparison.Ordinal) ? outputs | bit : outputs & ~bit;
+        }
+
+        return Array.IndexOf(Digits, (byte)outputs);
     }
 
     /// <summary>A PWM period's pulse in microseconds ("... (20.00 us high)"), or -1 for a steady pin.</summary>

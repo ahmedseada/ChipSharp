@@ -36,10 +36,16 @@ It takes 9.1 KB of the Pico's flash and 40 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with the TM1638 board and both backpacks; S1 is pressed at 500 ms and 700 ms, S2 at 900 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with the TM1638 board and both backpacks; S1 is pressed at 500 ms and 700 ms, S2 at 900 ms:
 
 ```
-node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoLedKeys.uf2 --ms 1300 --tm1638 10,11,12=0,1@500ms,0@600ms,1@700ms,0@800ms,2@900ms,0@1000ms --i2c 0:0x70=ht16k33@digits --i2c 0:0x71=ht16k33@matrix
+chipsim rp2040 chipsharp-output\pico\PicoLedKeys.uf2 --ms 1300 --tm1638 10,11,12=0,1@500ms,0@600ms,1@700ms,0@800ms,2@900ms,0@1000ms --i2c 0:112=ht16k33@digits --i2c 0:113=ht16k33@matrix
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
+
+```
+node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoLedKeys.uf2 --ms 1300 --tm1638 10,11,12=0,1@500ms,0@600ms,1@700ms,0@800ms,2@900ms,0@1000ms --i2c 0:112=ht16k33@digits --i2c 0:113=ht16k33@matrix
 ```
 
 It prints `UART0: 4 digits: ready` and `UART0: 8x8 matrix: ready`, the backpacks as they show (`HT16K33 0x70 "00:00"`, then `"00 00"` as the colon blinks; `HT16K33 0x71 ........ .##..##. ######## ...`), and for each press the key read, the board (`TM1638 |       1| LEDs *....... brightness 4`) and `UART0: count 1`, 2, then 1 again.

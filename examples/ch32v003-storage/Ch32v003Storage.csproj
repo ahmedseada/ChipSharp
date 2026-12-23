@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Counts the CH32V003's start-ups in its own flash (Settings) and prints the count, on WCH's CH32V003 evaluation
+       board: build with ChipSharp for the target "ch32v003-evt", flash the .bin with chipsharp flash and a WCH-LinkE -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Timing and Console: the board's hardware from C#; Settings: values kept in Storage's area, which ChipSharp
+         compiles with the program -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>
