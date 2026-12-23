@@ -104,7 +104,10 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
     private uint _blockStart;
     private int _blockLength;
     private int _blockSize;
-    private long _blockChunkDone;
+    private readonly Dictionary<(uint Pc, uint It), int> _natural = [];
+    private long _syncPending;
+    private bool _tail;
+    private bool _blockCounted;
     private bool _returnRequested;
 
     /// <summary>
@@ -355,6 +358,8 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
             var budget = Math.Min(InstructionsToNearestLimit(), _left);
             _chunkDone = 0;
             _chunkReported = 0;
+            _syncPending = 0;
+            _tail = false;
             _returnRequested = false;
             var boundary = true;
             var asleep = false;
@@ -373,7 +378,6 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
                     _blockStart = pc;
                     _blockLength = 0;
                     _blockSize = BlockSize(core, pc, budget - _chunkDone);
-                    _blockChunkDone = _chunkDone;
                 }
 
                 // tlib takes an interrupt only as a block starts
@@ -399,10 +403,11 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
                     budget = Math.Min(InstructionsToNearestLimit(), _left);
                     _chunkDone = ran;
                     _chunkReported = 0;
+                    _syncPending = 0;
+                    _tail = false;
                     _blockStart = core.CurrentInstrAddr;
                     _blockLength = 0;
                     _blockSize = BlockSize(core, _blockStart, budget);
-                    _blockChunkDone = 0;
                 }
                 else if (ran == 0)
                 {
@@ -420,12 +425,16 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
                     _blockStart = core.CurrentInstrAddr;
                     _blockLength = 0;
                     _blockSize = BlockSize(core, _blockStart, budget - (_chunkDone - ran));
-                    _blockChunkDone = _chunkDone - ran;
                 }
 
                 _blockLength++;
                 if (EndsBlock(core))
                 {
+                    if (_blockCounted)
+                    {
+                        _syncPending += _blockLength;
+                    }
+
                     boundary = true;
                     if (_returnRequested)
                     {
@@ -458,6 +467,21 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
     private int BlockSize(CortexM33Core core, uint pc, long left)
     {
         var key = (pc, core.Regs.ItState);
+        if (!_natural.TryGetValue(key, out var natural))
+        {
+            natural = _natural[key] = Translate(pc, 0x7FF);
+        }
+
+        // the chunk's tail: a block shorter than its own, cut to what is left; SyncTime then counts only the tail's
+        // blocks after its first (see SyncTime)
+        var first = natural > left && !_tail;
+        _tail |= natural > left;
+        if (first)
+        {
+            _syncPending = 0;
+        }
+
+        _blockCounted = !first;
         if (!_blocks.TryGetValue(key, out var sizes))
         {
             sizes = _blocks[key] = [];
@@ -484,8 +508,8 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
 
     // A new block from pc: the instructions up to the first that ends a block, the last one before the next 1 KB page, or
     // limit instructions (at most TranslationCPU's DefaultMaximumBlockSize, 2047). A block ends after a branch, taken or
-    // not (B, BL, BLX, BX, TBB, TBH, a load or POP or MOV or ADD to the PC, conditional or not; CBZ and CBNZ only when
-    // taken, when the PC goes elsewhere); SVC, BKPT, UDF; WFI, WFE, YIELD, CPS, MSR, DSB, DMB and ISB
+    // not (B, BL, BLX, BX, TBB, TBH, CBZ, CBNZ, a load or POP or MOV or ADD to the PC, conditional or not); SVC, BKPT,
+    // UDF; WFI, WFE, YIELD, CPS, MSR, DSB, DMB and ISB
     private int Translate(uint pc, int limit)
     {
         var count = 0;
@@ -515,6 +539,7 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
             return (op & 0xF000) == 0xD000 // B<cond>, UDF, SVC
                 || (op & 0xF800) == 0xE000 // B
                 || (op & 0xFF00) == 0x4700 // BX, BLX
+                || (op & 0xF500) == 0xB100 // CBZ, CBNZ
                 || (op & 0xFF00) == 0xBD00 // POP with the PC
                 || (op & 0xFF00) == 0xBE00 // BKPT
                 || (op & 0xFFE8) == 0xB660 // CPS
@@ -573,9 +598,11 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
     }
 
     /// <summary>
-    /// Renode's CPU's SyncTime, which the NVIC calls before it reads SysTick's counter: the instructions of the
-    /// translation blocks the chunk has finished are reported (Renode counts a block's instructions as it ends: not those
-    /// of the block running now).
+    /// Renode's CPU's SyncTime, which the NVIC calls before it reads SysTick's counter and STM32_Timer before it reads a
+    /// counter: the instructions of the translation blocks the chunk has finished are reported (Renode counts a block's
+    /// instructions as it ends: not those of the block running now). Kept from Renode (seen in its block hooks and the
+    /// counters it read): once the chunk's tail begins (a block cut short to fit what is left of the chunk), the blocks
+    /// finished before and the tail's first block are not counted; they are reported with the chunk's end.
     /// </summary>
     public void SyncTime()
     {
@@ -584,7 +611,8 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
             return;
         }
 
-        var count = Math.Max(0, _blockChunkDone - _chunkReported);
+        var count = _syncPending;
+        _syncPending = 0;
         Report(count);
         _chunkReported += count;
     }
@@ -598,7 +626,10 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
 
         if (_inStep && !_cut)
         {
+            // the CPU leaves its run here: a return a model asked for is done with it
             Report(_chunkDone - _chunkReported);
+            _syncPending = 0;
+            _returnRequested = false;
             _cut = true;
         }
     }
