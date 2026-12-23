@@ -7,7 +7,7 @@
 // Wiring (the board's labels): the potentiometer's ends to 3V3 and GND, its wiper to 1 (GPIO 1, ADC1's channel 0); an
 // LED from 4 (GPIO 4) through a 220 ohm resistor to GND. GPIO 1 and GPIO 4 are plain pins (GPIO 2 and 3, two more analog
 // inputs, are strapping pins), and both are on the ESP32-C5 Mini's header too: the same program builds for it with
-// -t esp32c5-mini.
+// -t esp32c5-mini. Not yet tried on a real board.
 //
 // The C5's ADC reads 0 to 4095 on its nominal scale, 4.4 V at 4095 (12 dB, uncalibrated: docs/targets/esp32c5.md), so
 // the knob's 3.3 V reads about 3071: the program works out millivolts on that scale and lights the LED fully at 3.3 V.

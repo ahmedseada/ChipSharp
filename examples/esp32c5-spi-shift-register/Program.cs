@@ -11,7 +11,7 @@
 // (shift clock) to 8, SPI's SCK; STCP (latch) to 10, a plain pin; OE to GND, MR and VCC to 3V3, GND to GND. Its outputs
 // Q0 to Q6 drive the segments A to G, and Q7 the decimal point, each through a 220 ohm resistor; the display's COM to
 // GND (common cathode). GPIO 8, 9 and 10 are plain pins, side by side on the ESP32-C5 Mini's header too: the same
-// program builds for it with -t esp32c5-mini.
+// program builds for it with -t esp32c5-mini. Not yet tried on a real board.
 //
 // SPI sends a byte most significant bit first, so after one byte the shift register's output Qn holds bit n: the same
 // table of segments as when each segment has a pin of its own (bit 0 = A). The latch is the shift register's own chip

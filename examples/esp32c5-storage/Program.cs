@@ -11,7 +11,7 @@
 // The line comes again every 2 seconds, so a terminal opened after the start (the USB port comes back after each
 // reset) still shows it. Settings (ChipSharp.Components) keeps its values in the last two 4 KB sectors of the flash
 // the program leaves free (ChipSharp.Hardware.Storage: the SPI flash after the image, to the end of the board's 8 MB,
-// or the Mini's 4 MB), so a bigger program never reaches them. Nothing needs wiring.
+// or the Mini's 4 MB), so a bigger program never reaches them. Nothing needs wiring. Not yet tried on a real board.
 //
 // Build it with ChipSharp for the target "esp32c5-devkitc" (or "esp32c5-mini"), then flash it (see the README):
 //   dotnet build -c Release

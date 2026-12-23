@@ -6,8 +6,8 @@
 //
 // Wiring on the ESP32-C6 SuperMini (pins labelled by their GPIO number): the potentiometer's ends to 3V3 and GND, its
 // wiper to 3 (ADC1's channel 3); an LED from 18 through a 220 ohm resistor to GND. GPIO 3 and GPIO 18 are plain pins,
-// with nothing of the boot or the USB on them (GPIO 4 and 5, two more analog inputs, are strapping pins). Not yet tried
-// on a real board.
+// with nothing of the boot or the USB on them (GPIO 4 and 5, two more analog inputs, are strapping pins).
+// Not yet tried on a real board.
 //
 // The C6's ADC reads 0 to 4095 on its nominal scale, 4.4 V at 4095 (12 dB, uncalibrated: docs/targets/esp32c6.md), so
 // the knob's 3.3 V reads about 3071: the program works out millivolts on that scale and lights the LED fully at 3.3 V.
