@@ -30,7 +30,9 @@
 // (ChipSharp.Simulators.Renode for Antmicro.Renode) and the usings with it; nullable annotations off for the file
 // (#nullable disable), as Renode's code has none; the class implements the bus interfaces Renode's IExecutableIO
 // gathers through IMemory (IKnownSize and the byte, word, double word and quad word peripherals; ReadBytes and
-// WriteBytes, IMultibyteWritePeripheral's, kept as methods), as neither interface is ported; ICanLoadFiles
+// WriteBytes, IMultibyteWritePeripheral's, kept as methods), and not IMemory itself, which Renode's ArrayMemory is
+// (through IExecutableIO): the port's DmaEngine takes any IMemory as memory where Renode's asks for a MappedMemory, so
+// an ArrayMemory that were an IMemory would take DMA as memory where Renode's takes it through the bus; ICanLoadFiles
 // (LoadFileChunks, Renode's file loading) and IEndiannessAware (Endianness, an ELFSharp type) left out; Fill and
 // FillRegion call Array.Fill, as Renode's Misc.Fill extension (not in the port's Misc) does. Nothing else.
 //

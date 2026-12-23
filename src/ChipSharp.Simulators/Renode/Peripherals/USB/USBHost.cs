@@ -27,7 +27,8 @@
 // Ported to C# from renode-infrastructure src/Emulator/Peripherals/Peripherals/USB/USBHost.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespace
 // (ChipSharp.Simulators.Renode for Antmicro.Renode) and the usings with it; the class does not derive from
-// SimpleContainerBase (Main/Core/Structure/SimpleContainer.cs, Renode's peripheral tree, not ported): it is an
+// SimpleContainerBase (Main/Core/Structure/SimpleContainer.cs, Renode's peripheral tree, which the port has gained since
+// for the I2C models; this class keeps the little it needs of it): it is an
 // IDisposable and an IEmulationElement itself, ChildCollection is a dictionary of its own, Dispose is
 // SimpleContainerBase's, and Register takes the registration point's number (the platform's "usb_uart Register usb 0");
 // the constructor takes the machine, on whose master time source (USBTimeSources.Master) the delays are, where Renode's

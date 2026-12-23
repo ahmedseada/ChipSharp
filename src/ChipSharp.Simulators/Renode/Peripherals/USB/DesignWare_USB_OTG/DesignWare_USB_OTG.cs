@@ -30,8 +30,8 @@
 // (ChipSharp.Simulators.Renode for Antmicro.Renode) and the usings with it; nullable annotations off for the file
 // (#nullable disable), as Renode's code has none; the pipes' master time source (IUSBPipeRead.TimeSource, ChipSharp's
 // member: the machine's USBTimeSources.Master) given by the endpoints and EndpointSetupWrapper; Misc's DequeueRange and
-// ToLazyHexString (Main/Utilities/Misc.cs, not in the port's Misc) are private methods of the model (DequeueRange as
-// Renode's; ToLazyHexString, for a debug message, the bytes' hex at once); and the comments starting "Kept from Renode"
+// ToLazyHexString (Main/Utilities/Misc.cs) are private methods of the model (DequeueRange as Renode's, the same code the
+// port's Misc has gained since; ToLazyHexString is not in the port's Misc; ToLazyHexString, for a debug message, the bytes' hex at once); and the comments starting "Kept from Renode"
 // (ChipSharp's), which mark where the model differs from ST's reference manual. Nothing else.
 //
 

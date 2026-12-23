@@ -28,8 +28,8 @@
 // Ported to C# from renode-infrastructure src/Emulator/Main/Peripherals/DMA/DmaEngine.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespaces; nullable
 // annotations off; a region of the bus counts as memory when its peripheral is an IMemory, where Renode asks for a
-// MappedMemory (MappedMemory is the one memory of Renode 1.17.1 that is an IMemory, and its port is not here). Nothing
-// else.
+// MappedMemory, whose port is not here. Renode's ArrayMemory is an IMemory too (through IExecutableIO), so the port's
+// ArrayMemory does not implement IMemory: DMA then takes it through the bus, as Renode's does. Nothing else.
 //
 
 #nullable disable
