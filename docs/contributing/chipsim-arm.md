@@ -72,6 +72,85 @@ runs of the corpus and the examples on ChipSharp's platform and overlay, each pr
 | 2 | | the core shared behind the ARMv7-M switch; the STM32F103 and F411 chips; timers, I2C, SPI, IWDG, the F4's PWR, flash controller and RTC (every Black Pill start-up waits on PWR's VOSRDY and the flash's latency, and Storage erases and writes the flash), the F103's flash controller (ChipSharp's overlay model), the F412's SYSCFG as memory, the F1's ADC (RM0008), USB FS and OTG FS, the shared device layer on their buses; the NVIC's CPU-side behaviour proven with the core (phase 1 drove it as Renode's monitor does); the model differentials committed under tools/chipsim-diff/renode; test-map rules for Renode/** and tests/scenarios/armv7m/**; the scenarios compared | phase 1, Cloud-2's answer |
 | 3 | | the nRF52840; the H743 (the M7's double-precision FPU); the Renode tests moved to chipsim, emulate switched | phase 2 |
 
+## The core's ARMv7-M profile
+
+The shared core (src/ChipSharp.Simulators/CortexM) takes a `CortexMProfile` when it is made. `CortexMProfile.Rp2350`
+does what the RP2350 always did: its 131 recorded rows and chipsharp-Cloud-2's differentials (tools/chipsim-diff/m33)
+stayed identical at every commit that touched the core. `CortexMProfile.CortexM3` (the STM32F103) and `CortexM4F` (the
+STM32F411) are ARMv7-M: no Secure state, SAU, TT, stack limits or ARMv8-M-only encodings (those are UNDEFINED); the
+NVIC, SCB and SysTick are Renode's (Renode/Cores/Arm-M, through INVIC and ICortexM); 496 interrupt lines and 4 priority
+bits; the M4F's single-precision FPU on raw bits (CortexM/ExecuteFpuArmV7.cs, Vfp32.cs), the M3 with none; and Renode's
+timing. Its architecture is the ARMv7-M Architecture Reference Manual (Arm DDI 0403E), cited in the code; where Renode's
+CPU does otherwise, the core does as Renode does, marked "Kept from Renode". Renode's CPU (tlib, derived from QEMU) was
+never read: its behaviour comes from running it.
+
+**Proof:** tools/chipsim-diff/armv7m-core runs each case on Renode 1.17.1's own cortex-m3 or cortex-m4f and on the core,
+and compares every register, flag, the time and the NVIC's state after every instruction: 620 of 630 cases identical
+over 393,752 steps (30 directed cases; random integer, exception, fault and FPU suites); 2 more stopped by a Renode CPU
+abort, identical up to it. The 8 that differ:
+
+| Case | Renode | The core |
+|---|---|---|
+| WFE after an event Renode had registered | wakes at once | sleeps (its event register was clear) |
+| a jump into the middle of an instruction, then BX to an even address in the device region | faults without INVSTATE | faults with INVSTATE |
+| the encoding 0xB616 | runs it as CPS | UNDEFINED |
+| a plain-immediate data-processing encoding with an odd op and the i bit set | faults | runs it |
+| STREXH | succeeds | fails |
+| PKH with Rd the PC and bit 15 set | branches | UNDEFINED |
+| VCVT to 32-bit fixed point, 10 fraction bits, saturating | adds OFC | IOC only |
+| a write to FPCCR's ready bits | keeps bits 4 and 6 | writes them |
+
+Also not modelled: Renode's cortex-m4f runs double-precision instructions (D16 to D31 too), which the profile makes
+UNDEFINED until the H743's double FPU; and an instruction fetch from unmapped memory, a BusFault (IBUSERR) in Renode,
+reads 0 here (the chip seam has no fetch fault yet).
+
+**Timing (measured in Renode, 100 MIPS):** every step is 10 ns: an instruction, an instruction an IT block skips, a load
+or store multiple, a faulting instruction, or a step asleep (WFI, WFE, a branch to itself, Lockup), which counts no
+instruction. An exception costs no time: one ready at a step's start runs its handler's first instruction in that step;
+one an instruction raises is taken at the end of that instruction's step. An exception return belongs to the returning
+instruction's step.
+
+**Renode's CPU, kept** (each marked in the code; tools/chipsim-diff/armv7m-core/README.md has the full list): the M3 runs
+the DSP instructions; the cortex-m4f reads a Cortex-M7's CPUID; reset leaves CCR 0, FPCCR ASPEN and LSPEN, and xPSR's Z
+set; IT, CBZ and CBNZ run inside an IT block; BX and BLX ignore their low 3 bits, BLX immediate goes to Arm state
+(INVSTATE next); no alignment faults (UNALIGN_TRP ignored); STREX compares the value as well as the address; MSR and MRS
+as Renode does them (flags whatever the mask, GE apart from xPSR, unprivileged reads); GE from SASX, SSAX, USUB16, UASX,
+USAX, UHADD8 and UHSUB8 as Renode computes it; BKPT pends DebugMonitor; frames always 8-byte aligned; an exception return
+tail-chains before it checks EXC_RETURN, and its faults are taken as tail-chains; WFE ignores exceptions PRIMASK masks;
+Lockup puts the PC at EFFFFFFE (hexadecimal) and stops counting instructions; a coprocessor other than the FPU, or the
+FPU on the M3, is UNDEFINSTR rather than NOCP; CPACR's CP10 field decides for CP11 too; VMRS and VMSR ignore CPACR;
+lazy FP stacking leaves THREAD and USER clear; a half-precision conversion as Renode rounds it.
+
+### rp2350js's kept quirks, row by row
+
+The rows of docs/contributing/chipsim-rp2.md's kept table that concern the core, and what the ARMv7-M profile does with
+each. OFF: the architecture's behaviour (or Renode's, where Renode's differs, as above). KEPT: Renode does the same.
+N/A: the profile never reaches it.
+
+| rp2350js quirk (chipsim-rp2.md) | ARMv7-M | Where the profile switches it |
+|---|---|---|
+| setup.mjs's six instruction fixes (SBC and SBCS carry, VMOV on CP11, PKH, UMAAL) | N/A: fixes, both profiles use them | the shared executors; UMAAL in ArmV7MInstructions.LongMultiply |
+| exception entry pads a stack pointer of 2^31 or above; the FP context stacked as whole numbers | OFF: frames always 8-byte aligned (Renode's), the S registers stacked as their bits | CortexM33Core.ArmV7M.cs, PushStackArmV7 and PopStackArmV7 |
+| an exception return deactivates the returned-to exception; a fixed priority order; 3 priority bits | OFF | Exceptions = RenodeNvic, PriorityBits = 4; ExceptionReturnArmV7 calls CompleteIRQ |
+| a faulting instruction's cycles are not counted | OFF: 10 ns, counted | Timing = RenodeInstructions; ExecuteOneArmV7 |
+| an undecoded 16-bit encoding throws | OFF: UNDEFINSTR | ExecuteOneArmV7 |
+| BKPT and UDF call the break handler | OFF: BKPT pends DebugMonitor (Renode's), UDF is UNDEFINED | ExecuteThumb16, with the quirks off |
+| BLX (register) writes LR before it reads Rm | OFF | ExecuteThumb16, with the quirks off |
+| a 16-bit STMIA with its base in the list does not write back | KEPT: Renode does the same | ExecuteThumb16 (its comment says so) |
+| CPS ignores nPRIV | OFF | ExecuteThumb16 |
+| the PPB's quirks (VECTPENDING, SHPR1, SysTick's first wrap and the rest) | N/A: the PPB is Renode's NVIC | Exceptions = RenodeNvic |
+| FPU moves through a JavaScript number | OFF: raw bits | ExecuteFpuArmV7 (Transfer, Transfer64, LoadStore) |
+| VNEG and VABS set a NaN's quiet bit | OFF: the sign bit only | ExecuteFpuArmV7.Other |
+| flush-to-zero read from bit 8 | OFF: FZ is bit 24 | Vfp32 |
+| the FPU's flags and conversions (IOC on any NaN in VCMP, FMA rounding twice, VCVTR toward zero, fixed-point signedness, a sticky NOCP) | OFF: the architecture's, with Renode's above | Vfp32 (Compare, MulAdd, ToFixed, FromFixed), ExecuteFpuArmV7 |
+| TT gives only the S bit | OFF: UNDEFINED | ArmV7MInstructions.Undefined32 |
+| a 32-bit STM with its base in the list stores the written-back base | OFF: the transfers, then UNDEFINED (Renode's) | ArmV7MInstructions.MultipleWithListedBase |
+| no exclusive monitor; imm8 ignored; LDAB and STLEXB as word accesses | OFF: a monitor on address and value (Renode's), imm8 times 4, the ARMv8-M-only encodings UNDEFINED | ArmV7MInstructions |
+| USAT saturates to sat_imm + 1; SSAT16 and USAT16 run as SSAT and USAT | OFF | ArmV7MInstructions.Saturate |
+| BLX (immediate) runs as BL | OFF: Arm state, then INVSTATE (Renode's) | CortexM33Core.BlxImmediateArmV7 |
+| a load to Rt 15 writes the PC | OFF: PLD and PLI are hints, LDR to the PC interworks | ExecuteThumb32, its Rt 15 block |
+| MRS and MSR (GE, IAPSR, T read as 1, SYSm 2, 6 and 7) | OFF: the architecture's, with Renode's above | ArmV7MInstructions.ReadSpecialRegister and WriteSpecialRegister |
+
 ## Where Renode differs from the silicon (kept for now)
 
 Each is marked "Kept from Renode" in its port (the NVIC's in one list at the head of NVIC.cs) and was checked against
