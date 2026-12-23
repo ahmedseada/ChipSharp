@@ -5,15 +5,24 @@ using ChipSharp.Tests.Support;
 namespace ChipSharp.Tests.Avr;
 
 /// <summary>
-/// The example projects for the Pro Micro (examples/promicro-*), not yet tried on a real board: the RX LED's blink, the
-/// USB console's command prompt and the button on D2. What each folder must have: a program, a project and a README
-/// that says it has not been tried on a board, builds and flashes it for the target "promicro" (the reset through the
-/// 1200-baud touch, and the double tap of RST by hand), gives the size its build prints, and says Wokwi has no board for
-/// it (no diagram.json). Each builds as its README says (dotnet build, then chipsharp build -t promicro), below Caterina.
+/// The example projects for the Pro Micro (examples/promicro-*), not yet tried on a real board: the RX LED's blink (and
+/// its timer event's), the USB console's command prompt, the button on D2, a knob setting an LED's brightness, the LCD
+/// clock, a 74HC595 on SPI and the boot count in the EEPROM. What each folder must have: a program, a project and a
+/// README that says it has not been tried on a board, builds and flashes it for the target "promicro" (the reset through
+/// the 1200-baud touch, and the double tap of RST by hand), gives the size its build prints, and says Wokwi has no board
+/// for it (no diagram.json). Each builds as its README says (dotnet build, then chipsharp build -t promicro), below
+/// Caterina.
 /// </summary>
 public sealed partial class ProMicroExampleTests : IDisposable
 {
-    private static readonly string[] Names = ["promicro-blink", "promicro-button", "promicro-serial"];
+    private static readonly string[] Names =
+    [
+        "promicro-adc-pwm", "promicro-blink", "promicro-button", "promicro-lcd-clock", "promicro-serial",
+        "promicro-spi-shift-register", "promicro-storage", "promicro-timer-blink",
+    ];
+
+    /// <summary>The examples whose project references ChipSharp.Components too: the LCD and the DS1307, Settings.</summary>
+    private static readonly string[] WithComponents = ["promicro-lcd-clock", "promicro-storage"];
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
@@ -23,7 +32,7 @@ public sealed partial class ProMicroExampleTests : IDisposable
     }
 
     [Fact]
-    public void There_are_the_blink_the_button_and_the_serial_example_each_with_a_program_a_project_and_a_README()
+    public void There_are_the_Pro_Micros_examples_each_with_a_program_a_project_and_a_README()
     {
         Assert.Equal(Names, Examples());
         foreach (var example in Names)
@@ -54,7 +63,8 @@ public sealed partial class ProMicroExampleTests : IDisposable
             Assert.Contains("RST to GND twice", readme, StringComparison.Ordinal);
             Assert.Contains("Wokwi has no ATmega32U4 board", readme, StringComparison.Ordinal);
             Assert.Contains("ChipSharp.Hardware", File.ReadAllText(ExampleProjects.Project(example)), StringComparison.Ordinal);
-            Assert.DoesNotContain("ChipSharp.Components", File.ReadAllText(ExampleProjects.Project(example)), StringComparison.Ordinal);
+            Assert.Equal(WithComponents.Contains(example),
+                File.ReadAllText(ExampleProjects.Project(example)).Contains("ChipSharp.Components", StringComparison.Ordinal));
         }
 
         // the blink's avrdude line, as the flasher runs it on the bootloader's port
@@ -69,8 +79,9 @@ public sealed partial class ProMicroExampleTests : IDisposable
 
     /// <summary>
     /// Each example built as its README says: dotnet build of the project, then chipsharp build -t promicro of its .dll,
-    /// which prints the .hex and the size line the README gives; the image ends below Caterina's 0x7000, its vector table
-    /// is the chip's 43 entries, the reset's to the start-up.
+    /// which prints the .hex and the size line the README gives (and for the boot count where its values are kept, the
+    /// EEPROM); the image ends below Caterina's 0x7000, its vector table is the chip's 43 entries, the reset's to the
+    /// start-up.
     /// </summary>
     [AvrFact]
     [RunsLong]
@@ -88,7 +99,10 @@ public sealed partial class ProMicroExampleTests : IDisposable
             var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
             var hex = Path.Combine(output, Path.GetFileNameWithoutExtension(project) + ".hex");
             Assert.Equal(Path.GetFullPath(hex), Path.GetFullPath(lines[0]));
-            var size = lines[^1];
+            // (--keep's lines of the files it keeps between) the size, and for the boot count where its values are kept
+            var size = Assert.Single(lines, line => line.StartsWith("flash ", StringComparison.Ordinal));
+            Assert.Equal(example == "promicro-storage" ? AvrExampleRuns.Eeprom1Kb : null,
+                lines.SingleOrDefault(line => line.StartsWith("storage ", StringComparison.Ordinal)));
             Assert.Matches(@"^flash [1-9]\d?\.\d KB of 28 KB \(\d+\.\d%\), RAM \d{1,3} bytes of 2\.5 KB \(stack 512 bytes reserved\)$", size);
             Assert.True(Readme(example).Contains($"`{size}`", StringComparison.Ordinal),
                 $"{example}: the README does not give the size the build printed: `{size}`");

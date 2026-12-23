@@ -9,7 +9,9 @@ namespace ChipSharp.Tests.Renode;
 /// The Blue Pill's examples (examples/bluepill-*), built as their READMEs say and run in Renode's STM32F103 with what their
 /// circuit gives them (a button pressed, commands typed): the board's LED and the other pins as the GPIO's registers drive
 /// them, what USART1 (the console) sends, the PWM pulses TIM1 makes. The LCD clock runs with nothing on its bus, which
-/// Renode's I2C controller answers with a NACK: it says so and ends.
+/// Renode's I2C controller answers with a NACK: it says so and ends. The boot count runs across resets of the core, its
+/// count kept by the overlay's model of the flash interface; the knob and the 74HC595 are built only (Renode's STM32F103
+/// has no ADC and no SPI).
 /// </summary>
 public sealed class BluePillRenodeTests(ITestOutputHelper output) : IDisposable
 {
@@ -163,8 +165,25 @@ public sealed class BluePillRenodeTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(RenodeStop.Finished, run.Stop);
     }
 
+    /// <summary>
+    /// The boot count, the core reset at 200 and 400 ms as the board's reset button does it: each start reads the count
+    /// kept in the flash's storage area (the overlay's model of the flash interface erases and writes the flash's memory), adds one, keeps it there again and says it, then ends: boot 1,
+    /// boot 2, boot 3, each start setting the console up again.
+    /// </summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_its_starts_in_the_flash_across_resets()
+    {
+        var run = await RunAsync("bluepill-storage", 600, resets: [200, 400]);
+
+        Assert.Equal("boot 1\r\nboot 2\r\nboot 3\r\n", run.Text());
+        Assert.Equal([200.0, 400.0], run.Events.Where(e => e.Kind == "reset").Select(e => Math.Round(e.Milliseconds, 3)));
+        Assert.Equal(3, run.Events.Count(e => e.Kind == "baud"));
+        Assert.Equal(RenodeStop.Finished, run.Stop);
+    }
+
     private async Task<RenodeResult> RunAsync(string example, double milliseconds, IReadOnlyList<RenodeInput>? inputs = null,
-        IReadOnlyList<RenodeSend>? sends = null)
+        IReadOnlyList<RenodeSend>? sends = null, IReadOnlyList<double>? resets = null)
     {
         var built = await BluePillExampleTests.BuildAsync(example, _scratch);
         output.WriteLine(built.ToString());
@@ -172,6 +191,7 @@ public sealed class BluePillRenodeTests(ITestOutputHelper output) : IDisposable
         {
             Inputs = inputs ?? [],
             Sends = sends ?? [],
+            Resets = resets ?? [],
         }, Path.Combine(_scratch, example, "renode"));
         output.WriteLine(run.ToString());
         return run;
