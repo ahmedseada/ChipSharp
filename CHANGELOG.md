@@ -110,6 +110,8 @@
   `export.ps1` are never run and no PATH changes. Without the flag, `--check` adds one line saying what it would add.
   An ESP-IDF v6.1.1 already on the PC (`CHIPSHARP_ESP_IDF`, or `D:\Tools\esp-idf` with its tools beside it) is used
   as it is (docs/tools/setup.md).
+- `chipsharp setup --check` finds a source tree that its variable names (`CHIPSHARP_LWIP`, and OpenThread's three): it looked
+  for the tree's file directly in that folder and said it was missing, although the build used it.
 
 **ChipSharp.Hardware**
 
@@ -124,6 +126,14 @@
   `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
   and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
   (docs/hardware/thread.md).
+- Thread on the nRF52840 SuperMini, on both its boards (new): `ThreadNetwork` runs on the chip's own 802.15.4 radio, with
+  OpenThread, Nordic's open radio driver and mbedTLS built into the program by itself; `chipsharp setup -t
+  nrf52840-supermini` installs their sources (18.6 MB), without the files of Nordic's SDK, whose license ties them to Nordic's
+  chips, and a build refuses such a file. An end device takes 127 KB of flash, a router 187 KB. In such a program `Storage` is
+  16 KB smaller and the heap 192 KB. `chipsharp check` refuses it beside `Ble` or `BleSerial`, which need the radio for
+  themselves. A new example, `nrf52840-thread-button`, whose boards can share a network with `esp32c6-thread-button`'s. Two
+  emulated boards talk to each other in Renode. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/thread.md, On the nRF52840; THIRD-PARTY-NOTICES.txt, entries 30 to 33).
 - Zigbee, the radio network of many homes' lamps and sensors, on the ESP32-C6 and on the PC (new): `Zigbee` makes the board
   one or more of its standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
   install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
