@@ -149,6 +149,14 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t promicro` in their
 | `promicro-blink` | Blinks the RX LED (17), lit when low | 3.3 KB, 30 bytes |
 | `promicro-serial` | A command prompt on the USB console (`on`, `off`, `status`) with `Console.Read` | 7.4 KB, 88 bytes |
 | `promicro-button` | A button on D2 (INT1) toggles the RX LED from the pin event | 3.6 KB, 41 bytes |
+| `promicro-timer-blink` | Blinks the RX LED from the timer event (Timer1's compare B), while `Main` does nothing | 3.8 KB, 39 bytes |
+| `promicro-adc-pwm` | A potentiometer on A0 sets an LED's brightness on D9 (`Adc.Read`, `Pwm.PulseMicroseconds` of a 1000 us period), each change of 0.1 V on the console | 13.4 KB, 113 bytes |
+| `promicro-lcd-clock` | The date and the time from a DS1307 on a 16x2 LCD, both on I2C (D2, D3): `examples/uno-lcd-clock` with the USB console, 1.6 KB below Caterina | 26.4 KB, 109 bytes |
+| `promicro-spi-shift-register` | Counts 0 to 9 on a 7-segment digit through a 74HC595 on SPI (D16, D15, the latch on D10) | 8.5 KB, 79 bytes |
+| `promicro-storage` | Counts the start-ups in the EEPROM with `Settings` and says `boot 1`, `boot 2`, ... on the console every second (opening the port does not reset the board) | 17.0 KB, 599 bytes |
+
+The console's lines written before a terminal opens the port are dropped, as the Leonardo's `Serial` drops them: the
+examples that print once at start-up say so in their README, and `promicro-storage` says its count every second.
 
 ## The ATmega32U4 in the simulator
 
