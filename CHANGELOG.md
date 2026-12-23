@@ -1524,6 +1524,12 @@
   the 400-byte array takes 1 KB less flash. The check counts a struct copied, returned or passed by value too, and comes
   before the method has its locals, from 128 bytes of them (it was 256). On a Padauk a method that can call itself makes
   its zeros in place as well, so a recursion with a struct goes deeper in the same RAM.
+- On the Padauk chips a recursion too deep for the RAM stops the program, with the static fields as they were. The check
+  of a method that can call itself guessed how much stack SDCC's code takes, often too little, so on the PFS154 the stack
+  could run past the end of the RAM. The PFS173's 256 bytes are all that its 8-bit stack pointer reaches: there the
+  pointer went round to 0, the calls wrote over the static fields or their own return addresses, and a program could start
+  again and again and never stop. The check now reads the stack pointer itself, and most recursions go deeper than before
+  in the same RAM.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
