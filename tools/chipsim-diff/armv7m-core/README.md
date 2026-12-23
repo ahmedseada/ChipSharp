@@ -187,7 +187,7 @@ here, as the chip seam has no fetch fault yet.
 ## Time
 
 Renode runs both machines at 100 MIPS (PerformanceInMips 100): each step is 10 ns of virtual time whatever the clock,
-and the profile's timing (`CortexMTiming.RenodeInstructions`) counts the same way:
+and the ARMv7-M profiles' time (`CortexMArchitecture.ArmV7M`) counts the same way:
 
 - Every step is 10 ns: an instruction, an instruction an IT block skips, a load or store multiple, a faulting
   instruction, and a step spent asleep (WFI, WFE, a branch to itself, Lockup).

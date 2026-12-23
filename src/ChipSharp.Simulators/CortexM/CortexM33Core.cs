@@ -17,8 +17,9 @@
 // with the ARMv7-M chips (docs/contributing/chipsim-arm.md): the chip it was given, the RP2350's IM33Chip, is now the
 // ICortexMChip that IM33Chip extends, and ppb() returns the CortexMCoreState the RP2350's M33CoreState derives from;
 // the constructor takes a CortexMProfile (ChipSharp's own, CortexMProfile.cs), the RP2350's being
-// CortexMProfile.Rp2350. Nothing else: the same order of operations, the same cycle counts, the same memory accesses in
-// the same order.
+// CortexMProfile.Rp2350, whose interrupt lines and priority bits are the 52 and the mask 0xe0 the TypeScript writes in
+// setInterrupt, checkForInterrupts and exceptionPriority. Nothing else: the same order of operations, the same cycle
+// counts, the same memory accesses in the same order.
 //
 // The MIT License (MIT)
 //
@@ -102,6 +103,10 @@ public sealed partial class CortexM33Core
     private const uint SHCSR_BUSFAULTENA = 1u << 17;
     private const uint SHCSR_USGFAULTENA = 1u << 18;
 
+    // the profile's NVIC: its interrupt lines and the mask of the priority bits compared (rp2350js's 52 and 0xe0)
+    private readonly int interruptLines;
+    private readonly int priorityMask;
+
     /// <param name="chip">What the core reaches: memory, logger, PPB state, coprocessors.</param>
     /// <param name="coreLabel">The core's name in log lines.</param>
     /// <param name="coreIndex">Its index on the chip (the RP2350's two cores: 0 and 1).</param>
@@ -119,16 +124,25 @@ public sealed partial class CortexM33Core
         Chip = chip;
         CoreLabel = coreLabel;
         CoreIndex = coreIndex;
+        interruptLines = profile.InterruptLines;
+        priorityMask = profile.PriorityMask;
         Regs.Reset();
         FpResultScratch = new FpResult();
         ImmCarryScratch = new ImmCarry();
         Mul64Scratch = new Mul64Result();
+
+        // the architecture: ARMv7-M's decoder, step, time and registers' layout (CortexM33Core.ArmV7M.cs); the exception
+        // model: Renode's NVIC (which Validate makes go with ARMv7-M)
+        armV7 = profile.IsArmV7M;
+        if (armV7)
+        {
+            Regs.ArchitecturalItLayout = true;
+            Regs.GeApart = true;
+        }
+
         if (profile.Exceptions == CortexMExceptionModel.RenodeNvic)
         {
             ArgumentNullException.ThrowIfNull(nvic);
-            armV7 = true;
-            Regs.ArchitecturalItLayout = true;
-            Regs.GeApart = true;
             v7Nvic = nvic;
             v7State = new CortexMCoreState(0);
             ResetArmV7();
@@ -140,7 +154,7 @@ public sealed partial class CortexM33Core
         }
     }
 
-    /// <summary>What the core is: its architecture, quirks, FPU, coprocessors, NVIC, exceptions and timing.</summary>
+    /// <summary>What the core is: its architecture (its time and coprocessors too), quirks, FPU, NVIC, exceptions.</summary>
     public CortexMProfile Profile { get; }
 
     public M33Registers Regs { get; } = new();
@@ -306,7 +320,7 @@ public sealed partial class CortexM33Core
     /// </summary>
     public void SetInterrupt(int irq, bool value)
     {
-        if (irq < 0 || irq >= 52)
+        if (irq < 0 || irq >= interruptLines)
         {
             return;
         }
@@ -359,12 +373,13 @@ public sealed partial class CortexM33Core
 
         if (regs.Basepri != 0)
         {
-            currentPriority = Math.Min(currentPriority, regs.Basepri & 0xe0);
+            currentPriority = Math.Min(currentPriority, regs.Basepri & priorityMask);
         }
 
         // kept from rp2350js: the first pending exception, in the order NMI, SVCall, PendSV, SysTick, interrupts, that
         // beats the current priority is taken, not the one of highest priority; priorities are compared by their top
-        // 3 bits (& 0xe0), where the RP2350's M33 has 4 (16 levels); the silicon takes the highest
+        // 3 bits (& 0xe0, the profile's PriorityMask), where the RP2350's M33 has 4 (16 levels); the silicon takes the
+        // highest
         if (st.PendingNMI && ExceptionPriority(EXC_NMI) < currentPriority)
         {
             st.PendingNMI = false;
@@ -398,13 +413,13 @@ public sealed partial class CortexM33Core
         // scale used by exceptionPriority / BASEPRI / system exceptions.
         var bestVector = -1;
         var bestPriority = currentPriority;
-        for (var irq = 0; irq < 52; irq++)
+        for (var irq = 0; irq < interruptLines; irq++)
         {
             var bank = irq < 32 ? 0 : 1;
             var bit = irq < 32 ? irq : irq - 32;
             if ((st.NvicPending[bank] & (1u << bit)) != 0 && (st.NvicEnabled[bank] & (1u << bit)) != 0)
             {
-                var pri = (st.NvicPriority[irq] << 4) & 0xe0;
+                var pri = (st.NvicPriority[irq] << 4) & priorityMask;
                 if (pri < bestPriority)
                 {
                     bestPriority = pri;
@@ -442,13 +457,13 @@ public sealed partial class CortexM33Core
                 return -1;
             case EXC_SVCALL:
                 // SVCall priority is SHPR2 byte 0 (bits [31:24]). Unified &0xE0 scale.
-                return (int)((st.Shpr2 >> 24) & 0xe0);
+                return (int)((st.Shpr2 >> 24) & (uint)priorityMask);
             case EXC_PENDSV:
                 // PendSV priority is SHPR3 byte 1 (bits [23:16]).
-                return (int)((st.Shpr3 >> 16) & 0xe0);
+                return (int)((st.Shpr3 >> 16) & (uint)priorityMask);
             case EXC_SYSTICK:
                 // SysTick priority is SHPR3 byte 0 (bits [31:24]).
-                return (int)((st.Shpr3 >> 24) & 0xe0);
+                return (int)((st.Shpr3 >> 24) & (uint)priorityMask);
             default:
                 if (excNum >= EXC_EXTERNAL)
                 {
@@ -457,7 +472,7 @@ public sealed partial class CortexM33Core
                     // (An IPSR past the 52 interrupts, restored from a stacked xPSR, reads past the Uint8Array's
                     // end: undefined, which << makes 0.)
                     var irq = excNum - EXC_EXTERNAL;
-                    return ((irq < st.NvicPriority.Length ? st.NvicPriority[irq] : 0) << 4) & 0xe0;
+                    return ((irq < st.NvicPriority.Length ? st.NvicPriority[irq] : 0) << 4) & priorityMask;
                 }
 
                 return 0x100; // unused / reserved
