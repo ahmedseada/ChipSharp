@@ -13,6 +13,13 @@ internal sealed class PadaukNeeds
     /// <summary>The constant tables read at an offset the program works out: each gets a reader (pcadd) in front.</summary>
     public HashSet<TirGlobal> Readers { get; } = [];
 
+    /// <summary>
+    /// The bytes of the widest arithmetic helper the program calls, 0 for none: the size of the helpers' cells
+    /// (<c>__cs_x</c>, <c>__cs_y</c>, <c>__cs_t</c>), which the program's file defines, as a helper of W bits touches only
+    /// their low W / 8 bytes (the runtime's own definition, 8 bytes each, is then never linked).
+    /// </summary>
+    public int HelperBytes { get; set; }
+
     /// <summary>True when the code reads through a generic pointer (<see cref="GenericReadSymbol"/>).</summary>
     public bool UsesGenericRead { get; private set; }
 
@@ -168,15 +175,24 @@ internal static class PadaukData
     }
 
     /// <summary>The fields (RAM) and the frames' overlay, in the area DATA.</summary>
-    public static void WriteRam(StringBuilder text, PadaukProgram program, int frames)
+    public static void WriteRam(StringBuilder text, PadaukProgram program, int frames, int helperBytes)
     {
         var fields = program.Module.Globals.Where(g => program.Globals.Contains(g) && !g.IsConstant).ToList();
-        if (fields.Count == 0 && frames == 0)
+        if (fields.Count == 0 && frames == 0 && helperBytes == 0)
         {
             return;
         }
 
         text.Append("\n    .area DATA\n");
+        if (helperBytes > 0)
+        {
+            text.Append("; the arithmetic helpers' cells, as wide as the widest helper the program calls\n");
+            foreach (var cell in PadaukCodeGenerator.HelperCells)
+            {
+                text.Append(cell).Append("::\n    .ds ").Append(helperBytes.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            }
+        }
+
         if (frames > 0)
         {
             text.Append("; the functions' frames, overlaid where they never run at once (see the comment on each)\n")

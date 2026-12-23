@@ -94,21 +94,13 @@ internal static class PadaukOwnBuild
         var files = new List<GeneratedFile>
         {
             new("cs_standin_cells.s", """
-                ; stand-ins for the arithmetic helpers (tests only): their cells
+                ; stand-ins for the arithmetic helpers (tests only): their own cells (the program's file defines
+                ; __cs_x, __cs_y and __cs_t)
                     .module cs_standin_cells
-                    .globl __cs_x
-                    .globl __cs_y
-                    .globl __cs_t
                     .globl sh_count
                     .globl sh_sign
 
                     .area DATA
-                __cs_x::
-                    .ds 8
-                __cs_y::
-                    .ds 8
-                __cs_t::
-                    .ds 8
                 sh_count::
                     .ds 1
                 sh_sign::

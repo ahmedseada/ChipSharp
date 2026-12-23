@@ -28,7 +28,10 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
     /// <summary>The program's entry, which the runtime's startup calls (without the underscore SDCC's names get).</summary>
     public const string EntrySymbol = "chipsharp_entry";
 
-    /// <summary>The helpers' cells a handler saves when Main's code uses them too, 8 bytes each (the helpers' ABI).</summary>
+    /// <summary>
+    /// The arithmetic helpers' cells (the helpers' ABI, docs/contributing/padauk-backend.md): the program's file defines
+    /// them as wide as its widest helper, and a handler saves them when Main's code uses them too.
+    /// </summary>
     internal static readonly string[] HelperCells = ["__cs_x", "__cs_y", "__cs_t"];
 
     public string Name => "padauk";
@@ -103,22 +106,23 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
                 }
             }
 
-            if (!reached.Any(unit => unit.UsesHelpers))
+            // a helper of W bits touches only the low W / 8 bytes of each cell
+            var bytes = reached.Max(unit => unit.HelperBytes);
+            if (bytes == 0)
             {
                 continue;
             }
 
             var save = handler.FrameSize;
-            handler.FrameSize += 8 * HelperCells.Length;
+            handler.FrameSize += bytes * HelperCells.Length;
             var prologue = new List<Ins> { new(K.Comment) { Text = "the helpers' cells, which Main may be using" } };
             var epilogue = new List<Ins> { new(K.Label) { Target = handler.Symbol + "_restore" } };
             for (var c = 0; c < HelperCells.Length; c++)
             {
-                needs.Helper(HelperCells[c]);
-                for (var i = 0; i < 8; i++)
+                for (var i = 0; i < bytes; i++)
                 {
                     var helper = new Cell(new SymbolBase(HelperCells[c], true), i);
-                    var cell = new Cell(handler.Frame, save + 8 * c + i);
+                    var cell = new Cell(handler.Frame, save + bytes * c + i);
                     prologue.Add(new Ins(K.MovAM) { M = helper });
                     prologue.Add(new Ins(K.MovMA) { M = cell });
                     epilogue.Add(new Ins(K.MovAM) { M = cell });
@@ -162,12 +166,20 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
             text.Append("    .globl ").Append(program.GlobalSymbols[global]).Append('\n');
         }
 
+        if (needs.HelperBytes > 0)
+        {
+            foreach (var cell in HelperCells)
+            {
+                text.Append("    .globl ").Append(cell).Append('\n');
+            }
+        }
+
         foreach (var external in needs.Externals)
         {
             text.Append("    .globl ").Append(external).Append('\n');
         }
 
-        PadaukData.WriteRam(text, program, frames);
+        PadaukData.WriteRam(text, program, frames, needs.HelperBytes);
         PadaukData.WriteStart(text, program);
         text.Append("\n    .area CODE\n");
         foreach (var unit in program.Units)
@@ -183,9 +195,26 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
             Emitter.Write(text, unit.Code, PadaukFrames.Place);
         }
 
+        if (program.Units.FirstOrDefault(unit => unit.Function == module.EntryPoint && unit.Export is null
+            && unit.Context == PadaukContext.Main) is { Result.Kind: ResultKind.Cells } entry)
+        {
+            // Main returns a number: the startup pushed where to put it (a C# int, 4 bytes, through a RAM address below
+            // the return address, as SDCC returns more than 2 bytes)
+            text.Append("\n; the program's entry: Main, its result through the address the startup pushed\n")
+                .Append("_").Append(EntrySymbol).Append("::\n    call ").Append(entry.Symbol).Append('\n')
+                .Append("    mov.io a, sp\n    add a, #0xfc\n    mov p, a\n    idxm a, p\n    mov p, a\n");
+            for (var i = 0; i < entry.Result.Stored; i++)
+            {
+                text.Append(i > 0 ? "    inc p\n" : "").Append("    mov a, ")
+                    .Append(PadaukFrames.Place(new Cell(entry.Frame, entry.Result.Offset + i))).Append("\n    idxm p, a\n");
+            }
+
+            text.Append("    ret\n");
+        }
+
         if (needs.UsesGenericRead)
         {
-            text.Append(GenericRead);
+            text.Append(program.Core == 15 ? GenericReadPdk15 : GenericRead);
         }
 
         text.Append('\n');
@@ -212,6 +241,28 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
             add a, #0xff
             xch a, p
             idxm p, a
+            ret
+        cs_gread_ram:
+            idxm a, p
+            ret
+
+        """;
+
+    /// <summary>
+    /// <see cref="GenericRead"/> on the PDK15, which reads a program word itself: ldtabl gives the low byte of the word whose
+    /// address the RAM word p holds, and a <c>ret k</c> word's low byte is k (free-pdk's PDK15 instruction set: ret k is
+    /// 0x0200 | k).
+    /// </summary>
+    private const string GenericReadPdk15 = """
+
+        ; A: the byte at the generic pointer p (low byte), A (high byte)
+        cs_gread:
+            sl a
+            t1sn.io 0x00, #1
+            goto cs_gread_ram
+            sr a
+            mov p+1, a
+            ldtabl p
             ret
         cs_gread_ram:
             idxm a, p

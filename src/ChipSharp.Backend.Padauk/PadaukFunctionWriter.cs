@@ -298,7 +298,7 @@ internal sealed partial class PadaukFunctionWriter
         TirElementAddress element => [element.Address, element.Index],
         TirArrayData data => [data.Array],
         TirArrayObject arrayObject => [arrayObject.Data],
-        TirCompare compare => [compare.Left],
+        TirCompare compare => [compare.Left, compare.Right],
         _ => [],
     };
 

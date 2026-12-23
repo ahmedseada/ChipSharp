@@ -73,7 +73,10 @@ internal sealed class PadaukUnit(TirFunction function, PadaukContext context, in
     public List<Ins> Code { get; set; } = [];
 
     /// <summary>True when its code calls an arithmetic helper (<c>__cs_mul16</c>, ...).</summary>
-    public bool UsesHelpers { get; set; }
+    public bool UsesHelpers => HelperBytes > 0;
+
+    /// <summary>The bytes of the widest arithmetic helper its code calls (2 for <c>__cs_mul16</c>); 0 for none.</summary>
+    public int HelperBytes { get; set; }
 
     /// <summary>The units it calls.</summary>
     public HashSet<PadaukUnit> Callees { get; } = [];
@@ -367,8 +370,11 @@ internal sealed class PadaukProgram
             {
                 unit.Export = "_" + export;
             }
-            else if (unit.Function == Module.EntryPoint && unit.Context == PadaukContext.Main)
+            else if (unit.Function == Module.EntryPoint && unit.Context == PadaukContext.Main
+                && unit.Function.ReturnType == TirType.Void)
             {
+                // a void Main is the entry itself: the startup reads no result (a Main that returns a number gets a few
+                // words that give it, PadaukCodeGenerator)
                 unit.Export = "_" + PadaukCodeGenerator.EntrySymbol;
             }
         }
@@ -478,10 +484,13 @@ internal sealed class PadaukProgram
                 range = joined.IsEmpty ? null : joined;
             }
 
-            var (stored, extension, constant) = Narrowed(unit.Function.ReturnType, returnSize, range);
+            // the entry's result goes on to the startup's address whole (see PadaukCodeGenerator.EntrySymbol)
+            var (stored, extension, constant) = unit.Function == Module.EntryPoint
+                ? (returnSize, Extension.Zero, (long?)null)
+                : Narrowed(unit.Function.ReturnType, returnSize, range);
             unit.Result = constant is { } k
                 ? new ResultPlace(ResultKind.Constant, offset, 0, extension, k)
-                : stored == 1
+                : stored == 1 && unit.Function != Module.EntryPoint
                     ? new ResultPlace(ResultKind.A, offset, 1, extension, 0)
                     : new ResultPlace(ResultKind.Cells, offset, stored, extension, 0);
             offset += unit.Result.Kind == ResultKind.Cells ? stored : 0;

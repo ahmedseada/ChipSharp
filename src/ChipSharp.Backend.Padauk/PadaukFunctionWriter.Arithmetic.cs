@@ -773,7 +773,7 @@ internal sealed partial class PadaukFunctionWriter
     private B[] Helper(string name, B[] x, B[]? y, B? count, Cell[] dest)
     {
         var n = dest.Length;
-        _unit.UsesHelpers = true;
+        _unit.HelperBytes = Math.Max(_unit.HelperBytes, n);
         Copy([.. Enumerable.Range(0, n).Select(i => HelperCell("__cs_x", i))], new Val(x));
         if (y is not null)
         {
@@ -786,11 +786,7 @@ internal sealed partial class PadaukFunctionWriter
         }
 
         _e.Call(_needs.Helper(name));
-        _needs.Helper("__cs_x");
-        if (y is not null)
-        {
-            _needs.Helper("__cs_y");
-        }
+        _needs.HelperBytes = Math.Max(_needs.HelperBytes, n);
 
         Copy(dest, Val.OfCells(HelperCell("__cs_x", 0), n));
         return [.. dest.Select(cell => (B)new BMem(cell))];
@@ -1186,6 +1182,9 @@ internal sealed partial class PadaukFunctionWriter
             return Val.Constant(Compare(op, new Val(left).ConstantValue, new Val(right).ConstantValue, left.Length) ? 1 : 0, 1);
         }
 
+        // the operand compared with zero, if one is
+        var subject = right.All(b => b is BConst { Value: 0 }) ? compare.Left
+            : left.All(b => b is BConst { Value: 0 }) ? compare.Right : null;
         if (Simplify(op, left, right, out var always) is not { } simple)
         {
             return Val.Constant(always ? 1 : 0, 1);
@@ -1194,9 +1193,9 @@ internal sealed partial class PadaukFunctionWriter
         (op, left, right) = simple;
 
         // a value that is 0 or 1 (TIR's ranges say so) compared with 0: itself
-        if (op is TirCompareOp.Ne && right.All(b => b is BConst { Value: 0 }) && _program.Ranges is { } ranges
-            && TirRange.BitsOf(compare.Left.Type) > 0 && ranges.RangeOf(compare.Left) is { IsEmpty: false } range
-            && range.Min >= 0 && range.Max <= 1 && left[0] is BMem)
+        if (op is TirCompareOp.Ne && subject is not null && right.All(b => b is BConst { Value: 0 })
+            && _program.Ranges is { } ranges && TirRange.BitsOf(subject.Type) > 0
+            && ranges.RangeOf(subject) is { IsEmpty: false } range && range.Min >= 0 && range.Max <= 1 && left[0] is BMem)
         {
             return new Val([left[0]]);
         }
