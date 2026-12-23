@@ -1,0 +1,60 @@
+# esp32c6-adc-pwm
+
+A potentiometer sets an LED's brightness: the chip reads the knob's voltage on GPIO 3 (ADC1's channel 3) and drives an LED on GPIO 18 with PWM at 1 kHz (`Pwm.Duty`), high for as much of each millisecond as the knob is turned up. Each change of 0.1 V or more goes to the console:
+
+```
+knob 0.000 V, LED 0%
+knob 1.649 V, LED 50%
+knob 3.299 V, LED 100%
+```
+
+The C6's ADC reads 0 to 4095 on its nominal scale, 4.4 V at 4095 (12 dB, uncalibrated: [the ESP32-C6's page](../../docs/targets/esp32c6.md)), so the knob's 3.3 V reads about 3071: the program works out millivolts on that scale and lights the LED fully at 3.3 V. An uncalibrated chip can read some percent off; the program caps the LED at 100%. It is [pico-adc-pwm](../pico-adc-pwm) with this chip's pins and scale.
+
+> **Not yet tried on a real board.** This example has not yet been tried on a real board. The board's status LED on GPIO 15 is probably lit when the pin is high (medium confidence: the board's sources show it only by example); this example uses an LED of its own.
+
+## Wiring
+
+| Board | To |
+|---|---|
+| `3` | the potentiometer's wiper (its middle leg) |
+| `3V3` | one end of the potentiometer |
+| `GND` | its other end |
+| `18` | an LED's anode (long leg), through a 220 ohm resistor |
+| `GND` | the LED's cathode |
+| the USB-C port | the PC, for the console lines |
+
+GPIO 3 and GPIO 18 are plain pins, with nothing of the boot or the USB on them. GPIO 4 and 5, two more analog inputs, are strapping pins.
+
+The board's pins are labelled by their GPIO number. `chipsharp check` leaves a program GPIO 0-9 and 14-23 on the SuperMini (12 and 13 are the USB port; the package has no 10, 11 or 24-30), and GPIO 0-6 for `Adc`; 4, 5, 8, 9 and 15 are strapping pins, read at reset. A real LED needs a resistor (220 ohm) in series; Wokwi does not.
+
+The example uses the portable API alone (`Adc`, `Pwm`, `Timing`, `Console`): for a Pico, change the pin numbers and the scale and build with `-t pico`.
+
+## Build and flash
+
+In this folder, after `dotnet build -c Release` of the repository:
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\Esp32c6AdcPwm.dll -t esp32c6-supermini
+chipsharp flash bin\Release\net10.0\Esp32c6AdcPwm.dll -t esp32c6-supermini
+```
+
+It takes **13.5 KB** of the 4 MB of flash (`build` says `SRAM 13.9 KB of 508.5 KB (2.7%) (stack 16 KB reserved)`; the `double` of `Pwm.Duty` brings the software floating point). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6AdcPwm.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6AdcPwm.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader. `flash` writes it with ChipSharp's own flasher, `esp-rom` (its own client of the chip's ROM loader: no esptool, no Python), through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge, and Windows needs no driver for it). If it cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset. `--flasher esptool` writes it with esptool instead, the fallback (`chipsharp setup -t esp32c6-supermini --with-fallback` installs it).
+
+## What to expect on the board
+
+Open the board's serial port in a terminal (any speed: it is the chip's own USB port). Turn the knob: the LED goes from dark to fully lit, and a line comes for each 0.1 V it moves. With the knob all the way down the LED is off; all the way up, `LED 100%`.
+
+## In the simulator
+
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its ESP32-C6, like the board, has not been checked against a real chip), the knob at 0 V, then 1.65 V at 100 ms, then 3.3 V at 300 ms:
+
+```
+chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6AdcPwm.rom.bin --ms 400 --adc GPIO3=0V --adc GPIO3=1.65V@100ms --adc GPIO3=3.3V@300ms
+```
+
+It prints the three console lines above (`USB: knob 1.649 V, LED 50%`, ...) and the LED's PWM as measured on the pin, period by period: `GPIO18 PWM steady low`, then `GPIO18 PWM 1001.63 Hz, duty 49.97% (498.88 us high)`, then `duty 99.97%`.
+
+## Wokwi
+
+Wokwi has no part for the SuperMini; `diagram.json` here is the circuit on its ESP32-C6 board, `board-esp32-c6-devkitc-1`, by GPIO number, with a potentiometer and an LED, wired directly (Wokwi needs no resistors). It has **not been tried in Wokwi**: it was written from the parts' pin names alone, so a wire may need nudging. To run the program in Wokwi, upload `Esp32c6AdcPwm.bin` (not the `.rom.bin`): Wokwi's board puts an uploaded `.bin` at `0x10000` behind ESP-IDF's own bootloader, which accepts it.
