@@ -1,0 +1,17 @@
+// The radio driver's settings (NRF_802154_PROJECT_CONFIG). TIMER1 is ChipSharp's clock and TIMER2 its serial port's, so the
+// driver has TIMER0, TIMER3 and TIMER4.
+#ifndef NRF52840_RADIO_CONFIG_H
+#define NRF52840_RADIO_CONFIG_H
+
+#define NRF_802154_HIGH_PRECISION_TIMER_INSTANCE_NO 0
+#define NRF_802154_TIMER_INSTANCE_NO 3
+#define NRF_802154_COUNTER_TIMER_INSTANCE_NO 4
+#define NRF_802154_CSMA_CA_ENABLED 1
+#define NRF_802154_ACK_TIMEOUT_ENABLED 1
+#define NRF_802154_TX_STARTED_NOTIFY_ENABLED 1
+
+// the children a router may hold messages for while they sleep
+#define NRF_802154_PENDING_SHORT_ADDRESSES 32
+#define NRF_802154_PENDING_EXTENDED_ADDRESSES 32
+
+#endif

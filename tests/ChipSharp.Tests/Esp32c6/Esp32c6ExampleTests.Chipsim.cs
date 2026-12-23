@@ -265,17 +265,109 @@ public sealed partial class Esp32c6ExampleTests
     }
 
     /// <summary>
+    /// The knob on GPIO 3 at 0 V, then 1.65 V at 100 ms and 3.3 V at 300 ms, as the README's chipsim command turns it: one
+    /// console line for each voltage (the C6's nominal 4.4 V scale, the knob's 3.3 V its top), and the LED's PWM on GPIO 18
+    /// (the LEDC at 1 kHz, near enough: the C6's LEDC clock gives 1001.6 Hz) steady low, then half, then all but the last
+    /// count, each a few milliseconds after its turn.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_knob_on_GPIO3_sets_the_PWM_duty_of_the_LED_on_GPIO18_in_chipsim()
+    {
+        var example = await BuildAsync("esp32c6-adc-pwm");
+
+        var run = Run(example, ReadmeOptions(example));
+
+        Assert.Equal("knob 0.000 V, LED 0%\r\nknob 1.649 V, LED 50%\r\nknob 3.299 V, LED 100%\r\n", Text(run));
+        Assert.Equal("GPIO18 PWM steady low", run.After("GPIO18 PWM")[0]);
+        var periods = Xtensa.XtensaExamples.PwmPeriods(run, 18);
+        Assert.Equal(["49.97", "99.97"], periods.Select(p => p.Duty).Distinct());
+        Assert.All(periods, p => Assert.InRange(double.Parse(p.Hz, CultureInfo.InvariantCulture), 999, 1003));
+        Assert.InRange(periods.First(p => p.Duty == "49.97").At, 100, 110);
+        Assert.InRange(periods.First(p => p.Duty == "99.97").At, 300, 310);
+        Assert.Contains($"`{example.Size}`", Readme(example), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The counter on GP-SPI2 (chipsim's bus 0: SCK 7, MOSI 6) with chipsim's 74HC595, its latch on GPIO 2, as the README's
+    /// command runs it for 2 s: mode 0 at 1 MHz; each digit, half a second apart, is on the shift register's outputs (Q0
+    /// to Q6 the segments A to G) when the console says it, and the latch pulses once for each.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_counter_puts_each_digit_on_the_74HC595_every_half_second_in_chipsim()
+    {
+        var example = await BuildAsync("esp32c6-spi-shift-register");
+
+        var run = Run(example, ReadmeOptions(example));
+
+        Assert.Equal(["SPI0 mode 0, 1000000 Hz"], run.After("SPI0 mode"));
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\ndigit 3\r\n", Text(run));
+        var digits = Xtensa.XtensaExamples.ShiftRegisterDigits(run, "USB");
+        Assert.Equal(Enumerable.Range(0, 4).Select(n => (n, Xtensa.XtensaExamples.DigitSegments[n])), digits.Select(d => (d.Digit, d.Outputs)));
+        Assert.All(digits.Zip(digits.Skip(1)), pair => Assert.InRange(pair.Second.At - pair.First.At, 499.9, 500.2));
+        Assert.Equal(["low", "high", "low", "high", "low", "high", "low", "high", "low"], Led(run, 2).Select(p => p.State));
+        Assert.Contains($"`{example.Size}`", Readme(example), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The storage example as the README runs it: twice with the same --flash-file, 500 ms each: the first boot erases
+    /// Settings' first sector (at the end of the 4 MB) and prints boot 1, the second finds the count and prints boot 2, with
+    /// no erase. The README quotes the build's memory and Storage's lines.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_one_more_boot_on_the_same_flash_file_in_chipsim()
+    {
+        var example = await BuildAsync("esp32c6-storage");
+        var flash = Path.Combine(_scratch, "boots.bin");
+        string[] options = [.. ReadmeOptions(example).Select(option => option == "boots.bin" ? flash : option)];
+
+        var first = Run(example, options);
+        var second = Run(example, options);
+
+        Assert.Equal("storage 4084 KB: SPI flash 0x3000-0x3fffff, erased 4096 bytes at a time", example.Storage);
+        Assert.Equal("boot 1\r\n", Text(first));
+        Assert.Equal(["flash: erased 4096 bytes at 0x003fe000"], first.After("flash: erased"));
+        Assert.Equal("boot 2\r\n", Text(second));
+        Assert.Empty(second.After("flash: erased"));
+        Assert.Equal(4 << 20, new FileInfo(flash).Length);
+        Assert.Contains($"`{example.Size}`", Readme(example), StringComparison.Ordinal);
+        Assert.Contains($"`{example.Storage}`", Readme(example), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Runs the example's ROM-direct image in chipsim's ESP32-C6 with the command line's options; it must still be running
     /// when the time is up (each loops forever, or waits for a line), never stopped by a failure.
     /// </summary>
-    private static SimulationResult Run(BuiltExample example, double milliseconds, params string[] options)
+    private static SimulationResult Run(BuiltExample example, double milliseconds, params string[] options) =>
+        Run(example, ["--ms", milliseconds.ToString(CultureInfo.InvariantCulture), .. options]);
+
+    /// <summary>Runs the example's ROM-direct image in chipsim's ESP32-C6 with these options (chipsim's own, after the image).</summary>
+    private static SimulationResult Run(BuiltExample example, IReadOnlyList<string> options)
     {
-        var run = Simulation.Run(SimulationOptions.Parse("esp32c6",
-            [example.Rom, "--ms", milliseconds.ToString(CultureInfo.InvariantCulture), .. options]));
+        var run = Simulation.Run(SimulationOptions.Parse("esp32c6", [example.Rom, .. options]));
         Assert.True(run.ExitCode == 0, $"{example}\n{run}");
         Assert.DoesNotContain("failed", run.Stopped, StringComparison.Ordinal);
         return run;
     }
+
+    /// <summary>
+    /// The options of the README's chipsim command (the line of its code block that starts with "chipsim esp32c6
+    /// chipsharp-output", which the program's header gives too) after its image, which must be the ROM-direct one the
+    /// build writes.
+    /// </summary>
+    private static string[] ReadmeOptions(BuiltExample example)
+    {
+        var command = Readme(example).Split('\n').Select(line => line.Trim())
+            .Where(line => line.StartsWith("chipsim esp32c6 chipsharp-output", StringComparison.Ordinal)).Distinct().Single();
+        Assert.Contains(command, File.ReadAllText(Path.Combine(Repository.Examples, example.Name, "Program.cs")), StringComparison.Ordinal);
+        var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal($@"chipsharp-output\esp32c6-supermini\{Path.GetFileName(example.Rom)}", words[2]);
+        return words[3..];
+    }
+
+    private static string Readme(BuiltExample example) => File.ReadAllText(Path.Combine(Repository.Examples, example.Name, "README.md"));
 
     /// <summary>The pin's highs and lows.</summary>
     private static List<PinChange> Led(SimulationResult run, int gpio) =>

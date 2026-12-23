@@ -225,6 +225,27 @@ public sealed class Rp2350SimulatorTests : IDisposable
         Assert.InRange(led[2].Milliseconds - led[1].Milliseconds, 99.9, 100.1);
     }
 
+    /// <summary>
+    /// The boot count in Settings (pico-storage's C#), run twice on one flash kept in a file, as its README runs it: boot 1,
+    /// then boot 2, each run booted by the bootrom.
+    /// </summary>
+    [Rp2350SimulatorFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_the_start_ups_in_the_flash_from_one_run_to_the_next()
+    {
+        var uf2 = await BuildAsync("rp2350zero-storage");
+        var flash = Path.Combine(_scratch, "flash.bin");
+
+        var first = await Rp2350Simulator.RunAsync(uf2, 300, "--flash-file", flash);
+        var second = await Rp2350Simulator.RunAsync(uf2, 300, "--flash-file", flash);
+
+        Assert.True(first.ExitCode == 0, first.ToString());
+        Assert.True(second.ExitCode == 0, second.ToString());
+        Assert.Contains("booted: the bootrom entered the image", second.Output, StringComparison.Ordinal);
+        Assert.Equal("boot 1\r\n", Encoding.ASCII.GetString(first.Uart0));
+        Assert.Equal("boot 2\r\n", Encoding.ASCII.GetString(second.Uart0));
+    }
+
     /// <summary>Both traffic lights print the same steps, and the button cuts lane 1's green short.</summary>
     [Rp2350SimulatorFact]
     [RunsLong]

@@ -27,10 +27,10 @@
 //
 // Ported to C# from renode-infrastructure src/Emulator/Main/Utilities/Misc.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespace; nullable
-// annotations off; only the members the ported framework and the STM32 models use (EnqueueRange,
-// PrettyPrintCollectionHex, PrettyPrintCollection, LCM, GCD, CastToULong, FormatWith, Stringify); CastToULong is
-// generic over the value instead of taking a dynamic, accepting the same four types and throwing the same exception
-// for any other.
+// annotations off; only the members the ported framework and the STM32 models use (DequeueAll, DequeueRange,
+// EnqueueRange, With, PrettyPrintCollectionHex, PrettyPrintCollection, LCM, GCD, CastToULong, FormatWith, Stringify);
+// CastToULong is generic over the value instead of taking a dynamic, accepting the same four types and throwing the
+// same exception for any other.
 //
 #nullable disable
 using System;
@@ -41,6 +41,21 @@ namespace ChipSharp.Simulators.Renode.Utilities
 {
     public static class Misc
     {
+        public static T[] DequeueAll<T>(this Queue<T> @this)
+        {
+            return DequeueRange(@this, @this.Count);
+        }
+
+        public static T[] DequeueRange<T>(this Queue<T> @this, int limit)
+        {
+            var result = new T[Math.Min(@this.Count, limit)];
+            for(var i = 0; i < result.Length; i++)
+            {
+                result[i] = @this.Dequeue();
+            }
+            return result;
+        }
+
         public static int EnqueueRange<T>(this Queue<T> @this, IEnumerable<T> data, int? limit = null)
         {
             var counter = 0;
@@ -50,6 +65,24 @@ namespace ChipSharp.Simulators.Renode.Utilities
                 counter++;
             }
             return counter;
+        }
+
+        public static DateTime With(this DateTime @this, int? year = null, int? month = null, int? day = null, int? hour = null, int? minute = null, int? second = null, double? millisecond = null)
+        {
+            var dateTime = new DateTime(
+                year ?? @this.Year,
+                month ?? @this.Month,
+                day ?? @this.Day,
+                hour ?? @this.Hour,
+                minute ?? @this.Minute,
+                second ?? @this.Second);
+
+            if(millisecond != null)
+            {
+                dateTime = dateTime.AddMilliseconds(millisecond.Value);
+            }
+
+            return dateTime;
         }
 
         public static string PrettyPrintCollectionHex<T>(IEnumerable<T> collection)

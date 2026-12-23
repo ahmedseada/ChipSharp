@@ -147,12 +147,14 @@
     "adc": 8,               // analog inputs for Adc: the SAADC's AIN0-AIN7, 0 to 4095 against VDD
     "adcTemperature": true, // and the TEMP peripheral, the die's temperature
     "pwm": 16,              // PWM outputs: PWM0-PWM3's four channels each, at one frequency an instance
-    "wifi": false,          // no Wi-Fi (the radio is Bluetooth LE and 802.15.4, which ChipSharp does not use)
+    "wifi": false,          // no Wi-Fi (the radio is Bluetooth LE's, "ble" below, and IEEE 802.15.4's, "thread" below)
     // Storage: the flash after the program ("storage" below; nrf52840_storage.c)
     "storage": true,
     // the chip as it is built for a program without Bluetooth LE; a program that uses ChipSharp.Hardware.Ble is linked
     // for the SoftDevice instead, and that build has it ("ble" below)
-    "ble": false
+    "ble": false,
+    // the same for ThreadNetwork: a program that uses it is built with OpenThread, and that build has it ("thread" below)
+    "thread": false
   },
   // The chip's own 2.4 GHz radio, Bluetooth 5 LE (PS "Key features": "Bluetooth 5, IEEE 802.15.4-2006, 2.4 GHz
   // transceiver"; PS "RADIO": Bluetooth LE at 1 and 2 Mbps and Long Range), which ChipSharp drives through Nordic's
@@ -185,6 +187,23 @@
     "softDeviceNeeded": "S140 6.1.1",
     "ramStart": "0x20003000"
   },
+  // The same radio as an IEEE 802.15.4 one (PS "RADIO", "IEEE 802.15.4 operation": 250 kbps, channels 11 to 26), under
+  // OpenThread: a program that calls ThreadNetwork is built with OpenThread's sources, which chipsharp setup downloads, on
+  // Nordic's open radio driver (github.com/openthread/ot-nrf528xx at commit c102353f: third_party/NordicSemiconductor/
+  // drivers/radio, BSD-3-Clause), without the SoftDevice (src/ChipSharp.Abstractions/ThreadBuild.cs, nrf52840_thread.c;
+  // docs/hardware/thread.md). A board says that it has the 32.768 kHz crystal ("clock": "crystal", the board's file): the
+  // driver counts the radio's times on RTC2, which the chip's own RC oscillator is too far off for (PS "CLOCK", LFRC's
+  // tolerance). Every other program is built as before. Not yet tried on a real board: run in
+  // Renode, two boards on one air.
+  //   - "settings": where the flash begins that OpenThread keeps the network in, up to Storage's "to" below: 4 pages of 4 KB
+  //     (it moves its settings from one half to the other: ot-nrf528xx's src/nrf52840/platform-config.h has
+  //     PLATFORM_FLASH_PAGE_NUM 4 too). The bootloader keeps them when it writes a .uf2, as it does Storage's area, which
+  //     ends here in such a program
+  //   - "eventPriority": the NVIC level of ChipSharp's interrupts in such a program, one above the lowest (7), which is
+  //     OpenThread's loop's; the driver has 0 and OpenThread's alarm 5
+  //   - "heap": the heap's budget in such a program. OpenThread's variables are 22 to 29 KB (measured: a router, a router
+  //     that joins by code), so 32 KB less than the chip's 224: the program's own variables keep the room they had
+  "thread": { "settings": "0xF0000", "eventPriority": 6, "heap": "192K" },
   // ChipSharp.Hardware.Storage's area: the flash from the first 4 KB page after the program to 0xF4000: past the
   // program's region (0xEA000) the 40 KB the board's UF2 bootloader keeps for an application's data (it never writes
   // them; its own flash is above), erased a page at a time, written a word at a time (NVMC)

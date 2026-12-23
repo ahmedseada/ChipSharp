@@ -1,0 +1,68 @@
+board blackpill
+watch rcc
+# IWDG (0x40003000, 32 kHz, the platform's defaultPrescaler 4, no window): the registers after reset; WINR absent
+r 0x40003000
+r 0x40003004
+r 0x40003008
+r 0x4000300C
+r 0x40003010
+# PR and RLR written without the key: ignored
+w 0x40003004 0x00000006
+w 0x40003008 0x00000123
+r 0x40003004
+r 0x40003008
+# unlocked (0x5555): PR 0 (/4), RLR 100; any other key locks again (PR 5 then ignored, though it reads back)
+w 0x40003000 0x00005555
+w 0x40003004 0x00000000
+r 0x40003004
+w 0x40003008 0x00000064
+r 0x40003008
+w 0x40003000 0x00001234
+w 0x40003004 0x00000005
+r 0x40003004
+# started (0xCCCC): the count down from 4095 at 32 kHz / 4; reloaded (0xAAAA) with RLR 100 before it ends
+w 0x40003000 0x0000CCCC
+run 300000000
+r 0x4000300C
+w 0x40003000 0x0000AAAA
+run 10000000
+w 0x40003000 0x0000AAAA
+# left alone: it ends after 100 counts of 125 us, and asks for the machine's reset
+run 13000000
+r 0x40003004
+r 0x40003008
+# after the reset: stopped, registers back; started again with PR 7 (/256): the divider then
+w 0x40003000 0x00005555
+w 0x40003004 0x00000007
+w 0x40003008 0x0000000A
+w 0x40003000 0x0000AAAA
+w 0x40003000 0x0000CCCC
+run 70000000
+run 20000000
+r 0x40003004
+# a reset of the model alone stops it; started again with PR as reset left it (4, read back), the count divides by 4
+w 0x40003000 0x0000CCCC
+run 1000000
+reset iwdg
+run 600000000
+r 0x40003004
+r 0x40003008
+w 0x40003000 0x0000CCCC
+run 520000000
+r 0x40003004
+# a short count started off the 100 us grid: when the machine resets
+run 37000
+w 0x40003000 0x00005555
+w 0x40003008 0x00000001
+w 0x40003000 0x0000AAAA
+w 0x40003000 0x0000CCCC
+run 300000
+run 13000
+w 0x40003000 0x00005555
+w 0x40003008 0x00000002
+w 0x40003000 0x0000AAAA
+w 0x40003000 0x0000CCCC
+run 1000
+run 1000
+run 500000
+r 0x40003008

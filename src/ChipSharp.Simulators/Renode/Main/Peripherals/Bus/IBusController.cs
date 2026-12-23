@@ -26,9 +26,10 @@
 //
 // Ported to C# from renode-infrastructure src/Emulator/Main/Peripherals/Bus/IBusController.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespaces; nullable
-// annotations off; only what the models ask of a bus (GetCPUs, GetCurrentCPU, TryGetCurrentCPU, IsPeripheralEnabled),
-// with EnablePeripheral and DisablePeripheral, Renode's extensions over SetPeripheralEnabled, as the bus's own
-// members; ChipSharp's SystemBus implements it.
+// annotations off; only what the models ask of a bus (GetCPUs, GetCurrentCPU, TryGetCurrentCPU, IsPeripheralEnabled,
+// and for the DMA engine WhatIsAt, ReadBytes, WriteBytes and the reads and writes of each width), with
+// EnablePeripheral and DisablePeripheral, Renode's extensions over SetPeripheralEnabled, as the bus's own members; no
+// cpuState parameter (a CPU's transaction state, which no ported model passes); ChipSharp's SystemBus implements it.
 //
 #nullable disable
 using System.Collections.Generic;
@@ -39,6 +40,34 @@ namespace ChipSharp.Simulators.Renode.Peripherals.Bus
 {
     public interface IBusController
     {
+        byte ReadByte(ulong address, IPeripheral context = null);
+
+        void WriteByte(ulong address, byte value, IPeripheral context = null);
+
+        ushort ReadWord(ulong address, IPeripheral context = null);
+
+        void WriteWord(ulong address, ushort value, IPeripheral context = null);
+
+        uint ReadDoubleWord(ulong address, IPeripheral context = null);
+
+        void WriteDoubleWord(ulong address, uint value, IPeripheral context = null);
+
+        ulong ReadQuadWord(ulong address, IPeripheral context = null);
+
+        void WriteQuadWord(ulong address, ulong value, IPeripheral context = null);
+
+        void ReadBytes(ulong address, int count, byte[] destination, int startIndex, bool onlyMemory = false, IPeripheral context = null);
+
+        byte[] ReadBytes(ulong address, int count, bool onlyMemory = false, IPeripheral context = null);
+
+        void WriteBytes(byte[] bytes, ulong address, bool onlyMemory = false, IPeripheral context = null);
+
+        void WriteBytes(byte[] bytes, ulong address, int startingIndex, long count, bool onlyMemory = false, IPeripheral context = null);
+
+        void WriteBytes(byte[] bytes, ulong address, long count, bool onlyMemory = false, IPeripheral context = null);
+
+        IBusRegistered<IBusPeripheral> WhatIsAt(ulong address, IPeripheral context = null);
+
         IEnumerable<ICPU> GetCPUs();
 
         ICPU GetCurrentCPU();

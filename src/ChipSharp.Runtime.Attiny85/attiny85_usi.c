@@ -18,7 +18,11 @@
 //   ChipSharp_Runtime_SpiOpen          Spi.Open(0, 2, 1, 0, frequency, mode): three-wire mode (USIWM1:0 = 01), USCK on
 //                                      PB2, DO on PB1, DI on PB0, as AVR319 (USI SPI): mode 0 (USCK low between bytes,
 //                                      DI read on its rising edge, USICS0 = 0) or mode 1 (read on its falling edge,
-//                                      USICS0 = 1). Modes 2 and 3 (USCK high between bytes) the USI does not make
+//                                      USICS0 = 1). Modes 2 and 3 (USCK high between bytes) the USI does not make. RX
+//                                      -1 (nothing to receive, as for a shift register) leaves PB0's direction and
+//                                      level as they were: the three-wire mode does not take DI's pin over (DS 10.3.1,
+//                                      PB0's DI: it is read only when made an input), so PB0 stays a pin of the
+//                                      program's (a latch, a chip select), and Read and Transfer get its level's bits
 //   ChipSharp_Runtime_Spi...           each byte: USIDR written, USISR's counter at 0, then 16 strobes, each a USCK edge,
 //                                      until the counter's overflow (USIOIF); what came in is in USIDR
 //
@@ -332,11 +336,11 @@ i32 ChipSharp_Runtime_I2cRead(i32 bus, i32 address, u8 *data, i32 count)
 
 void ChipSharp_Runtime_SpiOpen(i32 bus, i32 sck, i32 tx, i32 rx, i32 frequency, i32 mode)
 {
-    if (bus != 0 || sck != 2 || tx != 1 || rx != 0)
+    if (bus != 0 || sck != 2 || tx != 1 || (u32)rx + 1u > 1u) // rx 0 or -1
     {
         chipsharp_hardware_failure(FLASH("System.ArgumentException: " ATTINY85_BOARD " has one SPI bus, 0, on the USI: SCK "
-            "on pin 2 (PB2), TX (DO) on pin 1 (PB1), RX (DI) on pin 0 (PB0), not bus {0} on pins {1}, {2} and {3}."), bus,
-            sck, tx, rx);
+            "on pin 2 (PB2), TX (DO) on pin 1 (PB1), RX (DI) on pin 0 (PB0) or -1 for none, not bus {0} on pins {1}, {2} "
+            "and {3}."), bus, sck, tx, rx);
     }
 
     if ((u32)mode > 1u)
@@ -351,13 +355,14 @@ void ChipSharp_Runtime_SpiOpen(i32 bus, i32 sck, i32 tx, i32 rx, i32 frequency, 
             "cannot be the SPI bus's TX (DO): Pwm.Stop(1) first."), 1, 0, 0, 0);
     }
 
+    u8 di = (u8)rx + 1u; // PB0's bit (SDA) for RX 0; none for -1, which leaves PB0 as the program has it
     chipsharp_console_pin_check(1);
     claim(2, bus, frequency);
     spi_control = THREE_WIRE | (mode != 0 ? USICS0 : 0u) | USITC;
     u8 sreg = interrupts_off();
     REG(PORTB) &= (u8)~(SCL | DO);
-    REG(DDRB) = (REG(DDRB) | SCL | DO) & (u8)~SDA;
-    REG(PORTB) &= (u8)~SDA; // DI: an input, no pull-up
+    REG(DDRB) = (REG(DDRB) | SCL | DO) & (u8)~di;
+    REG(PORTB) &= (u8)~di; // DI: an input, no pull-up
     REG(USICR) = THREE_WIRE | (mode != 0 ? USICS0 : 0u);
     interrupts_back(sreg);
 }

@@ -8,8 +8,8 @@ namespace ChipSharp.Tests.Avr;
 internal sealed record AvrPinChange(double Milliseconds, string Pin, string State);
 
 /// <summary>
-/// A PWM output's period as the simulator measured it from its edges: when, which Uno pin, its frequency, its duty
-/// cycle in percent, and how long it was high, in microseconds.
+/// A PWM output's period as the simulator measured it from its edges: when, which pin (an Uno's D9, an ATtiny85's PB1),
+/// its frequency, its duty cycle in percent, and how long it was high, in microseconds.
 /// </summary>
 internal sealed record AvrPwmPeriod(double Milliseconds, string Pin, double Hertz, double Duty, double HighMicroseconds);
 
@@ -73,7 +73,7 @@ internal sealed partial record AvrSimulatorRun(int ExitCode, string Output, stri
     [GeneratedRegex(@"^\[\s*([0-9.]+) ms\] ([DA]\d+|P[BCD]\d) (?!PWM )(.+)$")]
     private static partial Regex PinLine();
 
-    [GeneratedRegex(@"^\[\s*([0-9.]+) ms\] (D\d+) PWM ([0-9.]+) Hz, duty ([0-9.]+)% \(([0-9.]+) us high\)$")]
+    [GeneratedRegex(@"^\[\s*([0-9.]+) ms\] (D\d+|P[BCD]\d) PWM ([0-9.]+) Hz, duty ([0-9.]+)% \(([0-9.]+) us high\)$")]
     private static partial Regex PwmLine();
 
     [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] USART0: (.*)$")]

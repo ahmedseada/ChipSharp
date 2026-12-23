@@ -31,6 +31,11 @@ internal static class LiveExamples
     /// the packs D and E: the parts' examples with inline arrays (the ESP-AT modem's, the W5500's, the PN532's, the
     /// SX1262's, the air sensors', DMX's and LIN's), and those that call Pin.Release (open drain: the HC-12's, the
     /// TM1638's), Pin.Input(pin), Spi.Transfer, Uart.Watch or the clock's frequency, which the frozen table has not either.
+    /// The ESP32-C5's Wi-Fi, web and Bluetooth LE examples (ESP-IDF apps: Wifi, Net, Ble and BleSerial are the native
+    /// code's alone, the hardware contract's Interpreter false), and wave 7's examples that count their start-ups with
+    /// Storage or Settings (Storage is the native code's alone too): a firmware for live upload refuses each, as its
+    /// functions are not in the stable list (BytecodeEmitterTests' sweep of the examples leaves such functions out by the
+    /// contract, so it would take them either way).
     /// </summary>
     public static IReadOnlySet<string> NativeOnly { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -38,6 +43,8 @@ internal static class LiveExamples
         "pico-lora-button", "pico-modbus-can", "pico-thermocouple", "pico-touch-paint", "pico-displays",
         "pico-air-quality", "pico-dmx-sender", "pico-espat-web", "pico-ethernet-page", "pico-hc12-radio", "pico-large-tft",
         "pico-led-keys", "pico-lin", "pico-lora-sx1262", "pico-nfc-reader", "pico-oleds",
+        "esp32c5-wifi", "esp32c5-web-get", "esp32c5-ble-serial",
+        "pico-storage", "stm8-storage", "ch32v003-storage", "esp32c5-storage", "uno-storage",
     };
 
     /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name, but the <see cref="NativeOnly"/> ones.</summary>
@@ -62,6 +69,8 @@ internal static class LiveExamples
             "pico-spi-shift-register" => ["--spi", "0=74hc595@17"],
             "esp32c5-lcd-clock" => ["--i2c", "0:0x27=lcd1602", "--i2c", "0:0x68=ds1307@2026-11-27T18:00:00"],
             "esp32c5-lcd-traffic-light" => ["--i2c", "0:0x27=lcd1602"],
+            "esp32c5-adc-pwm" => ["--adc", "GPIO1=1.65V"],
+            "esp32c5-spi-shift-register" => ["--spi", "0=74hc595@GPIO10"],
             _ => [],
         }).Chunk(2).DistinctBy(pair => pair[1]).SelectMany(pair => pair),
     ];

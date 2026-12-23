@@ -1,0 +1,41 @@
+replay blackpill
+# SYSCFG as the overlay places it: plain memory of 1 KB, 0 at the start
+r 0x40013800
+r 0x40013804
+r 0x40013808
+r 0x4001380c
+r 0x40013810
+r 0x40013814
+r 0x40013820
+# EXTICR1-4 as the runtime writes them, read back at each width
+w 0x40013808 0x00001234
+w 0x4001380c 0x00000201
+r 0x40013808
+rb 0x40013808
+rb 0x40013809
+rh 0x40013808
+rh 0x4001380a
+rq 0x40013808
+wb 0x40013801 0xab
+r 0x40013800
+wh 0x40013806 0xbeef
+r 0x40013804
+wq 0x40013810 0x1122334455667788
+r 0x40013810
+r 0x40013814
+rq 0x40013810
+# unaligned accesses
+w 0x40013821 0xa1b2c3d4
+r 0x40013820
+r 0x40013824
+rh 0x40013823
+# its last bytes
+w 0x40013bfc 0xdeadbeef
+r 0x40013bfc
+rh 0x40013bfe
+rb 0x40013bff
+# time passes, a reset: nothing changes
+run 1000000
+reset syscfg
+r 0x40013808
+r 0x40013bfc

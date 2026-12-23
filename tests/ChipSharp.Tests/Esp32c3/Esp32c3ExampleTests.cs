@@ -51,8 +51,9 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
     [Fact]
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_free_pins()
     {
-        Assert.Equal(["esp32c3-blink", "esp32c3-button", "esp32c3-classes", "esp32c3-lcd-clock", "esp32c3-lcd-traffic-light",
-            "esp32c3-serial", "esp32c3-servo", "esp32c3-timer-blink"], Examples());
+        Assert.Equal(["esp32c3-adc-pwm", "esp32c3-blink", "esp32c3-button", "esp32c3-classes", "esp32c3-lcd-clock",
+            "esp32c3-lcd-traffic-light", "esp32c3-serial", "esp32c3-servo", "esp32c3-spi-shift-register", "esp32c3-storage",
+            "esp32c3-timer-blink"], Examples());
         foreach (var example in Examples())
         {
             var folder = Path.Combine(Repository.Examples, example);
@@ -116,7 +117,10 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
         /// <summary>The ROM-direct image, Name.rom.bin; <see cref="Bin"/> is the ESP-IDF app.</summary>
         public string Rom { get; init; } = "";
 
-        public override string ToString() => $"{Name}: {Size}, {Bytes} bytes of flash";
+        /// <summary>Where Storage's area is ("storage 4084 KB: SPI flash ..."), for a program that uses it; null otherwise.</summary>
+        public string? Storage { get; init; }
+
+        public override string ToString() => $"{Name}: {Size}, {Bytes} bytes of flash" + (Storage is null ? "" : "; " + Storage);
     }
 
     /// <summary>
@@ -139,6 +143,9 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
             StringComparison.Ordinal));
         lines = [.. lines.Where(line => !line.Contains(": the freestanding build, as the program uses no ESP-IDF feature",
             StringComparison.Ordinal))];
+        // a program that uses Storage (Settings) gets the line that says where its area is after the memory line
+        var storage = lines.SingleOrDefault(line => line.StartsWith("storage ", StringComparison.Ordinal));
+        lines = [.. lines.Where(line => line != storage)];
         Assert.Equal(4, lines.Length);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".bin", Path.GetFileName(lines[0]));
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".rom.bin", Path.GetFileName(lines[1]));
@@ -149,7 +156,7 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
         Assert.DoesNotContain(rom.Segments, segment => EspChip.Esp32c3.IsMapped(segment.Address));
         Assert.True(EspAppDescription.IsPresent(rom.Segments[0].Data));
         Assert.Equal([], EspIdfBootloaderRules.Check(File.ReadAllBytes(lines[0]), EspChip.Esp32c3));
-        var built = new BuiltExample(example, lines[0], lines[2], new FileInfo(lines[1]).Length) { Rom = lines[1] };
+        var built = new BuiltExample(example, lines[0], lines[2], new FileInfo(lines[1]).Length) { Rom = lines[1], Storage = storage };
         output.WriteLine(built.ToString());
         return built;
     }

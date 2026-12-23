@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using ChipSharp.Tests.Pico;
+using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
 
@@ -385,18 +387,126 @@ public sealed partial class Esp32ExampleTests(ITestOutputHelper output) : IDispo
     }
 
     /// <summary>
+    /// The knob on GPIO 32 (ADC1's channel 4) at 1.65 V, turned up to 3 V at 300 ms and down to 0.5 V at 600 ms, as the
+    /// README's chipsim command turns it: the LED's PWM on GPIO 23 (the LEDC at 1 kHz) is steady low until the first
+    /// reading, then follows each one within a few milliseconds, and each new voltage is one console line, the volts from
+    /// the chip's own calibration. The README quotes the build's memory line.
+    /// </summary>
+    [XtensaExampleFact]
+    [RunsLong]
+    public async Task The_knob_on_GPIO32_sets_the_PWM_duty_of_the_LED_on_GPIO23_and_each_new_voltage_is_a_console_line()
+    {
+        var example = await Board.BuildAsync("esp32-adc-pwm", _scratch, output);
+
+        var run = Board.RunReadme(example);
+
+        Assert.Equal("knob 1.649 V, LED 50%\r\nknob 2.999 V, LED 90%\r\nknob 0.499 V, LED 15%\r\n", Board.Text(run));
+        Assert.Equal("GPIO23 PWM steady low", run.After("GPIO23 PWM")[0]);
+        var periods = XtensaExamples.PwmPeriods(run, 23);
+        Assert.Equal([("1000.00", "50.01"), ("1000.00", "90.92"), ("1000.00", "15.14")], periods.Select(p => (p.Hz, p.Duty)));
+        Assert.All(periods.Zip(new[] { 0.0, 300.0, 600.0 }), pair => Assert.InRange(pair.First.At - pair.Second, 0, 10));   // the turns
+        Assert.All(periods.Zip(run.Times("UART0: knob")), pair => Assert.InRange(pair.Second - pair.First.At, 0, 2));
+        Assert.Contains($"`{example.Size}`", XtensaExamples.Readme(example.Name), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The counter on SPI3 (VSPI: SCK 18, MOSI 23) with chipsim's 74HC595, its latch on GPIO 19, as the README's command
+    /// runs it: SPI3 is chipsim's bus 1 in mode 0 at 1 MHz; each digit, half a second apart, is on the shift register's
+    /// outputs (Q0 to Q6 the segments A to G) when the console says it, and the latch pulses once for each.
+    /// </summary>
+    [XtensaExampleFact]
+    [RunsLong]
+    public async Task The_counter_puts_each_digit_on_the_74HC595_on_SPI3_every_half_second()
+    {
+        var example = await Board.BuildAsync("esp32-spi-shift-register", _scratch, output);
+
+        var run = Board.RunReadme(example);
+
+        Assert.Equal(["SPI1 mode 0, 1000000 Hz"], run.After("SPI1 mode"));
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\ndigit 3\r\ndigit 4\r\n", Board.Text(run));
+        var digits = XtensaExamples.ShiftRegisterDigits(run, "UART0");
+        Assert.Equal(Enumerable.Range(0, 5).Select(n => (n, XtensaExamples.DigitSegments[n])), digits.Select(d => (d.Digit, d.Outputs)));
+        Assert.All(digits.Zip(digits.Skip(1)), pair => Assert.InRange(pair.Second.At - pair.First.At, 499.9, 500.2));
+        Assert.Equal(["low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low"],
+            XtensaExamples.Levels(run, 19).Select(p => p.State));
+        Assert.Contains($"`{example.Size}`", XtensaExamples.Readme(example.Name), StringComparison.Ordinal);
+    }
+
+    /// <summary>The storage example: nothing to wire, booted twice from one flash file in Espressif's QEMU (chipsim cannot).</summary>
+    private const string StorageExample = "esp32-storage";
+
+    /// <summary>
+    /// The storage example as its README's "In QEMU" runs it: built as the README says (the memory and Storage's lines the
+    /// README quotes: the area from the first sector after the image at 0x1000 to the module's 4 MB), its ROM-direct image
+    /// at 4096 in a 4 MB flash file of 255s, booted twice: boot 1, then boot 2 from the flash the first boot left.
+    /// </summary>
+    [QemuFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_one_more_boot_from_the_flash_QEMU_keeps_between_two_starts()
+    {
+        var example = await Board.BuildAsync(StorageExample, _scratch, output, keep: true);
+
+        var (first, second) = await Board.BootTwiceInQemuAsync(example, QemuMachine.Esp32, 4, Path.Combine(_scratch, "qemu"));
+
+        Assert.Equal("storage 4076 KB: SPI flash 0x5000-0x3fffff, erased 4096 bytes at a time", example.Storage);
+        var readme = XtensaExamples.Readme(StorageExample);
+        Assert.Contains($"`{example.Size}`, then `{example.Storage}`", readme, StringComparison.Ordinal);
+        Assert.True(first.Stop == QemuStop.Finished, first.ToString());
+        Assert.Equal("boot 1\r\nkept in the flash's storage area (4076 KB): press EN to count again\r\n", first.Text);
+        Assert.True(second.Stop == QemuStop.Finished, second.ToString());
+        Assert.Equal("boot 2\r\nkept in the flash's storage area (4076 KB): press EN to count again\r\n", second.Text);
+    }
+
+    /// <summary>
+    /// The storage example's README is the owner's checklist and its QEMU page: the build and flash commands, the boots on
+    /// the board one at a time, QEMU from setup's --with-emulators with the 4 MB file of 255s and the image at 4096 as
+    /// the test makes it, the two boots it prints; no chipsim command and no circuit (nothing to wire). The program counts
+    /// with Settings, the portable API alone.
+    /// </summary>
+    [Fact]
+    public void The_storage_examples_README_is_the_checklist_and_its_QEMU_page()
+    {
+        var readme = XtensaExamples.Readme(StorageExample);
+        foreach (var text in new[]
+        {
+            @"chipsharp build bin\Release\net10.0\Esp32Storage.dll -t esp32-devkitc",
+            @"chipsharp flash bin\Release\net10.0\Esp32Storage.dll -t esp32-devkitc", "**Not yet tried on a real board**",
+            "## On the board: the checklist", "Press **EN** again: `boot 2`", "chipsharp setup -t esp32-devkitc --with-emulators",
+            "$flash = [byte[]]((,255) * 4MB)",
+            @"[IO.File]::ReadAllBytes(""$PWD\chipsharp-output\esp32-devkitc\Esp32Storage.rom.bin"").CopyTo($flash, 4096)",
+            "qemu-system-xtensa -machine esp32 -nographic -drive file=flash.bin,if=mtd,format=raw",
+            "boot 1\nkept in the flash's storage area (4076 KB): press EN to count again\n",
+            "boot 2\nkept in the flash's storage area (4076 KB): press EN to count again\n",
+        })
+        {
+            Assert.Contains(text, readme.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("chipsim esp32 ", readme, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(Repository.Examples, StorageExample, "diagram.json")));
+        var program = XtensaExamples.Program(StorageExample);
+        Assert.Contains("Settings.SetInt(Boots, boots);", program, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"Registers\.\w+\(", program);
+    }
+
+    /// <summary>
     /// Each example has a README with the build, flash and chipsim commands (the program's header has the same chipsim
     /// command), a Wokwi circuit on the DevKitC's part that wires only safe pins, directly, the same pins as the README's
-    /// wiring table, and a program of the portable API alone.
+    /// wiring table, and a program of the portable API alone; but the ESP-IDF apps, which chipsim cannot run, whose READMEs
+    /// are the owner's checklists (<see cref="EspIdf.EspIdfEsp32ExampleTests"/>), and the storage example, which QEMU runs.
     /// </summary>
     [Fact]
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_safe_pins()
     {
-        Assert.Equal(["esp32-blink", "esp32-button", "esp32-classes", "esp32-dac-triangle", "esp32-lcd-clock", "esp32-lcd-traffic-light",
-                "esp32-serial",
-                "esp32-servo", "esp32-timer-blink", "esp32-traffic-light"],
+        string[] others = [.. EspIdf.EspIdfEsp32ExampleTests.Examples, StorageExample];
+        Assert.Equal(
+            [
+                "esp32-adc-pwm", "esp32-ble-serial", "esp32-blink", "esp32-button", "esp32-classes", "esp32-dac-triangle",
+                "esp32-lcd-clock", "esp32-lcd-traffic-light", "esp32-serial", "esp32-servo", "esp32-spi-shift-register",
+                StorageExample, "esp32-timer-blink", "esp32-traffic-light", "esp32-wifi",
+            ],
             Board.Examples());
-        foreach (var example in Board.Examples())
+        foreach (var example in Board.Examples().Where(example => !others.Contains(example)))
         {
             Board.CheckFolder(example);
             Assert.Equal(XtensaExamples.ReadmePins(example).Order(), XtensaExamples.DiagramPins(example).Order());

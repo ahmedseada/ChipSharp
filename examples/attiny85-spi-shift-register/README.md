@@ -32,7 +32,7 @@ chipsharp build bin\Release\net10.0\Attiny85SpiShiftRegister.dll -t attiny85
 chipsharp flash bin\Release\net10.0\Attiny85SpiShiftRegister.dll -t attiny85 --port COM5
 ```
 
-It takes **4.6 KB** of the ATtiny85's 8 KB of flash and **25 bytes** of its 512 bytes of RAM (`build` says `flash 4.6 KB of 8 KB (57.9%), RAM 25 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says; through a USBASP, `--programmer usbasp` in place of `--port COM5`.
+It takes **4.7 KB** of the ATtiny85's 8 KB of flash and **25 bytes** of its 512 bytes of RAM (`build` says `flash 4.7 KB of 8 KB (58.4%), RAM 25 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says; through a USBASP, `--programmer usbasp` in place of `--port COM5`.
 
 ## On the chip
 
@@ -68,7 +68,7 @@ chipsharp build bin\Release\net10.0\Attiny85SpiShiftRegister.dll -t digispark
 chipsharp flash bin\Release\net10.0\Attiny85SpiShiftRegister.dll -t digispark
 ```
 
-It takes **4.8 KB** of the Digispark's 5.9 KB of flash and **26 bytes** of its 512 bytes of RAM (`build` says `flash 4.8 KB of 5.9 KB (81.9%), RAM 26 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it with ChipSharp's own client of the micronucleus bootloader: **unplug the Digispark, run `flash`, then plug it in** (within 60 s), as `examples/digispark-blink` says. In the simulator, at the Digispark's 16.5 MHz, with `--console none`: P0 is the Digispark's console pin, which the simulator would otherwise read as text, and here it is the latch:
+It takes **4.8 KB** of the Digispark's 5.9 KB of flash and **26 bytes** of its 512 bytes of RAM (`build` says `flash 4.8 KB of 5.9 KB (82.6%), RAM 26 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it with ChipSharp's own client of the micronucleus bootloader: **unplug the Digispark, run `flash`, then plug it in** (within 60 s), as `examples/digispark-blink` says. In the simulator, at the Digispark's 16.5 MHz, with `--console none`: P0 is the Digispark's console pin, which the simulator would otherwise read as text, and here it is the latch:
 
 ```
 chipsim attiny85 chipsharp-output\digispark\Attiny85SpiShiftRegister.hex --board digispark --console none --ms 1600 --spi 0=74hc595@PB0
