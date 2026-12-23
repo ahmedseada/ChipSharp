@@ -44,6 +44,7 @@
 // THE SOFTWARE.
 
 using System.Globalization;
+using ChipSharp.Simulators.Renode.Peripherals.IRQControllers;
 using ChipSharp.Simulators.Rp2;
 using ChipSharp.Simulators.Rp2040;
 
@@ -65,9 +66,11 @@ public enum ExecutionModeM33
 
 /// <summary>
 /// Cortex-M33 CPU core (ARMv8-M Mainline + Security + FPU + DSP).
-/// See RP2350 datasheet §3.7. It reaches its chip only through <see cref="ICortexMChip"/>.
+/// See RP2350 datasheet §3.7. It reaches its chip only through <see cref="ICortexMChip"/>. With an ARMv7-M
+/// <see cref="CortexMProfile"/> it is a Cortex-M3 or M4F instead, whose exceptions are Renode's NVIC's
+/// (CortexM33Core.ArmV7M.cs).
 /// </summary>
-public sealed class CortexM33Core
+public sealed partial class CortexM33Core
 {
     /// <summary>Exception numbers per ARMv8-M.</summary>
     public const int EXC_RESET = 1;
@@ -103,7 +106,11 @@ public sealed class CortexM33Core
     /// <param name="coreLabel">The core's name in log lines.</param>
     /// <param name="coreIndex">Its index on the chip (the RP2350's two cores: 0 and 1).</param>
     /// <param name="profile">What the core is (<see cref="CortexMProfile.Rp2350"/> for the RP2350's).</param>
-    public CortexM33Core(ICortexMChip chip, string coreLabel, int coreIndex, CortexMProfile profile)
+    /// <param name="nvic">
+    /// The NVIC an ARMv7-M profile's exceptions go through (Renode's, ported; the core attaches itself to it); none for
+    /// the RP2350's, whose exceptions are its PPB's.
+    /// </param>
+    public CortexM33Core(ICortexMChip chip, string coreLabel, int coreIndex, CortexMProfile profile, INVIC? nvic = null)
     {
         ArgumentNullException.ThrowIfNull(chip);
         ArgumentNullException.ThrowIfNull(profile);
@@ -116,6 +123,21 @@ public sealed class CortexM33Core
         FpResultScratch = new FpResult();
         ImmCarryScratch = new ImmCarry();
         Mul64Scratch = new Mul64Result();
+        if (profile.Exceptions == CortexMExceptionModel.RenodeNvic)
+        {
+            ArgumentNullException.ThrowIfNull(nvic);
+            armV7 = true;
+            Regs.ArchitecturalItLayout = true;
+            Regs.GeApart = true;
+            v7Nvic = nvic;
+            v7State = new CortexMCoreState(0);
+            ResetArmV7();
+            nvic.AttachCPU(this);
+        }
+        else if (nvic is not null)
+        {
+            throw new ArgumentException("The RP2350's profile takes no NVIC: its exceptions are its PPB's.", nameof(nvic));
+        }
     }
 
     /// <summary>What the core is: its architecture, quirks, FPU, coprocessors, NVIC, exceptions and timing.</summary>
@@ -206,13 +228,23 @@ public sealed class CortexM33Core
         set => Regs.Pc = value;
     }
 
-    /// <summary>Fetch the per-core PPB state if the chip is ARM.</summary>
-    public CortexMCoreState Ppb() => Chip.CoreState(CoreIndex);
+    /// <summary>
+    /// Fetch the per-core PPB state if the chip is ARM. (ARMv7-M profiles: the core's own, the registers Renode's NVIC
+    /// passes through to it.)
+    /// </summary>
+    public CortexMCoreState Ppb() => v7State ?? Chip.CoreState(CoreIndex);
 
     // SEV (send-event): wake the sibling core if it's sleeping, otherwise latch
     // a pending event so its next WFE returns immediately.
     public void FireSEV()
     {
+        if (armV7)
+        {
+            // ARMv7-M profile: one core, whose own event register SEV sets (DDI 0403E, B1.5.18)
+            EventRegistered = true;
+            return;
+        }
+
         if (OtherCore.Waiting)
         {
             OtherCore.Waiting = false;
@@ -230,6 +262,12 @@ public sealed class CortexM33Core
     /// all 8 coprocessor slots (CP0-CP11) directly. See `RP2350.reset()`.</param>
     public void Reset(bool enableCoprocessors = false)
     {
+        if (armV7)
+        {
+            ResetArmV7();
+            return;
+        }
+
         Regs.Reset();
         Cycles = 0;
         Waiting = false;
@@ -756,6 +794,12 @@ public sealed class CortexM33Core
     /// </summary>
     public void BxWritePC(uint address)
     {
+        if (armV7)
+        {
+            BxWritePCArmV7(address);
+            return;
+        }
+
         if (Regs.InHandlerMode() && address >> 24 == 0xff)
         {
             ExceptionReturn(address & 0x0fffffff);
@@ -782,6 +826,7 @@ public sealed class CortexM33Core
             return Chip.ReadUint32(address);
         }
 
+
         return Chip.ReadUint8(address) |
             (Chip.ReadUint8(address + 1) << 8) |
             (Chip.ReadUint8(address + 2) << 16) |
@@ -796,6 +841,7 @@ public sealed class CortexM33Core
             return;
         }
 
+
         Chip.WriteUint8(address, value & 0xff);
         Chip.WriteUint8(address + 1, (value >> 8) & 0xff);
         Chip.WriteUint8(address + 2, (value >> 16) & 0xff);
@@ -809,6 +855,7 @@ public sealed class CortexM33Core
             return Chip.ReadUint16(address);
         }
 
+
         return Chip.ReadUint8(address) | (Chip.ReadUint8(address + 1) << 8);
     }
 
@@ -820,12 +867,23 @@ public sealed class CortexM33Core
             return;
         }
 
+
         Chip.WriteUint8(address, value & 0xff);
         Chip.WriteUint8(address + 1, (value >> 8) & 0xff);
     }
 
     public void ExecuteInstructionsUpTo(double cycle)
     {
+        if (armV7)
+        {
+            while (Cycles < cycle)
+            {
+                ExecuteInstructionArmV7();
+            }
+
+            return;
+        }
+
         // Parked in WFI/WFE: executeInstruction() would just tick `cycles` by one per
         // call, and nothing in this window can wake us — the other core isn't executing,
         // and peripherals/the clock only advance after the caller's catch-up loop
@@ -853,6 +911,11 @@ public sealed class CortexM33Core
     /// </summary>
     public int ExecuteInstruction()
     {
+        if (armV7)
+        {
+            return ExecuteInstructionArmV7();
+        }
+
         if (Waiting)
         {
             Cycles++;

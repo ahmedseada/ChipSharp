@@ -372,6 +372,7 @@ public static class ExecuteThumb32
                 // call exceptionReturn(), which reads the exception frame from the
                 // *current* regs.sp. `addr` (the iteration cursor) is tracked separately
                 // from `regs.r[rn]`, so reordering this is safe even when rn is not in the list.
+
                 // kept from rp2350js: an STM with Rn in the list stores Rn's written-back value
                 if (writeback && (!isLoad || (list & (1u << rn)) == 0))
                 {
@@ -454,7 +455,15 @@ public static class ExecuteThumb32
                     var rmVal = regs.R[rm];
                     var tblAddr = isHalf ? @base + (rmVal << 1) : @base + rmVal;
                     var halfOffset = isHalf ? core.ReadUint16Unaligned(tblAddr) : core.Chip.ReadUint8(tblAddr);
-                    core.BxWritePC(opcodePC + 4 + halfOffset * 2);
+                    if (core.IsArmV7)
+                    {
+                        // ARMv7-M profile: BranchWritePC, no Thumb bit to take (DDI 0403E, A7.7.185)
+                        regs.Pc = opcodePC + 4 + halfOffset * 2;
+                    }
+                    else
+                    {
+                        core.BxWritePC(opcodePC + 4 + halfOffset * 2);
+                    }
                     return 3;
                 }
 
@@ -529,6 +538,7 @@ public static class ExecuteThumb32
                 var offsetAddr = u ? @base + offset : @base - offset;
                 // P=1 → pre-indexed (access at offsetAddr); P=0 → post-indexed (access at base).
                 var addr = p ? offsetAddr : @base;
+
                 if (isStore)
                 {
                     core.Chip.WriteUint32(addr, regs.R[rt]);
@@ -826,6 +836,13 @@ public static class ExecuteThumb32
             var imm2sat = (hw1 >> 6) & 0x3;
             var shiftAmt = (int)((imm3 << 2) | imm2sat);
             var val = (int)regs.R[rmReg];
+            if (!core.Profile.Rp2350jsQuirks)
+            {
+                // ARMv7-M profile: SSAT16, USAT16 (the DSP extension's), and USAT to sat_imm bits (DDI 0403E, A7.7.140,
+                // A7.7.193)
+                return ArmV7MInstructions.Saturate(core, isUnsigned, isAsr, shiftAmt, satImm, rmReg, rdSat);
+            }
+
             // kept from rp2350js: SSAT16 and USAT16 (ASR by 0) run as SSAT and USAT with no shift
             if (shiftAmt > 0)
             {
@@ -1221,6 +1238,24 @@ public static class ExecuteThumb32
         }
 
         // Perform the access.
+        if (isLoad && rt == 15 && !core.Profile.Rp2350jsQuirks)
+        {
+            // ARMv7-M profile: LDR to the PC is LoadWritePC (interworking, an exception return); LDRB, LDRSB, LDRH and
+            // LDRSH to Rt 15 are memory hints (PLD, PLI), no access (DDI 0403E, A5.3.7 to A5.3.9)
+            if (size == AccessSize.W)
+            {
+                var value = core.ReadUint32Unaligned(addr);
+                if (writeback)
+                {
+                    regs.R[rn] = wbAddr;
+                }
+
+                core.BxWritePC(value);
+            }
+
+            return 2;
+        }
+
         // kept from rp2350js: a load to Rt 15 (PLD and PLI are LDRB and LDRSB to Rt 15) writes the PC as it is,
         // without interworking
         if (isLoad)
@@ -1583,6 +1618,11 @@ public static class ExecuteThumb32
             // UDIV — ARMv8-M without DIV_0_TRP returns 0 on divide-by-zero.
             var divisor = regs.R[rm];
             var dividend = regs.R[rn];
+            if (divisor == 0 && core.DivideByZeroFault())
+            {
+                return 1;
+            }
+
             regs.R[rd] = divisor == 0 ? 0 : dividend / divisor;
             return 12;
         }
@@ -1592,6 +1632,11 @@ public static class ExecuteThumb32
             // SDIV
             var divisor = (int)regs.R[rm];
             var dividend = (int)regs.R[rn];
+            if (divisor == 0 && core.DivideByZeroFault())
+            {
+                return 1;
+            }
+
             if (divisor == 0)
             {
                 regs.R[rd] = 0;
@@ -1679,6 +1724,12 @@ public static class ExecuteThumb32
     // The value read is the JavaScript number the TypeScript returns; MRS writes its ToUint32 to Rd.
     private static long ReadSpecialRegister(CortexM33Core core, uint sysm)
     {
+        if (!core.Profile.Rp2350jsQuirks)
+        {
+            // ARMv7-M profile: the architecture's special registers (DDI 0403E, B5.2.2)
+            return ArmV7MInstructions.ReadSpecialRegister(core, sysm);
+        }
+
         var regs = core.Regs;
         switch (sysm)
         {
@@ -1740,6 +1791,13 @@ public static class ExecuteThumb32
     // The registers take the int32 that JavaScript's `value & mask` gives.
     private static void WriteSpecialRegister(CortexM33Core core, uint sysm, uint value)
     {
+        if (!core.Profile.Rp2350jsQuirks)
+        {
+            // ARMv7-M profile: the architecture's special registers (DDI 0403E, B5.2.3)
+            ArmV7MInstructions.WriteSpecialRegister(core, sysm, value, 2);
+            return;
+        }
+
         var regs = core.Regs;
         switch (sysm)
         {

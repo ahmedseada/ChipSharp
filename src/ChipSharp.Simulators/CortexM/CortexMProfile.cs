@@ -89,15 +89,16 @@ public sealed class CortexMProfile
     };
 
     /// <summary>
-    /// The Cortex-M3 (the STM32F103's): ARMv7-M without the DSP extension or an FPU, as Renode's "cortex-m3" CPU, its
-    /// NVIC Renode's with 4 priority bits (Renode 1.17.1's platforms/cpus/stm32f103.repl: priorityMask 0xF0).
+    /// The Cortex-M3 (the STM32F103's): ARMv7-M without an FPU, as Renode's "cortex-m3" CPU, its NVIC Renode's with 4
+    /// priority bits (Renode 1.17.1's platforms/cpus/stm32f103.repl: priorityMask 0xF0). Kept from Renode: the DSP
+    /// extension's instructions run (Renode's Cortex-M3 runs them; the silicon's are UNDEFINED, DDI 0403E A4.4).
     /// </summary>
     public static CortexMProfile CortexM3 { get; } = new()
     {
         Model = "cortex-m3",
         CpuId = 0x410FC231,
         Architecture = CortexMArchitecture.ArmV7M,
-        Dsp = false,
+        Dsp = true,
         Rp2350jsQuirks = false,
         Fpu = CortexMFpu.None,
         Coprocessors = CortexMCoprocessors.FpuOnly,
@@ -184,7 +185,7 @@ public sealed class CortexMProfile
               && Coprocessors == CortexMCoprocessors.FpuAndChip && Fpu == CortexMFpu.SinglePrecision
             : Architecture == CortexMArchitecture.ArmV7M && !Rp2350jsQuirks && Timing == CortexMTiming.RenodeInstructions
               && Coprocessors == CortexMCoprocessors.FpuOnly && Fpu != CortexMFpu.DoublePrecision;
-        if (!consistent || PriorityBits is < 2 or > 8 || InterruptLines is < 1 or > 480)
+        if (!consistent || PriorityBits is < 2 or > 8 || InterruptLines is < 1 or > 496)
         {
             throw new ArgumentException($"The core cannot run the profile {Model}: {Architecture}, quirks {Rp2350jsQuirks}, " +
                 $"{Fpu}, {Coprocessors}, {Exceptions}, {Timing}, {PriorityBits} priority bits, {InterruptLines} lines.");
