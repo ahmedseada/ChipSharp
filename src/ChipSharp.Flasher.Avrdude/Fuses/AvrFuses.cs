@@ -54,17 +54,16 @@ public sealed record AvrFuseField(string Key, AvrFuseByte Byte, IReadOnlyList<in
     public static int FlagCode(bool programmed) => programmed ? 0 : 1;
 
     /// <summary>What --read says of <paramref name="code"/>: "CKDIV8 on", "BOD 2.7 V", "clock: internal RC 8 MHz".</summary>
-    public string Describe(int code)
-    {
-        if (IsFlag)
-        {
-            return $"{Name} {(code == 0 ? "on" : "off")}";
-        }
+    public string Describe(int code) => Name == Key ? $"{Name}: {Text(code)}" : $"{Name} {Text(code)}";
 
-        var text = Values.FirstOrDefault(value => value.Code == code)?.Text
-            ?? $"bits {Convert.ToString(code, 2).PadLeft(Bits.Count, '0')} (not a value ChipSharp names)";
-        return Name == Key ? $"{Name}: {text}" : $"{Name} {text}";
-    }
+    /// <summary>What a change from <paramref name="from"/> to <paramref name="to"/> says: "CKDIV8 on -> off".</summary>
+    public string Change(int from, int to) =>
+        Name == Key ? $"{Name}: {Text(from)} -> {Text(to)}" : $"{Name} {Text(from)} -> {Text(to)}";
+
+    /// <summary><paramref name="code"/> without the field's name: "on", "2.7 V", "internal RC 8 MHz".</summary>
+    public string Text(int code) => IsFlag
+        ? code == 0 ? "on" : "off"
+        : ValueOf(code)?.Text ?? $"bits {Convert.ToString(code, 2).PadLeft(Bits.Count, '0')} (not a value ChipSharp names)";
 
     /// <summary>The value named <paramref name="code"/> has, if one.</summary>
     public AvrFuseValue? ValueOf(int code) => Values.FirstOrDefault(value => value.Code == code);
