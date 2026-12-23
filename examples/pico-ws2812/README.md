@@ -31,8 +31,14 @@ plugging the Pico in: it shows a drive named `RPI-RP2`, and `flash` copies the .
 
 ## In the simulator
 
-rp2040js runs it (tools/rp2040-sim: `npm ci` there once), its PIO run cycle by cycle in simulated time; the
-simulator's WS2812 chain (`--pin 2=ws2812`) decodes the pin's pulses back into the LEDs' colours:
+chipsim runs it (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), its PIO run cycle by cycle in
+simulated time; the simulator's WS2812 chain (`--pin 2=ws2812`) decodes the pin's pulses back into the LEDs' colours:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoWs2812.uf2 --ms 700 --pin 2=ws2812
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoWs2812.uf2 --ms 700 --pin 2=ws2812

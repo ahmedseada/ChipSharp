@@ -200,6 +200,23 @@ public interface IEthernetRuntime
 }
 
 /// <summary>
+/// A chip runtime whose IEEE 802.15.4 radio runs under OpenThread without the chip maker's SDK (the nRF52840's:
+/// <see cref="ThreadBuild"/>): what a program that calls ThreadNetwork adds to the runtime's files
+/// (<see cref="IArchRuntime.Startup"/>): OpenThread's and mbedTLS's sources, the radio's driver, and the chip's file under
+/// ChipSharp's port of OpenThread (src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c, whose top says what it asks
+/// for). Only such a program has them (<see cref="ThreadRuntime"/>).
+/// </summary>
+public interface IThreadRuntime
+{
+    /// <summary>
+    /// The sources and how they are compiled, for <paramref name="target"/> (<see cref="ThreadBuild.On"/>'s copy), from the
+    /// folders <paramref name="environment"/> or the tools' folder has.
+    /// </summary>
+    /// <exception cref="ChipSharpException">A source tree is not installed, or not the version the port is for.</exception>
+    SourceLibrary Thread(TargetDescription target, Func<string, string?> environment);
+}
+
+/// <summary>
 /// A chip runtime that has ChipSharp.Hardware.CameraBus (its target's <c>"camera"</c>): the files a program that calls
 /// CameraBus adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
 /// ChipSharp_Runtime_CameraBus... functions. Only such a program has them (<see cref="CameraBusRuntime.UsedBy"/>), so a

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A title and a count on a 16x2 LCD over I2C (the USI): build with ChipSharp for the target "attiny85" or
+       "digispark" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- I2c, Pin and Timing: the ATtiny85's hardware from C#; Lcd: the part connected to it, which ChipSharp compiles
+         with the program -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

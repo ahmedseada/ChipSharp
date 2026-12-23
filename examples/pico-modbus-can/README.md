@@ -47,7 +47,13 @@ chipsharp flash bin\Release\net10.0\PicoModbusCan.dll -t pico
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with a meter and another CAN node, the button pressed at 200 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a meter and another CAN node, the button pressed at 200 ms:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoModbusCan.uf2 --ms 1000 --uart-timing --serial 1=modbus --spi 0=mcp2515@17=8,500000 --input 15=high --input 15=low@200ms --input 15=high@260ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoModbusCan.uf2 --ms 1000 --uart-timing --serial 1=modbus --spi 0=mcp2515@17=8,500000 --input 15=high --input 15=low@200ms --input 15=high@260ms

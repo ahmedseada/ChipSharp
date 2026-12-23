@@ -1,8 +1,9 @@
 # padauk-hello
 
 `Hello World!` on a Padauk chip's console, every half second, forever (`Console.WriteLine` and
-`Timing.DelayMilliseconds(500)` in a loop). It is ChipSharp's own hello-world for the Easy PDK programmer and its run
-mode (`easypdkprog start`), as free-pdk's `helloworld_pfs154` is, at the same 8 MHz: each chip's board with `-8mhz`
+`Timing.DelayMilliseconds(500)` in a loop). It is ChipSharp's own hello-world for the Easy PDK programmer (or the
+owner's PdkSharp) and its run mode (`chipsharp start`, as easypdkprog's `start`), as free-pdk's `helloworld_pfs154` is,
+at the same 8 MHz: each chip's board with `-8mhz`
 (`pfs154-bare-8mhz`, ...). So writing it also checks the programmer's calibration at 8 MHz. The same C# runs on each
 of ChipSharp's nine Padauk chips.
 
@@ -14,7 +15,7 @@ Hello World!
 
 The chips have no UART. ChipSharp sends the console's text bit by bit on **PA7**, 8N1, at **115200 baud** at 8 MHz
 (69 cycles a bit: 115942 baud, 0.6% fast) and 57600 at 2 MHz. PA7 is the Easy PDK programmer's line to its UART.
-Before the first line the console sends a `U` (85, its bits 01010101) by itself: easypdkprog's run mode times it to find the speed, then
+Before the first line the console sends a `U` (85, its bits 01010101) by itself: the programmer's run mode times it to find the speed, then
 shows what comes after it. The program waits half a second before its first line, so that the programmer, which starts
 listening a few milliseconds after it powers the chip, is listening when the `U` comes.
 
@@ -59,22 +60,26 @@ the table below; `COM6` is the programmer's port):
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\PadaukHello.dll -t pfs154-bare-8mhz
 chipsharp flash bin\Release\net10.0\PadaukHello.dll -t pfs154-bare-8mhz
-easypdkprog -p COM6 -n PFS154 start
+chipsharp start -t pfs154-bare-8mhz --port COM6
 ```
 
 - `build` makes `chipsharp-output\pfs154-bare-8mhz\PadaukHello.hex` and says how much of the chip it takes (the table
   below).
-- `flash` builds it, then writes it with easypdkprog, which also trims the chip's oscillator for 8 MHz:
-  `* IHRC SYSCLK=8000000Hz @ 5.00V`, then the calibration's result. easypdkprog alone does the same:
-  `easypdkprog -p COM6 -n PFS154 write chipsharp-output\pfs154-bare-8mhz\PadaukHello.hex`.
-- `start` is easypdkprog's run mode: `Running IC (5.00V)... IC started, press [Esc] to stop.`, then `Connected
-  @115200 baud` and a `Hello World!` line every half second. Esc stops it: `IC stopped`. `-r 3.5` runs the chip at
-  3.5 V instead of 5.0 V; at 8 MHz no lower on the PFS154, PMS154C, PMS152 and PFS173.
-- easypdkprog names the PFS122 `PFS172` (`-n PFS172`), as its board file says.
+- `flash` builds it, then writes it through the programmer with ChipSharp's own client of its protocol
+  (`easypdk-client`, [docs/tools/easypdk-client.md](../../docs/tools/easypdk-client.md)), which also trims the chip's
+  oscillator for 8 MHz: `calibrating the IHRC for a system clock of 8000000 Hz at 5.0 V`, then the calibration's
+  result (`IHRC calibrated: ... Hz for 8000000 Hz at 5.0 V`). `--flasher easypdkprog` writes it with easypdkprog
+  instead, the fallback (`chipsharp setup -t pfs154-bare-8mhz --with-fallback` installs it).
+- `start` runs the chip in the programmer's socket, as easypdkprog's run mode does: `COM6: the PFS154 runs in the
+  programmer's socket at VDD 5.0 V; its serial port follows`, then a `Hello World!` line every half second. Ctrl+C
+  stops it and switches the supplies off. `--vdd 3.5` runs the chip at 3.5 V instead of 5.0 V; at 8 MHz no lower on
+  the PFS154, PMS154C, PMS152 and PFS173.
+- For another chip, its board names it: `chipsharp start -t pfs122-bare-8mhz --port COM6` for the PFS122, and so on.
 
 The PMS154C, PMS171B, PMS152, PMS150C and PMS150G are one-time programmable: a write is for good, and each `flash`
 needs a new, blank chip. `flash` checks first: the program must run in chipsim, then the chip is read, and only a blank
-one is written (the PMS150G by ChipSharp's own client, not easypdkprog: [PMS150G](../../docs/targets/pms150g.md)).
+one is written (the PMS150G by ChipSharp's own client alone: easypdkprog cannot write it,
+[PMS150G](../../docs/targets/pms150g.md)).
 
 Without a chip, run it in ChipSharp's simulator (`src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`). Its
 name for each chip is the board's without `-bare`; `--console PA7` reads PA7 as the programmer would:

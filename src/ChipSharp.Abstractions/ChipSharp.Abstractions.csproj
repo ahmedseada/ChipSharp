@@ -15,6 +15,10 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_lwip_arch.h" LogicalName="chipsharp_lwip_arch.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_lwip_libc.h" LogicalName="chipsharp_lwip_libc.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_lwip_libc.c" LogicalName="chipsharp_lwip_libc.c" />
+    <!-- what a program that uses ThreadNetwork on a chip driven without its maker's SDK has in place of a C library, for
+         OpenThread and mbedTLS (OpenThreadSources) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_openthread_libc.h" LogicalName="chipsharp_openthread_libc.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_openthread_libc.c" LogicalName="chipsharp_openthread_libc.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.h" LogicalName="chipsharp_catch.h" />
     <!-- the sign that a program owns the console's port, which the code generators add to its code (ConsolePortRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console_port.h" LogicalName="chipsharp_console_port.h" />

@@ -12,10 +12,11 @@ namespace ChipSharp.Tests.Ch32v003;
 /// <summary>
 /// The example projects for WCH's CH32V003 evaluation board (examples/ch32v003-*), built the way their READMEs say
 /// (dotnet build of the project, then <c>chipsharp build -t ch32v003-evt</c> of its .dll) and run in chipsim's ch32v003
-/// with what their circuit gives them (a button pressed, commands typed): each pin's timeline, what each sends over
-/// USART1, and what each takes of the chip's 16 KB and 2 KB, in the test's output and its messages. They use the
-/// portable API alone (Pin, Timing, [Interrupt], Console, Clock, Stopwatch and ChipSharp.Components' SevenSegment): no
-/// Registers, nothing of the CH32V003's own.
+/// with what their circuit gives them (a button pressed, commands typed, a 74HC595 on SPI, the flash kept in a file from
+/// one run to the next): each pin's timeline, what each sends over USART1, and what each takes of the chip's 16 KB and
+/// 2 KB, in the test's output and its messages. They use the portable API alone (Pin, Timing, [Interrupt], Console,
+/// Clock, Stopwatch, Pwm, Spi and ChipSharp.Components' SevenSegment and Settings): no Registers, nothing of the
+/// CH32V003's own.
 /// </summary>
 public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -313,13 +314,91 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
         Assert.Matches(@"^12:00:03 \(300\d ms since start-up\)$", lines[3]);
     }
 
+    /// <summary>
+    /// The fade (examples/stm8-pwm-fade on the CH32V003): PD4 a PWM output at 1000 Hz (TIM2's channel 1), steady low at
+    /// first, its pulse 20 us longer every 20 ms up to the whole period (steady high), then shorter down to none (steady
+    /// low), and again.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_fade_makes_PD4s_pulse_grow_to_the_whole_period_and_shrink_back()
+    {
+        var example = await BuildAsync("ch32v003-pwm-fade");
+
+        var run = Run(example, 2100);
+
+        var periods = run.After("PD4 PWM ").Select(line => line["PD4 PWM ".Length..]).ToList();
+        var top = periods.IndexOf("steady high");
+        var bottom = periods.LastIndexOf("steady low");
+        Assert.True(periods[0] == "steady low" && top == 50 && bottom == top + 50, $"{example}\n{run}");
+        var pulses = periods.Select(Pulse).ToList();
+        Assert.Equal(Enumerable.Range(1, 49).Select(i => 20.0 * i), pulses.Skip(1).Take(49));
+        Assert.Equal(Enumerable.Range(1, 49).Select(i => 1000 - 20.0 * i), pulses.Skip(top + 1).Take(49));
+        Assert.Equal(20.0, pulses[bottom + 1]);
+        var steady = run.Times("PD4 PWM steady");
+        Assert.InRange(steady[1], 1000, 1010);
+        Assert.InRange(steady[2], 2000, 2010);
+        Assert.True(example.Flash <= 5 * 1024 && example.Ram <= 128, $"{example}");
+    }
+
+    /// <summary>
+    /// The 74HC595 on SPI1 (SCK PC5, MOSI PC6; the bus's 750 kHz, the nearest to the 1 MHz asked for) with its latch on
+    /// PC4: each byte latched shows the next digit on Q0 to Q6 (the segments A to G), one every half second, and each
+    /// number goes over USART1 too.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_shift_register_shows_each_digit_on_the_74HC595_through_SPI()
+    {
+        var example = await BuildAsync("ch32v003-spi-shift-register");
+
+        var run = Run(example, 2000, "--spi", "0=74hc595@PC4");
+
+        Assert.Equal(["SPI0 mode 0, 750000 Hz"], run.After("SPI0 mode"));
+        Assert.Equal("digit 0\r\ndigit 1\r\ndigit 2\r\ndigit 3\r\n", Encoding.ASCII.GetString(run.SerialOf("USART1")));
+        // the latch's rises: each shows the next digit, half a second (and the line's time) after the one before
+        var latched = run.Times("PC4 high");
+        Assert.True(latched.Count == 4, $"{example}\n{run}");
+        Assert.Equal([0, 1, 2, 3], latched.Select(at => ShiftRegisterDigit(run, at)));
+        Assert.All(latched.Zip(latched.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 500, 501));
+        Assert.True(example.Flash <= 6 * 1024 && example.Ram <= 128, $"{example}");
+    }
+
+    /// <summary>
+    /// The boot count in Settings, in the flash after the program: run twice on one flash kept in a file, as the README
+    /// runs it, it prints boot 1, then boot 2; the build says where the area is, to the flash's end.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_the_start_ups_in_the_flash_from_one_run_to_the_next()
+    {
+        var example = await BuildAsync("ch32v003-storage");
+        var readme = File.ReadAllText(Path.Combine(Repository.Examples, "ch32v003-storage", "README.md")).ReplaceLineEndings("\n");
+        Assert.Contains(@"chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Storage.bin --ms 100 --flash-file flash.bin" + "\n",
+            readme, StringComparison.Ordinal);
+        var flash = Path.Combine(_scratch, "flash.bin");
+
+        var first = Run(example, 100, "--flash-file", flash);
+        var second = Run(example, 100, "--flash-file", flash);
+
+        Assert.Matches(@"^storage \d+ KB: flash 0x80[0-9a-f]{5}-0x8003fff, erased 64 bytes at a time$", example.Storage);
+        Assert.Equal("boot 1\r\n", Encoding.ASCII.GetString(first.SerialOf("USART1")));
+        Assert.Equal("boot 2\r\n", Encoding.ASCII.GetString(second.SerialOf("USART1")));
+        // the first run erases Settings' pages before it writes; the second only adds a record
+        Assert.NotEmpty(first.After("flash: erased 64 bytes at "));
+        Assert.Empty(second.After("flash: erased"));
+        Assert.NotEmpty(second.After("flash: programmed"));
+        Assert.True(example.Flash <= 10 * 1024 && example.Ram <= 128, $"{example}");
+    }
+
     [Fact]
     public void There_are_examples_for_the_CH32V003_board_each_with_a_README_and_the_portable_API_alone()
     {
         Assert.Equal(
             [
                 "ch32v003-blink", "ch32v003-button", "ch32v003-clock", "ch32v003-lcd", "ch32v003-lcd-clock",
-                "ch32v003-serial", "ch32v003-servo", "ch32v003-timer-blink", "ch32v003-traffic-light",
+                "ch32v003-pwm-fade", "ch32v003-serial", "ch32v003-servo", "ch32v003-spi-shift-register", "ch32v003-storage",
+                "ch32v003-timer-blink", "ch32v003-traffic-light",
             ],
             Examples());
         foreach (var example in Examples())
@@ -339,16 +418,19 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
         }
     }
 
-    /// <summary>What a build of an example printed: the .bin, and what it takes of the chip.</summary>
-    private sealed record BuiltExample(string Name, string Bin, string Size, double Flash, int Ram)
+    /// <summary>
+    /// What a build of an example printed: the .bin, what it takes of the chip, and the storage line of a program that
+    /// uses Storage (where its area is), or null.
+    /// </summary>
+    private sealed record BuiltExample(string Name, string Bin, string Size, double Flash, int Ram, string? Storage)
     {
-        public override string ToString() => $"{Name}: {Size}";
+        public override string ToString() => $"{Name}: {Size}" + (Storage is null ? "" : $"; {Storage}");
     }
 
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t ch32v003-evt; returns its
-    /// .bin and the memory report, which the test's output shows. (A program bigger than the board's memory fails the
-    /// build, saying by how much.)
+    /// .bin and the memory report (and, for a program that uses Storage, the line after it saying where the area is),
+    /// which the test's output shows. (A program bigger than the board's memory fails the build, saying by how much.)
     /// </summary>
     private async Task<BuiltExample> BuildAsync(string example)
     {
@@ -360,14 +442,16 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(2, lines.Length);
+        // the storage line comes after the memory report
+        var storage = lines.Length == 3 && lines[2].StartsWith("storage ", StringComparison.Ordinal) ? lines[2] : null;
+        Assert.True(lines.Length == (storage is null ? 2 : 3), printed);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".bin", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
         var flash = double.Parse(size.Groups["flash"].Value, CultureInfo.InvariantCulture)
             * (size.Groups["unit"].Value == "KB" ? 1024 : 1);
         var built = new BuiltExample(example, lines[0], lines[1], flash,
-            int.Parse(size.Groups["ram"].Value, CultureInfo.InvariantCulture));
+            int.Parse(size.Groups["ram"].Value, CultureInfo.InvariantCulture), storage);
         output.WriteLine(built.ToString());
         return built;
     }
@@ -396,6 +480,30 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
         return Array.IndexOf(Digits, (byte)segments);
     }
 
+    /// <summary>
+    /// The digit chipsim's 74HC595 on SPI0 shows at <paramref name="at"/> ms (its outputs Q0 to Q7 the segments A to G and
+    /// the point, from its "SPI0 74HC595 Qn high" and "low" lines up to then), or -1.
+    /// </summary>
+    private static int ShiftRegisterDigit(SimulationResult run, double at)
+    {
+        const string Prefix = "SPI0 74HC595 Q";
+        var outputs = 0;
+        foreach (var (_, line) in run.Times(Prefix).Zip(run.After(Prefix)).TakeWhile(change => change.First <= at))
+        {
+            var bit = 1 << (line[Prefix.Length] - '0');
+            outputs = line.EndsWith(" high", StringComparison.Ordinal) ? outputs | bit : outputs & ~bit;
+        }
+
+        return Array.IndexOf(Digits, (byte)outputs);
+    }
+
+    /// <summary>A PWM period's pulse in microseconds ("... (20.00 us high)"), or -1 for a steady pin.</summary>
+    private static double Pulse(string period)
+    {
+        var match = FadePulse().Match(period);
+        return match.Success ? double.Parse(match.Groups["us"].Value, CultureInfo.InvariantCulture) : -1;
+    }
+
     private static string[] Examples() =>
     [
         .. Directory.GetDirectories(Repository.Examples, "ch32v003-*").Select(folder => Path.GetFileName(folder)).Order(),
@@ -406,4 +514,7 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
 
     [GeneratedRegex(@"^50\.00 Hz, duty [0-9.]+% \((?<us>[0-9.]+) us high\)$")]
     private static partial Regex ServoPulse();
+
+    [GeneratedRegex(@"^1000\.00 Hz, duty [0-9.]+% \((?<us>[0-9.]+) us high\)$")]
+    private static partial Regex FadePulse();
 }

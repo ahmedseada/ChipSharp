@@ -238,6 +238,19 @@ public sealed class ArmV7MRuntime : IArchRuntime
                 .Append("#define CHIPSHARP_ARMV7M_REORDERS_MEMORY 1\n");
         }
 
+        if (target.Setting(ThreadBuild.EventPrioritySetting) is { } level)
+        {
+            if (!int.TryParse(level, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number >= 1 << PriorityBits(target))
+            {
+                throw new ChipSharpException($"Target '{target.Name}': '{ThreadBuild.EventPrioritySetting}' is \"{level}\"; its NVIC " +
+                    $"has the levels 0 to {(1 << PriorityBits(target)) - 1}.");
+            }
+
+            text.Append("\n// the priority level of the runtime's interrupts, above what runs at the lowest (its \"")
+                .Append(ThreadBuild.EventPrioritySetting).Append("\": OpenThread's\n// loop, in a program that uses ThreadNetwork)\n")
+                .Append("#define CHIPSHARP_ARMV7M_EVENT_LEVEL ").Append(number.ToString(CultureInfo.InvariantCulture)).Append("u\n");
+        }
+
         if (supervisor is not null)
         {
             var priority = supervisor.SvcallPriority;

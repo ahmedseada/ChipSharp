@@ -20,6 +20,12 @@ public sealed record GeneratedCode(IReadOnlyList<GeneratedFile> Files)
     /// gives apart from the VM's code; null for native code.
     /// </summary>
     public int? BytecodeBytes { get; init; }
+
+    /// <summary>
+    /// The source trees the program is built with beside its files (OpenThread's, for ThreadNetwork on the nRF52840); none
+    /// for every other program.
+    /// </summary>
+    public IReadOnlyList<SourceLibrary> Libraries { get; init; } = [];
 }
 
 /// <summary>A linked program ready to package, e.g. an .elf file.</summary>

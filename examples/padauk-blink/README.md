@@ -41,14 +41,17 @@ chipsharp flash bin\Release\net10.0\PadaukBlink.dll -t pfs154-bare
 ```
 
 `build` makes `chipsharp-output\pfs154-bare\PadaukBlink.hex` and says how much of the chip it takes (the table below).
-`flash` builds it, then writes it with the
-[Easy PDK programmer](https://github.com/free-pdk/easy-pdk-programmer-hardware) (`easypdkprog`, the chip in its
-socket), which also trims the chip's oscillator to the 2 MHz the program runs at; see [Flashing the
-PFS154 and the STM8S103](../../docs/targets/pfs154-stm8s103.md#flashing-the-pfs154-and-the-stm8s103). The
+`flash` builds it, then writes it through the
+[Easy PDK programmer](https://github.com/free-pdk/easy-pdk-programmer-hardware) (or the owner's PdkSharp; the chip in
+its socket) with ChipSharp's own client of the programmer's protocol (`easypdk-client`:
+[docs/tools/easypdk-client.md](../../docs/tools/easypdk-client.md)), which also trims the chip's oscillator to the
+2 MHz the program runs at. `--flasher easypdkprog` writes it with easypdkprog instead, the fallback
+(`chipsharp setup -t pfs154-bare --with-fallback` installs it); see [Flashing the PFS154 and the
+STM8S103](../../docs/targets/pfs154-stm8s103.md#flashing-the-pfs154-and-the-stm8s103). The
 programmer's socket follows the PFS154's pinout, which the PMS154C, PMS171B, PMS152 and PFS173 share (the PMS150C's
 SOP8 and DIP8 go in as its middle eight pins, and the PMS150G's); the PFS172 and the PFS122 need a few wires (their
-pages say which). The PMS150G is written by ChipSharp's own client of the programmer's protocol instead of easypdkprog,
-which cannot write it ([PMS150G](../../docs/targets/pms150g.md)).
+pages say which). easypdkprog cannot write the PMS150G: only ChipSharp's own client does
+([PMS150G](../../docs/targets/pms150g.md)).
 
 The PMS154C, PMS171B, PMS152, PMS150C and PMS150G are one-time programmable: a write is for good, and each `flash`
 needs a new, blank chip. `flash` checks first: the program must run in chipsim, then the chip is read, and only a blank

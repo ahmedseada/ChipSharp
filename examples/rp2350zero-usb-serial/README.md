@@ -42,7 +42,13 @@ It takes **10.1 KB** of the board's 4 MB of flash and **640 bytes** of its 520 K
 
 ## In the simulator
 
-rp2350js runs it through the RP2350's own bootrom (tools/rp2350-sim: `npm ci` there once), with the Pico simulator's USB host on its USB controller, which enumerates the device, opens the port, then types Enter, `on` and `status`:
+chipsim runs it through the RP2350's own bootrom (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; the RP2350's boot ROM comes from `chipsharp setup -t rp2350-zero --with-emulators`, or the file `CHIPSHARP_RP2350_BOOTROM` names), with the Pico simulator's USB host on its USB controller, which enumerates the device, opens the port, then types Enter, `on` and `status`:
+
+```
+chipsim rp2350 chipsharp-output\rp2350-zero-usb\Rp2350ZeroUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
+```
+
+The same run in rp2350js, the reference (Node.js, and `npm ci` in `tools\rp2350-sim` once), which chipsim's RP2350 is ported from:
 
 ```
 node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero-usb\Rp2350ZeroUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"

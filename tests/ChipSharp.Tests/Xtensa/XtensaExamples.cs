@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using ChipSharp.Image.Esp;
 using ChipSharp.Simulators;
 using ChipSharp.Tests.Pico;
+using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
 using Xunit.Sdk;
@@ -72,8 +73,24 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// <summary>What a build of an example printed: its two images, and what it takes of the chip.</summary>
     public sealed record Built(string Name, string Bin, string Rom, string Size, long Bytes)
     {
+        /// <summary>
+        /// The line that says where Storage's area is ("storage 4076 KB: SPI flash 0x5000-0x3fffff, ..."), which a program
+        /// that uses Storage (Settings, StorageBlocks) gets after the memory line; null for one that does not.
+        /// </summary>
+        public string? Storage { get; init; }
+
+        /// <summary>The program's ELF, kept beside the images (chipsharp build --keep): QEMU's entry and stops; null without --keep.</summary>
+        public string? Elf { get; init; }
+
         public override string ToString() => $"{Name}: {Size}, {Bytes} bytes of flash (the ROM-direct image)";
     }
+
+    /// <summary>
+    /// The segments each digit lights in the shift-register examples' table, 0 to 9: bit 0 the segment A (the 74HC595's
+    /// Q0) to bit 6 the segment G (Q6), the decimal point (Q7) off.
+    /// </summary>
+    public static IReadOnlyList<int> DigitSegments { get; } =
+        [0b0111111, 0b0000110, 0b1011011, 0b1001111, 0b1100110, 0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111];
 
     /// <summary>The examples' folders' names, in order.</summary>
     public string[] Examples() =>
@@ -84,15 +101,17 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t <see cref="Target"/> as its
     /// README does: Name.bin, the ESP-IDF app that passes every rule of ESP-IDF's bootloader (Wokwi), Name.rom.bin, the
-    /// ROM-direct image with nothing flash-mapped, the memory line and the line that says which is which. The test's
-    /// output shows the sizes.
+    /// ROM-direct image with nothing flash-mapped, the memory line (and Storage's line, for a program that uses it) and
+    /// the line that says which is which. With <paramref name="keep"/>, chipsharp build --keep, which keeps the ELF (a QEMU
+    /// run's entry and stops) and the intermediate files beside the images. The test's output shows the sizes.
     /// </summary>
-    public async Task<Built> BuildAsync(string example, string scratch, ITestOutputHelper output)
+    public async Task<Built> BuildAsync(string example, string scratch, ITestOutputHelper output, bool keep = false)
     {
         var project = ExampleProjects.Project(example);
         var dll = await ExampleProjects.DotnetBuildAsync(project, scratch);
 
-        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", Target, "-o", Path.Combine(scratch, Target));
+        string[] arguments = ["build", dll, "-t", Target, "-o", Path.Combine(scratch, Target)];
+        var (exitCode, printed, error) = await ChipSharpCli.RunAsync(keep ? [.. arguments, "--keep"] : arguments);
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
@@ -101,7 +120,15 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
         var which = lines.Where(line => line.StartsWith($"{Target}: the freestanding build", StringComparison.Ordinal)).ToArray();
         Assert.True(which.Length <= 1, string.Join(Environment.NewLine, which));
         Assert.All(which, line => Assert.Contains("(the CPU at 40 MHz)", line));
-        lines = [.. lines.Except(which)];
+
+        // --keep's files after the images (Name.tir, Name.ll, Name.elf); a program that uses Storage gets the line that says
+        // where its area is after the memory line
+        var kept = lines.Where(line => new[] { ".tir", ".ll", ".elf" }.Any(file => line.EndsWith(file, StringComparison.Ordinal)))
+            .ToArray();
+        Assert.True(keep || kept.Length == 0, string.Join(Environment.NewLine, kept));
+        var storage = lines.Where(line => line.StartsWith("storage ", StringComparison.Ordinal)).ToArray();
+        Assert.True(storage.Length <= 1, string.Join(Environment.NewLine, storage));
+        lines = [.. lines.Except(which).Except(kept).Except(storage)];
 
         Assert.Equal(4, lines.Length);
         var name = Path.GetFileNameWithoutExtension(project);
@@ -117,8 +144,14 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
         Assert.True(EspAppDescription.IsPresent(rom.Segments[0].Data));
         Assert.Equal([], EspIdfBootloaderRules.Check(File.ReadAllBytes(lines[0]), Esp));
 
-        var built = new Built(example, lines[0], lines[1], lines[2], new FileInfo(lines[1]).Length);
-        output.WriteLine(built.ToString());
+        var elf = kept.SingleOrDefault(line => line.EndsWith(".elf", StringComparison.Ordinal));
+        Assert.True(!keep || File.Exists(elf), $"--keep kept no ELF: {string.Join(", ", kept)}");
+        var built = new Built(example, lines[0], lines[1], lines[2], new FileInfo(lines[1]).Length)
+        {
+            Storage = storage.SingleOrDefault(),
+            Elf = elf,
+        };
+        output.WriteLine(built.ToString() + (built.Storage is { } area ? "; " + area : ""));
         return built;
     }
 
@@ -133,13 +166,12 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     {
         var run = Run(example, ReadmeOptions(example.Name));
 
-        // the pins it set up: those it drove or read, and those a PWM output or a DAC drives (measured, not listed as
-        // changes)
+        // the pins it set up: those it drove or read, those a PWM output or a DAC drives (measured, not listed as changes),
+        // and the analog inputs the README's --adc options turn (Adc.Input is no pin change: an input's new voltage, at its
+        // time, is chipsim's "input: GPIO32 3.000 V (3723)")
         var set = run.Pins.Select(pin => Gpio(pin.Pin))
-            .Concat(run.Lines.Select(line => PwmPin().Match(line)).Where(m => m.Success)
-                .Select(m => int.Parse(m.Groups["gpio"].Value, CultureInfo.InvariantCulture)))
-            .Concat(run.Lines.Select(line => DacPin().Match(line)).Where(m => m.Success)
-                .Select(m => int.Parse(m.Groups["gpio"].Value, CultureInfo.InvariantCulture)))
+            .Concat(new[] { PwmPin(), DacPin(), AnalogInput() }.SelectMany(pattern => run.Lines.Select(line => pattern.Match(line)))
+                .Where(m => m.Success).Select(m => int.Parse(m.Groups["gpio"].Value, CultureInfo.InvariantCulture)))
             .Where(gpio => !ConsolePins.Contains(gpio)).ToHashSet();
         Assert.Equal(ReadmePins(example.Name).Order(), set.Order());
         Assert.Equal(DiagramPins(example.Name).Order(), set.Order());
@@ -164,6 +196,30 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
         return run;
     }
 
+    /// <summary>
+    /// A storage example booted twice in Espressif's QEMU as its README's "In QEMU" boots it (chipsim's ESP32 and S3 do not
+    /// have the ROM's flash functions Storage calls): a flash file of the board's <paramref name="megabytes"/>, erased (255
+    /// in every byte), the ROM-direct image where the chip's ROM looks for it (<see cref="EspChip.RomBootOffset"/>), booted,
+    /// then booted again from the file the first boot left (QEMU writes to its flash file): the two runs. The build must
+    /// have kept the ELF (<see cref="BuildAsync"/>'s keep), the runs' entry and their end.
+    /// </summary>
+    public async Task<(QemuRun First, QemuRun Second)> BootTwiceInQemuAsync(Built example, QemuMachine machine, int megabytes,
+        string scratch)
+    {
+        Directory.CreateDirectory(scratch);
+        var flash = new byte[megabytes << 20];
+        Array.Fill(flash, (byte)0xFF);
+        File.ReadAllBytes(example.Rom).CopyTo(flash, (int)Esp.RomBootOffset);
+        var file = Path.Combine(scratch, "flash.bin");
+        File.WriteAllBytes(file, flash);
+
+        var options = new QemuOptions { Machine = machine, Flash = file, Symbols = example.Elf, Milliseconds = 5000 };
+        var first = Path.Combine(scratch, "boot1");
+        var one = await EspQemu.RunAsync(options with { Folder = first });
+        var two = await EspQemu.RunAsync(options with { Flash = Path.Combine(first, "flash.bin"), Folder = Path.Combine(scratch, "boot2") });
+        return (one, two);
+    }
+
     /// <summary>The pin's highs and lows.</summary>
     public static List<PinChange> Levels(SimulationResult run, int gpio) =>
         [.. run.Pins.Where(p => p.Pin == "GPIO" + gpio.ToString(CultureInfo.InvariantCulture) && p.State is "low" or "high")];
@@ -175,6 +231,43 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
     /// <summary>What the program printed on the console.</summary>
     public string Text(SimulationResult run) => Encoding.ASCII.GetString(run.SerialOf(Console));
+
+    /// <summary>
+    /// The PWM output's measured periods as chipsim prints them when they change ("GPIO23 PWM 1000.00 Hz, duty 50.01%
+    /// (500.12 us high)"): the time, the frequency and the duty, as printed; "steady low" and "steady high" are not periods.
+    /// </summary>
+    public static List<(double At, string Hz, string Duty)> PwmPeriods(SimulationResult run, int gpio) =>
+    [
+        .. run.Lines.Select(line => PwmPeriod().Match(line))
+            .Where(m => m.Success && m.Groups["gpio"].Value == gpio.ToString(CultureInfo.InvariantCulture))
+            .Select(m => (double.Parse(m.Groups["ms"].Value, CultureInfo.InvariantCulture), m.Groups["hz"].Value, m.Groups["duty"].Value)),
+    ];
+
+    /// <summary>
+    /// A shift-register example's run (chipsim's 74HC595 on a SPI bus, <c>--spi n=74hc595@GPIOk</c>): each "digit n" line of
+    /// the console port <paramref name="console"/> ("UART0", "USB"), its time, and the 74HC595's outputs as they stood then
+    /// (bit k Qk: the "SPIn 74HC595 Qk high" and "... low" lines, which chipsim prints for the outputs a latch changed).
+    /// </summary>
+    public static List<(int Digit, int Outputs, double At)> ShiftRegisterDigits(SimulationResult run, string console)
+    {
+        var digits = new List<(int Digit, int Outputs, double At)>();
+        var outputs = 0;
+        foreach (var line in run.Lines)
+        {
+            if (ShiftRegisterOutput().Match(line) is { Success: true } output)
+            {
+                var bit = 1 << int.Parse(output.Groups["q"].Value, CultureInfo.InvariantCulture);
+                outputs = output.Groups["level"].Value == "high" ? outputs | bit : outputs & ~bit;
+            }
+            else if (DigitLine().Match(line) is { Success: true } digit && digit.Groups["port"].Value == console)
+            {
+                digits.Add((int.Parse(digit.Groups["digit"].Value, CultureInfo.InvariantCulture), outputs,
+                    double.Parse(digit.Groups["ms"].Value, CultureInfo.InvariantCulture)));
+            }
+        }
+
+        return digits;
+    }
 
     /// <summary>The README of the example.</summary>
     public static string Readme(string example) => File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md"));
@@ -332,6 +425,18 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
     [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] GPIO(?<gpio>\d+) DAC ")]
     private static partial Regex DacPin();
+
+    [GeneratedRegex(@"^\[\s*(?<ms>[0-9.]+) ms\] GPIO(?<gpio>\d+) PWM (?<hz>[0-9.]+) Hz, duty (?<duty>[0-9.]+)% ")]
+    private static partial Regex PwmPeriod();
+
+    [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] input: GPIO(?<gpio>\d+) [0-9.]+ V \(\d+\)$")]
+    private static partial Regex AnalogInput();
+
+    [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] SPI\d 74HC595 Q(?<q>[0-7]) (?<level>high|low)$")]
+    private static partial Regex ShiftRegisterOutput();
+
+    [GeneratedRegex(@"^\[\s*(?<ms>[0-9.]+) ms\] (?<port>US?ART\d|USB): digit (?<digit>\d)$")]
+    private static partial Regex DigitLine();
 
     [GeneratedRegex(@"`(\d+)`")]
     private static partial Regex BackQuotedNumber();

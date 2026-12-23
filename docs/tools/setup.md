@@ -114,7 +114,7 @@ setup alone.
   [The tools `chipsharp setup` installs](setup-tools.md) gives the source of each.
 - **What unpacks what.** zip and tar.gz: .NET itself. tar.xz and 7z: 7-Zip's `7zr.exe`, a single program setup
   downloads first when a board's tools need it (LLVM, Espressif's LLVM, Espressif's QEMU). tar.bz2 and NSIS installers:
-  the full 7-Zip, which setup unpacks from 7-Zip's own installer with `7zr` (for SDCC and stm8flash). On Linux the
+  the full 7-Zip, which setup unpacks from 7-Zip's own installer with `7zr` (for SDCC, stm8flash and mbedTLS). On Linux the
   system's own `xz` and `bzip2` undo those layers instead ([On Linux](#on-linux)).
 - **Installers are never run.** SDCC comes as an NSIS installer and 7-Zip as a self-extracting one: 7-Zip reads their
   files out, and neither runs. One reason: SDCC's installer once replaced a user's whole PATH.
@@ -221,7 +221,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 |---|---|---|---|---|
 | `pico`, `pico-w`, `pico-usb`, `rp2040-w25q128`, `rp2040-w25q128-usb` | LLVM | Nothing: a copy onto the board's drive | Nothing (chipsim runs their programs) | 860.1 MB |
 | `rp2350-zero`, `rp2350-zero-usb`, `pico-plus2` | LLVM | Nothing: a copy onto the board's drive | Raspberry Pi's RP2350 boot ROM (chipsim runs their programs through it) | 860.1 MB (860.1 MB: the boot ROM is 32 KB) |
-| `nrf52840-supermini`, `nrf52840-supermini-usb` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
+| `nrf52840-supermini`, `nrf52840-supermini-usb` | LLVM, and the sources of OpenThread, mbedTLS and ot-nrf528xx | Nothing: a copy onto the board's drive | Renode | 880.3 MB (991.6 MB) |
 | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb` | LLVM | Nothing: ChipSharp's own ST-LINK client (`--with-fallback`: probe-rs) | Renode | 860.1 MB (971.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 860.1 MB (932.7 MB) |
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Nothing | 860.1 MB |
@@ -260,6 +260,9 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `stm8flash` | stm8flash 1.1, sduino's build | 2019.02.05 | 408 KB | |
 | `easypdkprog` | easypdkprog | 1.3 | 125 KB | |
 | `lwip` | lwIP's sources, for the STM32H743 boards' Ethernet (`nucleo-h743zi2`, `weact-h743-lan8720`) | 2.1.3 | 4.0 MB | |
+| `openthread` | OpenThread's sources, for `ThreadNetwork` on the nRF52840 boards | commit cbb66cc0 (2026-12-20) | 8.4 MB | |
+| `mbedtls` | mbedTLS's sources, OpenThread's cryptography there | 3.6.8 | 5.3 MB | |
+| `ot-nrf528xx` | OpenThread's files for the nRF52840, with Nordic's open radio driver; what is under Nordic's own license is not unpacked | commit c102353f (2026-12-21) | 4.9 MB | |
 | `7zr` | 7-Zip's 7zr.exe | 26.06 | 586 KB | |
 | `7zip` | 7-Zip | 26.06 | 1.6 MB | |
 | `node` (no board's) | Node.js | 24.23.0 | 36.1 MB | |

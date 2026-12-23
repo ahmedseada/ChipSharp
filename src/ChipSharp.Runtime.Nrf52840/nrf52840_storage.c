@@ -33,6 +33,17 @@
 #include "nrf52840_ble.h"
 #endif
 
+#if __has_include("nrf52840_thread.h")
+// a program that uses ThreadNetwork: OpenThread's loop, an interrupt, writes its settings through the NVMC too, and leaves
+// CONFIG read only, so it waits while one of the steps below has set it (its level is under the runtime's: armv7m_mask)
+#include "nrf52840_thread.h"
+#define NVMC_BEGIN u32 mask = armv7m_mask()
+#define NVMC_END armv7m_unmask(mask)
+#else
+#define NVMC_BEGIN
+#define NVMC_END
+#endif
+
 #define ERASE_UNIT 4096u
 #define WRITE_UNIT 4u
 
@@ -51,24 +62,28 @@ static void wait_ready(void)
 static int program_unit(u32 address, const chipsharp_u8 *bytes)
 {
     u32 word = (u32)bytes[0] | ((u32)bytes[1] << 8) | ((u32)bytes[2] << 16) | ((u32)bytes[3] << 24);
+    NVMC_BEGIN;
     NVMC_CONFIG = CONFIG_WRITE;
     wait_ready();
     *(volatile u32 *)address = word;
     wait_ready();
     NVMC_CONFIG = CONFIG_READ;
     wait_ready();
+    NVMC_END;
     return 1;
 }
 
 // The 4 KB page at address.
 static int erase_unit(u32 address)
 {
+    NVMC_BEGIN;
     NVMC_CONFIG = CONFIG_ERASE;
     wait_ready();
     NVMC_ERASEPAGE = address;
     wait_ready();
     NVMC_CONFIG = CONFIG_READ;
     wait_ready();
+    NVMC_END;
     return 1;
 }
 

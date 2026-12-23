@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The C# side of the Renode model differentials (tools/chipsim-diff/renode/README.md): chipsim's port of Renode's
+       framework and STM32 models (src/ChipSharp.Simulators/Renode) run on the same steps as Renode 1.17.1, its traces
+       written the same way, and the runs driven and compared. A dev tool, built and run by hand (scripts/diff.mjs):
+       not in ChipSharp.slnx, and no test builds or runs it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>renodediff</AssemblyName>
+    <RootNamespace>RenodeDiff</RootNamespace>
+    <Optimize>true</Optimize>
+    <!-- the files of renode/ that Renode compiles too: CHIPSHARP picks their ChipSharp namespaces -->
+    <DefineConstants>$(DefineConstants);CHIPSHARP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\renode\*.cs" Link="renode\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
+  </ItemGroup>
+</Project>

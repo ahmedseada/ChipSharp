@@ -34,7 +34,13 @@ page](../../docs/targets/rp2040-w25q128.md) has the rest.
 
 ## In the simulator
 
-rp2040js runs any RP2040 image (tools/rp2040-sim: `npm ci` there once):
+chipsim runs any RP2040 image (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim rp2040 chipsharp-output\rp2040-w25q128\Rp2040W25q128Blink.uf2 --ms 1200
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\rp2040-w25q128\Rp2040W25q128Blink.uf2 --ms 1200

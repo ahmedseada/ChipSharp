@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Counts 0 to 9 on a 7-segment digit through a 74HC595 on SPI1 (PA5, PA7) with its latch on PB0: build with ChipSharp
+       for the target "bluepill" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Spi, Pin and Timing: the Blue Pill's hardware from C# -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

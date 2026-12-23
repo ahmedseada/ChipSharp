@@ -64,6 +64,8 @@ typedef unsigned long long u64;
 #define COM1A_CLEAR 0x80u // compare A clears OC1A
 #define COM1A_SET 0xc0u   // compare A sets OC1A
 #define OCR1AL 0x88
+#define TCNT1L 0x84
+#define TCNT1H 0x85
 #define OCR1AH 0x89
 #define TIMSK1 0x6f
 #define OCIE1A 0x02u
@@ -88,6 +90,8 @@ typedef unsigned long long u64;
 #define SOON 32
 #define MIN_EDGE 40u
 #define START 64u
+#define HALF_ROUND 0x7000u // under half a round of Timer1: a count in 16 bits from the edge before is unambiguous
+#define D9_ARMED 2         // d9_running: compare A set to the next edge itself, the one after under HALF_ROUND later
 
 #define INVALID 0xffffffffu
 
@@ -494,7 +498,7 @@ static u32 d9_rise;    // when the next rising edge comes
 static u32 d9_fall;    // when the falling edge of the period started last comes
 static u8 d9_rising;   // whether the next edge is the rising one, else the falling one
 static u8 d9_level;    // D9's level now
-static u8 d9_running;  // whether compare A's interrupt makes the edges
+static u8 d9_running;  // whether compare A's interrupt makes the edges: 0 not, 1, or D9_ARMED
 
 // Timer1's count with its rounds, the low 32 bits: the clock's half microseconds (they go round after 35 minutes).
 static u32 counts_now(void)
@@ -517,46 +521,63 @@ static void d9_force(u8 high)
 // after it is taken. An edge more than half a round of Timer1 away gets a match a quarter round from now first, which
 // keeps D9's level, so that every match is unambiguous. A period starts at its rise, with the length and the pulse
 // d9_period and d9_high have then: a pulse of none makes no rise (D9 stays low), one of the whole period no fall (D9
-// stays high), and there the edges stop (d9_running 0) until a PulseMicroseconds or Duty starts them again.
-static void d9_schedule(void)
+// stays high), and there the edges stop (d9_running 0) until a PulseMicroseconds or Duty starts them again. An edge
+// planned on its own count, whose next comes under HALF_ROUND after it (a rise's pulse, a fall's gap), is D9_ARMED:
+// d9_event sets compare A to that next one as soon as it is made (made, below). A new pulse or frequency plans the next
+// edge again (d9_set, d9_output), so it is decided again with them.
+//
+// made: compare A has made the edge it was set to, at its count, and d9_event has set it to the next one in time: the
+// edge is taken as made, and the next one left to compare A.
+static void d9_schedule(u8 made)
 {
     for (;;)
     {
-        u32 now = counts_now();
         u32 edge = d9_rising ? d9_rise : d9_fall;
         u8 level = d9_rising && d9_high != 0; // the level the edge leaves D9 at
-        i32 until = (i32)(edge - now);
-        if (until > SOON)
+        if (made)
         {
-            u8 high = d9_level;
-            u16 match = (u16)now + 0x4000u;
-            if (until < 0x8000)
+            d9_level = level;
+        }
+        else
+        {
+            u32 now = counts_now();
+            i32 until = (i32)(edge - now);
+            if (until > SOON)
             {
-                high = level;
-                match = (u16)edge;
+                u8 high = d9_level;
+                u16 match = (u16)now + 0x4000u;
+                u8 running = 1;
+                if (until < 0x8000)
+                {
+                    high = level;
+                    match = (u16)edge;
+                    running = (d9_rising ? d9_high : d9_rise - d9_fall) < HALF_ROUND ? D9_ARMED : 1u;
+                }
+
+                REG(OCR1AH) = (u8)(match >> 8); // the high byte first: it goes through Timer1's temporary register
+                REG(OCR1AL) = (u8)match;
+                REG(TCCR1A) = high ? COM1A_SET : COM1A_CLEAR;
+                REG(TIFR1) = OCF1A;
+                d9_running = running;
+                return;
             }
 
-            REG(OCR1AH) = (u8)(match >> 8); // the high byte first: it goes through Timer1's temporary register
-            REG(OCR1AL) = (u8)match;
-            REG(TCCR1A) = high ? COM1A_SET : COM1A_CLEAR;
-            REG(TIFR1) = OCF1A;
-            return;
+            if (d9_rising && until < -(i32)d9_period)
+            {
+                // more than a period late (a handler of the program's ran long): the periods missed are left out
+                d9_rise += (u32)-until / d9_period * d9_period;
+                continue;
+            }
+
+            // made here: a match that comes meanwhile (planned when the edge was further away) makes the same edge
+            REG(TCCR1A) = level ? COM1A_SET : COM1A_CLEAR;
+            while ((i32)(edge - counts_now()) > 0)
+            {
+            }
+
+            d9_force(level);
         }
 
-        if (d9_rising && until < -(i32)d9_period)
-        {
-            // more than a period late (a handler of the program's ran long): the periods missed are left out
-            d9_rise += (u32)-until / d9_period * d9_period;
-            continue;
-        }
-
-        // made here: a match that comes meanwhile (planned when the edge was further away) makes the same edge
-        REG(TCCR1A) = level ? COM1A_SET : COM1A_CLEAR;
-        while ((i32)(edge - counts_now()) > 0)
-        {
-        }
-
-        d9_force(level);
         if (d9_rising)
         {
             if (d9_high == 0 || d9_high >= d9_period)
@@ -571,16 +592,50 @@ static void d9_schedule(void)
         }
 
         d9_rising ^= 1u;
+        if (made)
+        {
+            return; // compare A makes the next edge
+        }
     }
 }
 
 // TIMER1_COMPA (atmega32u4_interrupts.S): an edge was made, or a match on the way to one.
+//
+// An edge that was D9_ARMED was made at its count: compare A is set to the next one first thing, from that count, in 16
+// bits (it is under HALF_ROUND later) and with no clock read, some 7 microseconds after the edge, most of it the
+// interrupt's entry, so that the next edge may come as soon as MIN_EDGE after it; d9_schedule then takes
+// the edge as made. Not at a rise where the edges stop (a pulse of none or of the whole period): d9_schedule stops them.
 static void d9_event(u8 source)
 {
     (void)source;
+    u8 made = 0;
+    if (d9_running == D9_ARMED)
+    {
+        u16 high = (u16)d9_high;
+        u16 match = (u16)d9_rise; // after a fall, the next rise, which the rise before planned
+        u8 control = d9_high != 0 ? COM1A_SET : COM1A_CLEAR;
+        u8 stops = 0;
+        if (d9_rising)
+        {
+            stops = high == 0 || high == (u16)d9_period;
+            match += high; // the rise's fall
+            control = COM1A_CLEAR;
+        }
+
+        if (!stops)
+        {
+            REG(OCR1AH) = (u8)(match >> 8);
+            REG(OCR1AL) = (u8)match;
+            REG(TCCR1A) = control;
+            REG(TIFR1) = OCF1A;
+            u8 low = REG(TCNT1L); // the low byte first: it latches the high one
+            made = (int)(match - ((u16)REG(TCNT1H) << 8 | low)) > 0; // set before its count comes
+        }
+    }
+
     if (d9_running)
     {
-        d9_schedule();
+        d9_schedule(made);
     }
 }
 
@@ -595,13 +650,13 @@ static void d9_set(u32 high)
     u8 sreg = interrupts_off();
     if (d9_running)
     {
-        d9_schedule();
+        d9_schedule(0);
     }
 
     d9_high = high;
     if (d9_running)
     {
-        d9_schedule();
+        d9_schedule(0);
     }
     else if (high == 0 || high == d9_period)
     {
@@ -613,7 +668,7 @@ static void d9_set(u32 high)
         d9_rise = counts_now() + START;
         d9_rising = 1;
         d9_running = 1;
-        d9_schedule();
+        d9_schedule(0);
         REG(TIMSK1) |= OCIE1A;
     }
 
@@ -636,14 +691,14 @@ static void d9_output(i32 frequency)
     u8 sreg = interrupts_off();
     if (d9_running)
     {
-        d9_schedule(); // the edges due first, with the period and pulse they were planned with
+        d9_schedule(0); // the edges due first, with the period and pulse they were planned with
     }
 
     d9_period = period;
     d9_high = 0;
     if (d9_running)
     {
-        d9_schedule();
+        d9_schedule(0);
     }
     else
     {

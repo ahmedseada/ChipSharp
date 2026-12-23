@@ -38,7 +38,13 @@ It takes 9.3 KB of the Pico's flash and 32 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with the knob turned twice, and the picture in a file at the end:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with the knob turned twice, and the picture in a file at the end:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoTft3Wire.uf2 --ms 4000 --adc 26=0.4V --adc 26=2.4V@2000ms --adc 26=1.6V@3000ms --spi 0=ili9341-3wire@17,21=screen.png
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoTft3Wire.uf2 --ms 4000 --adc 26=0.4V --adc 26=2.4V@2000ms --adc 26=1.6V@3000ms --spi 0=ili9341-3wire@17,21=screen.png

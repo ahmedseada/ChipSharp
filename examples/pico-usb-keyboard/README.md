@@ -32,7 +32,13 @@ Open a text editor, click into it, and press the button.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), the button pressed at 300 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 300 ms:
+
+```
+chipsim rp2040 chipsharp-output\pico-usb\PicoUsbKeyboard.uf2 --ms 900 --input 15=high --input 15=low@300ms --input 15=high@700ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico-usb\PicoUsbKeyboard.uf2 --ms 900 --input 15=high --input 15=low@300ms --input 15=high@700ms

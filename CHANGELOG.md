@@ -110,6 +110,8 @@
   `export.ps1` are never run and no PATH changes. Without the flag, `--check` adds one line saying what it would add.
   An ESP-IDF v6.1.1 already on the PC (`CHIPSHARP_ESP_IDF`, or `D:\Tools\esp-idf` with its tools beside it) is used
   as it is (docs/tools/setup.md).
+- `chipsharp setup --check` finds a source tree that its variable names (`CHIPSHARP_LWIP`, and OpenThread's three): it looked
+  for the tree's file directly in that folder and said it was missing, although the build used it.
 
 **ChipSharp.Hardware**
 
@@ -124,6 +126,14 @@
   `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
   and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
   (docs/hardware/thread.md).
+- Thread on the nRF52840 SuperMini, on both its boards (new): `ThreadNetwork` runs on the chip's own 802.15.4 radio, with
+  OpenThread, Nordic's open radio driver and mbedTLS built into the program by itself; `chipsharp setup -t
+  nrf52840-supermini` installs their sources (18.6 MB), without the files of Nordic's SDK, whose license ties them to Nordic's
+  chips, and a build refuses such a file. An end device takes 127 KB of flash, a router 187 KB. In such a program `Storage` is
+  16 KB smaller and the heap 192 KB. `chipsharp check` refuses it beside `Ble` or `BleSerial`, which need the radio for
+  themselves. A new example, `nrf52840-thread-button`, whose boards can share a network with `esp32c6-thread-button`'s. Two
+  emulated boards talk to each other in Renode. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/thread.md, On the nRF52840; THIRD-PARTY-NOTICES.txt, entries 30 to 33).
 - Zigbee, the radio network of many homes' lamps and sensors, on the ESP32-C6 and on the PC (new): `Zigbee` makes the board
   one or more of its standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
   install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
@@ -1629,6 +1639,35 @@
 
 **Examples and docs**
 
+- Wave 7, the AVR boards: `uno-` and `nano-pwm-fade` and `-storage`; `atmega328p-blink` and `-serial` (the bare chip, ISP
+  wiring, 38400 baud so both clocks are within 0.2 %); `promicro-timer-blink`, `-adc-pwm`, `-lcd-clock`,
+  `-spi-shift-register` and `-storage`; `attiny85-timer-blink`, `-adc-pwm`, `-i2c-lcd1602` (the chip only: it needs 7.0 KB,
+  over the Digispark's 5.9), `-spi-shift-register` and `-storage`; and `digispark-button`. READMEs for the Uno's first seven
+  examples; uno-led-keys' address in decimal; the fuse steps marked optional, a `chipsharp fuses` command planned; the
+  ATtiny85 page no longer says its EEPROM is unused.
+- Wave 7, the ESP32, ESP32-S3 and D1 Mini: `esp32-adc-pwm`, `esp32-spi-shift-register`, `esp32-storage`, and the
+  ESP-IDF apps `esp32-wifi` and `esp32-ble-serial`; `esp32s3-adc-pwm`, `-spi-shift-register` and `-storage`;
+  `d1mini-pwm-fade`, `-lcd-clock`, `-spi-shift-register` and `-storage`. The ESP32 storage examples boot twice from one
+  flash file in Espressif's QEMU, the D1 Mini's once in chipsim. Every esp32s3-* README has a section for the ESP32-S3
+  N16R8 board, and the ESP32, ESP32-CAM, ESP32-S3 and D1 Mini READMEs say `chipsharp flash` writes with ChipSharp's own
+  esp-rom, esptool the fallback; README.md's esptool row says the same.
+- Wave 7, the RP2040, RP2350, STM8S103 and CH32V003: `stm8-button`, `stm8-timer-blink`, `stm8-spi-shift-register`,
+  `stm8-storage` (the EEPROM); `ch32v003-pwm-fade`, `ch32v003-spi-shift-register`, `ch32v003-storage`; `pico-storage` and
+  `rp2350zero-storage` (a boot count kept with `Settings`); `rp2040-w25q128-usb-serial`. The 13 core pico examples have
+  READMEs; every RP2040 and RP2350 README gives the chipsim command first, the Node simulators as the reference; the
+  Padauk and STM8 READMEs flash with ChipSharp's own clients (easypdk-client, `chipsharp start`, stlink-swim). The Pico
+  rows of docs/tools/samples-and-examples.md give what the build prints. `padauk-pwm-steps` was tried and dropped: it
+  needs 89 of the PMS152's 80 bytes of RAM and 77 of the PMS150C's and PMS150G's 64.
+- Wave 7, the ESP32-C3, C5 and C6: each gets `-adc-pwm` (a potentiometer sets an LED's brightness),
+  `-spi-shift-register` (a 74HC595 counting on a 7-segment digit) and `-storage` (a boot count kept with `Settings` in
+  the flash), each run in chipsim; `esp32c5mini-blink` blinks the ESP32-C5 Mini's own LED. Their READMEs now say
+  `chipsharp flash` writes with ChipSharp's own flasher (`esp-rom`, `--flasher esptool` the fallback), no longer that the
+  C3 and C6 SuperMinis are on order, and nine esp32c5-* READMEs have a section for the Mini.
+- Wave 7, the ARM boards: `bluepill-`, `blackpill-` and `nrf52840-` each get `-adc-pwm` (a knob sets an LED's
+  brightness), `-spi-shift-register` (a 74HC595 counts 0 to 9) and `-storage` (a boot count kept with Settings);
+  `h743-adc-pwm`, `h743-lcd-clock`, `h743-storage`, and `nucleo-h743zi2-blink`. Each README is the board's checklist; the
+  storage examples, the H743's three and the Black Pill's shift register run in Renode, the rest are built only there (no
+  ADC, SPI or PWM model). The servo rows of docs/targets/bluepill.md, blackpill.md and nrf52840.md give what the build prints.
 - No hex where a program is written or read: the examples give parts their addresses by name (`Lcd.Open(bus)`,
   `Mpu6050.Address`, `LcdAddress.Pcf8574` in the traffic lights' `Screen`), the MPU-6050 examples read and write their
   registers with `I2c.ReadByte`, `WriteByte` and `ReadRegisters`, the 7-segment tables name their segments (`A | B | C`),
@@ -1716,6 +1755,23 @@
   1.1 ms, 10 ms at most), as `Ina226.Open` does since pack A: a `Read` right after it gave 0 mA and 0 mW, worked out
   with the chip's calibration of 0 from power-up, and said true. Only programs that use `Ina219` change (212 to
   820 bytes more, with the wait) (docs/components/i2c-sensors.md).
+- chipsim's ESP8266 keeps its flash with `--flash-file`, as its CH32V003 and ESP32-C3 do: the first run wrote nothing
+  to the file and the next stopped with `the ESP8266 keeps nothing the simulator writes, for --flash-file.` Now each run
+  writes the module's 4 MB to the file and the next starts from it, the image's own bytes taken from the image, so
+  `examples/d1mini-storage` says `boot 1`, then `boot 2` (docs/hardware/simulator.md, "Storage in the simulators").
+- `Spi.Open` on the ATtiny85 and the Digispark takes RX -1 (no receive pin), as the Uno's does: it stopped the program
+  with `... RX (DI) on pin 0 (PB0), not bus 0 on pins 2, 1 and -1.`, though `chipsharp check` passed it. With -1 the
+  runtime leaves PB0's direction and level alone, so it stays a pin of the program's (a shift register's latch, a chip
+  select). Only the images of programs that call `Spi` on those targets change, by 43 bytes (docs/targets/attiny85.md,
+  "The ATtiny85's runtime").
+- `Pwm` on D9 of the Uno, the Nano, the bare ATmega328P boards and the Pro Micro makes pulses and gaps of 20 us and
+  more (40 us on the 8 MHz board) at their counts, to the half microsecond. Each edge's interrupt took some 50 us (100 at
+  8 MHz) before it set Timer1's compare to the next edge, so a pulse or gap from 20 to some 50 us came out about 50 us
+  long: `examples/uno-pwm-fade`'s first pulse, 20 us, measured 49.63. Now the interrupt sets the compare first thing,
+  from the edge's own count, some 7 us after it (14 at 8 MHz); the instructions make an edge only when its count comes
+  first, as after a handler of the program's that ran long, as before. Shorter pulses are still not made, the pin left
+  low or high. Every program that uses `Pwm` on those boards grows by 286 bytes; no other AVR image changes
+  (docs/targets/uno.md, "The chip's timers, clock and buses"; atmega328p.md).
 
 **ChipSharp.Components: serial and bus parts**
 

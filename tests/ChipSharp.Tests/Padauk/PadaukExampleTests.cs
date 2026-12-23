@@ -108,6 +108,12 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
             Assert.Contains($@"chipsim pfs154 chipsharp-output\{pfs154}\{project}.hex", readme, StringComparison.Ordinal);
             Assert.Contains("none has been tried on a real chip yet", Regex.Replace(readme, @"\s+", " "),
                 StringComparison.Ordinal);
+            if (example == "padauk-hello")
+            {
+                // the console in the programmer's socket: ChipSharp's own run mode, chipsharp start, not easypdkprog's
+                Assert.Contains($"chipsharp start -t {pfs154} --port COM6", readme, StringComparison.Ordinal);
+                Assert.DoesNotContain("easypdkprog -p COM6 -n PFS154 start", readme, StringComparison.Ordinal);
+            }
             foreach (var row in rows)
             {
                 var chip = PadaukBoards.Chip(row.Board);

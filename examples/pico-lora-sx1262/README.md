@@ -40,7 +40,13 @@ chipsharp flash bin\Release\net10.0\PicoLoraSx1262.dll -t pico
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once). Nothing goes on the air there, so any frequency does; give the simulated radio the one you set (here 868.1 MHz), and the button is pressed at 200 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`). Nothing goes on the air there, so any frequency does; give the simulated radio the one you set (here 868.1 MHz), and the button is pressed at 200 ms:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoLoraSx1262.uf2 --ms 700 --spi 1=sx1262@3,2,15,20=868100000,tcxo1700 --input 14=high --input 14=low@200ms --input 14=high@300ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoLoraSx1262.uf2 --ms 700 --spi 1=sx1262@3,2,15,20=868100000,tcxo1700 --input 14=high --input 14=low@200ms --input 14=high@300ms

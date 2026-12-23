@@ -217,6 +217,57 @@ public sealed class UnoAnalogPwmSimulatorTests : IDisposable
     }
 
     /// <summary>
+    /// D9's short pulses and gaps, 20 us (MIN_EDGE) and up, at 1 kHz: each edge's interrupt sets compare A to the next
+    /// edge from the edge's own count, so the edges are at their counts, to the simulator's resolution, where the
+    /// interrupt's time made every pulse from 20 to some 50 us about 50 us long (49.63 us for 20).
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task D9_makes_pulses_and_gaps_of_20_microseconds_and_up_at_their_counts()
+    {
+        var program = UnoProgram.BuildCSharp(_scratch, "PwmD9Short", D9ShortPulses);
+
+        var run = await AvrSimulator.RunAsync(program.Hex, 200);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        D9AtTheirCounts(run, [20, 25, 40, 980, 975, 960], Resolution16MHz);
+    }
+
+    /// <summary>
+    /// The simulator's resolution for D9's high time at 16 MHz: it changes a compare output's pin at the end of the
+    /// instruction that runs at the match, up to 4 cycles late, so a high time is off by up to 4 cycles, 0.25 us.
+    /// </summary>
+    internal const double Resolution16MHz = 0.25;
+
+    /// <summary>
+    /// D9 at 1 kHz with pulses of 20, 25 and 40 us, then gaps of 20, 25 and 40 us, 20 ms each (the Uno's, the Pro Micro's:
+    /// the 8 MHz board's minimum is 40 us).
+    /// </summary>
+    internal const string D9ShortPulses = """
+        using ChipSharp.Hardware;
+
+        Pwm.Output(9, 1000);
+        foreach (var pulse in new[] { 20, 25, 40, 980, 975, 960 })
+        {
+            Pwm.PulseMicroseconds(9, pulse);
+            Timing.DelayMilliseconds(20);
+        }
+        """;
+
+    /// <summary>
+    /// D9's 1 kHz periods in <paramref name="run"/> are each high for one of <paramref name="pulses"/> (in microseconds),
+    /// within <paramref name="resolution"/>, and each of them comes. A period whose length is off by more than a
+    /// microsecond is left out: a new pulse given just before an edge can have the instructions make that edge (planned
+    /// with no time to set compare A), a few microseconds late, as before the fast path.
+    /// </summary>
+    internal static void D9AtTheirCounts(AvrSimulatorRun run, double[] pulses, double resolution)
+    {
+        var highs = run.Pwm.Where(period => period.Pin == "D9" && Math.Abs(1e6 / period.Hertz - 1000) <= 1)
+            .Select(period => period.HighMicroseconds).ToList();
+        Assert.All(highs, high => Assert.True(pulses.Any(pulse => Math.Abs(high - pulse) <= resolution), $"D9 high {high} us\n{run}"));
+        Assert.All(pulses, pulse => Assert.True(highs.Any(high => Math.Abs(high - pulse) <= resolution), $"no pulse of {pulse} us\n{run}"));
+    }
+
+    /// <summary>
     /// A pulse longer than the period is the whole period on Timer0's and Timer2's pins, the pin held high: past 40 ms too,
     /// whose 640000 clocks an AVR's 16-bit unsigned int made 50176, a pulse of 3.2 ms at 31 Hz.
     /// </summary>

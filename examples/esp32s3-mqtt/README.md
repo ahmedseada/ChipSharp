@@ -63,3 +63,14 @@ Lamp on
 
 Pull the board's cable: within a minute and a half (one and a half times the keep-alive of 60 s) the first says
 `s3/state offline`. `Not connected: ...` on the console says which side failed: the client's error, then the network's.
+
+## On the ESP32-S3 N16R8 board
+
+The USB-C ESP32-S3 N16R8 boards (VCC-GND's YD-ESP32-S3 and its kin: [the N16R8](../../docs/targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)) build the same program with their own target, which knows their 16 MB of flash and their 8 MB of PSRAM; the steps above are the same, with `-t esp32s3-n16r8` (the setup too: `chipsharp setup -t esp32s3-n16r8 --with-wifi`):
+
+```
+chipsharp build bin\Release\net10.0\Esp32s3Mqtt.dll -t esp32s3-n16r8
+chipsharp flash bin\Release\net10.0\Esp32s3Mqtt.dll -t esp32s3-n16r8 --port COM7
+```
+
+`build` says `esp32s3-n16r8: an ESP-IDF 6.1.1 app, as the program uses wifi and net (the CPU at 160 MHz)` and `ESP-IDF app 801.5 KB of its 1536 KB partition (52.2%): code 590.3 KB and constants 107.5 KB in flash, internal RAM 138.1 KB of 349.8 KB (39.5%) (the program's stack of 16 KB in it); stack buffers up to 645 bytes (264 bytes in Program.<Main>$)` (measured 2026-12-23). The app's partition is the same 1536 KB, and the 16 MB leave Storage 14784 KB after it; ESP-IDF brings the PSRAM up as it starts. The console of an ESP-IDF build is UART0: on this board the USB-C port marked **COM** (a CH343P bridge, WCH's driver: `chipsharp setup -t esp32s3-n16r8 --check` says whether it is there), where the DevKitC-1 has its port marked **UART**; `flash` writes the board through either port. Its RGB LED is on GPIO 48, which the example leaves alone. **Not yet tried on a real board.**

@@ -11,7 +11,7 @@ LED on
 LED on, 2 commands
 ```
 
-**Not yet tried on a real board.** It is built and checked on the PC only; the board arrives later.
+**Not yet tried on a real board.** It is built and checked on the PC and in the simulators only.
 
 The console is the chip's own USB port: the program makes it a CDC serial port, as the Arduino Leonardo's `Serial` is, and Windows 10 and 11 give it their own driver (`usbser.sys`: a "USB Serial Device", no driver to install). `on` and `off` light the RX LED (PB0, pin 17, lit while low) and put it out, `status` says whether it is lit, Enter on its own gives the list, anything else comes back. A line is read char by char into a span on the stack (`stackalloc`), as `Console.ReadLine` would make a string, which needs a heap the chip's 2.5 KB of RAM has no room for. It is `examples/ch32v003-serial` with the Pro Micro's LED.
 

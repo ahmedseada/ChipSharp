@@ -46,6 +46,9 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
         "pico-orientation", "pico-tft-3wire",
     ];
 
+    /// <summary>The start of a README's line that runs the example in rp2350js.</summary>
+    private const string NodeRun = @"node ..\..\tools\rp2350-sim\run.mjs ";
+
     [Fact]
     public void The_RP2350_Zero_has_the_Picos_examples_each_with_a_README_and_the_portable_API_alone()
     {
@@ -65,6 +68,16 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
             Assert.Contains("-t rp2350-zero", readme, StringComparison.Ordinal);
             Assert.Contains("chipsharp flash", readme, StringComparison.Ordinal);
             Assert.Contains("not yet tried on a real board", readme, StringComparison.OrdinalIgnoreCase);
+            // chipsim's RP2350 runs it, with the boot ROM setup's emulators bring; rp2350js's run (Node.js) is the same
+            // run, after chipsim's
+            Assert.Contains("chipsim rp2350 ", readme, StringComparison.Ordinal);
+            Assert.Contains("chipsharp setup -t rp2350-zero --with-emulators", readme.ReplaceLineEndings(" "), StringComparison.Ordinal);
+            var lines = readme.ReplaceLineEndings("\n").Split('\n');
+            foreach (var (line, at) in lines.Select((line, i) => (line, i)).Where(pair => pair.line.StartsWith(NodeRun, StringComparison.Ordinal)))
+            {
+                var chipsim = "chipsim rp2350 " + line[NodeRun.Length..];
+                Assert.True(lines.Take(at).Contains(chipsim), $"{example}: no '{chipsim}' before '{line}'");
+            }
 
             var program = File.ReadAllText(Path.Combine(folder, "Program.cs"));
             Assert.DoesNotMatch(@"Registers\.\w+\(", program);
@@ -109,12 +122,23 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
         Assert.All(built, example => Assert.Equal(withHeap.Contains(example.Name), example.Size.Contains("+ heap 480 KB",
             StringComparison.Ordinal)));
         Assert.InRange(built.Single(e => e.Name == "rp2350zero-blink").Flash, 1024, 4 * 1024);
+
+        // the boot count alone uses Storage: its area from the first 4 KB sector after the program to the end of the 4 MB,
+        // as its README says
+        Assert.All(built, example => Assert.Equal(example.Name == "rp2350zero-storage", example.Storage is not null));
+        var storage = built.Single(e => e.Name == "rp2350zero-storage").Storage!;
+        Assert.Matches(@"^storage \d+ KB: flash 0x10[0-9a-f]{6}-0x103fffff, erased 4096 bytes at a time$", storage);
+        Assert.Contains("\n" + storage + "\n", File.ReadAllText(Path.Combine(Repository.Examples, "rp2350zero-storage", "README.md"))
+            .ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
-    /// <summary>What a build of an example printed: the .uf2, and what it takes of the chip.</summary>
-    internal sealed record BuiltExample(string Name, string Uf2, string Size, double Flash)
+    /// <summary>
+    /// What a build of an example printed: the .uf2, what it takes of the chip, and the storage line of a program that uses
+    /// Storage (where its area is), or null.
+    /// </summary>
+    internal sealed record BuiltExample(string Name, string Uf2, string Size, double Flash, string? Storage)
     {
-        public override string ToString() => $"{Name}: {Size}";
+        public override string ToString() => $"{Name}: {Size}" + (Storage is null ? "" : $"; {Storage}");
     }
 
     /// <summary>
@@ -132,13 +156,15 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
             .Where(line => !line.StartsWith("note:", StringComparison.Ordinal)).ToList();
-        Assert.Equal(2, lines.Count);
+        // a program that uses Storage: the line after the memory report says where its area is
+        var storage = lines.Count == 3 && lines[2].StartsWith("storage ", StringComparison.Ordinal) ? lines[2] : null;
+        Assert.True(lines.Count == (storage is null ? 2 : 3), printed);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".uf2", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
         var flash = double.Parse(size.Groups["flash"].Value, CultureInfo.InvariantCulture)
             * (size.Groups["unit"].Value == "KB" ? 1024 : 1);
-        return new BuiltExample(example, lines[0], lines[1], flash);
+        return new BuiltExample(example, lines[0], lines[1], flash, storage);
     }
 
     internal static string[] Examples() =>

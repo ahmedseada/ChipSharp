@@ -61,8 +61,9 @@ chipsharp build bin\Release\net10.0\PadaukTrafficLight.dll -t pfs154-bare
 chipsharp flash bin\Release\net10.0\PadaukTrafficLight.dll -t pfs154-bare
 ```
 
-`flash` writes it with the Easy PDK programmer (`easypdkprog`), as `padauk-blink`'s README says (the PMS154C is
-one-time programmable: it is written once, for good).
+`flash` writes it through the Easy PDK programmer with ChipSharp's own client (`easypdk-client`;
+`--flasher easypdkprog` is the fallback), as `padauk-blink`'s README says (the PMS154C is one-time programmable: it is
+written once, for good).
 
 Without a chip (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its name for each chip is the
 board's without `-bare`), the button pressed at 2.5 s, during the first green:

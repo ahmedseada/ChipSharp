@@ -71,7 +71,9 @@ public sealed class ToolLocator : IToolLocator
         if (entry.Variable is { } variable && environment(variable) is { } value && !string.IsNullOrWhiteSpace(value))
         {
             var set = Path.GetFullPath(value.Trim().Trim('"'));
-            var path = Directory.Exists(set) ? Path.Combine(set, file) : set;
+            // the folder with the file; or, where "envPoints" is "", the tool's own folder, with the file at its place in it (a
+            // source tree: OpenThread's src/core/instance/instance.cpp)
+            var path = !Directory.Exists(set) ? set : Path.GetFullPath(Path.Combine(set, entry.VariablePoints == "" ? entry.Exe : file));
             return File.Exists(path)
                 ? path
                 : throw new ChipSharpException($"{entry.Name} was not found at '{path}' (set by the environment variable " +

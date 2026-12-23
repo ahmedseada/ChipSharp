@@ -101,6 +101,46 @@ public sealed partial class UnoExampleTests : IDisposable
     }
 
     /// <summary>
+    /// The fade: D9's PWM at 1 kHz, its pulse growing to the whole period in a second and shrinking back in another, as
+    /// the README's run prints it (<see cref="AtmegaPwmFade"/>).
+    /// </summary>
+    [AvrSimulatorFact]
+    [RunsLong]
+    public async Task The_fade_grows_D9s_pulse_to_the_whole_period_and_shrinks_it_back()
+    {
+        var hex = await BuildAsync("uno-pwm-fade");
+
+        var run = await AvrSimulator.RunAsync(hex, AtmegaPwmFade.Milliseconds);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.EndsWith($"{AtmegaPwmFade.Milliseconds} ms of simulated time have passed", run.Stopped);
+        AtmegaPwmFade.Check(run);
+    }
+
+    /// <summary>
+    /// The boot count, run twice on one EEPROM file as the README says: `boot 1` (at 75 ms: the first SetInt sets the
+    /// EEPROM's log up), then `boot 2` (at 45 ms), each once, at 115200 baud.
+    /// </summary>
+    [AvrSimulatorFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_its_start_ups_in_the_EEPROM()
+    {
+        var hex = await BuildAsync("uno-storage");
+        var eeprom = Path.Combine(_scratch, "eeprom.bin");
+
+        var first = await AvrSimulator.RunAsync(hex, 500, "--eeprom-file", eeprom);
+        var second = await AvrSimulator.RunAsync(hex, 500, "--eeprom-file", eeprom);
+
+        Assert.True(first.ExitCode == 0, first.ToString());
+        Assert.True(second.ExitCode == 0, second.ToString());
+        Assert.Equal("boot 1\r\n", System.Text.Encoding.ASCII.GetString(first.Usart0));
+        Assert.Equal("boot 2\r\n", System.Text.Encoding.ASCII.GetString(second.Usart0));
+        Assert.InRange(first.Time("USART0: boot 1"), 74.3, 76.3);
+        Assert.InRange(second.Time("USART0: boot 2"), 44.4, 46.4);
+        Assert.Equal([117_647], first.Usart0BaudRates);
+    }
+
+    /// <summary>
     /// The ring: 16 WS2812B LEDs on D6, decoded by the simulator's chain as the README runs it (<c>--pin D6=ws2812</c>): a
     /// red dot one step along every 62 ms (the brightness's eighth: 255 shows as 0x20) over a dim blue (40 as 5), green
     /// from the second lap; every bit a 0 high 313 ns or a 1 high 625 ns of 1250, inside the WS2812B-V5's and the
@@ -132,8 +172,8 @@ public sealed partial class UnoExampleTests : IDisposable
     public void There_are_examples_for_the_Uno_each_with_a_Wokwi_circuit()
     {
         Assert.Equal(
-            ["uno-apa102", "uno-blink", "uno-button", "uno-lcd-clock", "uno-led-keys", "uno-serial", "uno-servo", "uno-timer-blink",
-                "uno-traffic-light", "uno-ws2812-ring"],
+            ["uno-apa102", "uno-blink", "uno-button", "uno-lcd-clock", "uno-led-keys", "uno-pwm-fade", "uno-serial", "uno-servo",
+                "uno-storage", "uno-timer-blink", "uno-traffic-light", "uno-ws2812-ring"],
             Examples());
         Assert.All(Circuits(), example => Assert.True(File.Exists(Path.Combine(Repository.Examples, example, "diagram.json"))));
         Assert.All(WithoutCircuit, example =>
@@ -268,8 +308,10 @@ public sealed partial class UnoExampleTests : IDisposable
         ["uno-blink"] = ["13"],
         ["uno-button"] = ["2", "13"],
         ["uno-lcd-clock"] = ["A4", "A5"],
+        ["uno-pwm-fade"] = ["9"],
         ["uno-serial"] = [],
         ["uno-servo"] = ["9", "A0"],
+        ["uno-storage"] = [],
         ["uno-timer-blink"] = ["13"],
         ["uno-traffic-light"] = ["2", "3", "4", "7", "8", "9", "10", "11", "13", "A0", "A1", "A2", "A4", "A5"],
         ["uno-ws2812-ring"] = ["6"],
@@ -309,7 +351,8 @@ public sealed partial class UnoExampleTests : IDisposable
 
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t uno; returns the .hex, after
-    /// checking what build printed: the file, and a few KB of the flash the bootloader leaves.
+    /// checking what build printed: the file, a few KB of the flash the bootloader leaves, and for a program that keeps
+    /// values (uno-storage) where they are kept, the EEPROM.
     /// </summary>
     private async Task<string> BuildAsync(string example)
     {
@@ -320,10 +363,11 @@ public sealed partial class UnoExampleTests : IDisposable
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(2, lines.Length);
+        Assert.Equal(example.EndsWith("-storage", StringComparison.Ordinal) ? 3 : 2, lines.Length);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".hex", Path.GetFileName(lines[0]));
         Assert.Matches(@"^flash [1-9]\d?\.\d KB of 31\.5 KB \(\d+\.\d%\), RAM \d{2,3} bytes of 2 KB \(stack 512 bytes reserved\)$",
             lines[1]);
+        Assert.True(lines.Length == 2 || lines[2] == AvrExampleRuns.Eeprom1Kb, lines[^1]);
         return lines[0];
     }
 

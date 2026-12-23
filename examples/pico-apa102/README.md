@@ -31,7 +31,13 @@ It takes 6.0 KB of the Pico's flash and 24 bytes of its RAM, with no heap.
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), the button pressed at 200 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 200 ms:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoApa102.uf2 --ms 400 --spi 0=apa102 --input 15=high --input 15=low@200ms --input 15=high@260ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoApa102.uf2 --ms 400 --spi 0=apa102 --input 15=high --input 15=low@200ms --input 15=high@260ms

@@ -142,23 +142,24 @@ Keep it in one variable and pass it by `ref`. A client given one keeps a copy, a
 
 ## What it takes
 
-The whole program, on the board's SPI, in KB:
+The whole program, on the board's SPI, in KB (the programs are in
+[tools/size-tables](../../tools/size-tables/measure.cs)):
 
 | Program | Uno | Pico | nRF52840 | ESP32-S3 (IRAM + DRAM) |
 |---|---|---|---|---|
 | SPI and the console only | 5.0 | 5.3 | 5.9 | 6.8 + 8.4 |
-| A server with a fixed address | 10.0 | 10.1 | 11.7 | 14.9 + 16.8 |
-| The same, its address by DHCP | 17.7 | 21.6 | 23.5 | 22.5 + 24.4 |
-| `HttpClient`, a GET by name, with a fixed address | 25.8 | 24.3 | 25.8 | 27.9 + 30.6 |
-| The same, its address by DHCP | 34.3 | 35.3 | 37.7 | 36.8 + 39.5 |
+| A server with a fixed address | 10.0 | 10.2 | 11.7 | 15.1 + 17.0 |
+| The same, its address by DHCP | 17.7 | 21.8 | 23.5 | 22.7 + 24.6 |
+| `HttpClient`, a GET by name, with a fixed address | 25.9 | 24.5 | 25.8 | 28.2 + 30.9 |
+| The same, its address by DHCP | 34.3 | 35.5 | 37.6 | 37.0 + 39.7 |
 
 RAM: about 70 bytes, and at most 230 of the stack while something is sent.
 
 On the Uno (31.5 KB of flash, 2 KB of RAM):
 
-- a server with a fixed address fits, with 21 KB to spare, and with DHCP with 14 KB;
-- `HttpClient` with a fixed address fits, with 5.7 KB to spare;
-- `HttpClient` with DHCP does not fit when the program also prints: it is 2.8 KB too big. Without the console it is 31.0 KB,
+- a server with a fixed address fits, with 21.5 KB to spare, and with DHCP with 13.8 KB;
+- `HttpClient` with a fixed address fits, with 5.6 KB to spare;
+- `HttpClient` with DHCP does not fit when the program also prints: it is 2.8 KB too big. Without the console it is 31.1 KB,
   which leaves half a KB: use a fixed address there.
 
 ## How it is tested

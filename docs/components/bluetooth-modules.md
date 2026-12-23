@@ -240,15 +240,17 @@ connected. Every driver's commands work only before a phone connects.
 ## What they take
 
 Flash over a plain UART echo program (`UartPort` in place of the driver), for a program that opens the module, names
-it (and, for the HC-05/06, sets a password) and echoes, built with `chipsharp build -t`:
+it (and, for the HC-05/06, sets a password) and echoes, built with `chipsharp build -t` (the programs are in
+[tools/size-tables](../../tools/size-tables/measure.cs); they were written again, as the first ones were not kept):
 
 | Driver | Uno | Pico |
 |---|---|---|
-| `Hm10` | 8.2 KB | 3.9 KB |
+| `Hm10` | 8.3 KB | 3.9 KB |
 | `Hc05` | 6.7 KB | 3.2 KB |
-| `Hc06` | 8.8 KB (it carries the HC-05's commands for firmware 3) | 4.2 KB |
+| `Hc06` | 8.9 KB (it carries the HC-05's commands for firmware 3) | 4.4 KB |
 
-RAM: the driver is a struct of about 50 to 120 bytes (the `Hc06` the most) wherever the program keeps it; nothing else.
+RAM: the driver is a struct of about 50 to 120 bytes (the `Hc06` the most) wherever the program keeps it; nothing else
+but, on the Uno, `string`'s type information (46 bytes), for the names.
 
 ## How they are proven
 

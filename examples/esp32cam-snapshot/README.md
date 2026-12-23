@@ -24,7 +24,7 @@ chipsharp build bin\Release\net10.0\Esp32CamSnapshot.dll -t esp32-cam
 chipsharp flash bin\Release\net10.0\Esp32CamSnapshot.dll -t esp32-cam
 ```
 
-It takes **24.3 KB** of IRAM, where the code runs, and **69.5 KB** of DRAM, 64 KB of it what the camera's bus keeps for a picture on its way in (`build` says `iram 24.3 KB of 128 KB (19.0%), dram 69.5 KB of 192 KB (stack 16 KB reserved)`), and 32 KB of the PSRAM for the picture. Flashing the board through its ESP32-CAM-MB, and what to do when esptool cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
+It takes **24.3 KB** of IRAM, where the code runs, and **69.5 KB** of DRAM, 64 KB of it what the camera's bus keeps for a picture on its way in (`build` says `iram 24.3 KB of 128 KB (19.0%), dram 69.5 KB of 192 KB (stack 16 KB reserved)`), and 32 KB of the PSRAM for the picture. Flashing the board through its ESP32-CAM-MB, and what to do when `flash` cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
 
 Then open the MB's serial port in any terminal at **115200 baud**, 8 data bits, no parity, 1 stop bit. This is what it should print, with other sizes:
 

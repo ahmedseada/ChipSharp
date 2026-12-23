@@ -41,7 +41,13 @@ The Uno has one I2C bus: there, use the VL53L0X or the TCS34725, not both. A pro
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once):
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoDistanceLight.uf2 --ms 3500 --i2c 0:41=vl53l0x@150 --i2c 0:57=apds9960@left --i2c 1:41=tcs34725
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoDistanceLight.uf2 --ms 3500 --i2c 0:41=vl53l0x@150 --i2c 0:57=apds9960@left --i2c 1:41=tcs34725

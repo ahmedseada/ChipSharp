@@ -35,11 +35,13 @@ plain C# over `I2c.Write` and `Timing` (`src/ChipSharp.Components/Lcd.cs`): the 
 P2 E, P3 the backlight, P4 to P7 D4 to D7 (the common modules' and Wokwi's layout), each character is one transfer of
 five bytes followed by the HD44780's 50 us, so any bus clock works (a row of 16 takes about 10 ms at 100 kHz, 3 ms at
 400 kHz). Nothing allocates and nothing stops the program: before `Open` (or after one that said `false`) the other
-methods do nothing; on a target without I2C, `chipsharp check` names its `I2c` calls. It costs about 1.6 KB of flash
-and 20 bytes of RAM, and nothing in a program that does not call it; `Open` and `Clear` wait, so an interrupt handler
-cannot call them. A real 1602 is a 5 V part: on VBUS its text has more contrast, but the backpack's pull-ups then take SDA and SCL
-to 5 V, more than the RP2040's pins stand (take them off, or use a 3.3 V display); `examples/pico-i2c-lcd1602` runs it
-on 3V3. The Uno and the Nano are 5 V boards: there it wires straight to 5V, A4 and A5.
+methods do nothing; on a target without I2C, `chipsharp check` names its `I2c` calls. It costs about 1.5 KB of flash
+and 8 bytes of RAM on the Pico, 2.3 KB and 50 bytes on the Uno (measured, as the sizes below, with the programs in
+[tools/size-tables](../../tools/size-tables/measure.cs)), and nothing in a program that does not call it; `Open` and
+`Clear` wait, so an interrupt handler cannot call them. A real 1602 is a 5 V part: on VBUS its text has more contrast,
+but the backpack's pull-ups then take SDA and SCL to 5 V, more than the RP2040's pins stand (take them off, or use a 3.3
+V display); `examples/pico-i2c-lcd1602` runs it on 3V3. The Uno and the Nano are 5 V boards: there it wires straight to
+5V, A4 and A5.
 
 ## Characters of your own
 

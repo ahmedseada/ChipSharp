@@ -2,7 +2,7 @@
 
 Blinks the Digispark's LED: half a second on, half a second off, with a delay loop.
 
-**Not yet tried on a real board.** It is built and checked on the PC only; the boards arrive later.
+**Not yet tried on a real board.** It is built and checked on the PC and in the simulators only.
 
 The Digispark is an ATtiny85 at 16.5 MHz with the micronucleus bootloader, which takes the program through the board's USB plug. Its LED is on P1 (PB1) on the Model A, the common one (Digistump's Start example: "LED on Model A"), lit while the pin is high; on the Model B it is on P0: change `Led` to 0. `Pin.Output(1)` makes the pin drive its latch, low from start-up, so the LED starts off, and each `Pin.Toggle` turns it on or off.
 

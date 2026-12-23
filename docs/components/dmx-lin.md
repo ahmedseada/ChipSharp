@@ -10,15 +10,16 @@ Two protocols on a chip's serial port whose frames begin at a break: `DmxSender`
 > your own.
 
 They run on every board whose serial ports have breaks ([which chips](../hardware/uart.md#which-chips-have-it)), in the
-native code, but for the STM8S103, whose 8 KB of flash they do not fit: only `DmxSender.Send` does, alone, in 7.5 KB. Not
-yet in a program that uses `Wifi`, which `chipsharp check` says. What a small program with one of them takes:
+native code, but for the STM8S103, whose 8 KB of flash they do not fit: only `DmxSender.Send` does, alone, in 7.4 KB. Not
+yet in a program that uses `Wifi`, which `chipsharp check` says. What a small program with one of them takes (the
+programs are in [tools/size-tables](../../tools/size-tables/measure.cs)):
 
 | | Uno (flash, RAM) | Pico (flash, RAM) | ESP32-S3 (IRAM) | nRF52840 (flash) |
 |---|---|---|---|---|
-| `DmxSender` | 5.4 KB, 86 bytes | 6.8 KB, 960 bytes | 9.1 KB | 8.3 KB |
+| `DmxSender` | 5.5 KB, 86 bytes | 6.8 KB, 960 bytes | 9.2 KB | 8.3 KB |
 | `DmxReceiver` | 5.0 KB, 88 bytes | 6.4 KB, 960 bytes | 8.9 KB | 7.1 KB |
-| `LinCommander` | 6.9 KB, 88 bytes | 6.1 KB, 960 bytes | 9.6 KB | 7.4 KB |
-| `LinResponder` | 5.4 KB, 88 bytes | 6.4 KB, 960 bytes | 9.1 KB | 7.2 KB |
+| `LinCommander` | 6.9 KB, 88 bytes | 6.2 KB, 960 bytes | 9.8 KB | 7.4 KB |
+| `LinResponder` | 5.4 KB, 88 bytes | 6.4 KB, 960 bytes | 9.2 KB | 7.2 KB |
 
 The slots come on top: a byte each.
 

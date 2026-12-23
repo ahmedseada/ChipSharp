@@ -94,6 +94,9 @@
          clang, the programs, the simulator and the virus scanner; with twice as many the processors were half idle (a
          full run took 11 m 30 s on 16 of them), with four times they are busy (7 m 15 s) -->
     <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Renode's own models, changed: Renode compiles them when a run includes them (Nrf52840ThreadRenodeTests) -->
+    <Compile Remove="Renode\Models\**\*.cs" />
+    <None Include="Renode\Models\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>

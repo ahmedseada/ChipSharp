@@ -53,23 +53,24 @@ left out, the address is the modules' usual one.
 
 What each adds to a program's flash, in bytes (IRAM on the ESP32 and the ESP32-S3, SRAM on the ESP32-C5), over the same
 program's own calls of `I2c` and `Timing` with no part, for a program that opens it, reads once and uses every integer
-it gives:
+it gives (this table and the two below are measured with the programs in
+[tools/size-tables](../../tools/size-tables/measure.cs)):
 
 | Part | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` | `stm8s103-board` |
 |---|---|---|---|---|---|---|---|
-| `Bme280` | 1248 | 3762 | 1632 | 1440 | 1696 | 1696 | not a goal |
+| `Bme280` | 1296 | 4076 | 1632 | 1588 | 1816 | 1816 | not a goal |
 | `Mpu6050` | 268 | 1234 | 484 | 364 | 356 | 356 | not a goal |
-| `Aht20` | 496 | 1192 | 616 | 588 | 660 | 660 | not a goal |
-| `Sht31` | 440 | 1062 | 532 | 508 | 572 | 572 | not a goal |
-| `Bh1750` | 40 | 122 | 48 | 52 | 48 | 48 | 498 |
-| `Ina219` | 288 | 834 | 400 | 352 | 456 | 456 | not a goal |
+| `Aht20` | 496 | 1192 | 612 | 588 | 660 | 660 | not a goal |
+| `Sht31` | 440 | 1062 | 528 | 508 | 572 | 572 | not a goal |
+| `Bh1750` | 40 | 122 | 44 | 52 | 48 | 48 | 498 |
+| `Ina219` | 500 | 1306 | 864 | 712 | 1276 | 1028 | not a goal |
 | `Ads1115` | 368 | 482 | 384 | 384 | 464 | 464 | not a goal |
 
 None of them has RAM of its own: the structs live where the program keeps them (on the stack in these programs), and
 only on the ESP32 does the CRC's 16-byte table of the AHT20 and the SHT31 sit in DRAM. The integers need no floating
 point; reading the BME280's doubles (`Celsius`, `Hectopascals`, `Humidity`) adds the floating-point library: the part
-and its doubles take 4472 bytes on the Pico, 16734 on the Uno, 6732 on the CH32V003, 6524 on the ESP32-C5 and about
-6650 on the ESP32 and the ESP32-S3.
+and its doubles take 4520 bytes on the Pico, 17042 on the Uno, 6732 on the CH32V003, 6668 on the ESP32-C5 and about
+6780 on the ESP32 and the ESP32-S3.
 
 ## BMP280 and BME280 (pressure, temperature, humidity)
 
@@ -235,20 +236,20 @@ What each adds to a program's flash, in bytes, measured as the table above:
 | Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
 | `Qmc5883l` | 520 | 1876 | 584 | 528 |
-| `Hmc5883l` | 500 | 1622 | 516 | 464 |
-| `Adxl345` | 160 | 726 | 192 | 160 |
-| `Sht4x` | 532 | 1080 | 616 | 560 |
-| `Bmp180` | 720 | 2416 | 920 | 752 |
+| `Hmc5883l` | 492 | 1622 | 516 | 464 |
+| `Adxl345` | 152 | 726 | 192 | 160 |
+| `Sht4x` | 544 | 1080 | 616 | 560 |
+| `Bmp180` | 712 | 2416 | 920 | 752 |
 | `Mcp9808` | 104 | 438 | 148 | 120 |
 | `Lm75` | 64 | 288 | 80 | 68 |
-| `Vl53l0x` | 3528 | 6362 | 3996 | 3696 |
-| `Tcs34725` | 232 | 666 | 296 | 212 |
-| `Apds9960` | 308 | 1104 | 416 | 316 |
-| `Apds9960`, gestures only | 856 | 2130 | 1092 | 892 |
-| `Max30102` | 380 | 1208 | 480 | 396 |
-| `Max30102` and `HeartBeat` | 624 | 1722 | 804 | 672 |
-| `Ina226` | 472 | 900 | 648 | 488 |
-| `Max17048` | 304 | 464 | 48 | 156 |
+| `Vl53l0x` | 3496 | 6362 | 3996 | 3696 |
+| `Tcs34725` | 228 | 666 | 296 | 212 |
+| `Apds9960` | 304 | 1104 | 416 | 316 |
+| `Apds9960`, gestures only | 852 | 2130 | 1096 | 892 |
+| `Max30102` | 368 | 1208 | 480 | 396 |
+| `Max30102` and `HeartBeat` | 616 | 1722 | 804 | 672 |
+| `Ina226` | 452 | 900 | 644 | 488 |
+| `Max17048` | 288 | 464 | 44 | 156 |
 
 None has RAM of its own. Examples: `examples/pico-compass`, `pico-environment`, `pico-distance-light`,
 `pico-battery-clock` and `pico-pulse`, each with its wiring.
@@ -439,13 +440,13 @@ What each adds to a program's flash, in bytes, measured as the tables above:
 | Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
 | `Scd4x` | 848 | 1746 | 992 | 1060 |
-| `Sgp30` | 836 | 1834 | 1060 | 1028 |
-| `Ens160` | 820 | 1747 | 856 | 836 |
-| `Mlx90614` | 416 | 942 | 744 | 492 |
-| `Veml7700` | 296 | 840 | 360 | 336 |
+| `Sgp30` | 828 | 1834 | 1060 | 1028 |
+| `Ens160` | 804 | 1747 | 860 | 836 |
+| `Mlx90614` | 420 | 942 | 744 | 492 |
+| `Veml7700` | 288 | 840 | 360 | 336 |
 | `Ltr390` | 632 | 1479 | 872 | 696 |
-| `Mpu9250` | 1852 | 4676 | 2276 | 1804 |
-| `Bno055` | 688 | 2363 | 1028 | 864 |
+| `Mpu9250` | 1784 | 4676 | 2396 | 1804 |
+| `Bno055` | 724 | 2363 | 1148 | 864 |
 
 None has RAM of its own. Examples: `examples/pico-air-quality`, `pico-light-heat` and `pico-orientation`, each with its wiring.
 

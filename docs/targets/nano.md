@@ -1,6 +1,6 @@
 # Arduino Nano
 
-Partly tested on a real board: most of its eight examples ran on a real Nano, none failed; the rest not yet run (December 2026).
+Partly tested on a real board: most of its first eight examples ran on a real Nano, none failed; the rest, and nano-pwm-fade and nano-storage, not yet run (December 2026).
 
 The classic Arduino Nano (v3) is the Uno's chip at the Uno's clock: an ATmega328P, in its 32-pin TQFP
 (ATmega328P-AU), at 16 MHz. What [Arduino Uno](uno.md) says holds for it (the runtime, the pins and their
@@ -84,12 +84,15 @@ The sizes are `chipsharp build -t nano`'s, of the Nano's 30 KB of flash and 2 KB
 | `nano-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes of RAM |
 | `nano-traffic-light` | The Uno's traffic light: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11), a 16x2 LCD on I2C, a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
 | `nano-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; both on I2C (A4, A5), 5 V parts wired straight to the 5 V Nano | 24.0 KB, 96 bytes of RAM |
-| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | 9.8 KB, 98 bytes of RAM |
+| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | 10.1 KB, 98 bytes of RAM |
 | `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | 5.3 KB, 68 bytes of RAM |
+| `nano-pwm-fade` | An LED on D9 fades up and down, a second each way (`Pwm.Output(9, 1000)`, then `Pwm.PulseMicroseconds` 20 us longer or shorter every 20 ms) | 6.9 KB, 48 bytes of RAM |
+| `nano-storage` | Counts the start-ups in the EEPROM with `Settings.GetInt` and `SetInt` and says `boot 1`, `boot 2`, ... on the console; the Nano resets when the serial monitor opens, so each opening counts one | 14.8 KB, 578 bytes of RAM |
 
-The first seven are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's name in
-the serial example's first line: a test compares them, and checks that each README's wiring table, its circuit's wires
-and its program name the same pins. The tests build each as its README says, check the size it gives, and run it in
+All but `nano-analog` are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's
+name in the serial example's first line: a test compares them, and checks that each README's wiring table, its
+circuit's wires and its program name the same pins. `nano-pwm-fade` and `nano-storage` have not been tried on a real
+Nano yet. The tests build each as its README says, check the size it gives, and run it in
 avr8js with its README's command (`node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\<Name>.hex ...`): the
 pins and their times, the button, the console, the servo's pulses, the LCD's text, A6 and A7 set with `--adc A6=...`.
 chipsim runs the same commands with the same lines: `chipsim atmega328p chipsharp-output\nano\<Name>.hex ...` ([The AVR

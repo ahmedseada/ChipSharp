@@ -39,9 +39,15 @@ chipsharp build bin\Release\net10.0\PicoSdLog.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoSdLog.dll -t pico
 ```
 
-It takes **20.6 KB** of the Pico's 2 MB of flash and **40 bytes** of its 264 KB of RAM (`build` says `flash 20.6 KB of 2048 KB (1.0%), RAM 40 bytes of 264 KB (stack 8 KB reserved)`); the buffer and the line are on the stack, not in those 40 bytes. `flash` builds it, then copies `PicoSdLog.uf2` to the Pico's `RPI-RP2` drive (hold BOOTSEL while plugging it in).
+It takes **20.9 KB** of the Pico's 2 MB of flash and **40 bytes** of its 264 KB of RAM (`build` says `flash 20.9 KB of 2048 KB (1.0%), RAM 40 bytes of 264 KB (stack 8 KB reserved)`); the buffer and the line are on the stack, not in those 40 bytes. `flash` builds it, then copies `PicoSdLog.uf2` to the Pico's `RPI-RP2` drive (hold BOOTSEL while plugging it in).
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with no card, as the simulator has none:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with no card, as the simulator has none:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoSdLog.uf2 --ms 1600
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoSdLog.uf2 --ms 1600

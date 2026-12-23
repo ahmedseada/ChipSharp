@@ -36,13 +36,13 @@ It takes 11.4 KB of the Uno's 31.5 KB of flash and 74 bytes of its 2 KB of RAM.
 Without a board, in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), S1 pressed at 500 ms and S8 at 900 ms:
 
 ```
-chipsim atmega328p chipsharp-output\uno\UnoLedKeys.hex --ms 1300 --tm1638 D2,D3,D4=0,1@500ms,0@600ms,128@900ms,0@1000ms --i2c 0:0x70=ht16k33@digits
+chipsim atmega328p chipsharp-output\uno\UnoLedKeys.hex --ms 1300 --tm1638 D2,D3,D4=0,1@500ms,0@600ms,128@900ms,0@1000ms --i2c 0:112=ht16k33@digits
 ```
 
 Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
-node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoLedKeys.hex --ms 1300 --tm1638 D2,D3,D4=0,1@500ms,0@600ms,128@900ms,0@1000ms --i2c 0:0x70=ht16k33@digits
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoLedKeys.hex --ms 1300 --tm1638 D2,D3,D4=0,1@500ms,0@600ms,128@900ms,0@1000ms --i2c 0:112=ht16k33@digits
 ```
 
 It prints `USART0: 4 digits: ready`, the backpack's time (`HT16K33 0x70 "00:00"`, `"00 00"` as the colon blinks, `"00:01"`), and for each press the key read, the board (`TM1638 |       1| LEDs *....... brightness 4`) and `USART0: count 1`, then `count 0`.
