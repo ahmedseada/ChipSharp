@@ -372,7 +372,6 @@ public static class ExecuteThumb32
                 // call exceptionReturn(), which reads the exception frame from the
                 // *current* regs.sp. `addr` (the iteration cursor) is tracked separately
                 // from `regs.r[rn]`, so reordering this is safe even when rn is not in the list.
-
                 // kept from rp2350js: an STM with Rn in the list stores Rn's written-back value
                 if (writeback && (!isLoad || (list & (1u << rn)) == 0))
                 {

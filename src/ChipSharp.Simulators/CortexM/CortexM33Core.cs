@@ -826,7 +826,6 @@ public sealed partial class CortexM33Core
             return Chip.ReadUint32(address);
         }
 
-
         return Chip.ReadUint8(address) |
             (Chip.ReadUint8(address + 1) << 8) |
             (Chip.ReadUint8(address + 2) << 16) |
@@ -841,7 +840,6 @@ public sealed partial class CortexM33Core
             return;
         }
 
-
         Chip.WriteUint8(address, value & 0xff);
         Chip.WriteUint8(address + 1, (value >> 8) & 0xff);
         Chip.WriteUint8(address + 2, (value >> 16) & 0xff);
@@ -855,7 +853,6 @@ public sealed partial class CortexM33Core
             return Chip.ReadUint16(address);
         }
 
-
         return Chip.ReadUint8(address) | (Chip.ReadUint8(address + 1) << 8);
     }
 
@@ -866,7 +863,6 @@ public sealed partial class CortexM33Core
             Chip.WriteUint16(address, value);
             return;
         }
-
 
         Chip.WriteUint8(address, value & 0xff);
         Chip.WriteUint8(address + 1, (value >> 8) & 0xff);
