@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The C# side of the ARMv7-M core differential (tools/chipsim-diff/armv7m-core/README.md): the shared Cortex-M core
+       with an ARMv7-M profile, on a scratch chip with Renode's NVIC, run on the cases Renode's own CPU runs, its trace
+       written the same way. A dev tool, built and run by hand: not in ChipSharp.slnx, and no test builds or runs it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>armv7mdiff</AssemblyName>
+    <RootNamespace>ArmV7MDiff</RootNamespace>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
+  </ItemGroup>
+</Project>

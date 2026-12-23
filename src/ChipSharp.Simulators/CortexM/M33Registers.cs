@@ -133,6 +133,7 @@ public sealed class M33Registers
         ControlNs = 0;
         Array.Clear(S);
         Fpscr = 0;
+        geApart = 0;
     }
 
     // --- Flag accessors ---
@@ -214,11 +215,29 @@ public sealed class M33Registers
         Xpsr &= ~XPSR_Q;
     }
 
+    /// <summary>
+    /// Whether the GE bits are kept apart from xPSR, which then reads them 0 (the ARMv7-M profiles': kept from Renode,
+    /// whose xPSR, MRS and stacked frames leave them out while SEL uses them; the core sets it).
+    /// </summary>
+    public bool GeApart { get; set; }
+
+    private uint geApart;
+
     /// <summary>GE[3:0] flags in xPSR[19:16].</summary>
     public uint GE
     {
-        get => (Xpsr >> XPSR_GE_SHIFT) & 0xf;
-        set => Xpsr = (Xpsr & ~XPSR_GE_MASK) | ((value & 0xf) << XPSR_GE_SHIFT);
+        get => GeApart ? geApart : (Xpsr >> XPSR_GE_SHIFT) & 0xf;
+        set
+        {
+            if (GeApart)
+            {
+                geApart = value & 0xf;
+            }
+            else
+            {
+                Xpsr = (Xpsr & ~XPSR_GE_MASK) | ((value & 0xf) << XPSR_GE_SHIFT);
+            }
+        }
     }
 
     /// <summary>Set N and Z flags from a 32-bit unsigned result.</summary>
@@ -237,11 +256,22 @@ public sealed class M33Registers
         V = v;
     }
 
+    /// <summary>
+    /// Whether xPSR holds the IT state where the architecture puts it, IT[1:0] in bits 26:25 and IT[7:2] in bits 15:10
+    /// (DDI 0403E, B1.4.2): the ARMv7-M profiles' (the core sets it). Kept from rp2350js otherwise: IT[7:6] in bits
+    /// 26:25 and IT[5:0] in bits 15:10, which an MRS or a stacked xPSR shows.
+    /// </summary>
+    public bool ArchitecturalItLayout { get; set; }
+
     /// <summary>IT block state as a single byte (cond[7:4]:mask[3:0]). 0 = not in IT block.</summary>
     public uint ItState
     {
-        get => ((Xpsr >> 19) & 0xc0) | ((Xpsr >> 10) & 0x3f);
-        set => Xpsr = (Xpsr & ~XPSR_IT_MASK) | ((value & 0xc0) << 19) | ((value & 0x3f) << 10);
+        get => ArchitecturalItLayout
+            ? ((Xpsr >> 25) & 0x03) | ((Xpsr >> 8) & 0xfc)
+            : ((Xpsr >> 19) & 0xc0) | ((Xpsr >> 10) & 0x3f);
+        set => Xpsr = ArchitecturalItLayout
+            ? (Xpsr & ~XPSR_IT_MASK) | ((value & 0x03) << 25) | ((value & 0xfc) << 8)
+            : (Xpsr & ~XPSR_IT_MASK) | ((value & 0xc0) << 19) | ((value & 0x3f) << 10);
     }
 
     /// <summary>IPSR field — exception number (0 = Thread mode).</summary>

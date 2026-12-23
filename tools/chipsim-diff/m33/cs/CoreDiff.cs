@@ -51,8 +51,8 @@ internal static class CoreDiff
             ConsoleWarn = new LineWriter(output);
             Sio = new FakeSio(output);
             Ppb = new RPPPB2350(this, "PPB");
-            var c0 = new CortexM33Core(this, "core0", 0);
-            var c1 = new CortexM33Core(this, "core1", 1);
+            var c0 = new CortexM33Core(this, "core0", 0, CortexMProfile.Rp2350);
+            var c1 = new CortexM33Core(this, "core1", 1, CortexMProfile.Rp2350);
             Core = [c0, c1];
             c0.SetOtherCore(c1);
             c1.SetOtherCore(c0);

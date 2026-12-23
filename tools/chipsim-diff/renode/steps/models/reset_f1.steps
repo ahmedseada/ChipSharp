@@ -1,0 +1,51 @@
+board bluepill
+# Each model's Reset, the Blue Pill's: pins up, a pin event pending, bytes on their way in, then each reset
+w 0x40010800 0x44442222
+w 0x4001080C 0x0000000F
+w 0x40010804 0x8888888B
+pin gpioPortA 9 1
+w 0x40010004 0x02000000
+af gpioPortA 8 1 1
+w 0x40010008 0x00000001
+w 0x40010408 0x00000201
+w 0x40010400 0x00000201
+pin gpioPortA 10 1
+pin gpioPortB 0 1
+w 0x40010C00 0x44444441
+w 0x40010C0C 0x00000003
+w 0x40013808 0x00000271
+w 0x4001380C 0x000020FC
+rx usart1 1
+rx usart1 2
+rx usart1 3
+run 100000
+reset gpioPortA
+r 0x40010800
+r 0x40010804
+r 0x40010808
+r 0x4001080C
+pin gpioPortA 9 1
+r 0x40010808
+reset afio
+r 0x40010004
+r 0x40010008
+af gpioPortA 8 1 1
+reset exti
+r 0x40010400
+r 0x40010408
+r 0x40010414
+reset usart1
+r 0x40013800
+r 0x40013804
+r 0x4001380C
+run 300000
+r 0x40013800
+w 0x40013808 0x00000271
+w 0x4001380C 0x0000202C
+rx usart1 4
+run 100000
+r 0x40013804
+reset gpioPortB
+r 0x40010C08
+r 0x40010C0C
+run 1000

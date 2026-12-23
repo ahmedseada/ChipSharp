@@ -28,12 +28,15 @@
 // Ported to C# from renode-infrastructure src/Emulator/Main/Peripherals/IMachine.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespaces; nullable
 // annotations off; only the members the ported framework and the STM32 models use (GetSystemBus, ObtainManagedThread,
-// Pause, RequestReset, ScheduleAction, ClockSource, SystemBus, ElapsedVirtualTime); ElapsedVirtualTime is a
-// TimeInterval (Renode's TimeStamp carries its time domain, which a chip has no other of).
+// Pause, RegisterAsAChildOf, RequestReset, ScheduleAction, UnregisterAsAChildOf, ClockSource, SystemBus,
+// ElapsedVirtualTime); ElapsedVirtualTime is a TimeInterval (Renode's TimeStamp carries its time domain, which a chip has
+// no other of).
 //
 #nullable disable
 using System;
 
+using ChipSharp.Simulators.Renode.Core.Structure;
+using ChipSharp.Simulators.Renode.Peripherals;
 using ChipSharp.Simulators.Renode.Peripherals.Bus;
 using ChipSharp.Simulators.Renode.Time;
 
@@ -49,9 +52,13 @@ namespace ChipSharp.Simulators.Renode.Core
 
         void Pause();
 
+        void RegisterAsAChildOf(IPeripheral peripheralParent, IPeripheral peripheralChild, IRegistrationPoint registrationPoint);
+
         void RequestReset();
 
         void ScheduleAction(TimeInterval delay, Action<TimeInterval> action, string name = null);
+
+        void UnregisterAsAChildOf(IPeripheral peripheralParent, IPeripheral peripheralChild);
 
         IClockSource ClockSource { get; }
 

@@ -1,0 +1,140 @@
+replay bluepill
+# the flash interface after reset: every register, at each width (CR is LOCK alone; the rest 0)
+r 0x40022000
+r 0x40022004
+r 0x40022008
+r 0x4002200c
+r 0x40022010
+r 0x40022014
+r 0x4002201c
+r 0x40022020
+r 0x40022024
+r 0x400223fc
+rb 0x40022010
+rb 0x40022011
+rh 0x40022010
+rq 0x40022010
+# ACR keeps what is written (the start-up's PRFTBE and 2 wait states)
+w 0x40022000 0x00000012
+r 0x40022000
+# a half-word programmed while locked, PG clear: the flash is plain memory, it goes in
+wh 0x0800fc00 0x1234
+wh 0x0800fc02 0x5678
+r 0x0800fc00
+# an erase while locked: nothing erased, CR takes the value but STRT (and LOCK stays)
+w 0x40022014 0x0800fc00
+w 0x40022010 0x00000042
+r 0x40022010
+r 0x4002200c
+r 0x0800fc00
+# CR is not cleared by writing 0 (LOCK kept)
+w 0x40022010 0x00000000
+r 0x40022010
+# a wrong sequence: KEY2 alone, then KEY1 and a wrong value, then KEY2: still locked
+w 0x40022004 0xcdef89ab
+r 0x40022010
+w 0x40022004 0x45670123
+w 0x40022004 0x11111111
+w 0x40022004 0xcdef89ab
+r 0x40022010
+# the keys as bytes: no match
+wb 0x40022004 0x23
+wb 0x40022004 0xab
+r 0x40022010
+# KEY1 twice, then KEY2: unlocked; KEYR reads 0
+w 0x40022004 0x45670123
+w 0x40022004 0x45670123
+w 0x40022004 0xcdef89ab
+r 0x40022010
+r 0x40022004
+# LOCK set by writing it, and kept by a write of 0
+w 0x40022010 0x00000080
+r 0x40022010
+w 0x40022010 0x00000001
+r 0x40022010
+w 0x40022004 0x45670123
+w 0x40022004 0xcdef89ab
+r 0x40022010
+# a page erase: PER, AR inside the page, PER and STRT: the page 0xFF, SR's EOP, STRT dropped, PER kept
+w 0x40022010 0x00000002
+w 0x40022014 0x0800fc10
+w 0x40022010 0x00000042
+r 0x40022010
+r 0x4002200c
+r 0x40022014
+r 0x0800fc00
+r 0x0800fffc
+r 0x0800fbfc
+r 0x08010000
+# the half-words programmed again, then read
+w 0x40022010 0x00000001
+wh 0x0800fc00 0xbeef
+r 0x0800fc00
+# SR: only EOP, WRPRTERR and PGERR are cleared, by writing 1
+w 0x4002200c 0x0000000b
+r 0x4002200c
+w 0x4002200c 0x00000020
+r 0x4002200c
+# an erase by a byte write of CR (offset 0x10): erased too
+wb 0x40022010 0x42
+r 0x40022010
+r 0x4002200c
+r 0x0800fc00
+w 0x4002200c 0x00000034
+r 0x4002200c
+# MER and STRT (no PER): nothing erased
+wh 0x0800f800 0x0102
+w 0x40022014 0x0800f800
+w 0x40022010 0x00000044
+r 0x40022010
+r 0x0800f800
+r 0x4002200c
+# an erase with AR in the SRAM: the SRAM's page written 0xFF through the bus
+w 0x20000400 0x12345678
+w 0x20000800 0x9abcdef0
+w 0x40022014 0x20000410
+w 0x40022010 0x00000042
+r 0x20000400
+r 0x200007fc
+r 0x20000800
+r 0x200003fc
+# an erase at an address nothing is at
+w 0x40022014 0x30000000
+w 0x40022010 0x00000042
+r 0x4002200c
+# OPTKEYR, AR, OBR, WRPR and the rest keep what is written
+w 0x40022008 0x08192a3b
+w 0x4002201c 0x03fffffc
+w 0x40022020 0xffffffff
+w 0x40022100 0x00000055
+r 0x40022008
+r 0x4002201c
+r 0x40022020
+r 0x40022100
+wh 0x40022014 0x1234
+r 0x40022014
+rh 0x40022014
+rb 0x40022014
+# offsets inside a register are their own entries
+w 0x40022011 0x000000aa
+r 0x40022011
+rb 0x40022011
+r 0x40022010
+# quad-word accesses
+wq 0x40022018 0x0102030405060708
+rq 0x40022018
+r 0x40022018
+# time passes: nothing changes
+run 1000000
+r 0x40022010
+r 0x4002200c
+# a reset: CR LOCK alone, everything else forgotten
+reset flashController
+r 0x40022000
+r 0x40022008
+r 0x4002200c
+r 0x40022010
+r 0x40022014
+r 0x40022100
+w 0x40022010 0x00000042
+r 0x40022010

@@ -356,6 +356,10 @@ public static class ExecuteThumb16
 
             regs.Pc = unchecked((uint)(regs.Pc + imm11 + 2));
             deltaCycles++;
+            if (core.IsArmV7 && regs.Pc == opcodePC)
+            {
+                core.ParkArmV7();
+            }
         }
         // BICS
         else if (opcode >> 6 == 0b0100001110)
@@ -373,6 +377,13 @@ public static class ExecuteThumb16
         else if (opcode >> 8 == 0b10111110)
         {
             var imm8 = opcode & 0xff;
+            if (!core.Profile.Rp2350jsQuirks)
+            {
+                // ARMv7-M profile: kept from Renode, the DebugMonitor exception, whatever DEMCR.MON_EN holds (the
+                // silicon, its debugger off: a HardFault, DEBUGEVT; DDI 0403E, C1.6.1)
+                return core.BreakpointArmV7();
+            }
+
             core.BreakRewind = 2;
             // kept from rp2350js: BKPT calls onBreak and goes on; the silicon halts in debug, or takes a HardFault
             core.OnBreak?.Invoke(imm8);
@@ -383,10 +394,21 @@ public static class ExecuteThumb16
         else if (opcode >> 7 == 0b010001111 && (opcode & 0x7) == 0)
         {
             var Rm = (opcode >> 3) & 0xf;
-            // kept from rp2350js: LR is written before Rm is read, so BLX LR goes to the next instruction; the silicon
-            // goes to LR's old value
-            regs.Lr = regs.Pc | 0x1;
-            regs.Pc = r[Rm] & ~1u;
+            if (!core.Profile.Rp2350jsQuirks)
+            {
+                // ARMv7-M profile: Rm read first, bit 0 the Thumb bit (BLXWritePC; DDI 0403E, A7.7.19)
+                var target = r[Rm];
+                regs.Lr = regs.Pc | 0x1;
+                core.BlxWritePCArmV7(target);
+            }
+            else
+            {
+                // kept from rp2350js: LR is written before Rm is read, so BLX LR goes to the next instruction; the
+                // silicon goes to LR's old value
+                regs.Lr = regs.Pc | 0x1;
+                regs.Pc = r[Rm] & ~1u;
+            }
+
             deltaCycles++;
             core.BlTaken(core, true);
         }
@@ -454,6 +476,13 @@ public static class ExecuteThumb16
             var affectPrimask = (opcode & 0x2) != 0; // I (bit 1)
             // CPSIE clears the mask (interrupts enabled); CPSID sets it (masked).
             // kept from rp2350js: CONTROL.nPRIV is not checked; on the silicon unprivileged code's CPS changes nothing
+            if (!core.Profile.Rp2350jsQuirks && !core.IsPrivilegedArmV7())
+            {
+                // ARMv7-M profile: unprivileged, CPS does nothing (DDI 0403E, B5.2.1)
+                affectPrimask = false;
+                affectFault = false;
+            }
+
             if (affectPrimask)
             {
                 regs.Primask = enable ? 0 : 1;
@@ -501,6 +530,7 @@ public static class ExecuteThumb16
             var Rn = (opcode >> 8) & 0x7;
             var regList = opcode & 0xff;
             var address = r[Rn];
+
             for (var i = 0; i < 8; i++)
             {
                 if ((regList & (1u << i)) != 0)
@@ -800,6 +830,7 @@ public static class ExecuteThumb16
         {
             var P = (opcode >> 8) & 1;
             var address = regs.Sp;
+
             for (var i = 0; i <= 7; i++)
             {
                 if ((opcode & (1u << i)) != 0)
@@ -841,6 +872,7 @@ public static class ExecuteThumb16
             }
 
             var address = regs.Sp - 4 * bitCount;
+
             for (var i = 0; i <= 7; i++)
             {
                 if ((opcode & (1u << i)) != 0)
@@ -953,6 +985,7 @@ public static class ExecuteThumb16
             var Rn = (opcode >> 8) & 0x7;
             var regList = opcode & 0xff;
             var address = r[Rn];
+
             for (var i = 0; i < 8; i++)
             {
                 if ((regList & (1u << i)) != 0)
@@ -963,7 +996,8 @@ public static class ExecuteThumb16
                 }
             }
 
-            // kept from rp2350js: with Rn in the list the base is not written back; the silicon writes it back
+            // kept from rp2350js, and from Renode by the ARMv7-M profiles (its CPU does the same): with Rn in the list the
+            // base is not written back; the silicon writes it back
             if ((regList & (1u << (int)Rn)) == 0)
             {
                 r[Rn] = address;
@@ -1100,6 +1134,12 @@ public static class ExecuteThumb16
         else if (opcode >> 8 == 0b11011110)
         {
             var imm8 = opcode & 0xff;
+            if (!core.Profile.Rp2350jsQuirks)
+            {
+                // ARMv7-M profile: UDF is UNDEFINED, a UsageFault, UNDEFINSTR (DDI 0403E, A7.7.191)
+                return -1;
+            }
+
             core.BreakRewind = 2;
             // kept from rp2350js: UDF calls onBreak and goes on; the silicon takes a UsageFault (UNDEFINSTR)
             core.OnBreak?.Invoke(imm8);
@@ -1134,6 +1174,12 @@ public static class ExecuteThumb16
     public static void BxWritePC(CortexM33Core core, uint address)
     {
         ArgumentNullException.ThrowIfNull(core);
+        if (core.IsArmV7)
+        {
+            core.BxWritePC(address);
+            return;
+        }
+
         if (core.Regs.InHandlerMode() && address >> 24 == 0xff)
         {
             core.ExceptionReturn(address & 0x0fffffff);
@@ -1154,6 +1200,12 @@ public static class ExecuteThumb16
             case 0x10: // YIELD
                 return;
             case 0x20: // WFE
+                if (core.IsArmV7)
+                {
+                    core.WaitForEventArmV7();
+                    return;
+                }
+
                 if (core.EventRegistered)
                 {
                     core.EventRegistered = false;
@@ -1165,6 +1217,12 @@ public static class ExecuteThumb16
 
                 return;
             case 0x30: // WFI
+                if (core.IsArmV7)
+                {
+                    core.WaitForInterruptArmV7();
+                    return;
+                }
+
                 core.Waiting = true;
                 return;
             case 0x40: // SEV
