@@ -1,7 +1,7 @@
 # ESP32-C3
 
 The ESP32-C3 is Espressif's ESP32-C3 (`esp32c3-supermini`, the ESP32-C3 SuperMini). **It has not yet been tried on a
-real board**: the board is on order, and everything below has run only in ChipSharp's simulator and in Espressif's QEMU.
+real board**: everything below has run only in ChipSharp's simulator and in Espressif's QEMU.
 The chip has one RISC-V core, RV32IMC with Zicsr and Zifencei: no atomics (no A) and no float hardware. It runs at the
 40 MHz crystal and has 4 MB of flash and 400 KB of SRAM, of which the program has 379.8 KB (SRAM1 below the ROM's data
 its functions use, the instruction cache's 16 KB apart): a heap of 266 KB. It is built through the `llvm` code generator, as the ESP32-C6
@@ -17,7 +17,7 @@ PWM. What the chip does not do, and what has not been tried, is in [The ESP32-C3
 cd examples\esp32c3-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\Esp32c3Blink.dll -t esp32c3-supermini      # chipsharp-output\esp32c3-supermini\Esp32c3Blink.rom.bin
-chipsharp flash bin\Release\net10.0\Esp32c3Blink.dll -t esp32c3-supermini      # builds, then esptool writes it at 0x0
+chipsharp flash bin\Release\net10.0\Esp32c3Blink.dll -t esp32c3-supermini      # builds, then ChipSharp's own flasher (esp-rom) writes it at 0x0
 chipsim esp32c3 chipsharp-output\esp32c3-supermini\Esp32c3Blink.rom.bin --ms 1600  # or run it in the simulator
 ```
 
@@ -49,13 +49,13 @@ iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 379.8 KB (stack 16 KB reserved)
 
 ## Setting up for the ESP32-C3
 
-From ChipSharp 0.2.0, `chipsharp setup -t esp32c3-supermini` installs LLVM and esptool, and with `--with-emulators`
-Espressif's QEMU: [Setting up the tools](../tools/setup.md).
+From ChipSharp 0.2.0, `chipsharp setup -t esp32c3-supermini` installs LLVM, with `--with-fallback` esptool (for
+`chipsharp flash --flasher esptool`) and with `--with-emulators` Espressif's QEMU: [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
 | LLVM (clang, ld.lld) | Builds the `llvm` code generator's output, as for the ESP32-C6 and the Pico |
-| esptool | Only to flash a board, through its USB-C port. `chipsharp flash` runs it |
+| esptool | Only for `chipsharp flash --flasher esptool`, the fallback: `chipsharp flash` writes the board with ChipSharp's own flasher, `esp-rom` ([esp-rom](../tools/esp-rom.md)), which needs no tool |
 | Espressif's QEMU for RISC-V | Only for the QEMU tests: `qemu-system-riscv32` with the `esp32c3` machine and its ROM, `esp32c3-rom.bin`, from the archive the ESP32-C6's tests use, `qemu-riscv32-softmmu-esp_develop_9.2.2_20261109-x86_64-w64-mingw32.tar.xz` (`D:\Tools\esp-qemu\qemu\bin`). The tests find it there, or through `CHIPSHARP_ESP_QEMU` or the PATH. Without it, they are skipped and say why |
 | The USB driver | None to flash: Windows 10 and 11 take the chip's USB Serial/JTAG as a COM port |
 
@@ -82,9 +82,10 @@ Espressif's QEMU: [Setting up the tools](../tools/setup.md).
 
 - **In Wokwi.** Upload `Name.bin`, not the `.rom.bin`, on Wokwi's `board-esp32-c3-devkitm-1`: Wokwi puts it at
   `0x10000` behind ESP-IDF's bootloader. This has not been tried.
-- **On a board.** `chipsharp flash Name.dll -t esp32c3-supermini` runs `esptool --chip esp32c3 -b 460800 write-flash
-  0x0 Name.rom.bin` through the board's USB-C port. If esptool cannot connect, hold **BOOT**, press and release
-  **RST**, release **BOOT** (or hold BOOT while plugging the board in). This has not been tried.
+- **On a board.** `chipsharp flash Name.dll -t esp32c3-supermini` writes `Name.rom.bin` at `0x0` through the board's
+  USB-C port with ChipSharp's own flasher, `esp-rom` ([esp-rom](../tools/esp-rom.md)); `--flasher esptool` runs
+  `esptool --chip esp32c3 -b 460800 write-flash 0x0 Name.rom.bin` instead. If it cannot connect, hold **BOOT**,
+  press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in). This has not been tried.
 
 ## The ESP32-C3's pins
 
@@ -183,7 +184,8 @@ yet on a board.
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c3-supermini` in their folders, or flashed with
 `chipsharp flash ... -t esp32c3-supermini`. Each has a `README.md` with its wiring, a Wokwi circuit (not tried) and a
-`chipsim esp32c3` command. They are the ESP32-C6's eight on the SuperMini's pins.
+`chipsim esp32c3` command. Eight are the ESP32-C6's on the SuperMini's pins; the last three are the standard set's
+knob, shift register and boot count.
 
 | Example | What it does | ESP32-C3 (`.rom.bin`; instruction bus, data bus) |
 |---|---|---|
@@ -195,6 +197,9 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c3-supermini`
 | `esp32c3-servo` | A servo on GPIO 10, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB; 5.7 KB, 7.5 KB |
 | `esp32c3-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 8, SCL 9) | 25.4 KB; 21.8 KB, 25.8 KB + heap |
 | `esp32c3-lcd-traffic-light` | The Pico's LCD traffic light without its heartbeat (lights 0, 1, 3, button 2, 7-segment turn display): it takes all 13 pins | 20.6 KB; 15.8 KB, 21.9 KB + heap |
+| `esp32c3-adc-pwm` | A potentiometer on GPIO 3 (ADC1) sets an LED's brightness on GPIO 10 (PWM at 1 kHz); each 0.1 V on the console | 13.4 KB; 11.6 KB, 13.7 KB |
+| `esp32c3-spi-shift-register` | A 74HC595 on SPI (SCK 4, data 6, latch 7) counts 0-9 on a 7-segment digit | 5.8 KB; 4.4 KB, 6.1 KB |
+| `esp32c3-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 10.4 KB; 8.9 KB, 10.9 KB |
 
 ## The ESP32-C3 in chipsim
 

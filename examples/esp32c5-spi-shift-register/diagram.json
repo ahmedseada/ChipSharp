@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c5-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "serialInterface": "USB_SERIAL_JTAG"
+      }
+    },
+    {
+      "type": "wokwi-74hc595",
+      "id": "sr",
+      "top": -120,
+      "left": 200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-7segment",
+      "id": "digit",
+      "top": -140,
+      "left": 420,
+      "attrs": {
+        "common": "cathode",
+        "color": "red"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:9",
+      "sr:DS",
+      "green",
+      []
+    ],
+    [
+      "esp:8",
+      "sr:SHCP",
+      "blue",
+      []
+    ],
+    [
+      "esp:10",
+      "sr:STCP",
+      "orange",
+      []
+    ],
+    [
+      "sr:OE",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "sr:GND",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "sr:MR",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "sr:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "sr:Q0",
+      "digit:A",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q1",
+      "digit:B",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q2",
+      "digit:C",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q3",
+      "digit:D",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q4",
+      "digit:E",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q5",
+      "digit:F",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q6",
+      "digit:G",
+      "orange",
+      []
+    ],
+    [
+      "sr:Q7",
+      "digit:DP",
+      "orange",
+      []
+    ],
+    [
+      "digit:COM.1",
+      "esp:GND.4",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

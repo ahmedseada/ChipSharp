@@ -1624,6 +1624,11 @@
 
 **Examples and docs**
 
+- Wave 7, the ESP32-C3, C5 and C6: each gets `-adc-pwm` (a potentiometer sets an LED's brightness),
+  `-spi-shift-register` (a 74HC595 counting on a 7-segment digit) and `-storage` (a boot count kept with `Settings` in
+  the flash), each run in chipsim; `esp32c5mini-blink` blinks the ESP32-C5 Mini's own LED. Their READMEs now say
+  `chipsharp flash` writes with ChipSharp's own flasher (`esp-rom`, `--flasher esptool` the fallback), no longer that the
+  C3 and C6 SuperMinis are on order, and nine esp32c5-* READMEs have a section for the Mini.
 - Wave 7, the ARM boards: `bluepill-`, `blackpill-` and `nrf52840-` each get `-adc-pwm` (a knob sets an LED's
   brightness), `-spi-shift-register` (a 74HC595 counts 0 to 9) and `-storage` (a boot count kept with Settings);
   `h743-adc-pwm`, `h743-lcd-clock`, `h743-storage`, and `nucleo-h743zi2-blink`. Each README is the board's checklist; the

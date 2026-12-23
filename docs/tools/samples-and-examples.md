@@ -78,9 +78,10 @@ in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino N
 [Examples for the Nano](../targets/nano.md#examples-for-the-nano), the Padauk chips' (`padauk-*`: the blinks, the button, a PWM
 fade, a traffic light, each for every Padauk chip it fits) in [Examples for the PFS154](../targets/pfs154.md#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
 blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
-[Examples for the STM8S103 board](../targets/stm8s103.md#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the
+[Examples for the STM8S103 board](../targets/stm8s103.md#examples-for-the-stm8s103-board). The ESP32-C5's eleven (`esp32c5-*`: the blink, a button on the
 pin event, a serial prompt, a timer blink, a traffic light with classes, the Pico's LCD traffic light unchanged, a
-servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](../targets/esp32c5.md#examples-for-the-esp32-c5), the CH32V003's nine
+servo, a DS1307 and LCD clock, a knob that dims an LED, a 74HC595 counting on a 7-segment digit and a boot count kept
+in the flash; `esp32c5mini-blink` for the Mini's own LED) are in [Examples for the ESP32-C5](../targets/esp32c5.md#examples-for-the-esp32-c5), the CH32V003's nine
 (`ch32v003-blink`, `-button` on the pin event, `-timer-blink`, `-serial`, a prompt, `-clock`, `-traffic-light`,
 `-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 10.0 KB of flash, 44 to 100 bytes of SRAM) in
 [Examples for the CH32V003](../targets/ch32v003.md#examples-for-the-ch32v003), the ESP32's nine (`esp32-blink`, `-button` on the pin event,
