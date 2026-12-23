@@ -9,7 +9,7 @@ namespace ChipSharp.Tests.Pico;
 /// LIN on the Pico's UART (docs/hardware/uart.md, "Breaks"; docs/components/dmx-lin.md) in rp2040js: a commander's header
 /// made of Uart's own calls (a break of 13 bits at 19200 baud, 677 µs, a mark of at least 52, the sync byte 85 and the
 /// identifier with its parity bits) and a responder's answer read back with its enhanced checksum; and the example
-/// pico-lin on two simulated Picos on one wire (tools/rp2040-sim/two-chips.mjs --lin), the commander's LinCommander asking,
+/// pico-lin on two simulated Picos on one wire (chipsim two-chips --lin), the commander's LinCommander asking,
 /// the responder's LinResponder answering from the timer event, as its README runs it. Never on a real bus.
 /// </summary>
 public sealed partial class UartLinSimulatorTests : IDisposable

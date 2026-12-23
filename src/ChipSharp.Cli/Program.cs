@@ -84,11 +84,11 @@
 //                                 -t: the program for that bytecode, as with --engine interpreter
 //          --all                  with setup: every board's tools
 //          --check                with setup: only say where each tool is, or that it is missing, and the drivers
-//          --with-emulators       with setup: the emulators' tools too (Node.js for the simulators, Espressif's QEMU,
-//                                 Renode)
-//          --with-wifi            with setup: what a program that uses Wifi, Ble, EspNow, ThreadNetwork or Ethernet
-//                                 builds with too, on a board that builds one with ESP-IDF (ESP-IDF, its GCC, CMake,
-//                                 Ninja and a Python: about 0.8 GB)
+//          --with-emulators       with setup: the emulators' tools too (Arduino's AVR core for the AVR bootloader runs,
+//                                 Raspberry Pi's RP2350 boot ROM for chipsim rp2350, Espressif's QEMU, Renode)
+//          --with-wifi            with setup: what a program that uses Wifi, Ble, EspNow, ThreadNetwork, Zigbee or
+//                                 Ethernet builds with too, on a board that builds one with ESP-IDF (ESP-IDF, its GCC,
+//                                 CMake, Ninja and a Python: about 0.8 GB)
 //          --with-fallback        with setup: the outside tools the board's own flasher replaced too (probe-rs where
 //                                 the flasher is stlink), which flash --flasher <tool> runs instead
 //          --tools-dir <folder>   with setup: where the tools go (default: $env:CHIPSHARP_TOOLS, then
@@ -607,10 +607,11 @@ try
                   --all                   setup: every board's tools
                   --check                 setup: only say where each tool is, or that it is missing (exit code 1),
                                           and the drivers the board needs
-                  --with-emulators        setup: the emulators' tools too (Node.js, Espressif's QEMU, Renode)
-                  --with-wifi             setup: what a program that uses Wifi, Ble, EspNow, ThreadNetwork or
-                                          Ethernet builds with too, on a board that builds one with ESP-IDF (the
-                                          ESP32 family's): ESP-IDF and its tools, about 0.8 GB
+                  --with-emulators        setup: the emulators' tools too (Arduino's AVR core, the RP2350's boot ROM,
+                                          Espressif's QEMU, Renode)
+                  --with-wifi             setup: what a program that uses Wifi, Ble, EspNow, ThreadNetwork,
+                                          Zigbee or Ethernet builds with too, on a board that builds one with
+                                          ESP-IDF (the ESP32 family's): ESP-IDF and its tools, about 0.8 GB
                   --with-fallback         setup: the outside tools the board's own flasher replaced too (esptool
                                           where it is esp-rom), for flash --flasher <tool>
                   --tools-dir <folder>    setup: where the tools go (default: %LOCALAPPDATA%\ChipSharp\tools, or set

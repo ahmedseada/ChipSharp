@@ -26,7 +26,7 @@ cd examples\rp2350zero-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\Rp2350ZeroBlink.dll -t pico-plus2     # chipsharp-output\pico-plus2\Rp2350ZeroBlink.uf2
 chipsharp flash bin\Release\net10.0\Rp2350ZeroBlink.dll -t pico-plus2     # builds, then copies it to the drive RP2350
-node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\pico-plus2\Rp2350ZeroBlink.uf2 --ms 1200 --psram
+chipsim rp2350 chipsharp-output\pico-plus2\Rp2350ZeroBlink.uf2 --ms 1200 --psram
 ```
 
 A program that makes objects reports its heap in both places:
@@ -38,7 +38,8 @@ flash 13.1 KB of 16384 KB (0.1%), RAM 1.3 KB of 40 KB (stack 8 KB reserved), hea
 ## Setting up and flashing
 
 The same as the RP2350-Zero's ([Setting up for the RP2350](rp2350.md#setting-up-for-the-rp2350)): LLVM to build,
-nothing more to flash, Node.js for the simulator. To flash:
+nothing more to flash, and for the simulator chipsim, built with ChipSharp, with the RP2350's boot ROM ([In the
+simulator](#in-the-simulator)). To flash:
 
 - `chipsharp flash Name.dll -t pico-plus2` builds, then copies `Name.uf2` to the drive `RP2350`.
 - For the drive: hold **BOOT** while plugging the board in, or while pressing **RESET**.
@@ -132,7 +133,10 @@ SRAM keep the static fields (32 KB) and the stack (8 KB, SRAM8 and SRAM9, as on 
 
 ## In the simulator
 
-`tools/rp2350-sim/run.mjs` runs the board's programs in rp2350js, through the chip's own bootrom:
+`chipsim rp2350` runs the board's programs in chipsim, rp2350js ported to .NET, through the chip's own bootrom, which
+`chipsharp setup -t pico-plus2 --with-emulators` fetches (or the file `CHIPSHARP_RP2350_BOOTROM` names: [The RP2040 and
+RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)); `tools/rp2350-sim/run.mjs` runs them in
+rp2350js itself, in Node.js, with the same options and lines, the reference chipsim is checked against:
 
 - `--psram`: the board's PSRAM, checked (`tools/rp2350-sim/psram.mjs`). rp2350js has a PSRAM at `0x11000000`, but it
   answers whatever the program did. The model answers only once the bring-up is right: GPIO 47 as chip select 1, the

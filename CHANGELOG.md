@@ -124,14 +124,17 @@
   `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
   and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
   (docs/hardware/thread.md).
-- Zigbee, the radio network of many homes' lamps and sensors, on the PC (new): `Zigbee` makes the board one or more of its
-  standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
+- Zigbee, the radio network of many homes' lamps and sensors, on the ESP32-C6 and on the PC (new): `Zigbee` makes the board
+  one or more of its standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
   install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
-  values both ways. It runs on `-t host` and `host-c`, on Windows and on Linux, as a stand-in with a network that a script
-  plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a
-  Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
-  and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
-  that do not use it are unchanged (docs/hardware/zigbee.md).
+  values both ways. It runs on the ESP32-C6's radio through Espressif's Zigbee stack, which `chipsharp setup -t
+  esp32c6-supermini --with-wifi` now installs too, alone or beside `Wifi`, `Net` and `Ble`; and on `-t host` and `host-c`, on
+  Windows and on Linux, as a stand-in with a network that a script plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace
+  (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a Zigbee network. `chipsharp check` refuses it on
+  every other target, beside `ThreadNetwork` on a chip, for the interpreter and in an interrupt handler, and warns of an install
+  code written in the program and of a router in a program that uses Wi-Fi. A new example, `esp32c6-zigbee-light`: the board's
+  LED is a light in the home's network. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/zigbee.md).
 - Ethernet on the ESP32's own MAC (new, native Ethernet A): `ChipSharp.Hardware.Ethernet` (`Connect` with DHCP,
   `Connect(address, subnetMask, gateway, nameServer)` with a fixed address in W5500.UseAddress's order, `IsConnected`,
   `Address`, `Disconnect`), native-only, with `Net` unchanged over it, on two new boards: the WT32-ETH01 (`wt32-eth01`) and
@@ -146,7 +149,7 @@
 - ESP-IDF builds: an app bigger than its 1536 KB partition stops with a plain message in place of ESP-IDF's log: the
   sizes in KB, the target, what of ESP-IDF's the program uses that takes room (only what it uses), ESP-IDF's own line
   and the log's path. Setup's `--with-wifi` line, the help and ESP-IDF's not-found messages name every feature built with
-  ESP-IDF ("Wifi, Ble, EspNow, ThreadNetwork or Ethernet"), not "Wifi or Ble". On a test board of QEMU's network, a
+  ESP-IDF ("Wifi, Ble, EspNow, ThreadNetwork, Zigbee or Ethernet"), not "Wifi or Ble". On a test board of QEMU's network, a
   Disconnect and a Connect no longer lose frames (the MAC is started once; the images of real boards are unchanged).
   The lwIP port's PC test gets an address from a stand-in DHCP server, renews the lease and releases it.
 
@@ -1470,6 +1473,17 @@
   variables far in the frame. `chipsharp build` now looks for that in the assembly of every file it compiles for an AVR and
   puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
   built again (docs/targets/uno.md).
+- Fixed: on the AVR boards (the Uno, the Nano, the Pro Micro, the ATtiny85 and the others) a sum of `int`, `uint`, `long` or
+  `ulong` could come out wrong, without a message, in every version so far. Two forms are hit. Only one byte of a sum's upper
+  part is kept, and the other number is small, a `ushort` say: `high[i] = (byte)((total + more) >> 16)` was 2 too low
+  whenever the lower half carried. And a number is added whose lower 16 bits are a constant while its upper ones are not:
+  `x + ((high << 16) | 1488)` was 65536 too high or too low, always. LLVM 22 adds a constant by subtracting its negative there
+  and takes the borrow for the carry. `chipsharp build` now finds that in the assembly and puts it right, for 2 to 8 bytes of
+  flash where it is; every other program is the same. Programs built before should be built again (docs/targets/uno.md).
+- Fixed: on the AVR boards LLVM 22 can write an instruction with a constant for a register it does not take, in a method with
+  many variables, and then names another register without a word (1 of 487 generated programs, where it did no harm).
+  `chipsharp build` looks for those too, and for loads and stores out of reach, puts them right for 6 bytes, and stops with a
+  message that names the method where it cannot (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
   (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code.
   A struct of 32 bytes or more now goes by its address, as a copy of the caller's, which also takes much less flash (10.2 to
@@ -1496,12 +1510,14 @@
   `Handle` the next packet, or half of each, without a message. No release has this: only programs built from the repository
   between 22 December 2026 (commit b06b544f on the AVR boards, d342712e on the others) and this change, which should be built
   again if a handler writes such a struct (docs/language/interrupts.md).
-- A program that copies, passes or returns structs of 1 KB or more by value builds fast and small, on every chip and the PC:
-  such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
+- A program that copies, passes or returns structs of 128 bytes or more by value builds fast and small, on every chip and the
+  PC: such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
   of its bytes. One that passes and returns a struct of 4 KB took clang 65 to 77 s and 330 to 590 KB of code on the Pico, the
-  ESP32 and the ESP32-C3; now it takes 0.1 s and about 1 KB. The copies take about half the stack or less, so programs that stopped
-  with `Stack overflow.` run, and one that made Espressif's clang fail builds. What the stack check does not catch in such a
-  program is in docs/language/memory.md. Every other program is the same to the byte.
+  ESP32 and the ESP32-C3; now it takes 0.1 s and about 1 KB. One that passes a line of text of 128 bytes around takes 4.2 KB of
+  flash on the Pico, not 34. The copies take less stack in most programs, often half of it, so programs that stopped with
+  `Stack overflow.` run, and one that made Espressif's clang fail builds. About half the programs tried run longer, by 15 % on
+  average with 128 bytes, and a struct of nearly all zeros takes more flash and stack: docs/language/memory.md has the numbers,
+  what helps (`in` and `ref`), and what the stack check does not catch in such a program. Every other program is the same to the byte.
 - On the STM8S103 an array or a struct on the stack takes its room once, and one too big for the stack stops the program
   with `Stack overflow.`, the static fields as they were. The C for SDCC made the zeros of a `new byte[400]`, a
   `stackalloc` or a struct's `default` in a second copy on the stack, which the stack check did not count: beside 200

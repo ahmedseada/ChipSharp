@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The chipsim command: ChipSharp's own simulators of chips, for the test suite (in process) and on the command line:
        those the Node.js simulators do not have (the Padauk chips, the STM8S103, the Espressif chips, the CH32V003), and
-       the ones they have, ported to C# (the AVR chips from tools/avr-sim, the RP2040 from tools/rp2040-sim) -->
+       the ones they have, ported to C# (the AVR chips from tools/avr-sim, the RP2040 and RP2350 from tools/rp2040-sim
+       and tools/rp2350-sim) -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>chipsim</AssemblyName>

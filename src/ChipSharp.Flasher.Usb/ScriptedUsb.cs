@@ -32,6 +32,7 @@ public sealed partial class ScriptedUsbLink(UsbFound device, IEnumerable<UsbStep
 {
     private readonly List<UsbStep> _steps = [.. steps];
     private int _next;
+    private int _current;
 
     public UsbFound Device { get; } = device;
 
@@ -168,6 +169,7 @@ public sealed partial class ScriptedUsbLink(UsbFound device, IEnumerable<UsbStep
         }
 
         var step = _steps[_next];
+        _current = _next + 1;
         if (step is not T expected)
         {
             throw Mismatch(Describe(step), got);
@@ -185,8 +187,9 @@ public sealed partial class ScriptedUsbLink(UsbFound device, IEnumerable<UsbStep
         }
     }
 
+    /// <summary>The step being checked (<see cref="_current"/>, 1 for the first), whose transfer is not the one that came.</summary>
     private UsbScriptException Mismatch(string expected, string got) => new(string.Create(CultureInfo.InvariantCulture,
-        $"Step {_next + 1} of the script: expected {expected}\n  but came {got}"));
+        $"Step {_current} of the script: expected {expected}\n  but came {got}"));
 
     private static string Describe(UsbStep step) => step switch
     {

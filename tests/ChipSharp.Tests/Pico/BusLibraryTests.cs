@@ -55,16 +55,25 @@ public sealed class BusLibraryTests
                 "I2c.WriteUInt32LittleEndian(Int32 bus, Int32 address, Int32 register, UInt32 value)",
                 "Spi.Open(Int32 bus, Int32 sck, Int32 tx, Int32 rx, Int32 frequency, Int32 mode)",
                 "Spi.Read(Int32 bus, Span`1 data)", "Spi.ReadByte(Int32 bus)", "Spi.Transfer(Int32 bus, ReadOnlySpan`1 write, Span`1 read)",
-                "Spi.TransferByte(Int32 bus, Byte value)", "Spi.Write(Int32 bus, ReadOnlySpan`1 data)", "Spi.WriteByte(Int32 bus, Byte value)",
+                "Spi.TransferByte(Int32 bus, Byte value)",
+                "Spi.TransferFrames(Int32 bus, Int32 bits, ReadOnlySpan`1 write, Span`1 read, SpareBits spare)",
+                "Spi.Write(Int32 bus, ReadOnlySpan`1 data)", "Spi.WriteByte(Int32 bus, Byte value)",
+                // frames of 1 to 16 bits, all there already
+                "Spi.WriteFrames(Int32 bus, Int32 bits, ReadOnlySpan`1 frames)",
+                "Spi.WriteFrames(Int32 bus, Int32 bits, ReadOnlySpan`1 frames, SpareBits spare)",
             ],
             BusMethods.Select(m => $"{m.DeclaringType!.Name}.{m.Name}(" +
                     $"{string.Join(", ", m.GetParameters().Select(p => $"{p.ParameterType.Name} {p.Name}"))})")
                 .Order(StringComparer.Ordinal));
 
-        // spans of bytes only; I2C's transfers say whether the device answered, but the reads that give their value (a
-        // byte, 16 bits: -1 when nothing answered); the bytes they write are given as they are (params)
+        // spans of bytes only, but the frames' (ushort, a frame in its lowest bits); I2C's transfers say whether the device
+        // answered, but the reads that give their value (a byte, 16 bits: -1 when nothing answered); the bytes they write are
+        // given as they are (params), and so are the frames without a SpareBits after them
         Assert.All(BusMethods.SelectMany(m => m.GetParameters()).Where(p => p.ParameterType.IsGenericType),
-            p => Assert.Equal(typeof(byte), p.ParameterType.GetGenericArguments().Single()));
+            p => Assert.Equal(p.Member.Name.EndsWith("Frames", StringComparison.Ordinal) ? typeof(ushort) : typeof(byte),
+                p.ParameterType.GetGenericArguments().Single()));
+        Assert.Equal([true, false], BusMethods.Where(m => m.Name == "WriteFrames").OrderBy(m => m.GetParameters().Length)
+            .Select(m => m.GetParameters()[^1].IsDefined(typeof(System.Runtime.CompilerServices.ParamCollectionAttribute), false)));
         Assert.All(BusMethods.Where(m => m.DeclaringType == typeof(I2c) && m.Name is not ("Open" or "Scan" or "ReadByte"
                 or "ReadUInt16BigEndian" or "ReadUInt16LittleEndian")),
             m => Assert.Equal(typeof(bool), m.ReturnType));
@@ -79,6 +88,7 @@ public sealed class BusLibraryTests
     public void On_dotnet_every_method_says_it_runs_on_a_chip()
     {
         byte[] bytes = [1, 2];
+        ushort[] frames = [1, 2];
         (string Name, Action Call)[] calls =
         [
             ("I2c.Open", () => I2c.Open(0, 4, 5, 100_000)),
@@ -109,6 +119,9 @@ public sealed class BusLibraryTests
             ("Spi.WriteByte", () => Spi.WriteByte(0, 1)),
             ("Spi.ReadByte", () => Spi.ReadByte(0)),
             ("Spi.TransferByte", () => Spi.TransferByte(0, 1)),
+            ("Spi.WriteFrames", () => Spi.WriteFrames(0, 9, 1, 2)),
+            ("Spi.WriteFrames", () => Spi.WriteFrames(0, 12, frames, SpareBits.First)),
+            ("Spi.TransferFrames", () => Spi.TransferFrames(0, 9, frames, frames)),
         ];
 
         Assert.Equal(BusMethods.Count(), calls.Length);

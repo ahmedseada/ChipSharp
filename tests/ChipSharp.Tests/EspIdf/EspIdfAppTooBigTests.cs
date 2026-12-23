@@ -41,16 +41,18 @@ public sealed class EspIdfAppTooBigTests
             "'/builds/abc/build/chipsharp-build.log'.", EspIdfAppTooBig.Explain(Output, target, Log));
     }
 
-    [Fact]
-    public void A_program_with_one_feature_is_told_of_that_one_and_Windows_line_ends_are_read_too()
+    [Theory]
+    [InlineData("thread", "OpenThread and the 802.15.4 radio's driver (ThreadNetwork)")]
+    [InlineData("zigbee", "Espressif's Zigbee stack and the 802.15.4 radio's driver (Zigbee)")]
+    public void A_program_with_one_feature_is_told_of_that_one_and_Windows_line_ends_are_read_too(string feature, string told)
     {
-        var target = EspIdfBuild.On(Shipped.Load("esp32c6-supermini"), [EspIdfBuild.Thread]);
+        var target = EspIdfBuild.On(Shipped.Load("esp32c6-supermini"), [EspIdfBuild.Features.Single(one => one.Name == feature)]);
 
         var message = EspIdfAppTooBig.Explain(Output.Replace("\n", "\r\n", StringComparison.Ordinal), target, Log);
 
         Assert.NotNull(message);
-        Assert.Contains("on 'esp32c6-supermini'. Most of it is what the program uses of ESP-IDF: OpenThread and the 802.15.4 " +
-            "radio's driver (ThreadNetwork). Leave out", message, StringComparison.Ordinal);
+        Assert.Contains("on 'esp32c6-supermini'. Most of it is what the program uses of ESP-IDF: " +
+            told + ". Leave out", message, StringComparison.Ordinal);
         Assert.DoesNotContain("Wi-Fi", message, StringComparison.Ordinal);
     }
 

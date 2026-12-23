@@ -3,8 +3,11 @@
 // register numbers and opcodes ints); the module's Float64Array scratch is gone: readDouble and writeDouble put the
 // two halves together and apart by their bits (BitConverter), as the Float64Array does, and isSignNegative reads the
 // double's top bit; the DCP's arithmetic is JavaScript's (FpuHelpers.JsAdd, JsSub, JsMul, JsDiv, JsSqrt, JsFround, for
-// a NaN's bits), its NaN the literal JavaScript's (0x7ff8000000000000). Nothing else: the same decoding, the same
-// status bits, the same cycle counts.
+// a NaN's bits), its NaN the literal JavaScript's (0x7ff8000000000000). Since the core moved to CortexM/ in W6g (to be
+// shared with the ARMv7-M chips), it reaches these coprocessors through its chip (ICortexMChip's HasCoprocessor and
+// ExecuteCoprocessor, which IM33Chip answers): Has is execute-thumb32.ts's list of them (CP0, CP4, CP5, CP7), and the
+// chip, an IM33Chip, is passed to each function that reads core.chip in the TypeScript (its SIO, and its PPB's state
+// for a core, the DCP's and the RCP's). Nothing else: the same decoding, the same status bits, the same cycle counts.
 //
 // The MIT License (MIT)
 //
@@ -28,6 +31,8 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
+
+using ChipSharp.Simulators.CortexM;
 
 namespace ChipSharp.Simulators.Rp2350;
 
@@ -62,8 +67,14 @@ public static class Coprocessor
     private const int GPIOC_OP_SET = 2;
     private const int GPIOC_OP_CLR = 3;
 
+    /// <summary>
+    /// Whether <paramref name="coproc"/> is one of these coprocessors: execute-thumb32.ts's dispatchCoprocessor sends
+    /// CP0, CP4, CP5 and CP7 here.
+    /// </summary>
+    public static bool Has(uint coproc) => coproc == 0 || coproc == 4 || coproc == 5 || coproc == 7;
+
     /// <summary>Coprocessor dispatch entry point.</summary>
-    public static int CoprocessorExecute(CortexM33Core core, uint hw0, uint hw1)
+    public static int CoprocessorExecute(IM33Chip chip, CortexM33Core core, uint hw0, uint hw1)
     {
         var coproc = (int)((hw1 >> 8) & 0xf);
         // CPACR enable check: 2 bits per coprocessor; access=0 → NOCP UsageFault.
@@ -79,12 +90,12 @@ public static class Coprocessor
         switch (coproc)
         {
             case 0:
-                return Cp0Gpioc(core, hw0, hw1);
+                return Cp0Gpioc(chip, core, hw0, hw1);
             case 4:
             case 5:
-                return Cp45Dcp(core, hw0, hw1);
+                return Cp45Dcp(chip, core, hw0, hw1);
             case 7:
-                return Cp7Rcp(core, hw0, hw1);
+                return Cp7Rcp(chip, core, hw0, hw1);
             default:
                 return -1;
         }
@@ -135,18 +146,18 @@ public static class Coprocessor
         }
     }
 
-    private static uint GpiocRead(CortexM33Core core, int @base, bool hi)
+    private static uint GpiocRead(IM33Chip chip, CortexM33Core core, int @base, bool hi)
     {
         if (@base < 0)
         {
             return 0;
         }
 
-        return core.Chip.Sio.ReadUint32((uint)(@base + (hi ? 4 : 0)), core.CoreIndex);
+        return chip.Sio.ReadUint32((uint)(@base + (hi ? 4 : 0)), core.CoreIndex);
     }
 
     /// <summary>Apply op with value to the OUT or OE register at base (inputs are read-only).</summary>
-    private static void GpiocWrite(CortexM33Core core, int @base, bool hi, int op, uint value)
+    private static void GpiocWrite(IM33Chip chip, CortexM33Core core, int @base, bool hi, int op, uint value)
     {
         if (@base != GPIOC_SIO_OUT && @base != GPIOC_SIO_OE)
         {
@@ -169,18 +180,18 @@ public static class Coprocessor
                 break;
         }
 
-        core.Chip.Sio.WriteUint32((uint)offset, value, core.CoreIndex);
+        chip.Sio.WriteUint32((uint)offset, value, core.CoreIndex);
     }
 
     /// <summary>Apply op to a single pin (0..63) of the OUT or OE register at base.</summary>
-    private static void GpiocWriteBit(CortexM33Core core, int @base, uint pin, int op)
+    private static void GpiocWriteBit(IM33Chip chip, CortexM33Core core, int @base, uint pin, int op)
     {
         var index = (int)(pin & 0x3f);
         var hi = index >= 32;
-        GpiocWrite(core, @base, hi, op, 1u << (index & 31));
+        GpiocWrite(chip, core, @base, hi, op, 1u << (index & 31));
     }
 
-    private static int Cp0Gpioc(CortexM33Core core, uint hw0, uint hw1)
+    private static int Cp0Gpioc(IM33Chip chip, CortexM33Core core, uint hw0, uint hw1)
     {
         var regs = core.Regs;
         var hw0Hi = (hw0 >> 8) & 0xff;
@@ -196,8 +207,8 @@ public static class Coprocessor
             var rt2 = (int)(hw0 & 0xf);
             if (isRead)
             {
-                regs.R[rt] = GpiocRead(core, @base, false);
-                regs.R[rt2] = GpiocRead(core, @base, true);
+                regs.R[rt] = GpiocRead(chip, core, @base, false);
+                regs.R[rt2] = GpiocRead(chip, core, @base, true);
                 return 1;
             }
 
@@ -205,18 +216,18 @@ public static class Coprocessor
             var hi = regs.R[rt2];
             if (mcrrOpc1 <= 3)
             {
-                GpiocWrite(core, @base, false, mcrrOpc1, lo);
-                GpiocWrite(core, @base, true, mcrrOpc1, hi);
+                GpiocWrite(chip, core, @base, false, mcrrOpc1, lo);
+                GpiocWrite(chip, core, @base, true, mcrrOpc1, hi);
             }
             else if (mcrrOpc1 == 4)
             {
-                GpiocWriteBit(core, @base, lo, (hi & 1) != 0 ? GPIOC_OP_SET : GPIOC_OP_CLR);
+                GpiocWriteBit(chip, core, @base, lo, (hi & 1) != 0 ? GPIOC_OP_SET : GPIOC_OP_CLR);
             }
             else if (mcrrOpc1 <= 7)
             {
                 if ((hi & 1) != 0)
                 {
-                    GpiocWriteBit(core, @base, lo, mcrrOpc1 - 4);
+                    GpiocWriteBit(chip, core, @base, lo, mcrrOpc1 - 4);
                 }
             }
             else if (mcrrOpc1 <= 11)
@@ -224,7 +235,7 @@ public static class Coprocessor
                 // Rt2 selects the register; other indices are undefined
                 if (hi <= 1)
                 {
-                    GpiocWrite(core, @base, hi == 1, mcrrOpc1 - 8, lo);
+                    GpiocWrite(chip, core, @base, hi == 1, mcrrOpc1 - 8, lo);
                 }
             }
 
@@ -240,18 +251,18 @@ public static class Coprocessor
         var hiBank = (crm & 1) != 0;
         if (isRead)
         {
-            WriteMrcResult(core, rt, GpiocRead(core, @base, hiBank));
+            WriteMrcResult(core, rt, GpiocRead(chip, core, @base, hiBank));
             return 1;
         }
 
         var value = regs.R[rt];
         if (opc1 <= 3)
         {
-            GpiocWrite(core, @base, hiBank, opc1, value);
+            GpiocWrite(chip, core, @base, hiBank, opc1, value);
         }
         else if (opc1 >= 5)
         {
-            GpiocWriteBit(core, @base, value, opc1 - 4);
+            GpiocWriteBit(chip, core, @base, value, opc1 - 4);
         }
 
         return 1;
@@ -311,9 +322,9 @@ public static class Coprocessor
         st.DcpHalves[idx * 2 + 1] = (uint)(bits >> 32);
     }
 
-    private static int Cp45Dcp(CortexM33Core core, uint hw0, uint hw1)
+    private static int Cp45Dcp(IM33Chip chip, CortexM33Core core, uint hw0, uint hw1)
     {
-        var st = core.Ppb();
+        var st = chip.Ppb.CoreState[core.CoreIndex];
 
         if (IsMrcMcr(hw0, hw1))
         {
@@ -542,15 +553,15 @@ public static class Coprocessor
     // CP7 — Redundancy Coprocessor (RCP)
     // ============================================================================
 
-    private static int Cp7Rcp(CortexM33Core core, uint hw0, uint hw1)
+    private static int Cp7Rcp(IM33Chip chip, CortexM33Core core, uint hw0, uint hw1)
     {
-        var st = core.Ppb();
+        var st = chip.Ppb.CoreState[core.CoreIndex];
         var hw0Hi = (hw0 >> 8) & 0xff;
         var isMcrrMrrc = hw0Hi == 0xec || hw0Hi == 0xfc;
 
         if (isMcrrMrrc)
         {
-            return Cp7McrrMrrc(core, hw0, hw1);
+            return Cp7McrrMrrc(chip, core, hw0, hw1);
         }
 
         // MCR/MRC/CDP family (0xEE or 0xFE prefix).
@@ -668,7 +679,7 @@ public static class Coprocessor
         }
     }
 
-    private static int Cp7McrrMrrc(CortexM33Core core, uint hw0, uint hw1)
+    private static int Cp7McrrMrrc(IM33Chip chip, CortexM33Core core, uint hw0, uint hw1)
     {
         // L bit (hw0[4]): 0=MCRR (write), 1=MRRC (read). MRRC2 from CP7 is a NOP
         // per the reference (coprocessor.rs:676-679) — must not trigger rcp ops.
@@ -705,7 +716,7 @@ public static class Coprocessor
                 // the executing core. Initially the salt is invalid; rcp_salt_coreN
                 // writes a 64-bit value (Rt:Rt2) and marks it valid. Writing an
                 // already-valid salt is an anomaly that triggers an RCP fault (NMI).
-                var target = core.Chip.Ppb.CoreState[(int)(crm & 1)];
+                var target = chip.Ppb.CoreState[(int)(crm & 1)];
                 if (target.RcpSaltValid)
                 {
                     core.PendingFault = (int)Fault.Nmi;

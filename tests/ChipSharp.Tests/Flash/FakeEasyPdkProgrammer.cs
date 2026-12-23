@@ -12,7 +12,9 @@ namespace ChipSharp.Tests.Flash;
 /// scrambles them (the PMS150G), moves their bits on the lines as chipsim's socket does (<see cref="PadaukScrambling"/>,
 /// the simulator's own reading of the table, not the flasher's <see cref="PdkScramble"/>): a read sends the chip's word,
 /// a write takes it. A write is refused (0xFFFD, nothing written) when its VDD is above the firmware's limit: 6.0 V, or
-/// <see cref="Pms150gVddMillivolts"/> for a payload that names the PMS150G (PdkSharp's Padauk.IsPms150g).
+/// <see cref="Pms150gVddMillivolts"/> for a payload that names the PMS150G (PdkSharp's Padauk.IsPms150g). A flash chip's
+/// erase ('E') blanks its words (or gives <see cref="EraseResult"/>, or leaves <see cref="StuckWords"/>); 'X' runs the chip,
+/// whose serial bytes then go both ways in 'D' frames (<see cref="FromChip"/>, <see cref="ChipReceived"/>) until 'Q'.
 /// </summary>
 internal sealed class FakeEasyPdkProgrammer : IEasyPdkLink
 {
@@ -52,6 +54,24 @@ internal sealed class FakeEasyPdkProgrammer : IEasyPdkLink
     /// <summary>True once the link was disposed.</summary>
     public bool Disposed { get; private set; }
 
+    /// <summary>'E''s result instead of the chip's own erase (0xFFFE: the erase's voltages not reached; nothing erased).</summary>
+    public ushort? EraseResult { get; set; }
+
+    /// <summary>Words the erase leaves as they were (a worn chip): word index, then its value.</summary>
+    public Dictionary<int, ushort> StuckWords { get; } = [];
+
+    /// <summary>True while the chip runs ('X' answered, until 'Q'): its serial port's bytes go both ways in 'D' frames.</summary>
+    public bool Running { get; private set; }
+
+    /// <summary>What the running chip got from the PC, in the 'D' frames the PC sent, in order.</summary>
+    public List<byte> ChipReceived { get; } = [];
+
+    /// <summary>Called with each 'D' frame's bytes the PC sends to the running chip.</summary>
+    public Action<byte[]>? ChipGot { get; set; }
+
+    /// <summary>The running chip's serial bytes, sent to the PC in a 'D' frame (the programmer's u16 length).</summary>
+    public void FromChip(byte[] bytes) => Frame('D', bytes);
+
     public void Write(ReadOnlySpan<byte> bytes)
     {
         _in.AddRange(bytes.ToArray());
@@ -80,6 +100,14 @@ internal sealed class FakeEasyPdkProgrammer : IEasyPdkLink
 
     private void Answer(char command, byte[] payload)
     {
+        if (command == 'D')
+        {
+            // the running chip's serial port: no answer comes
+            ChipReceived.AddRange(payload);
+            ChipGot?.Invoke(payload);
+            return;
+        }
+
         if (Refuse.Contains(command))
         {
             Frame('E', []);
@@ -120,7 +148,22 @@ internal sealed class FakeEasyPdkProgrammer : IEasyPdkLink
                 Result(Verify(payload));
                 break;
             case 'E':
+                if (EraseResult is { } erase)
+                {
+                    Result(erase);
+                    break;
+                }
+
                 Result(Chip is { Otp: false } flash && U16(payload, 0) == flash.Id ? flash.Erase() : (ushort)0xFFFF);
+                foreach (var (word, value) in StuckWords)
+                {
+                    Chip!.Words[word] = value;
+                }
+
+                break;
+            case 'X':
+                Running = true;
+                Frame('A', []);
                 break;
             case 'C':
                 if (Calibration is not { } calibration)
@@ -135,6 +178,7 @@ internal sealed class FakeEasyPdkProgrammer : IEasyPdkLink
                 Frame('A', answer);
                 break;
             case 'Q':
+                Running = false;
                 Frame('A', []);
                 break;
             default:

@@ -65,8 +65,9 @@
   // <board> --with-wifi: what a program that uses Wifi or Net builds with (setup/tools.json's ids): ESP-IDF, its GCC for the
   // RISC-V chips (one riscv32-esp-elf-gcc for all of them: src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs, the block's
   // "compiler"), CMake, Ninja, its Python, and esptool, which ESP-IDF's build runs to make the images (ESPTOOL_WRAPPER:
-  // src/ChipSharp.Toolchain.EspIdf/EspIdfToolchain.cs) and which the board lists only as its flasher's fallback
-  "tools": { "emulate": ["esp-qemu"], "wifi": ["esp-idf", "riscv32-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"] },
+  // src/ChipSharp.Toolchain.EspIdf/EspIdfToolchain.cs) and which the board lists only as its flasher's fallback; and
+  // esp-zigbee-lib, Espressif's Zigbee stack for the chip's radio, which a program that uses Zigbee links
+  "tools": { "emulate": ["esp-qemu"], "wifi": ["esp-idf", "riscv32-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool", "esp-zigbee-lib"] },
   "march": "rv32imac_zicsr_zifencei",
   "memory": {
     // HP SRAM is 512 KB, 0x40800000-0x4087ffff, on the instruction and the data bus at the same addresses (soc.h:
@@ -210,6 +211,12 @@
   //     (src/ChipSharp.Runtime.EspIdf/espidf_thread.c, sdkconfig.thread, under src/ChipSharp.Runtime.Shared/
   //     chipsharp_thread_openthread.c). It shares the one 2.4 GHz radio with Wi-Fi and Bluetooth LE in time
   //     (docs/en/api-guides/coexist.rst has what works beside what). Not yet tried on a real board.
+  //   Zigbee ("zigbee", among the capabilities): a program that uses ChipSharp.Hardware.Zigbee is built with ESP-IDF too, on
+  //     the same radio, under Espressif's Zigbee stack, which is not part of ESP-IDF: esp-zigbee-lib 2.1.1 of Espressif's
+  //     component registry (setup/tools.json; its lib/esp32c6 has the chip's archives), whose task runs at priority 6 too
+  //     (src/ChipSharp.Runtime.EspIdf/espidf_zigbee.c, sdkconfig.zigbee, under src/ChipSharp.Runtime.Shared/
+  //     chipsharp_zigbee.c). It shares the radio with Wi-Fi and Bluetooth LE as Thread does, and one program cannot have
+  //     both Thread and Zigbee. Not yet tried on a real board.
   // The boards that inherit this chip share the block.
   "espIdf": {
     "target": "esp32c6",
@@ -221,7 +228,7 @@
     "clockHz": 160000000,
     "core": 0, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "net": true, "thread": true, "uartLine": false, "can": 0 },
+    "capabilities": { "wifi": true, "net": true, "thread": true, "zigbee": true, "uartLine": false, "can": 0 },
     "ble": { "roles": ["beacon", "peripheral", "serial"], "stackServices": { "1800": "Generic Access", "1801": "Generic Attribute" } }
   },
   "pinFunctions": {

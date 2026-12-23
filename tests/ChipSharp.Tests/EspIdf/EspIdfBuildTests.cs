@@ -26,9 +26,9 @@ public sealed class EspIdfBuildTests : IDisposable
     public void The_features_are_Wifi_Ble_Net_AccessPoint_and_EspNow_and_Wifis_names_are_the_contracts_and_the_hardware_class()
     {
         // Wifi (wave 1), Ble (Bluetooth LE step 7, NimBLE), Net (networking, over lwIP), and the access point and ESP-NOW
-        // (networking's N5b, merge 9a1d20f), Thread, and Ethernet (native Ethernet A), in the build's order
+        // (networking's N5b, merge 9a1d20f), Thread, Zigbee, and Ethernet (native Ethernet A), in the build's order
         Assert.Equal([EspIdfBuild.Wifi, EspIdfBuild.Ble, EspIdfBuild.Net, EspIdfBuild.AccessPoint, EspIdfBuild.EspNow,
-            EspIdfBuild.Thread, EspIdfBuild.Ethernet], EspIdfBuild.Features);
+            EspIdfBuild.Thread, EspIdfBuild.Zigbee, EspIdfBuild.Ethernet], EspIdfBuild.Features);
         var wifi = EspIdfBuild.Wifi;
 
         Assert.Equal(("wifi", "ChipSharp.Runtime.Wifi", "ChipSharp.Hardware.Wifi"), (wifi.Name, wifi.FunctionPrefix, wifi.HardwareClass));

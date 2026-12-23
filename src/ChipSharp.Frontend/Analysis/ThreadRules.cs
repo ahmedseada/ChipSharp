@@ -26,7 +26,7 @@ namespace ChipSharp.Frontend.Analysis;
 /// </summary>
 internal static class ThreadRules
 {
-    private const string ThreadNetwork = "ChipSharp.Hardware.ThreadNetwork";
+    internal const string ThreadNetwork = "ChipSharp.Hardware.ThreadNetwork";
 
     /// <summary>The capability of a target whose runtime has the contract's Thread functions.</summary>
     private const string Capability = "thread";
@@ -67,51 +67,8 @@ internal static class ThreadRules
     /// docs/en/api-guides/coexist.rst has a Wi-Fi station beside a Thread router as "supported but the performance is unstable",
     /// a Wi-Fi access point beside one as not supported, and an end device beside a station as stable.
     /// </summary>
-    public static IReadOnlyList<Note> RoutersBesideWifi(TargetDescription? target, IReadOnlyList<IlMethod> methods)
-    {
-        var own = methods.Where(method => !LibrarySubstitutes.Defines(method)).ToList();
-        if (target is null || !EspIdfBuild.Available(target) || !EspIdfRules.Lets(target, EspIdfBuild.Thread)
-            || !own.Any(method => Calls(method).Any(call => WifiClasses.Contains(call.Type))))
-        {
-            return [];
-        }
-
-        var warnings = new List<Note>();
-        foreach (var method in own)
-        {
-            var instructions = method.Body?.Instructions ?? [];
-            HashSet<int>? branches = null;
-            foreach (var (at, type, member) in Calls(method))
-            {
-                var role = member switch { "Join" => 0, "JoinWithCode" => 1, _ => -1 };
-                if (type == ThreadNetwork && (member == "Create" || (role >= 0 && SerialAnalogRules.ConstantArgument(method,
-                        instructions, at, role, branches ??= SerialAnalogRules.BranchTargets(instructions)) == Router)))
-                {
-                    warnings.Add(new Note(method, instructions[at], RouterBesideWifi));
-                }
-            }
-        }
-
-        return warnings;
-    }
-
-    /// <summary>ThreadRole.Router.</summary>
-    private const int Router = 2;
-
-    /// <summary>The classes that run the Wi-Fi radio.</summary>
-    private static readonly HashSet<string> WifiClasses =
-        [.. EspIdfBuild.Features.Where(feature => feature.UsesWifiRadio).SelectMany(feature => feature.HardwareClasses)];
-
-    /// <summary>The methods <paramref name="method"/> calls: each call's place, the callee's class and its name.</summary>
-    private static IEnumerable<(int At, string Type, string Member)> Calls(IlMethod method) =>
-        (method.Body?.Instructions ?? []).Select((instruction, at) => (instruction, at)).Where(place => place.instruction is
-        {
-            OpCode: IlOpCode.Call, Operand: IlMethodOperand { Method.DeclaringType: IlNamedType },
-        }).Select(place =>
-        {
-            var callee = ((IlMethodOperand)place.instruction.Operand!).Method;
-            return (place.at, ((IlNamedType)callee.DeclaringType!).FullName, callee.Name);
-        });
+    public static IReadOnlyList<Note> RoutersBesideWifi(TargetDescription? target, IReadOnlyList<IlMethod> methods) =>
+        RouterRules.BesideWifi(target, methods, EspIdfBuild.Thread, ThreadNetwork, "Create", RouterBesideWifi);
 
     private static readonly Difference RouterBesideWifi = new("ThreadNetwork as a router",
         "this board is a router of its Thread network in a program that uses Wi-Fi too, and loses the network's messages while " +

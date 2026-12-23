@@ -7,7 +7,10 @@
 // to the alarm; the Timer32PeriodicAlarm writes its console.warn to the chip's ConsoleWarn; no save-state code
 // (transferState). readUint32ViaCore and writeUint32ViaCore can be replaced by the harness (BasePeripheral's
 // ReplacedReadUint32ViaCore and ReplacedWriteUint32ViaCore), as run.mjs's and two-chips.mjs's fixSystemRegisters
-// replace them. Nothing else.
+// replace them. In W6g, when the core moved to CortexM/ to be shared with the ARMv7-M chips, M33CoreState was split:
+// the fields the core reads and writes (the NVIC, the pending system exceptions, VTOR, the SCB, the FPU's context) went
+// to CortexM/CortexMCoreState.cs, which M33CoreState derives from, keeping here the DCP's, the RCP's, the MPU's, the
+// SAU's and SysTick's. Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -32,6 +35,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2;
 
 namespace ChipSharp.Simulators.Rp2350;
@@ -48,60 +52,17 @@ public sealed class RegionPair
 /// Per-core PPB state visible to the Cortex-M33Core via the chip's ppb field.
 /// Defined here (not on the core itself) to keep the chip-level MMIO routing
 /// in one place; the core reaches it via `chip.ppb.coreState[coreIndex]`.
+/// The NVIC, the SCB and the FPU's context are <see cref="CortexMCoreState"/>'s, which the core reads and writes; this
+/// class adds the RP2350's coprocessors' state, the MPU, the SAU and SysTick.
 /// </summary>
-public sealed class M33CoreState
+public sealed class M33CoreState : CortexMCoreState
 {
     public M33CoreState(Timer32 systickTimer, Timer32PeriodicAlarm systickAlarm)
+        : base(RPPPB2350.NUM_EXTERNAL_IRQS)
     {
         SystickTimer = systickTimer;
         SystickAlarm = systickAlarm;
     }
-
-    // NVIC pending/enable/active bitmasks — 2 banks × 32 bits = 64 (52 used).
-    public uint[] NvicPending { get; } = new uint[2];
-
-    public uint[] NvicEnabled { get; } = new uint[2];
-
-    public uint[] NvicActive { get; } = new uint[2];
-
-    // Per-IRQ priority (4 bits each, top nibble of byte per ARMv8-M).
-    public byte[] NvicPriority { get; } = new byte[RPPPB2350.NUM_EXTERNAL_IRQS];
-
-    // System exception pending flags.
-    public bool PendingNMI { get; set; }
-
-    public bool PendingPendSV { get; set; }
-
-    public bool PendingSystick { get; set; }
-
-    // VTOR (secure alias only in v1).
-    public uint Vtor { get; set; }
-
-    // SCB scratch for AIRCR / SCR / CCR / SHCSR / CFSR / HFSR / CPACR.
-    public uint Aircr { get; set; }
-
-    public uint Scr { get; set; }
-
-    public uint Ccr { get; set; }
-
-    public uint Shcsr { get; set; }
-
-    public uint Cfsr { get; set; }
-
-    public uint Hfsr { get; set; }
-
-    public uint Cpacr { get; set; }
-
-    public uint Shpr2 { get; set; }
-
-    public uint Shpr3 { get; set; }
-
-    // Floating-point context registers.
-    public uint Fpccr { get; set; }
-
-    public uint Fpcar { get; set; }
-
-    public uint Fpdscr { get; set; }
 
     // DCP (double-precision coprocessor): 8 doubles × 2 u32 halves.
     public uint[] DcpHalves { get; } = new uint[16];

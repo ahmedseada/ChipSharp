@@ -6,8 +6,8 @@ namespace ChipSharp.Library;
 /// (<see cref="ChipRuntime"/>): an install code as its bytes (the text's hex digits are read and written here), the address as
 /// two numbers. What a person typed is no mistake of the program's: text that is no code goes over as 0 bytes, which the
 /// runtime answers with the error. The runtime's side is the shared core (src/ChipSharp.Runtime.Shared/chipsharp_zigbee.c)
-/// over a target's radio, so far the PC's stand-in ("zigbee": true in host.json:
-/// src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c).
+/// over a target's radio: the ESP32-C6's (src/ChipSharp.Runtime.EspIdf/espidf_zigbee.c), and the PC's stand-in ("zigbee": true
+/// in host.json: src/ChipSharp.Runtime.Windows/chipsharp_zigbee_windows.c).
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.Zigbee))]
 internal static class Zigbee

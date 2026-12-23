@@ -91,10 +91,10 @@ public sealed class UnoProgramTests : IDisposable
     /// <summary>
     /// Programs of twelve large functions with loops of bytes, shorts and ints, called from one loop
     /// (<see cref="NarrowingPrograms.Random"/>), narrowed and not: LLVM 22 inlined them into one function of thousands
-    /// of instructions and got its register pairs wrong (a stale byte spilled as if it held nothing), and printed wrong
-    /// numbers for these four seeds and 26 more of 56; Random24's was a function of its own, which machine-sink moved
-    /// code in. Each large function with a loop stays out of line now (LlvmAvrCalls), and the target turns machine-sink
-    /// off.
+    /// of instructions and lost products in r0 there, and printed wrong numbers for these four seeds and 26 more of 56;
+    /// Random24's was a function of its own, which machine-sink moved code in. The build puts such products right now
+    /// (AvrProducts); and each large function with a loop stays out of line (LlvmAvrCalls), and the target turns
+    /// machine-sink off, so that there are few.
     /// </summary>
     [AvrSimulatorTheory]
     [InlineData(24, true)]

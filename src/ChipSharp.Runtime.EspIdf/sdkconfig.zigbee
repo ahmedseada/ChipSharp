@@ -1,0 +1,7 @@
+# The sdkconfig lines of a program that uses Zigbee in an ESP-IDF build, after the runtime's own
+# (src/ChipSharp.Runtime.EspIdf/EspIdfZigbeeRuntime.cs): the chip's IEEE 802.15.4 radio, and what Espressif's Zigbee stack
+# needs of mbedTLS (its own Kconfig selects the two: esp-zigbee-lib 2.1.1's Kconfig, ZB_ENABLED). Names and defaults are ESP-IDF
+# v6.1.1's components/ieee802154/Kconfig and components/mbedtls/Kconfig; all three are y by default, written out.
+CONFIG_IEEE802154_ENABLED=y
+CONFIG_MBEDTLS_AES_C=y
+CONFIG_MBEDTLS_CCM_C=y

@@ -20,8 +20,8 @@ internal enum WaitKind
 /// window). The runtime's waits (<see cref="WaitKindOf"/>) are counted apart, each from its entry to its return with all
 /// it calls (the clock it reads, the interrupts it turns off and on): its return is the first instruction outside it
 /// with the stack pointer back where it was at its entry, or above. Made in process for chipsim (as its
-/// <see cref="ICycleProfiler"/>), or read from the JSON the Node.js simulators write (tools/rp2040-sim/profile.mjs, which
-/// does the same).
+/// <see cref="ICycleProfiler"/>), or read from the JSON tools/rp2040-sim/profile.mjs writes, which does the same (chipsim's
+/// RP2040 writes it as profile.mjs does; avr8js's run.mjs in Node.js).
 /// </summary>
 internal sealed partial class CycleProfile : ICycleProfiler
 {

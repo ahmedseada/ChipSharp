@@ -22,6 +22,8 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// <item>The Python ESP-IDF's build runs (kconfgen, ldgen, esptool's elf2image, esp_idf_size): the tools folder's
 /// python_env\idf&lt;major&gt;.&lt;minor&gt;_py*_env (ESP-IDF's install.ps1 makes it), else <c>chipsharp setup</c>'s
 /// <see cref="PythonTool"/> (a portable CPython with setup/esp-idf-python.txt's packages in it).</item>
+/// <item>For a program that uses Zigbee alone, Espressif's Zigbee stack (<see cref="FindZigbee"/>), which is not part of
+/// ESP-IDF: <see cref="ZigbeeVariable"/>'s folder, else <c>chipsharp setup</c>'s (<see cref="ZigbeeTool"/>).</item>
 /// </list>
 /// </summary>
 /// <param name="Idf">ESP-IDF's folder (IDF_PATH): it has tools/idf.py and tools/cmake/project.cmake.</param>
@@ -42,9 +44,9 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     /// <summary>
     /// What a program uses for ChipSharp to build it with ESP-IDF, as setup's line and these messages say it: the classes
     /// of ChipSharp.Hardware whose program is an ESP-IDF app (ChipSharp.Abstractions' EspIdfBuild.Features: Wifi and
-    /// WifiAccessPoint, Ble and BleSerial, EspNow, ThreadNetwork, the ESP32's Ethernet; Net goes with one of them).
+    /// WifiAccessPoint, Ble and BleSerial, EspNow, ThreadNetwork, Zigbee, the ESP32's Ethernet; Net goes with one of them).
     /// </summary>
-    public const string Uses = "Wifi, Ble, EspNow, ThreadNetwork or Ethernet";
+    public const string Uses = "Wifi, Ble, EspNow, ThreadNetwork, Zigbee or Ethernet";
 
     /// <summary>The Xtensa GCC's id in setup/tools.json (ESP-IDF's own name of it, xtensa-esp-elf).</summary>
     public const string CompilerTool = "xtensa-esp-elf";
@@ -65,6 +67,12 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     /// <summary>The Python's id in setup/tools.json: a portable CPython with the packages ESP-IDF's build imports.</summary>
     public const string PythonTool = "esp-idf-python";
 
+    /// <summary>The Zigbee stack's id in setup/tools.json: the compiled archives and headers a Zigbee program links.</summary>
+    public const string ZigbeeTool = EspIdfBuild.ZigbeeComponent;
+
+    /// <summary>The environment variable that names the Zigbee stack's folder, the one with include/esp_zigbee.h.</summary>
+    public const string ZigbeeVariable = "CHIPSHARP_ESP_ZIGBEE";
+
     /// <summary>The environment variable that names an ESP-IDF tools folder (IDF_TOOLS_PATH's layout).</summary>
     public const string ToolsVariable = "CHIPSHARP_ESP_IDF_TOOLS";
 
@@ -74,9 +82,10 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     /// <summary>
     /// The tools an ESP-IDF build runs that this class finds (<see cref="Where"/>), in order: <c>chipsharp setup -t
     /// &lt;board&gt; --with-wifi</c> installs those of them its chip file's <c>"tools.wifi"</c> names (the Xtensa GCC or the
-    /// RISC-V one), with esptool.
+    /// RISC-V one; the Zigbee stack for a chip that has its radio), with esptool.
     /// </summary>
-    public static IReadOnlyList<string> SetupTools { get; } = [IdfTool, CompilerTool, RiscvCompilerTool, CmakeTool, NinjaTool, PythonTool];
+    public static IReadOnlyList<string> SetupTools { get; } =
+        [IdfTool, CompilerTool, RiscvCompilerTool, CmakeTool, NinjaTool, PythonTool, ZigbeeTool];
 
     /// <summary>
     /// The GCC <paramref name="target"/>'s ESP-IDF build compiles and links with: its chip file's <c>"espIdf.compiler"</c>
@@ -127,6 +136,11 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(environment);
+        if (id == ZigbeeTool)
+        {
+            return FindZigbee(target, environment);
+        }
+
         var idf = FindIdf(target, environment);
         if (id == IdfTool)
         {
@@ -223,6 +237,49 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
 
         throw new ChipSharpException($"ESP-IDF was not found ({string.Join(", ", places)}). A program that uses {Uses} on " +
             $"'{target.Name}' is built with ESP-IDF {target.Setting("espIdf.version")}: {Setup(target)}.");
+    }
+
+    /// <summary>
+    /// The folder of Espressif's Zigbee stack, which a program that uses Zigbee links: <see cref="ZigbeeVariable"/>'s, else
+    /// <c>chipsharp setup</c>'s.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It is in neither place, or has no archives for <paramref name="target"/>'s chip.</exception>
+    public static string FindZigbee(TargetDescription target, Func<string, string?> environment)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(environment);
+        var chip = Required(target, "espIdf.target");
+        bool Has(string folder) => File.Exists(Path.Combine(folder, "include", "esp_zigbee.h"))
+            && Directory.Exists(Path.Combine(folder, "lib", chip));
+
+        var places = new List<string>();
+        if (environment(ZigbeeVariable) is { } value && !string.IsNullOrWhiteSpace(value))
+        {
+            var set = Path.GetFullPath(value.Trim().Trim('"'));
+            return Has(set)
+                ? set
+                : throw new ChipSharpException($"Espressif's Zigbee stack was not found at '{set}' (set by the environment variable " +
+                    $"{ZigbeeVariable}): it is the folder of {ZigbeeTool}, the one with {Path.Combine("include", "esp_zigbee.h")} and " +
+                    $"{Path.Combine("lib", chip)}.");
+        }
+
+        places.Add($"{ZigbeeVariable} is not set");
+        if (InstalledTools.Find(ZigbeeTool, environment) is { } installed)
+        {
+            if (Has(installed.Folder))
+            {
+                return installed.Folder;
+            }
+
+            places.Add($"'{installed.Folder}' has no {Path.Combine("lib", chip)}");
+        }
+        else if (InstalledTools.Place(ZigbeeTool, environment) is { } inTools)
+        {
+            places.Add($"looked in {inTools}");
+        }
+
+        throw new ChipSharpException($"{Name(ZigbeeTool)} was not found ({string.Join(", ", places)}). A program that uses Zigbee " +
+            $"on '{target.Name}' is built with it: {Setup(target)}.");
     }
 
     /// <summary>ESP-IDF's version, "6.1.1", from its tools/cmake/version.cmake (IDF_VERSION_MAJOR, _MINOR, _PATCH).</summary>
@@ -386,6 +443,7 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
         RiscvCompilerTool => "Espressif's GCC for RISC-V (riscv32-esp-elf)",
         CmakeTool => "CMake",
         NinjaTool => "Ninja",
+        ZigbeeTool => "Espressif's Zigbee stack (esp-zigbee-lib)",
         _ => id,
     };
 

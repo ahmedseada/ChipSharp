@@ -9,9 +9,10 @@ namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
 /// <c>chipsharp check</c> on a program that uses ChipSharp.Hardware's Zigbee: the PC lets it use every member, on Windows and
-/// on Linux (<c>"zigbee": true</c> in host.json, the stand-in of <see cref="ZigbeeHostTests"/>); every other target refuses it
-/// with its reason (the ESP32-C6 too, until its radio is driven); a build for the interpreter and an interrupt handler refuse
-/// it; and an install code written in the program gets a warning, which does not repeat it.
+/// on Linux (<c>"zigbee": true</c> in host.json, the stand-in of <see cref="ZigbeeHostTests"/>), and so does the ESP32-C6, whose
+/// ESP-IDF build has Espressif's Zigbee stack; every other target refuses it with its reason; a build for the interpreter and an
+/// interrupt handler refuse it; the C6 refuses it beside Thread, which wants the same radio; an install code written in the
+/// program gets a warning, which does not repeat it; and so does a router on the C6 in a program that uses Wi-Fi.
 /// </summary>
 public sealed class ZigbeeCheckTests
 {
@@ -87,7 +88,8 @@ public sealed class ZigbeeCheckTests
     }
 
     [Theory]
-    [InlineData("esp32c6-supermini")]
+    [InlineData("esp32c5-devkitc")]
+    [InlineData("esp32c3-supermini")]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32-devkitc")]
     [InlineData("nrf52840-supermini")]
@@ -115,7 +117,59 @@ public sealed class ZigbeeCheckTests
         var line = Assert.Single(analysis.Groups).Line;
         Assert.StartsWith("ChipSharp.Hardware.Zigbee needs an IEEE 802.15.4 radio that ChipSharp drives, and the target " +
             $"'{target}' has none: 2 places in Program.Main", line);
+        Assert.Contains("(-t esp32c6-supermini)", line, StringComparison.Ordinal);
         Assert.Contains("(-t host)", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_ESP32_C6_lets_a_program_use_every_member()
+    {
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load("esp32c6-supermini"));
+
+        Assert.True(analysis.IsSupported, analysis.Summary);
+        Assert.Empty(analysis.Warnings);
+    }
+
+    [Fact]
+    public void Zigbee_and_Thread_in_one_program_are_refused_on_the_ESP32_C6_whose_one_radio_is_in_one_network()
+    {
+        var program = InterruptCheckTests.Load(Program("", "Zigbee.AddDevice(ZigbeeDevice.Outlet); Zigbee.Join(); ThreadNetwork.Join();"));
+
+        var analysis = WholeProgramPass.Check(program, Targets.Load("esp32c6-supermini"));
+
+        Assert.False(analysis.IsSupported);
+        Assert.StartsWith("ChipSharp.Hardware.Zigbee and ThreadNetwork need the same radio, and 'esp32c6-supermini' has one, which " +
+            "is in one network: 2 places in Program.Main", Assert.Single(analysis.Groups).Line);
+
+        // the PC's stand-ins share nothing
+        Assert.True(WholeProgramPass.Check(program, Targets.Load("host")).IsSupported);
+    }
+
+    [Theory]
+    [InlineData("Zigbee.Join(ZigbeeRole.Router);", "Wifi.Disconnect();", true)]
+    [InlineData("Zigbee.JoinWithCode(Console.ReadLine(), ZigbeeRole.Router);", "Wifi.Disconnect();", true)]
+    [InlineData("Zigbee.Join(ZigbeeRole.Router, 1000);", "Wifi.Disconnect(); BleSerial.Open(\"ChipSharp\");", true)]
+    // an end device, a router without Wi-Fi, and one beside Bluetooth LE
+    [InlineData("Zigbee.Join();", "Wifi.Disconnect();", false)]
+    [InlineData("Zigbee.Join(ZigbeeRole.Router);", "", false)]
+    [InlineData("Zigbee.Join(ZigbeeRole.Router);", "BleSerial.Open(\"ChipSharp\");", false)]
+    public void On_the_ESP32_C6_a_router_in_a_program_that_uses_Wifi_gets_a_warning(string zigbee, string others, bool warned)
+    {
+        var program = InterruptCheckTests.Load(Program("", $"{zigbee} {others}"));
+
+        var analysis = WholeProgramPass.Check(program, Targets.Load("esp32c6-supermini"));
+
+        Assert.True(analysis.IsSupported, analysis.Summary);         // a warning: the program still builds
+        if (warned)
+        {
+            Assert.StartsWith("this board is a router of its Zigbee network in a program that uses Wi-Fi too, and loses the " +
+                "network's messages while Wi-Fi has the one radio they share: 1 place in Program.Main",
+                Assert.Single(analysis.WarningGroups).Line);
+        }
+        else
+        {
+            Assert.Empty(analysis.Warnings);
+        }
     }
 
     [Fact]

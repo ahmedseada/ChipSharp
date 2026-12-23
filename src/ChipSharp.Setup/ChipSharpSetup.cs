@@ -304,8 +304,8 @@ public static class ChipSharpSetup
 
     /// <summary>
     /// The Wi-Fi build's tools a request leaves out, in a line, with what installing them downloads: "(--with-wifi adds
-    /// esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi, Ble, EspNow, ThreadNetwork or
-    /// Ethernet builds with, 0.8 GB to download)" (EspIdfTools.Uses).
+    /// esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi, Ble, EspNow, ThreadNetwork,
+    /// Zigbee or Ethernet builds with, 0.8 GB to download)" (EspIdfTools.Uses).
     /// </summary>
     private static void WifiTools(SetupRequest request, TargetTools tools, ToolInstaller installer, TextWriter output)
     {
@@ -358,10 +358,15 @@ public static class ChipSharpSetup
                 ("fallback", request.WithFallback && tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase).Any()), ("emulate", request.WithEmulators) }
             .Where(use => use.Item2).Select(use => use.Item1));
 
+    /// <summary>
+    /// Whether <paramref name="path"/> is in <paramref name="folder"/>, or the folder itself, which a tool that is no program is
+    /// found as (ESP-IDF, Espressif's Zigbee stack).
+    /// </summary>
     private static bool Under(string folder, string path)
     {
         var top = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return Path.GetFullPath(path.Split(' ')[0]).StartsWith(top, StringComparison.OrdinalIgnoreCase);
+        return (Path.GetFullPath(path.Split(' ')[0]).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar)
+            .StartsWith(top, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];

@@ -21,14 +21,15 @@ public static partial class EspIdfAppTooBig
     /// <summary>
     /// The parts of an ESP-IDF app that ChipSharp's features bring and that take most of its room, each with the classes
     /// that bring it, in the order the message names them: Wi-Fi's driver and its supplicant (Wifi, WifiAccessPoint and
-    /// EspNow share it), Bluetooth LE's NimBLE and controller, OpenThread, the Ethernet drivers, lwIP (Net's, beside any
-    /// of them).
+    /// EspNow share it), Bluetooth LE's NimBLE and controller, OpenThread, Espressif's Zigbee stack, the Ethernet drivers,
+    /// lwIP (Net's, beside any of them).
     /// </summary>
     private static readonly (EspIdfFeature[] Features, string Text)[] Parts =
     [
         ([EspIdfBuild.Wifi, EspIdfBuild.AccessPoint, EspIdfBuild.EspNow], "Wi-Fi's driver and its WPA supplicant ({0})"),
         ([EspIdfBuild.Ble], "Bluetooth LE's NimBLE and its controller ({0})"),
         ([EspIdfBuild.Thread], "OpenThread and the 802.15.4 radio's driver ({0})"),
+        ([EspIdfBuild.Zigbee], "Espressif's Zigbee stack and the 802.15.4 radio's driver ({0})"),
         ([EspIdfBuild.Ethernet], "the Ethernet MAC's and PHY's drivers ({0})"),
         ([EspIdfBuild.Net], "lwIP, the TCP/IP stack ({0})"),
     ];

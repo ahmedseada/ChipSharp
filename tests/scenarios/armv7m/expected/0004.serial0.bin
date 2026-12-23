@@ -1,0 +1,8 @@
+ChipSharp on a Blue Pill. Commands: on, off, blink <ms>, status
+> LED on
+> LED blinking every 200 ms
+> LED blinking, 3 commands
+> LED off
+> you said: hello world
+> LED off, 6 commands
+> 

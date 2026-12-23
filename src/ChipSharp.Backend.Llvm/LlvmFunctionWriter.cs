@@ -158,10 +158,12 @@ internal sealed class LlvmFunctionWriter
 
         // internal: only chipsharp_entry and the exported functions are called from outside, so LLVM may inline and
         // drop the rest. nounwind: nothing unwinds yet, and without it ARM targets would want the C++ unwinder linked in.
+        // a value in memory is read here and never written, and its address goes nowhere but to functions that take it so too
+        // (one that C# changes is copied to a slot first): said, LLVM drops the copies it is passed as, where it may
         var takesBlock = IsAvr && LlvmAvrCalls.TakesBlock(_function, _types);
         var taken = takesBlock ? "%" + Unique("arguments") : "";
         var parameters = takesBlock ? $"ptr {taken}" : string.Join(", ", _function.Parameters.Select(parameter =>
-            _types.IsInMemory(parameter.Type) ? $"ptr noalias {Value(parameter)}" : Typed(parameter)));
+            _types.IsInMemory(parameter.Type) ? $"ptr noalias readonly captures(none) {Value(parameter)}" : Typed(parameter)));
         if (_types.IsInMemory(_function.ReturnType))
         {
             _result = "%" + Unique("result");
@@ -210,6 +212,14 @@ internal sealed class LlvmFunctionWriter
             }
         }
 
+        // here, in LLVM's entry block: after a check of the stack it would be a variable made as the program runs, and with one
+        // of those LLVM makes room for each call's arguments right before it again, frame pointer or not
+        var frame = HasFrame ? "%" + Unique("avr.frame") : null;
+        if (frame is not null)
+        {
+            Line(LlvmAvrCalls.FrameVariable(frame));
+        }
+
         if (takesBlock)
         {
             // each parameter's value, from the caller's struct before anything can change it: the function has a copy
@@ -242,12 +252,9 @@ internal sealed class LlvmFunctionWriter
             Line($"call void asm sideeffect \"\", \"r,~{{memory}}\"(ptr {_slots[slot]})");
         }
 
-        if (HasFrame)
+        if (frame is not null)
         {
-            foreach (var line in LlvmAvrCalls.FrameLines("%" + Unique("avr.frame")))
-            {
-                Line(line);
-            }
+            Line(LlvmAvrCalls.FrameStore(frame));
         }
 
         if (StackCheck == LlvmStackCheck.AfterSlots)

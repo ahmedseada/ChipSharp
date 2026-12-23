@@ -21,16 +21,25 @@ namespace ChipSharp.Toolchain.Clang;
 /// (<c>std Y+62, r0</c>, which stores the flags) gets it through r24, 8 bytes. A source without that is compiled as ever.
 /// </para>
 /// <para>
-/// What this cannot put right is compiled without the coalescer (<see cref="WithoutCoalescer"/>), and the build says so
-/// (<see cref="Note"/>). To see whether a later LLVM still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang"
-/// (<see cref="ModeOf"/>), and then the programs of its tests must print what .NET prints.
+/// The more a function keeps in its frame, the likelier it is, so the code generator keeps large functions apart
+/// (LlvmAvrCalls.StaysOutOfLine) and the target turns the machine-sink pass off: 68 of 487 generated programs lose one so, 194
+/// without the two. In November 2026, when both were made, the fault was laid to the register allocation, as LLVM's machine
+/// verifier says "Using an undefined physical register" of spills in such functions. That is no fault: one byte of the pair
+/// holds nothing, is stored with the other and is never read (54 of them in 29 programs, written as garbage, changed nothing).
+/// </para>
+/// <para>
+/// What this cannot put right (seen: LLVM shared the end of an access between two ways that lead there) is compiled without
+/// the coalescer (<see cref="WithoutCoalescer"/>), and the build says so (<see cref="Note"/>). To see whether a later LLVM
+/// still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang" (<see cref="ModeOf"/>), and then the programs of
+/// its tests must print what .NET prints.
 /// </para>
 /// </summary>
 internal static partial class AvrProducts
 {
     /// <summary>
-    /// Clang's arguments that keep LLVM from it altogether, for assembly <see cref="Repair"/> cannot put right: without the
-    /// coalescer, every product goes to a register of its own. The code is some 13% bigger.
+    /// Clang's arguments for assembly <see cref="Repair"/> cannot put right: without the coalescer, most products go to a
+    /// register of their own. Not all: LLVM may still store one far in the frame straight from r0, so that assembly is read
+    /// and put right too. The code is some 13% bigger.
     /// </summary>
     public static IReadOnlyList<string> WithoutCoalescer { get; } = ["-mllvm", "-join-liveintervals=false"];
 
@@ -43,7 +52,10 @@ internal static partial class AvrProducts
         /// <summary>"withoutCoalescer": compile everything without it.</summary>
         WithoutCoalescer,
 
-        /// <summary>"ignore": compile as LLVM does, to see whether it still loses them.</summary>
+        /// <summary>
+        /// "ignore": compile as LLVM does, with its wrong carries (<see cref="AvrCarries"/>) and the instructions the chip does
+        /// not have (<see cref="AvrOperands"/>), to see whether it still has them.
+        /// </summary>
         Ignore,
     }
 
@@ -59,7 +71,7 @@ internal static partial class AvrProducts
         };
 
     /// <summary>Part of the build cache's key: objects of builds that did not look for lost products are not taken.</summary>
-    public static string CacheKey(Mode mode) => $"avr products 2 {mode}";
+    public static string CacheKey(Mode mode) => $"avr products 4 {mode}";
 
     /// <summary>
     /// What an object compiled without the coalescer is marked with, before the method's symbol, in bytes after the end of the
@@ -122,7 +134,7 @@ internal static partial class AvrProducts
             return false;
         }
 
-        method = code.Take(lost.Min()).LastOrDefault(step => step?.Label is { } label && !label.StartsWith(".L", StringComparison.Ordinal))?.Label;
+        method = MethodAt(code, lost.Min());
 
         // the accesses that store the product itself: through r24, which is kept and put back, and so is the product
         var stores = new Dictionary<int, int>();
@@ -183,21 +195,27 @@ internal static partial class AvrProducts
         // the proof that it is right: no read of a product is left that the flags reach
         if (Lost(Parse(result)).Count == 0)
         {
-            // LLVM writes a function's other name as "name = pm(function)", which its own assembler does not read
-            repaired = OtherName().Replace(string.Join('\n', result), "$1 = $2");
+            repaired = string.Join('\n', result);
         }
 
         return true;
     }
 
-    /// <summary>True when <paramref name="assembly"/> loses a product.</summary>
-    public static bool Loses(string assembly) => Lost(Parse(assembly.Split('\n'))).Count > 0;
+    /// <summary>The symbol of the function line <paramref name="line"/> of <paramref name="code"/> is in.</summary>
+    public static string? MethodAt(Instruction?[] code, int line) => code.Take(line)
+        .LastOrDefault(step => step?.Label is { } label && !label.StartsWith(".L", StringComparison.Ordinal))?.Label;
+
+    /// <summary>
+    /// <paramref name="assembly"/>, LLVM's, as its own assembler reads it: LLVM writes a function's other name as
+    /// "name = pm(function)", which that does not.
+    /// </summary>
+    public static string ForAssembler(string assembly) => OtherName().Replace(assembly, "$1 = $2");
 
     /// <summary>
     /// The instructions of <paramref name="lines"/>, and the labels something jumps to: a local label nothing names (one of
     /// the debug information's) is no way in.
     /// </summary>
-    private static Instruction?[] Parse(IEnumerable<string> lines)
+    public static Instruction?[] Parse(IEnumerable<string> lines)
     {
         Instruction?[] code = [.. lines.Select(Instruction.Parse)];
         if (!code.Any(step => step is { JumpsAnywhere: true }))
@@ -313,7 +331,7 @@ internal static partial class AvrProducts
     private static partial Regex ProductOperand();
 
     /// <summary>One line of assembly that is an instruction or a label.</summary>
-    private sealed partial record Instruction(string? Label, string Name, string[] Operands)
+    internal sealed partial record Instruction(string? Label, string Name, string[] Operands)
     {
         private static readonly HashSet<string> Products =
             new(StringComparer.Ordinal) { "mul", "muls", "mulsu", "fmul", "fmuls", "fmulsu" };
@@ -403,7 +421,7 @@ internal static partial class AvrProducts
         private int? Number(int operand) => operand < Operands.Length
             && int.TryParse(Operands[operand], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
-        private static int? Register(string operand) => RegisterName().Match(operand) is { Success: true } name
+        public static int? Register(string operand) => RegisterName().Match(operand) is { Success: true } name
             ? int.Parse(name.Groups[1].Value, CultureInfo.InvariantCulture)
             : operand == "__tmp_reg__" ? 0 : null;
 

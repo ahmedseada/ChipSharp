@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The C# side of the Cortex-M33 differentials (tools/chipsim-diff/m33/README.md): chipsim's port of rp2350js run
+       on the same cases as the Node side, its traces written the same way. A dev tool, built and run by hand
+       (scripts/build.mjs, scripts/diff.mjs): not in ChipSharp.slnx, and no test builds or runs it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>m33diff</AssemblyName>
+    <RootNamespace>M33Diff</RootNamespace>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
+  </ItemGroup>
+</Project>
