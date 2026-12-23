@@ -19,7 +19,7 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
   touched them, once Cloud-2's instruction-level harness tools/chipsim-diff/m33/ was in main; the core reaches its chip
   through ICortexMChip, and its PPB state is CortexMCoreState, which the RP2350's IM33Chip and M33CoreState extend), and
   go behind one profile object (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's
-  precision, the coprocessors, the NVIC's priority bits); the RP2350 profile does exactly what it does today, and every
+  precision, the NVIC's interrupt lines and priority bits); the RP2350 profile does exactly what it does today, and every
   commit that touches the shared files keeps the RP2350 scenarios (Rp2ScenarioTests: 98 + 17, the 16 two-chip runs with
   an RP2350) identical and the RP2040 untouched. The ARMv7-M profile turns rp2350js's kept quirks (the ones
   docs/contributing/chipsim-rp2.md lists under "Where rp2040js and rp2350js differ from the silicon") off, the
@@ -89,8 +89,9 @@ never read: its behaviour comes from running it.
 and compares every register, flag, the time and the NVIC's state after every instruction: 620 of 630 cases identical
 over 393,752 steps (30 directed cases; random integer, exception, fault and FPU suites, 40 cases a batch); 2 more
 stopped by a Renode CPU abort, identical up to it. The phase-2a review's rerun at the tool's default 50 cases found a
-ninth (fault seed 1, case 44). The 9 that differ (none is code ChipSharp's compiler or runtimes produce: they have no
-exclusives, no WFE or SEV, no double precision on the F411, no hand-made EXC_RETURN):
+ninth (fault seed 1, case 44: an EXC_RETURN to Handler mode from a nested PendSV), which phase 2b fixed (fault seed 1:
+50 of 50). The 8 that differ (none is code ChipSharp's compiler or runtimes produce: they have no exclusives, no WFE or
+SEV, no double precision on the F411, no hand-made EXC_RETURN):
 
 | Case | Renode | The core |
 |---|---|---|
@@ -102,7 +103,6 @@ exclusives, no WFE or SEV, no double precision on the F411, no hand-made EXC_RET
 | PKH with Rd the PC and bit 15 set | branches | UNDEFINED |
 | VCVT to 32-bit fixed point, 10 fraction bits, saturating | adds OFC | IOC only |
 | a write to FPCCR's ready bits | keeps bits 4 and 6 | writes them |
-| PendSV, nested in an interrupt, returns with EXC_RETURN FFFFFFF5 (hexadecimal) | pops the frame and returns to Handler mode | INVPC, escalated to HardFault |
 
 Also not modelled: Renode's cortex-m4f runs double-precision instructions (D16 to D31 too), which the profile makes
 UNDEFINED until the H743's double FPU; and an instruction fetch from unmapped memory, a BusFault (IBUSERR) in Renode,
@@ -120,7 +120,8 @@ the DSP instructions; the cortex-m4f reads a Cortex-M7's CPUID; reset leaves CCR
 as Renode does them (flags whatever the mask, GE apart from xPSR, unprivileged reads); GE from SASX, SSAX, USUB16, UASX,
 USAX, UHADD8 and UHSUB8 as Renode computes it; BKPT pends DebugMonitor; frames always 8-byte aligned; an exception return
 tail-chains before it checks EXC_RETURN, and its faults are taken as tail-chains; WFE ignores exceptions PRIMASK masks;
-Lockup stops counting instructions; the MPU has PMSAv7's 8 regions; ExecuteFPCheck loads the whole FPSCR from FPDSCR; a coprocessor other than the FPU, or the
+Lockup stops counting instructions; an EXC_RETURN whose low four bits are 0101 returns to Handler mode, popping the
+frame from the main stack, with SPSEL set; the MPU has PMSAv7's 8 regions; ExecuteFPCheck loads the whole FPSCR from FPDSCR; a coprocessor other than the FPU, or the
 FPU on the M3, is UNDEFINSTR rather than NOCP; CPACR's CP10 field decides for CP11 too; VMRS and VMSR ignore CPACR;
 lazy FP stacking leaves THREAD and USER clear; a half-precision conversion as Renode rounds it.
 
@@ -128,16 +129,18 @@ lazy FP stacking leaves THREAD and USER clear; a half-precision conversion as Re
 
 The rows of docs/contributing/chipsim-rp2.md's kept table that concern the core, and what the ARMv7-M profile does with
 each. OFF: the architecture's behaviour (or Renode's, where Renode's differs, as above). KEPT: Renode does the same.
-N/A: the profile never reaches it. The core switches on two of the profile's fields: `Exceptions` (Renode's NVIC: the
-ARMv7-M path, `armV7` in the code) and `Rp2350jsQuirks`; its other fields (Architecture, Timing, InterruptLines,
-PriorityBits, Coprocessors) describe the profile and are not read yet (phase 2b makes them read or removes them).
+N/A: the profile never reaches it. The core switches on the profile's `Architecture` (ARMv7-M: the path called `armV7`
+in the code), `Exceptions` (Renode's NVIC, which goes with ARMv7-M; the profile checks the two agree) and
+`Rp2350jsQuirks`. `InterruptLines` and `PriorityBits` are read by rp2350js's own exception logic (the RP2350 profile
+says 3 bits, what rp2350js compares, its M33's 4 a kept quirk); an ARMv7-M chip gives its priority mask to Renode's
+NVIC. The timing and the coprocessors go with the architecture (phase 2b removed them as fields).
 
 | rp2350js quirk (chipsim-rp2.md) | ARMv7-M | Where the profile switches it |
 |---|---|---|
 | setup.mjs's six instruction fixes (SBC and SBCS carry, VMOV on CP11, PKH, UMAAL) | N/A: fixes, both profiles use them | the shared executors; UMAAL in ArmV7MInstructions.LongMultiply |
 | exception entry pads a stack pointer of 2^31 or above; the FP context stacked as whole numbers | OFF: frames always 8-byte aligned (Renode's), the S registers stacked as their bits | CortexM33Core.ArmV7M.cs, PushStackArmV7 and PopStackArmV7 |
 | an exception return deactivates the returned-to exception; a fixed priority order; 3 priority bits | OFF | the ARMv7-M path: ExceptionReturnArmV7 calls CompleteIRQ; the priority bits are the NVIC's (its priority mask) |
-| a faulting instruction's cycles are not counted | OFF: 10 ns, counted | the ARMv7-M path, ExecuteOneArmV7 |
+| a faulting instruction's cycles are not counted | OFF: 10 ns, counted | the ARMv7-M path (Architecture), ExecuteOneArmV7 |
 | an undecoded 16-bit encoding throws | OFF: UNDEFINSTR | ExecuteOneArmV7 |
 | BKPT and UDF call the break handler | OFF: BKPT pends DebugMonitor (Renode's), UDF is UNDEFINED | ExecuteThumb16, with the quirks off |
 | BLX (register) writes LR before it reads Rm | OFF | ExecuteThumb16, with the quirks off |
@@ -190,8 +193,8 @@ reference manual's (RM0008 for the F103, RM0383 for the F411).
 
 ChipSharp's own, beyond Renode: the STM32F1's ADC (Stm32/Peripherals/Stm32F1Adc.cs), written from RM0008 chapter 11
 (and DS5319 for its times and the temperature sensor), each fact cited in the code; Renode has no F1 ADC, so no recorded
-run reaches it, and its proof is a check of each RM0008 procedure (159 checks, which phase 2b's test set turns into a
-test class). Where RM0008 says nothing, the model's
+run reaches it, and its proof is a check of each RM0008 procedure: 159 checks in 22 facts, Stm32F1AdcTests
+(tests/ChipSharp.Tests/Armv7m). Where RM0008 says nothing, the model's
 summary says what it chose.
 
 Renode's time model, which chipsim's ARMv7-M chips follow (tests/scenarios/armv7m/README.md, asked of Renode itself):
