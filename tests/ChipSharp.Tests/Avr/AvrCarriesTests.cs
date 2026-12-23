@@ -1,4 +1,7 @@
+using System.Text.RegularExpressions;
+using ChipSharp.Tests.Support;
 using ChipSharp.Toolchain.Clang;
+using LlvmTools = ChipSharp.Tests.Llvm.LlvmTools;
 
 namespace ChipSharp.Tests.Avr;
 
@@ -85,6 +88,65 @@ public sealed class AvrCarriesTests
         Assert.Null(repaired);
         Assert.Equal("Program_F", method);
     }
+
+    /// <summary>
+    /// The same in LLVM's own code, of a function whose two ways end alike (its passes over the IR off, which would join
+    /// them another way): with the ends merged the carry is an addition's or a subtraction's, and with tail merging off,
+    /// what the build then asks for, each way has its own and the wrong one is repaired.
+    /// </summary>
+    [AvrFact]
+    public async Task Without_tail_merging_LLVMs_code_can_be_repaired()
+    {
+        var scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scratch);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(scratch, "tm.ll"), TwoEnds);
+
+            Assert.True(AvrCarries.Repair(await AssemblyAsync([]), out var repaired, out var method));
+            Assert.Null(repaired);
+            Assert.Equal("tm", method);
+
+            Assert.True(AvrCarries.Repair(await AssemblyAsync(AvrCarries.WithoutTailMerging), out repaired, out method));
+            Assert.Equal("tm", method);
+            Assert.Single(Regex.Matches(repaired!, @"\tbrcs\t\.LChipSharp_carry"));
+            Assert.False(AvrCarries.Repair(repaired!, out _, out _));
+        }
+        finally
+        {
+            Scratch.Delete(scratch);
+        }
+
+        async Task<string> AssemblyAsync(IEnumerable<string> flags)
+        {
+            var result = await LlvmTools.RunAsync(AvrTools.Zig.FindZig(), ["cc", .. AvrCoreProgram.CompileFlags,
+                "-Wno-unused-command-line-argument", "-Xclang", "-disable-llvm-passes", .. flags, "-S", "tm.ll", "-o", "tm.s"], scratch);
+            Assert.True(result.ExitCode == 0, result.ToString());
+            return await File.ReadAllTextAsync(Path.Combine(scratch, "tm.s"));
+        }
+    }
+
+    private const string TwoEnds = """
+        target triple = "avr"
+        declare void @sink(i32, i16) nounwind
+        define void @tm(i32 %x, i16 %h, i16 %y, i1 %c) nounwind {
+        entry:
+          %z = zext i16 %h to i32
+          %s = shl nuw i32 %z, 16
+          br i1 %c, label %a, label %b
+        a:
+          %k = or disjoint i32 %s, 1488
+          %r = add i32 %x, %k
+          tail call void @sink(i32 %r, i16 %h)
+          ret void
+        b:
+          %zy = zext i16 %y to i32
+          %k2 = or disjoint i32 %s, %zy
+          %r2 = add i32 %x, %k2
+          tail call void @sink(i32 %r2, i16 %h)
+          ret void
+        }
+        """;
 
     [Fact]
     public void An_instruction_with_a_constant_on_a_low_register_goes_through_r16()
