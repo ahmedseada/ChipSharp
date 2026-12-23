@@ -127,7 +127,8 @@ After the program ends or fails, the USB port keeps answering, so the next uploa
   USBCore.cpp and CDC.cpp and LUFA. About 2 KB of flash and 13 bytes of RAM in every program.
 - **The buses.** The TWI on D2 and D3, SPI on D15, D16 and D14, as on the Uno.
 - **The analog inputs and PWM.** The ADC with MUX5 for ADC8–ADC13, against AVcc; PWM on Timer0 (D3, D11), Timer3 in its
-  8-bit modes (D5) and Timer1's compare A (D9).
+  8-bit modes (D5) and Timer1's compare A (D9), whose edges are made as on the Uno: to the half microsecond, pulses and
+  gaps of 20 us and more at their counts, shorter ones not made.
 
 ## What runs on the ATmega32U4
 
@@ -150,7 +151,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t promicro` in their
 | `promicro-serial` | A command prompt on the USB console (`on`, `off`, `status`) with `Console.Read` | 7.4 KB, 88 bytes |
 | `promicro-button` | A button on D2 (INT1) toggles the RX LED from the pin event | 3.6 KB, 41 bytes |
 | `promicro-timer-blink` | Blinks the RX LED from the timer event (Timer1's compare B), while `Main` does nothing | 3.8 KB, 39 bytes |
-| `promicro-adc-pwm` | A potentiometer on A0 sets an LED's brightness on D9 (`Adc.Read`, `Pwm.PulseMicroseconds` of a 1000 us period), each change of 0.1 V on the console | 13.4 KB, 113 bytes |
+| `promicro-adc-pwm` | A potentiometer on A0 sets an LED's brightness on D9 (`Adc.Read`, `Pwm.PulseMicroseconds` of a 1000 us period), each change of 0.1 V on the console | 13.7 KB, 113 bytes |
 | `promicro-lcd-clock` | The date and the time from a DS1307 on a 16x2 LCD, both on I2C (D2, D3): `examples/uno-lcd-clock` with the USB console, 1.6 KB below Caterina | 26.4 KB, 109 bytes |
 | `promicro-spi-shift-register` | Counts 0 to 9 on a 7-segment digit through a 74HC595 on SPI (D16, D15, the latch on D10) | 8.5 KB, 79 bytes |
 | `promicro-storage` | Counts the start-ups in the EEPROM with `Settings` and says `boot 1`, `boot 2`, ... on the console every second (opening the port does not reset the board) | 17.0 KB, 599 bytes |

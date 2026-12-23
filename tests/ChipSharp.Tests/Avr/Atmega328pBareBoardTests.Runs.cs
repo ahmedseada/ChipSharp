@@ -125,6 +125,30 @@ public sealed partial class Atmega328pBareBoardTests
         }
     }
 
+    /// <summary>
+    /// D9 at 8 MHz, where a count of Timer1 is a microsecond: a pulse and a gap of 40 us (MIN_EDGE, 40 counts) and of 45 us
+    /// are made at their counts, to the simulator's resolution; a pulse of 30 us, under 40 counts, is not made (D9 low).
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task D9_makes_pulses_and_gaps_of_40_microseconds_and_up_at_their_counts_at_8_MHz()
+    {
+        const string board = "atmega328p-bare";
+        var run = await RunAsync(Build("PwmD9Short", board, """
+            using ChipSharp.Hardware;
+
+            Pwm.Output(9, 1000);
+            foreach (var pulse in new[] { 40, 45, 960, 955, 30 })
+            {
+                Pwm.PulseMicroseconds(9, pulse);
+                Timing.DelayMilliseconds(20);
+            }
+            """), board, 200);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        UnoAnalogPwmSimulatorTests.D9AtTheirCounts(run, [40, 45, 960, 955], 2 * UnoAnalogPwmSimulatorTests.Resolution16MHz); // 4 cycles of 8 MHz
+        Assert.Equal("D9 PWM steady low", run.After("D9 PWM steady")[^1]);
+    }
+
     /// <summary>The clock example at 8 MHz: the DS1307's time on the LCD over I2C (100 kHz: TWBR 32), once a second.</summary>
     [AvrSimulatorFact]
     [RunsLong]

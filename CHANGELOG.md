@@ -1755,6 +1755,14 @@
   runtime leaves PB0's direction and level alone, so it stays a pin of the program's (a shift register's latch, a chip
   select). Only the images of programs that call `Spi` on those targets change, by 43 bytes (docs/targets/attiny85.md,
   "The ATtiny85's runtime").
+- `Pwm` on D9 of the Uno, the Nano, the bare ATmega328P boards and the Pro Micro makes pulses and gaps of 20 us and
+  more (40 us on the 8 MHz board) at their counts, to the half microsecond. Each edge's interrupt took some 50 us (100 at
+  8 MHz) before it set Timer1's compare to the next edge, so a pulse or gap from 20 to some 50 us came out about 50 us
+  long: `examples/uno-pwm-fade`'s first pulse, 20 us, measured 49.63. Now the interrupt sets the compare first thing,
+  from the edge's own count, some 7 us after it (14 at 8 MHz); the instructions make an edge only when its count comes
+  first, as after a handler of the program's that ran long, as before. Shorter pulses are still not made, the pin left
+  low or high. Every program that uses `Pwm` on those boards grows by 286 bytes; no other AVR image changes
+  (docs/targets/uno.md, "The chip's timers, clock and buses"; atmega328p.md).
 
 **ChipSharp.Components: serial and bus parts**
 

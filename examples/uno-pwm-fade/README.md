@@ -21,7 +21,7 @@ chipsharp build bin\Release\net10.0\UnoPwmFade.dll -t uno
 chipsharp flash bin\Release\net10.0\UnoPwmFade.dll -t uno
 ```
 
-It takes **6.6 KB** of the Uno's 31.5 KB of flash and **48 bytes** of its 2 KB of RAM (`build` says `flash 6.6 KB of 31.5 KB (20.9%), RAM 48 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `UnoPwmFade.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead.
+It takes **6.9 KB** of the Uno's 31.5 KB of flash and **48 bytes** of its 2 KB of RAM (`build` says `flash 6.9 KB of 31.5 KB (21.8%), RAM 48 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `UnoPwmFade.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead.
 
 ## On the board
 
@@ -41,7 +41,7 @@ Or in avr8js (Node.js, and `npm ci` in `tools\avr-sim` once), which prints the s
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoPwmFade.hex --ms 2100
 ```
 
-It prints D9's pulse as measured, each time a period differs from the one before: from `D9 PWM 1000.00 Hz, duty 4.96% (49.63 us high)` at 21 ms up through `duty 50.00% (500.00 us high)` at about half a second to some 955 us, `D9 PWM steady high` at the top (1006 ms), then down again, `D9 PWM steady low` at the bottom (2009 ms), and up again. The pulses of 20 and 40 us come out at about 50 us, and those of 960 and 980 us at about 950 (`docs/targets/uno.md` says a pulse or gap below 20 us is not made; between 20 and some 50 us it is made longer).
+It prints D9's pulse as measured, each time a period differs from the one before: from `D9 PWM 1000.00 Hz, duty 2.00% (20.00 us high)` at 21 ms up through `duty 50.00% (500.00 us high)` at about half a second to 980 us, `D9 PWM steady high` at the top (1006 ms), then down again, `D9 PWM steady low` at the bottom (2009 ms), and up again. Every pulse comes out as asked, the shortest (20 us) and the longest (980 us, a gap of 20) too: each edge's interrupt sets Timer1's compare to the next edge from the edge's own count (`docs/targets/uno.md` says a pulse or gap below 20 us is not made).
 
 ## Wokwi
 

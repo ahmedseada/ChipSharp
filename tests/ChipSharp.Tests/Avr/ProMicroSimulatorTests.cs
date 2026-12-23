@@ -232,6 +232,21 @@ public sealed class ProMicroSimulatorTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// D9's short pulses and gaps on the Pro Micro, Timer1's compare A as on the Uno: 20, 25 and 40 us made at their counts,
+    /// to the simulator's resolution.
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task D9_makes_pulses_and_gaps_of_20_microseconds_and_up_at_their_counts()
+    {
+        var hex = Build("PwmD9Short", UnoAnalogPwmSimulatorTests.D9ShortPulses);
+
+        var run = await RunAsync(hex, 200);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        UnoAnalogPwmSimulatorTests.D9AtTheirCounts(run, [20, 25, 40, 980, 975, 960], UnoAnalogPwmSimulatorTests.Resolution16MHz);
+    }
+
     /// <summary>The console's lines, read over the bulk IN endpoint (not what it wrote last with no line ending).</summary>
     internal static List<string> ConsoleLines(AvrSimulatorRun run) =>
     [

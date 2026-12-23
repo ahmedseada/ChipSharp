@@ -58,9 +58,9 @@ internal static class AvrExampleRuns
 /// <summary>
 /// examples/uno-pwm-fade and nano-pwm-fade (the same C#) as the simulator prints them today, run for 2.1 s: D9's PWM at
 /// 1 kHz (Timer1), its pulse 20 us longer every 20 ms up to the whole period, then shorter down to none. These values are
-/// kept in this one place on purpose: the shortest pulses asked for, 20 and 40 us, come out about 50 us long (49.63 us
-/// here), so a change to how the ATmega328P's runtime makes short pulses changes the first period and the times below,
-/// and only here.
+/// kept in this one place on purpose: a change to how the ATmega328P's runtime makes D9's edges changes the first period
+/// and the times below, and only here. The shortest pulse asked for, 20 us, comes out at its counts since compare A is
+/// set to each next edge from the edge's own count (it came out 49.63 us before).
 /// </summary>
 internal static class AtmegaPwmFade
 {
@@ -68,10 +68,10 @@ internal static class AtmegaPwmFade
     public const int Milliseconds = 2100;
 
     /// <summary>The first period the simulator measures: when it starts, and how long D9 is high (the pulse of 20 us asked for).</summary>
-    public const double FirstPeriodAt = 21.165, FirstHighMicroseconds = 49.63;
+    public const double FirstPeriodAt = 21.165, FirstHighMicroseconds = 20.00;
 
     /// <summary>When the pulse becomes the whole period (D9 held high), and when it becomes none (held low).</summary>
-    public const double SteadyHighAt = 1006.691, SteadyLowAt = 2009.449;
+    public const double SteadyHighAt = 1006.665, SteadyLowAt = 2009.517;
 
     /// <summary>D9's periods and its steady levels in a run of the fade.</summary>
     public static void Check(AvrSimulatorRun run)
