@@ -48,5 +48,8 @@
     <EmbeddedResource Include="padauk_console_long.s" LogicalName="padauk_console_long.s" />
     <!-- floats' text, in C, for the toolchain "sdcc" only -->
     <EmbeddedResource Include="padauk_console_float.c" LogicalName="padauk_console_float.c" />
+    <!-- the arithmetic helpers of ChipSharp's own code generator (the toolchain "padauk" only): their cells, and the
+         product, quotient, remainder and shifts of 8, 16, 32 and 64 bits -->
+    <EmbeddedResource Include="padauk_cs_*.s" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

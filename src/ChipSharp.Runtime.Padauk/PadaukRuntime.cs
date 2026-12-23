@@ -132,6 +132,20 @@ public sealed partial class PadaukRuntime : IArchRuntime
     /// <summary>The toolchain of ChipSharp's own Padauk assembler and linker, which takes no C.</summary>
     public const string OwnToolchain = "padauk";
 
+    /// <summary>
+    /// The arithmetic helpers ChipSharp's own code generator calls (the toolchain "padauk" only), each file in the library:
+    /// their cells (padauk_cs_cells.s: __cs_x, __cs_y, __cs_t), and for 8, 16, 32 and 64 bits the product, the unsigned
+    /// quotient and remainder, the signed ones (on the unsigned file), and the shifts left, right unsigned and right
+    /// signed by a count in A, a file each, so that a program takes the few it uses. Their rules:
+    /// docs/contributing/padauk-backend.md, "The arithmetic helpers".
+    /// </summary>
+    public static IReadOnlyList<string> HelperFileNames { get; } =
+    [
+        "padauk_cs_cells.s",
+        .. new[] { 8, 16, 32, 64 }.SelectMany(bits => new[] { "mul", "divu", "divs", "shl", "shru", "shrs" }
+            .Select(operation => string.Create(CultureInfo.InvariantCulture, $"padauk_cs_{operation}{bits}.s"))),
+    ];
+
     /// <summary>The assembly's include file the runtime writes for a target with a console: its pin and its bits' timing.</summary>
     public const string ConsoleIncludeFileName = "padauk_console.inc";
 
@@ -223,6 +237,7 @@ public sealed partial class PadaukRuntime : IArchRuntime
             .. (target.HasConsole ? ConsoleFileNames : []).Select(name => Source(name) with { Library = true }),
             .. (target.HasConsole && target.Toolchain != OwnToolchain ? SdccConsoleFileNames : [])
                 .Select(name => Source(name) with { Library = true }),
+            .. (target.Toolchain == OwnToolchain ? HelperFileNames : []).Select(name => Source(name) with { Library = true }),
         ]);
     }
 

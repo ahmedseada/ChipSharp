@@ -151,6 +151,66 @@ facts, from the runtime's own `.s` files and from SDCC's manual:
 - **Arithmetic helpers** for 16, 32 and 64 bits: multiply, divide and remainder (signed and unsigned), and shifts by
   a variable count.
 
+## The arithmetic helpers
+
+What the chips have no instruction for, the code generator calls (toolchain `"padauk"` only; the SDCC route never
+links them). They are tested in chipsim on the PDK13, PDK14 and PDK15 against .NET (`PadaukHelperTests`).
+
+**The cells** (`padauk_cs_cells.s`): `__cs_x`, `__cs_y` and `__cs_t`, 8 bytes each, the lowest byte first. Any helper
+brings them: 24 bytes of RAM.
+
+**A call:**
+
+- The caller writes the operands into the low W/8 bytes of `__cs_x` and `__cs_y`, for a shift the count into `a`, then
+  `call`s the helper.
+- The result is in the low W/8 bytes of `__cs_x`. Its bytes above them are left as they were.
+- Every helper changes `a`, the flags, both bytes of `p` and `__cs_t`. `__cs_y` is kept, but by `__cs_mul8` (it shifts
+  `y` out), `__cs_divsW` and `__cs_modsW` (they leave `y`'s magnitude there).
+- Two results come free: after `__cs_mulW` (W of 16, 32, 64), `__cs_t` holds the unsigned product's high W bits; after
+  `__cs_divuW`, the remainder.
+- They are not reentrant. Code an interrupt runs may call one only if it saves and restores the three cells, or if the
+  program's other code never calls one. (`pdk14_interrupt.s` already saves `p`.)
+
+**The helpers**, for W in 8, 16, 32 and 64:
+
+| Helper | Result | The caller makes sure |
+|---|---|---|
+| `__cs_mulW` | x * y, the low W bits (signed and unsigned alike) | |
+| `__cs_divuW`, `__cs_moduW` | x / y, x % y, unsigned | y is not 0 |
+| `__cs_divsW`, `__cs_modsW` | x / y, x % y, signed, as .NET: the quotient rounds toward zero, the remainder takes the dividend's sign | y is not 0, and not -1 when x is the smallest value |
+| `__cs_shlW` | x << a | 0 <= a < W |
+| `__cs_shruW` | x >> a, a 0 in at the top | 0 <= a < W |
+| `__cs_shrsW` | x >> a, the sign in at the top | 0 <= a < W |
+
+**The stack** each takes, its return address included: 2 bytes, but `__cs_moduW` 4 and `__cs_divsW` and `__cs_modsW` 8.
+The build's stack bound adds these at each call.
+
+**The files.** Each is a library file, so a program links only what it calls:
+
+- `padauk_cs_mulW.s`, `padauk_cs_shlW.s`, `padauk_cs_shruW.s` and `padauk_cs_shrsW.s`: one helper each.
+- `padauk_cs_divuW.s`: `__cs_divuW` and `__cs_moduW`.
+- `padauk_cs_divsW.s`: `__cs_divsW` and `__cs_modsW`, which call the unsigned file.
+
+**Their words and their cycles** (the most, from the call to the return; the same on the three cores):
+
+| W | mul | divu + modu | divs + mods (and divu's) | shl, shru | shrs |
+|---|---|---|---|---|---|
+| 8 | 11 words, 63 cycles | 24 words, 133 | 28, 164 | 7, 50 | 9, 64 |
+| 16 | 19, 247 | 33, 352 | 32, 389 | 8, 113 | 10, 143 |
+| 32 | 29, 745 | 51, 1078 | 40, 1127 | 10, 287 | 12, 349 |
+| 64 | 49, 2509 | 87, 3682 | 56, 3755 | 14, 827 | 16, 953 |
+
+**How they work.** Every one uses only instructions all three cores have, in short loops, since size matters more than
+speed:
+
+- A product: shift and add, a bit of x at a time.
+- A quotient: long division, a bit at a time. The remainder's ninth byte, for the bit that a remainder above half of
+  2^W carries out, is `p+1`.
+- A signed one: the magnitudes' quotient or remainder, negated after. The sign waits on the stack meanwhile.
+- A shift: one bit a step.
+
+`dzsn` changes the flags, so no loop keeps a carry across its count.
+
 ## The missing console routines (both routes)
 
 `WriteLineInt64`, `WriteInt64`, `WriteLineUInt64`, `WriteUInt64` and `WriteFloat32` (the last for SDCC builds only,
