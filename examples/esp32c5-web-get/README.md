@@ -75,3 +75,16 @@ Read 930 bytes in 86 ms; the last Read: -1 (Closed)
 ## If something goes wrong
 
 The S3's table ([esp32s3-web-get](../esp32s3-web-get/README.md#if-something-goes-wrong)) holds here too; for `Wifi.Connect: False`, see [esp32c5-wifi](../esp32c5-wifi/README.md#if-something-goes-wrong).
+
+## On the ESP32-C5 Mini
+
+The same program runs on the ESP32-C5 Mini (`esp32c5-mini`, [its section](../../docs/targets/esp32c5.md#the-esp32-c5-mini-esp32c5-mini)): nothing to wire; the console is its one USB-C port, the chip's USB Serial/JTAG. The checklist above holds, with `-t esp32c5-mini` in its commands:
+
+```
+chipsharp setup -t esp32c5-mini --with-wifi
+chipsharp setup -t esp32c5-mini --with-wifi --check
+chipsharp build bin\Release\net10.0\Esp32c5WebGet.dll -t esp32c5-mini
+chipsharp flash bin\Release\net10.0\Esp32c5WebGet.dll -t esp32c5-mini
+```
+
+`build` must say `esp32c5-mini: an ESP-IDF 6.1.1 app, as the program uses wifi and net (the CPU at 160 MHz)`. The Mini's size line is **to be measured**: this build has not been run yet, so send its two lines back with the log (it should be within a few KB of the DevKitC-1's above; the app's partition is the same 1.5 MB in the Mini's 4 MB). `flash` writes the same three files with ChipSharp's own flasher through the Mini's one USB-C port; if it cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again (then press **RST** to run).
