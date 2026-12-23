@@ -279,9 +279,16 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t bluepill` in their
 | `bluepill-serial` | a command prompt on the console: on, off, blink, status | 27.6 KB, 1.2 KB + heap |
 | `bluepill-traffic-light` | a traffic light, a pedestrian button, a heartbeat, no heap | 7.1 KB, 76 bytes |
 | `bluepill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
-| `bluepill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.3 KB, 84 bytes |
+| `bluepill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.7 KB, 92 bytes |
+| `bluepill-adc-pwm` | a knob on PA1 (ADC1) sets an LED's brightness on PA8 (TIM1's PWM) | 9.5 KB, 100 bytes |
 | `bluepill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.8 KB, 276 bytes + heap |
+| `bluepill-spi-shift-register` | a 74HC595 on SPI1 counts 0 to 9 on a 7-segment digit | 6.6 KB, 64 bytes |
+| `bluepill-storage` | a boot count kept in the chip's flash with Settings | 10.8 KB, 64 bytes |
 | `bluepill-usb-serial` | a command prompt on the USB console (`-t bluepill-usb`): on, off, status | 9.4 KB, 716 bytes |
+
+In Renode, `bluepill-storage` counts its starts across resets of the core (the overlay's model of the flash interface);
+`bluepill-adc-pwm` and `bluepill-spi-shift-register` are built only, as the platform has no ADC and no SPI controller
+([The Blue Pill in Renode](#the-blue-pill-in-renode)).
 
 ## The Blue Pill in Renode
 

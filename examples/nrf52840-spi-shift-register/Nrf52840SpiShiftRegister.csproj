@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Counts 0 to 9 on a 7-segment digit through a 74HC595 on SPIM2 (P1.13, P1.15) with its latch on P1.11: build with
+       ChipSharp for the target "nrf52840-supermini" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Spi, Pin and Timing: the nRF52840's hardware from C# -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>
