@@ -2,7 +2,7 @@
 
 Blinks the Pro Micro's RX LED: half a second on, half a second off, with a delay loop.
 
-**Not yet tried on a real board.** It is built and checked on the PC only; the board arrives later.
+**Not yet tried on a real board.** It is built and checked on the PC and in the simulators only.
 
 The Pro Micro (5 V, 16 MHz, an ATmega32U4, Leonardo-compatible) has no LED on D13: its two LEDs are the RX LED on PB0 (pin 17) and the TX LED on PD5 (pin 30), each lit while its pin is low (SparkFun's `promicro` and Arduino's `leonardo` variants: `RXLED1` is `PORTB &= ~(1<<0)`). `Pin.Output(17)` lights it at once, as the pin's latch is low from start-up, and each `Pin.Toggle` turns it off or on.
 

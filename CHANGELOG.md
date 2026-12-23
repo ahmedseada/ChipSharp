@@ -1614,6 +1614,12 @@
 
 **Examples and docs**
 
+- Wave 7, the AVR boards: `uno-` and `nano-pwm-fade` and `-storage`; `atmega328p-blink` and `-serial` (the bare chip, ISP
+  wiring, 38400 baud so both clocks are within 0.2 %); `promicro-timer-blink`, `-adc-pwm`, `-lcd-clock`,
+  `-spi-shift-register` and `-storage`; `attiny85-timer-blink`, `-adc-pwm`, `-i2c-lcd1602` (the chip only: it needs 7.0 KB,
+  over the Digispark's 5.9), `-spi-shift-register` and `-storage`; and `digispark-button`. READMEs for the Uno's first seven
+  examples; uno-led-keys' address in decimal; the fuse steps marked optional, a `chipsharp fuses` command planned; the
+  ATtiny85 page no longer says its EEPROM is unused.
 - Wave 7, the ESP32, ESP32-S3 and D1 Mini: `esp32-adc-pwm`, `esp32-spi-shift-register`, `esp32-storage`, and the
   ESP-IDF apps `esp32-wifi` and `esp32-ble-serial`; `esp32s3-adc-pwm`, `-spi-shift-register` and `-storage`;
   `d1mini-pwm-fade`, `-lcd-clock`, `-spi-shift-register` and `-storage`. The ESP32 storage examples boot twice from one

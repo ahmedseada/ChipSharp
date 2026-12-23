@@ -9,7 +9,7 @@ count 1, up 1006 ms
 count 2, up 2009 ms
 ```
 
-**Not yet tried on a real board.** It is built and checked on the PC only; the boards arrive later.
+**Not yet tried on a real board.** It is built and checked on the PC and in the simulators only.
 
 The ATtiny85 has no UART, and the Digispark's USB plug is the bootloader's alone: it is no serial port. So ChipSharp sends the console's text bit by bit on a pin, **P0** (PB0) on the target `digispark` (its `"consoleTx"`), at **115200 baud, 8N1**: each bit 143 cycles of 16.5 MHz (115385 baud, 0.2% fast), interrupts held off for a byte (87 us). P0 is off the USB pins (P3, P4) and the LED (P1). A USB-UART adapter reads it on the PC. The console has no input on this chip: `chipsharp check` refuses `Console.Read`.
 

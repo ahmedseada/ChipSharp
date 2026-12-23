@@ -2,7 +2,7 @@
 
 A push button toggles the Pro Micro's RX LED: each press turns it on or off, through the pin event, while `Main` does nothing at all. `Pin.Input(2, Pull.Up)` turns D2's own pull-up on, so the button needs no resistor, and `Pin.WatchFalling(2)` runs the `[Interrupt(Event.Pin)]` method at each press: D2 is the chip's INT1 (PD1), which catches every falling edge.
 
-**Not yet tried on a real board.** It is built and checked on the PC only; the board arrives later.
+**Not yet tried on a real board.** It is built and checked on the PC and in the simulators only.
 
 It is `examples/nano-button`'s program with the Pro Micro's LED: the RX LED on PB0 (pin 17), lit while the pin is low, so it lights as the program starts and each press toggles it.
 

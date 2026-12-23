@@ -138,8 +138,8 @@ programmer used; a chip whose fuses pick the crystal answers only with the cryst
 with the fuse CKDIV8 programmed, resulting in 1.0MHz system clock"; Tables 13-1, 13-3 and 13-4 for 0xFF; avr-libc's
 `iom328p.h`: `LFUSE_DEFAULT`, `HFUSE_DEFAULT`; Arduino's `boards.txt`: `uno.bootloader.low_fuses=0xFF`, the Uno's.)
 
-For the 16 MHz board, write the low fuse once, by hand (ChipSharp never writes a fuse), with the crystal and its two
-capacitors already on the breadboard:
+For the 16 MHz board, write the low fuse once, by hand (ChipSharp never writes a fuse yet; a `chipsharp fuses` command
+is planned to take this step's place), with the crystal and its two capacitors already on the breadboard:
 
 ```
 avrdude -c usbasp -p atmega328p -B 10 -U lfuse:w:0xFF:m
@@ -242,6 +242,17 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 | `uno-servo` | a servo on D9 follows a potentiometer on A0 | 9.9 KB, 98 bytes | 9.8 KB, 98 bytes |
 | `uno-traffic-light` | a traffic light (A0 to A2), a 7-segment countdown, a 16x2 LCD on I2C, a button on D2 | 13.0 KB, 136 bytes | 13.0 KB, 136 bytes |
 | `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 24.0 KB, 96 bytes | 24.0 KB, 96 bytes |
+| `uno-pwm-fade` | an LED on D9 (pin 15) fades up and down, a second each way, PWM at 1 kHz | 6.6 KB, 48 bytes | 6.6 KB, 48 bytes |
+| `uno-storage` | the start-ups counted in the EEPROM (`Settings`), `boot 1`, `boot 2`, ... on the console; an ISP upload erases the EEPROM too, so the count starts again after each one | 14.8 KB, 578 bytes | 14.8 KB, 578 bytes |
+
+Two examples are the chip's own, written for the breadboard: each README is the checklist for the bare chip, with
+its power, reset and ISP wiring (a USBASP, or an Uno as ISP), both targets, and the 16 MHz board's crystal and its
+optional fuse step.
+
+| Example | What it does | 8 MHz | 16 MHz |
+|---|---|---|---|
+| `atmega328p-blink` | an LED on D13 (pin 19), half a second on, half off: the breadboard's power, reset, ISP wiring and the 16 MHz board's crystal and low fuse | 1.2 KB, 17 bytes | 1.2 KB, 17 bytes |
+| `atmega328p-serial` | a command prompt (`on`, `off`, `status`) through a USB-UART adapter on pins 2 and 3, at 38400 baud, which is 0.2% off at both clocks (115200 is 3.5% slow at 8 MHz); the LED on D13 | 6.6 KB, 144 bytes | 6.6 KB, 144 bytes |
 
 ## The ATmega328P in the simulator
 

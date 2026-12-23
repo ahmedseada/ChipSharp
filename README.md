@@ -32,8 +32,8 @@ already know.
   program as a small Windows `.exe`.
 
 > [!NOTE]
-> **Where it stands.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
-> own. Every other board has so far run in simulators and emulators only.
+> **Where it stands.** The Arduino Uno has run its first seven examples on a real board, and the Arduino Nano most of
+> its first eight; wave 7's new examples have run in simulators only so far. Every other board has so far run in simulators and emulators only.
 
 A blink, for the Uno (`examples\uno-blink`):
 
@@ -122,7 +122,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `pico-plus2` Pimoroni Pico Plus 2 (RP2350B): 16 MB of flash, its 8 MB of PSRAM as the heap
   - **AVR**, through the clang and ld.lld inside Zig; no heap; WS2812 LEDs on any pin (`Ws2812Pin`, a loop counted in cycles at 8, 16 and 16.5 MHz: `uno-ws2812-ring`, in the simulator so far)
     - [ATmega328P](docs/targets/uno.md): 16 MHz, 32 KB of flash, 2 KB of RAM
-      - ✅ `uno` Arduino Uno: all seven of its examples ran on a real Uno
+      - ✅ `uno` Arduino Uno: its first seven examples ran on a real Uno; uno-pwm-fade and uno-storage not yet tried
       - 🟡 `nano` [Arduino Nano](docs/targets/nano.md): the Uno's chip, plus A6 and A7; most examples ran on a real Nano
       - 🟡 `nano-old-bootloader` Arduino Nano with the old bootloader, as many clones have
       - 🧪 `atmega328p-bare` [the chip on its own](docs/targets/atmega328p.md) at 8 MHz (internal oscillator), flashed through a USBASP or an Uno as ISP

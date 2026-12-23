@@ -2,7 +2,7 @@
 
 Blinks an LED on an ATtiny85's PB4: half a second on, half a second off, with a delay loop.
 
-**Not yet tried on a real chip.** It is built and checked on the PC only; the chips arrive later.
+**Not yet tried on a real chip.** It is built and checked on the PC and in the simulators only.
 
 This is the ATtiny85 on its own (an ATtiny85-20PU, the DIP-8, on a breadboard) at 8 MHz from its internal oscillator, the target `attiny85`, flashed through an **Arduino Uno as ISP**: the Uno runs Arduino's ArduinoISP sketch and `chipsharp flash` talks to it. PB4 is free of the ISP wires (PB0, PB1, PB2, PB5), so the Uno can stay wired while the program runs.
 
@@ -43,7 +43,7 @@ It takes **1.4 KB** of the ATtiny85's 8 KB of flash and **20 bytes** of its 512 
 
 `flash` builds the program, then writes it through ArduinoISP with ChipSharp's own STK500 client (avr-serial, docs/tools/avr-serial.md): it checks the chip's signature, erases the chip (through ISP the flash is erased first), writes the pages and reads them back. `--flasher avrdude` runs `avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Attiny85Blink.hex:i` instead, with no `-D` for the same reason. `--port` is needed: ChipSharp never guesses which serial port is the programmer. It never writes the fuses.
 
-A new chip has its factory fuses: the internal 8 MHz oscillator divided by 8 (CKDIV8), 1 MHz (low fuse 0x62). The runtime sets the clock's prescaler to 1 as the program starts, so the program runs at 8 MHz all the same. To have 8 MHz from reset on, write the low fuse 0xE2 once (docs/targets/attiny85.md says more):
+A new chip has its factory fuses: the internal 8 MHz oscillator divided by 8 (CKDIV8), 1 MHz (low fuse 0x62). The runtime sets the clock's prescaler to 1 as the program starts, so the program runs at 8 MHz all the same, and **the fuse step below is optional**. To have 8 MHz from reset on, write the low fuse 0xE2 once, by hand, with avrdude (docs/targets/attiny85.md says more; ChipSharp writes no fuse yet, and a `chipsharp fuses` command is planned to take this step's place):
 
 ```
 avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m

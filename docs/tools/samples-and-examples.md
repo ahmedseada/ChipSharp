@@ -73,10 +73,14 @@ in its folder. The Pico's:
 | `pico-tft-3wire` | A knob's position as a bar and a number on an ILI9341 TFT by its 3-wire interface, with no DC pin, on SPI0 (`Tft3Wire`). No heap | 9.3 KB, 32 bytes of RAM |
 | `pico-lora-sx1262` | `pico-lora-button` with an SX1262 (`Sx1262`, SPI1), on the pins of Waveshare's Pico-LoRa-SX1262: the two examples hear each other. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 
-The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
-in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and
+The Arduino Uno's twelve (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo, a PWM
+fade, a boot count kept in the EEPROM and more, each with its README) are
+in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's ten (the Uno's, the same C#, and
 `nano-analog`, which reads A6 and A7) in
-[Examples for the Nano](../targets/nano.md#examples-for-the-nano), the Padauk chips' (`padauk-*`: the blinks, the button, a PWM
+[Examples for the Nano](../targets/nano.md#examples-for-the-nano), the bare ATmega328P's two (`atmega328p-blink` and
+`-serial`, at 8 or 16 MHz) in [the ATmega328P page](../targets/atmega328p.md), the Pro Micro's (`promicro-*`) in
+[the ATmega32U4 page](../targets/atmega32u4.md), the ATtiny85's and Digispark's (`attiny85-*`, `digispark-button`) in
+[the ATtiny85 page](../targets/attiny85.md), the Padauk chips' (`padauk-*`: the blinks, the button, a PWM
 fade, a traffic light, each for every Padauk chip it fits) in [Examples for the PFS154](../targets/pfs154.md#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
 blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 [Examples for the STM8S103 board](../targets/stm8s103.md#examples-for-the-stm8s103-board). The ESP32-C5's eleven (`esp32c5-*`: the blink, a button on the

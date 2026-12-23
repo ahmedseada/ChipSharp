@@ -164,7 +164,8 @@ avrdude -c usbasp -p attiny85 -B 10 -U flash:w:Attiny85Blink.hex:i
 
 (avr-libc's `iotn85.h`: `LFUSE_DEFAULT`, `HFUSE_DEFAULT`, `EFUSE_DEFAULT`; the datasheet's Tables 20-4 and 20-5 and 21-7.)
 The runtime sets the clock prescaler to 1 at start-up, so a program built for `attiny85` runs at 8 MHz on a chip with
-its factory fuses too; to have 8 MHz from reset on, write the low fuse once, by hand (ChipSharp never writes a fuse):
+its factory fuses too, and this step is optional. To have 8 MHz from reset on, write the low fuse once, by hand
+(ChipSharp never writes a fuse yet; a `chipsharp fuses` command is planned to take this step's place):
 
 ```
 avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m
@@ -334,6 +335,19 @@ flashed with `chipsharp flash`; each has a `README.md` with its wiring, and the 
 | `attiny85-serial` | a count and the chip's temperature on the console (PB3) | 5.2 KB, 70 bytes |
 | `digispark-blink` | the Digispark's LED (P1) | 1.5 KB, 21 bytes |
 | `digispark-serial` | a count and the uptime on the console (P0), the LED blinking | 4.9 KB, 70 bytes |
+| `digispark-button` | a button on P2 (INT0) toggles the Digispark's LED (P1) | 1.1 KB, 24 bytes |
+
+The examples below use PB0 to PB2 only, the pins the Digispark keeps free of its USB (PB3, PB4), so each builds for
+both targets, its README with a section for each, the LED on PB1 (the Digispark's own, P1). Flash and RAM for
+`attiny85`, then `digispark`:
+
+| Example | What it does | `attiny85` | `digispark` |
+|---|---|---|---|
+| `attiny85-timer-blink` | the LED on PB1 blinked from the timer event (Timer0's compare A) | 1.6 KB, 30 bytes | 1.8 KB, 30 bytes |
+| `attiny85-adc-pwm` | a potentiometer on PB2 (ADC1) sets the LED's brightness on PB1 (Timer1's PWM): the reading is the pulse in microseconds of a 1024 us period; nothing printed, as a console line would not fit the Digispark | 5.3 KB, 32 bytes | 5.6 KB, 33 bytes |
+| `attiny85-i2c-lcd1602` | a title and a count on a 16x2 LCD at address 39, I2C on the USI (SDA PB0, SCL PB2) | 6.8 KB, 74 bytes | does not fit: 7.0 KB asked, 1.2 KB more than 5.9 KB |
+| `attiny85-spi-shift-register` | 0 to 9 on a 7-segment digit through a 74HC595 on the USI's SPI (DS PB1, SHCP PB2), the latch on PB0 | 4.6 KB, 25 bytes | 4.8 KB, 26 bytes |
+| `attiny85-storage` | the start-ups counted in a byte of the EEPROM (`Storage` on its own) and blinked on the LED; an ISP upload erases the EEPROM, a micronucleus upload does not | 4.8 KB, 67 bytes | 5.0 KB, 68 bytes |
 
 ## The ATtiny85 in the simulator
 
@@ -390,5 +404,5 @@ or the build before the program runs, unless the row says otherwise.
 | I2C, SPI | one at a time (the USI); I2C needs the bus's pull-ups (the USI's two-wire mode has none); SPI modes 2 and 3 stop the program |
 | The console's pin | the console's once the program writes to it; not checked for `Pin` or `Bitstream` |
 | Bit streams | at 8 MHz up (the chip's `"bitstream.clockHz"`: a board file at a slower clock is refused by `check`), from bytes in RAM; interrupts off while the bits go, the clock losing a round past some 68 LEDs (34 on the Digispark) |
-| Timer0's PWM, the PLL's clock for Timer1, the 2.56 V reference, EEPROM, sleep | not used |
+| Timer0's PWM, the PLL's clock for Timer1, the 2.56 V reference, sleep | not used (the EEPROM is `Storage`'s) |
 | **Not yet tried on a real chip** | everything: the boards and chips are on order; it has run in the simulators only, the model of tools/avr-sim and chipsim's port of it |
