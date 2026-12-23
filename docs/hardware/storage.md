@@ -262,7 +262,8 @@ if (Settings.Get(Name, name) < 0)            // -1: never set
 - The keys' last values together must fit one unit: a few hundred in 4 KB.
 - It runs on every chip with Storage but the STM8S103: with SDCC its code alone is more than the chip's 8 KB of flash.
   Use `Storage` there. Checked in the simulators on the Uno (EEPROM, no heap), the Pico, the CH32V003 (256-byte
-  units of four pages) and the D1 Mini (chipsim: its values found again when the flash of one run boots the next).
+  units of four pages) and the D1 Mini (chipsim: its values found again when the flash of one run boots the next, and
+  on one `--flash-file`).
 
 **`StorageBlocks`** is the area as an `IBlockDevice` of 512-byte blocks, so `Fat` works on internal flash, as
 `W25qBlocks` does on a W25Q:

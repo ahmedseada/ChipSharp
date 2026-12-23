@@ -242,7 +242,8 @@ public sealed class Esp8266ChipsimTests : IDisposable
         // the README's chipsim command, its options on the image the build wrote
         var readme = File.ReadAllText(Path.Combine(Repository.Examples, example, "README.md"));
         var command = readme.Split('\n').Select(line => line.Trim()).First(line => line.StartsWith("chipsim esp8266 ", StringComparison.Ordinal));
-        var arguments = Arguments(command)[3..];
+        // a flash file the README names goes to this test's own folder, so every run starts from a new flash
+        var arguments = Arguments(command)[3..].Select(a => a == "boots.bin" ? Path.Combine(_scratch, a) : a).ToArray();
         var run = Simulation.Run(SimulationOptions.Parse("esp8266", [bin, .. arguments]));
         var said = Encoding.UTF8.GetString(run.Serial);
 
@@ -292,8 +293,8 @@ public sealed class Esp8266ChipsimTests : IDisposable
     }
 
     /// <summary>
-    /// d1mini-storage's second boot: chipsim cannot keep the ESP8266's flash from one run for the next (no --flash-file
-    /// there yet), so the flash the first run left, image and all, is booted again through chipsim's API, as
+    /// d1mini-storage's second boot through chipsim's API (the README does it with --flash-file, which
+    /// Esp8266StorageTests checks): the flash the first run left, image and all, is booted again, as
     /// Settings_keeps_its_values_from_one_run_to_the_next does: boot 1, then boot 2, with no erase the second time.
     /// </summary>
     [XtensaFact]
