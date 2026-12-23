@@ -48,6 +48,7 @@ using ChipSharp.Runtime.Windows;
 using ChipSharp.Runtime.Xtensa;
 using ChipSharp.Toolchain.Clang;
 using ChipSharp.Toolchain.EspIdf;
+using ChipSharp.Toolchain.Padauk;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Build;
@@ -107,6 +108,8 @@ public static class DefaultComponents
             .Register(new ClangToolchain(clang))    // toolchain "clang"
             .Register(new ClangToolchain(clang with { Driver = ClangDriver.Zig })) // toolchain "zig": AVR
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C
+            // toolchain "padauk": ChipSharp's own Padauk assembler and linker (--backend own; docs/contributing/padauk-backend.md)
+            .Register(new PadaukToolchain(new PadaukToolchainOptions { OutputFolder = build.WorkFolder, ProgramName = build.ProgramName }))
             .Register(new EspIdfToolchain(espIdf, [espIdfXtensa, espIdfRiscv])) // toolchain "esp-idf": a program that uses Wifi, as an ESP-IDF app
             .Register(new WindowsX64Runtime())      // runtime "windows-x64"
             .Register(new LinuxX64Runtime())        // runtime "linux-x64": the host target on Linux (host.json's "linux")

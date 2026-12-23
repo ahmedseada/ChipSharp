@@ -92,18 +92,33 @@ public sealed class PadaukToolchain : IToolchain
             throw new ChipSharpException(string.Join('\n', errors));
         }
 
+        // the variables checked by the linker, then the stack by its bound: without recursion (which the own back end
+        // refuses) the stack's deepest point is known from the words (PdkStackBound), so the build checks it and reports
+        // it, where SDCC's route keeps "link.stack" and a check that runs
         var program = new PdkLinker(core).Link(inputs, new PdkLinkOptions
         {
             ProgramWords = memory.ProgramWords,
             RamBytes = memory.RamBytes,
-            StackBytes = memory.StackBytes,
             Program = name,
             Target = target.Name,
             CodeRegion = memory.CodeRegion,
             DataRegion = memory.DataRegion,
         });
+        var stack = PdkStackBound.Of(core, program.Image).Total;
+        if (program.StackStart + stack > memory.RamBytes)
+        {
+            var needed = program.StackStart + stack;
+            throw new ChipSharpException(
+                $"{name} does not fit in target '{target.Name}': its variables ({MemorySize.Text((ulong)program.DataEnd)}) " +
+                $"and the stack ({MemorySize.Text((ulong)stack)} at its deepest, the build's bound) need " +
+                $"{MemorySize.Text((ulong)needed)} of {MemorySize.RegionName(memory.DataRegion)}, " +
+                $"{MemorySize.Text((ulong)(needed - memory.RamBytes))} more than the target's " +
+                $"{MemorySize.Text((ulong)memory.RamBytes)}. Make the program smaller (fewer calls inside calls, fewer " +
+                "variables), or build it for a chip with more RAM.");
+        }
+
         var use = new PadaukMemoryUse(memory.CodeRegion, (ulong)program.CodeEnd * 2, (ulong)memory.ProgramWords * 2, 2,
-            memory.DataRegion, (ulong)program.DataEnd, (ulong)memory.RamBytes, (ulong)memory.StackBytes);
+            memory.DataRegion, (ulong)program.DataEnd, (ulong)memory.RamBytes, (ulong)stack);
 
         var folder = Path.GetFullPath(Options.OutputFolder ?? Path.Combine(Path.GetTempPath(), "chipsharp", Path.GetRandomFileName()));
         var ihx = Path.Combine(folder, name + ".ihx");

@@ -54,5 +54,6 @@
     <ProjectReference Include="..\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
     <ProjectReference Include="..\ChipSharp.Toolchain.EspIdf\ChipSharp.Toolchain.EspIdf.csproj" />
     <ProjectReference Include="..\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
+    <ProjectReference Include="..\ChipSharp.Toolchain.Padauk\ChipSharp.Toolchain.Padauk.csproj" />
   </ItemGroup>
 </Project>

@@ -4,6 +4,7 @@ using ChipSharp.Frontend;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Targets;
 using ChipSharp.Toolchain.EspIdf;
+using ChipSharp.Toolchain.Padauk;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Build;
@@ -204,6 +205,15 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
                 HeapInPsram = target.Setting("espIdf.psram") is not null,
                 EspIdf = EspIdfSizes.Read(binary.Path, target),
             };
+        }
+
+        if (PadaukMemoryUse.MapOf(binary) is not null)
+        {
+            // ChipSharp's own Padauk toolchain: its map beside the .ihx (the stack: the build's bound)
+            var own = PadaukMemoryUse.Read(binary);
+            return new MemoryReport(fileName, fileSize,
+                new RegionUse(own.CodeRegion, own.CodeUsed, own.CodeSize) { WordSize = own.CodeWordSize },
+                new RegionUse(own.DataRegion, own.DataUsed, own.DataSize), own.Stack);
         }
 
         if (SdccMemoryUse.MapOf(binary) is not null)

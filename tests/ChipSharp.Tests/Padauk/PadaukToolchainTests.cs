@@ -120,9 +120,11 @@ public sealed class PadaukToolchainTests : IDisposable
 
         var use = PadaukMemoryUse.Read(binary);
         var words = (int)use.CodeUsed / 2;
-        Assert.Equal(new PadaukMemoryUse("program", (ulong)words * 2, 4032, 2, "ram", 4, 128, 48), use);
+        // the stack: the build's bound (PdkStackBound), not "link.stack": Main's call of _tiny_main (2 bytes) and the
+        // interrupt's 8 on top (the core's 2 for its return, pdk14_interrupt.s's three push af)
+        Assert.Equal(new PadaukMemoryUse("program", (ulong)words * 2, 4032, 2, "ram", 4, 128, 10), use);
         Assert.Equal($"program {words} words of 2016 words ({100.0 * words / 2016:0.0}%), RAM 4 bytes of 128 bytes " +
-            "(stack 48 bytes reserved)", use.Text);
+            "(stack 10 bytes reserved)", use.Text);
         Assert.Contains("; " + use.Text, File.ReadAllText(map), StringComparison.Ordinal);
         Assert.Contains("symbol code 0x", File.ReadAllText(map), StringComparison.Ordinal);
     }
