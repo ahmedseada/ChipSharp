@@ -32,8 +32,9 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
             [
                 // the GATT peripheral's LED (Bluetooth LE step 4) and BleSerial's echo (step 6) beside step 3's beacon
                 "nrf52840-ble-beacon", "nrf52840-ble-led", "nrf52840-ble-serial", "nrf52840-blink", "nrf52840-button",
-                "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial", "nrf52840-servo", "nrf52840-timer-blink",
-                "nrf52840-traffic-light", "nrf52840-usb-serial",
+                "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial", "nrf52840-servo",
+                // and Thread's, with OpenThread in it: Nrf52840ThreadExampleTests builds and runs it
+                "nrf52840-thread-button", "nrf52840-timer-blink", "nrf52840-traffic-light", "nrf52840-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -59,7 +60,7 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
     {
         // one after another: each is a dotnet build, and the PC is shared
         var built = new List<BuiltExample>();
-        foreach (var example in Examples())
+        foreach (var example in Examples().Except([Nrf52840ThreadExampleTests.Example]))
         {
             built.Add(await BuildAsync(example));
         }

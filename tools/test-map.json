@@ -107,6 +107,8 @@
       "tests": ["LwipPortHostTests", "Stm32h743EthernetTests"] },
     // Thread's example on the ESP32-C6 (before the C6's other examples)
     { "paths": ["examples/esp32c6-thread-button/**"], "tests": ["EspIdfThreadExampleTests", "Esp32c6ExampleTests"] },
+    // and on the nRF52840 (before that board's other examples)
+    { "paths": ["examples/nrf52840-thread-button/**"], "tests": ["Nrf52840ThreadExampleTests", "There_are_examples_for_the_SuperMini"] },
     // Zigbee's example on the ESP32-C6
     { "paths": ["examples/esp32c6-zigbee-light/**"], "tests": ["EspIdfZigbeeExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",

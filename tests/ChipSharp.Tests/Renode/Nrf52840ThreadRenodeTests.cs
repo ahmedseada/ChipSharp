@@ -222,7 +222,7 @@ public sealed partial class Nrf52840ThreadRenodeTests(ITestOutputHelper output) 
     /// The SuperMini with the changed models: Renode's platform file as it is installed, with their names in place of
     /// Renode's, written into <paramref name="folder"/>.
     /// </summary>
-    private static RenodeMachine Machine(string folder)
+    internal static RenodeMachine Machine(string folder)
     {
         var platform = File.ReadAllText(Path.Combine(RenodeTools.Folder!, "platforms", "cpus", "nrf52840.repl"));
         foreach (var (own, changed) in new[]
