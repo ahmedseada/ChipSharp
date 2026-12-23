@@ -220,7 +220,10 @@ Uno's constant, so the Uno's and the Nano's programs are built as before, byte f
   400 kHz TWBR 2 (12 at 16). SPI at the clock / 2 to 128.
 - **The analog inputs and PWM.** The ADC at the clock / 64 at 8 MHz, / 128 at 16: 125 kHz either way. Timer0 and
   Timer2 make half the Uno's frequencies at 8 MHz (31250, 15686, 3906, 1961, 488, 245, 122, 61, 31 and 15 Hz on
-  Timer0); D9's edges keep their counts of Timer1, so its frequencies end at 5 kHz at 8 MHz.
+  Timer0); D9's edges keep their counts of Timer1, so its frequencies end at 5 kHz at 8 MHz, and its shortest pulse or
+  gap is 40 counts there too: 40 us at 8 MHz (a count is a microsecond), 20 us at 16. Shorter ones are not made (the pin
+  stays low, or high); from there on each is made at its counts, as on the Uno, the interrupt setting the compare to
+  the next edge some 14 us after each edge at 8 MHz (7 at 16).
 
 ## What runs on the ATmega328P
 
@@ -239,10 +242,10 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 | `uno-button` | a button between D2 and GND toggles the LED (the pin event, D2's pull-up) | 1.6 KB, 26 bytes | 1.6 KB, 26 bytes |
 | `uno-timer-blink` | the LED blinked from the timer event (Timer1) | 1.5 KB, 26 bytes | 1.6 KB, 26 bytes |
 | `uno-serial` | a count on the console every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes | 5.0 KB, 134 bytes |
-| `uno-servo` | a servo on D9 follows a potentiometer on A0 | 9.9 KB, 98 bytes | 9.8 KB, 98 bytes |
+| `uno-servo` | a servo on D9 follows a potentiometer on A0 | 10.1 KB, 98 bytes | 10.1 KB, 98 bytes |
 | `uno-traffic-light` | a traffic light (A0 to A2), a 7-segment countdown, a 16x2 LCD on I2C, a button on D2 | 13.0 KB, 136 bytes | 13.0 KB, 136 bytes |
 | `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 24.0 KB, 96 bytes | 24.0 KB, 96 bytes |
-| `uno-pwm-fade` | an LED on D9 (pin 15) fades up and down, a second each way, PWM at 1 kHz | 6.6 KB, 48 bytes | 6.6 KB, 48 bytes |
+| `uno-pwm-fade` | an LED on D9 (pin 15) fades up and down, a second each way, PWM at 1 kHz | 6.9 KB, 48 bytes | 6.9 KB, 48 bytes |
 | `uno-storage` | the start-ups counted in the EEPROM (`Settings`), `boot 1`, `boot 2`, ... on the console; an ISP upload erases the EEPROM too, so the count starts again after each one | 14.8 KB, 578 bytes | 14.8 KB, 578 bytes |
 
 Two examples are the chip's own, written for the breadboard: each README is the checklist for the bare chip, with
