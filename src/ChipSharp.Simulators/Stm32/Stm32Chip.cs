@@ -41,11 +41,21 @@ namespace ChipSharp.Simulators.Stm32;
 /// chunk started at.</item>
 /// <item>A core that sleeps (WFI, WFE, after a branch to itself, Lockup) ends its chunk, and the time then skips to the
 /// nearest limit, or the end of the quantum, without instructions.</item>
-/// <item>A read of SysTick's counter makes the core report the instructions its chunk has run so far (Renode's SyncTime,
-/// which the NVIC calls), and the time moves by them.</item>
+/// <item>The core runs its instructions in translation blocks (Renode's CPU, tlib, translates them so): a block ends
+/// after a branch, taken or not, and the instructions listed at Translate; it never crosses a 1 KB page; it is at most
+/// what is left of the chunk; Renode keeps the blocks it made, and a block is the longest kept one at that address that
+/// fits in what is left, else a new one. An interrupt is taken only as a block starts, and one taken after the chunk
+/// has run instructions ends the chunk first.</item>
+/// <item>A read of SysTick's or a timer's counter makes the core report the instructions of the blocks its chunk has
+/// finished (Renode's SyncTime, which the NVIC and STM32_Timer call), and the time moves by them.</item>
+/// <item>A model that changes a clock entry (a timer enabled, its divider or value written: Renode's
+/// RequestReturnOnCurrentCpu) ends the chunk at the end of the running block.</item>
 /// <item>A CPU write at a watched address runs the watch with the time the chunk started at, before the write; the
-/// chunk ends before the instruction, its instructions reported, and the instruction starts the next chunk.</item>
+/// chunk ends before the instruction, its instructions reported, and the instruction starts the next chunk, in a block
+/// of its own.</item>
 /// </list>
+/// The blocks, the chunk ends and the reports were measured in Renode 1.17.1 with its block hooks and probe programs
+/// (W8's and W9's), not taken from tlib's source.
 /// A reset a model asks for (the machine's: the NVIC's SYSRESETREQ, the IWDG) waits for the next sync point, as
 /// Renode's Machine.RequestReset waits for the nearest synced state, and resets the models in the order the chip added
 /// them, the core among them.
@@ -90,8 +100,11 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
 
     // the translation block the core is in (Renode's CPU, tlib, checks for interrupts and for a model's request to
     // return only between blocks): where it started, how many instructions it has run; whether a return is requested
+    private readonly Dictionary<(uint Pc, uint It), List<int>> _blocks = [];
     private uint _blockStart;
     private int _blockLength;
+    private int _blockSize;
+    private long _blockChunkDone;
     private bool _returnRequested;
 
     /// <summary>
@@ -108,9 +121,8 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
         _clock = (ChipClockSource)Machine.ClockSource;
         Machine.ResetRequested += () => USBTimeSources.Of(Machine).Master.ExecuteInNearestSyncedState(_ => ResetMachine());
         // a model's request that the running CPU leave its block (Renode's RequestReturnOnCurrentCpu of LimitTimer and
-        // ComparingTimer, and Machine.ScheduleAction): ChipClockSource's ReturnRequested, found by name until the ported
-        // framework's change that adds it is in (W8's request to the coordinator), so that this builds before and after
-        typeof(ChipClockSource).GetEvent("ReturnRequested")?.AddEventHandler(_clock, new Action(() => _returnRequested |= _inStep));
+        // ComparingTimer, and Machine.ScheduleAction): honoured during the core's step only, at its block's end
+        _clock.ReturnRequested += () => _returnRequested |= _inStep;
         Nvic = new NVIC(Machine, systickFrequency, profile.PriorityMask);
         _coreNvic = new BlockNvic(Nvic);
     }
@@ -349,10 +361,19 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
             while (_chunkDone < budget)
             {
                 var pc = core.PC;
+                if (boundary && _chunkDone > 0 && Nvic.IRQ.IsSet)
+                {
+                    // an interrupt taken as a block starts ends the chunk first (seen in Renode: its handler's
+                    // instructions see the time reported up to there)
+                    break;
+                }
+
                 if (boundary)
                 {
                     _blockStart = pc;
                     _blockLength = 0;
+                    _blockSize = BlockSize(core, pc, budget - _chunkDone);
+                    _blockChunkDone = _chunkDone;
                 }
 
                 // tlib takes an interrupt only as a block starts
@@ -380,6 +401,8 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
                     _chunkReported = 0;
                     _blockStart = core.CurrentInstrAddr;
                     _blockLength = 0;
+                    _blockSize = BlockSize(core, _blockStart, budget);
+                    _blockChunkDone = 0;
                 }
                 else if (ran == 0)
                 {
@@ -396,6 +419,8 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
                     // an exception was taken before the instruction: its handler starts a block
                     _blockStart = core.CurrentInstrAddr;
                     _blockLength = 0;
+                    _blockSize = BlockSize(core, _blockStart, budget - (_chunkDone - ran));
+                    _blockChunkDone = _chunkDone - ran;
                 }
 
                 _blockLength++;
@@ -418,28 +443,78 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
         }
     }
 
-    // Whether the instruction the core has just run ends its translation block, as Renode's CPU runs them (seen from
-    // Renode's timing, not tlib's source): a branch of any kind, taken or not (B, BL, BLX, BX, CBZ, CBNZ, TBB, TBH, a
-    // load or POP or MOV or ADD to the PC, conditional or not); an exception's way in or out (SVC, BKPT, UDF, a fault:
-    // the PC goes elsewhere); WFI, WFE, YIELD, CPS, MSR and ISB; the next instruction on another 1 KB page than the
-    // block's first; the 2047th instruction (TranslationCPU's DefaultMaximumBlockSize)
+    // Whether the instruction the core has just run ends its translation block: the block's last instruction, or the PC
+    // goes elsewhere (an exception, a fault)
     private bool EndsBlock(CortexM33Core core)
     {
         var at = core.CurrentInstrAddr;
-        var op = (ushort)ReadUint16(at);
-        var wide = op >= 0xE800;
-        var next = core.PC;
-        if (next != at + (wide ? 4u : 2u) || (next >> 10) != (_blockStart >> 10) || _blockLength >= 0x7FF)
+        return _blockLength >= _blockSize || core.PC != at + (ReadUint16(at) >= 0xE800 ? 4u : 2u);
+    }
+
+    // The instructions of the translation block that starts at pc with left instructions left in the chunk, as Renode's
+    // CPU forms and keeps them (seen in Renode's block hooks, not taken from tlib's source): of the blocks made before at
+    // that address (in the same IT state and mode) the longest that fits in what is left; else a new one, no longer
+    // than what is left, kept for later
+    private int BlockSize(CortexM33Core core, uint pc, long left)
+    {
+        var key = (pc, core.Regs.ItState);
+        if (!_blocks.TryGetValue(key, out var sizes))
         {
-            return true;
+            sizes = _blocks[key] = [];
         }
 
+        var best = 0;
+        foreach (var size in sizes)
+        {
+            if (size <= left && size > best)
+            {
+                best = size;
+            }
+        }
+
+        if (best > 0)
+        {
+            return best;
+        }
+
+        var made = Translate(pc, (int)Math.Min(left, 0x7FF));
+        sizes.Add(made);
+        return made;
+    }
+
+    // A new block from pc: the instructions up to the first that ends a block, the last one before the next 1 KB page, or
+    // limit instructions (at most TranslationCPU's DefaultMaximumBlockSize, 2047). A block ends after a branch, taken or
+    // not (B, BL, BLX, BX, TBB, TBH, a load or POP or MOV or ADD to the PC, conditional or not; CBZ and CBNZ only when
+    // taken, when the PC goes elsewhere); SVC, BKPT, UDF; WFI, WFE, YIELD, CPS, MSR, DSB, DMB and ISB
+    private int Translate(uint pc, int limit)
+    {
+        var count = 0;
+        var at = pc;
+        while (true)
+        {
+            var op = (ushort)ReadUint16(at);
+            var wide = op >= 0xE800;
+            count++;
+            if (EndsBlock(op, wide ? (ushort)ReadUint16(at + 2) : (ushort)0, wide))
+            {
+                return count;
+            }
+
+            at += wide ? 4u : 2u;
+            if (count >= limit || (at >> 10) != (pc >> 10))
+            {
+                return count;
+            }
+        }
+    }
+
+    private static bool EndsBlock(ushort op, ushort op2, bool wide)
+    {
         if (!wide)
         {
             return (op & 0xF000) == 0xD000 // B<cond>, UDF, SVC
                 || (op & 0xF800) == 0xE000 // B
                 || (op & 0xFF00) == 0x4700 // BX, BLX
-                || (op & 0xF500) == 0xB100 // CBZ, CBNZ
                 || (op & 0xFF00) == 0xBD00 // POP with the PC
                 || (op & 0xFF00) == 0xBE00 // BKPT
                 || (op & 0xFFE8) == 0xB660 // CPS
@@ -448,7 +523,6 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
                 || (op & 0xFF87) == 0x4487; // ADD PC, Rm
         }
 
-        var op2 = (ushort)ReadUint16(at + 2);
         if ((op & 0xF800) == 0xF000 && (op2 & 0x8000) != 0)
         {
             if ((op2 & 0x5000) != 0 || (op & 0x0380) != 0x0380)
@@ -458,7 +532,7 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
 
             return (op & 0xFFE0) == 0xF380 // MSR
                 || ((op & 0xFFF0) == 0xF3A0 && (op2 & 0xFF) is 1 or 2 or 3) // YIELD.W, WFE.W, WFI.W
-                || ((op & 0xFFF0) == 0xF3B0 && (op2 & 0xF0) == 0x60) // ISB
+                || ((op & 0xFFF0) == 0xF3B0 && (op2 & 0xF0) is 0x40 or 0x50 or 0x60) // DSB, DMB, ISB
                 || (op & 0xFFF0) == 0xF7F0; // UDF.W
         }
 
@@ -499,8 +573,9 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
     }
 
     /// <summary>
-    /// Renode's CPU's SyncTime, which the NVIC calls before it reads SysTick's counter: the instructions the chunk has run
-    /// so far are reported (not the one running now).
+    /// Renode's CPU's SyncTime, which the NVIC calls before it reads SysTick's counter: the instructions of the
+    /// translation blocks the chunk has finished are reported (Renode counts a block's instructions as it ends: not those
+    /// of the block running now).
     /// </summary>
     public void SyncTime()
     {
@@ -509,7 +584,7 @@ public abstract class Stm32Chip : SimulatedChip, ICortexMChip
             return;
         }
 
-        var count = _chunkDone - _chunkReported;
+        var count = Math.Max(0, _blockChunkDone - _chunkReported);
         Report(count);
         _chunkReported += count;
     }
