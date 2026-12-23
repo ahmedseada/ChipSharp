@@ -127,10 +127,7 @@ public sealed class AvrFuseProgrammer
     {
         ArgumentNullException.ThrowIfNull(confirm);
         ArgumentNullException.ThrowIfNull(output);
-        var layout = LayoutOf(board, options);
-        var wanted = layout.Wanted(board);
-        var target = layout.BytesOf(wanted);
-        layout.CheckSafe(target);
+        var (layout, wanted, target) = Plan(board, options);
         using var session = Open(board, options, progress, cancellationToken);
         var now = ReadBytes(session, layout);
         var codes = layout.Codes(now);
@@ -191,6 +188,22 @@ public sealed class AvrFuseProgrammer
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// What <see cref="Write"/> would write to <paramref name="board"/>'s chip, after each refusal that needs no programmer
+    /// (<see cref="LayoutOf"/>, a board with no fuses, a kept fuse asked to change): the layout, a code for every field, and
+    /// the bytes.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The refusal, and why.</exception>
+    public static (AvrFuseLayout Layout, IReadOnlyDictionary<string, int> Wanted, IReadOnlyDictionary<AvrFuseByte, byte> Bytes)
+        Plan(TargetDescription board, FlashOptions options)
+    {
+        var layout = LayoutOf(board, options);
+        var wanted = layout.Wanted(board);
+        var bytes = layout.BytesOf(wanted);
+        layout.CheckSafe(bytes);
+        return (layout, wanted, bytes);
     }
 
     /// <summary>What reaches the board's chip, if a bootloader: "an STK500 bootloader, over serial".</summary>
