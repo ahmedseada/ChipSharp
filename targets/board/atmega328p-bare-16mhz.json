@@ -3,11 +3,12 @@
   // and XTAL2 (PB6 and PB7, DIP pins 9 and 10), a 22 pF capacitor from each to GND (DS 13.2.3, Figure 13-2; Table 13-3:
   // 12 to 22 pF for 8 to 16 MHz). Not yet tried on a real chip.
   //
-  // The low fuse must be written once, by hand (ChipSharp never writes a fuse): 0xFF, as the Uno's (Arduino's boards.txt,
+  // The low fuse must be written once (chipsharp fuses -t atmega328p-bare-16mhz, from "fuses" below): 0xFF, as the
+  // Uno's (Arduino's boards.txt,
   // uno.bootloader.low_fuses=0xFF): CKSEL 1111, the low power crystal oscillator for 8 to 16 MHz (DS Table 13-1, Table
   // 13-3: CKSEL3..1 111), CKSEL0 1 and SUT 11, a crystal with slowly rising power, 16K CK and 14CK + 65 ms from reset (DS
-  // Table 13-4), CKOUT unprogrammed, and CKDIV8 unprogrammed: no division by 8 (DS Table 31-7). docs/targets/atmega328p.md
-  // has the avrdude line. The high (0xD9) and extended (0xFF) fuses stay the factory's. Once the low fuse is written the
+  // Table 13-4), CKOUT unprogrammed, and CKDIV8 unprogrammed: no division by 8 (DS Table 31-7). The high (0xD9) and
+  // extended (0xFF) fuses stay the factory's. Once the low fuse is written the
   // chip runs, and answers ISP, only with the crystal in place.
   "name": "atmega328p-bare-16mhz",
   "inherits": "atmega328p-bare",
@@ -18,7 +19,9 @@
   "clock": { "source": "crystal", "divider": null },
   // the buses at 16 MHz, as the Uno's (atmega328p.json): I2C 490 Hz to 400 kHz, SPI 16 MHz / 2 to 128
   "i2c": { "frequency": [490, 400000] },
-  "spi": { "frequency": [125000, 8000000] }
+  "spi": { "frequency": [125000, 8000000] },
+  // the fuses chipsharp fuses writes (atmega328p.json's "fuseFields"): the crystal, undivided; the rest the factory's
+  "fuses": { "clock": "crystal-8-16mhz", "ckdiv8": false }
   // the console as atmega328p-bare's: USART0 on PD1 (TX, pin 3) and PD0 (RX, pin 2) through a USB-UART adapter, 115200
   // baud (117647 at 16 MHz: UBRR0 16 with U2X0, 2.1% fast, as the Uno's). Flashed as atmega328p-bare: ISP through the Uno
   // as ISP or the USBASP, the whole 32 KB

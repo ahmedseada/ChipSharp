@@ -61,8 +61,10 @@ public sealed partial class Atmega328pBareBoardTests
         }
 
         Assert.Contains("**10 uF capacitor**", blink, StringComparison.Ordinal);
-        Assert.Contains("avrdude -c usbasp -p atmega328p -B 10 -U lfuse:w:0xFF:m", blink, StringComparison.Ordinal);
-        Assert.Contains("**Never write a high fuse**", blink, StringComparison.Ordinal);
+        Assert.Contains("chipsharp fuses -t atmega328p-bare-16mhz --programmer usbasp\n", blink.Replace("\r\n", "\n", StringComparison.Ordinal),
+            StringComparison.Ordinal);
+        Assert.Contains("`chipsharp fuses` never writes SPIEN off, RSTDISBL on or DWEN on", blink, StringComparison.Ordinal);
+        Assert.DoesNotContain("avrdude -c usbasp -p atmega328p -B 10 -U lfuse", blink, StringComparison.Ordinal);
         Assert.Contains("chipsharp setup -t atmega328p-bare --check", blink, StringComparison.Ordinal);
 
         // the prompt's console: USART0 at 38400 baud, through a USB-UART adapter on pins 2 and 3

@@ -4,6 +4,13 @@
 
 **The chipsharp command**
 
+- `chipsharp fuses -t <board> [--read] [--yes] [--port <port>] [--programmer usbasp]` writes the fuses a board file
+  states, by name, to an AVR chip flashed through ISP (`atmega328p-bare`, `atmega328p-bare-16mhz`, `attiny85`), through
+  ChipSharp's own ArduinoISP and USBASP clients: it says what changes and asks first (`--yes` for scripts), writes only
+  the bytes that change and reads them back; `--read` says what the chip's fuses are, by name. The chips' fuse fields
+  (`"fuseFields"`) and the boards' choices (`"fuses"`) are in their target files with the datasheets' tables cited. It
+  refuses a board reached through a bootloader and never writes SPIEN off, RSTDISBL on or DWEN on. The avrdude fuse lines
+  in the ATmega328P and ATtiny85 docs and examples give way to it.
 - `chipsharp build --engine interpreter` of a program that uses `SpiPeripheral` or `CameraBus` no longer stops with "A
   signature holds at most 9 parameters": `chipsharp check` and `build` refuse `I2cTarget`, `SpiPeripheral` and
   `CameraBus` in a build for the interpreter, which keeps the hardware functions it had, saying they are the native

@@ -144,6 +144,31 @@ public sealed class UsbAspFlasher : IFlasher
     }
 
     /// <summary>
+    /// Opens the USBASP on <paramref name="port"/> (or the only one plugged in) and puts <paramref name="target"/>'s chip
+    /// into programming mode, its signature checked: for chipsharp fuses, which then sends its own instructions.
+    /// </summary>
+    /// <exception cref="ChipSharpException">No USBASP, not the target's chip, or the chip not reached, and what to check.</exception>
+    public IAvrIspSession OpenIsp(TargetDescription target, string? port, IProgress<FlashProgress>? progress,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var chip = ChipOf(target);
+        var wiring = UsbAspWiring.Of(target);
+        var link = (Programmer with { Wiring = wiring }).Open(_host ?? UsbHost.System, port);
+        var session = new UsbAspIspSession(new UsbAspDevice(link), link, chip, wiring, progress, _delay, cancellationToken);
+        try
+        {
+            session.Open();
+            return session;
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
     /// The chip of <paramref name="target"/>, which must be written through ISP ("avrdude.isp": true) and be one the flasher
     /// writes: its "avrdude.part", else its "mmcu".
     /// </summary>
