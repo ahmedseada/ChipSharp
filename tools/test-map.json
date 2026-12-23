@@ -89,7 +89,15 @@
     // and their check
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread.c", "src/ChipSharp.Runtime.Windows/chipsharp_thread_windows.c"],
         "tests": ["ThreadHostTests", "ThreadCheckTests", "openthread:", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
-    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread"] },
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c"], "tests": ["openthread:", "EspIdfThread", "Nrf52840Thread"] },
+    // Thread on the nRF52840, with OpenThread's own sources: the target's copy, the sources' lists and flags, the C library's
+    // part, the chip's files; Renode's models its runs have; and the source trees a clang build takes
+    { "paths": ["src/ChipSharp.Abstractions/ThreadBuild.cs", "src/ChipSharp.Abstractions/ThreadRuntime.cs",
+        "src/ChipSharp.Abstractions/OpenThreadSources.cs", "src/ChipSharp.Runtime.Shared/chipsharp_openthread_libc.*",
+        "src/ChipSharp.Runtime.Nrf52840/Nrf52840Thread.cs", "src/ChipSharp.Runtime.Nrf52840/nrf52840_thread.*",
+        "src/ChipSharp.Runtime.Nrf52840/thread/*", "tests/ChipSharp.Tests/Renode/Models/*"], "tests": ["Nrf52840Thread"] },
+    { "paths": ["src/ChipSharp.Abstractions/SourceLibrary.cs", "src/ChipSharp.Toolchain.Clang/SourceLibraries.cs"],
+        "tests": ["SourceLibraryTests", "Nrf52840Thread"] },
     // native Ethernet B: the lwIP port, its options and headers, the MAC driver's interface, and how a build adds them and
     // lwIP's files (the PC test of the port, the STM32H743 boards' tests, Renode's two Nucleos)
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_lwip.c", "src/ChipSharp.Runtime.Shared/chipsharp_lwip_arch.h",
@@ -99,6 +107,8 @@
       "tests": ["LwipPortHostTests", "Stm32h743EthernetTests"] },
     // Thread's example on the ESP32-C6 (before the C6's other examples)
     { "paths": ["examples/esp32c6-thread-button/**"], "tests": ["EspIdfThreadExampleTests", "Esp32c6ExampleTests"] },
+    // and on the nRF52840 (before that board's other examples)
+    { "paths": ["examples/nrf52840-thread-button/**"], "tests": ["Nrf52840ThreadExampleTests", "There_are_examples_for_the_SuperMini"] },
     // Zigbee's example on the ESP32-C6
     { "paths": ["examples/esp32c6-zigbee-light/**"], "tests": ["EspIdfZigbeeExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["src/ChipSharp.Hardware/Thread*.cs", "src/ChipSharp.Hardware/Ipv6Address.cs", "src/ChipSharp.Library/ThreadNetwork.cs",
@@ -453,65 +463,83 @@
     { "paths": ["chips/svd/RP2040.svd"], "tests": ["chips:", "pico", "rp2040"] },
     { "paths": ["chips/svd/RP2350.svd"], "tests": ["rp2350"] },
 
-    // the examples: their own tests (and, for the Pico's blink, the many tests that build its C#)
+    // the examples: their own tests (and, for the Pico's blink, the many tests that build its C#); each Pico example's
+    // README too (PicoReadmeTests: its board and chipsim's command before rp2040js's)
     { "paths": ["examples/pico-blink/**"], "tests": ["ExampleProjectTests", "InterruptCheckTests", "TargetRuleTests", "IntelHexTests", "BinImageFormatTests",
         "BuildCacheTests", "MemoryReportTests", "ProgramLibraryTests", "InterruptCodeTests", "PicoLinkTests", "PicoSimulatorTests",
-        "SerialAnalogSimulatorTests", "Uf2ImageFormatTests"] },
-    { "paths": ["examples/pico-button/**", "examples/pico-timer-blink/**"], "tests": ["ExampleProjectTests", "InterruptSimulatorTests"] },
-    { "paths": ["examples/pico-adc-pwm/**", "examples/pico-servo/**", "examples/pico-uart-echo/**"], "tests": ["SerialAnalogExampleTests"] },
-    { "paths": ["examples/pico-clock/**"], "tests": ["ClockExampleTests"] },
-    { "paths": ["examples/pico-i2c-*/**", "examples/pico-spi-*/**"], "tests": ["BusExampleTests"] },
-    { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
-    { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
-    { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+        "SerialAnalogSimulatorTests", "Uf2ImageFormatTests", "PicoReadmeTests"] },
+    { "paths": ["examples/pico-button/**", "examples/pico-timer-blink/**"], "tests": ["ExampleProjectTests", "InterruptSimulatorTests",
+        "PicoReadmeTests"] },
+    { "paths": ["examples/pico-adc-pwm/**", "examples/pico-servo/**", "examples/pico-uart-echo/**"], "tests": ["SerialAnalogExampleTests",
+        "PicoReadmeTests"] },
+    { "paths": ["examples/pico-clock/**"], "tests": ["ClockExampleTests", "PicoReadmeTests"] },
+    { "paths": ["examples/pico-i2c-*/**", "examples/pico-spi-*/**"], "tests": ["BusExampleTests", "PicoReadmeTests"] },
+    { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests", "PicoReadmeTests"] },
+    { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests", "PicoReadmeTests"] },
+    { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests", "PicoReadmeTests"] },
+    // the boot count in Settings (wave 7): its build and runs, its RP2350-Zero twin, the interpreter's sweep it is left out
+    // of (Storage is the native code's alone) and the live firmware's
+    { "paths": ["examples/pico-storage/**"], "tests": ["PicoStorageExampleTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
+        "LiveExampleTests", "PicoReadmeTests"] },
     // the protocols' examples on the Pico with runs of their own: a DMX sender, a TFT on three wires, and a page and a
     // request over an ESP-AT modem and over a W5500; and the lists of the Pico's examples
     { "paths": ["examples/pico-dmx-sender/**", "examples/pico-espat-web/**", "examples/pico-ethernet-page/**",
         "examples/pico-tft-3wire/**"], "tests": ["ProtocolExampleTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
-        "LiveExampleTests", "PinWarningCheckTests"] },
+        "LiveExampleTests", "PinWarningCheckTests", "PicoReadmeTests"] },
     // wave 3's parts examples on the Pico (pack A's I2C parts, pack B's SPI parts, pack C's serial and bus parts): their
     // builds and runs with the simulated parts their READMEs give
     { "paths": ["examples/pico-battery-clock/**", "examples/pico-compass/**", "examples/pico-distance-light/**",
         "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
         "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
-        "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
+        "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests", "PicoReadmeTests"] },
     // the LIN example: its run on two simulated Picos, the lists of the Pico's examples (the RP2350-Zero's twins, the
     // interpreter's), and the live firmware's
     { "paths": ["examples/pico-lin/**"], "tests": ["UartLinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
-        "LiveExampleTests", "PinWarningCheckTests"] },
+        "LiveExampleTests", "PinWarningCheckTests", "PicoReadmeTests"] },
     // packs D's and E2's examples on the Pico: their runs with the simulated parts their READMEs give (PartsPackExampleTests;
     // pico-lora-sx1262's messages, its Program.cs with a frequency put in, PackE2PartsProgramTests), the lists of the Pico's
     // examples (the RP2350-Zero's twins, the interpreter's), and the live firmware's
     { "paths": ["examples/pico-air-quality/**", "examples/pico-light-heat/**", "examples/pico-nfc-reader/**",
         "examples/pico-orientation/**", "examples/pico-large-tft/**", "examples/pico-lora-sx1262/**"],
       "tests": ["PartsPackExampleTests", "PackE2PartsProgramTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests",
-        "PinWarningCheckTests"] },
+        "PinWarningCheckTests", "PicoReadmeTests"] },
     // the networking's and pack E's examples on the Pico (no runs of their own yet): the lists of the Pico's examples (the
     // RP2350-Zero's twins, the interpreter's), and the live firmware's
     { "paths": ["examples/pico-apa102/**", "examples/pico-dmx-sender/**", "examples/pico-espat-web/**",
         "examples/pico-ethernet-page/**", "examples/pico-hc12-radio/**", "examples/pico-led-keys/**", "examples/pico-oleds/**"],
-      "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
+      "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests", "PicoReadmeTests"] },
     // the PC's network example (MQTT over Net)
     { "paths": ["examples/pc-network/**"], "tests": ["host:"] },
     // the WS2812 strip on PIO: its run, and the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the
     // native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
-        "LiveExampleTests"] },
+        "LiveExampleTests", "PicoReadmeTests"] },
     { "paths": ["examples/pico-usb-serial/**"], "tests": ["PicoUsbConsoleTests", "PicoUsbSimulatorTests", "Rp2350ExampleTests",
-        "BytecodeEmitterTests", "LiveExampleTests"] },
+        "BytecodeEmitterTests", "LiveExampleTests", "PicoReadmeTests"] },
     // the USB classes' examples, on pico-usb: their runs, and the lists of the Pico's examples they are left out of (no
     // RP2350-Zero twin; the native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-usb-drive/**", "examples/pico-usb-keyboard/**", "examples/pico-usb-midi/**"],
-      "tests": ["UsbClassCheckTests", "UsbClassSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests"] },
+      "tests": ["UsbClassCheckTests", "UsbClassSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests",
+        "PicoReadmeTests"] },
     // the WS2812 ring on the Uno's loop counted in cycles: its run and circuit, and the lists of the Uno's examples it is
     // left out of (the native code's alone, so not the interpreter's)
     { "paths": ["examples/uno-ws2812-ring/**"], "tests": ["UnoExampleTests", "NanoExampleTests", "AvrBitstreamTests",
         "BytecodeEmitterTests", "LiveExampleTests"] },
+    // wave 7's fade and boot count on the Uno (and the Nano, which builds the Uno's examples too): their runs, and the
+    // interpreter's sweep of the Uno's examples (the boot count left out of it: Storage is the native code's alone)
+    { "paths": ["examples/uno-pwm-fade/**", "examples/uno-storage/**"], "tests": ["UnoExampleTests", "NanoExampleTests",
+        "BytecodeEmitterTests"] },
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },
     { "paths": ["examples/attiny85-*/**", "examples/digispark-*/**"], "tests": ["Attiny85ExampleTests"] },
+    // the ATmega328P on its own (atmega328p-bare and atmega328p-bare-16mhz): its examples' builds and runs
+    { "paths": ["examples/atmega328p-*/**"], "tests": ["Atmega328pBareBoardTests"] },
     { "paths": ["examples/padauk-*/**"], "tests": ["PadaukExampleTests"] },
+    // wave 7's STM8S103 examples: their runs, and the interpreter's sweep of the STM8's examples (the boot count left out
+    // of it: Storage is the native code's alone)
+    { "paths": ["examples/stm8-button/**", "examples/stm8-timer-blink/**", "examples/stm8-spi-shift-register/**",
+        "examples/stm8-storage/**"], "tests": ["Stm8ExampleTests", "BytecodeEmitterTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     // the RISC-V chips' Wi-Fi, networking and Bluetooth LE examples (Wi-Fi wave 2's D2, Bluetooth LE step 8): ESP-IDF
     // apps, their own tests, which the chips' example tests leave out
@@ -519,12 +547,20 @@
         "examples/esp32c6-web-get/**", "examples/esp32c5-wifi/**", "examples/esp32c5-web-get/**",
         "examples/esp32c3-ble-serial/**", "examples/esp32c6-ble-serial/**", "examples/esp32c5-ble-serial/**"],
       "tests": ["EspIdfRiscvExampleTests", "Esp32c3ExampleTests", "Esp32c5ExampleTests", "Esp32c6ExampleTests"] },
+    // wave 7's knob, shift register and boot count on the C5: their runs, the interpreter's sweep of the C5's examples and
+    // the live firmware's (the boot count left out of both: Storage is the native code's alone), and their pin warnings
+    { "paths": ["examples/esp32c5-adc-pwm/**", "examples/esp32c5-spi-shift-register/**", "examples/esp32c5-storage/**"],
+      "tests": ["Esp32c5ExampleTests", "BytecodeEmitterTests", "LiveExampleTests", "PinWarningCheckTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
+    // the ESP32-C5 Mini's own examples: the board's tests (their builds and runs), and their pin warnings
+    { "paths": ["examples/esp32c5mini-*/**"], "tests": ["Esp32c5MiniBoardTests", "PinWarningCheckTests"] },
     // the ESP32-C6 SuperMini's own WS2812 on its RMT (before the C6's other examples: the first rule that matches maps a
     // file): its build and run (Esp32c6ExampleTests), the chip's WS2812 tests, and the boards' LED examples' check
     { "paths": ["examples/esp32c6-rgb-led/**"], "tests": ["Esp32c6ExampleTests", "Esp32c6Ws2812Tests", "PinWarningCheckTests"] },
     { "paths": ["examples/esp32c6-*/**"], "tests": ["Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
+    // the ESP32's Wi-Fi and Bluetooth LE examples (ESP-IDF apps): their own tests, and the ESP32's examples' list
+    { "paths": ["examples/esp32-wifi/**", "examples/esp32-ble-serial/**"], "tests": ["EspIdfEsp32ExampleTests", "Esp32ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     // the Ethernet boards' examples (native Ethernet A): ESP-IDF apps, their own tests
     { "paths": ["examples/wt32-eth01-*/**", "examples/olimex-esp32-poe-*/**"], "tests": ["EspIdfEthernetExampleTests"] },
@@ -534,6 +570,10 @@
     // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
     { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
     { "paths": ["examples/esp32cam-*/**"], "tests": ["Esp32CamTests"] },
+    // wave 7's CH32V003 examples: their runs, their builds for the core board, and the interpreter's sweep of the
+    // CH32V003's examples (the boot count left out of it: Storage is the native code's alone)
+    { "paths": ["examples/ch32v003-pwm-fade/**", "examples/ch32v003-spi-shift-register/**", "examples/ch32v003-storage/**"],
+      "tests": ["Ch32v003ExampleTests", "Ch32v003CoreBoardTests", "BytecodeEmitterTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-usb-serial/**"], "tests": ["BluePillExampleTests", "BluePillUsbConsoleTests", "BluePillUsbRenodeTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
@@ -547,9 +587,12 @@
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
     { "paths": ["examples/h743-external-flash/**"], "tests": ["H743ExampleTests", "H743ExternalFlashRenodeTests"] },
     { "paths": ["examples/h743-*/**"], "tests": ["H743ExampleTests", "H743RenodeTests"] },
+    // the Nucleo-H743ZI2's blink (no Ethernet, before the Ethernet boards' examples): the H743's examples and Renode runs
+    { "paths": ["examples/nucleo-h743zi2-blink/**"], "tests": ["H743ExampleTests", "H743RenodeTests"] },
     // the STM32H743 Ethernet boards' examples (native Ethernet B)
     { "paths": ["examples/nucleo-h743zi2-*/**", "examples/weact-h743-lan8720-*/**"], "tests": ["Stm32h743EthernetTests"] },
-    { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
+    // the D1 Mini's examples: their builds, and their runs in chipsim
+    { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests", "Esp8266ChipsimTests"] },
     { "paths": ["examples/nrf52840-*/**"], "tests": ["Nrf52840ExampleTests", "Nrf52840RenodeTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample

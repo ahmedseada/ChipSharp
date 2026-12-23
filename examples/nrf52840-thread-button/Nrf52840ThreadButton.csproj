@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Thread on the nRF52840 SuperMini with OpenThread: each board's button switches the LED of every board in the
+       network. Build with ChipSharp for the target "nrf52840-supermini", or "nrf52840-supermini-usb" with the console on the
+       board's USB port (see Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

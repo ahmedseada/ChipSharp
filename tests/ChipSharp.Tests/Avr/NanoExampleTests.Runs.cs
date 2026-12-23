@@ -166,6 +166,31 @@ public sealed partial class NanoExampleTests
         Assert.Contains("LCD 0x27: |18:00:01        |", halted.After("LCD 0x27: "));
     }
 
+    /// <summary>The fade, as the README runs it: the Uno's D9, its pulse grown to the whole period and shrunk back (<see cref="AtmegaPwmFade"/>).</summary>
+    [AvrSimulatorFact]
+    [RunsLong]
+    public async Task The_fade_grows_D9s_pulse_to_the_whole_period_and_shrinks_it_back()
+    {
+        var run = await RunReadmeAsync("nano-pwm-fade");
+
+        Assert.Equal(AtmegaPwmFade.Milliseconds, SimulatorOptions("nano-pwm-fade").Milliseconds);
+        AtmegaPwmFade.Check(run);
+    }
+
+    /// <summary>The boot count, the README's run twice on one EEPROM file: `boot 1`, then `boot 2`, as the Uno's.</summary>
+    [AvrSimulatorFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_its_start_ups_in_the_EEPROM()
+    {
+        var first = await RunReadmeAsync("nano-storage");
+        var second = await RunReadmeAsync("nano-storage");
+
+        Assert.Equal("boot 1\r\n", Encoding.ASCII.GetString(first.Usart0));
+        Assert.Equal("boot 2\r\n", Encoding.ASCII.GetString(second.Usart0));
+        Assert.InRange(first.Time("USART0: boot 1"), 74.3, 76.3);
+        Assert.InRange(second.Time("USART0: boot 2"), 44.4, 46.4);
+    }
+
     /// <summary>
     /// The traffic light, its button pressed at 2.5 s (the README's run), for 16 s: over the serial port exactly what the
     /// Pico's traffic lights print, on the LCD what the Uno's shows, its lights and turn display as the Uno's at the same
@@ -214,13 +239,22 @@ public sealed partial class NanoExampleTests
     }
 
     /// <summary>
-    /// Builds the example as its README says and runs the README's simulator command on the .hex; the run must go on for
-    /// the whole time and change only the pins the README's wiring table names, or D13 (the LED "L").
+    /// Builds the example as its README says (once) and runs the README's simulator command on the .hex, its EEPROM file
+    /// (--eeprom-file) one of the test's own, the same for each run; the run must go on for the whole time and change
+    /// only the pins the README's wiring table names, or D13 (the LED "L").
     /// </summary>
     private async Task<AvrSimulatorRun> RunReadmeAsync(string example)
     {
-        await BuildAsync(example);
+        if (!_dlls.ContainsKey(example))
+        {
+            await BuildAsync(example);
+        }
+
         var (milliseconds, options) = SimulatorOptions(example);
+        if (options.Contains("--eeprom-file"))
+        {
+            options = AvrExampleRuns.WithEepromFile(options, Path.Combine(_scratch, example + ".eeprom.bin"));
+        }
 
         var run = await AvrSimulator.RunAsync(BuiltHex(example), milliseconds, options);
 
@@ -233,7 +267,8 @@ public sealed partial class NanoExampleTests
 
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t nano, which must print the
-    /// .hex and the line the README gives for its size, a part of the Nano's 30 KB.
+    /// .hex and the line the README gives for its size, a part of the Nano's 30 KB, and for a program that keeps values
+    /// (nano-storage) where they are kept, the EEPROM.
     /// </summary>
     private async Task BuildAsync(string example)
     {
@@ -245,7 +280,8 @@ public sealed partial class NanoExampleTests
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(2, lines.Length);
+        Assert.Equal(example.EndsWith("-storage", StringComparison.Ordinal) ? 3 : 2, lines.Length);
+        Assert.True(lines.Length == 2 || lines[2] == AvrExampleRuns.Eeprom1Kb, lines[^1]);
         Assert.Equal(Path.GetFullPath(BuiltHex(example)), Path.GetFullPath(lines[0]));
         Assert.Matches(@"^flash [1-9]\d?\.\d KB of 30 KB \(\d+\.\d%\), RAM \d{2,3} bytes of 2 KB \(stack 512 bytes reserved\)$", lines[1]);
         Assert.True(Readme(example).Contains($"`{lines[1]}`", StringComparison.Ordinal),

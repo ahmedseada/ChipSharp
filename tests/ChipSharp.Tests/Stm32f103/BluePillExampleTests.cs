@@ -27,8 +27,9 @@ public sealed partial class BluePillExampleTests(ITestOutputHelper output) : IDi
     {
         Assert.Equal(
             [
-                "bluepill-blink", "bluepill-button", "bluepill-classes", "bluepill-lcd-clock", "bluepill-serial",
-                "bluepill-servo", "bluepill-timer-blink", "bluepill-traffic-light", "bluepill-usb-serial",
+                "bluepill-adc-pwm", "bluepill-blink", "bluepill-button", "bluepill-classes", "bluepill-lcd-clock",
+                "bluepill-serial", "bluepill-servo", "bluepill-spi-shift-register", "bluepill-storage", "bluepill-timer-blink",
+                "bluepill-traffic-light", "bluepill-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -47,7 +48,10 @@ public sealed partial class BluePillExampleTests(ITestOutputHelper output) : IDi
         }
     }
 
-    /// <summary>Every example builds for the board, in the chip's memory; the heap only for those that make objects.</summary>
+    /// <summary>
+    /// Every example builds for the board, in the chip's memory; the heap only for those that make objects; the storage
+    /// area (the flash's pages the program leaves) only for the one that keeps values, as its README says.
+    /// </summary>
     [PicoFact]
     [RunsLong]
     public async Task Every_example_builds_for_the_Blue_Pill_in_the_chips_memory()
@@ -73,10 +77,16 @@ public sealed partial class BluePillExampleTests(ITestOutputHelper output) : IDi
         // the prompt on the USB console: the CDC function and the USB peripheral's driver (BluePillUsbConsoleTests has
         // their own sizes), no heap
         Assert.InRange(built.Single(e => e.Name == "bluepill-usb-serial").Flash, 4 * 1024, 16 * 1024);
+        // the boot count's area: the 1 KB pages above the program, to the end of the 64 KB
+        Assert.All(built, example => Assert.Equal(example.Name == "bluepill-storage", example.Storage is not null));
+        var storage = built.Single(e => e.Name == "bluepill-storage");
+        Assert.Matches(@"^storage \d+ KB: flash 0x80[0-9a-f]{5}-0x800ffff, erased 1024 bytes at a time$", storage.Storage);
+        Assert.Contains(storage.Storage!, File.ReadAllText(Path.Combine(Repository.Examples, "bluepill-storage", "README.md")),
+            StringComparison.Ordinal);
     }
 
-    /// <summary>What a build of an example printed: the .elf, and what it takes of the chip.</summary>
-    internal sealed record BuiltExample(string Name, string Elf, string Size, double Flash)
+    /// <summary>What a build of an example printed: the .elf, what it takes of the chip, and its storage area if it has one.</summary>
+    internal sealed record BuiltExample(string Name, string Elf, string Size, double Flash, string? Storage = null)
     {
         public override string ToString() => $"{Name}: {Size}";
     }
@@ -84,7 +94,8 @@ public sealed partial class BluePillExampleTests(ITestOutputHelper output) : IDi
     /// <summary>
     /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t bluepill (or
     /// <paramref name="target"/>; by default the example's own, <see cref="Target"/>) into <paramref name="scratch"/>;
-    /// returns its .elf and the memory report.
+    /// returns its .elf and the memory report, and the line after it, where a program that keeps values keeps them
+    /// ("storage ...").
     /// </summary>
     internal static async Task<BuiltExample> BuildAsync(string example, string scratch, string? target = null)
     {
@@ -98,13 +109,13 @@ public sealed partial class BluePillExampleTests(ITestOutputHelper output) : IDi
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
             .Where(line => !line.StartsWith("note:", StringComparison.Ordinal)).ToList();
-        Assert.Equal(2, lines.Count);
+        Assert.Equal(lines.Count == 3 && lines[2].StartsWith("storage ", StringComparison.Ordinal) ? 3 : 2, lines.Count);
         Assert.Equal(Path.GetFileNameWithoutExtension(project) + ".elf", Path.GetFileName(lines[0]));
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
         var flash = double.Parse(size.Groups["flash"].Value, CultureInfo.InvariantCulture)
             * (size.Groups["unit"].Value == "KB" ? 1024 : 1);
-        return new BuiltExample(example, lines[0], lines[1], flash);
+        return new BuiltExample(example, lines[0], lines[1], flash, lines.Count == 3 ? lines[2] : null);
     }
 
     private Task<BuiltExample> BuildAsync(string example) => BuildAsync(example, _scratch);

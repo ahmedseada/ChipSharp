@@ -41,8 +41,12 @@ internal static class Nrf52840Build
         bool useCache = true) =>
         Build(CSharpCompiler.Compile([source], [typeof(Pin).Assembly.Location], name), name, folder, target ?? Board, useCache);
 
-    /// <summary>Builds the compiled C# <paramref name="assembly"/> into <paramref name="folder"/> for <paramref name="target"/>.</summary>
-    public static Nrf52840Program Build(byte[] assembly, string name, string folder, TargetDescription target, bool useCache = true)
+    /// <summary>
+    /// Builds the compiled C# <paramref name="assembly"/> into <paramref name="folder"/> for <paramref name="target"/>, with
+    /// the source trees <paramref name="libraries"/> beside it.
+    /// </summary>
+    public static Nrf52840Program Build(byte[] assembly, string name, string folder, TargetDescription target, bool useCache = true,
+        params SourceLibrary[] libraries)
     {
         var program = ChipSharp.Frontend.Analysis.WholeProgramPass.Analyze(IlAssembly.Load(assembly, name + ".dll"), target);
         var module = IlToTir.Lower(program);
@@ -56,7 +60,10 @@ internal static class Nrf52840Build
             .. runtime.Startup(target).Files,
             .. runtime.InterruptEntry(target).Files,
             .. runtime.Atomics(target).Files,
-        ]);
+        ])
+        {
+            Libraries = libraries,
+        };
         var binary = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name, UseCache = useCache })
             .Build(code, target);
         return new Nrf52840Program(binary.Path, ElfFile.Read(binary.Path));

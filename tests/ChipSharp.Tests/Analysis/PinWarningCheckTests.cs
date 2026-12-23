@@ -151,6 +151,8 @@ public sealed class PinWarningCheckTests : IDisposable
         { "esp32-devkitc", "esp32-" }, { "esp32-cam", "esp32cam-" }, { "esp32c3-supermini", "esp32c3-" },
         { "esp32c6-supermini", "esp32c6-" }, { "esp32c5-devkitc", "esp32c5-" }, { "esp32s3-devkitc", "esp32s3-" },
         { "esp32s3-n16r8", "esp32s3n16r8-" }, { "d1-mini", "d1mini-" },
+        // the C5 Mini's own examples; the S3 DevKitC-1's, whose READMEs build each for the N16R8 too
+        { "esp32c5-mini", "esp32c5mini-" }, { "esp32s3-n16r8", "esp32s3-" },
     };
 
     /// <summary>

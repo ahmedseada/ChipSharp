@@ -126,6 +126,14 @@ public static class ChipSharpBuilder
             linked = SoftDeviceBuild.On(linked);
         }
 
+        // a program that calls ThreadNetwork on a board whose chip's radio ChipSharp drives under OpenThread itself (the
+        // nRF52840 SuperMini) is built with OpenThread's sources (src/ChipSharp.Abstractions/ThreadBuild.cs): the same parts,
+        // the target's copy with Thread; every other program goes on exactly as before
+        if (loader is null && ThreadBuild.UsedBy(module) && ThreadBuild.Available(linked))
+        {
+            linked = ThreadBuild.On(linked, EspIdfThread.UsedBy(module));
+        }
+
         if (parts is null)
         {
             throw new InvalidOperationException("A native build has no parts.");
@@ -202,7 +210,8 @@ public static class ChipSharpBuilder
             Warnings = analysis.Warnings, WarningGroups = analysis.WarningGroups,
             MainMeaning = parts.Image?.MainMeaningFor(EspIdfBuild.IsOn(linked) ? linked : target) ?? "",
             BuildLine = EspIdfBuild.Available(target) ? BuildLine(target, linked)
-                : SoftDeviceBuild.IsOn(linked) ? SoftDeviceLine(target, linked) : null,
+                : SoftDeviceBuild.IsOn(linked) ? SoftDeviceLine(target, linked)
+                : ThreadBuild.IsOn(linked) ? ThreadLine(target, linked) : null,
         };
     }
 
@@ -214,6 +223,18 @@ public static class ChipSharpBuilder
     private static string SoftDeviceLine(TargetDescription target, TargetDescription linked) =>
         $"{target.Name}: linked for Nordic's SoftDevice {SoftDeviceBuild.Needed(linked)}, as the program uses Bluetooth LE " +
         $"(its RAM from 0x{SoftDeviceBuild.RamStart(target):X8}, below it the SoftDevice's)";
+
+    /// <summary>
+    /// "nrf52840-supermini: built with OpenThread as a router that joins by code too, as the program uses ThreadNetwork (its
+    /// heap at most 192 KB)" (<see cref="BuildResult.BuildLine"/>), for a build <see cref="ThreadBuild.On"/> made.
+    /// </summary>
+    private static string ThreadLine(TargetDescription target, TargetDescription linked)
+    {
+        var parts = ThreadBuild.Parts(linked);
+        return $"{target.Name}: built with OpenThread as {(parts.Router ? "a router" : "an end device")}" +
+            $"{(parts.Codes ? " that joins by code too" : "")}, as the program uses ThreadNetwork" +
+            (linked.HeapSize is { } heap ? $" (its heap at most {heap / 1024} KB)" : "");
+    }
 
     /// <summary>
     /// "esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)", or "esp32s3-devkitc: the
@@ -277,7 +298,12 @@ public static class ChipSharpBuilder
             // a program that uses Ethernet or Net on a board whose own MAC runs under lwIP: the Net core, the lwIP port,
             // lwIP's files and the chip's driver (only then, as Storage's: native Ethernet B)
             .. EthernetRuntime.Files(parts.Runtime, module, linked),
-        ]), linked);
+        ])
+        {
+            // a program that uses ThreadNetwork on a chip whose radio ChipSharp drives itself: OpenThread's sources and the
+            // chip's files under them (only then: every other program has none)
+            Libraries = ThreadRuntime.Libraries(parts.Runtime, module, linked),
+        }, linked);
         return (code, binary);
     }
 

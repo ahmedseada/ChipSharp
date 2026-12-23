@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using ChipSharp.Components;
+using ChipSharp.Tests.Conformance;
+using ChipSharp.Tests.Ethernet;
 using ChipSharp.Tests.Stm32h743;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
@@ -12,7 +14,11 @@ namespace ChipSharp.Tests.Renode;
 /// (<see cref="RenodeMachine.H743"/>) with what their circuit gives them (the key K1 pressed, commands typed, a button on
 /// PB12): the board's LED and the other pins as the GPIO's registers drive them, what USART1 (the console) sends, and the
 /// bytes SPI4 sends the board's LCD, which the tests turn back into the panel's memory. The flash example runs with
-/// nothing on SPI1 (Renode has no W25Q64), which answers its JEDEC ID with 0s: it says so and ends.
+/// nothing on SPI1 (Renode has no W25Q64), which answers its JEDEC ID with 0s: it says so and ends; the LCD clock with
+/// nothing on I2C1, which answers its address with a NACK: it says so and ends. The knob's run gives PA0 its voltages
+/// (ADC1's SetVoltage) and watches TIM3's pulses on PB0; the boot count runs across resets of the core, its count kept by
+/// the H7's flash controller. And the NUCLEO-H743ZI2's blink, on the Nucleo's machine
+/// (<see cref="Stm32h743EthernetTests.Nucleo"/>).
 /// </summary>
 public sealed class H743RenodeTests(ITestOutputHelper output) : IDisposable
 {
@@ -202,15 +208,95 @@ public sealed class H743RenodeTests(ITestOutputHelper output) : IDisposable
         Assert.All(new[] { 19, 55, 20 }, pin => Assert.Equal("alternate", run.Pins.Last(p => p.Pin == pin).State));
     }
 
+    /// <summary>
+    /// The knob on PA0 (ADC1's INP16) given 0 V, then 1.65 V from 100 ms and 3.3 V from 300 ms: the console says each
+    /// reading and the LED's share; PB0 (TIM3's PWM) low at 0 V, 1000 pulses a second of 500 us each at 1.65 V, and held
+    /// high from 300 ms on.
+    /// </summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_knob_on_PA0_sets_PB0s_pulse_and_says_each_reading()
+    {
+        const int Knob = 0, Pwm = 16;
+        var run = await RunAsync("h743-adc-pwm", 400, voltages: [new(Knob, 0, 0), new(Knob, 1.65, 100), new(Knob, 3.3, 300)]);
+
+        Assert.Equal("knob 0.000 V, LED 0%\r\nknob 1.650 V, LED 50%\r\nknob 3.299 V, LED 100%\r\n", run.Text());
+        Assert.Equal("input analog", run.Pins.Last(pin => pin.Pin == Knob).State);
+        Assert.Equal("alternate", run.Pins.Last(pin => pin.Pin == Pwm).State);
+        var edges = run.Events.Where(e => e.Kind == "edge" && e.Number == Pwm).ToList();
+        Assert.True(edges.Count > 100, run.ToString());
+        Assert.InRange(edges[0].Milliseconds, 100, 101); // none at 0 V
+        Assert.Equal(("1", true), (edges[^1].Value, edges[^1].Milliseconds is > 300 and < 301)); // held high from 3.3 V on
+        var periods = RenodeChipSimulator.Periods(run).Where(period => period.Pin == Pwm).ToList();
+        Assert.True(periods.Count > 0, run.ToString());
+        Assert.All(periods, period => Assert.InRange(period.Hertz, 999.9, 1000.1));
+        Assert.All(periods, period => Assert.InRange(period.HighMicroseconds, 499.9, 500.1));
+    }
+
+    /// <summary>The LCD clock with nothing on I2C1: its address byte to the LCD's 39 is not acknowledged, and it says so and ends.</summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_LCD_clock_says_when_no_LCD_answers_on_its_bus()
+    {
+        var run = await RunAsync("h743-lcd-clock", 300);
+
+        Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", run.Text());
+        Assert.Equal(RenodeStop.Finished, run.Stop);
+    }
+
+    /// <summary>
+    /// The boot count, the core reset at 200 and 400 ms as the board's reset button does it: each start reads the count
+    /// kept in the flash's storage area (Renode's H7 flash controller erases its sectors and writes its flash words), adds
+    /// one, keeps it there again and says it, then ends: boot 1, boot 2, boot 3, each start setting the console up again.
+    /// </summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_storage_example_counts_its_starts_in_the_flash_across_resets()
+    {
+        var run = await RunAsync("h743-storage", 600, resets: [200, 400]);
+
+        Assert.Equal("boot 1\r\nboot 2\r\nboot 3\r\n", run.Text());
+        Assert.Equal([200.0, 400.0], run.Events.Where(e => e.Kind == "reset").Select(e => Math.Round(e.Milliseconds, 3)));
+        Assert.Equal(3, run.Events.Count(e => e.Kind == "baud" && e.Value == "115207"));
+        Assert.Equal(RenodeStop.Finished, run.Stop);
+    }
+
+    /// <summary>
+    /// The NUCLEO-H743ZI2's blink on the Nucleo's machine (the WeAct's with the ST-LINK's 8 MHz clock): LD1 (PB0) made an
+    /// output (low), toggled at once (lit), then the other way every 500 ms; LD2 (PE1) and LD3 (PB14) never driven.
+    /// </summary>
+    [RenodeFact]
+    [RunsLong]
+    public async Task The_Nucleos_blink_toggles_LD1_every_half_second()
+    {
+        const int Ld1 = 16, Ld2 = 65, Ld3 = 30;
+        var run = await RunAsync("nucleo-h743zi2-blink", 2600, machine: Stm32h743EthernetTests.Nucleo);
+
+        var levels = Levels(run, Ld1);
+        Assert.True(levels.Count >= 6, run.ToString());
+        Assert.Equal(["low", "high", "low"], levels.Take(3).Select(level => level.State));
+        Assert.InRange(levels[1].Milliseconds - levels[0].Milliseconds, 0, 0.01);
+        for (var i = 2; i < levels.Count; i++)
+        {
+            Assert.InRange(levels[i].Milliseconds - levels[i - 1].Milliseconds, 499.99, 500.1);
+        }
+
+        Assert.Empty(Levels(run, Ld2));
+        Assert.Empty(Levels(run, Ld3));
+    }
+
     private async Task<RenodeResult> RunAsync(string example, double milliseconds, IReadOnlyList<RenodeInput>? inputs = null,
-        IReadOnlyList<RenodeSend>? sends = null)
+        IReadOnlyList<RenodeSend>? sends = null, IReadOnlyList<RenodeVoltage>? voltages = null, IReadOnlyList<double>? resets = null,
+        RenodeMachine? machine = null)
     {
         var built = await H743ExampleTests.BuildAsync(example, _scratch);
         output.WriteLine(built.ToString());
-        var run = await RenodeRun.RunAsync(new RenodeOptions(RenodeMachine.H743, built.Elf, milliseconds)
+        var run = await RenodeRun.RunAsync(new RenodeOptions(machine ?? RenodeMachine.H743, built.Elf, milliseconds)
         {
             Inputs = inputs ?? [],
             Sends = sends ?? [],
+            Voltages = voltages ?? [],
+            Resets = resets ?? [],
         }, Path.Combine(_scratch, example, "renode"));
         output.WriteLine(run.ToString());
         return run;

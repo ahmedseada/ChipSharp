@@ -31,6 +31,14 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
     <EmbeddedResource Include="nrf52840_ble.c" LogicalName="nrf52840_ble.c" />
     <EmbeddedResource Include="nrf52840_ble.h" LogicalName="nrf52840_ble.h" />
+    <!-- Thread, for a program that uses ThreadNetwork (built with OpenThread, whose sources setup downloads): the build's
+         marker, the chip's file under the port, the core and the port shared with the ESP32-C6, and in thread/ the headers
+         that take the places of Nordic's own (Nrf52840Thread.cs) -->
+    <EmbeddedResource Include="nrf52840_thread.h" LogicalName="nrf52840_thread.h" />
+    <EmbeddedResource Include="nrf52840_thread.c" LogicalName="nrf52840_thread.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_thread.c" LogicalName="chipsharp_thread.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_thread_openthread.c" LogicalName="chipsharp_thread_openthread.c" />
+    <EmbeddedResource Include="thread\*.h" LogicalName="thread/%(Filename)%(Extension)" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

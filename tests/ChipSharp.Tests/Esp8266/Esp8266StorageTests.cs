@@ -15,7 +15,7 @@ namespace ChipSharp.Tests.Esp8266;
 /// area is the flash after the code to the end of the 4 MB, as the build reports it; a program's heap object over the
 /// ROM's pointer comes back as it was; the interrupts wait while a sector is erased (the timer event's ticks stop for
 /// 45 ms), and no handler runs with the cache off; Settings keeps its values from one run to the next (the flash of the
-/// first run is the second's). Not checked against a real board: none has been tried.
+/// first run is the second's), and so does chipsim's --flash-file. Not checked against a real board: none has been tried.
 /// </summary>
 public sealed class Esp8266StorageTests : IDisposable
 {
@@ -165,6 +165,45 @@ public sealed class Esp8266StorageTests : IDisposable
         var second = Simulation.Run(new SimulationOptions { Chip = "esp8266", Image = again, Milliseconds = 2000 });
         Assert.Equal(0, second.ExitCode);
         Assert.Equal("boots 2, name 7 then 7, removed True, -1\r\n", Encoding.UTF8.GetString(second.Serial));
+    }
+
+    /// <summary>
+    /// chipsim's --flash-file (<see cref="SimulationOptions.FlashFile"/>) on the ESP8266: the first run, with no file yet,
+    /// writes the module's 4 MB to it; the next run on it finds what Settings kept (boot 1, then boot 2). Another program
+    /// on the same file runs its own code, the image's bytes taken from the image as chipsharp flash writes them over the
+    /// flash, and finds the count too.
+    /// </summary>
+    [XtensaFact]
+    public void A_flash_file_keeps_the_flash_from_one_run_to_the_next_with_the_image_written_over_it()
+    {
+        var boots = Build("Boots", """
+            using ChipSharp.Components;
+
+            var boots = Settings.GetInt(1) + 1;
+            Settings.SetInt(1, boots);
+            Console.WriteLine("boot " + boots);
+            """, components: true);
+        var kept = Path.Combine(_scratch, "boots.bin");
+
+        Assert.Equal("boot 1\r\n", Run(boots.OutputPath));
+        Assert.Equal(Esp8266Chip.FlashBytes, new FileInfo(kept).Length);
+        Assert.Equal("boot 2\r\n", Run(boots.OutputPath));
+
+        var other = Build("Other", """
+            using ChipSharp.Components;
+
+            var boots = Settings.GetInt(1) + 1;
+            Settings.SetInt(1, boots);
+            Console.WriteLine("another program, boot " + boots);
+            """, components: true);
+        Assert.Equal("another program, boot 3\r\n", Run(other.OutputPath));
+
+        string Run(string image)
+        {
+            var run = Simulation.Run(new SimulationOptions { Chip = "esp8266", Image = image, Milliseconds = 500, FlashFile = kept });
+            Assert.Equal(0, run.ExitCode);
+            return Encoding.UTF8.GetString(run.Serial);
+        }
     }
 
     private BuildResult Build(string name, string statements, bool components = false)

@@ -7,9 +7,9 @@ using ChipSharp.Tests.Support;
 namespace ChipSharp.Tests.Avr;
 
 /// <summary>
-/// The example projects for the Arduino Nano (examples/nano-*): the Uno's seven, their C# the Uno's line for line (the
-/// Nano numbers D0 to D13 and A0 to A5 as the Uno does), and nano-analog, which reads A6 and A7, the two analog inputs
-/// the Uno does not have. What each folder must have: a README with the build and flash commands for the target "nano"
+/// The example projects for the Arduino Nano (examples/nano-*): the Uno's nine (the fade and the boot count among them),
+/// their C# the Uno's line for line (the Nano numbers D0 to D13 and A0 to A5 as the Uno does), and nano-analog, which
+/// reads A6 and A7, the two analog inputs the Uno does not have. What each folder must have: a README with the build and flash commands for the target "nano"
 /// (and "nano-old-bootloader"), the simulator's command, which the program's header gives too, and a wiring table; a
 /// Wokwi circuit on wokwi-arduino-nano, wired directly, no wire across a part; the README's table, the circuit's wires
 /// and the program's pins naming the same pins. The runs, each the README's own command on what the README's build
@@ -18,7 +18,8 @@ namespace ChipSharp.Tests.Avr;
 public sealed partial class NanoExampleTests : IDisposable
 {
     /// <summary>The Uno's examples the Nano has, by the name after "uno-" and "nano-".</summary>
-    private static readonly string[] Ported = ["blink", "button", "lcd-clock", "serial", "servo", "timer-blink", "traffic-light"];
+    private static readonly string[] Ported =
+        ["blink", "button", "lcd-clock", "pwm-fade", "serial", "servo", "storage", "timer-blink", "traffic-light"];
 
     /// <summary>
     /// The Nano's header pins each example's program uses (D13, A6, ...), but D0 and D1, the serial port's, which Wokwi
@@ -31,8 +32,10 @@ public sealed partial class NanoExampleTests : IDisposable
         ["nano-blink"] = ["D13"],
         ["nano-button"] = ["D2", "D13"],
         ["nano-lcd-clock"] = ["A4", "A5"],
+        ["nano-pwm-fade"] = ["D9"],
         ["nano-serial"] = [],
         ["nano-servo"] = ["D9", "A0"],
+        ["nano-storage"] = [],
         ["nano-timer-blink"] = ["D13"],
         ["nano-traffic-light"] = ["D2", "D3", "D4", "D7", "D8", "D9", "D10", "D11", "D13", "A0", "A1", "A2", "A4", "A5"],
     };
@@ -45,7 +48,7 @@ public sealed partial class NanoExampleTests : IDisposable
     }
 
     [Fact]
-    public void There_are_the_Unos_seven_examples_and_nano_analog_each_with_a_README_and_a_Wokwi_circuit()
+    public void There_are_the_Unos_nine_examples_and_nano_analog_each_with_a_README_and_a_Wokwi_circuit()
     {
         Assert.Equal([.. Ported.Select(name => "nano-" + name).Append("nano-analog").Order(StringComparer.Ordinal)], Examples());
         Assert.Equal(UsedPins.Keys.Order(StringComparer.Ordinal), Examples());
@@ -145,8 +148,13 @@ public sealed partial class NanoExampleTests : IDisposable
         Assert.True(button.Joined("btn:1.l", "nano:2") && button.Grounded("btn:2.l") && !button.Grounded("btn:1.l"));
         Assert.Equal("0", button.Parts.Single(part => part.Id == "btn").Attributes["bounce"]);
 
-        // the serial example: the Nano alone (Wokwi's serial monitor is its USART0)
+        // the serial example and the boot count: the Nano alone (Wokwi's serial monitor is its USART0)
         Assert.Equal(["nano"], Circuit("nano-serial").Parts.Select(part => part.Id));
+        Assert.Equal(["nano"], Circuit("nano-storage").Parts.Select(part => part.Id));
+
+        // the fade: an LED from D9, Timer1's PWM output, to GND
+        var fade = Circuit("nano-pwm-fade");
+        Assert.True(fade.Joined("led:A", "nano:9") && fade.Grounded("led:C"));
 
         // the servo on D9 and 5 V, the knob between 5 V and GND with its wiper on A0
         var servo = Circuit("nano-servo");

@@ -9,10 +9,13 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>on a target: a call needs a target whose file says <c>"thread": true</c> among its capabilities (the PC, host.json: a
 /// stand-in with a scripted network, on Windows and on Linux), or one whose chip file has an <c>"espIdf"</c> block that turns
 /// it on (the ESP32-C6's boards: such a program is built with ESP-IDF and its OpenThread, <see cref="EspIdfRules.Lets"/> with
-/// <see cref="EspIdfBuild.Thread"/>). On any other target each call is a problem that says so, and in
+/// <see cref="EspIdfBuild.Thread"/>), or one whose chip's radio ChipSharp drives under OpenThread itself, on a board with the
+/// crystal it needs (the nRF52840 SuperMini, <see cref="ThreadBuild.Available"/>). On any other target each call is a problem that says so, and in
 /// a build for the interpreter (<c>host-vm</c>, or <c>--engine interpreter</c>), which keeps the hardware functions it had (the
 /// contract's Thread entries say <c>Interpreter = false</c>), each is a problem that says they are the native code's only.
 /// Checked without a target, a program may use them. ChipSharp.Hardware's Ipv6Address alone is no problem anywhere;</item>
+/// <item>on a chip ChipSharp drives itself: a problem for each call in a program that uses Ble or BleSerial too, whose
+/// SoftDevice has the one radio to itself;</item>
 /// <item>on any target, and without one: a warning where Import or JoinWithCode gets a text written in the program
 /// (<see cref="WrittenKeys"/>): a network's key and a joining code do not belong in a program's source;</item>
 /// <item>on a chip whose one radio Thread shares with Wi-Fi: a warning where a program that uses Wi-Fi makes the board a router
@@ -44,13 +47,21 @@ internal static class ThreadRules
             return false;
         }
 
-        if (!target.HasCapability(Capability) && !EspIdfRules.Lets(target, EspIdfBuild.Thread))
+        var own = ThreadBuild.Available(target);
+        if (!target.HasCapability(Capability) && !own && !EspIdfRules.Lets(target, EspIdfBuild.Thread))
         {
-            return NetRules.Refuse(methods, ThreadNetwork, problems, () => Unsupported.NoThread(target.Name));
+            return NetRules.Refuse(methods, ThreadNetwork, problems, () => ThreadBuild.HasPort(target)
+                ? Unsupported.NoThreadCrystal(target.Name)
+                : Unsupported.NoThread(target.Name));
         }
 
-        return !ExceptionFrames.Compiles(target, engine)
-            && NetRules.Refuse(methods, ThreadNetwork, problems, () => Unsupported.ThreadInterpreted(target.Name));
+        if (!ExceptionFrames.Compiles(target, engine))
+        {
+            return NetRules.Refuse(methods, ThreadNetwork, problems, () => Unsupported.ThreadInterpreted(target.Name));
+        }
+
+        return own && (RouterRules.Uses(methods, "ChipSharp.Hardware.Ble") || RouterRules.Uses(methods, "ChipSharp.Hardware.BleSerial"))
+            && NetRules.Refuse(methods, ThreadNetwork, problems, () => Unsupported.ThreadBesideBle(target.Name));
     }
 
     /// <summary>

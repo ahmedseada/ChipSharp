@@ -58,8 +58,14 @@ typedef unsigned long long u64;
 #define ARMV7M_NVIC_IPR ((volatile u8 *)0xE000E400u)   // Interrupt Priority, a byte per interrupt (B3.4.9)
 
 // The priority of every interrupt the runtime turns on: the lowest of the chip's (the highest number), its bits at the
-// top of the byte (B1.5.4: the bits a chip does not implement are the low ones, and read 0)
+// top of the byte (B1.5.4: the bits a chip does not implement are the low ones, and read 0). Or the level the target's
+// copy says, when something of the program's own runs below them (OpenThread's loop on the nRF52840, whose lowest level is
+// its own): BASEPRI then holds both back
+#ifdef CHIPSHARP_ARMV7M_EVENT_LEVEL
+#define ARMV7M_EVENT_PRIORITY ((CHIPSHARP_ARMV7M_EVENT_LEVEL << (8u - CHIPSHARP_ARMV7M_PRIORITY_BITS)) & 0xffu)
+#else
 #define ARMV7M_EVENT_PRIORITY ((0xffu << (8u - CHIPSHARP_ARMV7M_PRIORITY_BITS)) & 0xffu)
+#endif
 
 static inline void armv7m_enable_irq(u32 irq)
 {
