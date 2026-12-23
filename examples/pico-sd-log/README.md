@@ -67,7 +67,7 @@ The same program on other boards, its pins changed to their SPI buses (as the do
 | `uno` | 32.6 KB of 31.5 KB | 1.1 KB too many; with no console lines (and so no enum names) it takes 28.4 KB, which fits the Uno and the Nano's 30 KB |
 | `ch32v003-evt` | 19.7 KB of 16 KB | 3.7 KB too many; with no console lines, 16.7 KB, still 0.7 KB too many |
 
-`Fat` itself is most of it: on the Uno a program that appends to a file takes 18.7 KB more than the same program without `Fat` (the docs' [FAT file system](../../docs/components/sd-card-fat.md#fat-file-system)).
+`Fat` itself is most of it: on the Uno a program that appends to a file takes 17.9 KB more than the same program without `Fat` (the docs' [FAT file system](../../docs/components/sd-card-fat.md#fat-file-system)).
 
 ## Wokwi
 

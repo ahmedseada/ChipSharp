@@ -331,21 +331,20 @@ without it (a RAM disk of the program's own, its two methods and the printing: `
 
 | Board | Reading (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`) | Appending to a log (`Mount`, `Append`, `Write`, `Close`) | Every member |
 |---|---|---|---|
-| `pico` | 6.7 KB of flash | 9.9 KB | 13.3 KB |
-| `uno` (and the Nano, the same chip) | 12.9 KB of flash: 32-bit numbers on an 8-bit chip | 18.7 KB | 25.9 KB (the whole program 27.9 KB, of the Uno's 31.5 and the Nano's 30) |
-| `ch32v003-evt` | 7.8 KB of flash | 11.1 KB | does not fit: the whole program needs 17.2 KB of the chip's 16, and the build says so |
-| `esp32c5-devkitc` | 7.5 KB of SRAM (code and constants, which the chip runs from its SRAM) | 10.8 KB | 14.8 KB |
-| `esp32-devkitc`, `esp32s3-devkitc` | 8.1 KB of IRAM | 12.0 KB | 16.6 KB |
+| `pico` | 6.3 KB of flash | 9.3 KB | 13.3 KB |
+| `uno` (and the Nano, the same chip) | 12.4 KB of flash: 32-bit numbers on an 8-bit chip | 17.9 KB | 24.6 KB (the whole program 26.5 KB, of the Uno's 31.5 and the Nano's 30) |
+| `ch32v003-evt` | 6.8 KB of flash | 9.5 KB | 13.9 KB (the whole program 15.9 KB, of the chip's 16) |
+| `esp32c5-devkitc` | 6.5 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.1 KB | 13.6 KB |
+| `esp32-devkitc`, `esp32s3-devkitc` | 6.9 KB of IRAM | 10.2 KB | 15.3 KB |
 
 FAT12 added 0.2 to 0.5 KB to each of these (1.1 KB on the Uno), its 12-bit entries and the checks that take it;
 `Format` is in a program only when it calls it.
 
-Of RAM it takes no variable of its own: one byte of the library's (`BitConverter.IsLittleEndian`, which `BinaryPrimitives`'
-reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32-S3, whose images load everything into
+Of RAM it takes no variable; on the ESP32 and the ESP32-S3, whose images load everything into
 RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
 the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
 (`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.5 KB on the Pico; the same program does not fit the Uno
-(33.3 KB of 31.5; 29.1 KB without its console lines) nor the CH32V003 (21.1 KB of 16).
+(32.6 KB of 31.5; 28.4 KB without its console lines) nor the CH32V003 (19.7 KB of 16).
 
 **How far it is proven:** on .NET, against 19 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
 (`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT12 (a 1.44 MB floppy's shape, one
@@ -496,11 +495,11 @@ to the same program on `Fat`:
 
 | Board | `ExFat`, reading | `Fat`, reading | The whole program: `SdCard` and `ExFat` | `SdCard`, `Fat` and `ExFat`, the second example above |
 |---|---|---|---|---|
-| `pico` | 7.1 KB of flash | 7.3 KB | 14.7 KB | 19.4 KB |
-| `uno` | 15.4 KB of flash | 16.7 KB | 25.9 KB of 31.5 | does not fit (36.4 KB) |
-| `esp32s3-devkitc` | 9.6 KB of IRAM | 9.4 KB | 19.6 KB | 26.5 KB |
-| `nrf52840-supermini` | 6.5 KB of flash | 7.3 KB | 15.9 KB | 20.6 KB |
-| `ch32v003-evt` | 8.8 KB of flash | 8.8 KB | 15.6 KB of 16 | does not fit (21.6 KB) |
+| `pico` | 6.8 KB of flash | 7.1 KB | 14.3 KB | 18.8 KB |
+| `uno` | 15.2 KB of flash | 15.8 KB | 25.7 KB of 31.5 | does not fit (35.6 KB) |
+| `esp32s3-devkitc` | 8.3 KB of IRAM | 8.2 KB | 18.3 KB | 24.3 KB |
+| `nrf52840-supermini` | 6.1 KB of flash | 7.0 KB | 15.5 KB | 19.8 KB |
+| `ch32v003-evt` | 7.7 KB of flash | 7.9 KB | 14.4 KB of 16 | does not fit (19.5 KB) |
 
 It is a type of its own, so a program that uses only `Fat` is the same, byte for byte, as before there was an `ExFat`. It
 takes no RAM but the struct, the program's 512 bytes and what is on the stack: an `ExFatFile` is 48 bytes.

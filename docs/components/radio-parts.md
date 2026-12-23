@@ -329,10 +329,10 @@ More than joining only, in the table [above](#radio-parts-what-they-share):
 | A TCP connection by name, one `Write` and one `Read` | 5340 | 7390 (80) | 6204 (104) | 6060 (100) | 6348 (456) | 6344 (440) | 5624 (96) |
 | And a server, UDP and `Remote` | 10492 | 10888 (83) | does not fit | 11372 (100) | 12956 (616) | 12972 (604) | 11320 (104) |
 
-With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 23.9 KB, `HttpClient`
+With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 23.8 KB, `HttpClient`
 with three GETs and a POST 29.7 KB, `MqttClient` with a subscription 31.0 KB, each with under 300 bytes of static RAM
-and at most 770 bytes of stack. Printing the whole date (`Console.WriteLine(DateTime.UtcNow)`) after `Sntp.Sync` does
-not fit: 34.7 KB. So one of them fits an Uno, with little beside it; a Pico has room for all.
+and at most 770 bytes of stack. Printing the whole date (`Console.WriteLine(DateTime.UtcNow)`) after `Sntp.Sync`
+makes that 26.5 KB. So one of them fits an Uno, with little beside it; a Pico has room for all.
 
 Only what a program calls is compiled: one that only joins has nothing of networking, and one with connections of its own
 alone nothing of UDP or a server.
