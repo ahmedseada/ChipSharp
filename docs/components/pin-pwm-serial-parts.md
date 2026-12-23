@@ -42,16 +42,17 @@ What each takes, over the program's own calls of `Pin`, `Pwm` or `Uart`:
 | `Button` | 104 | 224 | 96 | 96 | 152 | 152 (8) | 694 |
 | `Encoder` | 104 | 220 | 120 | 112 | 128 (28) | 128 (24) | 1484 (1) |
 | `Relay` | 32 | 48 | 32 | 24 | 56 | 56 (8) | 315 |
-| `Buzzer` | 72 | 414 | 76 | 68 | 152 | 152 (8) | 790 |
-| `Servo` | 48 | 368 | 48 | 44 | 76 | 76 (4) | 841 |
-| `Motor` | 132 | 480 | 116 | 92 | 244 | 244 (12) | 1290 |
-| `Gps` | 1496 | 2328 (20) | 1732 | 1636 | 1532 (120) | 1540 (116) | does not fit |
+| `Buzzer` | 72 | 352 | 76 | 68 | 152 | 152 | 734 |
+| `Servo` | 48 | 368 | 48 | 44 | 76 | 76 | 841 |
+| `Motor` | 132 | 480 | 116 | 92 | 244 | 244 | 1290 |
+| `Gps` | 1544 | 2560 (20) | 1728 | 1784 | 1652 (120) | 1660 (124) | 3431 |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
 beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
-part; the tests hold each within about a tenth more. The GPS parser does not fit the STM8S103 beside a program's other
-calls (8.1 KB with them). Stepper and StepDir are sized apart.
+part; the tests hold each within about a tenth more. With the GPS parser and a program's other calls the STM8S103's 8 KB
+are full (181 bytes are left). Stepper and StepDir are sized apart. The programs of all these sizes are in
+[tools/size-tables](../../tools/size-tables/measure.cs).
 
 ## Button
 
@@ -219,8 +220,9 @@ The half-step sequence is 1000, 1100, 0100, 0110, 0010, 0011, 0001, 1001 over IN
 positive count goes forward through it (which way the shaft turns depends on the wiring). `Step` waits; `Move` and
 `Update` do not. The steps are timed from the clock, each an interval after the one before. `Release` turns the coils
 off between moves (each draws about 250 mA). A struct of 24 bytes (21 on the Uno). Written for every chip with four pins.
-Flash (see [What the parts take of the flash](i2c-spi-parts.md#what-the-parts-take-of-the-flash)), every member: 932 bytes on the Uno,
-608 on the Pico, 332 on the CH32V003.
+Flash (see [What the parts take of the flash](i2c-spi-parts.md#what-the-parts-take-of-the-flash)), every member: 1,038
+bytes on the Uno, 636 on the Pico, 320 on the CH32V003 (its program and `StepDir`'s were written again, as the first
+ones were not kept).
 
 ## Step/direction driver (A4988, DRV8825)
 
@@ -242,8 +244,8 @@ chip with two or three pins. Flash (see [What the parts take of the flash](i2c-s
 
 | Program | Uno | Pico | CH32V003 |
 |---|---|---|---|
-| `Step(steps, speed)`, `Enable`: no ramp | 1,406 | 580 | 464 |
-| Every member, a ramped `Step` too | 2,496 | 1,356 | 1,272 |
+| `Step(steps, speed)`, `Enable`: no ramp | 1,324 | 552 | 420 |
+| Every member, a ramped `Step` too | 3,006 | 1,544 | 1,524 |
 
 The ramp's intervals take a division a step, a long division of the driver's own (C#'s `/` by a number worked out
 brings the runtime's check of the divisor and its message: about 900 bytes on the Uno); a move without a ramp links

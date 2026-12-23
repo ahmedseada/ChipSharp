@@ -25,18 +25,19 @@ What they have in common:
 
 What a small program of each takes (it opens the part, then loops: plays the next track, turns a motor until its load
 grows, answers each CAN frame or LoRa packet, reads two registers and writes a coil). It is the whole program, as
-`chipsharp build` prints it:
+`chipsharp build` prints it (the programs behind this page's sizes are in
+[tools/size-tables](../../tools/size-tables/measure.cs)):
 
 | Part | Uno (flash, RAM) | Pico (flash, RAM) | ESP32-S3 (code in RAM) | nRF52840 (flash) |
 |---|---|---|---|---|
 | `DfPlayer` | 4.1 KB, 86 bytes | 5.6 KB, 960 bytes | 8.6 KB | 6.3 KB |
-| `Tmc2209` with `StepDir` | 7.1 KB, 86 bytes | 6.7 KB, 960 bytes | 10.1 KB | 7.7 KB |
-| `Mcp2515` | 8.9 KB, 20 bytes | 7.0 KB, 20 bytes | 10.3 KB | 8.5 KB |
-| `Sx1276` | 8.2 KB, 29 bytes | 8.0 KB, 20 bytes | 12.4 KB | 9.9 KB |
-| `Sx1262` | 12.0 KB, 38 bytes | 7.6 KB, 20 bytes | 11.8 KB | 9.4 KB |
-| `ModbusMaster` | 8.0 KB, 90 bytes | 8.7 KB, 960 bytes | 11.4 KB | 9.5 KB |
+| `Tmc2209` with `StepDir` | 7.1 KB, 86 bytes | 6.7 KB, 960 bytes | 10.2 KB | 7.7 KB |
+| `Mcp2515` | 9.0 KB, 20 bytes | 7.1 KB, 20 bytes | 10.4 KB | 8.5 KB |
+| `Sx1276` | 8.3 KB, 29 bytes | 8.2 KB, 20 bytes | 12.7 KB | 9.9 KB |
+| `Sx1262` | 12.0 KB, 38 bytes | 7.7 KB, 20 bytes | 12.0 KB | 9.4 KB |
+| `ModbusMaster` | 8.0 KB, 90 bytes | 8.6 KB, 960 bytes | 11.4 KB | 9.5 KB |
 
-The program of the `Sx1262`'s line takes 8.0 KB, 7.3 KB, 12.1 KB and 9.2 KB with an `Sx1276` in its place.
+The program of the `Sx1262`'s line takes 8.0 KB, 7.4 KB, 12.3 KB and 9.2 KB with an `Sx1276` in its place.
 
 On the Uno the one serial port is the console's and the USB cable's too: a program with a player, a stepper driver or a
 Modbus bus there prints nothing, and the part must be off the port while the board is flashed.
@@ -381,7 +382,7 @@ program's flash, in bytes, over the same program's own calls of `Uart` and `Timi
 
 | Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Pms5003` | 1096 | 1687 | 1468 | 1144 |
+| `Pms5003` | 1144 | 1769 | 1588 | 1144 |
 | `MhZ19` | 396 | 880 | 652 | 380 |
 
 **Neither has been tried on a real part yet.** Both ran on the simulated Pico against a model written from the maker's manual, by the

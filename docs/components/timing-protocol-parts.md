@@ -46,18 +46,19 @@ What each takes, over the program's own calls of `Pin`, `Interrupts`, `Stopwatch
 
 | Part | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
 |---|---|---|---|---|---|---|---|
-| `Ultrasonic` | 240 | 742 | 292 | 220 | 316 | 320 | 1360 |
-| `Dht` | 344 | 846 | 440 | 396 | 552 | 548 (12) | 3191 (1) |
-| `OneWire` (with its search) | 2032 | 3048 (1) | 2332 | 2156 | 3444 (16) | 3452 (20) | 5536 (2) |
-| `Ds18b20` with its `OneWire` | 3580 (4) | 4562 (1) | 4216 (8) | 4116 | 6112 (20) | 6120 (32) | does not fit |
-| `Hx711` | 356 | 952 | 440 | 372 | 460 | 464 | 2160 (1) |
+| `Ultrasonic` | 240 | 742 | 292 | 220 (4) | 316 | 320 | 1360 |
+| `Dht` | 344 | 846 | 440 | 396 (4) | 552 | 548 (12) | 3191 (1) |
+| `OneWire` (with its search) | 2032 | 3048 (1) | 2332 | 2152 | 3440 (16) | 3452 (20) | 5536 (2) |
+| `Ds18b20` with its `OneWire` | 3580 (4) | 4562 (1) | 4216 (8) | 4112 (8) | 6116 (20) | 6120 (32) | does not fit |
+| `Hx711` | 356 | 952 | 440 | 372 (4) | 460 | 464 | 2160 (1) |
 | `IrNec` (polled) | 580 | 1230 | 600 | 592 | 720 | 724 (12) | 1978 |
-| `Keypad` | 520 | 688 | 460 | 396 | 792 | 804 (12) | 2391 (1) |
+| `Keypad` | 556 | 700 | 492 | 420 (4) | 880 | 864 | 2404 (1) |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
 beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
-part; the tests hold each within about a tenth more. The DS18B20 with its bus does not fit the STM8S103 (10.1 KB with
+part; the tests hold each within about a tenth more. The programs are in
+[tools/size-tables](../../tools/size-tables/measure.cs). The DS18B20 with its bus does not fit the STM8S103 (10.1 KB with
 the program's other calls); the bus alone does.
 
 | Part | What it is | Pins |
