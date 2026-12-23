@@ -25,6 +25,7 @@ public static partial class Stm32Run
     public static IReadOnlyDictionary<string, Command> Commands { get; } = new Dictionary<string, Command>(StringComparer.Ordinal)
     {
         ["stm32f103"] = new("STM32F103", Stm32F103Chip.Boards, board => new Stm32F103Chip(board)),
+        ["stm32f411"] = new("STM32F411", Stm32F411Chip.Boards, board => new Stm32F411Chip(board)),
     };
 
     /// <summary>Whether <paramref name="name"/> is one of the STM32 commands.</summary>

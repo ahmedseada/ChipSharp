@@ -308,8 +308,7 @@ public sealed class Stm32F411Chip : Stm32Chip
     ];
 
     private readonly STM32_GPIOPort[] _watched;
-    private readonly DesignWare_USB_OTG? _usb;
-    private readonly USB_UART? _usbUart;
+    private readonly bool _usb;
 
     /// <summary>The Black Pill's STM32F411 for <paramref name="board"/>, one of <see cref="Boards"/>.</summary>
     public Stm32F411Chip(string board = "blackpill-f411")
@@ -321,7 +320,7 @@ public sealed class Stm32F411Chip : Stm32Chip
         }
 
         Board = board;
-        var usb = board == "blackpill-f411-usb";
+        var usb = _usb = board == "blackpill-f411-usb";
         var m = Machine;
 
         // stm32f4.repl's entries in order, with stm32f412.repl's and the overlay's changes
@@ -395,12 +394,14 @@ public sealed class Stm32F411Chip : Stm32Chip
         // reads back what the runtime wrote, which its pin event looks at; it routes nothing: every port's pin n reaches
         // EXTI's line n whatever it says (the chip's EXTICR picks each line's port, RM0383 7.2.3 to 7.2.6).
         Add("syscfg", new ArrayMemory(0x400), 0x40013800);
+        DesignWare_USB_OTG? usbCore = null;
+        USB_UART? usbUart = null;
         if (usb)
         {
             // blackpill-f411-usb.repl: Renode's DWC2 core where the F411's OTG FS is, and its USB host terminal on the
             // system bus with no address
-            _usb = Add("usb", new DesignWare_USB_OTG(m), 0x50000000);
-            _usbUart = Add("usb_uart", new USB_UART(m));
+            usbCore = Add("usb", new DesignWare_USB_OTG(m), 0x50000000);
+            usbUart = Add("usb_uart", new USB_UART(m));
         }
 
         // the tags (a tag answers only where no model does: Renode looks one up when no peripheral answers, so the USB
@@ -412,7 +413,15 @@ public sealed class Stm32F411Chip : Stm32Chip
 
         Wire(usb ? Connections + "\n" + UsbConnections : Connections);
         _watched = [ports[0], ports[1], ports[2]];
-        AddSerialPort(0, _usbUart is not null ? _usbUart : usart1);
+        if (usbUart is not null)
+        {
+            // the run's "usb_uart Register usb 0", which Renode's monitor gives once the platform is wired, after the
+            // include of the watches: here at the same time 0, before any instruction, as neither the program's load nor
+            // the watches touch the USB models
+            usbUart.Register(usbCore!, 0);
+        }
+
+        AddSerialPort(0, usbUart is not null ? usbUart : usart1);
     }
 
     /// <summary>The board: blackpill-f411 or blackpill-f411-usb.</summary>
@@ -420,22 +429,20 @@ public sealed class Stm32F411Chip : Stm32Chip
 
     public override string Name => "STM32F411";
 
-    // tests/scenarios/armv7m/machines/blackpill-f411.py: GPIO A, B and C (pins 0 to 47) and USART1's BRR with its 96 MHz;
-    // blackpill-f411-usb.py: the same ports, no speed register (its console is the USB port). Then, on the USB board, the
-    // run's next monitor command, at time 0: "usb_uart Register usb 0", the host terminal plugged into the core
+    // tests/scenarios/armv7m/machines/blackpill-f411.py: GPIO A, B and C (pins 0 to 47), then USART1's BRR with its 96 MHz;
+    // blackpill-f411-usb.py: the same ports, no speed register (its console is the USB port); then, on both, SPI1's DR,
+    // its transmit register (RenodeMachine.BlackPill's Spis: bus 0)
     protected override void AttachWatches(Stm32Watches watches)
     {
         ArgumentNullException.ThrowIfNull(watches);
         watches.Port(_watched[0], 0x40020000, 0);
         watches.Port(_watched[1], 0x40020400, 16);
         watches.Port(_watched[2], 0x40020800, 32);
-        if (_usbUart is null)
+        if (!_usb)
         {
             watches.Baud(0, 0x40011008, 96_000_000);
         }
-        else
-        {
-            _usbUart.Register(_usb!, 0);
-        }
+
+        watches.Spi(0, 0x4001300C);
     }
 }
