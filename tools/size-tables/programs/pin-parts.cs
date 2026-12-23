@@ -3,6 +3,8 @@
 // rows: Button Encoder Relay over PinCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: Buzzer Servo Motor over PwmCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: Gps over UartCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
+// held: Gps pico: | `Gps` | #
+// held: Gps uno: | `Gps` | ... | #
 //
 // The pin, PWM and serial parts: each made and its members used once. The programs of the *DriverSizeTests (PartSizes).
 

@@ -2,6 +2,8 @@
 // counts: flash
 // rows: Max7219Text Max7219Number Max7219Both over SpiWrite: uno pico stm8s103-board
 // rows: Tm1637Number Tm1637Clock Tm1637All over PinCalls: uno pico stm8s103-board
+// held: Max7219Number uno: | An 8-digit module: ... | #
+// held: Max7219Number pico: | An 8-digit module: ... | ... | #
 //
 // The MAX7219's 4-in-1 matrix and 8-digit module, and the 4-digit TM1637.
 

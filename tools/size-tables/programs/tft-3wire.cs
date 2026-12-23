@@ -1,6 +1,8 @@
 // page: docs/components/displays.md
 // counts: flash
 // rows: Tft Tft3Wire: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Tft uno: | Flash of a program that fills, draws ...: `uno` | # KB
+// held: Tft pico: | `pico` | # KB | ... KB | | `nrf52840-supermini` |
 //
 // The ILI9341 on four wires and on three: filled, a rectangle, a line, text at two scales, a number.
 

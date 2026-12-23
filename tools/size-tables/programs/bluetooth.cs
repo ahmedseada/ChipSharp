@@ -1,6 +1,8 @@
 // page: docs/components/bluetooth-modules.md
 // counts: flash
 // rows: Hm10 Hc05 Hc06 over Echo: uno pico
+// held: Hc05 uno: | `Hc05` | # KB |
+// held: Hc05 pico: | `Hc05` | ... KB | # KB |
 //
 // The Bluetooth modules: opened, named (and for the HC-05 and HC-06 a password), and an echo of what the phone sends.
 

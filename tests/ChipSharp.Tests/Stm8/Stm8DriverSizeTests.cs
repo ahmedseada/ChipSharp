@@ -10,8 +10,9 @@ namespace ChipSharp.Tests.Stm8;
 /// What the pin, PWM and serial parts, the timing-protocol parts, the radio parts and ChipSharp.Hardware's H1 calls take
 /// of the STM8S103's flash and RAM, built as chipsharp build -t stm8s103-board does (<see cref="PartSizes"/>): each part's
 /// whole-number members in a program, against the same program's ChipSharp.Hardware calls without it, within a budget of
-/// what was measured and about a tenth more, so that a part does not grow unseen. The GPS parser, the DS18B20 with its
-/// bus, the RC522, the nRF24L01+ and the ESP-AT modem do not fit the chip's 8 KB with those calls, and the build says so.
+/// what was measured and about a tenth more, so that a part does not grow unseen; the GPS parser's program fills the chip's
+/// 8 KB to the last 200 bytes, and its budget is what is left. The DS18B20 with its bus, the RC522, the nRF24L01+ and the
+/// ESP-AT modem do not fit with those calls, and the build says so.
 /// </summary>
 public sealed class Stm8DriverSizeTests(ITestOutputHelper output) : IDisposable
 {
@@ -24,6 +25,7 @@ public sealed class Stm8DriverSizeTests(ITestOutputHelper output) : IDisposable
         ["Buzzer"] = (880, 16),
         ["Servo"] = (928, 16),
         ["Motor"] = (1424, 16),
+        ["Gps"] = (3600, 48),
         ["Ultrasonic"] = (1504, 16),
         ["Dht"] = (3520, 32),
         ["OneWire"] = (6096, 32),
@@ -55,7 +57,6 @@ public sealed class Stm8DriverSizeTests(ITestOutputHelper output) : IDisposable
     }
 
     [SdccTheory]
-    [InlineData("Gps")]
     [InlineData("OneWire+Ds18b20")]
     [InlineData("Rc522")]
     [InlineData("Nrf24")]

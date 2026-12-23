@@ -1,6 +1,8 @@
 // page: docs/components/displays.md
 // counts: image
 // rows: Ssd1309 Ssd1327 over I2cWrite: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Ssd1309 uno: | `Open`, `Line`, `Write` of a number ... | #
+// held: Ssd1309 pico: | `Open`, `Line`, `Write` of a number ... | ... | #
 //
 // The 2.42-inch and the greyscale OLED: opened, a line, a number.
 

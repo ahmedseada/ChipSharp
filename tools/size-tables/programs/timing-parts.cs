@@ -2,6 +2,8 @@
 // counts: flash
 // rows: Ultrasonic Dht OneWire Ds18b20 Hx711 over TimingCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: IrNec Keypad over PinCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
+// held: IrNec pico: | `IrNec` (polled) ... | #
+// held: IrNec uno: | `IrNec` (polled) ... | ... | #
 //
 // The parts whose protocol is in the pins' times. The programs of the *DriverSizeTests (PartSizes).
 

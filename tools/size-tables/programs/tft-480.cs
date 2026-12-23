@@ -1,6 +1,8 @@
 // page: docs/components/displays.md
 // counts: flash
 // rows: St7796 Ili9488: uno pico esp32s3-devkitc nrf52840-supermini
+// held: St7796 uno: | `St7796` | # KB
+// held: St7796 pico: | `St7796` | ... | # KB
 //
 // The 320x480 TFTs: filled, a rectangle, a line, text at two scales, a number.
 
