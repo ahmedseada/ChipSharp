@@ -39,7 +39,7 @@ chipsharp build bin\Release\net10.0\PicoDisplays.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoDisplays.dll -t pico
 ```
 
-It takes 14.6 KB of the Pico's flash and 28 bytes of its RAM, with no heap.
+It takes 14.7 KB of the Pico's flash and 28 bytes of its RAM, with no heap.
 
 ## Simulate
 

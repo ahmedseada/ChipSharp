@@ -2,11 +2,11 @@
 //
 // ARMv6-M has no divide instruction, no 64-bit multiply and no 64-bit shifts, so LLVM turns those operations into
 // calls to the ARM run-time ABI (RTABI) functions below, and copies of memory into calls to __aeabi_memcpy and
-// friends. No library provides them here, so the runtime does.
+// friends (armv6m_memory.S). No library provides them here, so the runtime does.
 //
 // Every function is written with 32-bit operations only. That matters: written with 64-bit types, a helper would
 // be compiled into a call to itself. The file is compiled with -ffreestanding -fno-builtin (from the target's
-// clang flags) so that the copy loops are not turned into calls to memcpy either.
+// clang flags) so that no loop is turned into a call to memcpy either.
 //
 //   __aeabi_uidiv, __aeabi_idiv            32-bit division
 //   __aeabi_uidivmod, __aeabi_idivmod      32-bit division and remainder (quotient in r0, remainder in r1)
@@ -14,8 +14,7 @@
 //                                          remainder in r2:r3), built on chipsharp_udivmod64, chipsharp_divmod64
 //   __aeabi_lmul                           64-bit multiply
 //   __aeabi_llsl, __aeabi_llsr, __aeabi_lasr  64-bit shifts
-//   __aeabi_memcpy, __aeabi_memmove, __aeabi_memset, __aeabi_memclr (and their 4 and 8 forms), memcpy, memmove,
-//   memset, memcmp
+//   memcmp
 //
 // Division by zero calls chipsharp_divide_by_zero, which stops the program (a breakpoint, then sleep forever).
 
@@ -354,79 +353,6 @@ u64 __aeabi_lasr(u64 value, int shift)
     }
 
     return pair((v.low >> shift) | (v.high << (32 - shift)), (u32)(high >> shift));
-}
-
-// Memory: byte by byte, which is small and always correct for any alignment.
-void __aeabi_memcpy(void *target, const void *source, size_t count)
-{
-    unsigned char *to = (unsigned char *)target;
-    const unsigned char *from = (const unsigned char *)source;
-    while (count-- > 0)
-    {
-        *to++ = *from++;
-    }
-}
-
-void __aeabi_memmove(void *target, const void *source, size_t count)
-{
-    unsigned char *to = (unsigned char *)target;
-    const unsigned char *from = (const unsigned char *)source;
-    if (to < from)
-    {
-        while (count-- > 0)
-        {
-            *to++ = *from++;
-        }
-    }
-    else
-    {
-        while (count-- > 0)
-        {
-            to[count] = from[count];
-        }
-    }
-}
-
-// The RTABI's memset takes the count before the value.
-void __aeabi_memset(void *target, size_t count, int value)
-{
-    unsigned char *to = (unsigned char *)target;
-    while (count-- > 0)
-    {
-        *to++ = (unsigned char)value;
-    }
-}
-
-void __aeabi_memclr(void *target, size_t count)
-{
-    __aeabi_memset(target, count, 0);
-}
-
-void __aeabi_memcpy4(void *target, const void *source, size_t count) __attribute__((alias("__aeabi_memcpy")));
-void __aeabi_memcpy8(void *target, const void *source, size_t count) __attribute__((alias("__aeabi_memcpy")));
-void __aeabi_memmove4(void *target, const void *source, size_t count) __attribute__((alias("__aeabi_memmove")));
-void __aeabi_memmove8(void *target, const void *source, size_t count) __attribute__((alias("__aeabi_memmove")));
-void __aeabi_memset4(void *target, size_t count, int value) __attribute__((alias("__aeabi_memset")));
-void __aeabi_memset8(void *target, size_t count, int value) __attribute__((alias("__aeabi_memset")));
-void __aeabi_memclr4(void *target, size_t count) __attribute__((alias("__aeabi_memclr")));
-void __aeabi_memclr8(void *target, size_t count) __attribute__((alias("__aeabi_memclr")));
-
-void *memcpy(void *target, const void *source, size_t count)
-{
-    __aeabi_memcpy(target, source, count);
-    return target;
-}
-
-void *memmove(void *target, const void *source, size_t count)
-{
-    __aeabi_memmove(target, source, count);
-    return target;
-}
-
-void *memset(void *target, int value, size_t count)
-{
-    __aeabi_memset(target, count, value);
-    return target;
 }
 
 int memcmp(const void *a, const void *b, size_t count)

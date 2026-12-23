@@ -149,10 +149,10 @@ PSRAM. SRAM1 keeps the code, the constants, the static fields and the stack.
 - **How much.** An 8 MB heap. The garbage collector's marks take 1/32 of it (256 KB), so about 7.75 MB is for objects
   (the DevKitC's heap is 256 KB). SRAM1's 389.75 KB less the 16 KB stack, 373.75 KB, are for the code, the constants
   and the variables (117.75 KB on the DevKitC, whose heap takes 256 KB of SRAM1). `chipsharp build` says where the heap
-  is (here `esp32s3-classes`, whose DevKitC build says `iram 17.8 KB of 389.8 KB (4.6%), dram 22.2 KB + heap 256 KB of
+  is (here `esp32s3-classes`, whose DevKitC build says `iram 17.9 KB of 389.8 KB (4.6%), dram 22.4 KB + heap 256 KB of
   389.8 KB`, with the same bring-up as a probe of the PSRAM an R8 module may have; without it, 2.5 KB less):
   ```
-  iram 17.5 KB of 389.8 KB (4.5%), dram 22.3 KB of 389.8 KB (stack 16 KB reserved), heap 8192 KB in psram (8192 KB)
+  iram 17.6 KB of 389.8 KB (4.5%), dram 22.5 KB of 389.8 KB (stack 16 KB reserved), heap 8192 KB in psram (8192 KB)
   ```
 - **The board file.** No key of its own, the same keys as the ESP32-CAM's PSRAM heap and the H743's AXI SRAM heap:
   - `memory.psram`: the start of the window the data cache maps external memory to, `0x3C000000`, 8 MB (the window is
@@ -333,13 +333,13 @@ every function. The ESP32-C5's examples build for both boards unchanged where th
 
 | The ESP32-C5's example | On the ESP32-C5: image, SRAM | On the ESP32: IRAM (code), DRAM | On the ESP32-S3: image, SRAM1 |
 |---|---|---|---|
-| `esp32c5-blink` | 2.1 KB, 2.3 KB | 3.7 KB, 568 bytes | 4.3 KB, 4.3 KB |
-| `esp32c5-button` | 2.0 KB, 2.3 KB | 4.1 KB, 588 bytes | 4.3 KB, 4.3 KB |
-| `esp32c5-timer-blink` | 13.3 KB, 13.7 KB + heap | 15.3 KB, 1.5 KB + heap | 17.6 KB, 17.7 KB + heap |
-| `esp32c5-serial` | 21.4 KB, 22.7 KB + heap | 20.8 KB, 6.5 KB + heap | 27.9 KB, 29.0 KB + heap |
-| `esp32c5-classes` | 13.9 KB, 15.2 KB + heap | refused: its button is GPIO 9, the ESP32's flash | 18.3 KB, 19.4 KB + heap |
-| `esp32c5-servo` | 7.1 KB, 7.4 KB | refused: GPIO 6, the ESP32's flash | 10.3 KB, 10.4 KB |
-| `esp32c5-lcd-clock` | 25.8 KB, 26.2 KB + heap | 28.1 KB, 4.4 KB + heap | 32.6 KB, 32.8 KB + heap |
+| `esp32c5-blink` | 2.1 KB, 2.3 KB | 3.7 KB, 568 bytes | 4.3 KB, 4.2 KB |
+| `esp32c5-button` | 2.0 KB, 2.3 KB | 4.1 KB, 588 bytes | 4.3 KB, 4.2 KB |
+| `esp32c5-timer-blink` | 13.3 KB, 13.7 KB + heap | 19.9 KB, 2.0 KB + heap | 20.4 KB, 20.6 KB + heap |
+| `esp32c5-serial` | 21.6 KB, 22.9 KB + heap | 25.5 KB, 7.0 KB + heap | 30.9 KB, 32.0 KB + heap |
+| `esp32c5-classes` | 14.0 KB, 15.3 KB + heap | refused: its button is GPIO 9, the ESP32's flash | 21.3 KB, 22.4 KB + heap |
+| `esp32c5-servo` | 7.3 KB, 7.6 KB | refused: GPIO 6, the ESP32's flash | 10.6 KB, 10.6 KB |
+| `esp32c5-lcd-clock` | 25.3 KB, 25.7 KB + heap | 32.6 KB, 4.6 KB + heap | 35.0 KB, 35.2 KB + heap |
 
 **Tests** (`tests/ChipSharp.Tests/Xtensa`, `EspImages`, `Qemu`): the target files and what they inherit; esp-clang's
 discovery; the linker scripts; the `.elf` of a program on both boards (the vectors at IRAM's start, the description the

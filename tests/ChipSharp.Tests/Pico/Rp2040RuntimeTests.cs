@@ -44,7 +44,8 @@ public sealed class Rp2040RuntimeTests
 
         var softFloat = CompilerRt.Sources().Select(f => f.FileName).ToList();
         Assert.Equal(
-            [HardwareContract.HeaderFileName, "armv6m_startup.c", "armv6m_helpers.c", "armv6m_divmod.S", "armv6m_float_compare.c",
+            [HardwareContract.HeaderFileName, "armv6m_startup.c", "armv6m_helpers.c", "armv6m_divmod.S", "armv6m_memory.S",
+                "armv6m_float_compare.c",
                 ArmV6MRuntime.FloatMathFileName, .. ArmV6MRuntime.MathFileNames, .. softFloat,
                 ArmV6MRuntime.FailuresFileName, "chipsharp_string.c", "chipsharp_exceptions.c",
                 "chipsharp_heap.c", "armv6m_heap.c", "chipsharp_string_heap.c", "chipsharp_float_text.c", "rp2040_boot2.S",
