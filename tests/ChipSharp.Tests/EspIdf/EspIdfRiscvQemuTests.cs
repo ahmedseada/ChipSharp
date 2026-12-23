@@ -9,6 +9,7 @@ using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
+using ChipSharp.Toolchain.EspIdf;
 using Xunit.Abstractions;
 
 namespace ChipSharp.Tests.EspIdf;
@@ -82,7 +83,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
         }
         """;
 
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]
@@ -101,7 +102,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
         Assert.IsType<ChipSharp.Toolchain.EspIdf.EspIdfSizes>(build.Memory.EspIdf);
     }
 
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]
@@ -209,7 +210,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
     /// Two runs of the StoreProbe on one flash file: the board's flash (4 MB on the SuperMinis, 8 MB on the C5-DevKitC-1),
     /// Storage from 0x190000, past the 1.5 MB app partition, to its end, Settings' unit ("CSet") in its last 8 KB.
     /// </summary>
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3", 4)]
     [InlineData("esp32c6", 4)]
@@ -315,7 +316,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
         """;
     }
 
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]
@@ -345,7 +346,7 @@ public sealed class EspIdfRiscvQemuTests(ITestOutputHelper output) : IDisposable
             Program(run, "wifi "));
     }
 
-    [EspIdfTheory]
+    [EspIdfRiscvTheory]
     [RunsLong]
     [InlineData("esp32c3")]
     [InlineData("esp32c6")]
@@ -445,6 +446,15 @@ internal static class EspIdfRiscv
 {
     private static readonly Lazy<string> Folder = new(WriteTargets);
 
+    private static readonly Lazy<string?> MissingTools = new(FindMissing);
+
+    /// <summary>
+    /// Why ESP-IDF apps cannot be built and run for the RISC-V chips here: what <see cref="EspIdfTestBuild.Missing"/> says, or
+    /// Espressif's GCC for RISC-V (one for the three chips, which the S3's builds do not need), in the build's own words; null
+    /// when they can.
+    /// </summary>
+    public static string? Missing => EspIdfTestBuild.Missing ?? MissingTools.Value;
+
     /// <summary>The board of each chip the tests build for.</summary>
     public static string Parent(string chip) => chip switch
     {
@@ -528,6 +538,20 @@ internal static class EspIdfRiscv
         BootMilliseconds = 5_000,
         WallClock = TimeSpan.FromMinutes(5),
     };
+
+    private static string? FindMissing()
+    {
+        try
+        {
+            var board = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load(Parent("esp32c3"));
+            EspIdfTools.Find(EspIdfBuild.On(board, [EspIdfBuild.Wifi]), Environment.GetEnvironmentVariable);
+            return null;
+        }
+        catch (ChipSharpException e)
+        {
+            return e.Message;
+        }
+    }
 
     private static string WriteTargets()
     {
