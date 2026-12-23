@@ -52,6 +52,11 @@ public static class ChipSharpBuilder
             throw Incomplete(target, targets);
         }
 
+        // a Padauk target's back end (docs/contributing/padauk-backend.md): its own code generator and toolchain for
+        // "own"; the target itself, unchanged, for "sdcc", so that the SDCC route builds exactly as before. Before the
+        // checks, which refuse under "own" what it does not take yet
+        target = PadaukBackends.Apply(target, options.Backend);
+
         var assembly = IlAssembly.Load(assemblyPath);
         var programName = CheckProgramName(options.ProgramName ?? assembly.Name);
         var outputFolder = Path.GetFullPath(options.OutputFolder ?? Path.Combine("chipsharp-output", target.Name));
