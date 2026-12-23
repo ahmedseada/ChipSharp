@@ -50,7 +50,13 @@ It takes 10.9 KB of the Pico's flash and 24 bytes of its RAM, with no heap and n
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), the three marks pressed one after another. The simulator has no ILI9341, so the picture is not shown, only what the touch controller measures:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the three marks pressed one after another. The simulator has no ILI9341, so the picture is not shown, only what the touch controller measures:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoTouchPaint.uf2 --ms 2700 --spi 1=xpt2046@13,14=up,500/3600/400@650ms,up@850ms,3500/3610/400@1250ms,up@1450ms,3490/400/400@1850ms,up@2050ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoTouchPaint.uf2 --ms 2700 --spi 1=xpt2046@13,14=up,500/3600/400@650ms,up@850ms,3500/3610/400@1250ms,up@1450ms,3490/400/400@1850ms,up@2050ms

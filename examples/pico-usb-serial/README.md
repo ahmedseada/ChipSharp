@@ -39,7 +39,13 @@ It takes **8.7 KB** of the Pico's 2 MB of flash and **608 bytes** of its 264 KB 
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), in rp2040js, whose USB host enumerates the device, opens the port, then types Enter, `on` and `status`:
+Without a board, in chipsim (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), whose USB host enumerates the device, opens the port, then types Enter, `on` and `status`:
+
+```
+chipsim rp2040 chipsharp-output\pico-usb\PicoUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico-usb\PicoUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"

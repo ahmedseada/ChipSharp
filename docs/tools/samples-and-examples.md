@@ -27,16 +27,16 @@ in its folder. The Pico's:
 
 | Example | What it does | Pico |
 |---|---|---|
-| `pico-blink` | Blinks the LED with a delay loop | 1.1 KB, 8 bytes of RAM |
+| `pico-blink` | Blinks the LED with a delay loop | 1.2 KB, 8 bytes of RAM |
 | `pico-timer-blink` | Blinks the LED from a timer interrupt, while `Main` does nothing | 1.3 KB, 16 bytes of RAM |
 | `pico-button` | A button on GPIO 15 toggles the LED through a pin interrupt | 1.3 KB, 8 bytes of RAM |
-| `pico-traffic-light` | Two lanes of traffic lights (GPIO 16 to 21), a step countdown on a 7-segment display (GPIO 2 to 8), the lane's turn on another (GPIO 9 to 15), and a button on GPIO 22 that cuts a green short; the countdown over UART0. No heap: static methods, arrays passed down, a `ref` parameter, a `volatile` flag set by the interrupt | 5.7 KB, 20 bytes of RAM |
+| `pico-traffic-light` | Two lanes of traffic lights (GPIO 16 to 21), a step countdown on a 7-segment display (GPIO 2 to 8), the lane's turn on another (GPIO 9 to 15), and a button on GPIO 22 that cuts a green short; the countdown over UART0. No heap: static methods, arrays passed down, a `ref` parameter, a `volatile` flag set by the interrupt | 5.2 KB, 20 bytes of RAM |
 | `pico-traffic-light-m3` | The same lights, displays, button and output, written with classes (`Lane`, `SevenSegment`, `Crossing`), a `List<Lane>`, an enum, a table of steps and an event | 17.2 KB, 1.1 KB of RAM + heap |
 | `pico-i2c-mpu6050` | Reads an MPU-6050 accelerometer and gyroscope over I2C (GPIO 4 and 5): its `WHO_AM_I` (`I2c.ReadByte`), then its acceleration, rotation and temperature twice a second (`I2c.ReadRegisters`), taken apart with `BinaryPrimitives`, over UART0. No heap | 8.4 KB, 40 bytes of RAM |
-| `pico-spi-shift-register` | Counts on a 7-segment digit through a 74HC595 shift register over SPI: three pins (GPIO 17, 18, 19) for eight segments. No heap | 6.0 KB, 24 bytes of RAM |
+| `pico-spi-shift-register` | Counts on a 7-segment digit through a 74HC595 shift register over SPI: three pins (GPIO 17, 18, 19) for eight segments. No heap | 5.5 KB, 24 bytes of RAM |
 | `pico-i2c-lcd1602` | A title and a count, once a second, on a 16x2 character LCD on an I2C backpack (I2C1, GPIO 26 and 27) with `ChipSharp.Components`' `Lcd`. No heap | 7.6 KB, 60 bytes of RAM |
-| `pico-seven-segment` | Counts from 0 to 9, once a second, on a 7-segment display on GPIO 2 to 8 with `ChipSharp.Components`' `SevenSegment`, and over UART0. No heap | 3.4 KB, 16 bytes of RAM |
-| `pico-clock` | The date and the time on a 16x2 LCD, once a second, set from a DS1307 real-time clock at start-up (or from a date when there is none) and kept by the Pico's clock: `Clock.Start`, `DateTime.Now`, `TryFormat` into a span for `Lcd.Line`; both on I2C1 (GPIO 26 and 27). No heap | 18.7 KB, 88 bytes of RAM |
+| `pico-seven-segment` | Counts from 0 to 9, once a second, on a 7-segment display on GPIO 2 to 8 with `ChipSharp.Components`' `SevenSegment`, and over UART0. No heap | 2.9 KB, 16 bytes of RAM |
+| `pico-clock` | The date and the time on a 16x2 LCD, once a second, set from a DS1307 real-time clock at start-up (or from a date when there is none) and kept by the Pico's clock: `Clock.Start`, `DateTime.Now`, `TryFormat` into a span for `Lcd.Line`; both on I2C1 (GPIO 26 and 27). No heap | 19.2 KB, 88 bytes of RAM |
 | `pico-compass` | The direction of north from a GY-273 module, whichever chip it carries (`Qmc5883l`, `Hmc5883l`), while an ADXL345 (`Adxl345`) says it is held flat; on I2C0 (GPIO 4 and 5). No heap | 8.3 KB, 40 bytes of RAM |
 | `pico-environment` | Temperature, humidity and pressure every two seconds from whichever of four sensors are there: `Sht4x`, `Bmp180`, `Mcp9808`, `Lm75`. No heap | 9.7 KB, 40 bytes of RAM |
 | `pico-distance-light` | How far a thing is (`Vl53l0x`), its colour (`Tcs34725`, on I2C1) and which way a hand passes (`Apds9960`); the LED below 20 cm. No heap | 12.1 KB, 40 bytes of RAM |
@@ -50,9 +50,10 @@ in its folder. The Pico's:
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.1 KB, 1.2 KB of RAM + heap |
 | `pico-dmx-sender` | DMX512 through an RS485 transceiver: 24 slots, all 0 until a button raises slot 1, 40 frames a second. No heap | 7.6 KB, 960 bytes of RAM |
 | `pico-lin` | A LIN bus of two Picos with a transceiver each: the button on one switches the LED of the other. The same program on both, a pin says which is the commander. No heap | 9.5 KB, 968 bytes of RAM |
-| `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.5 KB, 128 bytes of RAM |
-| `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
-| `pico-sd-log` | A data logger: once a second a potentiometer's reading on GPIO 26 appended to `LOG.TXT` on an SD card on SPI0 (GPIO 16 to 19) with `ChipSharp.Components`' `SdCard` and `Fat`, the file closed after each line; its README has the wiring, and its `diagram.json` a `wokwi-microsd-card`, not tried in Wokwi. No heap | 20.6 KB, 40 bytes of RAM |
+| `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.8 KB, 128 bytes of RAM |
+| `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 5.9 KB, 116 bytes of RAM |
+| `pico-sd-log` | A data logger: once a second a potentiometer's reading on GPIO 26 appended to `LOG.TXT` on an SD card on SPI0 (GPIO 16 to 19) with `ChipSharp.Components`' `SdCard` and `Fat`, the file closed after each line; its README has the wiring, and its `diagram.json` a `wokwi-microsd-card`, not tried in Wokwi. No heap | 20.9 KB, 40 bytes of RAM |
+| `pico-storage` | A boot count kept with `Settings` in the flash after the program, printed on UART0 at each start-up | 10.1 KB, 640 bytes of RAM |
 | `pico-usb-keyboard` | A USB keyboard: a button on GPIO 15 types a line on the PC (US layout), and nothing before it is pressed. Board `pico-usb`. No heap | 13.2 KB, 656 bytes of RAM |
 | `pico-usb-midi` | A USB MIDI instrument: the button plays middle C, and the PC's notes light the LED. Board `pico-usb`. No heap | 7.9 KB, 768 bytes of RAM |
 | `pico-usb-drive` | A USB drive of 32 KB in the Pico's RAM, which appears once the button is pressed; the program reads the `NOTE.TXT` the PC saved after an eject. Board `pico-usb` | 26.2 KB, 33.2 KB of RAM |
@@ -65,7 +66,7 @@ in its folder. The Pico's:
 | `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 | `pico-led-keys` | A TM1638 LED and key board (`Tm1638`) counts its buttons' presses and lights its LEDs, and two HT16K33 backpacks on I2C0 (`Ht16k33`) show the time with a blinking colon and a beating heart. No heap | 9.1 KB, 40 bytes of RAM |
 | `pico-apa102` | A rainbow turning round 30 APA102 (or SK9822) LEDs on SPI0 (`Apa102`), dimmed with the LEDs' own brightness; a button freezes it in white. No heap | 6.0 KB, 24 bytes of RAM |
-| `pico-oleds` | Two OLEDs on I2C0: a 128x64 SSD1309 (`Ssd1309`) with text and a bar, and a 128x128 greyscale SSD1327 (`Ssd1327`) with 16 grey bars, a picture and text in three greys. No heap | 16.3 KB, 48 bytes of RAM |
+| `pico-oleds` | Two OLEDs on I2C0: a 128x64 SSD1309 (`Ssd1309`) with text and a bar, and a 128x128 greyscale SSD1327 (`Ssd1327`) with 16 grey bars, a picture and text in three greys. No heap | 15.9 KB, 48 bytes of RAM |
 | `pico-hc12-radio` | Two boards through HC-12 433 MHz modules (`Hc12`, UART1, its SET on GPIO 6): a button sends a numbered line, and what comes is printed. It stops with a message until you have set a channel your country allows. No heap | 8.7 KB with a channel set |
 | `pico-espat-web` | The web on a chip with no Wi-Fi: an ESP-01S with Espressif's AT firmware on UART1 (`EspAt`, `EspAtNet`) joins your network, the program reads a page with `HttpClient` and serves one of its own, whose link switches the LED. It says what to fill in until you have. No heap | 23.3 KB, 960 bytes of RAM (2.1 KB with nothing filled in) |
 | `pico-large-tft` | The chip's temperature as large digits and a graph of seven minutes on a 480x320 TFT on SPI0 (`St7796`, or `Ili9488` with one word changed). No heap | 12.0 KB, 28 bytes of RAM |

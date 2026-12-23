@@ -1614,6 +1614,13 @@
 
 **Examples and docs**
 
+- Wave 7, the RP2040, RP2350, STM8S103 and CH32V003: `stm8-button`, `stm8-timer-blink`, `stm8-spi-shift-register`,
+  `stm8-storage` (the EEPROM); `ch32v003-pwm-fade`, `ch32v003-spi-shift-register`, `ch32v003-storage`; `pico-storage` and
+  `rp2350zero-storage` (a boot count kept with `Settings`); `rp2040-w25q128-usb-serial`. The 13 core pico examples have
+  READMEs; every RP2040 and RP2350 README gives the chipsim command first, the Node simulators as the reference; the
+  Padauk and STM8 READMEs flash with ChipSharp's own clients (easypdk-client, `chipsharp start`, stlink-swim). The Pico
+  rows of docs/tools/samples-and-examples.md give what the build prints. `padauk-pwm-steps` was tried and dropped: it
+  needs 89 of the PMS152's 80 bytes of RAM and 77 of the PMS150C's and PMS150G's 64.
 - Wave 7, the ESP32-C3, C5 and C6: each gets `-adc-pwm` (a potentiometer sets an LED's brightness),
   `-spi-shift-register` (a 74HC595 counting on a 7-segment digit) and `-storage` (a boot count kept with `Settings` in
   the flash), each run in chipsim; `esp32c5mini-blink` blinks the ESP32-C5 Mini's own LED. Their READMEs now say

@@ -28,7 +28,13 @@ chipsharp flash bin\Release\net10.0\PicoUsbMidi.dll -t pico-usb
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), the button held from 200 to 400 ms, and a note from the PC at 450 ms, off at 500 ms:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button held from 200 to 400 ms, and a note from the PC at 450 ms, off at 500 ms:
+
+```
+chipsim rp2040 chipsharp-output\pico-usb\PicoUsbMidi.uf2 --ms 700 --input 15=high --input 15=low@200ms --input 15=high@400ms --usb-midi "09 90 40 64@450ms" --usb-midi "08 80 40 40@500ms"
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico-usb\PicoUsbMidi.uf2 --ms 700 --input 15=high --input 15=low@200ms --input 15=high@400ms --usb-midi "09 90 40 64@450ms" --usb-midi "08 80 40 40@500ms"

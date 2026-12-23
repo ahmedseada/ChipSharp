@@ -172,8 +172,13 @@ interpreter runs every sample too, and live upload (`chipsharp run --live`) runs
 ## Examples for the RP2040
 
 The Pico's examples (`examples/pico-*`), what each does and what it takes of the flash and RAM, are listed in
-[Samples and examples](../tools/samples-and-examples.md). `pico-sd-log` has a README with its wiring:
-[examples/pico-sd-log](../../examples/pico-sd-log/README.md).
+[Samples and examples](../tools/samples-and-examples.md). Each has a README, the checklist for a real board: its wiring
+by GPIO and pin number, `chipsharp build` and `flash` with `-t pico` (or `pico-usb`), the size `build` prints, what the
+board shows, and a `chipsim rp2040` command with rp2040js's `run.mjs` command as the reference (for example
+[examples/pico-sd-log](../../examples/pico-sd-log/README.md)). `pico-storage` keeps a boot count in the flash after the
+program with `Settings`. The examples with the LED on GPIO 25 do not light the Pico W's LED, which is on the Wi-Fi
+chip: there is no Pico W example until ChipSharp drives the CYW43439, and an LED of your own on GPIO 25 stands in for
+it.
 
 ## The RP2040 in rp2040js
 

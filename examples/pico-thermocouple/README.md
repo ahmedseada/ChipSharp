@@ -43,7 +43,13 @@ On the Uno it is the same program with its pins changed (`Spi.Open(0, sck: 13, t
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), each chip's temperature from a list with its times, the MAX31855's thermocouple coming loose after 3.1 s:
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), each chip's temperature from a list with its times, the MAX31855's thermocouple coming loose after 3.1 s:
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoThermocouple.uf2 --ms 4500 --spi 0=max31855@17=21.75/24.0625,-0.25/-3@1100ms,75.5/25@2100ms,open@3100ms --spi 0=max6675@20=22,22.25@1100ms
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoThermocouple.uf2 --ms 4500 --spi 0=max31855@17=21.75/24.0625,-0.25/-3@1100ms,75.5/25@2100ms,open@3100ms --spi 0=max6675@20=22,22.25@1100ms

@@ -42,7 +42,13 @@ On the Uno it is the same program with its pins changed (`I2c.Open(0, sda: 18, s
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once):
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim rp2040 chipsharp-output\pico\PicoCompass.uf2 --ms 1300 --i2c 0:30=hmc5883l
+```
+
+The same run in rp2040js, the reference (Node.js, and `npm ci` in `tools\rp2040-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoCompass.uf2 --ms 1300 --i2c 0:30=hmc5883l

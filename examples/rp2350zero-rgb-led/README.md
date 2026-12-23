@@ -32,8 +32,17 @@ pulses are made.
 
 ## In the simulator
 
-rp2350js runs it through the RP2350's own bootrom, its PIO driving GPIO 16 (tools/rp2350-sim: `npm ci` there once); the
-simulator's WS2812 (`--pin 16=ws2812`) decodes the pin's pulses back into the LED's colour:
+chipsim runs it through the RP2350's own bootrom, its PIO driving GPIO 16 (`chipsim` is
+`src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; the RP2350's boot ROM comes from
+`chipsharp setup -t rp2350-zero --with-emulators`, or the file `CHIPSHARP_RP2350_BOOTROM` names); the simulator's WS2812
+(`--pin 16=ws2812`) decodes the pin's pulses back into the LED's colour:
+
+```
+chipsim rp2350 chipsharp-output\rp2350-zero\Rp2350ZeroRgbLed.uf2 --ms 3200 --pin 16=ws2812
+```
+
+The same run in rp2350js, the reference (Node.js, and `npm ci` in `tools\rp2350-sim` once), which chipsim's RP2350 is
+ported from:
 
 ```
 node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroRgbLed.uf2 --ms 3200 --pin 16=ws2812
