@@ -21,10 +21,10 @@ public sealed class SourceLibraryTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    /// <summary>A tree in a folder with a space in its name, as a user's may have; its header names the function used.c has.</summary>
+    /// <summary>A tree in a folder with a space and an accent in its name, as a user's may have; its header names the function used.c has.</summary>
     private SourceLibrary Tree(string name)
     {
-        var folder = Path.Combine(_scratch, "a tree");
+        var folder = Path.Combine(_scratch, "Jörg's tree");
         Directory.CreateDirectory(folder);
         string Write(string file, string text)
         {
@@ -65,6 +65,29 @@ public sealed class SourceLibraryTests : IDisposable
         Assert.DoesNotContain(Symbols("without").Keys, name => name.StartsWith("tree_", StringComparison.Ordinal));
         Assert.Empty(Directory.GetFiles(Path.Combine(_scratch, "without"), "*.rsp"));
         Assert.Single(Directory.GetFiles(Path.Combine(_scratch, "first"), "*.rsp"));
+    }
+
+    /// <summary>
+    /// The list of a tree's objects is lld's own to read, in UTF-8 with paths in quotes and forward slashes: clang would put it on
+    /// lld's command line, which is too long on Windows, and then write one in the PC's code page.
+    /// </summary>
+    [PicoFact]
+    public void The_linker_reads_the_list_of_a_trees_objects_itself()
+    {
+        var assembly = CSharpCompiler.Compile(["ChipSharp.Hardware.Pin.Output(15);"], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "Tree");
+        var folder = Path.Combine(_scratch, "Jörg's build");
+        var symbols = Nrf52840Build.Build(assembly, "Tree, one", folder, Nrf52840Build.Board, true, [Tree("tree_used")]).File.Symbols;
+        Assert.Contains("tree_used", symbols.Keys);
+
+        var list = Path.Combine(folder, "Tree_ one.tree.rsp");       // clang splits what it hands on at a comma
+        Assert.NotEqual(0xEF, File.ReadAllBytes(list)[0]);           // no mark at the start
+        var lines = File.ReadAllLines(list);
+        Assert.Equal(["\"", "--start-lib", "\"", "\"", "\"", "--end-lib"], lines.Select(line => line[0] == '"' ? "\"" : line));
+        Assert.All(lines.Where(line => line[0] == '"'), line =>
+        {
+            Assert.EndsWith(".o\"", line, StringComparison.Ordinal);
+            Assert.DoesNotContain('\\', line);
+        });
     }
 
     [Theory]
