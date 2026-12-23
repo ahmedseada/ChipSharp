@@ -653,6 +653,7 @@
     // conformance and backend cases on the two boards, "QEMU" in their names, the images it boots)
     { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:",
         "espidf:"] },
+    { "paths": ["tests/ChipSharp.Tests/Renode/H743RegisterOrderTests.cs"], "tests": ["H743RegisterOrderTests"] },
     // Renode, the ARMv7-M chips' emulator: its own tests, and the conformance cases that run in it
     { "paths": ["tests/ChipSharp.Tests/Renode/**", "tests/ChipSharp.Tests/Conformance/RenodeChipSimulator.cs"],
       "tests": ["renode:", "\"bluepill\"", "\"blackpill-f411\"", "\"nrf52840-supermini\"", "\"weact-h743\"", "ChipSimulatorTests"] },
@@ -668,13 +669,19 @@
     // AvrBigStructTests' .ll of a C# program is the stack and frame pointer tests' too
     { "paths": ["tests/ChipSharp.Tests/Avr/AvrProductsTests.cs"], "tests": ["AvrProductsTests"] },
     { "paths": ["tests/ChipSharp.Tests/Avr/AvrLostProductTests.cs"], "tests": ["AvrLostProductTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrCarriesTests.cs"], "tests": ["AvrCarriesTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrComparisonsTests.cs"], "tests": ["AvrComparisonsTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrArithmeticTests.cs", "tests/ChipSharp.Tests/Avr/AvrArithmeticPrograms.cs"],
+      "tests": ["AvrArithmeticTests"] },
     { "paths": ["tests/ChipSharp.Tests/Avr/AvrStructStackTests.cs"], "tests": ["AvrStructStackTests"] },
     { "paths": ["tests/ChipSharp.Tests/Avr/AvrFramePointerTests.cs"], "tests": ["AvrFramePointerTests"] },
     { "paths": ["tests/ChipSharp.Tests/Avr/AvrBigStructTests.cs"], "tests": ["AvrBigStructTests", "AvrStructStackTests",
         "AvrFramePointerTests"] },
     { "paths": ["tests/ChipSharp.Tests/Avr/AvrStructPrograms.cs", "tests/ChipSharp.Tests/Avr/AvrProductPrograms.cs",
         "tests/ChipSharp.Tests/Avr/AvrFixRuns.cs"], "tests": ["AvrBigStructTests", "AvrLostProductTests", "AvrStructStackTests",
-        "AvrFramePointerTests"] },
+        "AvrFramePointerTests", "AvrArithmeticTests"] },
+    // the runtimes' memcpy on three chips, and the Cortex-M7's barrier at the registers: a class each
+    { "paths": ["tests/ChipSharp.Tests/Contract/CopyRoutineTests.cs"], "tests": ["CopyRoutineTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own
