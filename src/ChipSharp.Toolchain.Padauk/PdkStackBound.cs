@@ -16,7 +16,8 @@ namespace ChipSharp.Toolchain.Padauk;
 /// 0x10 is a lone <c>reti</c> (no interrupt code).</item>
 /// </list>
 /// The walk follows every path of each function: goto, both ways of a skip instruction, a <c>pcadd</c>'s table (the
-/// goto or ret k words after it), into each call (each function once, its depth from its entry). It tracks what A holds
+/// goto or ret k words after it), into each call (each function once, its depth from its entry), and a ret over one
+/// pushed pair as the table read's jump into a ret k that returns from the function. It tracks what A holds
 /// as far as sp needs it (a constant, or sp plus a constant: <c>mov a, sp</c>, <c>add a, #k</c>, <c>mov sp, a</c>, the
 /// way a caller moves sp around a call). It refuses, rather than guess: a function that calls itself (the check refuses
 /// recursion before), a loop that grows the stack, a function that returns with the stack not as it found it, sp written
@@ -136,6 +137,11 @@ public sealed class PdkStackBound
             var instruction = Decode(pc);
             switch (instruction.Op)
             {
+                case PdkOp.Ret when depth == 2 && !isStart:
+                    // a ret over one pushed pair: the jump into program memory a table read makes (the word's address
+                    // pushed as if a call's, padauk_console.s's _padauk_console_read), to a ret k, which returns from
+                    // this function to its caller with the byte in A
+                    continue;
                 case PdkOp.Ret or PdkOp.RetK or PdkOp.Reti:
                     if (depth != 0 && !isStart)
                     {

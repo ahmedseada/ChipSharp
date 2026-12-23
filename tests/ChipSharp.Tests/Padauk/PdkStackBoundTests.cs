@@ -151,6 +151,34 @@ public sealed class PdkStackBoundTests
             Assert.Throws<ChipSharpException>(() => PdkStackBound.Of(core, program.Image)).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A table read through program memory (padauk_console.s's _padauk_console_read): the ret k word's address pushed as a
+    /// return address, then ret goes there, and its ret k returns to the reader's caller.
+    /// </summary>
+    [Fact]
+    public void A_table_reads_jump_into_a_ret_k_returns_from_the_reader()
+    {
+        var bound = Bound(14, Start + """
+            _main::
+                call _read
+                ret
+            _read:
+                mov a, #<_table
+                push af
+                mov.io a, sp
+                add a, #-1
+                xch a, p
+                mov a, #>_table
+                idxm p, a
+                ret
+            _table:
+                ret #0x42
+            """);
+
+        // _main (2), _read (2), the pushed address (2)
+        Assert.Equal(6, bound.Main);
+    }
+
     [Fact]
     public void What_cannot_be_bounded_is_refused_saying_why()
     {
@@ -159,7 +187,8 @@ public sealed class PdkStackBoundTests
             StringComparison.Ordinal);
         Assert.Contains("a loop that grows the stack",
             Refused(14, Start + "_main::\n1$: push af\n    goto 1$\n"), StringComparison.Ordinal);
-        Assert.Contains("returns at word", Refused(14, Start + "_main::\n    push af\n    ret\n"), StringComparison.Ordinal);
+        Assert.Contains("returns at word",
+            Refused(14, Start + "_main::\n    push af\n    push af\n    ret\n"), StringComparison.Ordinal);
         Assert.Contains("writes sp from a value the bound cannot follow",
             Refused(14, Start + "_main::\n    mov a, p\n    mov.io sp, a\n    ret\n"), StringComparison.Ordinal);
         Assert.StartsWith("The stack's depth cannot be bounded: ",
