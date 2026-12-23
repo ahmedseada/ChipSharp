@@ -156,6 +156,21 @@
   boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
   `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
 
+- ChipSharp's own Padauk back end (new, W6f): a code generator, an assembler and a linker of ChipSharp's own, without
+  SDCC. They build the flash chips (PFS154, PFS172, PFS122, PFS173) by default. The one-time programmable PMS chips keep
+  SDCC until the own back end has run on real chips; `--backend own|sdcc` and a board's `"padauk.backend"` choose.
+  - **Smaller, less RAM:** values only as wide as their range, frames that share RAM by the call graph, ret k tables, a
+    peephole pass. Programs are 8 to 13% smaller and need less RAM: `padauk-traffic-light` on the PFS154 is 1285 words
+    and 51 bytes against SDCC's 1423 and 72.
+  - **More fits:** `padauk-pwm-fade` fits the PMS150C. Of the shared samples, own builds 10 on the PFS154 and 13 on the
+    PFS173, against SDCC's 6 and 11, and every one prints what .NET prints in chipsim.
+  - **The stack's depth** is found at build time from the program's words and checked against the RAM; the SDCC route
+    keeps its run-time check.
+  - **Not yet:** recursion and floats are refused under own, the message naming `--backend sdcc`.
+  - **Docs:** the instruction sets are a project of their own (`ChipSharp.Isa.Padauk`), and chipsim uses it too. The
+    route is in docs/contributing/padauk-backend.md; the size tables are in docs/targets/pfs154.md, pms150c.md and
+    pfs173.md.
+  - **Also new:** the Padauk runtime writes `long`, `ulong` and, through SDCC, `float` on the console, on both routes.
 - ESP-IDF builds: an app bigger than its 1536 KB partition stops with a plain message in place of ESP-IDF's log: the
   sizes in KB, the target, what of ESP-IDF's the program uses that takes room (only what it uses), ESP-IDF's own line
   and the log's path. Setup's `--with-wifi` line, the help and ESP-IDF's not-found messages name every feature built with

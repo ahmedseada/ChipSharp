@@ -1,0 +1,41 @@
+; ChipSharp runtime for Padauk chips, toolchain "padauk": __cs_mul16, __cs_x = __cs_x * __cs_y in 16 bits (signed and
+; unsigned alike: the low 16 bits do not depend on the signs). Shift and add, the multiplier in x: for each of x's
+; bits from bit 0, y is added to t when the bit is 1, then t and x shift right as one 32-bit number, the bit just used
+; going out at x's bottom and the product's next bit coming in at x's top. At the end x is the product's low 16 bits,
+; and t its high 16 (the unsigned product's). y is kept; changes t, A, p and the flags.
+;
+; Sources: free-pdk's instruction sets (https://free-pdk.github.io/instruction-sets/: every instruction here is on the
+; PDK13, PDK14 and PDK15); the PFS154 datasheet V1.07, 7 (the flags: Z is FLAG's bit 0, C its bit 1, set by a carry
+; out of an addition or a borrow of a subtraction; dzsn changes them too, so no carry is kept across it).
+
+    .module padauk_cs_mul16
+    .globl __cs_mul16
+    .globl __cs_x
+    .globl __cs_y
+    .globl __cs_t
+    .globl p
+
+    .area CODE
+__cs_mul16::
+    clear __cs_t+0
+    clear __cs_t+1
+    mov a, #16
+    mov p, a                        ; the bits left
+00001$:
+    mov a, __cs_x+0
+    sr a                            ; the multiplier's next bit, x's bit 0
+    t1sn.io 0x00, #1
+    goto 00002$                     ; 0: nothing to add, and the carry 0 comes in at the top
+    mov a, __cs_y+0
+    add __cs_t+0, a
+    mov a, __cs_y+1
+    addc __cs_t+1, a
+00002$:
+    ; t, x one to the right: the addition's carry comes in at t's top, t's bit 0 goes into x's top
+    src __cs_t+1
+    src __cs_t+0
+    src __cs_x+1
+    src __cs_x+0
+    dzsn p
+    goto 00001$
+    ret

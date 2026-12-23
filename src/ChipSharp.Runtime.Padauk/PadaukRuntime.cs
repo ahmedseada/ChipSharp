@@ -110,14 +110,56 @@ public sealed partial class PadaukRuntime : IArchRuntime
     /// <summary>
     /// The console's files, each in the library too, on a target with a console (the capability "console", every
     /// Padauk board's): the bytes sent bit by bit on the pin (padauk_console.s, with chipsharp_console_write), the text
-    /// and chars as UTF-8 (padauk_console_text.s), ints and uints, bools, and ChipSharp.Hardware.ConsolePort. They take
-    /// <see cref="ConsoleIncludeFileName"/>. After <see cref="LibraryFileNames"/> in the library: a program that never
-    /// writes to the console takes none of them, and every other file as before.
+    /// and chars as UTF-8 (padauk_console_text.s), ints and uints, bools, ChipSharp.Hardware.ConsolePort, and longs and
+    /// ulongs (padauk_console_long.s, last: a file added to the library after the others leaves what a program that
+    /// does not use it links as it was). They take <see cref="ConsoleIncludeFileName"/>. After
+    /// <see cref="LibraryFileNames"/> in the library: a program that never writes to the console takes none of them, and
+    /// every other file as before.
     /// </summary>
     public static IReadOnlyList<string> ConsoleFileNames { get; } =
     [
         "padauk_console.s", "padauk_console_text.s", "padauk_console_number.s", "padauk_console_bool.s",
-        "padauk_console_port.s",
+        "padauk_console_port.s", "padauk_console_long.s",
+    ];
+
+    /// <summary>
+    /// The console's files in C, in the library after <see cref="ConsoleFileNames"/>, for the toolchain "sdcc" only:
+    /// floats (padauk_console_float.c), which ChipSharp's own Padauk back end (the toolchain "padauk", which compiles no
+    /// C) refuses.
+    /// </summary>
+    public static IReadOnlyList<string> SdccConsoleFileNames { get; } = ["padauk_console_float.c"];
+
+    /// <summary>
+    /// The toolchain of ChipSharp's own Padauk assembler and linker, which takes no C: for it <see cref="Startup"/> gives
+    /// assembly only (<see cref="OwnStartup"/>).
+    /// </summary>
+    public const string OwnToolchain = Pdk14Runtime.OwnToolchain;
+
+    /// <summary>
+    /// The start and the stop in assembly, for <see cref="OwnToolchain"/>, linked whole: <see cref="StartupFileName"/>'s
+    /// three functions (the clock and the code options at reset, chipsharp_chip_init, chipsharp_before_halt).
+    /// </summary>
+    public const string OwnStartupFileName = "padauk_chip_init.s";
+
+    /// <summary>
+    /// The assembly's include file the runtime writes for the target for <see cref="OwnStartupFileName"/>: what
+    /// <see cref="ClockHeaderFileName"/> gives the C start-up (CLKMD, easypdkprog's marker, the factory's trim, the code
+    /// options, PADIER), as equates.
+    /// </summary>
+    public const string StartIncludeFileName = "padauk_start.inc";
+
+    /// <summary>
+    /// The arithmetic helpers ChipSharp's own code generator calls (the toolchain "padauk" only), each file in the library:
+    /// their cells (padauk_cs_cells.s: __cs_x, __cs_y, __cs_t), and for 8, 16, 32 and 64 bits the product, the unsigned
+    /// quotient and remainder, the signed ones (on the unsigned file), and the shifts left, right unsigned and right
+    /// signed by a count in A, a file each, so that a program takes the few it uses. Their rules:
+    /// docs/contributing/padauk-backend.md, "The arithmetic helpers".
+    /// </summary>
+    public static IReadOnlyList<string> HelperFileNames { get; } =
+    [
+        "padauk_cs_cells.s",
+        .. new[] { 8, 16, 32, 64 }.SelectMany(bits => new[] { "mul", "divu", "divs", "shl", "shru", "shrs" }
+            .Select(operation => string.Create(CultureInfo.InvariantCulture, $"padauk_cs_{operation}{bits}.s"))),
     ];
 
     /// <summary>The assembly's include file the runtime writes for a target with a console: its pin and its bits' timing.</summary>
@@ -191,11 +233,17 @@ public sealed partial class PadaukRuntime : IArchRuntime
 
     /// <summary>
     /// The PDK14 start-up and helpers, the chip's headers and the files written for the target, its start-up (linked
-    /// whole) and the files of the contract's functions (each in the library).
+    /// whole) and the files of the contract's functions (each in the library); for <see cref="OwnToolchain"/>, their
+    /// assembly only (<see cref="OwnStartup"/>).
     /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
+        if (target.Toolchain == OwnToolchain)
+        {
+            return OwnStartup(target);
+        }
+
         return new RuntimeSources(
         [
             .. _pdk14.Startup(target).Files,
@@ -209,7 +257,73 @@ public sealed partial class PadaukRuntime : IArchRuntime
             Source(StartupFileName),
             .. LibraryFileNames.Select(name => Source(name) with { Library = true }),
             .. (target.HasConsole ? ConsoleFileNames : []).Select(name => Source(name) with { Library = true }),
+            .. (target.HasConsole ? SdccConsoleFileNames : []).Select(name => Source(name) with { Library = true }),
         ]);
+    }
+
+    /// <summary>
+    /// What <see cref="Startup"/> gives for <see cref="OwnToolchain"/>, which assembles .s files only: the PDK14 runtime's
+    /// assembly (<see cref="Pdk14Runtime.OwnStartup"/>), the include files written for the target (and
+    /// <see cref="StartIncludeFileName"/>), the start in assembly (linked whole), the library's and the console's files, and
+    /// the arithmetic helpers (<see cref="HelperFileNames"/>); no C file and no header.
+    /// </summary>
+    public static RuntimeSources OwnStartup(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources(
+        [
+            .. Pdk14Runtime.OwnStartup().Files,
+            new GeneratedFile(ClockIncludeFileName, ClockInclude(target)),
+            new GeneratedFile(IoIncludeFileName, IoInclude(target)),
+            .. target.HasConsole ? [new GeneratedFile(ConsoleIncludeFileName, ConsoleInclude(target))] : Array.Empty<GeneratedFile>(),
+            new GeneratedFile(StartIncludeFileName, StartInclude(target)),
+            Source(OwnStartupFileName),
+            .. LibraryFileNames.Select(name => Source(name) with { Library = true }),
+            .. (target.HasConsole ? ConsoleFileNames : []).Select(name => Source(name) with { Library = true }),
+            .. HelperFileNames.Select(name => Source(name) with { Library = true }),
+        ]);
+    }
+
+    /// <summary>
+    /// <see cref="StartIncludeFileName"/> for <paramref name="target"/>: CLKMD's value for its system clock
+    /// (<see cref="SystemClock"/>), easypdkprog's IHRC calibration marker for that frequency at
+    /// <see cref="CalibrationMillivolts"/> (PADAUK_IHRC_MARK_0 to 9, each an and a, #k), the factory's trim's word
+    /// (PADAUK_FACTORY_TRIM, <see cref="FactoryIhrcTrim"/>) and the code options (PADAUK_ROP, <see cref="CodeOptions"/>),
+    /// each left out where the chip has none, and PADIER's (PADAUK_PADIER, <see cref="DigitalInputs"/>): what
+    /// <see cref="ClockHeader"/> gives the C start-up, as equates for padauk_chip_init.s.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The target's clock is not one the runtime sets up.</exception>
+    public static string StartInclude(TargetDescription target)
+    {
+        var (hertz, divider, mode) = SystemClock(target);
+        var marker = IhrcCalibrationMarker((uint)hertz, CalibrationMillivolts);
+        var text = new StringBuilder()
+            .Append("; padauk start: written by the padauk runtime for target '").Append(target.Name)
+            .Append("', for padauk_chip_init.s.\n\n")
+            .Append("; CLKMD for the system clock, the IHRC / ").Append(divider)
+            .Append(": the IHRC and the ILRC on, the watchdog off, PA5 a pin\n")
+            .Append("    PADAUK_CLKMD = 0x").Append(Hex(mode)).Append('\n')
+            .Append("; easypdkprog's IHRC calibration marker (Free-PDK's EASY_PDK_CALIBRATE_IHRC) for ").Append(hertz)
+            .Append(" Hz at ").Append(CalibrationMillivolts).Append(" mV: and a, #k\n");
+        for (var i = 0; i < marker.Count; i++)
+        {
+            text.Append("    PADAUK_IHRC_MARK_").Append(i).Append(" = 0x").Append(Hex(marker[i] & 0xff)).Append('\n');
+        }
+
+        text.Append("; the factory's IHRC trim (\"padauk.factoryIhrcTrim\"): the word of its ret k; none on a chip without one\n");
+        if (FactoryIhrcTrim(target) is { } trim)
+        {
+            text.Append("    PADAUK_FACTORY_TRIM = 0x").Append(trim.ToString("x3", CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        text.Append("; the code options (\"padauk.rop\"), written into ROP once; none on a chip without ROP\n");
+        if (CodeOptions(target) is var (_, value))
+        {
+            text.Append("    PADAUK_ROP = 0x").Append(Hex(value)).Append('\n');
+        }
+
+        return text.Append("; PADIER, every pin's digital input on (\"padauk.padier\"; 0xff unless the chip has bits to keep 0)\n")
+            .Append("    PADAUK_PADIER = 0x").Append(Hex(DigitalInputs(target))).Append('\n').ToString();
     }
 
     /// <summary>The PDK14 interrupt handler, into which the event and clock files put their parts.</summary>

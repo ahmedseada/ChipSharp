@@ -1,5 +1,6 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Backend.C;
+using ChipSharp.Backend.Padauk;
 using ChipSharp.Backend.Llvm;
 using ChipSharp.Backend.Vm;
 using ChipSharp.Bytecode;
@@ -48,6 +49,7 @@ using ChipSharp.Runtime.Windows;
 using ChipSharp.Runtime.Xtensa;
 using ChipSharp.Toolchain.Clang;
 using ChipSharp.Toolchain.EspIdf;
+using ChipSharp.Toolchain.Padauk;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Build;
@@ -102,11 +104,14 @@ public static class DefaultComponents
         return RegisterFlashers(new ComponentRegistry()
             .Register(new LlvmCodeGenerator())      // backend "llvm"
             .Register(new CCodeGenerator())         // backend "c": portable C99, for SDCC's chips (and clang's)
+            .Register(new PadaukCodeGenerator())    // backend "padauk": ChipSharp's own Padauk code generator (--backend own)
             .Register(new VmCodeGenerator())        // engine "interpreter": bytecode, and the VM that runs it
             .Register(new BytecodeCodeGenerator())  // backend "bytecode": ChipSharp bytecode, for the interpreter engine
             .Register(new ClangToolchain(clang))    // toolchain "clang"
             .Register(new ClangToolchain(clang with { Driver = ClangDriver.Zig })) // toolchain "zig": AVR
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C
+            // toolchain "padauk": ChipSharp's own Padauk assembler and linker (--backend own; docs/contributing/padauk-backend.md)
+            .Register(new PadaukToolchain(new PadaukToolchainOptions { OutputFolder = build.WorkFolder, ProgramName = build.ProgramName }))
             .Register(new EspIdfToolchain(espIdf, [espIdfXtensa, espIdfRiscv])) // toolchain "esp-idf": a program that uses Wifi, as an ESP-IDF app
             .Register(new WindowsX64Runtime())      // runtime "windows-x64"
             .Register(new LinuxX64Runtime())        // runtime "linux-x64": the host target on Linux (host.json's "linux")

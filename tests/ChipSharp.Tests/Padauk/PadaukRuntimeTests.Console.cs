@@ -72,9 +72,10 @@ public sealed partial class PadaukRuntimeTests
         Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"    PADAUK_CONSOLE_LOOPS = {console.Loops}\n"), include);
         Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"    PADAUK_CONSOLE_EXTRA = {console.Extra}\n"), include);
         Assert.Contains("    PADAUK_CONSOLE_IDLE = 16\n", include);
-        // the console's files in the library, after the others; the include among the headers
+        // the console's files in the library, after the others (its C for SDCC last); the include among the headers
         var files = new PadaukRuntime().Startup(target).Files;
-        Assert.Equal([.. PadaukRuntime.LibraryFileNames, .. PadaukRuntime.ConsoleFileNames],
+        Assert.Equal(
+            [.. PadaukRuntime.LibraryFileNames, .. PadaukRuntime.ConsoleFileNames, .. PadaukRuntime.SdccConsoleFileNames],
             files.Where(file => file.Library && file.FileName.StartsWith("padauk_", StringComparison.Ordinal)).Select(file => file.FileName));
         Assert.Equal(include, Assert.Single(files, file => file.FileName == PadaukRuntime.ConsoleIncludeFileName).Content);
     }

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Padauk instruction sets: the PDK13, PDK14 and PDK15 cores, their operations, encode and decode (PdkCore).
+       chipsim's Padauk CPU decodes with it, ChipSharp's own Padauk assembler encodes with it -->
+</Project>
