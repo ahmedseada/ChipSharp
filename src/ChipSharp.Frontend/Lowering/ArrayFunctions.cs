@@ -50,6 +50,7 @@ internal sealed class ArrayFunctions(TirModule module)
     private TirFunction DefineMake()
     {
         var function = module.AddFunction("ChipSharp.Array.Make", ArrayType, ("data", TirType.Ptr), ("length", TirType.I32));
+        function.MakesStruct = true;
         var array = function.AddSlot("array", ArrayType);
         var ir = new TirBuilder(function.AddBlock("entry"));
         var address = ir.AddressOf(array);

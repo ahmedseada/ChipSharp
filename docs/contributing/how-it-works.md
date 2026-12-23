@@ -276,8 +276,10 @@ chip, a function in a cycle of calls, or with 256 bytes of stack or more, compar
 of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`). One with 256 bytes of arrays or more is two functions in the
 `.ll`: `Program_Fill` asks for the room of the arrays while the stack pointer is still its caller's, and then calls
 `Program_Fill.frame`, which has them. So an array too big for the stack stops the program before anything below the stack
-is written. The C code generator does the same for the STM8 (`src/ChipSharp.Backend.C/CStackChecks.cs`; see
-[its page](../targets/pfs154-stm8s103.md)).
+is written. The second part stays out of line, so LLVM sees the constants of a call in it only when they are constants
+in the `.ll` too (it passes them on before it inlines anything): an array value of constants is written as one, for a
+call of `Array.Make` with constants. The C code generator does the same split for the STM8
+(`src/ChipSharp.Backend.C/CStackChecks.cs`; see [its page](../targets/pfs154-stm8s103.md)).
 
 A struct or an array of 128 bytes or more (32 on an AVR) is no value of LLVM's in the `.ll` but bytes in memory
 (`src/ChipSharp.Backend.Llvm/LlvmMemoryValues.cs`): copied with `memcpy`, passed and returned by its address, as a copy of

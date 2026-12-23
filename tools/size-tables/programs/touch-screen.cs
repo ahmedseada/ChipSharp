@@ -1,6 +1,8 @@
 // page: docs/components/i2c-spi-parts.md
 // counts: image
 // rows: Xpt2046 SpiCalls: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Xpt2046 uno: and lights an LED takes # bytes of flash on the Uno
+// held: Xpt2046 pico: # on the Pico, 9327 on the ESP32-S3
 //
 // The touch controller: the screen read, the place turned into pixels, an LED.
 

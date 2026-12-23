@@ -34,7 +34,7 @@ chipsharp build bin\Release\net10.0\NanoLcdClock.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoLcdClock.dll -t nano
 ```
 
-It takes **24.0 KB** of the Nano's 30 KB of flash and **96 bytes** of its 2 KB of RAM (`build` says `flash 24.0 KB of 30 KB (79.9%), RAM 96 bytes of 2 KB (stack 512 bytes reserved)`), the most of the Nano's examples, with 6 KB to spare. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` uploads `NanoLcdClock.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **23.7 KB** of the Nano's 30 KB of flash and **96 bytes** of its 2 KB of RAM (`build` says `flash 23.7 KB of 30 KB (79.1%), RAM 96 bytes of 2 KB (stack 512 bytes reserved)`), the most of the Nano's examples, with 6 KB to spare. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` uploads `NanoLcdClock.hex` through the Nano's USB port to optiboot at 115200 baud, with ChipSharp's own flasher (avr-serial), as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoLcdClock.dll -t nano-old-bootloader

@@ -1,6 +1,8 @@
 // page: docs/components/pin-pwm-serial-parts.md
 // counts: flash
 // rows: Stepper StepDir StepDirAll over PinCalls: uno pico ch32v003-evt
+// held: StepDirAll uno: | Every member, a ramped ... | #
+// held: StepDirAll pico: | Every member, a ramped ... | ... | #
 //
 // The stepper motors' two parts: the 28BYJ-48's four coils, and STEP and DIR without a ramp and with every member.
 

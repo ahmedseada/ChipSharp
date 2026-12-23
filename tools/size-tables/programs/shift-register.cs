@@ -2,6 +2,8 @@
 // counts: flash
 // rows: Hc595 Hc595All over SpiWrite: uno pico stm8s103-board
 // rows: Hc595OnPins over PinCalls: uno pico stm8s103-board
+// held: Hc595All uno: | Every member, a chain of 2, over SPI | #
+// held: Hc595All pico: | Every member, a chain of 2, over SPI | ... | #
 //
 // The 74HC595: a byte over SPI; every member with a chain of two; and on three pins.
 

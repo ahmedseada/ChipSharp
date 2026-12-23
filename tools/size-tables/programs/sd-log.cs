@@ -2,6 +2,8 @@
 // counts: flash
 // rows: examples/pico-sd-log: pico
 // rows: Logger LoggerWithoutConsole: pico uno ch32v003-evt
+// held: examples/pico-sd-log pico: takes # KB on the Pico; the same program does not fit the Uno
+// held: LoggerWithoutConsole uno: # KB without its console lines
 //
 // examples/pico-sd-log on any board's pins: a reading a second appended to LOG.TXT, with the example's console lines and without.
 

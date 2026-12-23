@@ -2,6 +2,8 @@
 // counts: flash
 // rows: DfPlayer Tmc2209 Mcp2515 Sx1276 ModbusMaster: uno pico esp32s3-devkitc nrf52840-supermini
 // rows: Sx1262 Sx1276LikeSx1262: uno pico esp32s3-devkitc nrf52840-supermini
+// held: DfPlayer uno: | `DfPlayer` | # KB
+// held: DfPlayer pico: | `DfPlayer` | ... | # KB
 //
 // The MP3 player, the stepper driver, CAN, the two LoRa radios and Modbus: opened, then a loop. (The two radios of the last
 // two rows run one and the same program, so that they can be compared.)

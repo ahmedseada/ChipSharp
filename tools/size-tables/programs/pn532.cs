@@ -2,6 +2,8 @@
 // counts: image
 // rows: Id Ndef over I2cCalls: pico uno esp32s3-devkitc nrf52840-supermini
 // rows: IdOverSpi over SpiCalls: pico uno esp32s3-devkitc nrf52840-supermini
+// held: Id pico: | `Pn532`, the id ... | #
+// held: Id uno: | `Pn532`, the id ... | ... | #
 //
 // The PN532: a card's id over I2C and over SPI, and what an NDEF tag says, printed.
 

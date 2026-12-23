@@ -2,6 +2,8 @@
 // counts: flash
 // rows: SpiAndConsole Server ServerDhcp HttpGet HttpGetDhcp: uno pico esp32s3-devkitc nrf52840-supermini
 // rows: HttpGetDhcpNoConsole: uno
+// held: Server uno: | A server with a fixed address ... | #
+// held: Server pico: | A server with a fixed address ... | ... | #
 //
 // The W5500: a server that echoes, and an HTTP client, each with a fixed address and with one by DHCP.
 

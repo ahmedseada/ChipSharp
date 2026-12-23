@@ -4,6 +4,8 @@
 // rows: Ht16k33Digits over I2cWrite: uno pico esp32s3-devkitc nrf52840-supermini
 // rows: Ht16k33Matrix over I2cWriteAndRead: uno pico esp32s3-devkitc nrf52840-supermini
 // rows: Apa102 over SpiWrite: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Tm1638Number uno: | `Clear`, `Number`, `Leds(Buttons())` ... | #
+// held: Tm1638Number pico: | `Clear`, `Number`, `Leds(Buttons())` ... | ... | #
 //
 // The LED boards: the LED&KEY board (TM1638), the HT16K33 backpacks, a strip of 8 APA102 LEDs.
 

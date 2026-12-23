@@ -1,6 +1,8 @@
 // page: docs/components/network-protocols.md
 // counts: flash
 // rows: NoClient Sntp HttpClient MqttPublisher MqttSubscriber All: uno pico esp32s3-devkitc nrf52840-supermini
+// held: Sntp uno: | `Sntp.Sync` | # KB
+// held: Sntp pico: | `Sntp.Sync` | ... | # KB
 //
 // The clients of the network protocols, over a network part that is only a serial port.
 
