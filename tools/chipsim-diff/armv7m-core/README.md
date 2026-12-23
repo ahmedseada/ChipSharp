@@ -56,11 +56,11 @@ dotnet cs/bin/Release/net10.0/armv7mdiff.dll diff <suite> [--seed S] [--count N]
 ```
 
 generates the cases into out/<suite>-<seed>/cases.txt (git-ignored), runs them on Renode and on the core at once, and
-compares the traces into report.txt. It prints a line such as `exc seed 2: 40 cases, 28000 steps: 40 identical, 0
+compares the traces into report.txt. It prints a line such as `exc seed 2: 50 cases, 35000 steps: 50 identical, 0
 differ`. The parts run on their own too: `gen`, `renode`, `run` and `compare` (run the tool without arguments for their
 arguments).
 
-Times on a shared 4-core machine: `directed` about 150 s; 40 cases of `int`, `exc` or `fault` 3 to 4 min; 30 cases of
+Times on a shared 4-core machine: `directed` about 150 s; the default 50 cases of `int`, `exc` or `fault` 4 to 5 min (40 took 3 to 4); 30 cases of
 `fpu` about 5 min. Renode takes most of it.
 
 ### Renode's aborts
@@ -131,7 +131,9 @@ behaviour; the code marks each place "Kept from Renode". Each was found by this 
 - At an exception return, when the NVIC has an exception ready, it is taken at once without popping the frame (R0 to
   R3, R12 and LR keep the handler's values), before the EXC_RETURN is checked; CONTROL.SPSEL takes its bit 2 first. An
   EXC_RETURN with no return to it, a frame whose IPSR does not fit the mode returned to (INVPC), and FP registers to
-  restore with CPACR denying the FPU (NOCP) are UsageFaults taken the same way, nothing popped.
+  restore with CPACR denying the FPU (NOCP) are UsageFaults taken the same way, nothing popped. Not quite every
+  EXC_RETURN with no return to it: see "Where the core and Renode differ" (an EXC_RETURN to Handler mode from a
+  handler nested in another).
 - The Cortex-M3 stacks and restores FP frames when CONTROL.FPCA is set (its S registers are 0).
 - A branch to itself (B or B.W, unconditional) runs once, then sleeps as WFI does until an exception would preempt.
 - WFE wakes for the event register or an exception the NVIC can take, not for one PRIMASK masks.
@@ -159,6 +161,28 @@ behaviour; the code marks each place "Kept from Renode". Each was found by this 
 - Renode's cortex-m4f runs the double-precision instructions and has D16 to D31. FPv4-SP and the profile have neither:
   those encodings are UNDEFINED. The fpu suite makes none (D registers appear only as pairs of S registers, in loads,
   stores and moves); the double-precision FPU comes with the STM32H743.
+
+## Where the core and Renode differ (left)
+
+The cases the differential has found where the core does not do what Renode's CPU does. None is an instruction or a
+path ChipSharp's compiler and runtimes produce (no exclusives, no WFE or SEV, no double-precision on the F411, no
+hand-made EXC_RETURN), so the recorded runs do not reach them.
+
+| Case | Renode | The core |
+|---|---|---|
+| `fault-2-34`: WFE after an event Renode had registered | wakes at once | sleeps (its event register was clear) |
+| `int-1-23`: a jump into the middle of an instruction, then BX to an even address in the device region | faults without INVSTATE | faults with INVSTATE |
+| `int-5-8`: the 16-bit encoding B616 (hexadecimal) | runs it as CPS | UNDEFINED |
+| `int-5-30`: a plain-immediate data-processing encoding with an odd op and the i bit set | faults | runs it |
+| `fpu-3-6`: STREXH | succeeds | fails |
+| `fpu-3-16`: PKH with Rd the PC and bit 15 set | branches | UNDEFINED |
+| `fpu-3-25`: VCVT to 32-bit fixed point, 10 fraction bits, saturating | adds OFC | IOC only |
+| `fpu-3-27`: a write to FPCCR's ready bits | keeps bits 4 and 6 | writes them |
+| `fault-1-44` (found at 50 cases): PendSV, nested in an interrupt, returns with EXC_RETURN FFFFFFF5 (hexadecimal) | pops the frame and returns to Handler mode | INVPC, escalated to HardFault |
+
+Also: Renode's cortex-m4f runs double-precision instructions (and has D16 to D31), which the profile makes UNDEFINED
+until the H743's double FPU; and an instruction fetch from unmapped memory, a BusFault (IBUSERR) in Renode, reads 0
+here, as the chip seam has no fetch fault yet.
 
 ## Time
 
