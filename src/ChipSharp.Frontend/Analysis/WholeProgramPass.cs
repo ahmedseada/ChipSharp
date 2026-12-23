@@ -104,6 +104,7 @@ public static partial class WholeProgramPass
         SpiFrameRules.Apply(methods, problems);
         forTarget |= SerialAnalogRules.Apply(target, methods, problems);
         forTarget |= DoubleRules.Apply(target, methods, problems);
+        forTarget |= PadaukOwnRules.Apply(target, methods, problems);
         forTarget |= ApplyClock(target, methods, problems);
         forTarget |= WifiRules.Apply(target, methods, problems);
         forTarget |= NetRules.Apply(target, methods, problems);

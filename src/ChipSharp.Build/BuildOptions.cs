@@ -66,6 +66,14 @@ public sealed record BuildOptions
     public string? Engine { get; init; }
 
     /// <summary>
+    /// On a Padauk target, which back end builds the program (<c>chipsharp build --backend</c>):
+    /// <see cref="PadaukBackends.Own"/>, ChipSharp's own code generator, assembler and linker, or
+    /// <see cref="PadaukBackends.Sdcc"/>, through C and SDCC. When not set: the target's <c>"padauk.backend"</c>. Refused
+    /// on any other target (<see cref="PadaukBackends.Apply"/>).
+    /// </summary>
+    public string? Backend { get; init; }
+
+    /// <summary>
     /// With the engine "interpreter": a firmware for live upload (<c>chipsharp build --live-loader</c>), with the chip's
     /// live loader, a VM that runs any program it takes (every opcode, the runtime's functions by the stable lists'
     /// indexes, the most RAM the chip gives) and the program built into it until one is uploaded. Without it, the
