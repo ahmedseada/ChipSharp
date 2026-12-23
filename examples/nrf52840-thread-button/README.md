@@ -44,7 +44,7 @@ The button needs no resistor: `Pin.Input` with `Pull.Up` keeps the pin high unti
 
 ## Build and flash
 
-OpenThread's sources, and the radio's driver, are installed once (18.6 MB; no installer runs, your PATH is not changed):
+OpenThread's sources, and the radio's driver, are installed once (18.6 MB, on Windows 20.2 MB with 7-Zip, which unpacks one of them; no installer runs, your PATH is not changed):
 
 ```
 chipsharp setup -t nrf52840-supermini-usb
