@@ -63,7 +63,7 @@ internal static class DateTimeFormat
             case 'd':
             case 'g':
             case 'G':
-                WriteInvariantD(dateTime, ref text);
+                WriteDate(dateTime, '/', ref text);
                 if (format[0] != 'd')
                 {
                     text.Append(' ');
@@ -107,7 +107,7 @@ internal static class DateTimeFormat
     {
         if (format.Length == 0)
         {
-            WriteInvariantD(dateTime, ref text);
+            WriteDate(dateTime, '/', ref text);
             return;
         }
 
@@ -116,7 +116,7 @@ internal static class DateTimeFormat
             switch (format[0] | 0x20)
             {
                 case 'o':
-                    WriteDate(dateTime, ref text);
+                    WriteDate(dateTime, '-', ref text);
                     return;
                 case 'r':
                     WriteDayAndDate(dateTime, ref text);
@@ -549,29 +549,15 @@ internal static class DateTimeFormat
     /// <summary>The invariant G and the default: <c>MM/dd/yyyy HH:mm:ss</c>.</summary>
     private static void WriteInvariantG(DateTime value, ref DateTimeText text)
     {
-        WriteInvariantD(value, ref text);
+        WriteDate(value, '/', ref text);
         text.Append(' ');
         WriteTime(value, true, ref text);
-    }
-
-    /// <summary>
-    /// The invariant d, and a DateOnly's default: <c>MM/dd/yyyy</c>. This and <see cref="WriteTime"/> are for a program that
-    /// prints no other format: <see cref="WriteCustom"/>, which would do too, is 7 KB on the Uno.
-    /// </summary>
-    private static void WriteInvariantD(DateTime value, ref DateTimeText text)
-    {
-        value.GetDate(out int year, out int month, out int day);
-        WriteDigits(ref text, month, 2);
-        text.Append('/');
-        WriteDigits(ref text, day, 2);
-        text.Append('/');
-        WriteDigits(ref text, year, 4);
     }
 
     /// <summary>s (<c>yyyy-MM-ddTHH:mm:ss</c>) and u without its Z (<c>yyyy-MM-dd HH:mm:ss</c>).</summary>
     private static void WriteSortable(DateTime value, char separator, ref DateTimeText text)
     {
-        WriteDate(value, ref text);
+        WriteDate(value, '-', ref text);
         text.Append(separator);
         WriteTime(value, true, ref text);
     }
@@ -608,15 +594,28 @@ internal static class DateTimeFormat
         WriteDigits(ref text, year, 4);
     }
 
-    /// <summary><c>yyyy-MM-dd</c>.</summary>
-    private static void WriteDate(DateTime value, ref DateTimeText text)
+    /// <summary>
+    /// A date in numbers: with <c>-</c> between them <c>yyyy-MM-dd</c>, with <c>/</c> the invariant d, a DateOnly's default,
+    /// <c>MM/dd/yyyy</c>. This and <see cref="WriteTime"/> are for a program that prints no other format:
+    /// <see cref="WriteCustom"/>, which would do too, is 7 KB on the Uno.
+    /// </summary>
+    private static void WriteDate(DateTime value, char separator, ref DateTimeText text)
     {
         value.GetDate(out int year, out int month, out int day);
-        WriteDigits(ref text, year, 4);
-        text.Append('-');
+        if (separator == '-')
+        {
+            WriteDigits(ref text, year, 4);
+            text.Append(separator);
+        }
+
         WriteDigits(ref text, month, 2);
-        text.Append('-');
+        text.Append(separator);
         WriteDigits(ref text, day, 2);
+        if (separator != '-')
+        {
+            text.Append(separator);
+            WriteDigits(ref text, year, 4);
+        }
     }
 
     /// <summary><c>HH:mm:ss</c>, or <c>HH:mm</c> without its <paramref name="seconds"/>: t and T, a TimeOnly's default.</summary>
