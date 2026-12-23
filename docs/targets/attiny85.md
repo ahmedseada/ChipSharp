@@ -46,7 +46,7 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 | Pins a program has | PB0–PB4 (0–4); PB5 is the reset | P0–P4 (PB0–PB4); P3 and P4 are USB's D− and D+ (a pull-up, zeners); P5 is the reset |
 | Serial ports | none | none |
 | I2C | the USI, two-wire: bus 0, SDA PB0, SCL PB2, 1 kHz to 400 kHz (at or below; 67 kHz for 100 kHz asked), external pull-ups | the same pins (P0, P2) |
-| SPI | the USI, three-wire: bus 0, SCK PB2, DO PB1, DI PB0, modes 0 and 1, 1 kHz to 500 kHz | the same, to 1 MHz |
+| SPI | the USI, three-wire: bus 0, SCK PB2, DO PB1, DI PB0 (RX -1 for none: PB0 stays the program's), modes 0 and 1, 1 kHz to 500 kHz | the same, to 1 MHz |
 | Analog inputs | 3: PB2 (ADC1), PB3 (ADC3), PB4 (ADC2), 10 bits against Vcc (5 V); the temperature sensor against 1.1 V | P2, P3, P4 (P3 reads high through USB's pull-up) |
 | PWM | 2: PB1 (OC1A) and PB4 (OC1B) on Timer1, at one frequency, 2 Hz to 500 kHz | P1 and P4, 4 Hz to 1.03 MHz |
 | Storage | The 512-byte data EEPROM, a byte at a time (3.4 ms each), no erase needed. An ISP chip erase erases it too unless the EESAVE fuse is set ([Storage](../hardware/storage.md)) | The same |
@@ -253,7 +253,7 @@ chip and P0–P4 on the Digispark, and refuses 5 (the reset) and any other.
 
 | Pin | DIP-8 | Digispark | Besides `Pin` (input, output, `Watch`) |
 |---|---|---|---|
-| 0 | 5 | P0 | I2C SDA, SPI DI; the Digispark's console; its Model B's LED |
+| 0 | 5 | P0 | I2C SDA, SPI DI (not with RX -1); the Digispark's console; its Model B's LED |
 | 1 | 6 | P1 | PWM (OC1A), SPI DO; the Digispark's LED (Model A) |
 | 2 | 7 | P2 | I2C SCL, SPI SCK, INT0, analog input (ADC1) |
 | 3 | 2 | P3 | analog input (ADC3); the chip's console; the Digispark's USB D− (1.5 kOhm pull-up, 3.6 V zener) |
@@ -302,7 +302,12 @@ offset's low 12 bits).
   seen last); the timer event on Timer0's compare A, set at most half a round ahead.
 - **The buses.** The USI: two-wire for I2C as Atmel's AVR310 (start, 8 bits and the acknowledge by the counter's
   overflow, a USITC strobe for each SCL edge, clock stretching up to 25 ms, then a stop), three-wire for SPI as AVR319
-  (16 strobes a byte, modes 0 and 1); one at a time, as they share PB0 and PB2.
+  (16 strobes a byte, modes 0 and 1); one at a time, as they share PB0 and PB2. `Spi.Open` takes RX -1 for a bus that
+  only sends (a shift register, a display), as the Uno's does: the three-wire mode does not take PB0 over (it reads DI
+  only from a pin made an input), so the runtime leaves PB0's direction and level alone and it is a pin of the program's:
+  a latch, a chip select, or the Digispark's console once the bus is open (`Spi.Open` itself still stops the program
+  when the console has written on PB0, as it does with RX 0). TX is PB1, never -1: DO drives PB1 whenever it is an
+  output.
 - **The analog inputs and PWM.** The ADC at the clock / 64 or / 128 (125 and 129 kHz), against Vcc; the temperature
   sensor against 1.1 V (1 ms to settle, the first reading dropped), by the datasheet's typical line, made a double from
   its 256ths without the float arithmetic. PWM on Timer1 in PWM mode: the smallest prescaler of 1 to 16384 whose period

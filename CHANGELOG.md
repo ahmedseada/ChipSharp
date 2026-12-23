@@ -1734,6 +1734,11 @@
   to the file and the next stopped with `the ESP8266 keeps nothing the simulator writes, for --flash-file.` Now each run
   writes the module's 4 MB to the file and the next starts from it, the image's own bytes taken from the image, so
   `examples/d1mini-storage` says `boot 1`, then `boot 2` (docs/hardware/simulator.md, "Storage in the simulators").
+- `Spi.Open` on the ATtiny85 and the Digispark takes RX -1 (no receive pin), as the Uno's does: it stopped the program
+  with `... RX (DI) on pin 0 (PB0), not bus 0 on pins 2, 1 and -1.`, though `chipsharp check` passed it. With -1 the
+  runtime leaves PB0's direction and level alone, so it stays a pin of the program's (a shift register's latch, a chip
+  select). Only the images of programs that call `Spi` on those targets change, by 43 bytes (docs/targets/attiny85.md,
+  "The ATtiny85's runtime").
 
 **ChipSharp.Components: serial and bus parts**
 
