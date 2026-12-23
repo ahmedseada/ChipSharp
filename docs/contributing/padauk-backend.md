@@ -68,6 +68,19 @@ only return addresses and the interrupt's saved registers. Its exact depth is th
 checks it, and the code carries no stack check. The SDCC route keeps its run-time check (`CStackChecks`) exactly as
 it is.
 
+### What the stack's bound assumes
+
+`PdkStackBound` reads the linked words and follows every call, skip and jump. It refuses what it cannot follow: sp
+written from an unknown value, sp's bits changed, a loop that grows the stack, a function that returns with the stack
+moved. Each refusal names `--backend sdcc`. It assumes three things that hold today:
+
+- **Interrupts do not nest.** The core masks them during an interrupt, but an `Interrupts.Restore` inside an
+  `[Interrupt]` method would let another one come.
+- **A program does not move its own stack pointer**, as `Registers.Write` of sp's I/O address would.
+- **A `pcadd` table's entries take no stack** when they are not goto or ret k words. The Registers tables' entries are
+  each an I/O access and a ret; `PadaukBackendParityTests` checks that shape, so a change that would break this fails
+  there.
+
 ## The assembly language
 
 It is the language the runtime's `.s` files are written in today, a small part of the ASxxxx assemblers' (SDCC's

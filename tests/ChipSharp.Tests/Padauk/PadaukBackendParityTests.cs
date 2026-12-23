@@ -116,6 +116,31 @@ public sealed partial class PadaukBackendParityTests(ITestOutputHelper output) :
         Assert.True(worst > 0, run.Output);
     }
 
+    /// <summary>
+    /// The stack's bound follows a pcadd into the goto and ret k words after it, and assumes any other table's entries take
+    /// no stack: the Registers tables', each entry an I/O access and a ret, nothing that calls, pushes or pops
+    /// (PdkStackBound). A change to them that would take stack fails here, before it could pass the bound unseen.
+    /// </summary>
+    [Theory]
+    [InlineData("padauk_register_read.s")]
+    [InlineData("padauk_register_write.s")]
+    public void The_Registers_tables_take_no_stack_as_the_bound_assumes(string file)
+    {
+        var target = PadaukBoards.Targets.Load("pfs154-bare");
+        var files = new PadaukRuntime().Startup(target).Files.ToDictionary(f => f.FileName, f => f.Content, StringComparer.OrdinalIgnoreCase);
+        var core = ChipSharp.Toolchain.Padauk.PadaukToolchain.CoreOf(target);
+        var code = Assert.Single(new ChipSharp.Toolchain.Padauk.PdkAssembler(core, name => files.GetValueOrDefault(name))
+            .Assemble(file, files[file]).Sections, section => section.IsCode && section.Area == "CODE");
+        var ops = code.Words.Select(word => core.Decode(word).Op).ToList();
+
+        var pcadd = ops.IndexOf(ChipSharp.Isa.Padauk.PdkOp.PcaddA);
+        Assert.True(pcadd >= 0, $"{file} has no pcadd table");
+        var entries = ops.Skip(pcadd + 1).ToList();
+        Assert.True(entries.Count >= 16, $"{file}: {entries.Count} words after its pcadd");
+        Assert.DoesNotContain(entries, op => op is ChipSharp.Isa.Padauk.PdkOp.Call or ChipSharp.Isa.Padauk.PdkOp.Pushaf
+            or ChipSharp.Isa.Padauk.PdkOp.Popaf or ChipSharp.Isa.Padauk.PdkOp.Goto);
+    }
+
     [GeneratedRegex(@"\(stack (?<stack>\d+) bytes reserved\)$")]
     private static partial Regex Stack();
 }

@@ -251,7 +251,8 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
     /// <summary>
     /// <see cref="GenericRead"/> on the PDK15, which reads a program word itself: ldtabl gives the low byte of the word whose
     /// address the RAM word p holds, and a <c>ret k</c> word's low byte is k (free-pdk's PDK15 instruction set: ret k is
-    /// 0x0200 | k).
+    /// 0x0200 | k). p's high byte goes back to 0 after it: idxm takes the RAM word p as its address, the high byte with it
+    /// (the start-up clears it for that), and every idxm after this read writes p's low byte alone.
     /// </summary>
     private const string GenericReadPdk15 = """
 
@@ -263,6 +264,7 @@ public sealed class PadaukCodeGenerator : ICodeGenerator
             sr a
             mov p+1, a
             ldtabl p
+            clear p+1
             ret
         cs_gread_ram:
             idxm a, p

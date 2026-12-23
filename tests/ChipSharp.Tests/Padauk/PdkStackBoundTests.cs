@@ -191,6 +191,11 @@ public sealed class PdkStackBoundTests
             Refused(14, Start + "_main::\n    push af\n    push af\n    ret\n"), StringComparison.Ordinal);
         Assert.Contains("writes sp from a value the bound cannot follow",
             Refused(14, Start + "_main::\n    mov a, p\n    mov.io sp, a\n    ret\n"), StringComparison.Ordinal);
+        // a ret over one pushed pair is the table read's jump only right after idxm p, a
+        Assert.Contains("returns at word", Refused(14, Start + "_main::\n    push af\n    ret\n"), StringComparison.Ordinal);
+        Assert.Contains("changes sp's bits", Refused(14, Start + "_main::\n    set1.io sp, #1\n    ret\n"), StringComparison.Ordinal);
+        Assert.EndsWith("build it through C and SDCC, whose stack check runs as it goes: --backend sdcc.",
+            Refused(14, Start + "_main::\n    push af\n    ret\n"), StringComparison.Ordinal);
         Assert.StartsWith("The stack's depth cannot be bounded: ",
             Refused(14, Start + "_main::\n    mov a, p\n    mov.io sp, a\n    ret\n"), StringComparison.Ordinal);
     }

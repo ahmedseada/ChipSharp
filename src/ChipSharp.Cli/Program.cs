@@ -353,7 +353,7 @@ try
 
         case ["tir", var path]:
         {
-            var translatedFor = target is null ? null : new TargetLoader(folder).Load(target);
+            var translatedFor = target is null ? null : PadaukBackends.Apply(new TargetLoader(folder).Load(target), backend);
             var module = ChipSharpBuilder.Translate(path, translatedFor, EngineFor(translatedFor, "tir"));
             if (methodName is null)
             {

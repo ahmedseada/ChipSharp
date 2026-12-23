@@ -17,7 +17,11 @@ namespace ChipSharp.Toolchain.Padauk;
 /// </list>
 /// The walk follows every path of each function: goto, both ways of a skip instruction, a <c>pcadd</c>'s table (the
 /// goto or ret k words after it), into each call (each function once, its depth from its entry), and a ret over one
-/// pushed pair as the table read's jump into a ret k that returns from the function. It tracks what A holds
+/// pushed pair right after <c>idxm p, a</c> as the table read's jump into a ret k that returns from the function. It
+/// assumes what holds of every table today: a pcadd's entries that are not goto or ret k words take no stack (the
+/// Registers tables' <c>mov a, p</c>, <c>mov.io k, a</c>, <c>ret</c>: PadaukBackendParityTests checks their shape),
+/// interrupts do not nest (an <c>Interrupts.Restore</c> inside an [Interrupt] method would let them), and a program does
+/// not move its own stack pointer (Registers.Write of sp's address). It tracks what A holds
 /// as far as sp needs it (a constant, or sp plus a constant: <c>mov a, sp</c>, <c>add a, #k</c>, <c>mov sp, a</c>, the
 /// way a caller moves sp around a call). It refuses, rather than guess: a function that calls itself (the check refuses
 /// recursion before), a loop that grows the stack, a function that returns with the stack not as it found it, sp written
@@ -137,10 +141,12 @@ public sealed class PdkStackBound
             var instruction = Decode(pc);
             switch (instruction.Op)
             {
-                case PdkOp.Ret when depth == 2 && !isStart:
-                    // a ret over one pushed pair: the jump into program memory a table read makes (the word's address
-                    // pushed as if a call's, padauk_console.s's _padauk_console_read), to a ret k, which returns from
-                    // this function to its caller with the byte in A
+                case PdkOp.Ret when depth == 2 && !isStart && pc > 0 && _image[pc - 1] is { } previous
+                    && _core.Decode(previous) is { Op: PdkOp.IdxmMA, Operand: 0 }:
+                    // a ret over one pushed pair, after idxm p, a: the jump into program memory a table read makes (the
+                    // word's address pushed as if a call's, its high byte written below sp through p: padauk_console.s's
+                    // _padauk_console_read, the code generator's cs_gread), to a ret k, which returns from this function
+                    // to its caller with the byte in A
                     continue;
                 case PdkOp.Ret or PdkOp.RetK or PdkOp.Reti:
                     if (depth != 0 && !isStart)
@@ -180,6 +186,8 @@ public sealed class PdkStackBound
                 case PdkOp.Popaf:
                     work.Push((pc + 1, depth - 2, Accumulator.Unknown));
                     continue;
+                case PdkOp.XorIoA or PdkOp.Set0Io or PdkOp.Set1Io or PdkOp.SwapcIo when instruction.Operand == SpAddress:
+                    throw Error($"word 0x{pc:x3} changes sp's bits, which the bound cannot follow");
                 case PdkOp.MovIoA when instruction.Operand == SpAddress:
                     depth = a.Kind switch
                     {
@@ -251,5 +259,7 @@ public sealed class PdkStackBound
         or PdkOp.T0snM or PdkOp.T1snM;
 
     private static ChipSharpException Error(string what) =>
-        new($"The stack's depth cannot be bounded: {what}.");
+        new($"The stack's depth cannot be bounded: {what}. ChipSharp's own back end builds a program only with its stack's " +
+            $"depth known; build it through C and SDCC, whose stack check runs as it goes: {PadaukBackends.Option} " +
+            $"{PadaukBackends.Sdcc}.");
 }
