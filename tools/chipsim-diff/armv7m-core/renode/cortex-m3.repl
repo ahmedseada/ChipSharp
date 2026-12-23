@@ -1,0 +1,16 @@
+// The ARMv7-M core differential's Cortex-M3 machine (README.md): Renode's CPU, its NVIC with SysTick at the Blue
+// Pill's 72 MHz and 4 priority bits (as platforms/cpus/stm32f103.repl), flash and SRAM as plain memory
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    priorityMask: 0xF0
+    systickFrequency: 72000000
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m3"
+    nvic: nvic
+
+flash: Memory.MappedMemory @ sysbus 0x08000000
+    size: 0x20000
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x20000
