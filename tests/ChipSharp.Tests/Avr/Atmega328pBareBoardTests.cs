@@ -27,7 +27,10 @@ public sealed partial class Atmega328pBareBoardTests : IDisposable
 
     /// <summary>The examples written for the Uno, which build for both boards as they are.</summary>
     private static readonly string[] UnoExamples =
-        ["uno-blink", "uno-button", "uno-lcd-clock", "uno-serial", "uno-servo", "uno-timer-blink", "uno-traffic-light"];
+    [
+        "uno-blink", "uno-button", "uno-lcd-clock", "uno-pwm-fade", "uno-serial", "uno-servo", "uno-storage", "uno-timer-blink",
+        "uno-traffic-light",
+    ];
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
