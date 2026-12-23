@@ -37,6 +37,15 @@ public sealed class ChipClockSource : BaseClockSource
         return Math.Max(now, _last);
     }
 
+    /// <summary>
+    /// Raised when a model asks the CPU running now to leave its block (Renode's RequestReturnOnCurrentCpu and
+    /// Machine.ScheduleAction: IControllableCPU.RequestReturn), so that a changed limit is timed from there.
+    /// </summary>
+    public event Action? ReturnRequested;
+
+    /// <summary>A model asks the CPU running now to leave its block (<see cref="ReturnRequested"/>).</summary>
+    public void RequestReturn() => ReturnRequested?.Invoke();
+
     /// <summary>Advances the clock source to the chip's time: the limits reached on the way run their handlers.</summary>
     public void Synchronize() => Run(() => { });
 
