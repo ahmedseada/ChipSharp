@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The toolchain "padauk": ChipSharp's own Padauk assembler and linker. Every .s file of a build (the program's and
+       the runtime's) in, one image out (<Program>.ihx), with no SDCC; the "sdcc" toolchain stays the other route -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- the cores' encode tables (PdkCore), the ones chipsim decodes with -->
+    <ProjectReference Include="..\ChipSharp.Isa.Padauk\ChipSharp.Isa.Padauk.csproj" />
+    <!-- the Intel HEX writer, the .ihx the Easy PDK programmer and chipsim read -->
+    <ProjectReference Include="..\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
+  </ItemGroup>
+</Project>

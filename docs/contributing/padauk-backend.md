@@ -107,6 +107,26 @@ a target's `"memory"` already leaves them out.
   `program N words of M words (x%), RAM r bytes of R bytes (stack s bytes ...)`. With `own`, `s` is the build's
   computed bound.
 
+## The assembler and linker
+
+What they do where this page leaves room, or where sdaspdk differs (`PdkAssembler`, `PdkLinker`, `PadaukToolchain`):
+
+- **Words, not bytes:** a label in program memory is a word address. `goto`, `call`, `#<label` and `#>label` give
+  the same words as sdaspdk and sdldpdk, which count bytes and halve them.
+- **Register names:** `sp` (0x02) and `f` (0x00) are sdaspdk's names of two I/O registers, as in `mov.io a, sp`.
+- **Bits:** `m, #n` and `io, #n`, as sdaspdk writes them, or `m.n` and `io.n`.
+- **Refused where sdaspdk is silent:**
+  - an operand too wide for the core (sdaspdk cuts `mov.io 0x45` to 0x05);
+  - an I/O address another file defines;
+  - `<` or `>` of a plain number (sdaspdk doubles it).
+- **`.ifdef`** sees only what is defined above it.
+- **Areas:** PREG and DATA are RAM, every other area is program memory. `.ds` goes in RAM, instructions in program
+  memory. An area the layout does not have is an error.
+- **`.even`:** in DATA, the next byte is even and the linker puts that file's DATA at an even address.
+- **The image:** words 1-15 after a short RESET are left out of the `.ihx`, as SDCC's linker leaves them.
+- **The map:** `<Program>.pdkmap`, beside the `.ihx`, holds the files linked, each area's place and the symbols.
+  `PadaukMemoryUse.Read` reads the size report back from it.
+
 ## Calling the runtime
 
 The runtime's functions keep SDCC's pdk calling convention, so not a line of the runtime changes. These are protocol

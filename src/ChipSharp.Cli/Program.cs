@@ -65,6 +65,9 @@
 //          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
 //                                 the VM linked with the chip's runtime); default: the target's "engine", else native;
 //                                 with check and tir, and -t: the program for a build with that engine
+//          --backend own|sdcc     with build and check, on a Padauk target: ChipSharp's own code generator,
+//                                 assembler and linker (own) or C and SDCC (sdcc); default: the target's
+//                                 "padauk.backend" (own on the flash chips, sdcc on the OTP chips)
 //          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
 //                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
@@ -132,6 +135,7 @@ try
     var flasherName = TakeOption(rest, "--flasher");
     var vdd = TakeOption(rest, "--vdd");
     var engine = TakeOption(rest, "--engine");
+    var backend = TakeOption(rest, PadaukBackends.Option);
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
     var always = TakeFlag(rest, "--always");
@@ -162,6 +166,7 @@ try
             VerifyHeap = verifyHeap,
             UseCache = !noCache,
             Engine = engine,
+            Backend = backend,
             LiveLoader = liveLoader,
             Emit = emit,
         });
@@ -501,7 +506,12 @@ try
 
         case ["check", var path]:
         {
-            var checkedFor = target is null ? null : new TargetLoader(folder).Load(target);
+            var checkedFor = target is null ? null : PadaukBackends.Apply(new TargetLoader(folder).Load(target), backend);
+            if (target is null && backend is not null)
+            {
+                throw new ChipSharpException($"{PadaukBackends.Option} {backend} goes with -t <padauk board>: it chooses a Padauk target's back end.");
+            }
+
             // for the engine a build of the target would use: the interpreter does not have all of the native code's C#
             var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, EngineFor(checkedFor, "check"));
             if (!analysis.IsSupported)
@@ -547,13 +557,13 @@ try
                 usage:
                   chipsharp build <assembly.dll> [-t|--target <name>] [-o|--output <folder>] [--keep] [--verify-heap]
                                   [--no-cache] [--quiet-notes] [--quiet-warnings] [--engine native|interpreter]
-                                  [--live-loader] [--emit bytecode]
+                                  [--backend own|sdcc] [--live-loader] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [--programmer usbasp] [--flasher <name>] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp start -t|--target <padauk board> [--port <port>] [--vdd <volts>]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
-                                  [--emit bytecode] [--quiet-notes] [--quiet-warnings] [--quiet-hints]
+                                  [--backend own|sdcc] [--emit bytecode] [--quiet-notes] [--quiet-warnings] [--quiet-hints]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>] [--engine native|interpreter]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
@@ -591,6 +601,9 @@ try
                   --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
                                           VM); default: the target's "engine", else native; check, tir, with -t:
                                           the engine to look at the program for
+                  --backend own|sdcc      build, check, on a Padauk target: ChipSharp's own code generator (own)
+                                          or C and SDCC (sdcc); default: the target's "padauk.backend" (own on
+                                          the flash chips, sdcc on the OTP chips)
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })

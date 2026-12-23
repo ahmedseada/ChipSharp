@@ -16,6 +16,9 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- the Padauk cores (PdkCore, PdkOp), which moved out of chipsim's ChipSharp.Simulators.Pdk14 into their own
+         project: the tests that used them through that namespace keep compiling unchanged -->
+    <Using Include="ChipSharp.Isa.Padauk" />
   </ItemGroup>
 
   <ItemGroup>
@@ -45,6 +48,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Image.Esp\ChipSharp.Image.Esp.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Image.Uf2\ChipSharp.Image.Uf2.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Isa.Padauk\ChipSharp.Isa.Padauk.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.ArmV7M\ChipSharp.Runtime.ArmV7M.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Atmega328p\ChipSharp.Runtime.Atmega328p.csproj" />
@@ -78,6 +82,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Targets\ChipSharp.Targets.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.EspIdf\ChipSharp.Toolchain.EspIdf.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Padauk\ChipSharp.Toolchain.Padauk.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
     <!-- the parts that wait, over a clock the tests move: "extern alias clocked;", since it has the types of
          ChipSharp.Components once more -->

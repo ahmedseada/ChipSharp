@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ChipSharp.Simulators.Pdk14;
+namespace ChipSharp.Isa.Padauk;
 
 /// <summary>
 /// What a Padauk instruction does, whatever its core's encoding: the same on the PDK13, PDK14 and PDK15 cores (free-pdk's
@@ -30,6 +30,17 @@ public enum PdkOp : byte
 public readonly record struct PdkInstruction(PdkOp Op, ushort Operand, byte Bit);
 
 /// <summary>
+/// What an instruction's operand is, and so where it is in its word (<see cref="PdkCore.OperandOf"/>): none; an I/O
+/// address; a RAM address of a byte instruction; a RAM address of a 16-bit one (ldt16, stt16, idxm, ldtabl, ldtabh), even;
+/// an I/O address and a bit; a RAM address and a bit (t0sn, t1sn, set0, set1 m.n); an 8-bit constant; a word address of
+/// program memory (goto, call). How far each reaches is the core's (<see cref="PdkCore.OperandLimit"/>).
+/// </summary>
+public enum PdkOperand : byte
+{
+    None, Io, Memory, WordMemory, BitIo, BitMemory, Constant, Address,
+}
+
+/// <summary>
 /// A Padauk core: PDK13 (the PMS150C's), PDK14 (the PFS154's) or PDK15 (the PFS173's). The three share every meaning the
 /// simulator needs (the accumulator, FLAG and SP in the I/O space, the stack in RAM growing up, the skip rules, the
 /// cycles), and differ in the width of the instruction word (13, 14, 15 bits), so in the width of each field, in where
@@ -56,7 +67,7 @@ public readonly record struct PdkInstruction(PdkOp Op, ushort Operand, byte Bit)
 /// </summary>
 public sealed class PdkCore
 {
-    /// <summary>Where an instruction's operand is in its word.</summary>
+    /// <summary>Where an instruction's operand is in its word: <see cref="PdkOperand"/>'s members, in its order.</summary>
     private enum Field : byte
     {
         None, Io, Memory, WordMemory, BitIo, BitMemory, Constant, Address,
@@ -230,6 +241,29 @@ public sealed class PdkCore
 
     /// <summary>Whether the core has <paramref name="op"/>.</summary>
     public bool Has(PdkOp op) => _forms.Any(form => form.Op == op);
+
+    /// <summary>
+    /// What <paramref name="op"/>'s operand is on this core (an assembler's and a linker's question: which field a
+    /// symbol's value goes into); <see cref="PdkOperand.None"/> for an operation the core does not have.
+    /// </summary>
+    public PdkOperand OperandOf(PdkOp op) =>
+        (PdkOperand)_forms.FirstOrDefault(form => form.Op == op && op != PdkOp.Unknown).Field;
+
+    /// <summary>
+    /// The first operand past <paramref name="op"/>'s reach on this core: the I/O space (32, 64, 128), the RAM a byte
+    /// instruction reaches (64, 128, 256), a bit instruction (16, 64, 128) or a 16-bit one (32, 128, 256, even addresses
+    /// only), 256 for a constant, the words goto and call reach (1024, 2048, 4096); 0 for an operation without an operand.
+    /// </summary>
+    public int OperandLimit(PdkOp op) => OperandOf(op) switch
+    {
+        PdkOperand.None => 0,
+        PdkOperand.Io or PdkOperand.BitIo => IoSpace,
+        PdkOperand.Memory => RamBytes,
+        PdkOperand.WordMemory => WordMemorySpace,
+        PdkOperand.BitMemory => BitMemorySpace,
+        PdkOperand.Constant => 0x100,
+        _ => ProgramWords,
+    };
 
     /// <summary>
     /// The word of <paramref name="op"/> with <paramref name="operand"/> (and <paramref name="bit"/>) on this core, e.g. the

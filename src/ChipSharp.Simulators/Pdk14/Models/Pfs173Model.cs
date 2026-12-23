@@ -1,3 +1,5 @@
+using ChipSharp.Isa.Padauk;
+
 namespace ChipSharp.Simulators.Pdk14;
 
 public static partial class Pdk14Models
