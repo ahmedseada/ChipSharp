@@ -126,8 +126,8 @@
   // D12, D13), with a 10 uF capacitor from the Uno's RESET to GND, so that opening its port does not reset it. "isp": the
   // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
   // programmer. Or through a USBASP (chipsharp flash --programmer usbasp: ChipSharp's own USBASP client, usbasp, no port;
-  // --flasher avrdude --programmer usbasp: avrdude -c usbasp). The fuses are
-  // never written: docs/targets/attiny85.md has the avrdude lines
+  // --flasher avrdude --programmer usbasp: avrdude -c usbasp). chipsharp flash never writes a fuse:
+  // chipsharp fuses -t attiny85 does, through the same programmers ("fuses" below)
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
   // chipsharp setup: the USBASP's driver on Windows (the Digispark's flasher is micronucleus's protocol: digispark.json),
@@ -141,5 +141,55 @@
   "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true },
   // the ISP lines' pins on the DIP-8 (DS 1: RESET is pin 1, MOSI PB0 pin 5, MISO PB1 pin 6, SCK PB2 pin 7, VCC pin 8, GND
   // pin 4), for the wiring a failed ISP flash tells (src/ChipSharp.Flasher.Avrdude/IspPins.cs)
-  "isp": { "reset": 1, "mosi": 5, "miso": 6, "sck": 7, "vcc": [8], "gnd": [4] }
+  "isp": { "reset": 1, "mosi": 5, "miso": 6, "sck": 7, "vcc": [8], "gnd": [4] },
+  // The fuses, for chipsharp fuses (src/ChipSharp.Flasher.Avrdude/Fuses): three bytes, low, high and extended, each bit
+  // "programmed" when it reads 0, from DS 20.2, "Fuse Bytes": Table 20-5 (the low byte), Table 20-4 (the high byte),
+  // Table 20-3 (the extended byte, whose bits 7-1 are unused), each bit's factory value there too (low 0x62, high 0xDF,
+  // extended 0xFF; iotn85.h: LFUSE_DEFAULT, HFUSE_DEFAULT, EFUSE_DEFAULT). Each field: its byte, its bits (most
+  // significant first), its factory value, and for a field of several bits its values by name: the bits, what --read
+  // calls it and, where the chip changes how it must be reached, what that means. A flag is true when programmed.
+  // "keep": a field chipsharp fuses never changes, whatever a board asks, and why
+  "fuseFields": {
+    // CKSEL3..0 with SUT1..0 (low bits 3-0 and 5-4): the clock and its start-up. CKSEL 0010 is the calibrated internal
+    // oscillator, 8 MHz (DS's table "Device Clocking Options Select"; DS 6.2.7: the factory's, with SUT 10, divided by 8
+    // by CKDIV8); CKSEL 0001 the high frequency PLL clock, 16 MHz (DS, "High Frequency PLL Clock"), with SUT 10: the
+    // Digispark's low fuse 0xE1 (micronucleus's t85_default Makefile), tuned to 16.5 MHz by its bootloader
+    "clock": {
+      "byte": "low", "bits": [5, 4, 3, 2, 1, 0], "factory": "rc-8mhz",
+      "values": {
+        "rc-8mhz": ["100010", "internal RC 8 MHz"],
+        "pll-16mhz": ["100001", "PLL 16 MHz"]
+      }
+    },
+    // CKDIV8 (low bit 7): the clock divided by 8 from reset (DS 6.5.2); the runtime sets the prescaler at start-up
+    "ckdiv8": { "byte": "low", "bits": [7], "factory": true, "name": "CKDIV8" },
+    // CKOUT (low bit 6): the clock out on PB4 (DS, "Clock Output Buffer")
+    "ckout": { "byte": "low", "bits": [6], "factory": false, "name": "CKOUT" },
+    // BODLEVEL2..0 (high bits 2-0): the brown-out detector's level (DS Table 21-7: 111 off, 110 1.8 V, 101 2.7 V, 100
+    // 4.3 V, typical; 101 is micronucleus's 0xDD)
+    "brownOut": {
+      "byte": "high", "bits": [2, 1, 0], "factory": "off", "name": "BOD",
+      "values": {
+        "off": ["111", "off"], "1.8V": ["110", "1.8 V"], "2.7V": ["101", "2.7 V"], "4.3V": ["100", "4.3 V"]
+      }
+    },
+    // EESAVE (high bit 3): the EEPROM kept through a chip erase (DS Table 20-4)
+    "eesave": { "byte": "high", "bits": [3], "factory": false, "name": "EESAVE" },
+    // WDTON (high bit 4): the watchdog always on (DS Table 20-4)
+    "watchdogAlwaysOn": { "byte": "high", "bits": [4], "factory": false, "name": "WDTON" },
+    // SELFPRGEN (extended bit 0): SPM, a program writing the flash, allowed: a bootloader's (micronucleus's 0xFE)
+    "selfProgramming": { "byte": "extended", "bits": [0], "factory": false, "name": "SELFPRGEN" },
+    // SPIEN, RSTDISBL and DWEN (high bits 5, 7, 6): ISP itself, and the two that take the reset pin. For RSTDISBL:
+    // "After this fuse has been programmed device can be programmed via high-voltage serial mode, only" (DS Table 20-4,
+    // its notes); DWEN's debugWIRE takes the reset pin too (DS, "debugWIRE On-chip Debug System")
+    "spien": { "byte": "high", "bits": [5], "factory": true, "name": "SPIEN",
+      "keep": "ISP needs it: with SPIEN unprogrammed no ISP programmer reaches the chip again (DS Table 20-4)" },
+    "rstdisbl": { "byte": "high", "bits": [7], "factory": false, "name": "RSTDISBL",
+      "keep": "it makes the reset pin (PB5) an I/O pin, and ISP needs the reset: only a high-voltage programmer reaches the chip then (DS Table 20-4)" },
+    "dwen": { "byte": "high", "bits": [6], "factory": false, "name": "DWEN",
+      "keep": "debugWIRE takes the reset pin, and ISP with it (DS, \"debugWIRE On-chip Debug System\")" }
+  },
+  // The board's fuses (the chip on its own, 8 MHz): the factory's but CKDIV8, so that the chip runs at 8 MHz from reset
+  // (low 0xE2: docs/targets/attiny85.md). Optional: the runtime sets the prescaler to 1 at start-up anyway (CLKPR)
+  "fuses": { "clock": "rc-8mhz", "ckdiv8": false }
 }
