@@ -176,4 +176,20 @@ public sealed class SetupFinderTests : IDisposable
             $"'{Path.Combine(_scratch, "none", "renode-*")}' (chipsharp setup's)).", Assert.Throws<ChipSharpException>(() =>
                 ToolLocator.FindAnywhere(entry, name => name == InstalledTools.RootVariable ? Path.Combine(_scratch, "none") : null)).Message);
     }
+
+    [Fact]
+    public void A_source_trees_variable_names_its_folder_and_its_file_is_found_at_its_place_in_it()
+    {
+        // OpenThread's, whose "envPoints" is "": the whole tree
+        var entry = ToolManifest.Load(ToolManifest.DefaultPath(AppContext.BaseDirectory)).Tools["openthread"];
+        var tree = Path.Combine(_scratch, "openthread");
+        string? Environment(string name) => name == "CHIPSHARP_OPENTHREAD" ? tree : null;
+        Directory.CreateDirectory(tree);
+        Assert.Contains("was not found at", Assert.Throws<ChipSharpException>(() => ToolLocator.FindAnywhere(entry, Environment)).Message);
+
+        var file = Path.Combine([tree, .. entry.Exe.Split('/')]);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "");
+        Assert.Equal(Path.GetFullPath(file), Path.GetFullPath(ToolLocator.FindAnywhere(entry, Environment)));
+    }
 }

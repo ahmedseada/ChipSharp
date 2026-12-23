@@ -40,6 +40,11 @@ and license text as well.
  28. lwIP 2.1.3: the TCP/IP stack under Ethernet and Net on the STM32H743's own Ethernet port (BSD-3-Clause)
  29. Renode's peripheral models (renode-infrastructure): the STM32 peripherals, the NVIC and the framework they use,
      ported to C# in chipsim (MIT)
+ 30. OpenThread: the Thread network under ThreadNetwork on the nRF52840 (BSD-3-Clause)
+ 31. ot-nrf528xx: OpenThread's platform files for the nRF52840, Nordic's radio driver and nrfx, and Arm's CMSIS
+     (BSD-3-Clause)
+ 32. mbedTLS 3.6.8: the cryptography OpenThread uses on the nRF52840 (Apache-2.0)
+ 33. Renode's models of the nRF52840's radio, timers and PPI, changed for the Thread tests (MIT)
 
 
 1. LLVM compiler-rt
@@ -1180,3 +1185,101 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+
+30. OpenThread: the Thread network under ThreadNetwork on the nRF52840
+----------------------------------------------------------------------
+
+Where: not in the repository. chipsharp setup -t nrf52840-supermini downloads OpenThread's sources
+(github.com/openthread/openthread at commit cbb66cc04bd31a7f5472cae748a2714cd4e594e8, its archive's SHA-256 pinned in
+setup/tools.json), and the build of a program that uses ChipSharp.Hardware.ThreadNetwork on such a board compiles its core
+and three helpers for platforms with the program, as they are (src/ChipSharp.Abstractions/OpenThreadSources.cs,
+src/ChipSharp.Runtime.Nrf52840/Nrf52840Thread.cs), under ChipSharp's own port
+(src/ChipSharp.Runtime.Shared/chipsharp_thread_openthread.c). Such a program's binary contains them: the notices of entries
+30, 31 and 32 go with the firmware. On the ESP32-C6 the same code comes with ESP-IDF, under the same license.
+src/ChipSharp.Runtime.Nrf52840/thread/nrf52840_openthread_config.h has the values of ot-nrf528xx's
+src/nrf52840/openthread-core-nrf52840-config.h (Copyright (c) 2016, The OpenThread Authors), under this license too.
+License: BSD 3-clause (SPDX: BSD-3-Clause), OpenThread's LICENSE, here. OpenThread's NOTICE adds that it is not affiliated
+with or endorsed by the Thread Group, and that members of the Thread Group may hold patents on what the Thread
+specification describes, which this license does not give.
+
+Copyright (c) 2016-2026, The OpenThread Authors.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the
+   names of its contributors may be used to endorse or promote products
+   derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+
+31. ot-nrf528xx: OpenThread's platform files for the nRF52840, Nordic's radio driver and nrfx, and Arm's CMSIS
+--------------------------------------------------------------------------------------------------------------
+
+Where: not in the repository. The same setup downloads github.com/openthread/ot-nrf528xx at commit
+c102353f37488017c3095993142764a24f81a0e2 (its archive's SHA-256 pinned in setup/tools.json), and the same build compiles
+with the program (src/ChipSharp.Runtime.Nrf52840/Nrf52840Thread.cs lists each file):
+  - src/src: seven platform files. Copyright (c) 2016-2020, The OpenThread Authors.
+  - third_party/NordicSemiconductor/drivers/radio: the nRF IEEE 802.15.4 radio driver. Copyright (c) 2017-2019, Nordic
+    Semiconductor ASA.
+  - third_party/NordicSemiconductor/nrfx: its register layer and the flash controller's driver. Copyright (c) 2010-2022,
+    Nordic Semiconductor ASA.
+  - third_party/NordicSemiconductor/cmsis: the Cortex-M4's headers. Copyright (c) 2009-2015 ARM LIMITED. The build's copy
+    of cmsis_gcc.h leaves out one word, the name of a register that clang does not know ("vfpcc").
+Such a program's binary contains them. What else that repository has of Nordic's SDK is under Nordic's own license, which
+allows it on Nordic's chips only: setup does not unpack it, and the build refuses a file with that license.
+src/ChipSharp.Runtime.Nrf52840/thread/nrfx_glue.h gives the names nrfx/templates/nrfx_glue.h lists.
+License: BSD 3-clause (SPDX: BSD-3-Clause), each file's own: the text of entry 30, with these names in the third condition
+in place of "the copyright holder": Nordic Semiconductor ASA (the radio driver), ARM (CMSIS).
+
+
+32. mbedTLS 3.6.8: the cryptography OpenThread uses on the nRF52840
+-------------------------------------------------------------------
+
+Where: not in the repository. The same setup downloads mbedTLS's release archive
+(github.com/Mbed-TLS/mbedtls/releases, mbedtls-3.6.8.tar.bz2, its SHA-256 pinned in setup/tools.json), and the same build
+compiles its library/ with the program, as it is, with OpenThread's settings for it; the linker keeps what OpenThread calls.
+Such a program's binary contains that.
+License: mbedTLS offers Apache-2.0 OR GPL-2.0-or-later; ChipSharp takes it under the Apache License, Version 2.0 (SPDX:
+Apache-2.0).
+
+Copyright The Mbed TLS Contributors
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the
+License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific
+language governing permissions and limitations under the License.
+
+
+33. Renode's models of the nRF52840's radio, timers and PPI (renode-infrastructure), changed for the Thread tests
+----------------------------------------------------------------------------------------------------------------
+
+Where: tests/ChipSharp.Tests/Renode/Models: ThreadRadio.cs, ThreadTimer.cs and ThreadPpi.cs, from NRF52840_Radio.cs,
+NRF52840_Timer.cs and NRF52840_PPI.cs of github.com/renode/renode-infrastructure at commit
+307cda72ddfeb8580518d87586cc0facb73740f5 (src/Emulator/Peripherals/Peripherals). Each keeps its own copyright line and
+says what was changed. Renode compiles them when Nrf52840ThreadRenodeTests runs; they are in nothing ChipSharp ships, and
+in no program it builds.
+License: MIT (SPDX: MIT), the text of entry 29.
+
+Copyright (c) 2010-2026 Antmicro
