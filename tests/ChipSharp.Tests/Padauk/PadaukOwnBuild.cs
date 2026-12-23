@@ -57,14 +57,6 @@ internal static class PadaukOwnBuild
     }
 
     /// <summary>
-    /// <see cref="Link"/>, but for a program that writes text: with SDCC's tools (<see cref="LinkWithSdccTools"/>), as
-    /// the toolchain padauk's stack bound refuses the runtime's padauk_console_read for now (it reads a string's byte from
-    /// program memory by pushing the word's address and returning into it, a return with the stack 2 bytes away).
-    /// </summary>
-    public static Linked LinkText(TirModule module, TargetDescription target, string folder, string name) =>
-        LinkWithSdccTools(module, target, folder, name);
-
-    /// <summary>
     /// <paramref name="module"/>'s .s from the code generator padauk assembled and linked by SDCC's own sdaspdk and
     /// sdldpdk instead (the runtime's C files compiled by SDCC, stand-ins for the helpers): the dialect is theirs too.
     /// </summary>

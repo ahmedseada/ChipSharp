@@ -76,6 +76,7 @@ internal sealed partial class PadaukFunctionWriter
         // value: it needs no cells (the switch's copy of its parameter)
         FindAliases(used);
         used.ExceptWith(_aliases.Keys);
+        used.ExceptWith(_parameterSlots.Keys);
 
         // slots whose lives never meet share cells; one cleared at the start, or whose address is taken, has its own
         var cleared = SlotsToClear(used);
@@ -154,7 +155,10 @@ internal sealed partial class PadaukFunctionWriter
     /// <summary>The cells whose writes the peephole pass may drop when nothing reads them after (see <see cref="PadaukPeephole"/>).</summary>
     public HashSet<Cell> DeadStoreCandidates { get; } = [];
 
-    /// <summary>True when the first block's first mention of <paramref name="slot"/> is a store, and no call comes before it.</summary>
+    /// <summary>
+    /// True when the first block's first mention of <paramref name="slot"/> is a store: before its address is taken,
+    /// nothing but a load can read it.
+    /// </summary>
     private bool StoredFirst(TirSlot slot)
     {
         foreach (var instruction in _function.EntryBlock?.Instructions ?? [])
@@ -167,8 +171,6 @@ internal sealed partial class PadaukFunctionWriter
                     return false;
                 case TirSlotAddress address when address.Slot == slot:
                     return false;
-                case TirCall or TirPointerStore:
-                    return false;
             }
         }
 
@@ -177,10 +179,26 @@ internal sealed partial class PadaukFunctionWriter
 
     private readonly Dictionary<TirSlot, TirValue> _aliases = [];
 
+    /// <summary>
+    /// The slots stored once, with a whole parameter, whose address only reads (a struct parameter's copy that the code
+    /// only reads fields of): their cells are the parameter's, which nothing writes.
+    /// </summary>
+    private readonly Dictionary<TirSlot, Cell> _parameterSlots = [];
+
     private void FindAliases(HashSet<TirSlot> used)
     {
         var stores = _function.Blocks.SelectMany(block => block.Instructions).OfType<TirStore>()
             .GroupBy(store => store.Slot).ToDictionary(group => group.Key, group => group.ToList());
+        foreach (var slot in used.Where(slot => _addressTaken.Contains(slot) && !slot.IsVolatile && StoredFirst(slot)))
+        {
+            if (stores.TryGetValue(slot, out var list) && list.Count == 1 && list[0].Block == _function.EntryBlock
+                && list[0].Value is TirParameter parameter && _unit.Parameters[parameter.Index] is { Constant: null } place
+                && place.Stored == Size(parameter.Type) && OnlyRead(slot))
+            {
+                _parameterSlots[slot] = new Cell(_unit.Frame, place.Offset);
+            }
+        }
+
         foreach (var slot in used.Where(slot => !_addressTaken.Contains(slot) && !slot.IsVolatile))
         {
             if (!stores.TryGetValue(slot, out var list) || list.Count != 1 || list[0].Block != _function.EntryBlock
@@ -198,6 +216,47 @@ internal sealed partial class PadaukFunctionWriter
 
             _aliases[slot] = list[0].Value;
         }
+    }
+
+    /// <summary>
+    /// True when every address of <paramref name="slot"/> (its own, and fields' and elements' of it) is only read
+    /// through: never stored through, stored, passed or made a number.
+    /// </summary>
+    private bool OnlyRead(TirSlot slot)
+    {
+        var addresses = new HashSet<TirValue>(_function.Blocks.SelectMany(block => block.Instructions)
+            .OfType<TirSlotAddress>().Where(address => address.Slot == slot));
+        foreach (var block in _function.Blocks)
+        {
+            foreach (var instruction in block.Instructions)
+            {
+                if ((instruction is TirFieldAddress field && addresses.Contains(field.Address))
+                    || (instruction is TirElementAddress element && addresses.Contains(element.Address)))
+                {
+                    addresses.Add(instruction);
+                }
+            }
+        }
+
+        foreach (var instruction in _function.Blocks.SelectMany(block => block.Instructions))
+        {
+            foreach (var operand in instruction.Operands.Where(addresses.Contains))
+            {
+                var reads = instruction switch
+                {
+                    TirPointerLoad load => load.Address == operand,
+                    TirFieldAddress => true,
+                    TirElementAddress element => element.Address == operand && !addresses.Contains(element.Index),
+                    _ => false,
+                };
+                if (!reads)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -373,6 +432,11 @@ internal sealed partial class PadaukFunctionWriter
                 break;
             case TirLoad load when _aliases.TryGetValue(load.Slot, out var alias):
                 _values[load] = ValueOf(alias);
+                break;
+            case TirLoad load when _parameterSlots.TryGetValue(load.Slot, out var cells):
+                _values[load] = Val.OfCells(cells, Size(load.Slot.Type));
+                break;
+            case TirStore store when _parameterSlots.ContainsKey(store.Slot):
                 break;
             case TirLoad load:
                 _values[load] = LoadSlot(load);

@@ -27,7 +27,8 @@ internal sealed partial class PadaukFunctionWriter
     {
         var value = instruction switch
         {
-            TirSlotAddress slot => MakeAddress(new PadaukAddress(new RamRoot(_slots[slot.Slot], slot.Slot, null), 0, null)),
+            TirSlotAddress slot => MakeAddress(new PadaukAddress(new RamRoot(
+                _parameterSlots.TryGetValue(slot.Slot, out var cells) ? cells : _slots[slot.Slot], slot.Slot, null), 0, null)),
             TirGlobalAddress { Global: { IsConstant: true } global } => MakeAddress(new PadaukAddress(new RomRoot(global), 0,
                 null)),
             TirGlobalAddress global => MakeAddress(new PadaukAddress(

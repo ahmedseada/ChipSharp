@@ -41,9 +41,7 @@ public sealed partial class PadaukCodeGeneratorTests(ITestOutputHelper output) :
         var source = "using System;\n" + File.ReadAllText(Path.Combine(Pico.Repository.Examples, example, "Program.cs"));
         var name = example.Replace("-", "", StringComparison.Ordinal);
         var module = PadaukOwnBuild.Translate(source, name, target, Path.Combine(_scratch, "own"));
-        var own = example == "padauk-hello"
-            ? PadaukOwnBuild.LinkText(module, target, Path.Combine(_scratch, "own"), name)
-            : PadaukOwnBuild.Link(module, target, Path.Combine(_scratch, "own"), name);
+        var own = PadaukOwnBuild.Link(module, target, Path.Combine(_scratch, "own"), name);
         var sdcc = PadaukOwnBuild.LinkSdcc(PadaukOwnBuild.Translate(source, name, target, Path.Combine(_scratch, "sdcc")),
             target, Path.Combine(_scratch, "sdcc"), name);
         output.WriteLine($"{example}: own {own.Words} words, {own.Ram} B; SDCC {sdcc.Words} words, {sdcc.Ram} B");
@@ -95,6 +93,29 @@ public sealed partial class PadaukCodeGeneratorTests(ITestOutputHelper output) :
 
     [GeneratedRegex(@"PWM .*\(([0-9.]+) us high\)")]
     private static partial Regex PwmHigh();
+
+    /// <summary>The generator's assembly is SDCC's dialect too: sdaspdk and sdldpdk build the blink, which runs the same.</summary>
+    [SdccFact]
+    public void SDCCs_assembler_and_linker_read_its_assembly_too()
+    {
+        var target = Targets.Load("pfs154-bare");
+        var module = PadaukOwnBuild.Translate("""
+            using ChipSharp.Hardware;
+
+            Pin.Output(4);
+            while (true)
+            {
+                Pin.Toggle(4);
+                Timing.DelayMilliseconds(500);
+            }
+            """, "Blink", target, _scratch);
+        var program = PadaukOwnBuild.LinkWithSdccTools(module, target, _scratch, "Blink");
+
+        var run = Simulation.Run(new SimulationOptions { Chip = "pfs154", Image = program.Ihx, Milliseconds = 1600 });
+
+        var toggles = run.Pins.Where(change => change.Pin == "PA4" && change.State is "high" or "low").ToList();
+        Assert.True(run.ExitCode == 0 && toggles.Count == 5, run.ToString());
+    }
 
     [SdccFact]
     public void A_blink_toggles_its_LED_every_500_ms()

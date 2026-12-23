@@ -122,23 +122,44 @@ public sealed class PadaukProgramTests(ITestOutputHelper output) : IDisposable
         """;
 
     /// <summary>
-    /// On the PFS173 (these programs take more than the PFS154's 128 bytes of RAM, as structs and spans do): the
-    /// console's text as .NET's, in RAM that SDCC's build of the same program does not fit in.
+    /// The console's text as .NET's, on the PFS173: these programs take more than the PFS154's 128 bytes of RAM, as their
+    /// structs and spans do, and SDCC's build of each does not fit even the PFS173's 256.
     /// </summary>
+    /// <summary>A Main that returns an int (its result through the startup's address), spans filled and copied (memset, memcpy).</summary>
+    private const string Spans = """
+        using System;
+
+        Span<byte> a = stackalloc byte[5];
+        Span<byte> b = stackalloc byte[5];
+        a.Fill(7);
+        a[1] = 9;
+        a.CopyTo(b);
+        b[4] = 1;
+        int sum = 0;
+        foreach (var v in b)
+        {
+            sum = sum * 3 + v;
+        }
+
+        Console.WriteLine(sum);
+        a.Clear();
+        Console.WriteLine(a[1] + b[1]);
+        return sum & 0x7f;
+        """;
+
     [SdccTheory]
     [InlineData("Calls", "pfs173-bare")]
     [InlineData("Data", "pfs173-bare")]
+    [InlineData("Spans", "pfs173-bare")]
     public async Task A_program_writes_what_dotnet_writes(string program, string board)
     {
-        var source = program == "Calls" ? Calls : Data;
+        var source = program switch { "Calls" => Calls, "Data" => Data, _ => Spans };
         var target = Targets.Load(board);
         var module = PadaukOwnBuild.Translate(source, program, target, _scratch);
-        var linked = program == "Data"
-            ? PadaukOwnBuild.LinkText(module, target, _scratch, program)
-            : PadaukOwnBuild.Link(module, target, _scratch, program);
+        var linked = PadaukOwnBuild.Link(module, target, _scratch, program);
         output.WriteLine(linked.ToString());
 
-        // SDCC's build of the same program, for the sizes: it does not fit the PFS173 (324 and 588 bytes of RAM)
+        // SDCC's build of the same program does not fit the PFS173 (324, 588 and 373 bytes of RAM)
         var sdcc = Record.Exception(() => PadaukOwnBuild.LinkSdcc(
             PadaukOwnBuild.Translate(source, program, target, Path.Combine(_scratch, "sdcc")), target,
             Path.Combine(_scratch, "sdcc"), program));
@@ -151,7 +172,7 @@ public sealed class PadaukProgramTests(ITestOutputHelper output) : IDisposable
         });
 
         var dotnet = await HostRun.RunOnDotnetAsync(CSharpCompiler.Compile([source], program), program,
-            Path.Combine(_scratch, "dotnet"));
+            Path.Combine(_scratch, "dotnet"), failing: program == "Spans");
         Assert.True(run.ExitCode == 0, run.ToString());
         // .NET here ends a line with \n, the chips' console with \r\n as .NET on Windows
         Assert.Equal(dotnet.Text.Replace("\n", "\r\n", StringComparison.Ordinal),
@@ -201,7 +222,7 @@ public sealed class PadaukProgramTests(ITestOutputHelper output) : IDisposable
                 }
             }
             """, "Shared", target, _scratch);
-        var linked = PadaukOwnBuild.LinkText(module, target, _scratch, "Shared");
+        var linked = PadaukOwnBuild.Link(module, target, _scratch, "Shared");
         output.WriteLine(linked.ToString());
 
         var run = Simulation.Run(new SimulationOptions
