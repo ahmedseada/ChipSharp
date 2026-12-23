@@ -110,15 +110,27 @@ public sealed partial class PadaukRuntime : IArchRuntime
     /// <summary>
     /// The console's files, each in the library too, on a target with a console (the capability "console", every
     /// Padauk board's): the bytes sent bit by bit on the pin (padauk_console.s, with chipsharp_console_write), the text
-    /// and chars as UTF-8 (padauk_console_text.s), ints and uints, bools, and ChipSharp.Hardware.ConsolePort. They take
-    /// <see cref="ConsoleIncludeFileName"/>. After <see cref="LibraryFileNames"/> in the library: a program that never
-    /// writes to the console takes none of them, and every other file as before.
+    /// and chars as UTF-8 (padauk_console_text.s), ints and uints, bools, ChipSharp.Hardware.ConsolePort, and longs and
+    /// ulongs (padauk_console_long.s, last: a file added to the library after the others leaves what a program that
+    /// does not use it links as it was). They take <see cref="ConsoleIncludeFileName"/>. After
+    /// <see cref="LibraryFileNames"/> in the library: a program that never writes to the console takes none of them, and
+    /// every other file as before.
     /// </summary>
     public static IReadOnlyList<string> ConsoleFileNames { get; } =
     [
         "padauk_console.s", "padauk_console_text.s", "padauk_console_number.s", "padauk_console_bool.s",
-        "padauk_console_port.s",
+        "padauk_console_port.s", "padauk_console_long.s",
     ];
+
+    /// <summary>
+    /// The console's files in C, in the library after <see cref="ConsoleFileNames"/>, for the toolchain "sdcc" only:
+    /// floats (padauk_console_float.c), which ChipSharp's own Padauk back end (the toolchain "padauk", which compiles no
+    /// C) refuses.
+    /// </summary>
+    public static IReadOnlyList<string> SdccConsoleFileNames { get; } = ["padauk_console_float.c"];
+
+    /// <summary>The toolchain of ChipSharp's own Padauk assembler and linker, which takes no C.</summary>
+    public const string OwnToolchain = "padauk";
 
     /// <summary>The assembly's include file the runtime writes for a target with a console: its pin and its bits' timing.</summary>
     public const string ConsoleIncludeFileName = "padauk_console.inc";
@@ -209,6 +221,8 @@ public sealed partial class PadaukRuntime : IArchRuntime
             Source(StartupFileName),
             .. LibraryFileNames.Select(name => Source(name) with { Library = true }),
             .. (target.HasConsole ? ConsoleFileNames : []).Select(name => Source(name) with { Library = true }),
+            .. (target.HasConsole && target.Toolchain != OwnToolchain ? SdccConsoleFileNames : [])
+                .Select(name => Source(name) with { Library = true }),
         ]);
     }
 

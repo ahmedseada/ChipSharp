@@ -45,5 +45,8 @@
     <EmbeddedResource Include="padauk_console_number.s" LogicalName="padauk_console_number.s" />
     <EmbeddedResource Include="padauk_console_bool.s" LogicalName="padauk_console_bool.s" />
     <EmbeddedResource Include="padauk_console_port.s" LogicalName="padauk_console_port.s" />
+    <EmbeddedResource Include="padauk_console_long.s" LogicalName="padauk_console_long.s" />
+    <!-- floats' text, in C, for the toolchain "sdcc" only -->
+    <EmbeddedResource Include="padauk_console_float.c" LogicalName="padauk_console_float.c" />
   </ItemGroup>
 </Project>
