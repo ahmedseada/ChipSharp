@@ -239,9 +239,16 @@
     { "paths": ["src/ChipSharp.Simulators/Rp2/**", "src/ChipSharp.Simulators/Rp2040/**", "src/ChipSharp.Simulators/Rp2350/**"],
       "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
     // chipsim's Cortex-M core (rp2350js's Cortex-M33, moved from Rp2350/ in W6g to share it with the ARMv7-M chips):
-    // the RP2350 runs it, so it runs the tests of chipsim's RP2350, as the rule above
+    // the RP2350 runs it, so it runs the tests of chipsim's RP2350, as the rule above; the ARMv7-M chips (the STM32s) run
+    // it too, and so their recorded runs of tests/scenarios/armv7m
     { "paths": ["src/ChipSharp.Simulators/CortexM/**"],
-      "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests"] },
+      "tests": ["pico", "rp2040", "rp2350", "live:", "measurements:", "Rp2ScenarioTests", "Armv7mScenarioTests"] },
+    // chipsim's ARMv7-M chips (W6g: the STM32s, Renode's framework and models ported, and ChipSharp's own STM32 models,
+    // which only those chips use): the recorded runs of tests/scenarios/armv7m; and the STM32F1's ADC, which no recorded
+    // run reaches, its own checks, which stand on the framework alone (src/ChipSharp.Simulators/Renode/Main)
+    { "paths": ["src/ChipSharp.Simulators/Stm32/Peripherals/Stm32F1Adc.cs", "src/ChipSharp.Simulators/Renode/Main/**"],
+      "tests": ["Armv7mScenarioTests", "Stm32F1AdcTests"] },
+    { "paths": ["src/ChipSharp.Simulators/Stm32/**", "src/ChipSharp.Simulators/Renode/**"], "tests": ["Armv7mScenarioTests"] },
     // the models of wave 3's parts packs B, C, D and E2, which chipsim's RP2040 and AVR chips attach: the packs' runs on the
     // simulated Pico and Uno, the parts examples' runs, and what every other file of the simulators runs
     { "paths": ["src/ChipSharp.Simulators/Devices/Thermocouples.cs", "src/ChipSharp.Simulators/Devices/Xpt2046.cs",
@@ -256,7 +263,7 @@
         "simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
         "Rp2ScenarioTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:",
-      "Rp2ScenarioTests"] },
+      "Rp2ScenarioTests", "Armv7mScenarioTests"] },
 
     // the chips' descriptions and the headers made of them
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
@@ -624,6 +631,8 @@
     // the recorded runs of rp2040-sim's and rp2350-sim's run.mjs and of two-chips.mjs (and the C# of the two-chips
     // programs, src/, built by hand as its README says) chipsim's RP2 chips are checked against
     { "paths": ["tests/scenarios/rp2040/**", "tests/scenarios/rp2350/**", "tests/scenarios/two-chips/**"], "tests": ["Rp2ScenarioTests"] },
+    // the recorded Renode runs chipsim's ARMv7-M chips are checked against
+    { "paths": ["tests/scenarios/armv7m/**"], "tests": ["Armv7mScenarioTests"] },
     // the STM32s' I2C1 and SPI1 as devices in Renode (I2cTarget, SpiPeripheral): the tests that run programs on them
     { "paths": ["tools/stm32-sim/**"], "tests": ["Stm32DeviceModeRenodeTests"] },
 
