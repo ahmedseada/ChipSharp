@@ -38,20 +38,23 @@ Esp32CamBlink.bin: the ESP-IDF app: upload it to Wokwi, or flash it at 0x10000 b
 
 ## Setting up for the ESP32-CAM
 
-`chipsharp setup -t esp32-cam` installs what the ESP32-DevKitC needs: Espressif's LLVM and esptool, and with
-`--with-emulators` Espressif's QEMU ([Setting up the tools](../tools/setup.md)). It names one driver: the CH340's on the
-MB (USB `1a86:7523`), WCH's, which Windows Update installs when the MB is plugged in.
+`chipsharp setup -t esp32-cam` installs what the ESP32-DevKitC needs: Espressif's LLVM, with `--with-fallback` esptool
+(for `chipsharp flash --flasher esptool`; `flash` itself writes the board with ChipSharp's own
+[esp-rom](../tools/esp-rom.md)), and with `--with-emulators` Espressif's QEMU ([Setting up the
+tools](../tools/setup.md)). It names one driver: the CH340's on the MB (USB `1a86:7523`), WCH's, which Windows Update
+installs when the MB is plugged in.
 
 ## Flashing through the ESP32-CAM-MB
 
 Plug the ESP32-CAM into the MB, and the MB into the PC by USB.
 
-- `chipsharp flash Name.dll -t esp32-cam` builds, then runs `esptool --chip esp32 -p <port> -b 460800 write-flash
-  0x1000 Name.rom.bin`, as for the DevKitC.
+- `chipsharp flash Name.dll -t esp32-cam` builds, then writes `Name.rom.bin` at 0x1000 with ChipSharp's own client of
+  the chip's ROM loader ([esp-rom](../tools/esp-rom.md)), as for the DevKitC; `--flasher esptool` writes it with esptool
+  instead.
 - It finds the port by the CH340's USB ids; `--port COM7` says which when there is more than one.
-- esptool puts the chip into the ROM's download mode through the MB's DTR and RTS lines, and resets it when it is done:
-  the program starts then.
-- If esptool cannot connect: hold the MB's **IO0** button, press and release **RST**, release **IO0**, and flash
+- It puts the chip into the ROM's download mode through the MB's DTR and RTS lines, checks the write with the ROM's MD5,
+  and resets the chip when it is done: the program starts then.
+- If it cannot connect: hold the MB's **IO0** button, press and release **RST**, release **IO0**, and flash
   again. `flash`'s own messages say so too, and name the MB's micro-USB port (the board file's `"esptool"` settings:
   [Flashing an ESP board](index.md#flashing-an-esp-board-its-ports-and-buttons)).
 - **Without the MB**: a 3.3 V USB-serial adapter on `U0R` (GPIO 3) and `U0T` (GPIO 1), the board powered from `5V`.

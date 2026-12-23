@@ -1614,6 +1614,12 @@
 
 **Examples and docs**
 
+- Wave 7, the ESP32, ESP32-S3 and D1 Mini: `esp32-adc-pwm`, `esp32-spi-shift-register`, `esp32-storage`, and the
+  ESP-IDF apps `esp32-wifi` and `esp32-ble-serial`; `esp32s3-adc-pwm`, `-spi-shift-register` and `-storage`;
+  `d1mini-pwm-fade`, `-lcd-clock`, `-spi-shift-register` and `-storage`. The ESP32 storage examples boot twice from one
+  flash file in Espressif's QEMU, the D1 Mini's once in chipsim. Every esp32s3-* README has a section for the ESP32-S3
+  N16R8 board, and the ESP32, ESP32-CAM, ESP32-S3 and D1 Mini READMEs say `chipsharp flash` writes with ChipSharp's own
+  esp-rom, esptool the fallback; README.md's esptool row says the same.
 - Wave 7, the RP2040, RP2350, STM8S103 and CH32V003: `stm8-button`, `stm8-timer-blink`, `stm8-spi-shift-register`,
   `stm8-storage` (the EEPROM); `ch32v003-pwm-fade`, `ch32v003-spi-shift-register`, `ch32v003-storage`; `pico-storage` and
   `rp2350zero-storage` (a boot count kept with `Settings`); `rp2040-w25q128-usb-serial`. The 13 core pico examples have

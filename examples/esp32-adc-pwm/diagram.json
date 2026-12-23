@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "knob",
+      "top": 40,
+      "left": -150,
+      "attrs": {
+        "value": "50"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led",
+      "top": -10,
+      "left": 150,
+      "attrs": {
+        "color": "yellow",
+        "label": "23"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:3V3",
+      "knob:VCC",
+      "red",
+      []
+    ],
+    [
+      "knob:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:32",
+      "knob:SIG",
+      "green",
+      []
+    ],
+    [
+      "esp:23",
+      "led:A",
+      "green",
+      []
+    ],
+    [
+      "led:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

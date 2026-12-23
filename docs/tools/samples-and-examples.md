@@ -85,16 +85,20 @@ servo, a DS1307 and LCD clock, a knob that dims an LED, a 74HC595 counting on a 
 in the flash; `esp32c5mini-blink` for the Mini's own LED) are in [Examples for the ESP32-C5](../targets/esp32c5.md#examples-for-the-esp32-c5), the CH32V003's nine
 (`ch32v003-blink`, `-button` on the pin event, `-timer-blink`, `-serial`, a prompt, `-clock`, `-traffic-light`,
 `-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 10.0 KB of flash, 44 to 100 bytes of SRAM) in
-[Examples for the CH32V003](../targets/ch32v003.md#examples-for-the-ch32v003), the ESP32's nine (`esp32-blink`, `-button` on the pin event,
+[Examples for the CH32V003](../targets/ch32v003.md#examples-for-the-ch32v003), the ESP32's fifteen (`esp32-blink`, `-button` on the pin event,
 `-serial`, a prompt, `-timer-blink`, `-classes`, a traffic light with classes, `-traffic-light`, LEDs only and no heap,
-`-servo`, `-lcd-clock` with a DS1307 and `-lcd-traffic-light`, the Pico's LCD traffic light unchanged; 3.7 to 28.1 KB of
-IRAM) in [Examples for the ESP32](../targets/esp32.md#examples-for-the-esp32), and the same nine for the ESP32-S3
-(`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.5 KB of code) in
+`-servo`, `-lcd-clock` with a DS1307, `-lcd-traffic-light`, the Pico's LCD traffic light unchanged, `-dac-triangle`,
+`-adc-pwm`, a knob that dims an LED, `-spi-shift-register`, a 74HC595 counting on a 7-segment digit, `-storage`, a boot
+count kept with `Settings`, and the ESP-IDF apps `-wifi` and `-ble-serial`; 3.7 to 28.1 KB of IRAM for the freestanding
+ones) in [Examples for the ESP32](../targets/esp32.md#examples-for-the-esp32), and twelve for the ESP32-S3
+(`esp32s3-*`: the same freestanding ones but the DAC's, on its pins and both its console ports; 3.8 to 28.5 KB of code) in
 [Examples for the ESP32-S3](../targets/esp32s3.md#examples-for-the-esp32-s3), with the first Wi-Fi example,
 `esp32s3-wifi` (an ESP-IDF app; its README is the checklist for the first join on a real board), and the networking ones:
 `esp32s3-web-get` (a page fetched), `esp32s3-access-point` (a page on a network of the board's own),
 `esp32s3-espnow-pair` (two boards over ESP-NOW), `esp32s3-clock-sync` (the time from a server) and `esp32s3-mqtt` (an LED
-and a counter over MQTT).
+and a counter over MQTT). The D1 Mini's nine (`d1mini-blink`, `-button`, `-serial`, `-timer-blink`, `-classes`,
+`-pwm-fade`, `-lcd-clock`, `-spi-shift-register` and `-storage`) are in
+[Examples for the ESP8266](../targets/esp8266.md#examples-for-the-esp8266).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
 `chipsim` runs them (the backend conformance suite checks each against .NET's output); those that need no heap build
