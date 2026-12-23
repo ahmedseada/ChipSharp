@@ -27,9 +27,8 @@
 //
 // Ported to C# from renode-infrastructure src/Emulator/Main/Core/Machine.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: only ScheduleAction, the two
-// ObtainManagedThread and ManagedThreadWrappingClockEntry are ported (as they are, but that ScheduleAction does not
-// ask the current CPU to sync its time first or to return from its block: the chip's time is current, and the clock
-// source sets its alarm again); the rest of the class is ChipSharp's: the machine of a chip (SimulatedChip), its clock
+// ObtainManagedThread and ManagedThreadWrappingClockEntry are ported (as they are; ScheduleAction's request that the
+// running CPU return from its block goes through the chip's clock source, ChipClockSource.RequestReturn); the rest of the class is ChipSharp's: the machine of a chip (SimulatedChip), its clock
 // source a ChipClockSource, its bus a SystemBus, RequestReset and Pause raised as events (ResetRequested,
 // PauseRequested) for the chip, RegisterAsAChildOf and UnregisterAsAChildOf kept as a list of who is whose child
 // (Children); nullable annotations off.
@@ -77,9 +76,10 @@ namespace ChipSharp.Simulators.Renode.Core
 
         public void ScheduleAction(TimeInterval delay, Action<TimeInterval> action, string name = null)
         {
-            // Renode first has the current CPU report its time (SyncTime); the chip's time is always current here
+            // Renode first has the current CPU report its time (SyncTime)
             // Kept from Renode: the action is given the time it was scheduled (currentTime), not the time it runs, and a delay
             // of 0 runs it at once (AddClockEntry with a period of 0).
+            systemBus.CurrentCPU?.SyncTime();
             var currentTime = ElapsedVirtualTime;
             var startTime = currentTime + delay;
 
@@ -97,6 +97,9 @@ namespace ChipSharp.Simulators.Renode.Core
             };
 
             ClockSource.AddClockEntry(new ClockEntry(delay.Ticks, (long)TimeInterval.TicksPerSecond, clockEntryHandler, this, name, workMode: WorkMode.OneShot));
+
+            // ask CPU to return to C# to recalculate internal timers and make the scheduled action trigger as soon as possible
+            clockSource.RequestReturn();
         }
 
         public void RegisterAsAChildOf(IPeripheral peripheralParent, IPeripheral peripheralChild, IRegistrationPoint registrationPoint)

@@ -27,7 +27,7 @@
 //
 // Ported to C# from renode-infrastructure src/Emulator/Main/Peripherals/Timers/ComparingTimer.cs at commit
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespaces; nullable
-// annotations off; RequestReturnOnCurrentCpu does nothing, as LimitTimer's. Nothing else.
+// annotations off; RequestReturnOnCurrentCpu asks the chip's clock source, as LimitTimer's. Nothing else.
 //
 #nullable disable
 using System;
@@ -297,8 +297,8 @@ namespace ChipSharp.Simulators.Renode.Peripherals.Timers
 
         private void RequestReturnOnCurrentCpu()
         {
-            // Renode asks the CPU running now to return from its block, so that the changed limit is timed from now;
-            // the chip's clock source (ChipClockSource) sets its alarm again after every change, which does the same
+            // Renode asks the CPU running now to return from its block, so that the changed limit is timed from now
+            (clockSource as ChipClockSource)?.RequestReturn();
         }
 
         private ulong valueAccumulatedSoFar;

@@ -510,7 +510,9 @@ public sealed partial class CortexM33Core : ICortexM
             return;
         }
 
-        if (mode != 0x1 && mode != 0x9 && mode != 0xd)
+        // kept from Renode: bits 3:0 of 0x5, Handler mode with bit 2 set (reserved, B1.5.8), return to Handler mode on
+        // the main stack, CONTROL.SPSEL set as above
+        if (mode != 0x1 && mode != 0x5 && mode != 0x9 && mode != 0xd)
         {
             // an EXC_RETURN with no return to it: INVPC, the same way (kept from Renode: after a tail-chain, which
             // does not check it)
@@ -518,9 +520,10 @@ public sealed partial class CortexM33Core : ICortexM
             return;
         }
 
+        var toHandler = (excReturn & 0x8) == 0;
         var frame = unchecked((uint)(mode == 0xd ? regs.Psp : regs.Msp));
         var framedIpsr = Chip.ReadUint32(frame + 28) & 0x1ff;
-        if (mode == 0x1 ? framedIpsr == 0 : framedIpsr != 0)
+        if (toHandler ? framedIpsr == 0 : framedIpsr != 0)
         {
             // the frame's IPSR does not fit the mode returned to: a UsageFault (INVPC). Kept from Renode: taken as a
             // tail-chain, nothing popped (the registers as they were, LR the EXC_RETURN), where the architecture pops
@@ -737,8 +740,9 @@ public sealed partial class CortexM33Core : ICortexM
     // ---- reset ----
 
     // Reset (DDI 0403E, B1.5.5): the registers cleared, MSP and the PC (its bit 0 the Thumb bit) from the vector table
-    // at InitVectorTableOffset. Kept from Renode: xPSR's Z reads set after the reset (APSR is UNKNOWN on the silicon),
-    // CCR reads 0 (STKALIGN clear; a Cortex-M3 r2p0 or M4 resets it set), FPCCR reads ASPEN and LSPEN set.
+    // at InitVectorTableOffset; FPCCR reads ASPEN and LSPEN set, their reset values (B3.2.38), as Renode's do. Kept from
+    // Renode: xPSR's Z reads set after the reset (APSR is UNKNOWN on the silicon), CCR reads 0 (STKALIGN clear; a
+    // Cortex-M3 r2p0 or M4 resets it set).
     private void ResetArmV7()
     {
         var regs = Regs;
