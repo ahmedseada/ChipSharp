@@ -288,9 +288,10 @@ public sealed partial class Stm32h743EthernetTests(ITestOutputHelper output) : I
     [Fact]
     public void Each_examples_README_is_the_checklist_with_lwIPs_notice_and_its_program_names_no_pin_of_the_port()
     {
+        // every example of the two boards but the Nucleo's blink, which uses no Ethernet (H743ExampleTests, H743RenodeTests)
         Assert.Equal(Examples, ((string[])["nucleo-h743zi2-*", "weact-h743-lan8720-*"])
             .SelectMany(pattern => Directory.GetDirectories(Repository.Examples, pattern)).Select(Path.GetFileName)
-            .Order(StringComparer.Ordinal));
+            .Where(name => name != "nucleo-h743zi2-blink").Order(StringComparer.Ordinal));
         foreach (var example in Examples)
         {
             var folder = Path.Combine(Repository.Examples, example);

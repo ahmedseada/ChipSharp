@@ -31,9 +31,10 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         Assert.Equal(
             [
                 // the GATT peripheral's LED (Bluetooth LE step 4) and BleSerial's echo (step 6) beside step 3's beacon
-                "nrf52840-ble-beacon", "nrf52840-ble-led", "nrf52840-ble-serial", "nrf52840-blink", "nrf52840-button",
-                "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial", "nrf52840-servo", "nrf52840-timer-blink",
-                "nrf52840-traffic-light", "nrf52840-usb-serial",
+                "nrf52840-adc-pwm", "nrf52840-ble-beacon", "nrf52840-ble-led", "nrf52840-ble-serial", "nrf52840-blink",
+                "nrf52840-button", "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial", "nrf52840-servo",
+                "nrf52840-spi-shift-register", "nrf52840-storage", "nrf52840-timer-blink", "nrf52840-traffic-light",
+                "nrf52840-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -52,7 +53,11 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         }
     }
 
-    /// <summary>Every example builds for the board, in the memory it has; the heap only for those that make objects.</summary>
+    /// <summary>
+    /// Every example builds for the board, in the memory it has; the heap only for those that make objects; the storage
+    /// area (the 4 KB pages between the program and the bootloader) only for the one that keeps values, as its README
+    /// says.
+    /// </summary>
     [PicoFact]
     [RunsLong]
     public async Task Every_example_builds_for_the_SuperMini_in_the_memory_the_bootloader_leaves()
@@ -86,6 +91,14 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         // GATT peripheral 20.3 KB with 1.9 KB of RAM (step 4's measures)
         Assert.InRange(built.Single(e => e.Name == "nrf52840-ble-beacon").Flash, 6 * 1024, 16 * 1024);
         Assert.InRange(built.Single(e => e.Name == "nrf52840-ble-led").Flash, 16 * 1024, 24 * 1024);
+
+        // (BleSerial's echo keeps its count with Settings too, through the SoftDevice's flash calls)
+        string[] withStorage = ["nrf52840-ble-serial", "nrf52840-storage"];
+        Assert.All(built, example => Assert.Equal(withStorage.Contains(example.Name), example.Storage is not null));
+        var storage = built.Single(e => e.Name == "nrf52840-storage").Storage!;
+        Assert.Matches(@"^storage \d+ KB: flash 0x[0-9a-f]{5}-0xf3fff, erased 4096 bytes at a time$", storage);
+        Assert.Contains(storage, File.ReadAllText(Path.Combine(Repository.Examples, "nrf52840-storage", "README.md")),
+            StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -106,8 +119,11 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         Assert.EndsWith(Path.Combine("nrf52840-supermini-usb", "Nrf52840UsbSerial.uf2"), usb.Image, StringComparison.Ordinal);
     }
 
-    /// <summary>What a build of an example printed: the .uf2, what it takes of the chip; the .elf when it was kept.</summary>
-    internal sealed record BuiltExample(string Name, string Image, string Size, double Flash, string? Elf = null)
+    /// <summary>
+    /// What a build of an example printed: the .uf2, what it takes of the chip; the .elf when it was kept; its storage
+    /// area if it has one.
+    /// </summary>
+    internal sealed record BuiltExample(string Name, string Image, string Size, double Flash, string? Elf = null, string? Storage = null)
     {
         public override string ToString() => $"{Name}: {Size}";
     }
@@ -141,7 +157,8 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
             * (size.Groups["unit"].Value == "KB" ? 1024 : 1);
         var elf = keepElf ? Path.Combine(folder, name + ".elf") : null;
         Assert.True(elf is null || File.Exists(elf), $"{elf} was not kept: {printed}");
-        return new BuiltExample(example, image, report, flash, elf);
+        var storage = lines.SingleOrDefault(line => line.StartsWith("storage ", StringComparison.Ordinal));
+        return new BuiltExample(example, image, report, flash, elf, storage);
     }
 
     private Task<BuiltExample> BuildAsync(string example) => BuildAsync(example, _scratch);

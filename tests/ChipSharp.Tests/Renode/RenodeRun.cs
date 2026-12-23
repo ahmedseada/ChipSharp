@@ -27,6 +27,14 @@ internal sealed record RenodeOptions(RenodeMachine Machine, string Elf, double M
     public IReadOnlyList<RenodeVoltage> Voltages { get; init; } = [];
 
     /// <summary>
+    /// The times (milliseconds of virtual time) the core is reset, as the board's reset button does it: the core starts
+    /// again from the vector table (<c>cpu Reset</c>, the machine's VTOR set again), while the memories keep what they
+    /// hold, the flash's storage area among them; each a line <c>reset 0 cpu</c> in the events. Renode's peripherals are
+    /// not reset with it: the program's start-up sets up again what it uses.
+    /// </summary>
+    public IReadOnlyList<double> Resets { get; init; } = [];
+
+    /// <summary>
     /// Monitor commands run once the program is loaded and the watches are set, before the time runs: what the board has
     /// that the platform's description cannot say, such as an SD card from an image file (<c>machine SdCardFromFile</c>).
     /// </summary>
@@ -208,6 +216,7 @@ internal static partial class RenodeRun
             var acts = options.Inputs.Select(input => (input.AtMilliseconds, Command: Drive(machine, input)))
                 .Concat(options.Sends.SelectMany(send => Send(machine, send).Select(command => (send.AtMilliseconds, Command: command))))
                 .Concat(options.Voltages.Select(voltage => (voltage.AtMilliseconds, Command: Voltage(machine, voltage))))
+                .Concat(options.Resets.SelectMany(at => Reset(machine).Select(command => (AtMilliseconds: at, Command: command))))
                 .OrderBy(act => act.AtMilliseconds).ToList();
             var now = 0.0;
             foreach (var (at, command) in acts)
@@ -298,6 +307,17 @@ internal static partial class RenodeRun
         var microvolts = (long)Math.Round(Math.Max(0, voltage.Volts) * 1_000_000);
         return string.Create(CultureInfo.InvariantCulture, $"sysbus.{input.Peripheral} SetVoltage {microvolts} {input.Channel}");
     }
+
+    /// <summary>
+    /// The monitor's commands that reset the core (<see cref="RenodeOptions.Resets"/>): a line in the events, the core's
+    /// reset, and its vector table where the machine has it (the reset puts VTOR back to 0).
+    /// </summary>
+    private static string[] Reset(RenodeMachine machine) =>
+    [
+        "python \"chipsharp_emit('reset 0 cpu')\"",
+        "cpu Reset",
+        string.Create(CultureInfo.InvariantCulture, $"cpu VectorTableOffset 0x{machine.VectorTable:x}"),
+    ];
 
     private static IReadOnlyList<RenodeEvent> ReadEvents(string path)
     {
