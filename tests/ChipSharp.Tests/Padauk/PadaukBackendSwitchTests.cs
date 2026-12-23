@@ -12,7 +12,7 @@ namespace ChipSharp.Tests.Padauk;
 /// SDCC ("sdcc"), from a target's <c>"padauk.backend"</c> or <c>--backend</c> (<see cref="PadaukBackends.Apply"/>). The
 /// SDCC route gets the very target it got before, so it builds as before; "own" gets the own code generator and
 /// toolchain; any other target refuses the option. And what <c>chipsharp check</c> refuses under "own" for now, each
-/// message naming <c>--backend sdcc</c>: recursion, float.
+/// message naming <c>--backend sdcc</c>: recursion, float, Registers.Write to the stack pointer.
 /// </summary>
 public sealed class PadaukBackendSwitchTests : IDisposable
 {
@@ -128,6 +128,46 @@ public sealed class PadaukBackendSwitchTests : IDisposable
             "take it: chipsharp build ... -t pfs154-bare --backend sdcc.", floats, StringComparison.Ordinal);
 
         // the SDCC route takes both, as before
+        Assert.True(WholeProgramPass.Check(assembly, sdcc).IsSupported);
+    }
+
+    /// <summary>
+    /// The own back end proves the stack's depth from the program's words, assuming the program never moves the stack
+    /// pointer itself: Registers.Write to its address (2, as a constant) is refused, naming the SDCC route, which takes it.
+    /// Another register, and reading the stack pointer, stay as they are.
+    /// </summary>
+    [Fact]
+    public void Under_own_check_refuses_Registers_Write_to_the_stack_pointer_naming_the_SDCC_route()
+    {
+        var assembly = InterruptCheckTests.Load("""
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                const uint StackPointer = 2;
+                const uint Flags = 0;
+
+                static void Main()
+                {
+                    var depth = Registers.Read(StackPointer);
+                    Registers.Write(Flags, 0);
+                    Registers.Write(StackPointer, depth - 2);
+                }
+            }
+            """);
+        var sdcc = Shipped.Load("pfs154-bare");
+
+        var refused = WholeProgramPass.Check(assembly, PadaukBackends.Apply(sdcc, PadaukBackends.Own));
+
+        Assert.False(refused.IsSupported);
+        var line = Assert.Single(refused.Groups.Select(group => group.Line));
+        Assert.StartsWith("Registers.Write to the stack pointer is not built by ChipSharp's own Padauk back end, which finds " +
+            "the stack's depth when it builds the program (the target 'pfs154-bare' builds with it: \"padauk.backend\" or " +
+            "--backend own): 1 place in ", line, StringComparison.Ordinal);
+        Assert.EndsWith("Leave the stack pointer to the code ChipSharp writes, or build it through C and SDCC, which take it: " +
+            "chipsharp build ... -t pfs154-bare --backend sdcc.", line, StringComparison.Ordinal);
+
+        // the SDCC route takes it, as before
         Assert.True(WholeProgramPass.Check(assembly, sdcc).IsSupported);
     }
 

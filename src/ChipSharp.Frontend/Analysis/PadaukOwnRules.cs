@@ -13,6 +13,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>float: a literal, a conversion to it, a parameter, a result, a local or a field of that type, a call of a method
 /// that takes or returns one, in the program's own methods (as <see cref="DoubleRules"/> finds the double; the code
 /// generator refuses a float that ChipSharp's library brings).</item>
+/// <item>Registers.Write to the stack pointer's address: the build bounds the stack from the program's words, and a
+/// program that moves its own stack pointer would leave that bound behind (PdkStackBound's assumptions).</item>
 /// </list>
 /// A function's address is refused already: a delegate is an object, and Padauk has no heap.
 /// </summary>
@@ -31,6 +33,45 @@ internal static class PadaukOwnRules
 
         var found = Recursion(target!.Name, methods, problems);
         found |= Floats(target.Name, methods, problems);
+        found |= StackPointerWrites(target.Name, methods, problems);
+        return found;
+    }
+
+    /// <summary>
+    /// The stack pointer's I/O address, the same on the PDK13, PDK14 and PDK15. Sources: PFS154 datasheet V1.07, 6 (IO
+    /// registers: SP at 0x02); free-pdk's instruction sets, https://free-pdk.github.io/instruction-sets/ (SP at I/O 0x02 on
+    /// every core).
+    /// </summary>
+    private const int StackPointerAddress = 0x02;
+
+    /// <summary>
+    /// Each call of Registers.Write whose address is the stack pointer's, as a constant. A computed address is not known
+    /// here; the runtime's write reaches sp only with exactly this one.
+    /// </summary>
+    private static bool StackPointerWrites(string target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
+    {
+        var found = false;
+        foreach (var method in methods.Where(method => !LibrarySubstitutes.Defines(method)))
+        {
+            var instructions = method.Body?.Instructions ?? [];
+            HashSet<int>? branches = null;
+            for (var i = 0; i < instructions.Count; i++)
+            {
+                if (instructions[i].Operand is not IlMethodOperand
+                    { Method: { Name: "Write", DeclaringType: IlNamedType { FullName: "ChipSharp.Hardware.Registers" } } })
+                {
+                    continue;
+                }
+
+                branches ??= SerialAnalogRules.BranchTargets(instructions);
+                if (SerialAnalogRules.ConstantArgument(method, instructions, i, 0, branches) == StackPointerAddress)
+                {
+                    problems.Add(Problem.At(method, instructions[i], Unsupported.PadaukOwnStackPointerWrite(target)));
+                    found = true;
+                }
+            }
+        }
+
         return found;
     }
 

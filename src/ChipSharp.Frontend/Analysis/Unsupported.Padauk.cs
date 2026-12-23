@@ -22,5 +22,16 @@ internal sealed partial record Unsupported
         $"\"{PadaukBackends.Key}\" or {PadaukBackends.Option} {PadaukBackends.Own})",
         "Compute in whole numbers (a value in tenths, for instance), or " + Lower(PadaukBackends.SdccHint(target)));
 
+    /// <summary>
+    /// Registers.Write to the stack pointer's address on a Padauk target built with ChipSharp's own back end, which
+    /// proves the stack's depth from the program's words: a program that moves the stack pointer itself leaves that proof
+    /// behind.
+    /// </summary>
+    public static Unsupported PadaukOwnStackPointerWrite(string target) => Rule(
+        $"Registers.Write to the stack pointer is not built by ChipSharp's own Padauk back end, which finds the stack's " +
+        $"depth when it builds the program (the target '{target}' builds with it: \"{PadaukBackends.Key}\" or " +
+        $"{PadaukBackends.Option} {PadaukBackends.Own})",
+        "Leave the stack pointer to the code ChipSharp writes, or " + Lower(PadaukBackends.SdccHint(target)));
+
     private static string Lower(string sentence) => char.ToLowerInvariant(sentence[0]) + sentence[1..];
 }
