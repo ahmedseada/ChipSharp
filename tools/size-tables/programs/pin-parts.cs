@@ -1,15 +1,25 @@
-// page: docs/components/pin-pwm-serial-parts.md
+// page: docs/components/pin-pwm-serial-parts.md, and docs/targets/uno.md for the servo sweep
 // counts: flash
 // rows: Button Encoder Relay over PinCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: Buzzer Servo Motor over PwmCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: Gps over UartCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
+// rows: ServoSweep: uno
 // held: Gps pico: | `Gps` | #
 // held: Gps uno: | `Gps` | ... | #
+// held: ServoSweep uno: | A servo sweep on D9; ... | # KB;
 //
 // The pin, PWM and serial parts: each made and its members used once. The programs of the *DriverSizeTests (PartSizes).
 
 using System.Diagnostics;
 
+#if ServoSweep
+var sweep = new Servo(Board.Pwm);
+for (var angle = 0; ; angle = angle < 180 ? angle + 1 : 0)
+{
+    sweep.Angle(angle);
+    Timing.DelayMilliseconds(15);
+}
+#else
 long total = Stopwatch.GetTimestamp() + Environment.TickCount;
 Pin.Output(Board.A);
 Pin.Write(Board.A, Pin.Read(Board.B));
@@ -57,3 +67,4 @@ if (gps.Update(Board.Port) > 0 && gps.Fix) total += gps.Latitude + gps.Longitude
 #endif
 Pin.Output(Board.Led);
 Pin.Write(Board.Led, total > 5);
+#endif

@@ -141,9 +141,9 @@ public sealed partial class SizeTableTests(ITestOutputHelper output) : IDisposab
             : double.Parse(number, NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
     }
 
-    /// <summary>"docs/components/seven-segment.md, and displays.md for the 8x8 matrix": both.</summary>
+    /// <summary>"docs/components/seven-segment.md, and displays.md for the 8x8 matrix": both, a bare name one of docs/components.</summary>
     private static IEnumerable<string> Pages(string file) => PageName().Matches(Lines(file, "page").Single())
-        .Select(match => Path.Combine(Repository.Root, "docs", "components", Path.GetFileName(match.Value)));
+        .Select(match => Path.Combine(Repository.Root, match.Value.Contains('/', StringComparison.Ordinal) ? match.Value : $"docs/components/{match.Value}"));
 
     private static IEnumerable<Row> Rows(string file) => Lines(file, "rows").Select(line => RowsLine().Match(line)).SelectMany(match =>
     {
