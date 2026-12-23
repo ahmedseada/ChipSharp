@@ -34,7 +34,7 @@ chipsharp build bin\Release\net10.0\UnoLcdClock.dll -t uno
 chipsharp flash bin\Release\net10.0\UnoLcdClock.dll -t uno
 ```
 
-It takes **24.0 KB** of the Uno's 31.5 KB of flash and **96 bytes** of its 2 KB of RAM (`build` says `flash 24.0 KB of 31.5 KB (76.1%), RAM 96 bytes of 2 KB (stack 512 bytes reserved)`), the most of the Uno's examples. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` uploads `UnoLcdClock.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead.
+It takes **23.7 KB** of the Uno's 31.5 KB of flash and **96 bytes** of its 2 KB of RAM (`build` says `flash 23.7 KB of 31.5 KB (75.3%), RAM 96 bytes of 2 KB (stack 512 bytes reserved)`), the most of the Uno's examples. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` uploads `UnoLcdClock.hex` through the Uno's USB port to its bootloader with ChipSharp's own flasher (avr-serial), as `examples/uno-blink` says; `--flasher avrdude` uses avrdude instead.
 
 ## On the board
 

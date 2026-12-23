@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The "padauk" code generator: TIR in, one assembly file (.s) out, in the dialect of the Padauk runtime's own .s
+       files (sdaspdk's), for the PDK13, PDK14 and PDK15 cores: no C compiler between (docs/contributing/padauk-backend.md) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,3 +1,4 @@
+using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Il;
 
 namespace ChipSharp.Frontend;
@@ -61,6 +62,12 @@ public sealed class IlProgram
     /// where that gives C#'s result, on an 8-bit chip; null (when the program is not for one target, too) for none.
     /// </summary>
     public Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
+
+    /// <summary>
+    /// The order of a number's bytes on the target, which <c>BitConverter.IsLittleEndian</c> gives; null when the program
+    /// is not for one target: the program then finds it out when it starts.
+    /// </summary>
+    public Endianness? Endian { get; init; }
 
     /// <summary>
     /// The line end of the text the library makes (<see cref="LineEnds"/>), the target's: "\r\n" unless its file says

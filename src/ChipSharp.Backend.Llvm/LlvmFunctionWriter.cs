@@ -608,6 +608,14 @@ internal sealed class LlvmFunctionWriter
 
                 break;
 
+            case TirCall { Callee.MakesStruct: true } call when call.Arguments.All(IsConstant) && IsOnlyPassedOn(call):
+                // an array value of constants for another function, e.g. a format: LLVM passes constants on to functions first
+                // of all, before it inlines the call that would make this one. Behind a check of the stack (LlvmStackChecks:
+                // the part with the frame stays out of line) that is their only way in: Console.WriteLine(DateTime.Now)
+                // brought every format a date has along, 10 KB on the Uno
+                _values[call] = $"{{ {string.Join(", ", call.Arguments.Select(Typed))} }}";
+                break;
+
             case TirCall call:
                 // TODO: no signext/zeroext on arguments yet. Calls between ChipSharp functions do not need them,
                 // and the runtime's functions take i32 and i64 only; a C function taking a bool, i8 or i16 would.
@@ -946,6 +954,13 @@ internal sealed class LlvmFunctionWriter
     }
 
     private string Value(TirValue value) => _values[value];
+
+    /// <summary>True for a value that is a constant of LLVM's: a number, null, the address of a global.</summary>
+    private static bool IsConstant(TirValue value) => value is TirConst or TirZero or TirGlobalAddress;
+
+    /// <summary>True for a value that calls take as an argument, and nothing else uses.</summary>
+    private bool IsOnlyPassedOn(TirValue value) => _function.Blocks.SelectMany(block => block.Instructions)
+        .Where(user => user.Operands.Contains(value)).All(user => user is TirCall);
 
     /// <summary>A value as an operand; for one in memory, its address.</summary>
     private string Typed(TirValue value) => $"{PassedType(value.Type)} {Value(value)}";

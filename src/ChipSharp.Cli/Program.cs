@@ -12,6 +12,13 @@
 //                                    .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
 //                                    the program must run in chipsim (OtpRunCheck), and the chip is read (blank: written;
 //                                    this program already: left as it is; anything else: refused)
+//   chipsharp fuses -t <board> [--read] [--yes] [--port <port>] [--programmer usbasp]
+//                                    writes the fuses the board file states ("fuses", by name) to an AVR chip flashed
+//                                    through ISP (atmega328p-bare, atmega328p-bare-16mhz, attiny85), through ChipSharp's
+//                                    own clients (ArduinoISP on --port, or a USBASP): says what changes and asks first
+//                                    (--yes: without asking), then reads them back; with --read, says what the chip's
+//                                    fuses are, by name. Never a board reached through a bootloader; never SPIEN off,
+//                                    RSTDISBL on or DWEN on (src/ChipSharp.Flasher.Avrdude/Fuses)
 //   chipsharp start -t <padauk board> [--port <port>] [--vdd <volts>]
 //                                    runs the Padauk chip in the programmer's socket (easypdkprog's start): at 5.0 V, or
 //                                    --vdd within the chip's datasheet's operating voltage; its serial port shown and
@@ -40,17 +47,20 @@
 //                                    With --check it only says where each tool is, or that it is missing (exit code 1)
 //   chipsharp --version              the version of chipsharp (its package's), and the commit it was built from
 //
-// Options: -t, --target <name>    with build: the target to build for (default: host); with flash and setup: the board (needed);
+// Options: -t, --target <name>    with build: the target to build for (default: host); with flash, fuses and setup: the board (needed);
 //                                with check and tir: check the program for it: what it has (a heap, a console) and its
 //                                interrupts (with tir, put the handlers in them)
 //          --port <port>          with flash: where the board is, a serial port (COM5) for an AVR or ESP board, the boot loader's
 //                                 drive (E:\) for uf2-copy, the programmer's serial port (COM7) for a Padauk board, the
 //                                 ST-LINK's serial number for stm8flash or stlink, the WCH-LinkE's serial number for wch-link
 //                                 (its index too for wlink) (default: the one there is that looks like the board's); with run:
-//                                 the serial port of the board's console
+//                                 the serial port of the board's console; with fuses: ArduinoISP's serial port (needed without
+//                                 --programmer usbasp)
 //          --programmer usbasp    with flash: write a chip with no bootloader (an ISP target: attiny85, atmega328p-bare)
 //                                 through a USBASP on USB in place of the target's own ISP programmer (an Uno running
 //                                 ArduinoISP, on a serial port); avrdude -c usbasp, with no --port
+//          --read                 with fuses: read the chip's fuses and say what they are, by name; write nothing
+//          --yes                  with fuses: write without asking (for scripts)
 //          --flasher <name>       with flash: another registered flasher in place of the one the target names: the
 //                                 outside tool one of ChipSharp's own flashers replaced, such as wlink for the CH32V003
 //                                 (whose target names wch-link); a name that is none lists those there are
@@ -65,6 +75,9 @@
 //          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
 //                                 the VM linked with the chip's runtime); default: the target's "engine", else native;
 //                                 with check and tir, and -t: the program for a build with that engine
+//          --backend own|sdcc     with build and check, on a Padauk target: ChipSharp's own code generator,
+//                                 assembler and linker (own) or C and SDCC (sdcc); default: the target's
+//                                 "padauk.backend" (own on the flash chips, sdcc on the OTP chips)
 //          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
 //                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
@@ -104,6 +117,7 @@ using ChipSharp.Cli;
 using ChipSharp.Frontend;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
+using ChipSharp.Flasher.Avrdude.Fuses;
 using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.Shared;
 using ChipSharp.Ir;
@@ -130,8 +144,11 @@ try
     var port = TakeOption(rest, "--port");
     var programmer = TakeOption(rest, "--programmer");
     var flasherName = TakeOption(rest, "--flasher");
+    var readFuses = TakeFlag(rest, "--read");
+    var yes = TakeFlag(rest, "--yes");
     var vdd = TakeOption(rest, "--vdd");
     var engine = TakeOption(rest, "--engine");
+    var backend = TakeOption(rest, PadaukBackends.Option);
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
     var always = TakeFlag(rest, "--always");
@@ -162,6 +179,7 @@ try
             VerifyHeap = verifyHeap,
             UseCache = !noCache,
             Engine = engine,
+            Backend = backend,
             LiveLoader = liveLoader,
             Emit = emit,
         });
@@ -287,6 +305,52 @@ try
             return 0;
         }
 
+        case ["fuses"]:
+        {
+            // an AVR chip flashed through ISP: its fuses as its board file states them, or read and said by name
+            var targets = new TargetLoader(folder);
+            if (target is null)
+            {
+                throw new ChipSharpException("chipsharp fuses needs the board whose chip's fuses to write or read, with -t " +
+                    "(atmega328p-bare, atmega328p-bare-16mhz or attiny85).");
+            }
+
+            var board = ChipSharpFlasher.LoadTarget(targets, target);
+            var options = new FlashOptions(port, programmer, flasherName);
+            var fuses = new AvrFuseProgrammer();
+            if (readFuses)
+            {
+                foreach (var line in fuses.Read(board, options, new LinesProgress()))
+                {
+                    Console.WriteLine(line);
+                }
+
+                return 0;
+            }
+
+            // what the board file asks, checked before anything is asked or opened
+            AvrFuseProgrammer.Plan(board, options);
+            if (!yes && Console.IsInputRedirected)
+            {
+                throw new ChipSharpException("chipsharp fuses asks before it writes, and nothing can answer here (the input " +
+                    "is not a terminal): add --yes to write without asking. Nothing was read or written.");
+            }
+
+            fuses.Write(board, options, () =>
+            {
+                if (yes)
+                {
+                    return true;
+                }
+
+                Console.Write("Write them? [y/N] ");
+                var answer = Console.ReadLine()?.Trim();
+                return string.Equals(answer, "y", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase);
+            }, Console.WriteLine, new LinesProgress());
+            return 0;
+        }
+
         case ["start"]:
         {
             // a Padauk chip in a programmer's socket runs there, its serial port shown (easypdkprog's start)
@@ -348,7 +412,7 @@ try
 
         case ["tir", var path]:
         {
-            var translatedFor = target is null ? null : new TargetLoader(folder).Load(target);
+            var translatedFor = target is null ? null : PadaukBackends.Apply(new TargetLoader(folder).Load(target), backend);
             var module = ChipSharpBuilder.Translate(path, translatedFor, EngineFor(translatedFor, "tir"));
             if (methodName is null)
             {
@@ -501,7 +565,12 @@ try
 
         case ["check", var path]:
         {
-            var checkedFor = target is null ? null : new TargetLoader(folder).Load(target);
+            var checkedFor = target is null ? null : PadaukBackends.Apply(new TargetLoader(folder).Load(target), backend);
+            if (target is null && backend is not null)
+            {
+                throw new ChipSharpException($"{PadaukBackends.Option} {backend} goes with -t <padauk board>: it chooses a Padauk target's back end.");
+            }
+
             // for the engine a build of the target would use: the interpreter does not have all of the native code's C#
             var analysis = WholeProgramPass.Check(IlAssembly.Load(path), checkedFor, EngineFor(checkedFor, "check"));
             if (!analysis.IsSupported)
@@ -547,13 +616,14 @@ try
                 usage:
                   chipsharp build <assembly.dll> [-t|--target <name>] [-o|--output <folder>] [--keep] [--verify-heap]
                                   [--no-cache] [--quiet-notes] [--quiet-warnings] [--engine native|interpreter]
-                                  [--live-loader] [--emit bytecode]
+                                  [--backend own|sdcc] [--live-loader] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [--programmer usbasp] [--flasher <name>] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
+                  chipsharp fuses -t|--target <board> [--read] [--yes] [--port <port>] [--programmer usbasp]
                   chipsharp start -t|--target <padauk board> [--port <port>] [--vdd <volts>]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--engine native|interpreter]
-                                  [--emit bytecode] [--quiet-notes] [--quiet-warnings] [--quiet-hints]
+                                  [--backend own|sdcc] [--emit bytecode] [--quiet-notes] [--quiet-warnings] [--quiet-hints]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>] [--engine native|interpreter]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
@@ -564,7 +634,7 @@ try
                   chipsharp run <program.csbc>
                   chipsharp --version
                 options:
-                  -t, --target <name>     build: the target to build for (default: host); flash: the board; check,
+                  -t, --target <name>     build: the target to build for (default: host); flash, fuses: the board; check,
                                           tir: the target to check the program for: its heap, console and interrupts;
                                           setup: the board whose tools to install
                   --port <port>           flash: the board's serial port (an AVR or ESP board: COM5) or boot drive (uf2-copy:
@@ -572,10 +642,12 @@ try
                                           number (stm8flash, stlink), the WCH-LinkE's serial number (wch-link; its index
                                           too for wlink); by
                                           default the one there is that looks like the board's; run: the serial port
-                                          of the board's console
+                                          of the board's console; fuses: ArduinoISP's port (needed, but with a USBASP)
                   --programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,
                                           atmega328p-bare-16mhz) through a USBASP on USB, in place of the target's
-                                          own ISP programmer (an Uno running ArduinoISP); no --port
+                                          own ISP programmer (an Uno running ArduinoISP); no --port; fuses: the same
+                  --read                  fuses: read the chip's fuses and say what they are, by name; write nothing
+                  --yes                   fuses: write the board file's fuses without asking (for scripts)
                   --flasher <name>        flash: another flasher in place of the target's: the outside tool its own
                                           replaced (wlink for the CH32V003, whose target names wch-link)
                   --vdd <volts>           start: the supply the Padauk chip runs at (default 5.0 V), within its
@@ -591,6 +663,9 @@ try
                   --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
                                           VM); default: the target's "engine", else native; check, tir, with -t:
                                           the engine to look at the program for
+                  --backend own|sdcc      build, check, on a Padauk target: ChipSharp's own code generator (own)
+                                          or C and SDCC (sdcc); default: the target's "padauk.backend" (own on
+                                          the flash chips, sdcc on the OTP chips)
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })

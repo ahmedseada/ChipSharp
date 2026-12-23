@@ -4,6 +4,13 @@
 
 **The chipsharp command**
 
+- `chipsharp fuses -t <board> [--read] [--yes] [--port <port>] [--programmer usbasp]` writes the fuses a board file
+  states, by name, to an AVR chip flashed through ISP (`atmega328p-bare`, `atmega328p-bare-16mhz`, `attiny85`), through
+  ChipSharp's own ArduinoISP and USBASP clients: it says what changes and asks first (`--yes` for scripts), writes only
+  the bytes that change and reads them back; `--read` says what the chip's fuses are, by name. The chips' fuse fields
+  (`"fuseFields"`) and the boards' choices (`"fuses"`) are in their target files with the datasheets' tables cited. It
+  refuses a board reached through a bootloader and never writes SPIEN off, RSTDISBL on or DWEN on. The avrdude fuse lines
+  in the ATmega328P and ATtiny85 docs and examples give way to it.
 - `chipsharp build --engine interpreter` of a program that uses `SpiPeripheral` or `CameraBus` no longer stops with "A
   signature holds at most 9 parameters": `chipsharp check` and `build` refuse `I2cTarget`, `SpiPeripheral` and
   `CameraBus` in a build for the interpreter, which keeps the hardware functions it had, saying they are the native
@@ -156,6 +163,21 @@
   boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
   `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
 
+- ChipSharp's own Padauk back end (new, W6f): a code generator, an assembler and a linker of ChipSharp's own, without
+  SDCC. They build the flash chips (PFS154, PFS172, PFS122, PFS173) by default. The one-time programmable PMS chips keep
+  SDCC until the own back end has run on real chips; `--backend own|sdcc` and a board's `"padauk.backend"` choose.
+  - **Smaller, less RAM:** values only as wide as their range, frames that share RAM by the call graph, ret k tables, a
+    peephole pass. Programs are 8 to 13% smaller and need less RAM: `padauk-traffic-light` on the PFS154 is 1285 words
+    and 51 bytes against SDCC's 1423 and 72.
+  - **More fits:** `padauk-pwm-fade` fits the PMS150C. Of the shared samples, own builds 10 on the PFS154 and 13 on the
+    PFS173, against SDCC's 6 and 11, and every one prints what .NET prints in chipsim.
+  - **The stack's depth** is found at build time from the program's words and checked against the RAM; the SDCC route
+    keeps its run-time check.
+  - **Not yet:** recursion and floats are refused under own, the message naming `--backend sdcc`.
+  - **Docs:** the instruction sets are a project of their own (`ChipSharp.Isa.Padauk`), and chipsim uses it too. The
+    route is in docs/contributing/padauk-backend.md; the size tables are in docs/targets/pfs154.md, pms150c.md and
+    pfs173.md.
+  - **Also new:** the Padauk runtime writes `long`, `ulong` and, through SDCC, `float` on the console, on both routes.
 - ESP-IDF builds: an app bigger than its 1536 KB partition stops with a plain message in place of ESP-IDF's log: the
   sizes in KB, the target, what of ESP-IDF's the program uses that takes room (only what it uses), ESP-IDF's own line
   and the log's path. Setup's `--with-wifi` line, the help and ESP-IDF's not-found messages name every feature built with
@@ -1527,6 +1549,12 @@
   recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
   program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
   call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- Fixed: a program that prints the date has the code of the format it prints, no longer of every format, on the AVR boards:
+  `Console.WriteLine(DateTime.Now)` takes 6.0 KB on the Uno, it was 15.9 KB. A method with a big array, which checks the
+  stack first, did not get the constants it was called with. A `DateOnly`, a `TimeOnly` and the formats `d`, `g`, `t` and
+  `T` take 5 to 12 KB less in a program that prints only those, on every chip.
+- `BitConverter.IsLittleEndian` is a constant of the target: programs that read numbers with `BinaryPrimitives` beside a big
+  array are smaller (`Fat`: up to 1.9 KB), and it takes no RAM.
 - Fixed: what a program writes before it sets a `volatile` field is in memory by then, and what it reads after it has read one
   is read after it. LLVM kept only the `volatile` accesses in order, and could move or drop the others around them:
   `data[0] = 11; ready = true; ... data[0] = 22;` never wrote the 11, so a handler that saw `ready` read what was there

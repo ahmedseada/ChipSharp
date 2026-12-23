@@ -13,6 +13,8 @@
     <ProjectReference Include="..\ChipSharp.Image.Uf2\ChipSharp.Image.Uf2.csproj" />
     <!-- the ESP image's rules (ESP-IDF's bootloader), for the bootloader check of chipsim: idf-bootloader -->
     <ProjectReference Include="..\ChipSharp.Image.Esp\ChipSharp.Image.Esp.csproj" />
+    <!-- the Padauk cores' instruction sets (PdkCore), which the Padauk CPU decodes with -->
+    <ProjectReference Include="..\ChipSharp.Isa.Padauk\ChipSharp.Isa.Padauk.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- the Padauk chips of the socket device (Devices/PadaukSocket.cs), the table the Node.js simulators' socket reads too -->

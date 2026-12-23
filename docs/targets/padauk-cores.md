@@ -9,6 +9,12 @@ ChipSharp's own client) and the [PFS173](pfs173.md) (`pfs173-bare`, PDK15, flash
 runtime, the targets' architectures and the flasher know the three cores, and each chip is data on them. Nothing here
 has been tried on a real board (December 2026).
 
+## Two back ends
+
+Each core builds with ChipSharp's own code generator, assembler and linker, or through C and SDCC: the flash chips
+default to the first, the one-time programmable ones to the second. [Two back ends](pfs154.md#two-back-ends) has what
+each takes on a chip of each core; [the contracts](../contributing/padauk-backend.md) say how the own one works.
+
 ## The three cores
 
 Padauk's chips have one of a few cores, which differ in the width of their instruction words and so in how far an

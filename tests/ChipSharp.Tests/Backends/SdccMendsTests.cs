@@ -206,6 +206,7 @@ public sealed class SdccMendsTests : IDisposable
         var failure = Assert.Throws<ChipSharpException>(() => ChipSharpBuilder.Build(dll, new BuildOptions
         {
             Target = "pfs154-bare",
+            Backend = PadaukBackends.Sdcc,      // the SDCC route's float remainder (the own back end refuses float for now)
             TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
             OutputFolder = Path.Combine(folder, "out"),
         }));

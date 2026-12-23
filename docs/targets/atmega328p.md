@@ -5,7 +5,7 @@
 The ATmega328P on its own (done in code) is the Arduino Uno's chip without the Uno: an ATmega328P-PU in its DIP-28 on a
 breadboard, with no bootloader, flashed through ISP (an Arduino Uno as ISP, or a USBASP). It has two targets, one for
 each clock: `atmega328p-bare`, 8 MHz from the chip's internal oscillator, with the chip as it comes (no fuse changed),
-and `atmega328p-bare-16mhz`, 16 MHz from a crystal, once its low fuse has been written by hand. One AVR core (avr5), 32
+and `atmega328p-bare-16mhz`, 16 MHz from a crystal, once `chipsharp fuses` has written its fuses. One AVR core (avr5), 32
 KB of flash, all of it the program's (no bootloader), and 2 KB of RAM, so no heap. It is built as the Uno is, through
 the `llvm` code generator (`--target=avr`, `-mmcu=atmega328p`, the clang and ld.lld inside Zig), with the board's facts as
 data (`targets/board/atmega328p-bare.json`, `targets/board/atmega328p-bare-16mhz.json`, each with its source: Microchip's
@@ -58,10 +58,10 @@ drivers below:
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
-| avrdude | only for `chipsharp flash --flasher avrdude` (and the fuses, by hand): `chipsharp setup --with-fallback`'s, the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`. `chipsharp flash` itself writes the chip with ChipSharp's own flashers, avr-serial and usbasp (`atmega328p-bare.json`: `"flasher": "avr-serial"`) |
-| A USBASP, or an Uno as ISP | to flash the chip, which has no bootloader: [the USBASP](attiny85.md#the-usbasp) (once on Windows: WinUSB with [Zadig](https://zadig.akeo.ie)), or an Uno running Arduino's ArduinoISP sketch ([The Uno as ISP](attiny85.md#the-uno-as-isp)) |
+| avrdude | only for `chipsharp flash --flasher avrdude`: `chipsharp setup --with-fallback`'s, the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`. `chipsharp flash` itself writes the chip with ChipSharp's own flashers, avr-serial and usbasp (`atmega328p-bare.json`: `"flasher": "avr-serial"`) |
+| A USBASP, or an Uno as ISP | to flash the chip, which has no bootloader, and to write its fuses (`chipsharp fuses`): [the USBASP](attiny85.md#the-usbasp) (once on Windows: WinUSB with [Zadig](https://zadig.akeo.ie)), or an Uno running Arduino's ArduinoISP sketch ([The Uno as ISP](attiny85.md#the-uno-as-isp)) |
 | A USB-UART adapter | to read the console: a CH340G (USB `1a86:7523`), CP2102 (`10c4:ea60`) or PL2303 (`067b:2303`) at 5 V logic; Windows Update installs each one's driver |
-| For the 16 MHz board | a 16 MHz crystal and two 22 pF capacitors, and the low fuse written once ([The fuses](#the-fuses)) |
+| For the 16 MHz board | a 16 MHz crystal and two 22 pF capacitors, and its fuses written once with `chipsharp fuses` ([The fuses](#the-fuses)) |
 
 ## The chip on a breadboard
 
@@ -78,7 +78,7 @@ The least the chip needs (the datasheet's Figure 5-1 has the pins, 13.2.3 the cr
 ## Flashing through ISP
 
 The chip has no bootloader, so it is written through ISP: its RESET held low while the programmer clocks the program in
-on SCK, MOSI and MISO. `chipsharp flash` writes only the flash, never a fuse.
+on SCK, MOSI and MISO. `chipsharp flash` writes only the flash, never a fuse: `chipsharp fuses` does ([The fuses](#the-fuses)).
 
 **Through a USBASP** (`--programmer usbasp`, no port: ChipSharp's own USBASP client finds it on USB). Install its
 driver once with Zadig, as [The USBASP](attiny85.md#the-usbasp) says, then wire its 10-pin header (take GND from pin 10
@@ -128,32 +128,50 @@ programmer used; a chip whose fuses pick the crystal answers only with the cryst
 
 ## The fuses
 
-| Fuse | A new chip | `atmega328p-bare` (8 MHz) | `atmega328p-bare-16mhz` |
+| Fuse field | A new chip | `atmega328p-bare` (8 MHz) | `atmega328p-bare-16mhz` |
 |---|---|---|---|
-| low | 0x62: the internal 8 MHz RC (CKSEL 0010), SUT 10, CKDIV8 programmed: **1 MHz** | 0x62, as it came: the runtime sets the prescaler to 1 | **0xFF**: the low power crystal oscillator, 8 to 16 MHz (CKSEL 1111), a crystal with slowly rising power (SUT 11: 16K CK and 65 ms from reset), CKDIV8 unprogrammed |
-| high | 0xD9: ISP on (SPIEN), the reset kept, no bootloader (BOOTRST unprogrammed: the reset at address 0) | 0xD9, as it came | 0xD9, as it came |
-| extended | no brown-out (BODLEVEL 111) | as it came | as it came |
+| clock | the internal 8 MHz RC (CKSEL 0010), slowly rising power (SUT 10) | as it came | **the low power crystal oscillator, 8 to 16 MHz** (CKSEL 1111), a crystal with slowly rising power (SUT 11: 16K CK and 65 ms from reset) |
+| CKDIV8 | on: **1 MHz** | on, as it came: the runtime sets the prescaler to 1 | **off** |
+| brown-out (BODLEVEL) | off | off | off |
+| boot section, BOOTRST | 2048 words; BOOTRST off: no bootloader, the reset at address 0 | as it came | as it came |
+| SPIEN, RSTDISBL, DWEN | ISP on, the reset kept, no debugWIRE | as they came: `chipsharp fuses` never changes them | as they came |
 
 (The datasheet's Tables 31-5, 31-6 and 31-7 and 13.2.1, "The device is shipped with internal RC oscillator at 8.0MHz and
-with the fuse CKDIV8 programmed, resulting in 1.0MHz system clock"; Tables 13-1, 13-3 and 13-4 for 0xFF; avr-libc's
-`iom328p.h`: `LFUSE_DEFAULT`, `HFUSE_DEFAULT`; Arduino's `boards.txt`: `uno.bootloader.low_fuses=0xFF`, the Uno's.)
+with the fuse CKDIV8 programmed, resulting in 1.0MHz system clock"; Tables 13-1, 13-3 and 13-4 for the crystal; avr-libc's
+`iom328p.h`: `LFUSE_DEFAULT`, `HFUSE_DEFAULT`; Arduino's `boards.txt`: `uno.bootloader.low_fuses`, the Uno's. Each field's
+bits and its source are in `targets/chip/atmega328p.json`'s `"fuseFields"`; each board's choice in its `"fuses"`.)
 
-For the 16 MHz board, write the low fuse once, by hand (ChipSharp never writes a fuse yet; a `chipsharp fuses` command
-is planned to take this step's place), with the crystal and its two capacitors already on the breadboard:
+For the 16 MHz board, write its fuses once, with the crystal and its two capacitors already on the breadboard
+([chipsharp fuses](../tools/chipsharp-command.md#chipsharp-fuses)):
 
 ```
-avrdude -c usbasp -p atmega328p -B 10 -U lfuse:w:0xFF:m
-avrdude -c usbasp -p atmega328p -B 10 -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h     # reads them
+chipsharp fuses -t atmega328p-bare-16mhz --programmer usbasp
+chipsharp fuses -t atmega328p-bare-16mhz --programmer usbasp --read     # only says what they are
 ```
 
-(through the Uno as ISP: `avrdude -c stk500v1 -p atmega328p -P COM5 -b 19200 -U lfuse:w:0xFF:m`). From then on the chip
-runs, and answers ISP, only with the crystal. To take it back to the internal oscillator, write the factory's 0x62 the
-same way (with the crystal still in place). On a noisy breadboard the full swing oscillator (0xF7: CKSEL 0111, DS 13.4)
-is the sturdier choice for the same crystal.
+(through the Uno as ISP: `--port COM5` in place of `--programmer usbasp`). It reads the chip's fuses, says by name what
+will change and asks before it writes (`--yes` for a script), then reads them back:
 
-**Never write the high fuse with RSTDISBL programmed** (bit 7 clear, such as 0x59) **or DWEN** (bit 6 clear, debugWIRE):
-both take the reset pin, and with it ISP; only a high-voltage programmer brings such a chip back. The safe high fuse is
-the factory's, **0xD9**. ChipSharp's boards need no other.
+```
+atmega328p-bare-16mhz: the ATmega328P's fuses, through the USBASP: clock: internal RC 8 MHz, CKDIV8 on, CKOUT off, BOD off, EESAVE off, WDTON off, boot section 2048 words, BOOTRST off, SPIEN on, RSTDISBL off, DWEN off (low 0x62, high 0xD9, extended 0xFF)
+chipsharp fuses writes:
+  clock: internal RC 8 MHz -> crystal 8 to 16 MHz (low power oscillator)
+  CKDIV8 on -> off
+  bytes: low 0x62 -> 0xFF
+  then the chip runs, and answers ISP, only with its crystal in place
+Write them? [y/N] y
+Written and read back: clock: crystal 8 to 16 MHz (low power oscillator), CKDIV8 off, CKOUT off, BOD off, EESAVE off, WDTON off, boot section 2048 words, BOOTRST off, SPIEN on, RSTDISBL off, DWEN off (low 0xFF, high 0xD9, extended 0xFF)
+From now on the chip runs, and answers ISP, only with its crystal in place.
+```
+
+From then on the chip runs, and answers ISP, only with the crystal. To take it back to the internal oscillator,
+`chipsharp fuses -t atmega328p-bare` writes the factory's (with the crystal still in place). On a noisy breadboard the full
+swing oscillator (CKSEL 0111, DS 13.4) is the sturdier choice for the same crystal: `"clock": "full-swing-crystal"` in a
+board file's `"fuses"`.
+
+**`chipsharp fuses` never writes RSTDISBL on or DWEN on** (debugWIRE): both take the reset pin, and with it ISP; only a
+high-voltage programmer brings such a chip back. Nor SPIEN off, which ends ISP itself. It refuses a board file that asks
+for one, and says why.
 
 ## Build, simulate and flash
 
@@ -244,17 +262,17 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 | `uno-serial` | a count on the console every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes | 5.0 KB, 134 bytes |
 | `uno-servo` | a servo on D9 follows a potentiometer on A0 | 10.1 KB, 98 bytes | 10.1 KB, 98 bytes |
 | `uno-traffic-light` | a traffic light (A0 to A2), a 7-segment countdown, a 16x2 LCD on I2C, a button on D2 | 13.0 KB, 136 bytes | 13.0 KB, 136 bytes |
-| `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 24.0 KB, 96 bytes | 24.0 KB, 96 bytes |
+| `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 23.7 KB, 96 bytes | 23.7 KB, 96 bytes |
 | `uno-pwm-fade` | an LED on D9 (pin 15) fades up and down, a second each way, PWM at 1 kHz | 6.9 KB, 48 bytes | 6.9 KB, 48 bytes |
 | `uno-storage` | the start-ups counted in the EEPROM (`Settings`), `boot 1`, `boot 2`, ... on the console; an ISP upload erases the EEPROM too, so the count starts again after each one | 14.8 KB, 578 bytes | 14.8 KB, 578 bytes |
 
 Two examples are the chip's own, written for the breadboard: each README is the checklist for the bare chip, with
 its power, reset and ISP wiring (a USBASP, or an Uno as ISP), both targets, and the 16 MHz board's crystal and its
-optional fuse step.
+optional `chipsharp fuses` step.
 
 | Example | What it does | 8 MHz | 16 MHz |
 |---|---|---|---|
-| `atmega328p-blink` | an LED on D13 (pin 19), half a second on, half off: the breadboard's power, reset, ISP wiring and the 16 MHz board's crystal and low fuse | 1.2 KB, 17 bytes | 1.2 KB, 17 bytes |
+| `atmega328p-blink` | an LED on D13 (pin 19), half a second on, half off: the breadboard's power, reset, ISP wiring and the 16 MHz board's crystal and fuses | 1.2 KB, 17 bytes | 1.2 KB, 17 bytes |
 | `atmega328p-serial` | a command prompt (`on`, `off`, `status`) through a USB-UART adapter on pins 2 and 3, at 38400 baud, which is 0.2% off at both clocks (115200 is 3.5% slow at 8 MHz); the LED on D13 | 6.6 KB, 144 bytes | 6.6 KB, 144 bytes |
 
 ## The ATmega328P in the simulator
@@ -286,7 +304,7 @@ What the ATmega328P on its own does not do, and what has not been tried. A limit
 |---|---|
 | The heap | none: 2 KB of RAM; what makes an object is refused |
 | Flashing | through ISP only (a USBASP or an Uno as ISP): no bootloader, so no `chipsharp flash` over the USB-UART adapter |
-| The fuses | never written by ChipSharp: the 16 MHz board's low fuse is written once by hand ([The fuses](#the-fuses)) |
+| The fuses | written by `chipsharp fuses` only, as the board file states them ([The fuses](#the-fuses)); not yet tried on a real chip |
 | The 8 MHz clock | the internal oscillator's: the delays, the clock and the console's speed are as close as it is (within 10% by the datasheet, usually far closer); its 115200 baud is 3.5% slow besides ([The console](#the-console)) |
 | Clocks | 8 MHz (the internal oscillator) and 16 MHz (a crystal) only; another `"clockHz"` is refused by the runtime |
 | SPI, PWM at 8 MHz | half the 16 MHz clocks: SPI to 4 MHz, Timer0 and Timer2 to 31250 Hz, D9 to 5 kHz; a constant beyond is refused (SPI) or stops the program with a message (PWM) |

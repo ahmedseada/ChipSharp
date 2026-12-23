@@ -99,8 +99,11 @@ internal static class ExceptionFrames
 
         var interpreted = string.Equals((engine ?? target.Setting("engine"))?.Trim(), "interpreter",
             StringComparison.OrdinalIgnoreCase);
+        // the native code generators: LLVM's, C's, and ChipSharp's own Padauk one (--backend own), whose chips have no heap,
+        // so that a catch there is the problem a catch without a heap is, as on the SDCC route
         return !interpreted && (string.Equals(target.Backend, "llvm", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(target.Backend, "c", StringComparison.OrdinalIgnoreCase));
+            || string.Equals(target.Backend, "c", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(target.Backend, PadaukBackends.OwnName, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>True when <paramref name="method"/>'s own IL has a catch or a filter.</summary>

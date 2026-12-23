@@ -3,6 +3,8 @@
 // rows: At24c At24cAll over ProbeWriteAndRead: uno pico
 // rows: Mcp23017 over Registers: uno pico
 // rows: Pcf8574 Pcf8574All over WriteAndRead: uno pico stm8s103-board
+// held: Mcp23017 uno: every member: # bytes on the Uno,
+// held: Mcp23017 pico: bytes on the Uno, # on the Pico. Proven on .NET: each of the 16 pins
 //
 // The AT24C EEPROM and the I/O expanders on I2C: opened, then the least a program does with one, or every member.
 

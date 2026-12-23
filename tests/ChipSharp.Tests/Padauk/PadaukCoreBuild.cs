@@ -71,12 +71,15 @@ internal static class PadaukCoreBuild
 
     /// <summary>
     /// examples/<paramref name="example"/> built for <paramref name="board"/> as its README says, into
-    /// <paramref name="scratch"/>: the .hex and the memory report's line.
+    /// <paramref name="scratch"/>: the .hex and the memory report's line. <paramref name="backend"/>: the back end
+    /// (--backend own or sdcc); null for the board's own default.
     /// </summary>
-    public static async Task<(string Hex, string Report)> Example(string example, string board, string scratch)
+    public static async Task<(string Hex, string Report)> Example(string example, string board, string scratch,
+        string? backend = null)
     {
-        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", await ExampleDll(example), "-t", board, "-o",
-            Path.Combine(scratch, board, example));
+        string[] chosen = backend is null ? [] : ["--backend", backend];
+        var (exitCode, printed, error) = await ChipSharpCli.RunAsync(["build", await ExampleDll(example), "-t", board, "-o",
+            Path.Combine(scratch, board, backend ?? "", example), .. chosen]);
         Assert.True(exitCode == 0, $"{example} on {board}: {error}");
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         return (lines[0], lines[1]);

@@ -195,7 +195,7 @@ knob, shift register and boot count.
 | `esp32c3-serial` | A command prompt on the USB console | 21.8 KB; 16.5 KB, 23.1 KB + heap |
 | `esp32c3-classes` | A two-lane traffic light with classes and a list (GPIO 0, 1, 3-6; BOOT) | 14.2 KB; 10.9 KB, 15.5 KB + heap |
 | `esp32c3-servo` | A servo on GPIO 10, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB; 5.7 KB, 7.5 KB |
-| `esp32c3-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 8, SCL 9) | 25.4 KB; 21.8 KB, 25.8 KB + heap |
+| `esp32c3-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 8, SCL 9) | 25.3 KB; 21.8 KB, 25.7 KB + heap |
 | `esp32c3-lcd-traffic-light` | The Pico's LCD traffic light without its heartbeat (lights 0, 1, 3, button 2, 7-segment turn display): it takes all 13 pins | 20.6 KB; 15.8 KB, 21.9 KB + heap |
 | `esp32c3-adc-pwm` | A potentiometer on GPIO 3 (ADC1) sets an LED's brightness on GPIO 10 (PWM at 1 kHz); each 0.1 V on the console | 13.4 KB; 11.6 KB, 13.7 KB |
 | `esp32c3-spi-shift-register` | A 74HC595 on SPI (SCK 4, data 6, latch 7) counts 0-9 on a 7-segment digit | 5.8 KB; 4.4 KB, 6.1 KB |

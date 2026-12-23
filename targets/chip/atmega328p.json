@@ -104,5 +104,71 @@
   "spiPeripheral": {
     "modes": [0, 1, 2, 3],
     "buses": [ { "sck": [13], "tx": [12], "rx": [11], "select": [10] } ]
+  },
+  // The fuses, for chipsharp fuses (src/ChipSharp.Flasher.Avrdude/Fuses): three bytes, low, high and extended, each bit
+  // "programmed" when it reads 0, from Microchip's datasheet "ATmega328/P", Atmel-42735B-ATmega328/P_Datasheet_Complete-
+  // 11/2016 (DS), 31.2, "Fuse Bits": Table 31-7 (the low byte), Table 31-6 (the high byte), Table 31-5 (the extended
+  // byte, whose bits 7-3 are unused), each bit's factory value there too (low 0x62, high 0xD9, extended 0xFF; avr-libc's
+  // iom328p.h: LFUSE_DEFAULT, HFUSE_DEFAULT, EFUSE_DEFAULT). Each field: its byte, its bits (most significant first), its
+  // factory value, and for a field of several bits its values by name: the bits, what --read calls it and, where the
+  // chip changes how it must be reached, what that means. A flag is true when programmed. A board's "fuses" names the
+  // fields it changes; the others keep their factory values. "keep": a field chipsharp fuses never changes, whatever a
+  // board asks, and why
+  "fuseFields": {
+    // CKSEL3..0 with SUT1..0 (low bits 3-0 and 5-4): the clock and its start-up. CKSEL 0010 is the calibrated internal
+    // RC oscillator, 8 MHz (DS 13.2.1, Table 13-1), SUT 10 its slowly rising power start-up, 6 CK and 14 CK + 65 ms
+    // (DS's table "Start-up times for the internal calibrated RC Oscillator clock selection", the factory's); CKSEL 1111 with SUT 11 the low power crystal oscillator, 8 to 16 MHz (CKSEL3..1 111,
+    // Table 13-3), a crystal with slowly rising power, 16K CK and 14 CK + 65 ms (CKSEL0 1, SUT 11, Table 13-4: the Uno's
+    // 0xFF, Arduino's boards.txt uno.bootloader.low_fuses); CKSEL 0111 with SUT 11 the full swing crystal oscillator
+    // (Table 13-1; DS 13.4), the same start-up
+    "clock": {
+      "byte": "low", "bits": [5, 4, 3, 2, 1, 0], "factory": "rc-8mhz",
+      "values": {
+        "rc-8mhz": ["100010", "internal RC 8 MHz"],
+        "crystal-8-16mhz": ["111111", "crystal 8 to 16 MHz (low power oscillator)",
+          "the chip runs, and answers ISP, only with its crystal in place"],
+        "full-swing-crystal": ["110111", "crystal (full swing oscillator)",
+          "the chip runs, and answers ISP, only with its crystal in place"]
+      }
+    },
+    // CKDIV8 (low bit 7): the clock divided by 8 from reset (DS 13.12.2); the runtime sets the prescaler at start-up
+    "ckdiv8": { "byte": "low", "bits": [7], "factory": true, "name": "CKDIV8" },
+    // CKOUT (low bit 6): the clock out on PB0 (DS, "Clock Output Buffer")
+    "ckout": { "byte": "low", "bits": [6], "factory": false, "name": "CKOUT" },
+    // BODLEVEL2..0 (extended bits 2-0): the brown-out detector's level (DS's table "BODLEVEL Fuse Coding", in
+    // "System and Reset Characteristics": 111 off, 110 1.8 V, 101 2.7 V, 100 4.3 V, typical)
+    "brownOut": {
+      "byte": "extended", "bits": [2, 1, 0], "factory": "off", "name": "BOD",
+      "values": {
+        "off": ["111", "off"], "1.8V": ["110", "1.8 V"], "2.7V": ["101", "2.7 V"], "4.3V": ["100", "4.3 V"]
+      }
+    },
+    // EESAVE (high bit 3): the EEPROM kept through a chip erase (DS Table 31-6)
+    "eesave": { "byte": "high", "bits": [3], "factory": false, "name": "EESAVE" },
+    // WDTON (high bit 4): the watchdog always on (DS's table "WDT Configuration as a Function of the Fuse Settings of WDTON")
+    "watchdogAlwaysOn": { "byte": "high", "bits": [4], "factory": false, "name": "WDTON" },
+    // BOOTSZ1..0 (high bits 2-1): the boot section's size (DS's table "Boot Size Configuration", in "Boot Loader
+    // Support": 11 256 words, 10 512, 01 1024, 00 2048, the factory's)
+    "bootSize": {
+      "byte": "high", "bits": [2, 1], "factory": "2048-words", "name": "boot section",
+      "values": {
+        "256-words": ["11", "256 words"], "512-words": ["10", "512 words"], "1024-words": ["01", "1024 words"],
+        "2048-words": ["00", "2048 words"]
+      }
+    },
+    // BOOTRST (high bit 0): the reset jumps to the boot section, a bootloader's (DS, "Boot Reset Fuse"); unprogrammed,
+    // the reset is at 0
+    "bootReset": { "byte": "high", "bits": [0], "factory": false, "name": "BOOTRST" },
+    // SPIEN, RSTDISBL and DWEN (high bits 5, 7, 6): ISP itself, and the two that take the reset pin, without which ISP
+    // cannot reach the chip again: "the SPIEN Fuse is not accessible in serial programming mode"; RSTDISBL "PC6 is used as
+    // an I/O pin"; with DWEN "the RESET port pin is configured as a wire-AND (open-drain) bi-directional I/O pin" (DS Table
+    // 31-6's notes; "Alternate Functions of Port C"; "debugWIRE On-chip Debug System"): only a high-voltage programmer brings such
+    // a chip back
+    "spien": { "byte": "high", "bits": [5], "factory": true, "name": "SPIEN",
+      "keep": "ISP needs it: with SPIEN unprogrammed no ISP programmer reaches the chip again (DS Table 31-6)" },
+    "rstdisbl": { "byte": "high", "bits": [7], "factory": false, "name": "RSTDISBL",
+      "keep": "it makes the reset pin (PC6) an I/O pin, and ISP needs the reset: only a high-voltage programmer reaches the chip then (DS Table 31-6)" },
+    "dwen": { "byte": "high", "bits": [6], "factory": false, "name": "DWEN",
+      "keep": "debugWIRE takes the reset pin, and ISP with it (DS, \"debugWIRE On-chip Debug System\")" }
   }
 }

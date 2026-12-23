@@ -1,3 +1,4 @@
+using ChipSharp.Abstractions;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using ChipSharp.Cli;
@@ -33,8 +34,9 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
     [RunsLong]
     public async Task Chipsims_stack_line_says_how_deep_the_PFS154s_button_and_blink_went()
     {
-        var (button, _) = await PadaukCoreBuild.Example("padauk-button", "pfs154-bare", _scratch);
-        var (blink, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs154-bare", _scratch);
+        // the SDCC route's builds, whose stack "link.stack" reserves room for (the own back end's has the build's bound)
+        var (button, _) = await PadaukCoreBuild.Example("padauk-button", "pfs154-bare", _scratch, PadaukBackends.Sdcc);
+        var (blink, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs154-bare", _scratch, PadaukBackends.Sdcc);
 
         var pressed = Simulation.Run(SimulationOptions.Parse("pfs154", [button, "--ms", "1000", "--input", "PA0=low@200ms", "--stack"]));
         var blinking = Simulation.Run(SimulationOptions.Parse("pfs154", [blink, "--ms", "1600", "--stack"]));
@@ -241,8 +243,10 @@ public sealed partial class PadaukCoreRunTests(ITestOutputHelper output) : IDisp
     [SdccFact]
     public async Task The_PFS173s_blink_runs_as_the_PFS172s()
     {
-        var (pfs173, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs173-bare", _scratch);
-        var (pfs172, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs172-bare", _scratch);
+        // the SDCC route's images, which these models' timing is compared on (the own back end's run on every core in
+        // PadaukBackendParityTests)
+        var (pfs173, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs173-bare", _scratch, PadaukBackends.Sdcc);
+        var (pfs172, _) = await PadaukCoreBuild.Example("padauk-blink", "pfs172-bare", _scratch, PadaukBackends.Sdcc);
         var ticks = SimulatedChip.TicksPerSecond * 1600 / 1000;
 
         var reference = Pdk14Chip.Load(Pdk14Models.Pfs172, pfs172);

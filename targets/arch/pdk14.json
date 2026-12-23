@@ -77,5 +77,12 @@
     // top)
     "stack": "48"
   },
-  "image": "hex"                  // Intel HEX, SDCC's .ihx: what the Easy PDK programmer (easypdkprog) writes
+  "image": "hex",                 // Intel HEX, SDCC's .ihx: what the Easy PDK programmer (easypdkprog) writes
+  // which back end builds a program by default (docs/contributing/padauk-backend.md): "sdcc", the "backend" and
+  // "toolchain" above, through C and SDCC; "own", ChipSharp's own code generator, assembler and linker. A choice, not a
+  // fact of the chip: the flash chips' files say "own"; the OTP chips keep "sdcc", since a part written once cannot be
+  // written again, until the own back end has run on real flash chips. chipsharp build --backend chooses per build
+  "padauk": {
+    "backend": "sdcc"
+  }
 }

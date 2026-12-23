@@ -61,7 +61,15 @@ internal static class DateTimeFormat
                 WriteCustom(ToUniversalTime(dateTime), "dddd, dd MMMM yyyy HH:mm:ss", ref text);
                 break;
             case 'd':
-                WriteCustom(dateTime, "MM/dd/yyyy", ref text);
+            case 'g':
+            case 'G':
+                WriteDate(dateTime, '/', ref text);
+                if (format[0] != 'd')
+                {
+                    text.Append(' ');
+                    WriteTime(dateTime, format[0] == 'G', ref text);
+                }
+
                 break;
             case 'D':
                 WriteCustom(dateTime, "dddd, dd MMMM yyyy", ref text);
@@ -72,21 +80,13 @@ internal static class DateTimeFormat
             case 'F':
                 WriteCustom(dateTime, "dddd, dd MMMM yyyy HH:mm:ss", ref text);
                 break;
-            case 'g':
-                WriteCustom(dateTime, "MM/dd/yyyy HH:mm", ref text);
-                break;
-            case 'G':
-                WriteCustom(dateTime, "MM/dd/yyyy HH:mm:ss", ref text);
-                break;
             case 'm':
             case 'M':
                 WriteCustom(dateTime, "MMMM dd", ref text);
                 break;
             case 't':
-                WriteCustom(dateTime, "HH:mm", ref text);
-                break;
             case 'T':
-                WriteCustom(dateTime, "HH:mm:ss", ref text);
+                WriteTime(dateTime, format[0] == 'T', ref text);
                 break;
             case 'y':
             case 'Y':
@@ -107,7 +107,7 @@ internal static class DateTimeFormat
     {
         if (format.Length == 0)
         {
-            WriteCustom(dateTime, "MM/dd/yyyy", ref text);
+            WriteDate(dateTime, '/', ref text);
             return;
         }
 
@@ -116,7 +116,7 @@ internal static class DateTimeFormat
             switch (format[0] | 0x20)
             {
                 case 'o':
-                    WriteDate(dateTime, ref text);
+                    WriteDate(dateTime, '-', ref text);
                     return;
                 case 'r':
                     WriteDayAndDate(dateTime, ref text);
@@ -144,7 +144,7 @@ internal static class DateTimeFormat
     {
         if (format.Length == 0)
         {
-            WriteCustom(dateTime, "HH:mm", ref text);
+            WriteTime(dateTime, false, ref text);
             return;
         }
 
@@ -153,13 +153,13 @@ internal static class DateTimeFormat
             switch (format[0] | 0x20)
             {
                 case 'o':
-                    WriteTime(dateTime, ref text);
+                    WriteTime(dateTime, true, ref text);
                     text.Append('.');
                     dateTime.GetTimePrecise(out _, out _, out _, out int fraction);
                     WriteDigits(ref text, fraction, 7);
                     return;
                 case 'r':
-                    WriteTime(dateTime, ref text);
+                    WriteTime(dateTime, true, ref text);
                     return;
                 case 't':
                     Write(dateTime, format, ref text);
@@ -549,22 +549,17 @@ internal static class DateTimeFormat
     /// <summary>The invariant G and the default: <c>MM/dd/yyyy HH:mm:ss</c>.</summary>
     private static void WriteInvariantG(DateTime value, ref DateTimeText text)
     {
-        value.GetDate(out int year, out int month, out int day);
-        WriteDigits(ref text, month, 2);
-        text.Append('/');
-        WriteDigits(ref text, day, 2);
-        text.Append('/');
-        WriteDigits(ref text, year, 4);
+        WriteDate(value, '/', ref text);
         text.Append(' ');
-        WriteTime(value, ref text);
+        WriteTime(value, true, ref text);
     }
 
     /// <summary>s (<c>yyyy-MM-ddTHH:mm:ss</c>) and u without its Z (<c>yyyy-MM-dd HH:mm:ss</c>).</summary>
     private static void WriteSortable(DateTime value, char separator, ref DateTimeText text)
     {
-        WriteDate(value, ref text);
+        WriteDate(value, '-', ref text);
         text.Append(separator);
-        WriteTime(value, ref text);
+        WriteTime(value, true, ref text);
     }
 
     /// <summary>o: <c>yyyy-MM-ddTHH:mm:ss.fffffff</c> and the Kind (K).</summary>
@@ -582,7 +577,7 @@ internal static class DateTimeFormat
     {
         WriteDayAndDate(value, ref text);
         text.Append(' ');
-        WriteTime(value, ref text);
+        WriteTime(value, true, ref text);
         text.Append(" GMT", 4);
     }
 
@@ -599,26 +594,42 @@ internal static class DateTimeFormat
         WriteDigits(ref text, year, 4);
     }
 
-    /// <summary><c>yyyy-MM-dd</c>.</summary>
-    private static void WriteDate(DateTime value, ref DateTimeText text)
+    /// <summary>
+    /// A date in numbers: with <c>-</c> between them <c>yyyy-MM-dd</c>, with <c>/</c> the invariant d, a DateOnly's default,
+    /// <c>MM/dd/yyyy</c>. This and <see cref="WriteTime"/> are for a program that prints no other format:
+    /// <see cref="WriteCustom"/>, which would do too, is 7 KB on the Uno.
+    /// </summary>
+    private static void WriteDate(DateTime value, char separator, ref DateTimeText text)
     {
         value.GetDate(out int year, out int month, out int day);
-        WriteDigits(ref text, year, 4);
-        text.Append('-');
+        if (separator == '-')
+        {
+            WriteDigits(ref text, year, 4);
+            text.Append(separator);
+        }
+
         WriteDigits(ref text, month, 2);
-        text.Append('-');
+        text.Append(separator);
         WriteDigits(ref text, day, 2);
+        if (separator != '-')
+        {
+            text.Append(separator);
+            WriteDigits(ref text, year, 4);
+        }
     }
 
-    /// <summary><c>HH:mm:ss</c>.</summary>
-    private static void WriteTime(DateTime value, ref DateTimeText text)
+    /// <summary><c>HH:mm:ss</c>, or <c>HH:mm</c> without its <paramref name="seconds"/>: t and T, a TimeOnly's default.</summary>
+    private static void WriteTime(DateTime value, bool seconds, ref DateTimeText text)
     {
         value.GetTime(out int hour, out int minute, out int second);
         WriteDigits(ref text, hour, 2);
         text.Append(':');
         WriteDigits(ref text, minute, 2);
-        text.Append(':');
-        WriteDigits(ref text, second, 2);
+        if (seconds)
+        {
+            text.Append(':');
+            WriteDigits(ref text, second, 2);
+        }
     }
 
     /// <summary>A whole number of 0 or more in decimal, with zeros in front up to <paramref name="minimumLength"/> digits.</summary>
@@ -791,8 +802,11 @@ internal ref struct DateTimeText
         return Fits;
     }
 
-    /// <summary>The size of printed text's buffer on the stack: the chars printed at a time.</summary>
-    public const int PrintBuffer = 32;
+    /// <summary>
+    /// The size of printed text's buffer on the stack: the chars printed at a time. A date and time of the default format
+    /// go in whole, and its 48 bytes are under the 64 from which a function checks the stack on an AVR.
+    /// </summary>
+    public const int PrintBuffer = 24;
 
     /// <summary>A '.' at the end of the text taken back (.NET's <c>result.Length--</c> after one); nothing when it ends otherwise.</summary>
     public void TakeBackDot()

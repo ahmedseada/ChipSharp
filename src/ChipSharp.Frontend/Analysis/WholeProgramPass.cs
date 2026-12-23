@@ -104,6 +104,7 @@ public static partial class WholeProgramPass
         SpiFrameRules.Apply(methods, problems);
         forTarget |= SerialAnalogRules.Apply(target, methods, problems);
         forTarget |= DoubleRules.Apply(target, methods, problems);
+        forTarget |= PadaukOwnRules.Apply(target, methods, problems);
         forTarget |= ApplyClock(target, methods, problems);
         forTarget |= WifiRules.Apply(target, methods, problems);
         forTarget |= NetRules.Apply(target, methods, problems);
@@ -140,6 +141,7 @@ public static partial class WholeProgramPass
             UnalignedAccess = target?.HasCapability("unalignedAccess") ?? true,
             Narrowing = TargetNarrowing.For(target),
             LineEnd = lineEnd,
+            Endian = target?.Endian,
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
             Warnings = [.. PinWarnings.Find(target, methods), .. ThreadRules.WrittenKeys(methods), .. ThreadRules.RoutersBesideWifi(target, methods), .. ZigbeeRules.WrittenCodes(methods), .. ZigbeeRules.RoutersBesideWifi(target, methods), .. StackArrayWarnings.Find(target, engine, methods, statics, heapArrays)],
             Hints = NameHints.Find(assembly, methods),

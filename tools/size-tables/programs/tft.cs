@@ -1,6 +1,8 @@
 // page: docs/components/displays.md
 // counts: flash
 // rows: Tft over SpiWrite: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc
+// held: Tft pico: | flash | #
+// held: Tft uno: | flash | ... | #
 //
 // The ILI9341 TFT: filled, a rectangle, a line, text at two scales, a number. The program of DisplaySizeTests.
 

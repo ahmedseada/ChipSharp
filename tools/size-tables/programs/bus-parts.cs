@@ -4,6 +4,8 @@
 // rows: Hc165OnPins over PinCalls: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: Mcp3008 over SpiTransfer: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
 // rows: Pca9685 over I2cWrite: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc stm8s103-board
+// held: Hc165OnPins pico: | on pins | #
+// held: Hc165OnPins uno: | on pins | ... | #
 //
 // The 74HC165 over SPI and on pins, the MCP3008 and the PCA9685. The programs of BusPartSizeTests.
 

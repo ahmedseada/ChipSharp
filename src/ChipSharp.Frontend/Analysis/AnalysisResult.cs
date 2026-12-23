@@ -51,6 +51,9 @@ public sealed class AnalysisResult
     /// <summary>Whether the target reads values at any address (see <see cref="IlProgram.UnalignedAccess"/>).</summary>
     internal bool UnalignedAccess { get; init; } = true;
 
+    /// <summary>The order of a number's bytes on the target (see <see cref="IlProgram.Endian"/>).</summary>
+    internal Endianness? Endian { get; init; }
+
     /// <summary>The narrowing the target asks for (see <see cref="IlProgram.Narrowing"/>).</summary>
     internal Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
 
@@ -139,7 +142,7 @@ public sealed class AnalysisResult
         ? new IlProgram(Assembly, Methods)
         {
             InterruptHandlers = InterruptHandlers, UnalignedAccess = UnalignedAccess, Narrowing = Narrowing,
-            Catches = Catches, Failures = Failures, LineEnd = LineEnd,
+            Catches = Catches, Failures = Failures, LineEnd = LineEnd, Endian = Endian,
         }
         : throw new ChipSharpException(Summary);
 

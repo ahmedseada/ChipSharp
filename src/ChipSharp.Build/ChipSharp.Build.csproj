@@ -3,6 +3,7 @@
        onto a board, with the target's flasher -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Backend.C\ChipSharp.Backend.C.csproj" />
+    <ProjectReference Include="..\ChipSharp.Backend.Padauk\ChipSharp.Backend.Padauk.csproj" />
     <ProjectReference Include="..\ChipSharp.Backend.Llvm\ChipSharp.Backend.Llvm.csproj" />
     <ProjectReference Include="..\ChipSharp.Backend.Vm\ChipSharp.Backend.Vm.csproj" />
     <ProjectReference Include="..\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
@@ -54,5 +55,6 @@
     <ProjectReference Include="..\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
     <ProjectReference Include="..\ChipSharp.Toolchain.EspIdf\ChipSharp.Toolchain.EspIdf.csproj" />
     <ProjectReference Include="..\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
+    <ProjectReference Include="..\ChipSharp.Toolchain.Padauk\ChipSharp.Toolchain.Padauk.csproj" />
   </ItemGroup>
 </Project>

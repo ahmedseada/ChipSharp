@@ -4,6 +4,8 @@
 // rows: Scd4x Sgp30 Ens160 Mlx90614 Veml7700 Ltr390 Mpu9250 Bno055 over Calls: pico uno esp32s3-devkitc nrf52840-supermini
 // rows: Pcf8575 Mcp4725 over WriteAndRead: pico uno esp32s3-devkitc nrf52840-supermini
 // rows: Mpr121 over Calls: pico uno esp32s3-devkitc nrf52840-supermini
+// held: Max30102HeartBeat pico: | `Max30102` and `HeartBeat` | #
+// held: Max30102HeartBeat uno: | `Max30102` and `HeartBeat` | ... | #
 //
 // I2C parts: each opened, read once (or in a loop, when it measures by itself) and what it gives printed.
 

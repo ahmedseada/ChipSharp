@@ -37,7 +37,8 @@
   // to SCK, a 10 uF capacitor from its RESET to GND), or a USBASP (--programmer usbasp: ChipSharp's own usbasp, no port).
   // The chip's own clock
   // during ISP is the fuses' (1 MHz new): both programmers clock it slowly enough (ArduinoISP 1 MHz / 6, the USBASP at
-  // 93.75 kHz). The flash is erased first (no -D); the fuses are never written. No bootloader: the program has the whole
+  // 93.75 kHz). The flash is erased first (no -D); chipsharp flash never writes a fuse (chipsharp fuses does: "fuses"
+  // below). No bootloader: the program has the whole
   // 32 KB (the factory high fuse 0xD9 has BOOTRST unprogrammed, the reset at 0: DS Table 31-6)
   // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
   "flasher": "avr-serial",
@@ -56,5 +57,9 @@
   "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true },
   // the ISP lines' pins on the DIP-28 (DS Figure 5-1; DS 31.8: RESET held low, MOSI PB3, MISO PB4, SCK PB5, Table 31-15;
   // VCC and AVCC, Figure 31-6), for the wiring a failed ISP flash tells (src/ChipSharp.Flasher.Avrdude/IspPins.cs)
-  "isp": { "reset": 1, "mosi": 17, "miso": 18, "sck": 19, "vcc": [7, 20], "gnd": [8, 22] }
+  "isp": { "reset": 1, "mosi": 17, "miso": 18, "sck": 19, "vcc": [7, 20], "gnd": [8, 22] },
+  // the fuses chipsharp fuses writes (atmega328p.json's "fuseFields"): the factory's, as the chip comes (the internal
+  // RC oscillator, CKDIV8 programmed: the runtime sets the prescaler to 1), so that it brings back a chip moved to a
+  // crystal (with the crystal still in place while it does)
+  "fuses": { "clock": "rc-8mhz", "ckdiv8": true }
 }

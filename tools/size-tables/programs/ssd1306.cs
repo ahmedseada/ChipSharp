@@ -1,6 +1,8 @@
 // page: docs/components/displays.md
 // counts: flash
 // rows: Text Picture over I2cWrite: pico uno ch32v003-evt esp32c5-devkitc esp32-devkitc esp32s3-devkitc
+// held: Text pico: | text (`Open` ... | #
+// held: Text uno: | text (`Open` ... | ... | #
 //
 // The SSD1306 OLED with text, and with a picture. The programs of DisplaySizeTests.
 

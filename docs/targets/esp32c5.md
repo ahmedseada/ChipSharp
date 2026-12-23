@@ -248,7 +248,7 @@ pins the board leaves a program (the board's own LED is a WS2812, not a pin to s
 | `esp32c5-classes` | A two-lane traffic light (6 LEDs, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 14.0 KB, 15.3 KB + heap |
 | `esp32c5-lcd-traffic-light` | The `PicoTrafficLightLcd` traffic light as it is (only pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; same console and LCD text as on the Pico | 20.8 KB, 22.2 KB + heap |
 | `esp32c5-servo` | A servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz | 7.3 KB, 7.6 KB |
-| `esp32c5-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 25.3 KB, 25.7 KB + heap |
+| `esp32c5-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 25.2 KB, 25.6 KB + heap |
 | `esp32c5-adc-pwm` | A potentiometer on GPIO 1 (ADC1) sets an LED's brightness on GPIO 4 (PWM at 1 kHz); each 0.1 V on the console | 13.6 KB, 13.9 KB |
 | `esp32c5-spi-shift-register` | A 74HC595 on SPI (SCK 8, data 9, latch 10) counts 0-9 on a 7-segment digit | 5.7 KB, 6.0 KB |
 | `esp32c5-storage` | A boot count kept in the flash with `Settings`, printed every 2 s | 10.2 KB, 10.7 KB |

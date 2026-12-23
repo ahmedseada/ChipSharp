@@ -126,7 +126,7 @@ tried on a real board · 🏠 the PC itself
       - 🟡 `nano` [Arduino Nano](docs/targets/nano.md): the Uno's chip, plus A6 and A7; most examples ran on a real Nano
       - 🟡 `nano-old-bootloader` Arduino Nano with the old bootloader, as many clones have
       - 🧪 `atmega328p-bare` [the chip on its own](docs/targets/atmega328p.md) at 8 MHz (internal oscillator), flashed through a USBASP or an Uno as ISP
-      - 🧪 `atmega328p-bare-16mhz` the chip on its own with a 16 MHz crystal (low fuse written once by hand)
+      - 🧪 `atmega328p-bare-16mhz` the chip on its own with a 16 MHz crystal (its fuses written once by `chipsharp fuses`)
     - 🧪 `promicro` Pro Micro 5 V / 16 MHz ([ATmega32U4](docs/targets/atmega32u4.md)): the console on the chip's own USB
     - [ATtiny85](docs/targets/attiny85.md): 8 KB of flash, 512 bytes of RAM, the console sent bit by bit on a pin
       - 🧪 `attiny85` the chip on its own at 8 MHz, flashed through an Arduino Uno as ISP or a USBASP
@@ -148,8 +148,12 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input; its Wi-Fi radio is not driven
   - **x86-64**
     - 🏠 `host` your PC: a small Windows x64 program, checked against .NET
+- **`padauk`**: ChipSharp's own Padauk code generator, assembler and linker, no SDCC: the flash chips' default (PFS154,
+  PFS172, PFS122, PFS173), opt-in on the one-time programmable ones (`--backend own`); recursion and floats through C and
+  SDCC for now ([Two back ends](docs/targets/pfs154.md#two-back-ends))
 - **`c`**: C, compiled by [SDCC](docs/targets/pfs154-stm8s103.md) or by clang
-  - **Padauk** (PDK13, PDK14, PDK15), one runtime and one set of examples (`examples/padauk-*`) for eight chips
+  - **Padauk** (PDK13, PDK14, PDK15), one runtime and one set of examples (`examples/padauk-*`) for eight chips; the
+    PMS chips' default, the flash chips' with `--backend sdcc`
     - 🧪 `pfs154-bare` the [PFS154](docs/targets/pfs154.md) on its own: 2K words of flash, 128 bytes of RAM, a console sent bit by bit on PA7
     - 🧪 `pfs172-bare` the [PFS172](docs/targets/pfs172.md) on its own: the PFS154's peer with its own pinout; discontinued
     - 🧪 `pfs122-bare` the [PFS122](docs/targets/pfs122.md) on its own: the PFS172's replacement
@@ -374,7 +378,9 @@ C# --Roslyn--> IL --ChipSharp--> TIR
                                   |              +--> .hex (AVR boards)
                                   |              +--> the .elf itself (STM32 boards)
                                   |
-                                  +--C--SDCC--> .hex (Padauk PFS154, STM8S103)
+                                  +--padauk--> .hex (Padauk PFS154, PFS173: ChipSharp's own, no SDCC)
+                                  |
+                                  +--C--SDCC--> .hex (Padauk PMS150C and the OTP chips, STM8S103)
                                      \--clang--> .exe (the PC, host-c)
 ```
 

@@ -3,6 +3,8 @@
 // rows: Ds1302Clock Ds1307Clock: uno
 // rows: Ds1307 Ds1307All Ds3231 Ds3231All Ds3231NoDate over I2cCalls: uno pico
 // rows: Pcf8563 over PrintingI2cCalls: uno pico
+// held: Ds3231All uno: | Every member but `Celsius` ... | #
+// held: Ds3231All pico: | Every member but `Celsius` ... | ... | #
 //
 // The clock chips: opened and read, every member, and a program that starts the chip's own clock from one.
 

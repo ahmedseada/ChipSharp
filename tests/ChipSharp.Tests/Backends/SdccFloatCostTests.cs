@@ -159,11 +159,13 @@ public sealed class SdccFloatCostTests(ITestOutputHelper output) : IDisposable
 
         foreach (var target in new[] { "pfs154-bare", "pfs154-sdcc-floats" })
         {
+            // the SDCC route's floats (the own back end, the PFS154's default, refuses float for now)
             var failure = Assert.Throws<ChipSharpException>(() => ChipSharpBuilder.Build(dll, new BuildOptions
             {
                 Target = target,
                 TargetsFolder = targets,
                 OutputFolder = Path.Combine(folder, target),
+                Backend = PadaukBackends.Sdcc,
             }));
             output.WriteLine($"{target}: {failure.Message}");
             Assert.StartsWith($"Sum does not fit in target '{target}': its variables (", failure.Message, StringComparison.Ordinal);

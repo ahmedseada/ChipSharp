@@ -2,6 +2,8 @@
 // counts: flash
 // rows: DmxSender DmxReceiver LinCommander LinResponder: uno pico esp32s3-devkitc nrf52840-supermini
 // rows: DmxSendOnly: stm8s103-board
+// held: DmxSender uno: | `DmxSender` | # KB
+// held: DmxSender pico: | `DmxSender` | ... | # KB
 //
 // DMX512 and LIN: a sender of 256 slots, a lamp of 8, a commander that sends and asks, a responder that answers and takes.
 

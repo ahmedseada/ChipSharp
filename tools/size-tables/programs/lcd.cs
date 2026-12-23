@@ -3,6 +3,8 @@
 // rows: Lcd over I2cWrite: pico uno
 // rows: LcdPins: uno pico nrf52840-supermini ch32v003-evt stm8s103-board esp32s3-devkitc
 // rows: Blink: uno pico
+// held: Lcd pico: It costs about # KB of flash and 8 bytes of RAM on the Pico
+// held: Lcd uno: of RAM on the Pico, # KB and 50 bytes on the Uno
 //
 // The HD44780 display: on an I2C backpack; on six pins, a 20x4 with two lines, a text and a number; and a blink beside it.
 

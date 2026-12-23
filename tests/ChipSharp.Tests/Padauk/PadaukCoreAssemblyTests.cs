@@ -186,8 +186,9 @@ public sealed partial class PadaukCoreAssemblyTests(ITestOutputHelper output) : 
             ? PadaukCoreBuild.Compile("class Program { static void Main() { } }", "Empty", Path.Combine(_scratch, "compiled"))
             : await PadaukCoreBuild.ExampleDll(program);
 
+        // SDCC's route, which these images record: the flash chips build with ChipSharp's own back end by default now
         var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", board, "-o", Path.Combine(_scratch, board),
-            "--no-cache");
+            "--no-cache", "--backend", "sdcc");
 
         if (expected.StartsWith("error: ", StringComparison.Ordinal))
         {
