@@ -182,7 +182,8 @@ void *memset(void *destination, int value, size_t count)
 #else
 
 // Four words at a time from 16 bytes on, which takes half the time of one by one from about 128 bytes on. Most copies are
-// small, so those come first: the tests below are in the order that keeps 1 to 15 bytes as fast as a plain loop has them.
+// small, so those come first: the tests below are in the order that keeps 1 to 15 bytes as fast as a plain loop has them
+// (with the ESP32-CAM's flag above, 1 or 2 cycles slower).
 #define OFTEN(condition) __builtin_expect(condition, 1)
 #define RARELY(condition) __builtin_expect(condition, 0)
 
