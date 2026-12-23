@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Setup;
@@ -18,7 +19,8 @@ namespace ChipSharp.Tests.Pico;
 /// LED, GPIO 0-29 for every pin and pin event), the check (GPIO 30 and 31 refused word for word, GPIO 23, 24, 25 and 29
 /// a program's, the USB classes sent to the -usb board and taken there), the builds (pico-blink's .uf2 the Pico's, the
 /// report out of 16384 KB, boot2 the Pico's with a valid CRC), Storage to the end of the 16 MB, the blink and the USB
-/// console in rp2040js, and setup's tools. Never on a real board.
+/// console in rp2040js, the USB prompt example (rp2040-w25q128-usb-serial) as its README builds and runs it, and setup's
+/// tools. Never on a real board.
 /// </summary>
 public sealed class Rp2040W25q128Tests : IDisposable
 {
@@ -277,6 +279,64 @@ public sealed class Rp2040W25q128Tests : IDisposable
         Assert.Equal(["low", "high", "low", "high"], toggles.Select(change => change.State));
         Assert.InRange(toggles[2].Milliseconds, 500, 500.1);
         Assert.InRange(toggles[3].Milliseconds, 1000, 1000.1);
+    }
+
+    /// <summary>
+    /// rp2040-w25q128-usb-serial (wave 7), built for the -usb board as its README says, to the size it gives; its README
+    /// on the 1200-baud touch and BOOTSEL; and its simulator command, chipsim's before rp2040js's: the board enumerates as
+    /// ChipSharp RP2040, the port opens, and Enter, on and status typed over USB get the list, LED on (GPIO 25 high) and
+    /// the count.
+    /// </summary>
+    [SimulatorFact]
+    public async Task The_usb_serial_prompt_builds_as_its_README_says_and_answers_over_the_USB_port()
+    {
+        const string Example = "rp2040-w25q128-usb-serial";
+        var readme = File.ReadAllText(Path.Combine(Repository.Examples, Example, "README.md")).ReplaceLineEndings("\n");
+        var dll = await ExampleProjects.DotnetBuildAsync(ExampleProjects.Project(Example), Path.Combine(_scratch, "usb-serial"));
+        Assert.Contains(@"chipsharp build bin\Release\net10.0\Rp2040W25q128UsbSerial.dll -t rp2040-w25q128-usb" + "\n", readme,
+            StringComparison.Ordinal);
+        Assert.Contains(@"chipsharp flash bin\Release\net10.0\Rp2040W25q128UsbSerial.dll -t rp2040-w25q128-usb" + "\n", readme,
+            StringComparison.Ordinal);
+        Assert.Contains("1200 baud", readme, StringComparison.Ordinal);
+        Assert.Contains("BOOTSEL", readme, StringComparison.Ordinal);
+        Assert.Contains("**Not yet tried on a real board**", readme, StringComparison.Ordinal);
+
+        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", UsbBoard, "-o", Path.Combine(_scratch, UsbBoard));
+
+        Assert.True(exitCode == 0, error);
+        var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, lines.Length);
+        Assert.Equal("Rp2040W25q128UsbSerial.uf2", Path.GetFileName(lines[0]));
+        Assert.True(readme.Contains($"`{lines[1]}`", StringComparison.Ordinal), $"the README does not give the size the build printed: `{lines[1]}`");
+
+        const string Options = @"--ms 700 --usb-send ""\r@300ms"" --usb-send ""on\r@400ms"" --usb-send ""status\r@500ms""";
+        var chipsim = readme.Split('\n').ToList().IndexOf(
+            @"chipsim rp2040 chipsharp-output\rp2040-w25q128-usb\Rp2040W25q128UsbSerial.uf2 " + Options);
+        var node = readme.Split('\n').ToList().IndexOf(
+            @"node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\rp2040-w25q128-usb\Rp2040W25q128UsbSerial.uf2 " + Options);
+        Assert.True(chipsim >= 0 && node > chipsim, "the README runs it in chipsim, then in rp2040js, with the same options");
+
+        var run = await Rp2040Simulator.RunAsync(lines[0], 700, "--usb-send", @"\r@300ms", "--usb-send", @"on\r@400ms",
+            "--usb-send", @"status\r@500ms");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        var usb = run.Output.Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 16 && line[16..].StartsWith(
+            "USB", StringComparison.Ordinal)).Select(line => line[16..]).ToList();
+        Assert.Contains("USB strings: manufacturer \"ChipSharp\", product \"ChipSharp RP2040\"", usb);
+        Assert.Contains("USB port opened: 115200 baud, DTR on", usb);
+        // what the console wrote: the list after the first Enter (the prompt before it was dropped: the port was not open)
+        Assert.Equal(
+            [
+                "USB: ", "USB: ChipSharp on an RP2040 board, over USB. Commands: on, off, status", "USB: > on", "USB: LED on",
+                "USB: > status", "USB: LED on, 2 commands", "USB: >  (no line ending)",
+            ],
+            usb.Where(line => line.StartsWith("USB: ", StringComparison.Ordinal)));
+        var text = Regex.Replace(readme, @"\s+", " ");
+        Assert.Contains("`USB strings: manufacturer \"ChipSharp\", product \"ChipSharp RP2040\"`", text, StringComparison.Ordinal);
+        Assert.Contains("`> status`, `LED on, 2 commands`", text, StringComparison.Ordinal);
+        var led = run.Pins.Where(change => change.Pin == 25 && change.State is "high" or "low").ToList();
+        Assert.Equal(["low", "high"], led.Select(change => change.State));
+        Assert.InRange(led[1].Milliseconds, 400, 400.1);
     }
 
     [Theory]
