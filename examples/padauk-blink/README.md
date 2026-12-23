@@ -69,6 +69,10 @@ It prints PA4's changes: `PA4 high` within the first half millisecond, then low 
 Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables: each board keeps 48
 bytes more for the stack (the PMS150C and PMS150G 36). Each runs in chipsim; none has been tried on a real chip yet.
 
+The PFS chips' rows are ChipSharp's own back end's, their default; the PMS chips' are SDCC's, theirs. `--backend sdcc`
+or `--backend own` builds the other way ([Two back ends](../../docs/targets/pfs154.md#two-back-ends)); with the own back
+end the stack is the build's bound, which the RAM the variables leave must hold, not the 48 or 36 bytes above.
+
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
 | [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 232 of 2016 words | 9 of 128 bytes | every package | runs in chipsim |

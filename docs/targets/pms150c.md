@@ -98,6 +98,67 @@ those lines while the chip is in the socket.
 | Console | `Console.Write` and `WriteLine` sent bit by bit on PA7 (see [The console](#the-console)) |
 | Not there | No UART, no `Console.Read`, no ADC, no heap, no `double`, no `Pin.PulseIn` |
 
+## Two back ends
+
+A Padauk program is built one of two ways ([the contracts](../contributing/padauk-backend.md)):
+
+- **own**: ChipSharp's own code generator, assembler and linker. No SDCC.
+- **sdcc**: through ChipSharp's C code generator and SDCC, as before.
+
+The PMS150C is one-time programmable, so it keeps **SDCC** as its default: a part written once cannot be written again,
+and the own back end has not yet run on a real chip. Build with the own back end by asking for it, `chipsharp build ...
+-t pms150c-bare --backend own`, or in a board file of your own (`"padauk": { "backend": "own" }`). `chipsharp flash`
+runs either image in chipsim for a second before it writes the chip, as before.
+
+```
+chipsharp build bin\Release\net10.0\PadaukBlink.dll -t pms150c-bare
+chipsharp build bin\Release\net10.0\PadaukBlink.dll -t pms150c-bare --backend own
+```
+
+What each takes. In each cell, the program memory, then the variables' RAM. The stack comes on top of the variables:
+with own, the build's bound (24 to 46 bytes for these examples); with SDCC, the room `link.stack` keeps (36 bytes on
+the PDK13, 48 on the PDK14 and PDK15). The table was measured on 2026-12-23; the bold column is the PFS154's and the
+PFS173's default.
+
+| Example | PMS150C own | PMS150C SDCC | PFS154 own | PFS154 SDCC | PFS173 own | PFS173 SDCC |
+|---|---|---|---|---|---|---|
+| `padauk-blink` | 212 words, 9 B | 247 words, 9 B | **232 words, 9 B** | 266 words, 9 B | **242 words, 9 B** | 276 words, 9 B |
+| `padauk-button` | 323 words, 12 B | 362 words, 12 B | **387 words, 12 B** | 425 words, 12 B | **397 words, 12 B** | 435 words, 12 B |
+| `padauk-hello` (2 MHz) | 401 words, 21 B | 434 words, 21 B | **391 words, 21 B** | 423 words, 21 B | **393 words, 21 B** | 425 words, 21 B |
+| `padauk-pwm-fade` | 701 words, 29 B | does not fit (RAM) | **786 words, 31 B** | 868 words, 47 B | **788 words, 31 B** | 870 words, 47 B |
+| `padauk-timer-blink` | does not fit (RAM, 2 B over) | 585 words, 23 B | **566 words, 23 B** | 602 words, 23 B | **576 words, 23 B** | 612 words, 23 B |
+| `padauk-traffic-light` | does not fit (1223 words) | does not fit (1364 words) | **1285 words, 51 B** | 1423 words, 72 B | **1295 words, 51 B** | 1433 words, 72 B |
+
+**Where own does better:**
+
+- **RAM:** its functions share their cells when they can never run at the same time. With SDCC, each function keeps
+  its own cells.
+- **Program memory:** values are only as wide as they need to be (a pin is 1 byte, not 4), and the arithmetic helpers
+  are its own. The program memory is 8 to 13% smaller.
+- **Fit:** `padauk-pwm-fade` fits the PMS150C with own, and not with SDCC.
+- **The shared samples** (`samples/*.cs`):
+  - on the PFS154, own builds 10 and SDCC 6;
+  - on the PFS173, own builds 13 and SDCC 11;
+  - every one own builds prints exactly what .NET prints, in chipsim (`PadaukBackendParityTests`).
+
+**What own does not build yet:**
+
+- **Recursion and floats.** `chipsharp check` says so, naming `--backend sdcc`, which builds both. Fibonacci and
+  FactorialLong are recursive, so only SDCC builds them.
+- **`padauk-timer-blink` on the PMS150C.** It needs its 23 bytes of variables and its stack's bound of 42 bytes:
+  66 bytes, 2 more than the chip has. SDCC's build fits there only because it keeps 36 bytes for the stack. chipsim saw
+  this program go 36 bytes deep at worst, so that leaves no margin, and SDCC's build relies on its stack check that
+  runs.
+
+**The stack: proven with own, checked as it runs with SDCC.**
+
+- **With own,** no program recurses, so the stack holds only return addresses and what the interrupt saves. The build
+  finds its deepest point from the program's words and checks that the variables leave room for it: a program that
+  could overflow does not build.
+- **In chipsim,** every example's worst case stays within that bound, and equals it where an interrupt came
+  (`padauk-button` 38 of 38, `padauk-traffic-light` 46 of 46).
+- **The SDCC route keeps its run-time check** of a recursive function's stack, as before.
+
 ## Build, simulate and flash
 
 The board is `pms150c-bare`: the chip on its own, at 2 MHz (the IHRC / 8), an LED on PA4. `pms150c-bare-8mhz` is the
@@ -141,16 +202,19 @@ driven (the button pressed, the timer event coming while a pin is written):
 
 ```
 chipsim pms150c chipsharp-output\pms150c-bare\PadaukTimerBlink.hex --ms 3000 --stack
-[  3000.001 ms] stack: 30 bytes at its deepest (SP 0x18 to 0x36), 38 at worst (20 for the interrupt on 0x2a, the deepest with interrupts on), 2 of 64 bytes of RAM left at worst; 145 interrupts
+[  3000.001 ms] stack: 30 bytes at its deepest (SP 0x18 to 0x36), 38 at worst (20 for the interrupt on 0x2a, the deepest
+with interrupts on), 2 of 64 bytes of RAM left at worst; 145 interrupts
 ```
 
 36 is a heuristic for a new program: a program whose stack goes deeper than its variables leave runs on with its stack
-in thin air on the chip, and chipsim stops it ("the stack has grown past the end of RAM"), which is why `chipsharp flash`
+in thin air on the chip, and chipsim stops it ("the stack has grown past the end of RAM"), which is why `chipsharp
+flash`
 runs it there first. Keep the timer event's handler and the calls under it short, and measure with `--stack`.
 
 ## The console
 
-`Console.Write` and `Console.WriteLine` work on the PMS150C as on the other Padauk chips ([PMS171B](pms171b.md#the-console)
+`Console.Write` and `Console.WriteLine` work on the PMS150C as on the other Padauk chips
+([PMS171B](pms171b.md#the-console)
 says more): text, chars, ints, uints and bools, 8N1 on **PA7**, 57600 baud on `pms150c-bare` and 115200 on
 `pms150c-bare-8mhz`, a `U` first for easypdkprog's run mode.
 
@@ -193,7 +257,8 @@ with `Timing.DelayMicroseconds`) takes about 19 bytes and fits.
 
 ## The PMS150C in chipsim
 
-`chipsim pms150c` is chipsim's Padauk chip with the PMS150C's model (`src/ChipSharp.Simulators/Pdk14/Models/Pms150cModel.cs`):
+`chipsim pms150c` is chipsim's Padauk chip with the PMS150C's model
+(`src/ChipSharp.Simulators/Pdk14/Models/Pms150cModel.cs`):
 the PDK13 core, 1K words, 64 bytes, the registers at the PMS150C's addresses (held to `targets/chip/pms150c.json` by the
 tests), PA5 open drain, no port B (`--input PB0=high` is an error that lists the pins), TM2's outputs on PA3 and PA4,
 the ILRC at about 59 kHz (16 MHz / 271). The comparator is registers only.

@@ -9,6 +9,27 @@ For contributors. Padauk programs can be built two ways:
 This page fixes what the pieces of `own` agree on, so that they can be written apart. The study behind the choice
 (an LLVM target, an own generator, or something in between) is summed up at the end.
 
+## Status (2026-12-23)
+
+**Built and the flash chips' default.** The pieces below are in, written apart against this page and then merged:
+
+- `ChipSharp.Isa.Padauk`;
+- `ChipSharp.Toolchain.Padauk`, the assembler, the linker and `PdkStackBound`;
+- `ChipSharp.Backend.Padauk`;
+- the runtime's assembly files.
+
+**How it is proven** (each class below is in `tests/ChipSharp.Tests/Padauk/`):
+
+- **The assembler:** it gives sdaspdk's words for every runtime file on the three cores (`PdkAssemblerOracleTests`).
+- **Every TIR operation,** at 8, 16, 32 and 64 bits, against .NET (`PadaukOperationTests`).
+- **The six examples** behave as their SDCC builds do in chipsim (`PadaukCodeGeneratorTests`).
+- **23 samples,** on the PFS154 and the PFS173, print exactly what .NET prints (`PadaukBackendParityTests`).
+- **The stack's bound** is never passed by chipsim's worst case, and equals it where an interrupt came.
+- **The PFS154's conformance cases** run with the own back end.
+- **The SDCC route's images** are unchanged.
+
+What each back end takes on a chip of each core is in [Two back ends](../targets/pfs154.md#two-back-ends).
+
 ## The pieces and their names
 
 | Piece | Project | Name a target gives it | What it does |
@@ -222,14 +243,15 @@ are never linked; a program that calls no helper has none.
 - **Calls between the program's functions:** the caller writes the arguments into the callee's parameter cells.
   Results come back in `a`, or in the callee's result cells.
 - **Constants in ROM:** tables of `ret k`; on the PDK15, `ldtabl` and `ldtabh`.
-- **Initial values:** GSINIT code writes the fields' starting values. The startup clears the rest of RAM first.
+- **Initial values:** GSINIT code writes the fields' starting values. The startup first clears the variables, from 2 to
+  `__cs_stack_start`, as SDCC's start-up does; the stack needs no clearing.
 
 ## The runtime's new files (toolchain `"padauk"` only)
 
 - **The startup**, replacing `pdk14_startup.c` and `padauk_startup.c`:
   - the RESET area;
   - `sp` from `__cs_stack_start`;
-  - clearing RAM;
+  - clearing the variables (not the stack);
   - the IHRC trim and `CLKMD`, easypdkprog's calibration marker, `ROP`, T16 at 1 µs and `PADIER`, as
     `padauk_startup.c` does them;
   - interrupts on;

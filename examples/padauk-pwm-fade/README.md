@@ -60,6 +60,11 @@ Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the progr
 bytes more for the stack (the PMS150C and PMS150G 36). The six that fit run in chipsim; none has been tried on a real
 chip yet.
 
+The PFS chips' rows are ChipSharp's own back end's, their default; the PMS chips' are SDCC's, theirs. `--backend sdcc`
+or `--backend own` builds the other way ([Two back ends](../../docs/targets/pfs154.md#two-back-ends)); with the own back
+end the stack is the build's bound, which the RAM the variables leave must hold, not the 48 or 36 bytes above. With
+`--backend own` it fits the PMS150C and PMS150G too: 701 words, 29 bytes of RAM, and a 34-byte stack.
+
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
 | [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 786 of 2016 words | 31 of 128 bytes | every package | runs in chipsim |
