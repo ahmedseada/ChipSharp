@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\Esp32CamSdCard.dll -t esp32-cam
 chipsharp flash bin\Release\net10.0\Esp32CamSdCard.dll -t esp32-cam
 ```
 
-It takes **34.2 KB** of IRAM, where the code runs, and **5.2 KB** of DRAM (`build` says `iram 34.2 KB of 128 KB (26.7%), dram 5.2 KB of 192 KB (stack 16 KB reserved)`), and no heap, so it does not need the board's PSRAM. `build` warns of GPIO 2, 4, 12 and 15: what it says is what the points above and the table below are about. Flashing the board through its ESP32-CAM-MB, and what to do when `flash` cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
+It takes **32.6 KB** of IRAM, where the code runs, and **5.2 KB** of DRAM (`build` says `iram 32.6 KB of 128 KB (25.5%), dram 5.2 KB of 192 KB (stack 16 KB reserved)`), and no heap, so it does not need the board's PSRAM. `build` warns of GPIO 2, 4, 12 and 15: what it says is what the points above and the table below are about. Flashing the board through its ESP32-CAM-MB, and what to do when `flash` cannot connect, is in [esp32cam-blink](../esp32cam-blink/README.md#build-flash-simulate).
 
 Then open the MB's serial port in any terminal at **115200 baud**, 8 data bits, no parity, 1 stop bit. This is what it should print, with your card's size and files:
 

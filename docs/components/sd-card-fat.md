@@ -344,7 +344,7 @@ Of RAM it takes no variable of its own: one byte of the library's (`BitConverter
 reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32-S3, whose images load everything into
 RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
 the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
-(`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.9 KB on the Pico; the same program does not fit the Uno
+(`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.5 KB on the Pico; the same program does not fit the Uno
 (33.3 KB of 31.5; 29.1 KB without its console lines) nor the CH32V003 (21.1 KB of 16).
 
 **How far it is proven:** on .NET, against 19 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made

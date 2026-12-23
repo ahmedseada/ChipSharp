@@ -27,7 +27,7 @@ chipsharp build bin\Release\net10.0\BlackPillLcdClock.dll -t blackpill-f411
 chipsharp flash bin\Release\net10.0\BlackPillLcdClock.dll -t blackpill-f411
 ```
 
-`build` writes `chipsharp-output\blackpill-f411\BlackPillLcdClock.elf` and says what it takes: **28.9 KB** of flash and **280 bytes** of SRAM, besides the heap's 96 KB. `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK V2 (a clone will do) on the board's 4-pin SWD header (3.3 V, SWDIO, SWCLK and GND, each to the ST-LINK's pin of that name), checks it, and resets the chip, which runs the program; [the Black Pill's page](../../docs/targets/blackpill.md) says how to set the ST-LINK up.
+`build` writes `chipsharp-output\blackpill-f411\BlackPillLcdClock.elf` and says what it takes: **28.8 KB** of flash and **280 bytes** of SRAM, besides the heap's 96 KB. `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK V2 (a clone will do) on the board's 4-pin SWD header (3.3 V, SWDIO, SWCLK and GND, each to the ST-LINK's pin of that name), checks it, and resets the chip, which runs the program; [the Black Pill's page](../../docs/targets/blackpill.md) says how to set the ST-LINK up.
 
 ## In Renode
 

@@ -175,7 +175,7 @@ Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one pe
 | A servo (`Pwm.Output` at 50 Hz, `PulseMicroseconds`) | 8.0 KB | 1.7 KB |
 | The I2C LCD (`Lcd.Line`, `Lcd.Write` of a number) | 8.3 KB | 1.7 KB |
 | The DS1307 read, its seconds printed | 9.3 KB | 2.0 KB |
-| `esp32c5-lcd-clock`, built for the DevKitC unchanged | 32.6 KB | 4.6 KB + 256 KB heap |
+| `esp32c5-lcd-clock`, built for the DevKitC unchanged | 32.5 KB | 4.5 KB + 256 KB heap |
 
 **How it was proved.** In chipsim's `esp32`, which models the ESP32's UART1 and UART2, LEDC, I2C, SPI2 and SPI3 and SAR
 ADC and the GPIO matrix's peripheral signals (`src/ChipSharp.Simulators/Esp32`): the conformance suite's peripheral and
@@ -268,7 +268,7 @@ so three of its segments go on 2 and 12 (strapping pins pulled down at reset, wh
 | `esp32-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 25-27, a heartbeat on GPIO 23 from the timer event, a pedestrian button on GPIO 19), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.4 KB, 816 bytes |
 | `esp32-servo` | A servo on GPIO 18 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC); a step takes two PWM periods, as a duty waits until the one before is taken | 9.6 KB, 1.9 KB |
 | `esp32-dac-triangle` | A triangle wave on GPIO 25 (DAC1) with `Dac.Write`: 0 V to 3.3 V and back, a step every 2 ms, the cycles counted on the console | 6.2 KB, 1.2 KB |
-| `esp32-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 21, SCL 22) show the date and the time, with `DateTime` | 32.6 KB, 4.6 KB + heap |
+| `esp32-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 21, SCL 22) show the date and the time, with `DateTime` | 32.5 KB, 4.5 KB + heap |
 | `esp32-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 21 and 22), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 27.4 KB, 6.7 KB + heap |
 | `esp32-adc-pwm` | A potentiometer on GPIO 32 (ADC1) sets the brightness of the LED on GPIO 23 (`Pwm.Duty` at 1 kHz) and prints each change of 0.1 V (`Adc.Volts`); `pico-adc-pwm` with the ESP32's pins | 17.0 KB, 2.2 KB |
 | `esp32-spi-shift-register` | A 74HC595 on SPI3 (SCK 18, MOSI 23, the latch on 19) counts 0 to 9 on a 7-segment digit; `pico-spi-shift-register` with the ESP32's pins | 7.5 KB, 1.8 KB |

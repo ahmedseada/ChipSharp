@@ -207,7 +207,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 | A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 10.1 KB | 48; 98 bytes |
 | The time from a `Ds1307` into `Clock.Start` | 5.5 KB | 42 bytes |
 | The traffic light with an LCD, a 7-segment display and a button (`examples/uno-traffic-light`) | 13.0 KB | 136 bytes |
-| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 24.0 KB | 96 bytes |
+| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 23.7 KB | 96 bytes |
 | One WS2812 LED through `Bitstream` (the [snippet](../hardware/bitstream.md)); a ring of 16 through `Ws2812Pin` (`examples/uno-ws2812-ring`) | 3.4 KB; 5.6 KB | 78; 78 bytes |
 | The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.3, 2.7, 5.1 and 7.7 KB | 20, 32, 67 and 68 bytes |
 | The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.7, 17.3 and 22.4 KB | 70, 20 and 23 bytes |
@@ -373,7 +373,7 @@ ran on a real Uno; `uno-pwm-fade` and `uno-storage` have not been tried on one y
 | `uno-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges); `Pin.Input(2, Pull.Up)` turns D2's pull-up on, so the button needs no resistor | 1.6 KB, 26 bytes of RAM |
 | `uno-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back (`Uart.Available`, `ReadByte`, `WriteByte`); in Wokwi, the serial monitor under the Uno | 5.0 KB, 134 bytes of RAM |
 | `uno-traffic-light` | The Pico traffic light with an LCD brought to the Uno, with no heap: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11, `SevenSegment`), a 16x2 LCD on I2C (`Road 1   turn 8s`, `green         4s`), a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
-| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 24.0 KB, 96 bytes of RAM |
+| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 23.7 KB, 96 bytes of RAM |
 | `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 10.1 KB, 98 bytes of RAM |
 | `uno-pwm-fade` | An LED on D9 fades up and down, a second each way: `Pwm.Output(9, 1000)`, then `Pwm.PulseMicroseconds` 20 us longer or shorter every 20 ms (`examples/stm8-pwm-fade`'s fade); in Wokwi, an LED on D9 and the GND beside D13 | 6.9 KB, 48 bytes of RAM |
 | `uno-storage` | Counts the start-ups in the EEPROM with `Settings.GetInt` and `SetInt` and says `boot 1`, `boot 2`, ... on the console; the Uno resets when the serial monitor opens, so each opening counts one; in the simulators, `--eeprom-file` keeps the EEPROM from one run to the next | 14.8 KB, 578 bytes of RAM |

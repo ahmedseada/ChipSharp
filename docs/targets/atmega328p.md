@@ -244,7 +244,7 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 | `uno-serial` | a count on the console every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes | 5.0 KB, 134 bytes |
 | `uno-servo` | a servo on D9 follows a potentiometer on A0 | 10.1 KB, 98 bytes | 10.1 KB, 98 bytes |
 | `uno-traffic-light` | a traffic light (A0 to A2), a 7-segment countdown, a 16x2 LCD on I2C, a button on D2 | 13.0 KB, 136 bytes | 13.0 KB, 136 bytes |
-| `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 24.0 KB, 96 bytes | 24.0 KB, 96 bytes |
+| `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 23.7 KB, 96 bytes | 23.7 KB, 96 bytes |
 | `uno-pwm-fade` | an LED on D9 (pin 15) fades up and down, a second each way, PWM at 1 kHz | 6.9 KB, 48 bytes | 6.9 KB, 48 bytes |
 | `uno-storage` | the start-ups counted in the EEPROM (`Settings`), `boot 1`, `boot 2`, ... on the console; an ISP upload erases the EEPROM too, so the count starts again after each one | 14.8 KB, 578 bytes | 14.8 KB, 578 bytes |
 

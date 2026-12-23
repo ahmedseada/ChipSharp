@@ -30,7 +30,7 @@ chipsharp flash bin\Release\net10.0\H743LcdClock.dll -t weact-h743
 `build` writes `chipsharp-output\weact-h743\H743LcdClock.elf` and says what it takes, besides the heap's 864 KB in the AXI SRAM, SRAM1-SRAM3 and SRAM4:
 
 ```
-flash 28.3 KB of 2048 KB (1.4%), dtcm 332 bytes of 128 KB (stack 16 KB reserved), heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4: 864 KB in all
+flash 28.1 KB of 2048 KB (1.4%), dtcm 332 bytes of 128 KB (stack 16 KB reserved), heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4: 864 KB in all
 ```
 
 `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).

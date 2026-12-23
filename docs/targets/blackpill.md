@@ -244,7 +244,7 @@ blackpill-f411` (`-t blackpill-f411-usb` for `blackpill-usb-serial`) in their fo
 | `blackpill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
 | `blackpill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.9 KB, 100 bytes |
 | `blackpill-adc-pwm` | a knob on PA1 (ADC1) sets an LED's brightness on PA8 (TIM1's PWM) | 9.9 KB, 108 bytes |
-| `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.9 KB, 280 bytes + heap |
+| `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.8 KB, 280 bytes + heap |
 | `blackpill-spi-shift-register` | a 74HC595 on SPI1 counts 0 to 9 on a 7-segment digit | 6.7 KB, 64 bytes |
 | `blackpill-storage` | a boot count kept in the chip's flash (sectors 6 and 7) with Settings | 11.0 KB, 64 bytes |
 | `blackpill-usb-serial` | a command prompt on the board's own USB-C port (`-t blackpill-f411-usb`): on, off, status | 9.9 KB, 808 bytes |
