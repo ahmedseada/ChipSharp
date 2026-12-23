@@ -65,7 +65,7 @@ public sealed class AvrBigStructTests : IDisposable
         Assert.Contains("define internal %struct.S31 @P_Make31(i32 %p.k) ", uno, StringComparison.Ordinal);
         Assert.Contains("define internal i32 @P_Take31(%struct.S31 %p.x) ", uno, StringComparison.Ordinal);
         Assert.Contains("define internal void @P_Make32(ptr noalias %result, i32 %p.k) ", uno, StringComparison.Ordinal);
-        Assert.Contains("define internal i32 @P_Take32(ptr noalias %p.x) ", uno, StringComparison.Ordinal);
+        Assert.Contains("define internal i32 @P_Take32(ptr noalias readonly captures(none) %p.x) ", uno, StringComparison.Ordinal);
         Assert.Contains("define internal %struct.S32 @P_Make32(i32 %p.k) ", pico, StringComparison.Ordinal);
         Assert.Contains("define internal i32 @P_Take32(%struct.S32 %p.x) ", pico, StringComparison.Ordinal);
         Assert.DoesNotContain("noalias", pico, StringComparison.Ordinal);

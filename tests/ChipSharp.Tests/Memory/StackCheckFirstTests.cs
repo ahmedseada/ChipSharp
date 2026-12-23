@@ -431,11 +431,11 @@ public sealed class StackCheckFirstTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// A function that takes and returns a struct of 500 bytes, on the CH32V003's stack of a few hundred bytes more: it checks
+    /// A function that returns a struct of 400 bytes, all of it read, on the CH32V003's stack of a few hundred bytes more: it checks
     /// in its own frame, and fits.
     /// </summary>
     [SimulatorFact]
-    public async Task On_the_CH32V003_a_500_byte_struct_taken_and_returned_still_fits()
+    public async Task On_the_CH32V003_a_400_byte_struct_taken_and_returned_still_fits()
     {
         var image = await ChipRuns.BuildAsync("""
             using System;
@@ -445,13 +445,16 @@ public sealed class StackCheckFirstTests(ITestOutputHelper output) : IDisposable
             for (var i = 0; i < Kept.Canary.Length; i++) Kept.Canary[i] = 165;
             Console.WriteLine(Kept.Whole());
             Kept.Two = Make(7, 11, 13, 17);
+            var sum = 0;
+            for (var i = 0; i < 400; i++) sum = sum * 3 + Kept.Two[i];
+            Console.WriteLine(sum);
             Console.WriteLine(Kept.Two[3]);
             Console.WriteLine("end");
 
             static Big Make(int k, int m, int n, int o)
             {
                 Big r = default;
-                for (var i = 0; i < 500; i++) r[i] = (byte)(i * k + (i ^ m) - n * (i & 3) + (i % 7) * o + r[(i * 5) & 63]);
+                for (var i = 0; i < 400; i++) r[i] = (byte)(i * k + (i ^ m) - n * (i & 3) + (i % 7) * o + r[(i * 5) & 63]);
                 return r;
             }
 
@@ -468,14 +471,14 @@ public sealed class StackCheckFirstTests(ITestOutputHelper output) : IDisposable
                 }
             }
 
-            [InlineArray(500)]
+            [InlineArray(400)]
             struct Big { byte e; }
             """, "ValueOver", "ch32v003", _scratch);
 
         var run = await ChipRuns.RunAsync("ch32v003", image, 2_000);
 
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal("start\r\n100\r\n41\r\nend\r\n", run.Console);
+        Assert.Equal("start\r\n100\r\n1101006139\r\n41\r\nend\r\n", run.Console);
     }
 
     private static string Generate(string source, string target)

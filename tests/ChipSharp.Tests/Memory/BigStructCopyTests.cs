@@ -14,7 +14,7 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Memory;
 
 /// <summary>
-/// Structs of a kilobyte or more are bytes in memory, copied with memcpy and passed and returned by the address of a copy
+/// Structs of 128 bytes or more are bytes in memory, copied with memcpy and passed and returned by the address of a copy
 /// (LlvmMemoryValues): taken and returned, swapped, through a try block, a delegate, an interface and a list, they print on
 /// the simulated Pico and ESP32-C3, and on the PC, what .NET prints; Main, which copies them, stays out of chipsharp_entry in
 /// a program with a heap, and a struct too big for the Pico's stack in it says "Stack overflow."; Structs/Large at 2 KB
