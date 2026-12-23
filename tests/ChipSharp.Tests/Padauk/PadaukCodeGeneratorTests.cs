@@ -41,7 +41,9 @@ public sealed partial class PadaukCodeGeneratorTests(ITestOutputHelper output) :
         var source = "using System;\n" + File.ReadAllText(Path.Combine(Pico.Repository.Examples, example, "Program.cs"));
         var name = example.Replace("-", "", StringComparison.Ordinal);
         var module = PadaukOwnBuild.Translate(source, name, target, Path.Combine(_scratch, "own"));
-        var own = PadaukOwnBuild.Link(module, target, Path.Combine(_scratch, "own"), name);
+        var own = example == "padauk-hello"
+            ? PadaukOwnBuild.LinkText(module, target, Path.Combine(_scratch, "own"), name)
+            : PadaukOwnBuild.Link(module, target, Path.Combine(_scratch, "own"), name);
         var sdcc = PadaukOwnBuild.LinkSdcc(PadaukOwnBuild.Translate(source, name, target, Path.Combine(_scratch, "sdcc")),
             target, Path.Combine(_scratch, "sdcc"), name);
         output.WriteLine($"{example}: own {own.Words} words, {own.Ram} B; SDCC {sdcc.Words} words, {sdcc.Ram} B");

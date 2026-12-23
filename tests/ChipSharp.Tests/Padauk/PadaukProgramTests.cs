@@ -133,7 +133,9 @@ public sealed class PadaukProgramTests(ITestOutputHelper output) : IDisposable
         var source = program == "Calls" ? Calls : Data;
         var target = Targets.Load(board);
         var module = PadaukOwnBuild.Translate(source, program, target, _scratch);
-        var linked = PadaukOwnBuild.Link(module, target, _scratch, program);
+        var linked = program == "Data"
+            ? PadaukOwnBuild.LinkText(module, target, _scratch, program)
+            : PadaukOwnBuild.Link(module, target, _scratch, program);
         output.WriteLine(linked.ToString());
 
         // SDCC's build of the same program, for the sizes: it does not fit the PFS173 (324 and 588 bytes of RAM)
@@ -199,7 +201,7 @@ public sealed class PadaukProgramTests(ITestOutputHelper output) : IDisposable
                 }
             }
             """, "Shared", target, _scratch);
-        var linked = PadaukOwnBuild.Link(module, target, _scratch, "Shared");
+        var linked = PadaukOwnBuild.LinkText(module, target, _scratch, "Shared");
         output.WriteLine(linked.ToString());
 
         var run = Simulation.Run(new SimulationOptions

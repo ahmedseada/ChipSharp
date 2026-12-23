@@ -8,15 +8,16 @@ using ChipSharp.Ir;
 using ChipSharp.Runtime.Padauk;
 using ChipSharp.Tests.Sdcc;
 using ChipSharp.Tests.Support;
+using ChipSharp.Toolchain.Padauk;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
-/// Programs built with ChipSharp's own Padauk code generator (src/ChipSharp.Backend.Padauk) for the tests: its .s, the
-/// runtime's files and stand-ins for the arithmetic helpers (<see cref="StandInHelpers"/>), assembled and linked by
-/// SDCC's own sdaspdk and sdldpdk through the sdcc toolchain, which reads the same dialect. (The runtime's start-up and
-/// default stubs are C there, which SDCC compiles; the program's code is the generator's alone.)
+/// Programs built with ChipSharp's own Padauk code generator (src/ChipSharp.Backend.Padauk) for the tests: the own way
+/// (<see cref="Link"/>: the toolchain padauk and the runtime's assembly), or with SDCC's sdaspdk and sdldpdk, which read
+/// the same dialect (<see cref="LinkWithSdccTools"/>, with stand-ins for the arithmetic helpers,
+/// <see cref="StandInHelpers"/>); and as today, through C and SDCC (<see cref="LinkSdcc"/>), to compare with.
 /// </summary>
 internal static class PadaukOwnBuild
 {
@@ -36,21 +37,45 @@ internal static class PadaukOwnBuild
         return ChipSharpBuilder.Translate(dll, target);
     }
 
-    /// <summary><paramref name="module"/> built for <paramref name="target"/> in <paramref name="folder"/>.</summary>
+    /// <summary>
+    /// <paramref name="module"/> built the own way for <paramref name="target"/> in <paramref name="folder"/>: the code
+    /// generator padauk, the toolchain padauk (ChipSharp's own assembler and linker, with the stack's bound), the
+    /// runtime's files for it (assembly only, the arithmetic helpers among them).
+    /// </summary>
     public static Linked Link(TirModule module, TargetDescription target, string folder, string name)
     {
-        var linked = module.UsesHeap ? target : target.WithoutHeap();
-        var code = new PadaukCodeGenerator().Generate(module, linked);
-        if (Environment.GetEnvironmentVariable("CHIPSHARP_PADAUK_DUMP") is { Length: > 0 } dump)
-        {
-            Directory.CreateDirectory(dump);
-            File.WriteAllText(Path.Combine(dump, name + "." + target.Name + ".s"), code.Files[0].Content);
-        }
+        var own = PadaukBackends.Apply(target, PadaukBackends.Own);
+        var linked = module.UsesHeap ? own : own.WithoutHeap();
+        var code = Generate(module, linked, name);
+        var runtime = new PadaukRuntime();
+        var binary = new PadaukToolchain(new PadaukToolchainOptions { OutputFolder = Path.Combine(folder, "own"), ProgramName = name })
+            .Build(new GeneratedCode([.. code.Files, .. runtime.Startup(linked).Files, .. runtime.InterruptEntry(linked).Files]),
+                linked);
+        var use = PadaukMemoryUse.Read(binary);
+        return new Linked(binary.Path, code.Files[0].Content, use.CodeUsed / use.CodeWordSize, use.DataUsed,
+            new Dictionary<string, ulong>());
+    }
 
+    /// <summary>
+    /// <see cref="Link"/>, but for a program that writes text: with SDCC's tools (<see cref="LinkWithSdccTools"/>), as
+    /// the toolchain padauk's stack bound refuses the runtime's padauk_console_read for now (it reads a string's byte from
+    /// program memory by pushing the word's address and returning into it, a return with the stack 2 bytes away).
+    /// </summary>
+    public static Linked LinkText(TirModule module, TargetDescription target, string folder, string name) =>
+        LinkWithSdccTools(module, target, folder, name);
+
+    /// <summary>
+    /// <paramref name="module"/>'s .s from the code generator padauk assembled and linked by SDCC's own sdaspdk and
+    /// sdldpdk instead (the runtime's C files compiled by SDCC, stand-ins for the helpers): the dialect is theirs too.
+    /// </summary>
+    public static Linked LinkWithSdccTools(TirModule module, TargetDescription target, string folder, string name)
+    {
+        var linked = module.UsesHeap ? target : target.WithoutHeap();
+        var code = Generate(module, linked, name);
         var runtime = new PadaukRuntime();
         var binary = new SdccToolchain(new SdccToolchainOptions
         {
-            OutputFolder = Path.Combine(folder, "own"),
+            OutputFolder = Path.Combine(folder, "sdas"),
             ProgramName = name,
             CacheFolder = Path.Combine(Path.GetTempPath(), "chipsharp-tests", "sdcc-cache"),
         }).Build(new GeneratedCode(
@@ -61,6 +86,18 @@ internal static class PadaukOwnBuild
         var use = SdccMemoryUse.Read(binary, linked);
         return new Linked(binary.Path, code.Files[0].Content, use.CodeUsed / 2, use.DataUsed,
             SdccPrograms.MapSymbols(Path.ChangeExtension(binary.Path, ".map")));
+    }
+
+    private static GeneratedCode Generate(TirModule module, TargetDescription target, string name)
+    {
+        var code = new PadaukCodeGenerator().Generate(module, target);
+        if (Environment.GetEnvironmentVariable("CHIPSHARP_PADAUK_DUMP") is { Length: > 0 } dump)
+        {
+            Directory.CreateDirectory(dump);
+            File.WriteAllText(Path.Combine(dump, name + "." + target.Name + ".s"), code.Files[0].Content);
+        }
+
+        return code;
     }
 
     /// <summary><paramref name="module"/> built as today, through the C code generator and SDCC: the image and its words.</summary>
