@@ -11,9 +11,9 @@ namespace ChipSharp.Library;
 /// <see cref="BinaryPrimitives"/> of a stated order give them whatever the chip's.
 /// </summary>
 /// <remarks>
-/// <see cref="IsLittleEndian"/> is not a fact the C# is told: it is read from memory once, when the program starts (the
-/// first byte of a ushort 1), so the TIR is the same for every target and each compiler knows the answer (LLVM and clang
-/// fold it away). The forms of Half, Int128 and UInt128 are not here yet; <c>GetBytes</c> makes an array, so it needs a
+/// <see cref="IsLittleEndian"/> is the target's ("endian" in its file), which the translation puts in place of
+/// <see cref="LowByteFirst"/>; a program translated for no target reads it from memory once, when it starts (the first
+/// byte of a ushort 1). The forms of Half, Int128 and UInt128 are not here yet; <c>GetBytes</c> makes an array, so it needs a
 /// heap.
 /// </remarks>
 [Substitute(typeof(System.BitConverter))]

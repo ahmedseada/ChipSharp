@@ -1,3 +1,4 @@
+using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Ir;
 
@@ -19,6 +20,9 @@ internal sealed partial class ProgramFunctions
     /// <summary>The name of the function a program starts with when it has type initializers to run before Main.</summary>
     public const string StartName = "<Start>";
 
+    /// <summary>The order of a number's bytes on the target (see <see cref="IlProgram.Endian"/>).</summary>
+    public Endianness? Endian { get; init; }
+
     private readonly Dictionary<IlField, LoweredField> _fields = [];
     private readonly Dictionary<IlTypeDefinition, IReadOnlyDictionary<IlField, TirConst>> _foldedInitializers = [];
 
@@ -37,7 +41,7 @@ internal sealed partial class ProgramFunctions
 
         if (!_foldedInitializers.ContainsKey(method.DeclaringType))
         {
-            if (FindConstants(method, StaticArrays) is not { } constants)
+            if (FindConstants(method, StaticArrays, Endian) is not { } constants)
             {
                 return false;
             }
@@ -122,9 +126,11 @@ internal sealed partial class ProgramFunctions
     /// The constant <paramref name="initializer"/> leaves in each field of its own type, when that is all it does:
     /// nop, a constant (ldc, then maybe a conversion to int64 or native int) and the stsfld that stores it, over and
     /// over, then ret. Null for any other code. What makes a static array (see <see cref="Frontend.StaticArrays"/>) is
-    /// in its global already, and counts for nothing.
+    /// in its global already, and counts for nothing. The library's <c>BitConverter.LowByteFirst()</c> is a constant too,
+    /// when the target's <paramref name="endian"/> is known: LLVM does not find it out where a function with a big frame
+    /// reads the field, and kept BinaryPrimitives' code for both orders.
     /// </summary>
-    private static Dictionary<IlField, TirConst>? FindConstants(IlMethod initializer, StaticArrays arrays)
+    private static Dictionary<IlField, TirConst>? FindConstants(IlMethod initializer, StaticArrays arrays, Endianness? endian)
     {
         if (initializer.Body is not { ExceptionRegions.Count: 0 } body)
         {
@@ -152,6 +158,12 @@ internal sealed partial class ProgramFunctions
 
                 case IlOpCode.Ldc_I4_S or IlOpCode.Ldc_I4 when pending is null:
                     pending = (TirType.I32, ((IlInt32Operand)instruction.Operand!).Value);
+                    break;
+
+                case IlOpCode.Call when pending is null && endian is { } order
+                    && instruction.Operand is IlMethodOperand { Method.Definition: { Name: "LowByteFirst" } called }
+                    && called.DeclaringType.FullName == "ChipSharp.Library.BitConverter":
+                    pending = (TirType.I32, order == Endianness.Little ? 1 : 0);
                     break;
 
                 case IlOpCode.Ldc_I8 when pending is null:

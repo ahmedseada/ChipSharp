@@ -61,7 +61,7 @@ internal static class DateTimeFormat
                 WriteCustom(ToUniversalTime(dateTime), "dddd, dd MMMM yyyy HH:mm:ss", ref text);
                 break;
             case 'd':
-                WriteCustom(dateTime, "MM/dd/yyyy", ref text);
+                WriteInvariantD(dateTime, ref text);
                 break;
             case 'D':
                 WriteCustom(dateTime, "dddd, dd MMMM yyyy", ref text);
@@ -73,20 +73,22 @@ internal static class DateTimeFormat
                 WriteCustom(dateTime, "dddd, dd MMMM yyyy HH:mm:ss", ref text);
                 break;
             case 'g':
-                WriteCustom(dateTime, "MM/dd/yyyy HH:mm", ref text);
+                WriteInvariantD(dateTime, ref text);
+                text.Append(' ');
+                WriteInvariantT(dateTime, ref text);
                 break;
             case 'G':
-                WriteCustom(dateTime, "MM/dd/yyyy HH:mm:ss", ref text);
+                WriteInvariantG(dateTime, ref text);
                 break;
             case 'm':
             case 'M':
                 WriteCustom(dateTime, "MMMM dd", ref text);
                 break;
             case 't':
-                WriteCustom(dateTime, "HH:mm", ref text);
+                WriteInvariantT(dateTime, ref text);
                 break;
             case 'T':
-                WriteCustom(dateTime, "HH:mm:ss", ref text);
+                WriteTime(dateTime, ref text);
                 break;
             case 'y':
             case 'Y':
@@ -107,7 +109,7 @@ internal static class DateTimeFormat
     {
         if (format.Length == 0)
         {
-            WriteCustom(dateTime, "MM/dd/yyyy", ref text);
+            WriteInvariantD(dateTime, ref text);
             return;
         }
 
@@ -144,7 +146,7 @@ internal static class DateTimeFormat
     {
         if (format.Length == 0)
         {
-            WriteCustom(dateTime, "HH:mm", ref text);
+            WriteInvariantT(dateTime, ref text);
             return;
         }
 
@@ -549,14 +551,32 @@ internal static class DateTimeFormat
     /// <summary>The invariant G and the default: <c>MM/dd/yyyy HH:mm:ss</c>.</summary>
     private static void WriteInvariantG(DateTime value, ref DateTimeText text)
     {
+        WriteInvariantD(value, ref text);
+        text.Append(' ');
+        WriteTime(value, ref text);
+    }
+
+    /// <summary>
+    /// The invariant d, and a DateOnly's default: <c>MM/dd/yyyy</c>. This and <see cref="WriteInvariantT"/> are for a program
+    /// that prints no other format: <see cref="WriteCustom"/>, which would do too, is 7 KB on the Uno.
+    /// </summary>
+    private static void WriteInvariantD(DateTime value, ref DateTimeText text)
+    {
         value.GetDate(out int year, out int month, out int day);
         WriteDigits(ref text, month, 2);
         text.Append('/');
         WriteDigits(ref text, day, 2);
         text.Append('/');
         WriteDigits(ref text, year, 4);
-        text.Append(' ');
-        WriteTime(value, ref text);
+    }
+
+    /// <summary>The invariant t, and a TimeOnly's default: <c>HH:mm</c>.</summary>
+    private static void WriteInvariantT(DateTime value, ref DateTimeText text)
+    {
+        value.GetTime(out int hour, out int minute, out _);
+        WriteDigits(ref text, hour, 2);
+        text.Append(':');
+        WriteDigits(ref text, minute, 2);
     }
 
     /// <summary>s (<c>yyyy-MM-ddTHH:mm:ss</c>) and u without its Z (<c>yyyy-MM-dd HH:mm:ss</c>).</summary>
@@ -791,8 +811,11 @@ internal ref struct DateTimeText
         return Fits;
     }
 
-    /// <summary>The size of printed text's buffer on the stack: the chars printed at a time.</summary>
-    public const int PrintBuffer = 32;
+    /// <summary>
+    /// The size of printed text's buffer on the stack: the chars printed at a time. A date and time of the default format
+    /// go in whole, and its 48 bytes are under the 64 from which a function checks the stack on an AVR.
+    /// </summary>
+    public const int PrintBuffer = 24;
 
     /// <summary>A '.' at the end of the text taken back (.NET's <c>result.Length--</c> after one); nothing when it ends otherwise.</summary>
     public void TakeBackDot()
