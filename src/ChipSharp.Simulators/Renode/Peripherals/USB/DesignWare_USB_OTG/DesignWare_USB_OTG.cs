@@ -29,10 +29,10 @@
 // 137582ff0564c25f0bf3ea24870018c87a66f88c (the commit Renode 1.17.1 pins), changed: the namespace
 // (ChipSharp.Simulators.Renode for Antmicro.Renode) and the usings with it; nullable annotations off for the file
 // (#nullable disable), as Renode's code has none; the pipes' master time source (IUSBPipeRead.TimeSource, ChipSharp's
-// member: the machine's USBTimeSources.Master) given by the endpoints and EndpointSetupWrapper; Misc's DequeueRange and
-// ToLazyHexString (Main/Utilities/Misc.cs) are private methods of the model (DequeueRange as Renode's, the same code the
-// port's Misc has gained since; ToLazyHexString is not in the port's Misc; ToLazyHexString, for a debug message, the bytes' hex at once); and the comments starting "Kept from Renode"
-// (ChipSharp's), which mark where the model differs from ST's reference manual. Nothing else.
+// member: the machine's USBTimeSources.Master) given by the endpoints and EndpointSetupWrapper; Misc's ToLazyHexString
+// (Main/Utilities/Misc.cs), which the port's Misc does not have, is a private method of the model, for a debug message,
+// the bytes' hex made at once; and the comments starting "Kept from Renode" (ChipSharp's), which mark where the model
+// differs from ST's reference manual. Nothing else.
 //
 
 #nullable disable
@@ -636,17 +636,6 @@ public partial class DesignWare_USB_OTG : BasicDoubleWordPeripheral, IUSBDevice,
     private const uint FifoSize = 0x1000;
 
     private const uint AllTxFifosFlushIndex = 16;
-
-    // Renode's Misc.DequeueRange (Main/Utilities/Misc.cs)
-    private static T[] DequeueRange<T>(Queue<T> @this, int limit)
-    {
-        var result = new T[Math.Min(@this.Count, limit)];
-        for(var i = 0; i < result.Length; i++)
-        {
-            result[i] = @this.Dequeue();
-        }
-        return result;
-    }
 
     // Renode's Misc.ToLazyHexString (Main/Utilities/Misc.cs), for a debug message: the bytes' hex, made at once
     private static string ToLazyHexString(byte[] data) => Misc.PrettyPrintCollectionHex(data);
