@@ -56,6 +56,24 @@ public sealed class EspIdfAppTooBigTests
         Assert.DoesNotContain("Wi-Fi", message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The one combination docs/hardware/thread.md says does not fit the ESP32-C6: Wifi, Net and BleSerial beside a
+    /// ThreadNetwork that joins by a code and adds boards by theirs. The two sizes are that build's own (ESP-IDF v6.1.1).
+    /// </summary>
+    [Fact]
+    public void Thread_with_its_codes_beside_Wifi_Net_and_Bluetooth_LE_is_told_all_four_and_how_much_too_big()
+    {
+        var target = EspIdfBuild.On(Shipped.Load("esp32c6-supermini"),
+            [EspIdfBuild.Wifi, EspIdfBuild.Ble, EspIdfBuild.Net, EspIdfBuild.Thread]);
+
+        Assert.StartsWith("The program's ESP-IDF app is 1584.5 KB, 48.5 KB more than its 1536.0 KB partition on 'esp32c6-supermini'. " +
+            "Most of it is what the program uses of ESP-IDF: Wi-Fi's driver and its WPA supplicant (Wifi), Bluetooth LE's NimBLE " +
+            "and its controller (Ble, BleSerial), OpenThread and the 802.15.4 radio's driver (ThreadNetwork) and lwIP, the TCP/IP " +
+            "stack (Net). Leave out what the program does not need", EspIdfAppTooBig.Explain(Output
+                .Replace("size 0x194440", "size 0x18c1d0", StringComparison.Ordinal)
+                .Replace("overflow 0x14440", "overflow 0xc1d0", StringComparison.Ordinal), target, Log), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Any_other_failure_is_left_to_the_logs_end()
     {

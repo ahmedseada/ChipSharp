@@ -37,14 +37,15 @@ never belong in a program's source, so there are three ways to get them onto a b
 
 - **`Create`** makes them on the board, from the chip's random generator.
 - **`Import`** takes them as text that someone types or pastes in once, at the console say.
-- **`JoinWithCode`** takes the joining code on a device's label, and the network hands over the rest.
+- **`JoinWithCode`** takes the joining code on a device's label, and the network hands over the rest, when someone gave it
+  the same code: a border router's app, or another board with **`AddWithCode`** ([Two boards, one code](#two-boards-one-code)).
 
 The board keeps them, so each is needed once: `HasNetwork` is `true` after a restart, and `Join` is enough. While a board
-keeps a network, all three do nothing and are `false` (`AlreadyHasNetwork`), so a restart never replaces a network by
-accident: call `Forget` first to give the board another one.
+keeps a network, `Create`, `Import` and `JoinWithCode` do nothing and are `false` (`AlreadyHasNetwork`), so a restart never
+replaces a network by accident: call `Forget` first to give the board another one.
 
-`chipsharp check` warns where `Import` or `JoinWithCode` gets a text written in the program. The warning does not repeat the
-text, and the program still builds:
+`chipsharp check` warns where `Import`, `JoinWithCode` or `AddWithCode` gets a text written in the program. The warning does
+not repeat the text, and the program still builds:
 
 ```
 warning: ThreadNetwork.Import gets a network's credentials written in the program: 1 place in Program.Main() (IL_000a). Whoever has the program, its source or a copy of the board's flash then has the network's key. Type or paste them in once at the console instead (the board keeps them: ThreadNetwork.HasNetwork), or make the network on the board with ThreadNetwork.Create.
@@ -67,6 +68,63 @@ returns. So do this in a method of its own, not in the one that then loops forev
 Inside the network messages are encrypted from radio to radio. That keeps strangers out; it does not say which board of the
 network sent a message. Check a message's length and contents before you use it.
 
+## Two boards, one code
+
+One board is in the network. The other is new, and the two have nothing in common but a code of 6 to 32 letters and digits that
+someone types into both. This program is for both boards:
+
+```csharp
+Console.Write("N makes a new network, or type the code of a network to join: ");
+Span<char> code = stackalloc char[32];
+var typed = ReadLine(code);
+var inside = ThreadNetwork.HasNetwork ? ThreadNetwork.Join(ThreadRole.Router)
+    : typed is 1 && code[0] is 'N' or 'n' ? ThreadNetwork.Create("Workshop")
+    : ThreadNetwork.JoinWithCode(code[..typed], ThreadRole.Router);
+Console.WriteLine(inside ? $"in the network: {ThreadNetwork.State}" : $"not in it: {ThreadNetwork.Error}");
+
+while (inside)
+{
+    Console.Write("the code of a board to add: ");
+    typed = ReadLine(code);
+    Console.WriteLine(ThreadNetwork.AddWithCode(code[..typed]) ? "it has the network now" : $"no board added: {ThreadNetwork.Error}");
+}
+
+static int ReadLine(Span<char> text)
+{
+    var count = 0;
+    while (true)
+    {
+        var key = Console.Read();
+        if (key is '\r' or '\n')
+        {
+            if (count > 0)                                      // an empty line is no code
+            {
+                return count;
+            }
+        }
+        else if (key > ' ' && count < text.Length)
+        {
+            text[count++] = (char)key;
+        }
+    }
+}
+```
+
+- **Both calls run at the same time.** Start `AddWithCode` first: it waits two minutes for the other board, unless the call
+  says another time. `JoinWithCode` looks for one minute.
+- **Each call adds one board**, and nobody gets in before it or after it. Call it again for the next one.
+- **`true`** means that the new board has the network's credentials, and keeps them. Whether it then got into the network, its
+  own `JoinWithCode` says.
+- **Any member can add a board**, an end device too, not only the one that made the network.
+- **The code never goes over the air.** The two boards prove to each other that they have the same one, and only then the
+  credentials are sent, encrypted. Make up a new code for each board: a short one that everybody knows lets anybody in while a
+  call runs.
+- **Why it was `false`**, in `Error`: `Timeout`, no board came. `CodeRefused`, one came with another code, or was lost halfway;
+  the call goes on until its time is over, as the right one may still come. `Busy`, another board or an app is adding boards
+  now, and a network has one at a time do that: try again a little later. A board that lost its power while it was adding one
+  keeps the others `Busy` for up to 50 seconds. `NoNetwork` and `NotConnected`, this board is in no network itself.
+- **Your program waits in the call.** Messages that come meanwhile wait for `Receive`.
+
 ## The members
 
 | Member | What it does |
@@ -75,6 +133,7 @@ network sent a message. Check a message's length and contents before you use it.
 | `Create(name, timeoutMilliseconds = 30_000)` | Makes a network with a name of 1 to 16 bytes of UTF-8 and new keys, keeps it and leads it: `true` once it runs |
 | `Join(role = EndDevice, timeoutMilliseconds = 60_000)` | Joins the network the board keeps: `true` once it is in. `false` at the end of the time, and then it goes on looking. Again with another role changes the role |
 | `JoinWithCode(code, role = EndDevice, timeoutMilliseconds = 60_000)` | Joins a network that lets this board in by its code: 6 to 32 letters and digits, without I, O, Q and Z, in either case |
+| `AddWithCode(code, timeoutMilliseconds = 120_000)` | Lets one board that calls `JoinWithCode` with the same code into the network this board is in: `true` once it has the credentials ([Two boards, one code](#two-boards-one-code)) |
 | `Import(credentials)` | Keeps the network whose credentials these are, the text of `Export` or of a border router (its active operational dataset in hex digits) |
 | `Export(credentials)` | Writes them as text into a span with room for `MaxCredentials` characters: how many it took, 0 when the board keeps none |
 | `Forget()` | Leaves the network and forgets its credentials for good |
@@ -140,7 +199,8 @@ OpenThread is in it, so there is nothing more to install. The example, with the 
 
 - **The build takes only what the program can ask for.** A program that only joins as an end device gets OpenThread's smaller
   build. `Create`, or a role that is or may be `Router`, brings the one that can lead and pass messages on; `JoinWithCode`
-  brings the codes' part. So give `Join` its role as a constant: a role the program works out may be a router's.
+  brings the codes' part, and `AddWithCode` its own, with the build that can lead whatever the board's role. So give `Join`
+  its role as a constant: a role the program works out may be a router's.
 - **The same program gives the same image**, on another day and in another folder.
 - **One core.** Thread's own software runs above the program, so a loop that never waits does not hold the network up. A call
   of `ThreadNetwork` between `Interrupts.Off` and `Interrupts.Restore` would wait for ever, so it stops the program with a
@@ -158,7 +218,9 @@ heap where the program makes objects):
 |---|---|---|
 | An end device | 482.0 KB | 109.2 KB |
 | The example: a router, no codes | 575.1 KB | 115.1 KB |
-| Every member, a router with codes, making objects | 685.8 KB | 180.3 KB |
+| Every member but `AddWithCode`, a router with codes, making objects | 685.8 KB | 180.3 KB |
+| The example with `AddWithCode` | 688.9 KB | 116.4 KB |
+| A router with `JoinWithCode` and `AddWithCode` | 688.2 KB | 116.5 KB |
 | An end device and `BleSerial` | 816.0 KB | 141.5 KB |
 | A router and `BleSerial` | 900.7 KB | 147.4 KB |
 | An end device and `Wifi` | 1054.2 KB | 179.8 KB |
@@ -167,7 +229,13 @@ heap where the program makes objects):
 | The same with `JoinWithCode` | 1502.8 KB | 280.5 KB |
 
 The last one is nearly full: 33 KB are left for the program. A router with codes beside `Wifi`, `Net` and `BleSerial` is 48 KB
-too big, and its build stops with `app partition is too small`.
+too big, and its build stops and says so. `AddWithCode` needs a router's OpenThread, so it does not fit beside those three either:
+
+```
+error: The program's ESP-IDF app is 1584.5 KB, 48.5 KB more than its 1536.0 KB partition on 'esp32c6-supermini'. Most of it is what the program uses of ESP-IDF: Wi-Fi's driver and its WPA supplicant (Wifi), Bluetooth LE's NimBLE and its controller (Ble, BleSerial), OpenThread and the 802.15.4 radio's driver (ThreadNetwork) and lwIP, the TCP/IP stack (Net). Leave out what the program does not need, or make its own code and constants smaller. (...)
+```
+
+Leave one of them out: an end device with `Wifi`, `Net` and `AddWithCode`, say, and no Bluetooth LE.
 
 ### Beside Wi-Fi and Bluetooth
 
@@ -204,13 +272,21 @@ What it takes, measured on 2026-12-23 (the RAM without the 8 KB stack):
 | An end device | 127.2 KB | 17.1 KB |
 | An end device that joins by a code | 169.2 KB | 23.8 KB |
 | The example: a router, no codes | 190.4 KB | 22.1 KB |
-| A router that joins by a code too | 224.6 KB | 25.4 KB |
+| A router that joins by a code too | 224.9 KB | 28.8 KB |
+| The example with `AddWithCode` | 236.2 KB | 29.1 KB |
+| A router with `JoinWithCode` and `AddWithCode` | 233.7 KB | 29.2 KB |
 
 - **The build takes only what the program can ask for**, as on the ESP32-C6: give `Join` its role as a constant. A program
   that makes objects has a heap of 192 KB, not 224.
 - **`JoinWithCode` stops your program for up to 2 seconds at a time** while it works out its keys: 1.85 seconds in the
   emulator, and a real chip is somewhat slower. Interrupt handlers and the clock go on. The other members have no such stop,
   so join by a code before you start something that must not wait.
+- **`AddWithCode` works out keys too, for up to 1.8 seconds at a time** (1.78 in the emulator, somewhat more on a real chip).
+  Your program waits in the call anyway; it may come back that much after its time. Interrupt handlers and the clock go on: a
+  timer's handler every 10 ms missed none. Messages this board passes on for others wait that long.
+- **The memory for that is set aside in the build.** OpenThread has a heap of its own of 6.3 KB in a program with either of
+  the two, in the table's RAM. While one board adds another it uses at most 5.8 KB of it, and the new board 5.3 KB. Your
+  program's heap has no part in it, and a program without them has 0.4 KB there.
 - **The board's 32.768 kHz crystal must work.** The radio's times are counted on it, and no other ChipSharp program without
   `Ble` uses it. When it does not start within 3 seconds, the program stops and says so. A board of your own that has one says
   it in its target file, `"thread": { "clock": "crystal" }`; without that `chipsharp check` refuses the program.
@@ -237,7 +313,7 @@ What it takes, measured on 2026-12-23 (the RAM without the 8 KB stack):
 
 **What has been shown, and what has not.** In Renode two emulated boards talk to each other: a router and an end device that
 joined with the first board's credentials get every answer, and after a restart a board is back in its network by itself.
-Joining by a code was run there once by hand, against a test board that lets others in, which `ThreadNetwork` has no call for.
+So do two boards that have nothing but a code in common: one adds the other with `AddWithCode`, in about 15 seconds.
 Renode has none of the radio's or the crystal's real times and loses nothing on the air, and it has no USB for this chip: so
 range, lost messages, a real crystal, the USB console beside Thread and a battery's life are for a real board to show.
 
@@ -267,8 +343,8 @@ no range, no lost messages, no other traffic, and none of the times above.
   network is in reach: `Create` works and the board leads alone, an end device's `Join` ends with its timeout. Without a
   trace nothing is written anywhere. The trace cannot be the script: the program stops before it touches the file.
 - **The clock is the stand-in's own**, in milliseconds from 0. `State`, `IsConnected` and `Receive` each move it 1 ms on, and
-  `Create`, `Join` and `JoinWithCode` move it on while they wait, so a wait of a minute is over at once. Nothing else moves
-  it, not `Timing`'s delays either. So a program and its script give the same trace however busy the PC is.
+  `Create`, `Join`, `JoinWithCode` and `AddWithCode` move it on while they wait, so a wait of a minute is over at once.
+  Nothing else moves it, not `Timing`'s delays either. So a program and its script give the same trace however busy the PC is.
 - **The board starts with no network**, as a new one does, unless the script says `keep`: the PC remembers nothing from one
   run to the next.
 - **The script** has one step a line, `<ms> <step> [arguments]`, the times from 0, each at least the one before; an empty
@@ -280,6 +356,7 @@ no range, no lost messages, no other traffic, and none of the times above.
   | `up` | the network is in reach: a board that looks for it finds it, and becomes a child |
   | `down` | it is not any more: an end device looks for it again, a router leads alone |
   | `accept <code>` | someone lets in the board with this joining code; another code is refused |
+  | `joiner <code>` | a board with this joining code comes, and waits until `AddWithCode` lets it in or refuses it |
   | `become child`, `become router`, `become leader` | the network makes a connected `Router` that |
   | `message <board> <from port> <to port> [bytes]` | board number 2 to 254 sends this board a message: bytes as two hex digits each, or one text in double quotes |
   | `end` | the program ends there, exit code 0, as when its `Main` returns (programs that listen loop forever) |
@@ -290,11 +367,12 @@ no range, no lost messages, no other traffic, and none of the times above.
   open)`. This board is board 1. **Credentials and codes never show in it**, only how long they are.
 - **The credentials the PC makes have no key**, so a real board refuses them (`BadCredentials`): text from a run on the PC
   never becomes a real network that everyone could join.
+- **`Busy` from `AddWithCode` never comes on the PC**: no other board there adds one.
 - **When the script is wrong**, the program stops at its first call, before the trace is made, with the line's number, the
   line and the reason:
 
   ```
-  Unhandled exception. System.FormatException: Line 1 of the Thread network's script (CHIPSHARP_THREAD_SCRIPT), "5 connect", is not a step: there is no step "connect" (the steps are keep, up, down, accept, become, message and end).
+  Unhandled exception. System.FormatException: Line 1 of the Thread network's script (CHIPSHARP_THREAD_SCRIPT), "5 connect", is not a step: there is no step "connect" (the steps are keep, up, down, accept, joiner, become, message and end).
   ```
 
 This program answers each message with the same bytes:
@@ -389,7 +467,8 @@ generator's source are Nordic's nRF52840 Product Specification's ("CLOCK", "NVMC
 
 Thread's limits are OpenThread's, the open implementation of Thread that ESP-IDF 6.1.1 carries (BSD-3-Clause; commit
 43cc05a): a name of at most 16 bytes and credentials of at most 254 (`include/openthread/dataset.h`), the code's letters
-(`src/core/meshcop/meshcop.hpp`, `JoinerPskd`), an IPv6 message of at most 1280 bytes less 56 of headers (8 of them only in
+(`src/core/meshcop/meshcop.hpp`, `JoinerPskd`), one board at a time that adds others and its 50 seconds
+(`src/core/meshcop/meshcop_leader.cpp`), an IPv6 message of at most 1280 bytes less 56 of headers (8 of them only in
 one to every board, which OpenThread drops when it is longer), and its own ports (`src/core/thread/mle_types.hpp` and
 `tmf.hpp`). The times above were measured on OpenThread's simulated radio, with OpenThread's own settings
 ([Tests](../contributing/tests.md#openthreads-simulated-radio-thread)). The groups' addresses are RFC 4291's and RFC 7346's,
