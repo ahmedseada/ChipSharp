@@ -42,7 +42,8 @@ namespace ChipSharp.Simulators.Stm32;
 /// </list>
 /// Not ported, as no run reaches them (their addresses read 0): the F4's two bxCAN controllers, CRC, Ethernet and RNG, and
 /// its bit-banding. The watches are blackpill-f411.py's (GPIO A, B and C, USART1's BRR) or blackpill-f411-usb.py's (the
-/// same ports). Serial port 0 is USART1, or the USB host terminal on blackpill-f411-usb.
+/// same ports), and on both SPI1's transmit register (RenodeMachine.BlackPill's Spis). Serial port 0 is USART1, or the USB
+/// host terminal on blackpill-f411-usb.
 /// <para>
 /// Where Renode's F412 machine differs from the STM32F411 (ST's RM0383 Rev 4 and DS10314), kept from Renode, as the
 /// recorded runs have it: the F411 has no FSMC (RM0383 2.3, Table 1), its system memory is 30 KB from 1FFF0000 and holds
