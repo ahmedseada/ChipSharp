@@ -71,12 +71,15 @@ every byte written to it), so the bus log shows the drivers' writes byte for byt
 (one window, 32 writes of 32 zeros), the panel turned on, each text's window from its column, a write of 6 bytes for
 each glyph, a row cut off at its end; and on the Pico the SH1106 at 61 (SA0 high), 128x32, a page at a time, with the picture
 `Frame` drew. No simulator shows the pixels: a board will be its first real run. What it adds to a program's flash, in
-bytes, over the same program's own `I2c` calls, the font's 475 bytes in it:
+bytes, over the same program's own `I2c` calls, the font's 475 bytes in it (this page's sizes are measured with the
+programs in [tools/size-tables](../../tools/size-tables/measure.cs); those of the SSD1309, the SSD1327, the MAX7219, the
+TM1637, the TM1638, the HT16K33, the bare 8x8 matrix and the APA102 were written again, as the first ones were not kept,
+and their numbers moved for that reason too):
 
 | `Ssd1306` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` |
 |---|---|---|---|---|---|---|
-| text (`Open`, `Line`, `Write` of a string and a number, `Contrast`, `Invert`, `On`, `Clear`) | 1652 | 3272 | 1840 | 1820 | 1796 | 1796 |
-| a picture (`Open`, `Frame`'s `Line`, `Rect`, `Pixel` and `Text` on a 128x32 buffer, `Show`) | 2300 | 4218 | 2292 | 2244 | 2016 | 2016 |
+| text (`Open`, `Line`, `Write` of a string and a number, `Contrast`, `Invert`, `On`, `Clear`) | 1652 | 3272 | 1844 | 1824 | 1796 | 1796 |
+| a picture (`Open`, `Frame`'s `Line`, `Rect`, `Pixel` and `Text` on a 128x32 buffer, `Show`) | 2308 | 4286 | 2300 | 2256 | 2028 | 2028 |
 
 No RAM of its own (the picture's 512 bytes are the program's); on the Uno a program with text has `string`'s type
 information in RAM (46 bytes), and on the ESP32 the font and the set-up are in DRAM (660 bytes).
@@ -116,7 +119,7 @@ own `I2c` calls (llvm-size of the .elf, text and data), with no RAM of its own; 
 
 | Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Open`, `Line`, `Write` of a number, `Contrast` | 3,622 | 2,040 | 3,004 | 2,384 |
+| `Open`, `Line`, `Write` of a number, `Contrast` | 3,432 | 1,656 | 2,580 | 2,000 |
 
 Proven so far: `Ssd1309.Init` runs on .NET; the simulated Pico runs the driver against a model of the chip written from the
 datasheet (`--i2c 0:0x3c=ssd1309=screen.png`, tools/rp2040-sim/devices/oleds.mjs), which refuses any command outside the
@@ -166,7 +169,7 @@ of a few pages are not. Flash, what each adds to a program's flash, in bytes, ov
 
 | Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Open`, `Line` and `Write` in greys, `Rect` | 4,693 | 2,336 | 2,880 | 2,460 |
+| `Open`, `Line` and `Write` in greys, `Rect` | 4,644 | 2,316 | 3,056 | 2,520 |
 
 Proven so far: `Init`, `Window` and `Pixel` run on .NET; the simulated Pico runs the driver against a model of the chip
 written from the datasheet (`--i2c 0:0x3d=ssd1327=screen.png`), which prints each row of text with its grey and draws the
@@ -214,9 +217,9 @@ works). Chips: any with SPI. Flash (see [above](i2c-spi-parts.md#what-the-parts-
 
 | Program | Uno | Pico | STM8S103 |
 |---|---|---|---|
-| A 4-in-1 matrix: `Open`, `Text("Hi!")` | 2,162 | 1,400 | 2,403 |
-| An 8-digit module: `Open`, `Number(value)` | 1,742 | 864 | 1,563 |
-| Both: `Open`, `Text`, `Number` | 3,138 | 1,972 | 3,477 |
+| A 4-in-1 matrix: `Open`, `Text("Hi!")` | 2,156 | 1,408 | 2,375 |
+| An 8-digit module: `Open`, `Number(value)` | 1,744 | 868 | 1,565 |
+| Both: `Open`, `Text`, `Number` | 3,266 | 1,872 | 3,501 |
 
 `Text` has the font's 475 bytes in it, and the code of `string` (some 290 bytes of the Uno's flash and 42 of its RAM,
 which `Text(ReadOnlySpan<char>)` alone does not bring). A chain's words go one at a time while LOAD is low, so no
@@ -256,9 +259,9 @@ both work. Chips: any with two free pins, the STM8S103 too. Flash (see
 
 | Program | Uno | Pico | STM8S103 |
 |---|---|---|---|
-| `Number(value)` | 1,122 | 1,004 | 1,773 |
-| `Number`, `Time`, `Brightness` | 1,592 | 1,260 | 2,177 |
-| Every member | 1,924 | 1,496 | 2,790 |
+| `Number(value)` | 1,432 | 1,084 | 1,822 |
+| `Number`, `Time`, `Brightness` | 1,804 | 1,316 | 2,268 |
+| Every member | 2,114 | 2,736 | 2,831 |
 
 `Number` and `Time` pack their 4 digits in a `uint` and work a number out in 16 bits (one that fits 4 digits does),
 with no span and no 32-bit division. Proven by the PC tests of its bytes (the commands, brightness, numbers
@@ -307,8 +310,8 @@ what each adds to a program's flash, in bytes, over the same program's own `Pin`
 
 | Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Clear`, `Number`, `Leds(Buttons())` | 3,823 | 2,032 | 3,028 | 1,644 |
-| Those, `Text`, `Led` and `Brightness` | 4,969 | 3,100 | 5,160 | 2,800 |
+| `Clear`, `Number`, `Leds(Buttons())` | 4,009 | 2,108 | 3,028 | 1,756 |
+| Those, `Text`, `Led` and `Brightness` | 5,210 | 3,264 | 5,024 | 2,864 |
 
 Proven so far: the static members run on .NET; the simulated Pico runs the driver against a model of the chip on its three
 pins (`--tm1638 10,11,12=0,1@500ms`, tools/rp2040-sim/devices/tm1638.mjs), which decodes the edges, answers the key reads
@@ -354,8 +357,8 @@ over the same program's own `I2c` calls (llvm-size of the .elf, text and data), 
 
 | Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| A 4-digit backpack: `Open`, `Number`, `Time`, `Brightness` | 2,165 | 504 | 684 | 584 |
-| An 8x8 backpack: `Open`, `Show`, `Keys`, `Pressed`, `On` (over `I2c.Write` and `ReadRegisters`) | 434 | 220 | 324 | 228 |
+| A 4-digit backpack: `Open`, `Number`, `Time`, `Brightness` | 1,997 | 432 | 580 | 524 |
+| An 8x8 backpack: `Open`, `Show`, `Keys`, `Pressed`, `On` (over `I2c.Write` and `ReadRegisters`) | 594 | 252 | 328 | 708 |
 
 Proven so far: `MatrixRow` and `Pressed` run on .NET; the simulated Pico runs the driver against a model of the chip
 (`--i2c 0:0x70=ht16k33@digits`, `@matrix`, keys held with `-k0:1`; tools/rp2040-sim/devices/ht16k33.mjs), which prints its
@@ -460,7 +463,7 @@ Proven on the PC with fake pins: the order of every pin change of a full scan, c
 both kinds with and without transistors, the bytes a 74HC595 chain is sent, rows, pictures, chars and pixels against
 `Max7219`'s; `chipsharp check` passes it with no heap for the Uno and the CH32V003. **Not yet tried on a real board or in
 a simulator.** Plain C# over `Pin` (`src/ChipSharp.Components/LedMatrix.cs`, the scan in `LedScan.cs`); a struct of 27
-bytes on a chip. A program that shows a picture and refreshes it adds some 1.5 KB to the Uno's flash over its own pin
+bytes on a chip. A program that shows a picture and refreshes it adds some 1.0 KB to the Uno's flash over its own pin
 and timing calls.
 
 ## Colour TFT (ST7735, ST7789, ILI9341)
@@ -508,7 +511,7 @@ rectangle, a line, text at two scales, a number; the font's 475 bytes and the th
 
 | `Tft` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` |
 |---|---|---|---|---|---|---|
-| flash | 2400 | 6860 | 2808 | 2644 | 1980 | 1984 |
+| flash | 2400 | 6694 | 2808 | 2648 | 1980 | 1984 |
 
 No RAM of its own; on the Uno a program with text has `string`'s type information in RAM (46 bytes) and the compiler's
 table of the rotations' MADCTL is there too (4 bytes), and on the ESP32 the font and the tables are in DRAM (872
@@ -566,10 +569,10 @@ It sends an eighth more bits than `Tft`, and puts them together first. In the si
 |---|---|---|
 | The whole 320x240 screen on an Uno, 8 MHz | 0.48 s | 0.54 s |
 | 9 chars at scale 2 there | 21 ms | 46 ms |
-| Flash of a program that fills, draws a rectangle, a line, text at two scales and a number: `uno` | 10.8 KB | 12.2 KB |
-| `pico` | 7.0 KB | 7.6 KB |
+| Flash of a program that fills, draws a rectangle, a line, text at two scales and a number: `uno` | 10.9 KB | 12.3 KB |
+| `pico` | 7.1 KB | 7.6 KB |
 | `nrf52840-supermini` | 8.7 KB | 9.2 KB |
-| `esp32s3-devkitc`, of its RAM | 11.4 KB | 12.0 KB |
+| `esp32s3-devkitc`, of its RAM | 11.5 KB | 12.2 KB |
 
 Chips: any with SPI and two or three free pins. The clock: 10 MHz at most for the ILI9341 on three lines (18.3.3: 100 ns), 15
 for the ST7735S (8.3: 66 ns), 62 for the ST7789VW (7.4.2: 16 ns). Proven so far: built for the Uno, the Pico, the ESP32-S3 and
@@ -784,11 +787,11 @@ the font's 475 bytes in it), and no RAM of the drivers' own; on the ESP32-S3 it 
 
 | | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `Pcd8544`: text, a number, the contrast, inverse, on, cleared | 6937 | 6036 | 10379 | 7416 |
-| `Pcd8544`: a picture of 504 bytes with a line, a rectangle and text | 7774 | 6332 | 10275 | 7864 |
-| `Ssd1680`: a picture in bands of 250 bytes, refreshed, asleep | 11869 | 6684 | 11731 | 8332 |
-| `Gc9a01`: filled, a rectangle, a line, text at two scales, a number | 10755 | 7012 | 11339 | 8732 |
-| the same calls of `Spi`, `Pin` and `Timing` with no display | 4881 | 4452 | 8387 | 5976 |
+| `Pcd8544`: text, a number, the contrast, inverse, on, cleared | 6937 | 6036 | 10383 | 7416 |
+| `Pcd8544`: a picture of 504 bytes with a line, a rectangle and text | 7932 | 6404 | 10435 | 7888 |
+| `Ssd1680`: a picture in bands of 250 bytes, refreshed, asleep | 11945 | 6732 | 11851 | 8332 |
+| `Gc9a01`: filled, a rectangle, a line, text at two scales, a number | 10861 | 7060 | 11459 | 8732 |
+| the same calls of `Spi`, `Pin` and `Timing` with no display | 4887 | 4452 | 8387 | 5976 |
 
 All three run together in `examples/pico-displays`.
 
@@ -872,8 +875,8 @@ ESP32-S3 of its RAM:
 
 | | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| `St7796` | 10.3 KB | 7.0 KB | 11.3 KB | 8.7 KB |
-| `Ili9488` | 10.3 KB | 7.1 KB | 11.6 KB | 8.8 KB |
+| `St7796` | 10.4 KB | 7.0 KB | 11.4 KB | 8.7 KB |
+| `Ili9488` | 10.4 KB | 7.2 KB | 11.7 KB | 8.8 KB |
 
 [pico-large-tft](../../examples/pico-large-tft/README.md) shows the chip's temperature with one as large digits and a graph.
 
@@ -1021,7 +1024,7 @@ GPIO 12 cannot be a bit stream on the target 'esp32c6-supermini': 1 place in the
 ```
 
 Chains at once: 8 on the RP chips (a state machine each) and the ESP32 (the RMT's 8 channels), 4 on the ESP32-S3, 2 on
-the C3, C5 and C6 (their RMT's TX channels), any number on the AVRs. Flash: the Pico's `pico-ws2812` (8 LEDs) is 6.2
+the C3, C5 and C6 (their RMT's TX channels), any number on the AVRs. Flash: the Pico's `pico-ws2812` (8 LEDs) is 6.4
 KB and 208 bytes of RAM, the RP2350-Zero's `rp2350zero-rgb-led` 6.1 KB and 236 bytes, the Uno's `uno-ws2812-ring` (16
 LEDs on D6) 5.6 KB and 78 bytes; `Bitstream` with its failure messages is most of it. The ESP boards' sizes are in
 [Bit streams](../hardware/bitstream.md) and the examples' READMEs.
@@ -1088,7 +1091,7 @@ program's own `Spi.Write` and `Spi.WriteByte` (llvm-size of the .elf, text and d
 
 | Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
 |---|---|---|---|---|
-| 8 LEDs: `Current`, `Set`, `Show` | 392 | 148 | 264 | 152 |
+| 8 LEDs: `Current`, `Set`, `Show` | 338 | 120 | 184 | 136 |
 
 Proven so far: everything but `Show` runs on .NET; the simulated Pico (and the Uno, whose avr-sim shares the device) runs
 the driver against a model of the chain (`--spi 0=apa102`, tools/rp2040-sim/devices/apa102.mjs), which finds each frame in
