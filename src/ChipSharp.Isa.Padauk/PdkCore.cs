@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ChipSharp.Simulators.Pdk14;
+namespace ChipSharp.Isa.Padauk;
 
 /// <summary>
 /// What a Padauk instruction does, whatever its core's encoding: the same on the PDK13, PDK14 and PDK15 cores (free-pdk's
