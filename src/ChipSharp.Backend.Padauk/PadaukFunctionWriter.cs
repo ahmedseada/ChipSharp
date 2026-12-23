@@ -72,6 +72,11 @@ internal sealed partial class PadaukFunctionWriter
             TirSlotAddress address => address.Slot,
             _ => null,
         }).OfType<TirSlot>().ToHashSet();
+        // a slot stored once, in the first block before anything reads it, with a parameter or a constant, is that
+        // value: it needs no cells (the switch's copy of its parameter)
+        FindAliases(used);
+        used.ExceptWith(_aliases.Keys);
+
         // slots whose lives never meet share cells; one cleared at the start, or whose address is taken, has its own
         var cleared = SlotsToClear(used);
         var alone = new HashSet<TirSlot>(used.Where(slot => cleared.Contains(slot) || _addressTaken.Contains(slot)
@@ -148,6 +153,31 @@ internal sealed partial class PadaukFunctionWriter
 
     /// <summary>The cells whose writes the peephole pass may drop when nothing reads them after (see <see cref="PadaukPeephole"/>).</summary>
     public HashSet<Cell> DeadStoreCandidates { get; } = [];
+
+    private readonly Dictionary<TirSlot, TirValue> _aliases = [];
+
+    private void FindAliases(HashSet<TirSlot> used)
+    {
+        var stores = _function.Blocks.SelectMany(block => block.Instructions).OfType<TirStore>()
+            .GroupBy(store => store.Slot).ToDictionary(group => group.Key, group => group.ToList());
+        foreach (var slot in used.Where(slot => !_addressTaken.Contains(slot) && !slot.IsVolatile))
+        {
+            if (!stores.TryGetValue(slot, out var list) || list.Count != 1 || list[0].Block != _function.EntryBlock
+                || list[0].Value is not (TirParameter or TirConst or TirZero))
+            {
+                continue;
+            }
+
+            var entry = _function.EntryBlock!.Instructions;
+            var storeAt = entry.ToList().IndexOf(list[0]);
+            if (entry.Take(storeAt).Any(instruction => instruction is TirLoad load && load.Slot == slot))
+            {
+                continue;
+            }
+
+            _aliases[slot] = list[0].Value;
+        }
+    }
 
     /// <summary>
     /// Zeros the slots a load may read before any store: TIR's slots start at zero, and a frame's cells hold what the
@@ -318,8 +348,13 @@ internal sealed partial class PadaukFunctionWriter
             case TirSizeOf sizeOf:
                 _values[sizeOf] = Val.Constant(_program.SizeOf(sizeOf.OfType), 4);
                 break;
+            case TirLoad load when _aliases.TryGetValue(load.Slot, out var alias):
+                _values[load] = ValueOf(alias);
+                break;
             case TirLoad load:
                 _values[load] = LoadSlot(load);
+                break;
+            case TirStore store when _aliases.ContainsKey(store.Slot):
                 break;
             case TirStore store:
                 Copy(SlotCells(store.Slot), ValueOf(store.Value));

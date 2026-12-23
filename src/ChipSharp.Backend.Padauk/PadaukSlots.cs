@@ -62,6 +62,7 @@ internal static class PadaukSlots
 
         // within each block, backwards: a store meets every slot live after it; a load's slot lives to its value's
         // last use
+        var copies = new List<(TirSlot To, TirSlot From)>();
         foreach (var block in function.Blocks)
         {
             var instructions = block.Instructions;
@@ -84,6 +85,8 @@ internal static class PadaukSlots
             var live = new HashSet<TirSlot>(liveOut[block]);
             for (var i = instructions.Count - 1; i >= 0; i--)
             {
+                // what is live after instruction i, before the loads whose values it is the last to use
+                var after = new HashSet<TirSlot>(live);
                 foreach (var slot in endsAt.GetValueOrDefault(i) ?? [])
                 {
                     live.Add(slot);
@@ -92,7 +95,18 @@ internal static class PadaukSlots
                 switch (instructions[i])
                 {
                     case TirStore store when shared.Contains(store.Slot):
-                        foreach (var other in live.Where(other => other != store.Slot))
+                        // a copy of another slot whose loaded value only this store uses: the two may be one
+                        var copied = store.Value is TirLoad { Slot: var from } copy && shared.Contains(from)
+                            && from != store.Slot && last.GetValueOrDefault(copy) == i && !after.Contains(from)
+                            && size(from.Type) == size(store.Slot.Type)
+                            ? from
+                            : null;
+                        if (copied is not null)
+                        {
+                            copies.Add((store.Slot, copied));
+                        }
+
+                        foreach (var other in live.Where(other => other != store.Slot && other != copied))
                         {
                             meets[store.Slot].Add(other);
                             meets[other].Add(store.Slot);
@@ -107,12 +121,48 @@ internal static class PadaukSlots
             }
         }
 
+        // the copies whose two slots never meet otherwise: one class, the same cells (the copy then copies nothing);
+        // any other copy's two slots meet
+        var classOf = used.ToDictionary(slot => slot, slot => new HashSet<TirSlot> { slot });
+        foreach (var (to, from) in copies)
+        {
+            var a = classOf[to];
+            var b = classOf[from];
+            if (a == b)
+            {
+                continue;
+            }
+
+            if (a.Any(x => b.Any(y => meets[x].Contains(y))))
+            {
+                meets[to].Add(from);
+                meets[from].Add(to);
+                continue;
+            }
+
+            a.UnionWith(b);
+            foreach (var member in b)
+            {
+                classOf[member] = a;
+            }
+        }
+
         var offsets = new Dictionary<TirSlot, int>();
         var total = 0;
         foreach (var slot in function.Slots.Where(used.Contains))
         {
+            if (classOf[slot].FirstOrDefault(offsets.ContainsKey) is { } placed)
+            {
+                offsets[slot] = offsets[placed];
+                continue;
+            }
+
+            // the class's slots all meet what any of them meets
+            var group = classOf[slot];
+
             var bytes = size(slot.Type);
-            var taken = offsets.Where(placed => alone.Contains(slot) || alone.Contains(placed.Key) || meets[slot].Contains(placed.Key))
+            var taken = offsets.Where(placed => alone.Contains(slot) || alone.Contains(placed.Key)
+                    || group.Any(member => meets[member].Contains(placed.Key)))
                 .Select(placed => (Start: placed.Value, End: placed.Value + size(placed.Key.Type))).OrderBy(range => range.Start)
                 .ToList();
             var at = 0;
